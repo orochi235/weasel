@@ -154,6 +154,25 @@ describe('a warp over selected text', () => {
     expect(scene.history.entries().undo.map((e) => e.label)).toEqual(['Plane Warp']);
   });
 
+  it('takes in text whose face loads while the control is held still, at the release', async () => {
+    registerTestFont();
+    const { scene, deps } = textScene();
+    const from = { x: 200, y: 120 }, to = { x: 240, y: 160 };
+    const drag = (at: { x: number; y: number }) => ({
+      start: from, current: at, delta: { x: at.x - from.x, y: at.y - from.y },
+      affordance: { kind: 'layer:warp-plane', payload: { warpId: null, index: 2 } },
+    });
+    const ctx = (at: { x: number; y: number }) => ({ deps, world: at, drag: drag(at) }) as unknown as InvocationCtx;
+    const handle = (createWarpDragAction('plane').invoker as OngoingInvoker).start(ctx(from), { params: {} });
+    handle.onMove?.(ctx(to));
+    await loadFontOutlines('sm-inter');
+    await new Promise((r) => setTimeout(r, 0));
+    handle.onEnd?.(ctx(to), 'commit');
+    expect(scene.get(asNodeId('t'))).toBeUndefined();
+    expect(scene.renderOrderNodes().some((n) => heldPathWarpOf(n.data))).toBe(true);
+    expect(scene.history.entries().undo.map((e) => e.label)).toEqual(['Plane Warp']);
+  });
+
   it('leaves text whose face is still loading alone when a pin is placed on it, and says so', () => {
     registerTestFont();
     const { scene, deps, notices } = textScene();

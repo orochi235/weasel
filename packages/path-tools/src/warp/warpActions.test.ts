@@ -84,6 +84,49 @@ describe('plane', () => {
     expect(handle.previewData!('a')).toBe(data);
   });
 
+  /** A plane drag of the fresh warp's corner 2 from (100, 100), as a held handle. */
+  function cornerDrag(scene: S) {
+    const from = { x: 100, y: 100 };
+    const drag = (at: { x: number; y: number }) => ({
+      start: from, current: at, delta: { x: at.x - from.x, y: at.y - from.y },
+      affordance: { kind: 'layer:warp-plane', payload: { warpId: null, index: 2 } },
+    });
+    const handle = (createWarpDragAction('plane').invoker as OngoingInvoker).start(ctx(scene, from, drag(from)), { params: {} });
+    return {
+      move: (to: { x: number; y: number }) => handle.onMove?.(ctx(scene, to, drag(to))),
+      end: (to: { x: number; y: number }) => handle.onEnd?.({ ...ctx(scene, to, drag(to)), deps: {} as never }, 'commit'),
+      replay: (params: Record<string, unknown>) => handle.replay?.(params),
+    };
+  }
+
+  it('commits the corner where the drag is released, past the last move, and replays from there', () => {
+    const scene = makeScene();
+    const d = cornerDrag(scene);
+    d.move({ x: 120, y: 110 });
+    d.end({ x: 130, y: 120 });
+    expect(anchorsOf(scene)[2]).toEqual({ x: 130, y: 120 });
+    // The last-operation panel replays over the scene as it was before the drag.
+    scene.undo();
+    expect(anchorsOf(scene)[2]).toEqual({ x: 100, y: 100 });
+    d.replay({});
+    expect(anchorsOf(scene)[2]).toEqual({ x: 130, y: 120 });
+  });
+
+  it('keeps an edit a host made to the target while the drag was held, and undo goes back to it', () => {
+    const scene = makeScene();
+    const d = cornerDrag(scene);
+    d.move({ x: 120, y: 110 });
+    const node = scene.get(asNodeId('a'))!;
+    const filled = { ...(node.data as object), fill: 'red' };
+    commitOps(depsOf(scene), [ops.setData({ id: node.id, from: node.data, to: filled, label: 'Fill' })], 'Fill');
+    d.end({ x: 120, y: 110 });
+    expect((scene.get(asNodeId('a'))!.data as { fill?: string }).fill).toBe('red');
+    expect(heldPathWarpOf(scene.get(asNodeId('a'))!.data)?.warp.kind).toBe('plane');
+    scene.undo();
+    expect((scene.get(asNodeId('a'))!.data as { fill?: string }).fill).toBe('red');
+    expect(heldPathWarpOf(scene.get(asNodeId('a'))!.data)).toBeNull();
+  });
+
   it('makes a plane warp on the first corner drag and moves that corner of the shape', () => {
     const scene = makeScene(50, 50);
     dragControl(scene, 'plane', { warpId: null, index: 2 }, { x: 150, y: 150 }, { x: 180, y: 170 });

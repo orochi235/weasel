@@ -5,8 +5,8 @@
  * `pathTools.warp`.
  */
 import {
-  type Action, type ActionDeps, ActionDisabledReason, defineAction, type ImmediateInvoker, type ImmediateParams, type OngoingHandle,
-  resolveParams,
+  type Action, type ActionDeps, ActionDisabledReason, defineAction, type ImmediateInvoker, type ImmediateParams, type InvocationCtx,
+  type OngoingHandle, resolveParams,
 } from '@weasel-js/routing';
 import { createEmitter } from '@weasel-js/registry';
 import { transformPoint, invert, type Point } from '@weasel-js/geom';
@@ -111,7 +111,7 @@ function grabControl(deps: ActionDeps, kind: WarpKind, label: string, scratch: W
   const [x, y] = first ? transformPoint(first.toWorld, control.x, control.y) : [control.x, control.y];
   /** The targets again once text still waiting has converted, or null while none has. */
   const retarget = (): WarpTarget[] | null => (session.waiting() && session.convert().length > 0 ? targetsNow() : null);
-  return { session, targets, control: { x, y }, retarget };
+  return { session, targets, control: { x, y }, retarget, targetsNow };
 }
 
 /** Each target with its warp's control `index` moved to `world`, then remade under `tuned` when given, as `scene`'s
@@ -160,29 +160,50 @@ export function createWarpDragAction(kind: WarpKind, live?: WarpLive): Action {
         const settings = resolveParams(opts?.params) ?? {};
         const grabbed = grabControl(deps, kind, label, scratch, settings);
         if (!grabbed) return {};
-        const { session, control, retarget } = grabbed;
+        const { session, control, retarget, targetsNow } = grabbed;
         let { targets } = grabbed;
         const press = ctx.drag?.start ?? ctx.world;
         let current: Shapes = new Map();
         const publish = () => live?.set(new Map([...current].map(([id, e]) => [id, e.shape])));
-        // Where the last move put the control: a move that leaves it there keeps the previews it made.
+        // Where the control was last put: a move that leaves it there keeps the previews it made, unless text that
+        // was waiting has converted since. The release sets it too, so `replay` starts from where the drag ended.
         let last: Point | null = null;
+        const placed = (c: InvocationCtx): Point => {
+          const at = c.drag?.current ?? c.world;
+          return { x: control.x + at.x - press.x, y: control.y + at.y - press.y };
+        };
         return {
           kind: `${kind}.drag`,
           onMove(m): void {
-            const at = m.drag?.current ?? m.world;
-            const world = { x: control.x + at.x - press.x, y: control.y + at.y - press.y };
-            if (last !== null && last.x === world.x && last.y === world.y) return;
-            last = world;
-            targets = retarget() ?? targets;
+            const world = placed(m);
+            if (last !== null && last.x === world.x && last.y === world.y) {
+              const converted = retarget();
+              if (!converted) return;
+              targets = converted;
+            } else {
+              last = world;
+              targets = retarget() ?? targets;
+            }
             current = shapesWith(deps.scene as QuantizedScene, targets, scratch.index, world);
             publish();
           },
-          onEnd(_end, reason): void {
-            const done = current;
+          onEnd(end, reason): void {
             current = new Map();
             live?.set(null);
-            if (reason === 'cancel' || done.size === 0) session.cancel();
+            const world = placed(end);
+            // A release at the press with no move in between edits nothing, and leaves text as it was.
+            const unmoved = last === null && world.x === control.x && world.y === control.y;
+            if (reason === 'cancel' || unmoved) {
+              session.cancel();
+              return;
+            }
+            last = world;
+            // What the release commits is built from the scene as it is now, with text that was waiting given one
+            // more try: a target edited, removed or locked mid-drag answers as it now stands.
+            if (session.waiting()) session.convert();
+            targets = targetsNow();
+            const done = shapesWith(deps.scene as QuantizedScene, targets, scratch.index, world);
+            if (done.size === 0) session.cancel();
             else session.commit(() => commitTargets(deps, done, label), label);
           },
           params: () => (targets[0] ? settingsOfWarp(targets[0].held) : settings),
