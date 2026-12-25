@@ -102,6 +102,46 @@ describe('captureExport', () => {
     expect(warms).toBe(EXPORT_CAPTURE_ATTEMPTS);
   });
 
+  it('discards a warm that failed for a revision since replaced, and reads the new one', async () => {
+    const { scene, pages } = plainScene();
+    let warms = 0;
+    const read = captureExport(scene, [pageRegion(pages[0]!)], {
+      warm: async () => {
+        warms++;
+        await tick();
+        if (warms === 1) {
+          scene.setPose(asNodeId('r'), { x: 30, y: 20, width: 60, height: 40 });
+          throw new Error('the replaced picture did not decode');
+        }
+      },
+      read: (doc) => doc.get(asNodeId('r'))!.pose.x,
+    });
+    expect(await read).toBe(30);
+    expect(warms).toBe(2);
+  });
+
+  it('rejects with the error of a warm that failed for the revision it reads', async () => {
+    const { scene, pages } = plainScene();
+    const failure = new Error('the picture did not decode');
+    let warms = 0;
+    const read = captureExport(scene, [pageRegion(pages[0]!)], {
+      warm: async () => { warms++; await tick(); throw failure; },
+      read: () => 'read',
+    });
+    await expect(read).rejects.toBe(failure);
+    expect(warms).toBe(1);
+  });
+
+  it('gives up with an ExportRevisionError when every warm fails for a revision since replaced', async () => {
+    const { scene, pages } = plainScene();
+    let x = 21;
+    const read = captureExport(scene, [pageRegion(pages[0]!)], {
+      warm: async () => { await tick(); scene.setPose(asNodeId('r'), { x: x++, y: 20, width: 60, height: 40 }); throw new Error('stale'); },
+      read: () => 'read',
+    });
+    await expect(read).rejects.toBeInstanceOf(ExportRevisionError);
+  });
+
   it('restarts for no change of selection or of what a gesture shows', async () => {
     const { scene, pages } = plainScene();
     let warms = 0;

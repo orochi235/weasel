@@ -48,7 +48,8 @@ function copyRegion(r: ExportRegion): ExportRegion {
  * regions read again when they are a function of the document, so the bounds
  * and the content come from the same revision. After
  * {@link EXPORT_CAPTURE_ATTEMPTS} attempts it rejects with
- * {@link ExportRevisionError}.
+ * {@link ExportRevisionError}. A warm that fails restarts it the same way when
+ * the document changed while it loaded, and otherwise rejects with its error.
  *
  * What a gesture or an open edit shows is never read, and a change of
  * selection restarts nothing. The painters, paint kinds and fonts registered
@@ -65,7 +66,14 @@ export async function captureExport<T>(
     const heard: RenderDiagnostic[] = [];
     const hear = (d: RenderDiagnostic) => { heard.push(d); };
     const list = exportRegionsOf(source, doc);
-    await steps.warm(doc, list, hear);
+    try {
+      await steps.warm(doc, list, hear);
+    } catch (err) {
+      // A load that failed for a revision since replaced says nothing about the one now drawn.
+      if (scene.getContentVersion() === revision) throw err;
+      if (attempt >= EXPORT_CAPTURE_ATTEMPTS) throw new ExportRevisionError(attempt);
+      continue;
+    }
     if (scene.getContentVersion() === revision) {
       const read = steps.read(doc, list, hear);
       heard.forEach(report);
