@@ -22,6 +22,36 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   with no wait after the window regains focus, so a file the browser is slow to hand over is never reported as a
   cancel. In a browser that never fires `cancel` on a file input, a canceled pick stays pending; the next user gesture
   still lets another pick open. Settling it on focus after a delay was the alternative.
+## Audit scour fix 1821 (2026-12-25): animator rigs and skins
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `dropSkinJoints` takes `{ heir }`, and the bone tool's
+  `bone.remove` passes the removed joint's surviving parent, so a point only the removed joints weighed follows that
+  parent rather than staying at rest; descendants removed with it share the one heir. Removing a root leaves such
+  points unweighted, as `setJointWeights` does without an heir.
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `motionsFromRest` leaves out a joint singular at the
+  bind pose, and one `world` lacks, rather than throwing, to agree with `bindRig`, which inverts only the joints its
+  members follow. `skinPath` still throws for a skin that weighs such a joint, its message now naming the bind pose.
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `skinPath` no longer adds an `M` to a path that draws
+  before its first `M`; such a path keeps its bind origin, or none, however far its points move, so a baked path still
+  has the points its unchanged skin indexes. The cost is float32 rounding for such a path once it moves more than
+  `ORIGIN_THRESHOLD` from its origin, about 1/512 unit there and growing with distance.
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `skinPath` scales each corner's radius by the mean
+  scale of its anchor's blended motion, keeping one editable radius under an uneven scale as `transformPath` does by
+  default, rather than expanding corners into curves, which would change the points the skin indexes.
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `solveIk` solves a two-joint chain in the frame it
+  hangs from, so `pole` and the input bend are honored under an uneven, sheared, or mirrored parent and with any scale
+  on the chain's joints, rather than leaving such chains to CCD, which never read `pole`; an uneven first joint solves
+  a quartic for the second joint's angle. Straightening a target out of reach still needs the parent and every chain
+  joint but the last to scale evenly. Documenting the exception was the alternative.
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): when CCD stalls, animator's `solveIk` starts again from a
+  fixed list of poses (each joint turned 0.5 rad each way, then each limited joint at each bound) within the one
+  `iterations` budget and keeps the nearest pose found, the first stall giving way only to one nearer by more than
+  1e-9. It no longer promises the nearest pose the chain can take, only the nearest of those it tries.
 
 ## Audit scour fix 1799 (2026-12-25): p-touch
 

@@ -1,6 +1,6 @@
 import { act, render, renderHook } from '@testing-library/react';
 import { startTransition, Suspense, useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { indexId } from '../story/indexPages';
 import { librariesFrom } from '../story/library';
 import type { IndexEntry, LoadedStory } from '../story/types';
@@ -149,5 +149,88 @@ describe('useStoryLoads, as what an entry loads from changes', () => {
     act(() => startTransition(() => view.rerender(<Suspense fallback={null}><Pruning index={[entry('B')]} suspend /></Suspense>)));
     await act(async () => { slow.land(['A', 'B']); await tick(); });
     expect(loads.loaded.has('x--a')).toBe(true);
+  });
+});
+
+describe('useStoryLoads, as loads are joined and retried', () => {
+  it('settles a story that left the index and came back from the load its file already holds', async () => {
+    const both = [entry('A'), entry('B')];
+    const importer = vi.fn(() => Promise.resolve({ A: {}, B: {} }));
+    const importers = { '/x.stories.tsx': importer };
+    const { result, rerender } = renderHook((props: StoryLoadSource) => useStoryLoads(props), { initialProps: source(both, importers) });
+    await act(async () => { result.current.request(both[0]!); await tick(); });
+    expect(result.current.loaded.has('x--b')).toBe(true);
+    const onlyA = [entry('A')];
+    rerender(source(onlyA, importers));
+    act(() => result.current.prune(onlyA));
+    expect(result.current.loaded.has('x--b')).toBe(false);
+    rerender(source(both, importers));
+    act(() => result.current.prune(both));
+    await act(async () => { result.current.request(both[1]!); await tick(); });
+    expect(result.current.loaded.has('x--b')).toBe(true);
+    expect(importer).toHaveBeenCalledTimes(1);
+  });
+
+  it('bumps a changed entry nobody asked for in the document, so its frame loads it again', () => {
+    const before = [entry('A')];
+    const { result, rerender } = renderHook((props: StoryLoadSource) => useStoryLoads(props), { initialProps: source(before, {}) });
+    const after = [{ ...entry('A'), exportName: 'A2' }];
+    rerender(source(after, {}));
+    act(() => result.current.prune(after));
+    expect(result.current.generations.get('x--a')).toBe(1);
+  });
+
+  it('publishes an index page in flight with a failed file once another request retries that file', async () => {
+    const f2 = deferred();
+    let calls = 0;
+    const importers = {
+      '/x.stories.tsx': () => (++calls === 1 ? Promise.reject(new Error('fetch failed')) : new Promise<Record<string, unknown>>(() => {})),
+      '/x2.stories.tsx': () => f2.module,
+    };
+    const index = [entry('A'), entry('D', '/x2.stories.tsx'), page];
+    const { result } = renderHook(() => useStoryLoads(source(index, importers)));
+    await act(async () => { result.current.request(page); await tick(); });
+    // A story of the failed file is opened: its request imports the file again, and that import is still pending.
+    await act(async () => { result.current.request(index[0]!); await tick(); });
+    await act(async () => { f2.land(['D']); await tick(); });
+    expect(result.current.loaded.get(page.id)?.kind).toBe('index');
+  });
+
+  it('sends a published page and the faulted stories back to load when a retry of their file succeeds', async () => {
+    let calls = 0;
+    let land!: (mod: Record<string, unknown>) => void;
+    const importers = {
+      '/x.stories.tsx': () => (++calls === 1 ? Promise.reject(new Error('fetch failed')) : new Promise<Record<string, unknown>>((resolve) => { land = resolve; })),
+    };
+    const index = [entry('A'), entry('B'), page];
+    const { result } = renderHook(() => useStoryLoads(source(index, importers)));
+    await act(async () => { result.current.request(index[0]!); await tick(); });
+    expect(result.current.faults.get('x--b')?.message).toBe('fetch failed');
+    await act(async () => { result.current.request(page); await tick(); });
+    await act(async () => { land({ A: {}, B: {} }); await tick(); });
+    // The page asked, so it settled from the retry; the stories its failure faulted are sent back to load.
+    expect(result.current.loaded.get(page.id)?.kind).toBe('index');
+    expect(result.current.faults.has('x--a')).toBe(false);
+    expect(result.current.faults.has('x--b')).toBe(false);
+    expect(result.current.generations.get('x--b')).toBe(1);
+    expect(result.current.generations.has(page.id)).toBe(false);
+    await act(async () => { result.current.request(index[1]!); await tick(); });
+    expect(result.current.loaded.has('x--b')).toBe(true);
+    expect(calls).toBe(2);
+  });
+
+  it('imports a file that always fails a bounded number of times with its page and a story both open', async () => {
+    const importer = vi.fn(() => Promise.reject(new Error('fetch failed')));
+    const index = [entry('A'), page];
+    const { result } = renderHook(() => useStoryLoads(source(index, { '/x.stories.tsx': importer })));
+    await act(async () => {
+      result.current.request(page);
+      result.current.request(index[0]!);
+      await tick();
+      await tick();
+    });
+    expect(result.current.faults.get('x--a')?.message).toBe('fetch failed');
+    expect(importer.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(result.current.generations.size).toBe(0);
   });
 });

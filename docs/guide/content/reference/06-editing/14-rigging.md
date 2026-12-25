@@ -149,6 +149,8 @@ Each edit is one `commitOps` call, so one undo entry, made through the consumer'
 It holds a `setData` op on the rig node replacing `data.skeleton` (the rest of `data` spread through). A removal
 also writes a `setData` op on each node `rigMembersOf` the rig node answers whose `data.skin` weighs a removed
 joint (animator's `dropSkinJoints` takes its weights out) or whose `data.joint` names one (the key is deleted).
+A point only the removed joints weighed goes wholly to the removed joint's parent, the `heir`, so it moves with the
+rest of the shape; removing a root leaves such points unweighted, at rest.
 `rigMembersOf` walks every node under the rig, depth first, but not into a node with a `skeleton` of its own,
 which is another rig's.
 

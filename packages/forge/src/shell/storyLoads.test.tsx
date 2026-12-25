@@ -191,6 +191,22 @@ describe('useStoryLoads', () => {
     expect(result.current.loaded.has('x--b')).toBe(false);
   });
 
+  it('sends the stories asked for back to load when a function among the parameters changes, and not for an equal copy', async () => {
+    const live = source(() => Promise.resolve());
+    const format = (n: number) => String(n);
+    const withFormat = (f: (n: number) => string, extra = {}): StoryLoadSource => ({ ...live, setup: { ...live.setup, parameters: { format: f, ...extra } } });
+    const { result, rerender } = renderHook((props: StoryLoadSource) => useStoryLoads(props), { initialProps: withFormat(format) });
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    rerender(withFormat(format));
+    expect(result.current.loaded.has('x--a')).toBe(true);
+    rerender(withFormat((n) => `#${n}`));
+    expect(result.current.loaded.has('x--a')).toBe(false);
+    expect(result.current.generations.get('x--a')).toBe(1);
+  });
+
   it('sends every story asked for back to load, prepared afresh, when the setup changes', async () => {
     const live = source(() => Promise.resolve());
     const { result, rerender } = renderHook((props: StoryLoadSource) => useStoryLoads(props), { initialProps: live });

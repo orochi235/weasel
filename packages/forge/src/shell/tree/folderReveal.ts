@@ -9,9 +9,9 @@ export function folderPathsOf(path: string): string[] {
 }
 
 /** Whether `node` is the row standing for the folder at `path`: the folder, the gallery folded into it, or the story a
- *  component holding only that story was hoisted into. */
+ *  component holding only that story was hoisted into, with the folder that component was folded into. */
 const standsFor = (node: StoryNode, path: string): boolean =>
-  node.kind === 'folder' ? node.path === path || node.folded === path : node.entry.title === path;
+  (node.kind === 'folder' ? node.path === path : node.entry.title === path) || node.folded === path;
 
 /** Whether `node` is the row of the story `id`: the story, or the component whose index page it is. */
 const showsStory = (node: StoryNode, id: string): boolean =>

@@ -84,3 +84,31 @@ describe('a story capture of live control state', () => {
     expect(photo!.getAttribute('src')).toBe('/photo.png');
   });
 });
+
+describe('a story capture of the rules the live window applies', () => {
+  it('keeps a sheet or rule whose media hold, under @media all, and leaves out one whose media do not', () => {
+    const holds = new Set(['(prefers-color-scheme: dark)', '(min-width: 600px)']);
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: holds.has(query) }));
+    const sheets = [
+      ['print', '.fg-t-print{color:red}'],
+      ['(prefers-color-scheme: dark)', '.fg-t-dark{color:black}'],
+      ['', '@media (max-width: 599px){.fg-t-narrow{color:red}}@media (min-width: 600px){.fg-t-wide{color:blue}}'],
+    ].map(([media, css]) => {
+      const sheet = document.createElement('style');
+      if (media) sheet.setAttribute('media', media);
+      sheet.textContent = css!;
+      document.head.append(sheet);
+      return sheet;
+    });
+    try {
+      const markup = captureHost(hostOf('<p>x</p>')).markup;
+      expect(markup).not.toContain('fg-t-print');
+      expect(markup).toContain('fg-t-dark');
+      expect(markup).not.toContain('fg-t-narrow');
+      expect(markup).toMatch(/@media all\s*\{\s*\.fg-t-wide/);
+    } finally {
+      for (const sheet of sheets) sheet.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+});

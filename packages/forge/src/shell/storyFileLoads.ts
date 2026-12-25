@@ -25,19 +25,29 @@ export interface FileLoad {
   result: Promise<FileOutcomes>;
 }
 
+/** Hands out a file's import; `by` is the entry whose request asked, so a retry it makes knows who made it. */
+export type ImportOf = (file: string, by?: string) => Promise<Record<string, unknown>>;
+
 /**
- * `importOf`, noting each import it hands out, and whether each is still its file's in `current`: a reload drops a
- * file's import for a newer one, whose answer a load that read the old one must not overwrite when it lands late.
+ * `importOf` for the request of entry `by`, noting each import it hands out, and whether each is still its file's in
+ * `current`: a reload drops a file's import for a newer one, whose answer a load that read the old one must not
+ * overwrite when it lands late. `stands` says whether an import read still answers though `current` holds another,
+ * as a rejected one does while its retry is pending or has rejected too.
  */
-export function trackedImports(importOf: (file: string) => Promise<Record<string, unknown>>, current: Imports) {
+export function trackedImports(
+  importOf: ImportOf,
+  current: Imports,
+  by?: string,
+  stands: (read: Promise<Record<string, unknown>>, now: Promise<Record<string, unknown>> | undefined) => boolean = (read, now) => read === now,
+) {
   const read: Imports = new Map();
   return {
     importOf: (file: string) => {
-      const loading = importOf(file);
+      const loading = importOf(file, by);
       read.set(file, loading);
       return loading;
     },
-    latest: () => [...read].every(([file, loading]) => current.get(file) === loading),
+    latest: () => [...read].every(([file, loading]) => stands(loading, current.get(file))),
   };
 }
 
@@ -62,15 +72,17 @@ export function prepareFile(
   return out;
 }
 
-/** Settles each of a file's stories as its own preparation does, while `latest` holds. */
+/** Settles each of a file's stories as its own preparation does, while `latest` holds; only `only`'s, when given. */
 export function publishEach(
   result: Promise<FileOutcomes>,
   latest: () => boolean,
   settle: (result: ReadonlyMap<string, Loaded>, failed?: ReadonlyMap<string, Error>) => void,
+  only?: string,
 ): void {
   // The file's import or loader failing is the requests' to report.
   result.then((outcomes) => {
     for (const [id, outcome] of outcomes) {
+      if (only !== undefined && id !== only) continue;
       void outcome.then((o) => {
         if (!latest()) return;
         if ('loaded' in o) settle(new Map([[id, o.loaded]]));

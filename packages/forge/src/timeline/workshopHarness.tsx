@@ -4,7 +4,7 @@ import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { expect, it as base } from 'vitest';
 import type { FrameImporters } from '../frame/mountFrame';
 import type { StoryChanges } from '../shell/storyChanges';
-import { readRouteParams } from '../shell/useRoute';
+import { dropRouteParams, readRouteParams } from '../shell/useRoute';
 import { PLAYHEAD_PARAM } from '../route/url';
 import { Workshop } from '../shell/Workshop';
 import type { IndexEntry } from '../story/types';
@@ -58,6 +58,8 @@ export function harness(signal: AbortSignal, fixture: WorkshopFixture) {
   return {
     mount(url: string, storage: StorageAdapter = createMemoryAdapter()) {
       signal.throwIfAborted();
+      // A param write the last workshop left waiting is for the page it was made on, not this one.
+      dropRouteParams();
       history.replaceState(null, '', url);
       return renderWithIcons(
         <Workshop

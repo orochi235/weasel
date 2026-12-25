@@ -8,6 +8,7 @@ import type { ShellConfig } from '../config';
 import { parseRoute } from '../route/url';
 import { describeSchema } from '../protocol/schema';
 import { connectFrame, flush, installResizeObserver } from './labHarness';
+import { dropRouteParams } from './useRoute';
 import { Workshop } from './Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -41,6 +42,7 @@ const shows = (text: string) =>
   waitFor(() => expect(screen.getByTestId('story').textContent).toBe(text), { timeout: 5000 });
 
 afterEach(() => {
+  dropRouteParams();
   history.replaceState(null, '', '/');
 });
 
@@ -278,8 +280,7 @@ describe('knobs in the URL', () => {
     await waitFor(() => expect(location.hash).toBe('#/x--a?label=Other'));
     act(() => lab!.focusTrial(first));
     expect(lab!.focusedTrialId).toBe(first);
-    await act(() => new Promise((r) => setTimeout(r, 50)));
-    expect(location.hash).toBe('#/x--a?label=Save');
+    await waitFor(() => expect(location.hash).toBe('#/x--a?label=Save'));
     expect(labelOf(first)).toBe('Save');
     expect(labelOf(second)).toBe('Other');
   });
