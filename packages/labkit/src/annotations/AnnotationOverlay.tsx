@@ -1,4 +1,4 @@
-import { SceneCanvas, WeaselProvider } from '@weasel-js/core';
+import { SceneCanvas, useLatest, WeaselProvider } from '@weasel-js/core';
 import {
   type CSSProperties,
   useCallback,
@@ -16,9 +16,10 @@ import {
   useTileId,
   useTileInScope,
 } from '../surface/useSurfaceTile';
-import { createMarkDrawOne } from './drawOne';
+import { createMarkDrawOne, type MarkDrawOptions, resolveMarkStyle } from './drawOne';
 import type { WorldRect } from './frac';
 import { fitMarksToContent } from './markContent';
+import { MarkTextEditDep, useMarkTextEdit, withoutGlyphs } from './markTextEdit';
 import { useMarkTools } from './markTools';
 import { useOverlayCanvas } from './overlayCanvas';
 import { useOverlayPlacement, useOverlayView } from './overlayPlacement';
@@ -92,6 +93,27 @@ export function AnnotationOverlay({
   const placement = useOverlayPlacement(surface, tileId, repaintFor, registered);
   const view = useOverlayView(target, placement, redraw);
 
+  const drawOptions: MarkDrawOptions = {
+    content: target.content,
+    positionDependsOn: target.positionDependsOn,
+    positionValues: target.positionValues,
+    config,
+    meaning,
+  };
+  // The text editor's overlay mounts in a box of its own over the input box, and projects through the pane's camera.
+  const [editHost, setEditHost] = useState<HTMLDivElement | null>(null);
+  const viewNow = useLatest(view);
+  const drawNow = useLatest(drawOptions);
+  const textEdit = useMarkTextEdit(scene, editHost, {
+    view: () => viewNow.current,
+    colorOf: (d) => resolveMarkStyle(d, drawNow.current).color ?? d.color,
+  });
+  const editing = textEdit.editingId;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `editing` is the signal: what the pane paints changes with it
+  useEffect(() => {
+    redraw();
+  }, [editing, redraw]);
+
   // A rail tool that makes no marks leaves the pane out of input altogether: no press, no tab stop, no keymap.
   const idle = !annotationToolInfo(activeToolId);
   useEffect(() => {
@@ -101,13 +123,13 @@ export function AnnotationOverlay({
   if (!container || !placement || !view) return null;
   const { visible } = placement;
 
-  const drawOne = createMarkDrawOne({
-    content: target.content,
-    positionDependsOn: target.positionDependsOn,
-    positionValues: target.positionValues,
-    config,
-    meaning,
-  });
+  const markDraw = createMarkDrawOne(drawOptions);
+  // The editor's overlay stands in for the glyphs of the mark it has open.
+  const drawOne: typeof markDraw =
+    editing === null
+      ? markDraw
+      : (node, pose, v) =>
+          String(node.id) === editing ? withoutGlyphs(markDraw(node, pose, v)) : markDraw(node, pose, v);
 
   // A measured rect has nowhere to live but the element's own style. Set as
   // custom properties, which the stylesheet reads — the sanctioned use.
@@ -134,6 +156,12 @@ export function AnnotationOverlay({
         tabIndex={idle ? undefined : 0}
         style={box}
       />
+      <div
+        ref={setEditHost}
+        className="lk-annotate__edit"
+        hidden={!inScope || !(visible.width > 0 && visible.height > 0)}
+        style={box}
+      />
       {canvas && input ? (
         // Isolated so each pane keeps its own selection and tool.
         <WeaselProvider isolate>
@@ -151,7 +179,9 @@ export function AnnotationOverlay({
             inputElement={input}
             {...markTools}
             layers={{ scene: { drawOne } }}
-          />
+          >
+            <MarkTextEditDep edit={textEdit} />
+          </SceneCanvas>
         </WeaselProvider>
       ) : null}
     </>,

@@ -17,6 +17,18 @@
   }
 }
 
+// Where a text mark's editor mounts: the input box's rect, beside the input box rather than in it, so a press or a key
+// in the editor never reaches the pane's gesture dispatcher. Only the editor itself takes input.
+.lk-annotate__edit {
+  position: absolute;
+  left: var(--lk-anno-x);
+  top: var(--lk-anno-y);
+  width: var(--lk-anno-w);
+  height: var(--lk-anno-h);
+  z-index: 3;
+  pointer-events: none;
+}
+
 // The sidebar list of marks. One row per mark: what it is, where it is, what
 // it says, and whether it still describes the picture under it.
 .lk-mark-list {

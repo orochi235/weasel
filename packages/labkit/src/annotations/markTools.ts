@@ -13,6 +13,7 @@ import { createTextTool } from '@weasel-js/text-tools';
 import * as textTools from '@weasel-js/text-tools/presets';
 import { useMemo } from 'react';
 import { boundsOf, toShape, type WorldRect } from './frac';
+import { typedMark } from './markTextEdit';
 import { markStyleFrom } from './options';
 import { pastedMarksReviver } from './pasteMarks';
 import { seenPosition } from './staleness';
@@ -81,18 +82,23 @@ function insertFactories(
   values: ToolOptionValues,
 ): InsertNodeFactories {
   const id = target.id;
-  const buildMark: InsertNodeFactory = (_bounds, extras) => {
-    const info = annotationToolInfo(toolRef.current);
-    const kind: AnnotationKind | undefined = info?.kind;
+  const buildMark: InsertNodeFactory = (_bounds, insert) => {
+    const extras = insert as unknown as Record<string, unknown>;
+    // Text arriving says so, as a paste does, whichever tool is held; `line` and `pencil` cannot say arrow or
+    // stroke, so the rest go by the tool.
+    const tool = extras.kind === 'text' ? 'text' : (toolRef.current ?? '');
+    const kind: AnnotationKind | undefined = annotationToolInfo(tool)?.kind;
     if (!kind) return null;
     const seen = seenPosition(target, configRef.current);
-    const tool = toolRef.current ?? '';
     const style = markStyleFrom(tool, annotationToolOptions(tool), values);
-    const geometry = insertedGeometry(extras as unknown as Record<string, unknown>);
-    if (!geometry)
-      return { data: { target: id, kind, ...style, ...seen } satisfies AnnotationData };
+    const title =
+      kind === 'text' && typeof extras.text === 'string' && extras.text !== ''
+        ? { title: extras.text }
+        : {};
+    const geometry = insertedGeometry(extras);
+    if (!geometry) return typedMark({ target: id, kind, ...title, ...style, ...seen });
     const data: AnnotationData = { target: id, kind, shape: geometry.shape, ...style, ...seen };
-    return { data, pose: geometry.pose };
+    return typedMark(data, geometry.pose);
   };
   const factories: InsertNodeFactories = {};
   for (const kind of ANNOTATION_WEASEL_TOOLS) {
