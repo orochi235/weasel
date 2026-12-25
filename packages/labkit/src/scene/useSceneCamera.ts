@@ -7,7 +7,8 @@ import {
   type View,
 } from '@weasel-js/core';
 import { type RefObject, useMemo } from 'react';
-import type { CameraView } from '../canvas/CameraInput';
+import type { CameraView, ZoomRange } from '../canvas/CameraInput';
+import { useRangeChanges } from '../canvas/cameraRange';
 import { usePublishCamera } from '../canvas/cameraRegistry';
 import { clampZoomAbout } from '../canvas/cameraView';
 import { hostBox } from '../canvas/hostBox';
@@ -27,18 +28,11 @@ export function useSceneCamera(
   zoom?: SceneCanvasViewport['zoom'],
 ): void {
   const options = useLatest(zoom);
+  const rangeChanges = useRangeChanges(() => rangeOf(api.current?.getView() ?? HOME, limitsOf(options.current)));
   const camera = useMemo<CameraView>(() => {
     const get = (): View => api.current?.getView() ?? HOME;
-    const limits = (): ZoomLimits => {
-      const o = typeof options.current === 'object' ? options.current : {};
-      return {
-        min: o.min ?? DEFAULT_MIN_ZOOM,
-        max: o.max ?? DEFAULT_MAX_ZOOM,
-        axis: options.current === false ? 'none' : (o.axis ?? 'both'),
-      };
-    };
-    const zoomOf = (view: View): number =>
-      Math.abs(limits().axis === 'y' ? view.scale.y : view.scale.x);
+    const limits = (): ZoomLimits => limitsOf(options.current);
+    const zoomOf = (view: View): number => zoomAlong(view, limits());
     return {
       get,
       set: (next) => api.current?.setView(zoomedTo(get(), next, limits())),
@@ -46,18 +40,22 @@ export function useSceneCamera(
         const box = hostBox(host.current);
         return box ? { width: box.width, height: box.height } : null;
       },
-      zoomRange: () => {
-        const { min, max, axis } = limits();
-        const held = zoomOf(get());
-        return axis === 'none' ? { min: held, max: held } : { min, max };
-      },
+      zoomRange: () => rangeOf(get(), limits()),
       zoomOf: () => {
         const view = api.current?.getView();
         return view ? zoomOf(view) : null;
       },
-      subscribe: (fn) => api.current?.subscribeView(() => fn()) ?? (() => {}),
+      // The view's changes, and the range's as `zoom` moves.
+      subscribe: (fn) => {
+        const offView = api.current?.subscribeView(() => fn());
+        const offRange = rangeChanges.subscribe(fn);
+        return () => {
+          offView?.();
+          offRange();
+        };
+      },
     };
-  }, [api, host, options]);
+  }, [api, host, options, rangeChanges]);
   usePublishCamera(camera);
 }
 
@@ -66,6 +64,26 @@ interface ZoomLimits {
   min: number;
   max: number;
   axis: 'both' | 'x' | 'y' | 'none';
+}
+
+function limitsOf(zoom: SceneCanvasViewport['zoom']): ZoomLimits {
+  const o = typeof zoom === 'object' ? zoom : {};
+  return {
+    min: o.min ?? DEFAULT_MIN_ZOOM,
+    max: o.max ?? DEFAULT_MAX_ZOOM,
+    axis: zoom === false ? 'none' : (o.axis ?? 'both'),
+  };
+}
+
+/** The zoom `view` reads as along the axis the limits scale. */
+function zoomAlong(view: View, { axis }: ZoomLimits): number {
+  return Math.abs(axis === 'y' ? view.scale.y : view.scale.x);
+}
+
+/** The range the lab's zoom keeps to on `view`: a canvas that does not zoom holds the zoom it is at. */
+function rangeOf(view: View, limits: ZoomLimits): ZoomRange {
+  const held = zoomAlong(view, limits);
+  return limits.axis === 'none' ? { min: held, max: held } : { min: limits.min, max: limits.max };
 }
 
 /** The view a canvas on `prev` takes when the lab proposes `next`: an axis the canvas does not zoom stays as it was

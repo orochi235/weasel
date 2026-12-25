@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useZoomRange } from '../canvas/cameraRange';
 import { useRegisteredCamera } from '../canvas/cameraRegistry';
 import { zoomCameraTo } from '../canvas/cameraZoom';
 import type { ToolSlotContext, TrialChromeContext } from '../chrome/types';
@@ -127,11 +128,15 @@ export function useTrialChromeContext({
 
   // A trial's own camera zooms about the view's middle, in the instrument's range, as the lab's does.
   const camera = useRegisteredCamera(trialId);
+  const range = useZoomRange(camera);
+  const zoomMin = range?.min;
+  const zoomMax = range?.max;
 
   // The title bar carries the expand toggle, so the lightbox drops its own.
   const lightbox = useLightboxControl();
 
   return useMemo<TrialChromeContext>(() => {
+    const zoomRange = zoomMin !== undefined && zoomMax !== undefined ? { min: zoomMin, max: zoomMax } : undefined;
     const view2d = chromeView(record.view, cameraKind);
     const setZoom = (z: number): void => {
       if (Number.isNaN(z)) return;
@@ -146,7 +151,7 @@ export function useTrialChromeContext({
       isLastTrial,
       zoom: camera ? camera.zoomOf(record.view) : (view2d?.zoom ?? null),
       setZoom,
-      ...(camera ? { zoomRange: camera.zoomRange() } : {}),
+      ...(zoomRange ? { zoomRange } : {}),
       zoomIsWorldScale: camera?.zoomIsWorldScale !== false,
       ...undoChrome(undoBindings),
       runAction: actions?.run ?? NO_RUN,
@@ -195,5 +200,7 @@ export function useTrialChromeContext({
     panels,
     writes,
     camera,
+    zoomMin,
+    zoomMax,
   ]);
 }

@@ -250,4 +250,39 @@ describe("the lab header's zoom controls", () => {
     });
     expect(screen.queryByRole('toolbar', { name: 'Zoom' })).toBeNull();
   });
+
+  it("follow the focused camera's limits when they change and its view does not", async () => {
+    let max = 1.5;
+    const moving = defineInstrument<{ n: number }, Record<string, never>>({
+      name: 'Moving',
+      initialState: () => ({ n: 0 }),
+      render: ({ state, setState }) => (
+        <button type="button" onClick={() => setState((s) => ({ n: s.n + 1 }))}>
+          Bump {state.n}
+        </button>
+      ),
+      stage: {
+        size: { width: 240, height: 160 },
+        initialView: { zoom: 1, pan: { x: 0, y: 0 } },
+        get maxZoom() {
+          return max;
+        },
+      },
+    });
+    const { container } = await renderSettled(<Lab instruments={[moving]} />, {
+      wrapper: withIcons,
+    });
+    await press('Zoom in');
+    await press('Zoom in');
+    expect(stageZoom(container)).toBe(1.5);
+    expect(zoomBar().getByRole('button', { name: 'Zoom in' })).toBeDisabled();
+    max = 4;
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^Bump/ }));
+    });
+    expect(stageZoom(container)).toBe(1.5);
+    expect(zoomBar().getByRole('button', { name: 'Zoom in' })).toBeEnabled();
+    expect(await key('=')).toBe(true);
+    expect(stageZoom(container)).toBeGreaterThan(1.5);
+  });
 });

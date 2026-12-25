@@ -18,6 +18,7 @@ import { useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useStore } from 'zustand/react';
 import type {} from '../actionParamSchema';
 import type { CameraView } from '../canvas/CameraInput';
+import { useZoomRange } from '../canvas/cameraRange';
 import { CameraRegistryContext } from '../canvas/cameraRegistry';
 import { atScale, viewMiddle } from '../canvas/cameraZoom';
 import { icon } from '../icons.gen';
@@ -108,7 +109,7 @@ function LabZoomControls() {
   const live = zoom !== null && camera !== null;
   const zoomView = useMemo(() => (camera ? forZoom(camera) : null), [camera]);
   const viewRef = useLatest(live ? zoomView : null);
-  const range = camera?.zoomRange();
+  const range = useZoomRange(camera);
   // A step that lands within rounding of a limit has reached it.
   const canIn = zoom !== null && range !== undefined && zoom < range.max * (1 - 1e-9);
   const canOut = zoom !== null && range !== undefined && zoom > range.min * (1 + 1e-9);

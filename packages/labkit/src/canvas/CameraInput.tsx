@@ -27,6 +27,7 @@ import { useCameraActions } from './cameraActions';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures } from './cameraGestures';
 import { useCameraPointerDemand } from './cameraPointerDemand';
+import { useRangeChanges } from './cameraRange';
 import { usePublishCamera } from './cameraRegistry';
 import { useTouchClaims } from './cameraTouchClaims';
 import { clampZoomAbout, frameLocalToWorld, fromCameraView, toCameraView } from './cameraView';
@@ -75,8 +76,9 @@ export interface CameraView extends ViewApi {
   /** `false` for a camera whose zoom is not a scale of the world, as an orbit's magnification is not, so nothing
    *  measuring world units on screen, a scale bar among them, reads it. Absent reads as `true`. */
   zoomIsWorldScale?: boolean;
-  /** For a camera that keeps its own view rather than the trial's: called
-   *  after each change to it, so chrome reading `zoomOf` reads it again. */
+  /** Called after each change to what `zoomRange` answers, once the change has committed, so chrome reading the
+   *  range reads it again; and, for a camera that keeps its own view rather than the trial's, after each change to
+   *  that view, so chrome reading `zoomOf` reads it again. Absent, the range never moves. */
   subscribe?(fn: () => void): () => void;
 }
 
@@ -120,6 +122,7 @@ export function useCameraView({
     min: Math.min(minZoom, placed?.min ?? minZoom),
     max: Math.max(maxZoom, placed?.max ?? maxZoom),
   });
+  const rangeChanges = useRangeChanges(() => bounds.current);
 
   return useMemo<CameraView>(() => {
     const get = (): View => toCameraView(live.current.view, live.current.frame);
@@ -140,8 +143,9 @@ export function useCameraView({
       },
       zoomRange: () => ({ ...bounds.current }),
       zoomOf: (v) => as2DView(v)?.zoom ?? null,
+      subscribe: rangeChanges.subscribe,
     };
-  }, [bounds, hostRef]);
+  }, [bounds, hostRef, rangeChanges]);
 }
 
 /** Props for `<CameraInput>`. */
