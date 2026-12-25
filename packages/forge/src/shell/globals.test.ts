@@ -108,6 +108,21 @@ describe('effectiveGlobals', () => {
     expect(effectiveGlobals(lab, { mode: 'sepia', font: 'inter' }, declarations)).toEqual({ mode: 'auto', font: 'inter' });
   });
 
+  it('lets a pin whose option became disabled after it was stored follow the lab', () => {
+    const pins = { mode: 'dark', font: 'inter' };
+    expect(effectiveGlobals(lab, pins, declarations)).toEqual({ mode: 'dark', font: 'inter' });
+    const disabled: GlobalDeclarations = {
+      ...declarations,
+      mode: { ...declarations.mode!, options: declarations.mode!.options.map((o) => (o.value === 'dark' ? { ...o, disabled: true } : o)) },
+    };
+    expect(effectiveGlobals(lab, pins, disabled)).toEqual({ mode: 'auto', font: 'inter' });
+  });
+
+  it('keeps a pin on an option the toolbar’s `shows` hides', () => {
+    const hiding: GlobalDeclarations = { ...declarations, mode: { ...declarations.mode!, shows: (value) => value !== 'dark' } };
+    expect(effectiveGlobals(lab, { mode: 'dark' }, hiding)).toEqual({ mode: 'dark', font: 'oswald' });
+  });
+
   it('lets a pinned value win over the lab’s, leaving the rest following the lab', () => {
     expect(effectiveGlobals(lab, { mode: 'dark', font: 'lab' })).toEqual({ mode: 'dark', font: 'oswald' });
   });

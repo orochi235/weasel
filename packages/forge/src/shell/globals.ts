@@ -130,10 +130,15 @@ export function labGlobals(declarations: GlobalDeclarations, stored: unknown, ch
   return values;
 }
 
+/** Whether `declaration` has an option for `value` that can be chosen: one that exists and is not disabled. */
+function isEnabledOption(declaration: GlobalDeclaration, value: unknown): boolean {
+  return declaration.options.some((option) => option.value === value && !option.disabled);
+}
+
 /** What `declaration` holds at `asked` for the offered `value`: it, or the nearest option shown and enabled. */
 function settledValue(declaration: GlobalDeclaration, value: unknown, asked: StoryGlobals): unknown {
   if (value === FOLLOW_APP && declaration.follows) return value;
-  const shown = shownOptions(declaration, asked).filter((option) => !option.disabled);
+  const shown = shownOptions(declaration, asked).filter((option) => isEnabledOption(declaration, option.value));
   if (shown.some((option) => option.value === value)) return value;
   if (shown.length === 0) return declaration.follows ? FOLLOW_APP : value;
   const at = (v: unknown) => declaration.options.findIndex((option) => option.value === v);
@@ -144,12 +149,16 @@ function settledValue(declaration: GlobalDeclaration, value: unknown, asked: Sto
 
 /**
  * The lab's values, overridden by the pins in a trial's config that do not follow the lab. Given `declarations`, a pin
- * whose value no option of its declaration offers follows the lab, as a stored lab value no option offers falls back.
+ * whose value no enabled option of its declaration offers follows the lab, as a stored lab value such an option does
+ * not offer falls back. `shows` is not asked: a pin may name any option, whatever the toolbar shows.
  */
 export function effectiveGlobals(lab: StoryGlobals, pins: unknown, declarations?: GlobalDeclarations): StoryGlobals {
   if (!isRecord(pins)) return lab;
-  const offered = (key: string, value: unknown) =>
-    declarations === undefined || (getOwn(declarations, key)?.options.some((option) => option.value === value) ?? false);
+  const offered = (key: string, value: unknown) => {
+    if (declarations === undefined) return true;
+    const declaration = getOwn(declarations, key);
+    return declaration !== undefined && isEnabledOption(declaration, value);
+  };
   const pinned = Object.entries(pins).filter(
     ([key, value]) => Object.hasOwn(lab, key) && value !== FOLLOW_LAB && offered(key, value),
   );
