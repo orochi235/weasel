@@ -11,6 +11,21 @@ export interface Slot {
   nodes: { in: GainNode; out: GainNode; dry: GainNode; wet: GainNode } | null;
 }
 
+// Across every chain: the nodes a slot routes through, held from its add until it is retired, since the nodes stay
+// wired through a fade-out. One node in two slots would sum both routes' signals and feed both.
+const held = new WeakSet<AudioNode>();
+
+/** Whether neither of `effect`'s nodes is held by a slot in any chain. */
+export function endpointsFree(effect: InsertEffect): boolean {
+  return !held.has(effect.input) && !held.has(effect.output);
+}
+
+/** Hold `effect`'s nodes for its slot, until `retireSlot`. */
+export function claimEndpoints(effect: InsertEffect): void {
+  held.add(effect.input);
+  held.add(effect.output);
+}
+
 /** Ramp a built slot's wet and dry to match its `bypassed` flag over `ms`. */
 export function writeBypass(ctx: BaseAudioContext, s: Slot, ms: number): void {
   if (!s.nodes) return;
@@ -53,8 +68,13 @@ function destroy(s: Slot): void {
   s.nodes = null;
 }
 
-/** Unwire a slot, then hand its effect back through `dispose`. */
+/** Unwire a slot and free its effect's nodes, then hand the effect back through `dispose`. */
 export function retireSlot(s: Slot): void {
-  destroy(s);
+  try {
+    destroy(s);
+  } finally {
+    held.delete(s.effect.input);
+    held.delete(s.effect.output);
+  }
   s.effect.dispose?.();
 }

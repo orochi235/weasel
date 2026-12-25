@@ -3,13 +3,15 @@ import { nextStep } from './insertPlan';
 import { checkSpan } from './param';
 import { createInsertPump } from './insertPump';
 import { createInsertRoute } from './insertRoute';
-import { buildSlot, retireSlot, writeBypass, type Slot } from './insertSlot';
+import { buildSlot, claimEndpoints, endpointsFree, retireSlot, writeBypass, type Slot } from './insertSlot';
 
 /**
  * Anything with an input and an output node can sit in an insert slot: one of
  * the built-ins (`createFilterEffect` and the rest), or a pair of nodes of your
  * own — `{ input: shaper, output: shaper }` for a single node. Several nodes
- * between the two are fine too. An effect goes in one slot, once.
+ * between the two are fine too. An effect goes in one slot, once, and a node is
+ * in one slot at a time: an effect whose input or output another slot still
+ * holds, in any chain, is refused until that slot has left the graph.
  */
 export interface InsertEffect {
   readonly input: AudioNode;
@@ -48,7 +50,8 @@ export interface InsertAddOptions {
  * crossfade at a time, and `settled()` resolves once it has caught up.
  */
 export interface InsertChain {
-  /** Throws once the bus graph is disposed. */
+  /** Throws once the bus graph is disposed, on an effect already added, and on one whose input or output node a slot
+   *  in any chain still holds. */
   add(effect: InsertEffect, opts?: InsertAddOptions): InsertSlot;
   slots(): InsertSlot[];
   clear(): void;
@@ -145,11 +148,15 @@ export function createInsertChain(
       if (disposed || used.has(effect)) {
         throw new Error(`@weasel-js/audio: ${disposed ? 'the insert chain is disposed' : 'that effect is already in an insert slot'}`);
       }
+      if (!endpointsFree(effect)) {
+        throw new Error('@weasel-js/audio: that effect\'s input or output node is already in an insert slot');
+      }
       const at = clampIndex(addOpts.index ?? order.length, order.length);
       const s = slotOf(effect, addOpts.bypassed ?? false);
       // Wired before anything is committed: an effect that cannot be wired leaves the chain as it was.
       buildSlot(ctx, s);
       used.add(effect);
+      claimEndpoints(effect);
       order.splice(at, 0, s);
       pump();
       return s.handle;

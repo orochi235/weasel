@@ -163,6 +163,46 @@ describe('insert chain wiring', () => {
   });
 });
 
+describe('insert chain node ownership', () => {
+  it('refuses a fresh wrapper around a node another slot holds, in this chain or another', () => {
+    const h = harness();
+    const shaper = h.ctx.createGain();
+    h.chain.add({ input: shaper as never, output: shaper as never });
+    expect(() => h.chain.add({ input: shaper as never, output: shaper as never })).toThrow(/node is already/);
+    expect(() => harness().chain.add({ input: shaper as never, output: shaper as never })).toThrow(/node is already/);
+    const other = h.ctx.createGain();
+    expect(() => h.chain.add({ input: other as never, output: shaper as never })).toThrow(/node is already/);
+    expect(h.chain.slots()).toHaveLength(1);
+  });
+
+  it('frees the nodes once the slot has left the graph, not when remove() is called', () => {
+    const h = harness();
+    const shaper = h.ctx.createGain();
+    const slot = h.chain.add({ input: shaper as never, output: shaper as never });
+    h.settle();
+    slot.remove();
+    expect(() => h.chain.add({ input: shaper as never, output: shaper as never })).toThrow(/node is already/);
+    h.settle();
+    h.chain.add({ input: shaper as never, output: shaper as never });
+    h.settle();
+    expect(h.chain.slots()).toHaveLength(1);
+  });
+
+  it('frees the nodes of every slot on dispose, and of an effect that could not be wired', () => {
+    const h = harness();
+    const shaper = h.ctx.createGain();
+    h.chain.add({ input: shaper as never, output: shaper as never });
+    h.graph.dispose();
+    harness().chain.add({ input: shaper as never, output: shaper as never });
+    const g = harness();
+    const foreign = g.ctx.createGain();
+    const out = g.ctx.createGain();
+    out.connect = () => { throw new Error('InvalidAccessError: another context'); };
+    expect(() => g.chain.add({ input: foreign as never, output: out as never })).toThrow(/InvalidAccessError/);
+    g.chain.add({ input: foreign as never, output: g.ctx.createGain() as never });
+  });
+});
+
 describe('insert chain transitions', () => {
   /** The gain nodes feeding `target`, excluding the slot's own dry and wet. */
   const feeds = (target: FakeNode) => target.connectedFrom as FakeGain[];
