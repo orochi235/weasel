@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
+  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
   key, pagesBounds, useAction, useDepSource, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
@@ -33,6 +33,7 @@ import { addBox, canAddBox } from './edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
 import { registerStoatExports } from './exporting';
 import { ICONS } from '../36-large/icons';
+import { OVERVIEW, useOverviewFit } from '../36-large/overview';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
 import { useShownPages } from '../23-containers/paper';
@@ -51,8 +52,6 @@ import { STOAT_TOOLS } from '../32-editor/tools';
 import { CANVAS } from '../03-view/page';
 import './Stoat.css';
 
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
-const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
@@ -226,11 +225,10 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
-  // The overview shows every page, and fits them again when the pages change.
+  // The overview shows every page, and fits them again when the pages change. Ten large pages fit far below the 10%
+  // a canvas's zoom stops at, so its zoom limits go as far out as the fit did.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((shown) => fitViewToBounds(run, OVERVIEW, shown) ?? shown);
-  }, [overview, run]);
+  const overviewZoom = useOverviewFit(overview, run);
   // The rest of Stoat's commands: New, Open, Save, and Export, zooming and fitting, recoloring, moving the group, and
   // laying out the page, each an action. New and Open report what they did to the status line, and a document put in the scene's place
   // counts, so the view goes to its first page.
@@ -327,6 +325,7 @@ function StoatEditor() {
                   ingestion={ingestion}
                   snap={snap.on ? SNAP_ON : SNAP_OFF}
                   selectTool={DRAG_OPTIONS}
+                  viewport={overviewZoom}
                   layers={layers}
                   yoke={yoke}
                   toolOptionValues={toolOptions}
