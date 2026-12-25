@@ -95,11 +95,19 @@ export async function refreshBadge(api: ExtensionApi, tabId: number, current: ()
 
 /**
  * The background's answer to a devtools page's {@link isProbeRequest probe}: whether any frame of the
- * tab has a hook, or null where it could not look, which says nothing either way. Returns whether it took
+ * tab has a hook, or null where it could not look, which says nothing either way. `onHooks` hears which frames
+ * have one, where it could look. Returns whether it took
  * the message, which a `runtime.onMessage` listener returns to keep `respond` open until the answer arrives.
  */
-export function answerProbe(api: ExtensionApi, message: unknown, respond: (present: boolean | null) => void): boolean {
+export function answerProbe(
+  api: ExtensionApi, message: unknown, respond: (present: boolean | null) => void,
+  onHooks?: (tabId: number, frameIds: number[]) => void,
+): boolean {
   if (!isProbeRequest(message)) return false;
-  void readTab(api, message.tabId).then((read) => respond(read ? read.tab !== null : null));
+  const { tabId } = message;
+  void readTab(api, tabId).then((read) => {
+    if (read) onHooks?.(tabId, read.hooked);
+    respond(read ? read.tab !== null : null);
+  });
   return true;
 }

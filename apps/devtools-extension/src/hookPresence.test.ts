@@ -186,6 +186,14 @@ describe('probing the inspected tab', () => {
     await expect(inspectedPresence(devtools).probe()).rejects.toThrow(/could not probe/);
   });
 
+  it('tells which frames have a hook', async () => {
+    const results = [{ frameId: 0, result: null }, { frameId: 7, result: { kitVersion: '1', roots: 0 } }];
+    const background = { scripting: { executeScript: vi.fn(async () => results) } } as unknown as ExtensionApi;
+    const onHooks = vi.fn();
+    await new Promise((respond) => { answerProbe(background, probeRequest(9), respond, onHooks); });
+    expect(onHooks).toHaveBeenCalledWith(9, [7]);
+  });
+
   it('leaves other messages to other listeners', () => {
     const respond = vi.fn();
     expect(answerProbe({} as ExtensionApi, { weaselDevtools: 'hello' }, respond)).toBe(false);

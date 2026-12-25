@@ -156,8 +156,9 @@ describe('the background relay', () => {
     content.postMessage({ ...sup(root('r')), session: 'mine' });
     content.postMessage({ type: 'result', protocol: P, requestId: 1, result: null, session: 'theirs' });
     content.postMessage({ ...sup(root('r')), session: 'theirs' });
-    expect(p.received.map((m) => (m as { session?: string }).session)).toEqual(['mine', 'theirs']);
-    expect(p.received.at(-1)).toMatchObject({ type: 'sup' });
+    expect(p.received.map((m) => [(m as { type: string }).type, (m as { session?: string }).session])).toEqual([
+      ['sup', 'mine'], ['root-removed', 'mine'], ['sup', 'theirs'],
+    ]);
   });
 
   it('tells the panel a frame’s roots are gone when its content script goes', () => {
@@ -392,5 +393,141 @@ describe('a malformed message', () => {
     const content = page(1);
     expect(() => devtools.postMessage(m)).not.toThrow();
     expect(content.received).toEqual([]);
+  });
+});
+
+describe('a tab whose frames answer differently', () => {
+  const ver = (kitVersion: string, ...roots: ReturnType<typeof root>[]) => ({ type: 'sup', protocol: P, kitVersion, roots });
+  /** A client over the panel's port. */
+  function client(transport: FakePort) {
+    return connectDevtools({
+      send: (message) => transport.postMessage(message),
+      onMessage(listener) {
+        const receive = (message: unknown) => { if (isPageMessage(message)) listener(message); };
+        transport.onMessage.addListener(receive);
+        return () => transport.onMessage.removeListener(receive);
+      },
+    });
+  }
+  const sessionOf = (port: FakePort) =>
+    ([...port.received].reverse().find((m) => (m as { type?: string }).type === 'yo') as { session?: string }).session;
+
+  it('names every greeted frame’s version once, in frame order, whichever answers first, and again when one goes', () => {
+    const { page, panel } = setup();
+    const p = panel(1);
+    const top = page(1, 0);
+    const sub = page(1, 5);
+    p.postMessage(yo);
+    sub.postMessage(ver('2.0.0', root('b')));
+    top.postMessage(ver('1.0.0', root('a')));
+    expect(p.received).toEqual([
+      ver('2.0.0', root('frame5/b', 'b (frame 5)')),
+      ver('1.0.0, 2.0.0', root('a'), root('frame5/b', 'b (frame 5)')),
+    ]);
+    top.disconnect();
+    expect(p.received.slice(2)).toEqual([
+      { type: 'root-removed', protocol: P, rootId: 'a' },
+      ver('2.0.0', root('frame5/b', 'b (frame 5)')),
+    ]);
+  });
+
+  it('adds a frame whose version is already named as root-added', () => {
+    const { page, panel } = setup();
+    const p = panel(1);
+    p.postMessage(yo);
+    page(1, 0).postMessage(ver('1.0.0', root('a')));
+    page(1, 2).postMessage(ver('1.0.0', root('b')));
+    expect(p.received.at(-1)).toEqual({ type: 'root-added', protocol: P, root: root('frame2/b', 'b (frame 2)') });
+  });
+
+  it('serves an untagged frame beside a tagged one: its answers and root events reach a tagged client', async () => {
+    const { page, panel } = setup();
+    const transport = panel(1);
+    const top = page(1, 0);
+    const old = page(1, 6);
+    const c = client(transport);
+    top.postMessage({ ...sup(root('a')), session: sessionOf(top) });
+    old.postMessage(sup(root('b')));
+    expect(c.state().roots.map(({ id }) => id)).toEqual(['a', 'frame6/b']);
+    const pending = c.request('frame6/b', { type: 'get-state' });
+    const asked = old.received.at(-1) as { requestId: number };
+    old.postMessage({ type: 'result', protocol: P, requestId: asked.requestId, result: 'old' });
+    await expect(pending).resolves.toBe('old');
+    old.postMessage({ type: 'root-added', protocol: P, root: root('c') });
+    expect(c.state().roots.map(({ id }) => id)).toEqual(['a', 'frame6/b', 'frame6/c']);
+    c.close();
+  });
+
+  it('drops a tagging frame’s untagged traffic, which is another untagged panel’s', () => {
+    const { page, panel } = setup();
+    const p = panel(1);
+    const top = page(1, 0);
+    p.postMessage({ type: 'yo', protocol: P, session: 's' });
+    top.postMessage({ ...sup(root('a')), session: 's' });
+    top.postMessage({ type: 'root-added', protocol: P, root: root('x') });
+    expect(p.received).toEqual([{ ...sup(root('a')), session: 's' }]);
+  });
+
+  it('ends only the frame that refuses the panel, and keeps the rest inspectable', () => {
+    const { page, panel } = setup();
+    const transport = panel(1);
+    const top = page(1, 0);
+    const sub = page(1, 4);
+    const c = client(transport);
+    const session = sessionOf(top);
+    top.postMessage({ ...sup(root('a')), session });
+    sub.postMessage({ ...sup(root('b')), session });
+    sub.postMessage({ type: 'error', protocol: P, requestId: null, message: 'protocol mismatch', session });
+    expect(c.state()).toMatchObject({ status: 'connected', error: null });
+    expect(c.state().roots.map(({ id }) => id)).toEqual(['a']);
+    c.close();
+  });
+
+  it('passes a refusal on once every frame with a hook has refused, and none is greeted', () => {
+    const { relay, page, panel } = setup();
+    const p = panel(1);
+    const top = page(1, 0);
+    const sub = page(1, 4);
+    p.postMessage(yo);
+    relay.hooks(1, [0, 4]);
+    const refusal = (message: string) => ({ type: 'error', protocol: P, requestId: null, message });
+    sub.postMessage(refusal('sub refused'));
+    expect(p.received).toEqual([]);
+    top.postMessage(refusal('top refused'));
+    expect(p.received).toEqual([refusal('top refused')]);
+  });
+
+  it('passes a refusal on when the last frame with a hook that had not answered goes', () => {
+    const { relay, page, panel } = setup();
+    const p = panel(1);
+    const top = page(1, 0);
+    const sub = page(1, 4);
+    p.postMessage(yo);
+    relay.hooks(1, [0, 4]);
+    sub.postMessage({ type: 'error', protocol: P, requestId: null, message: 'refused' });
+    top.disconnect();
+    expect(p.received).toEqual([{ type: 'error', protocol: P, requestId: null, message: 'refused' }]);
+  });
+
+  it('greets again a connected frame whose hook came after its yo, and no frame that answered', () => {
+    const { relay, page, panel } = setup();
+    const p = panel(1);
+    const top = page(1, 0);
+    const late = page(1, 3);
+    p.postMessage(yo);
+    top.postMessage(sup(root('a')));
+    relay.hooks(1, [0]);
+    expect(late.received).toEqual([yo]);
+    relay.hooks(1, [0, 3]);
+    expect(late.received).toEqual([yo, yo]);
+    expect(top.received).toEqual([yo]);
+    late.postMessage(sup(root('b')));
+    expect(p.received.at(-1)).toEqual({ type: 'root-added', protocol: P, root: root('frame3/b', 'b (frame 3)') });
+  });
+
+  it('hears of hooks in a tab it holds nothing for without keeping it', () => {
+    const { relay } = setup();
+    relay.hooks(8, [0]);
+    expect(relay.panelOpen(8)).toBe(false);
   });
 });

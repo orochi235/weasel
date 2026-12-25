@@ -66,7 +66,11 @@ The project copies the built files, so rerun the script after each build.
 `src/browserApi.ts` reads the API from `browser` (Firefox, Safari) or `chrome` (Chrome, Edge).
 
 A tab with weasel in several frames shows one list of roots: the top frame's ids as they are, and
-each other frame's as `frame<N>/<id>`, labeled `(frame N)`. A frame that loads while the panel is
+each other frame's as `frame<N>/<id>`, labeled `(frame N)`. Each frame keeps its own handshake: the panel's version
+names every answering frame's version once, a frame that predates session tags is served beside
+one that tags, and a frame that refuses the panel (another protocol, another panel) ends only
+itself, until no frame is left to serve it. A frame whose hook installs after the panel's `yo`
+hears it again when the panel's presence check next finds the hook. A frame that loads while the panel is
 open connects as it loads, and the background replays the panel's `yo` to it. The cost is one
 message to the background from every frame that loads, panel or no panel; it wakes a stopped
 background, which goes idle again.

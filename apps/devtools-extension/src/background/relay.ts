@@ -4,6 +4,11 @@
  * first: a content script connects only once told a panel is open, and one
  * whose panel closed before its port arrived is refused, so a tab nobody
  * inspects holds no bridge. Either may go at any time.
+ *
+ * Each frame has a hook of its own, with its own kit version, protocol and
+ * session tagging, so each frame keeps its own handshake, and what the panel
+ * hears is derived from all of them: one connection whose version names every
+ * greeted frame's, which ends only when no frame will serve it.
  */
 import {
   DEVTOOLS_PROTOCOL, isPageMessage, isPanelMessage, type DevtoolsRootInfo, type PageMessage, type PanelMessage,
@@ -11,6 +16,19 @@ import {
 import type { PortLike } from '../browserApi';
 import { PORT_PAGE, PORT_PANEL, REPLACED, isPanelHello } from '../envelope';
 import { scopePageMessage, unscopeRootId } from './frames';
+
+type Sup = Extract<PageMessage, { type: 'sup' }>;
+
+/** Where a frame's hook stands with the panel's current `yo`. */
+type Handshake =
+  | { state: 'unanswered' }
+  /** It said `sup`. `tags` is whether it has tagged anything with the current session: until it has, the relay tags
+   *  its traffic itself, and once it has, its untagged traffic is another panel's. */
+  | { state: 'greeted'; kitVersion: string; protocol: number; tags: boolean }
+  /** It refused the panel, or another panel took it: `message` is what said so. */
+  | { state: 'refused'; message: PageMessage };
+
+const UNANSWERED: Handshake = { state: 'unanswered' };
 
 interface Frame {
   port: PortLike;
@@ -21,6 +39,7 @@ interface Frame {
   /** Every session this relay greeted the frame with. Traffic tagged with one of them but not the live one is a
    *  retired panel's, arriving late; only a session the relay never issued is another panel taking the page. */
   issued: Set<string>;
+  handshake: Handshake;
 }
 
 interface Tab {
@@ -28,8 +47,13 @@ interface Tab {
   frames: Map<number, Frame>;
   /** The panel's last `yo`, replayed to each frame that connects after it. */
   yo: Extract<PanelMessage, { type: 'yo' }> | null;
-  /** Whether the panel has had a `sup` since its last `yo`; later frames' roots arrive as `root-added`. */
-  greeted: boolean;
+  /** The version the panel last heard in a full `sup` since its last `yo`, or null before one. A greeted frame
+   *  that leaves it as it is adds its roots as `root-added`. */
+  published: string | null;
+  /** Whether the panel has been told, since its last `yo`, that no frame will serve it. */
+  refused: boolean;
+  /** The frames the background last found a hook in. */
+  hooked: ReadonlySet<number>;
 }
 
 export interface RelayOptions {
@@ -42,13 +66,16 @@ export interface Relay {
   connect(port: PortLike): void;
   /** Whether a panel inspects `tabId`: a content script loading there connects at once. */
   panelOpen(tabId: number): boolean;
+  /** The frames of `tabId` the background found a hook in. A connected one that has not answered the panel's `yo`
+   *  hears it again: one posted before its hook was installed was lost. */
+  hooks(tabId: number, frameIds: readonly number[]): void;
 }
 
 export function createRelay({ wake }: RelayOptions): Relay {
   const tabs = new Map<number, Tab>();
   const tab = (id: number): Tab => {
     let t = tabs.get(id);
-    if (!t) tabs.set(id, t = { panel: null, frames: new Map(), yo: null, greeted: false });
+    if (!t) tabs.set(id, t = { panel: null, frames: new Map(), yo: null, published: null, refused: false, hooked: new Set() });
     return t;
   };
   const prune = (id: number): void => {
@@ -56,6 +83,8 @@ export function createRelay({ wake }: RelayOptions): Relay {
     if (t && !t.panel && t.frames.size === 0) tabs.delete(id);
   };
 
+  /** Tell the panel `message` as its own session's: a frame that predates tagging, or has not tagged yet, sends it
+   *  untagged, and the client must not see a mix. */
   function notify(t: Tab, message: PageMessage): void {
     const session = t.yo?.session;
     t.panel?.postMessage(session === undefined ? message : { ...message, session });
@@ -68,44 +97,117 @@ export function createRelay({ wake }: RelayOptions): Relay {
     frame.port.postMessage(t.yo);
   }
 
+  /** Forget every frame's handshake: a new `yo`, or none. */
+  function restartHandshakes(t: Tab): void {
+    t.published = null;
+    t.refused = false;
+    for (const f of t.frames.values()) {
+      f.roots.clear();
+      f.handshake = UNANSWERED;
+    }
+  }
+
+  /** The greeted frames, in frame order. */
+  function greetedFrames(t: Tab): [number, Frame & { handshake: Extract<Handshake, { state: 'greeted' }> }][] {
+    return [...t.frames]
+      .filter((e): e is [number, Frame & { handshake: Extract<Handshake, { state: 'greeted' }> }] => e[1].handshake.state === 'greeted')
+      .sort(([a], [b]) => a - b);
+  }
+
+  /**
+   * Tell the panel every greeted frame's roots in one `sup` when the version it names changes: each distinct
+   * version once, in frame order, as the popup lists them. Returns whether it told.
+   */
+  function publish(t: Tab): boolean {
+    const greeted = greetedFrames(t);
+    if (greeted.length === 0) return false;
+    const kitVersion = [...new Set(greeted.map(([, f]) => f.handshake.kitVersion).filter(Boolean))].join(', ');
+    if (kitVersion === t.published) return false;
+    t.published = kitVersion;
+    notify(t, {
+      type: 'sup', protocol: greeted[0]![1].handshake.protocol, kitVersion,
+      roots: greeted.flatMap(([, f]) => [...f.roots.values()]),
+    });
+    return true;
+  }
+
+  /**
+   * Pass a frame's refusal on once no frame will serve the panel: none is greeted, and every frame known to have a
+   * hook has refused or been taken. A frame that refused alone ends only itself.
+   */
+  function settle(t: Tab): void {
+    if (!t.yo || t.refused) return;
+    let refusal: PageMessage | null = null;
+    for (const [frameId, f] of [...t.frames].sort(([a], [b]) => a - b)) {
+      if (f.handshake.state === 'greeted') return;
+      if (f.handshake.state === 'refused') refusal ??= f.handshake.message;
+      else if (t.hooked.has(frameId)) return;
+    }
+    if (!refusal) return;
+    t.refused = true;
+    // Another panel's `sup` keeps its session: that is what tells the client it was replaced.
+    if (refusal.type === 'sup') t.panel?.postMessage(refusal);
+    else notify(t, refusal);
+  }
+
+  function refuse(t: Tab, frameId: number, frame: Frame, message: PageMessage): void {
+    frame.handshake = { state: 'refused', message };
+    drop(t, frameId, frame);
+    publish(t);
+    settle(t);
+  }
+
+  function welcome(t: Tab, frame: Frame, message: Sup): void {
+    const before = frame.roots;
+    frame.roots = new Map(message.roots.map((r) => [r.id, r]));
+    forget(frame);
+    const tags = frame.handshake.state === 'greeted' && frame.handshake.tags;
+    frame.handshake = {
+      state: 'greeted', kitVersion: message.kitVersion, protocol: message.protocol,
+      tags: tags || (message.session !== undefined && message.session === t.yo?.session),
+    };
+    if (publish(t)) return;
+    for (const id of before.keys()) {
+      if (!frame.roots.has(id)) notify(t, { type: 'root-removed', protocol: message.protocol, rootId: id });
+    }
+    for (const root of frame.roots.values()) {
+      if (!before.has(root.id)) notify(t, { type: 'root-added', protocol: message.protocol, root });
+    }
+  }
+
   function fromPage(t: Tab, frameId: number, frame: Frame, raw: PageMessage): void {
     // No panel greeting is in effect, so whatever the page says belongs to a retired one; with no live session to
     // compare against, an old session's late `sup` would otherwise reach the next panel.
     if (!t.yo) return;
+    const session = t.yo.session;
     const message = scopePageMessage(frameId, raw);
-    if (message.session !== undefined && message.session !== t.yo.session) {
+    if (message.session !== undefined && message.session !== session) {
       // A session this relay greeted the frame with before, its traffic arriving late: nobody's now.
       if (frame.issued.has(message.session)) return;
-      // Another panel's session on the frame's page: drop its traffic, but pass its `sup` on, which tells this panel
-      // the page now serves that one in its place.
-      if (message.type === 'sup') t.panel?.postMessage(message);
+      // Another panel's session on the frame's page: its `sup` says the frame serves that one in this one's place.
+      if (message.type === 'sup') refuse(t, frameId, frame, message);
       return;
     }
-    if (message.type === 'sup') {
-      const before = frame.roots;
-      frame.roots = new Map(message.roots.map((r) => [r.id, r]));
-      forget(frame);
-      if (!t.greeted) {
-        t.greeted = true;
-        const roots = [...t.frames.values()].flatMap((f) => [...f.roots.values()]);
-        t.panel?.postMessage({ ...message, roots });
-        return;
-      }
-      for (const id of before.keys()) {
-        if (!frame.roots.has(id)) notify(t, { type: 'root-removed', protocol: message.protocol, rootId: id });
-      }
-      for (const root of frame.roots.values()) {
-        if (!before.has(root.id)) notify(t, { type: 'root-added', protocol: message.protocol, root });
-      }
-      return;
+    const { handshake } = frame;
+    if (session !== undefined && handshake.state === 'greeted') {
+      if (message.session === session) handshake.tags = true;
+      // A frame that tags sends this panel nothing untagged: that is another, untagged panel's.
+      else if (handshake.tags) return;
     }
-    if ((message.type === 'result' || message.type === 'error') && message.requestId !== null) frame.asked.delete(message.requestId);
+    if (message.type === 'sup') return welcome(t, frame, message);
+    if (message.type === 'error' && message.requestId === null) return refuse(t, frameId, frame, message);
+    if (message.type === 'result' || message.type === 'error') {
+      if (message.requestId !== null) frame.asked.delete(message.requestId);
+      return notify(t, message);
+    }
+    // Roots and their changes come from a frame serving this panel.
+    if (handshake.state !== 'greeted') return;
     if (message.type === 'root-added') frame.roots.set(message.root.id, message.root);
     if (message.type === 'root-removed') {
       frame.roots.delete(message.rootId);
       forget(frame);
     }
-    t.panel?.postMessage(message);
+    notify(t, message);
   }
 
   /** The page never answers a request about a root that went, so it stops waiting on those. */
@@ -116,15 +218,15 @@ export function createRelay({ wake }: RelayOptions): Relay {
   function fromPanel(t: Tab, tabId: number, message: PanelMessage): void {
     if (message.type === 'yo') {
       t.yo = message;
-      t.greeted = false;
-      for (const f of t.frames.values()) {
-        f.roots.clear();
-        greet(t, f);
-      }
+      restartHandshakes(t);
+      for (const f of t.frames.values()) greet(t, f);
       wake(tabId);
       return;
     }
-    if (message.type === 'bye') t.yo = null;
+    if (message.type === 'bye') {
+      t.yo = null;
+      restartHandshakes(t);
+    }
     if (!('rootId' in message)) {
       for (const f of t.frames.values()) f.port.postMessage(message);
       return;
@@ -163,19 +265,22 @@ export function createRelay({ wake }: RelayOptions): Relay {
     const t = tabs.get(tabId);
     if (!t?.panel) return port.disconnect();
     const replaced = t.frames.get(frameId);
+    // The same document may still answer a session the replaced script carried.
+    const frame: Frame = { port, roots: new Map(), asked: new Map(), issued: new Set(replaced?.issued), handshake: UNANSWERED };
+    t.frames.set(frameId, frame);
     // A port's own disconnect fires no onDisconnect on it, so what it held is dropped here.
     if (replaced) {
       replaced.port.disconnect();
       drop(t, frameId, replaced);
+      publish(t);
     }
-    // The same document may still answer a session the replaced script carried.
-    const frame: Frame = { port, roots: new Map(), asked: new Map(), issued: new Set(replaced?.issued) };
-    t.frames.set(frameId, frame);
     port.onMessage.addListener((m) => { if (isPageMessage(m)) fromPage(t, frameId, frame, m); });
     port.onDisconnect.addListener(() => {
       if (t.frames.get(frameId) !== frame) return;
       t.frames.delete(frameId);
       drop(t, frameId, frame);
+      publish(t);
+      settle(t);
       prune(tabId);
     });
     greet(t, frame);
@@ -193,11 +298,8 @@ export function createRelay({ wake }: RelayOptions): Relay {
       for (const f of t.frames.values()) f.port.postMessage(bye);
     }
     t.yo = null;
-    t.greeted = false;
-    for (const f of t.frames.values()) {
-      f.roots.clear();
-      f.asked.clear();
-    }
+    restartHandshakes(t);
+    for (const f of t.frames.values()) f.asked.clear();
   }
 
   function connectPanel(port: PortLike): void {
@@ -232,5 +334,14 @@ export function createRelay({ wake }: RelayOptions): Relay {
       else if (port.name === PORT_PANEL) connectPanel(port);
     },
     panelOpen: (tabId) => Boolean(tabs.get(tabId)?.panel),
+    hooks(tabId, frameIds) {
+      const t = tabs.get(tabId);
+      if (!t) return;
+      t.hooked = new Set(frameIds);
+      for (const [frameId, f] of t.frames) {
+        if (t.hooked.has(frameId) && f.handshake.state === 'unanswered') greet(t, f);
+      }
+      settle(t);
+    },
   };
 }
