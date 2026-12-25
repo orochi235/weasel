@@ -35,6 +35,21 @@ describe('createClock', () => {
     expect(heard).toHaveBeenCalledTimes(3);
   });
 
+  it('takes a reversed rate of 0 as no change, and never reads -0', () => {
+    const { clock } = started({ duration: 1000 });
+    const heard = vi.fn();
+    const woke = vi.fn();
+    clock.subscribe(heard);
+    clock.onWake(woke);
+    clock.rate = -clock.rate;
+    expect(heard).not.toHaveBeenCalled();
+    expect(woke).not.toHaveBeenCalled();
+    expect(Object.is(clock.rate, 0)).toBe(true);
+    clock.rate = 1;
+    clock.rate = -0;
+    expect(Object.is(clock.rate, 0)).toBe(true);
+  });
+
   it('opens at the declared rate', () => {
     const { clock } = createClock({ rate: 2 });
     expect(clock.rate).toBe(2);

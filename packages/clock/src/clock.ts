@@ -107,8 +107,10 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
     },
     set rate(next: number) {
       checkRate(next, seekable);
-      if (Object.is(next, run.rate) && run.t.ramping === null) return;
-      run.rate = next;
+      // A rate is a number, not a signed zero: `-0` is written as 0, and a write equal to the rate changes nothing.
+      const to = next === 0 ? 0 : next;
+      if (to === run.rate && run.t.ramping === null) return;
+      run.rate = to;
       change(run, hub);
       hub.subs.emit();
     },
@@ -141,7 +143,7 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
         clock.rate = to;
         return;
       }
-      run.t.ramp(to, over);
+      run.t.ramp(to === 0 ? 0 : to, over);
       change(run, hub);
       hub.subs.emit();
     },
