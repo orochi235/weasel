@@ -129,7 +129,17 @@ describe('refitScale', () => {
   it('fits factors from the first positive step when the base is not positive', () => {
     const fours = { ...scale, tokens: ['--a', '--b', '--c', '--d'], base: 0, rule: { kind: 'step' as const, step: 4 } };
     expect(refitScale(fours, 'factors', [0, 4, 8, 12])).toEqual({ ...fours, base: 4, rule: { kind: 'factors', factors: [0, 1, 2, 3] } });
-    expect(refitScale({ ...fours, base: -2 }, 'factors', [-1, 0, 0, 0])).toEqual({ ...fours, base: -2, rule: { kind: 'factors', factors: [1, 1, 1, 1] } });
+    expect(refitScale({ ...fours, base: -2 }, 'factors', [-1, 0, 0, 0])).toEqual({ ...fours, base: 1, rule: { kind: 'factors', factors: [-1, 0, 0, 0] } });
+    expect(refitScale({ ...fours, base: -2 }, 'factors', [0, 0, 0, 0])).toEqual({ ...fours, base: 1, rule: { kind: 'factors', factors: [0, 0, 0, 0] } });
+  });
+
+  it('keeps the amounts of a scale with no positive step, fitting signed factors to the size of its first step', () => {
+    const tracking: TokenScale = { tokens: ['--a', '--b', '--c'], base: -0.03, rule: { kind: 'step', step: 0.01 } };
+    const amounts = generatedAmounts(tracking) as number[];
+    const fitted = refitScale(tracking, 'factors', amounts);
+    expect(fitted.base).toBe(0.03);
+    generatedAmounts(fitted).forEach((amount, i) => expect(shownAlike(amount!, amounts[i]!)).toBe(true));
+    expect(generatedAmounts(fitted).map((a) => Number(a!.toFixed(4)))).toEqual([-0.03, -0.02, -0.01]);
   });
 });
 
