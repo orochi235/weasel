@@ -370,7 +370,9 @@ export type ValueAtPathIn<T, P extends string> = T extends unknown
   ? P extends `${infer Head}.${infer Rest}`
     ? [ConfigKeyNamed<T, Head>] extends [never]
       ? never
-      : ValueAtPath<T[ConfigKeyNamed<T, Head>], Rest>
+      : unknown extends T[ConfigKeyNamed<T, Head>]
+        ? unknown
+        : ValueAtPathIn<NonNullable<T[ConfigKeyNamed<T, Head>]>, Rest>
     : [ConfigKeyNamed<T, P>] extends [never]
       ? never
       : T[ConfigKeyNamed<T, P>]

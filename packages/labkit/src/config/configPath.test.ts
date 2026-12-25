@@ -44,3 +44,15 @@ describe('ValueAtPath through an index signature', () => {
   });
 });
 
+describe('ValueAtPath in a nested union', () => {
+  it("keeps a variant's type where a sibling variant lacks the path", () => {
+    type Config = { shape: { params: { radius: number } } | { params: { width: number } } };
+    expectTypeOf<ValueAtPath<Config, 'shape.params.radius'>>().toEqualTypeOf<number>();
+    expectTypeOf<ValueAtPath<{ a: { b: 1 } } | { a: { c: 2 } }, 'a.b'>>().toEqualTypeOf<1>();
+  });
+
+  it('still answers unknown for a path no variant has', () => {
+    type Config = { shape: { params: { radius: number } } | { params: { width: number } } };
+    expectTypeOf<ValueAtPath<Config, 'shape.params.depth'>>().toEqualTypeOf<unknown>();
+  });
+});
