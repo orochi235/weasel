@@ -14,7 +14,7 @@ import { deferEntryConditions, type PrefConditionJudge } from './judge';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
 import type { PrefLeaf, PrefObject } from './schema';
-import { PREF_ENTRY, ROOT_PREF_STATUS, prefAliasStatus, prefHeldVariants, prefLeafPathsIn, prefOwner, prefSectionOwner, prefStatusIn, prefSwitchOf, prefStatusUnder, prefSectionPath, type PrefOwner, type PrefStatus } from './statusAt';
+import { PREF_ENTRY, ROOT_PREF_STATUS, prefAliasStatus, prefHeldVariants, prefLeafPathsIn, prefOwner, prefSectionOwner, prefSettledThrough, prefStatusIn, prefSwitchOf, prefStatusUnder, prefSectionPath, type PrefOwner, type PrefStatus } from './statusAt';
 import type { PrefUnion } from './union';
 
 export { PREF_CONDITION_FIELDS, prefJudge, prefReader, type PrefConditionField, type PrefConditionJudge, type PrefEntry } from './judge';
@@ -157,9 +157,11 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
       if (item === undefined) return node;
       // An item is drawn with its entry, so its own `showIf` is not asked.
       const at = under(path, PREF_ENTRY);
+      // Only a map can tell where a key a switch's path names ends.
+      const by = node.kind === 'map' ? prefSettledThrough(owner, node, path) : owner;
       // An entry sits in the leaf as a field does, so a switch read inside it spares only the way there.
-      const sits = prefStatusIn(owner, at, inItem);
-      const entry = inside(item, at, prefStatusUnder(sits, { enableIf: item.enableIf }, inItem), inItem, sits, at, true, prefSwitchOf(owner, at));
+      const sits = prefStatusIn(by, at, inItem);
+      const entry = inside(item, at, prefStatusUnder(sits, { enableIf: item.enableIf }, inItem), inItem, sits, at, true, prefSwitchOf(by, at));
       return entry === item ? node : ({ ...node, item: entry } as PrefLeaf);
     }
     return node.kind === 'union' ? union(node as PrefUnion, path, owner, holds, entry) : node;

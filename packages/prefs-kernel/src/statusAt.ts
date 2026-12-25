@@ -6,7 +6,7 @@ import { prefConditionPaths, type PrefCondition } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefLeafAt, sectionLeavesUnchecked } from './helpers';
 import { prefChildrenOf, prefVariantsOf } from './lacks';
-import { fieldHolding, prefEntrySplit } from './holding';
+import { fieldHolding, isPrefListIndex, prefEntrySplit, prefEntryStep, prefPathSteps } from './holding';
 import { resolvePrefGroupConditions } from './groupConditions';
 import { deferEntryConditions, type PrefConditionJudge } from './judge';
 import type { PrefList } from './list';
@@ -58,6 +58,10 @@ export interface PrefOwner {
    *  field: everything else in it stays disabled by that owner's condition. The nearest such owner: one further out
    *  is on its `switchOf`, and was answered on the way to this leaf. */
   switchOf?: PrefOwner;
+  /** The paths `node`'s `enableIf` reads, a test reading the entry read under `entry`, where a map on the way has settled
+   *  them: each key of that map's entries written as the step the walk names the entry by. Unset, they are read from
+   *  `enableIf`. */
+  reads?: readonly string[];
 }
 
 /** An owner, with `entry` and `switchOf` set only where they are given. */
@@ -67,30 +71,80 @@ export function prefOwner(node: PrefOwner['node'], status: PrefStatus, above: Pr
 
 type Reads = 'at' | 'inside' | undefined;
 
-/** Whether `owner`'s `enableIf` reads the value at `path`: `'at'` that value, `'inside'` a field of it. */
-function switchReads({ node, entry }: PrefOwner, path: string): Reads {
-  if (node.enableIf === undefined) return undefined;
+/** The paths `owner`'s `enableIf` reads, a test that reads the entry read under `owner.entry`. */
+function readsOf({ node, entry, reads }: PrefOwner): readonly string[] {
+  if (reads !== undefined) return reads;
+  if (node.enableIf === undefined) return [];
   const paths = prefConditionPaths(node.enableIf);
   if (entry !== undefined) paths.push(...prefConditionPaths(node.enableIf, 'item').map((p) => `${entry}.${p}`));
+  return paths;
+}
+
+/** Whether `owner`'s `enableIf` reads the value at `path`: `'at'` that value, `'inside'` a field of it. */
+function switchReads(owner: PrefOwner, path: string): Reads {
+  if (owner.node.enableIf === undefined) return undefined;
   let found: Reads;
-  for (const read of paths) found = found === 'at' ? found : (pathReads(read, path) ?? found);
+  for (const read of readsOf(owner)) found = found === 'at' ? found : (pathReads(read, path) ?? found);
   return found;
+}
+
+/** How many of `read`'s steps the steps `ours` match, one for one: a {@link PREF_ENTRY} step on either side matches any
+ *  one step. `undefined` where they differ, or `read` is shorter. */
+function stepsMatched(theirs: readonly string[], ours: readonly string[]): number | undefined {
+  if (theirs.length < ours.length) return undefined;
+  return ours.every((step, i) => step === theirs[i] || step === PREF_ENTRY || theirs[i] === PREF_ENTRY) ? ours.length : undefined;
 }
 
 /**
  * Whether the path `read` is `path` or a path inside it. A {@link PREF_ENTRY} step on either side matches any one
- * step, so where the walk names every entry at once, a switch in one entry (`'rows.0.on'`) is read in each.
+ * step, so where the walk names every entry at once, a switch in one entry (`'rows.0.on'`) is read in each. A dot
+ * escaped as `\.` is part of a map key's step.
  */
 function pathReads(read: string, path: string): Reads {
   if (read === path) return 'at';
   if (read.startsWith(`${path}.`)) return 'inside';
-  const theirs = read.split('.');
-  const ours = path.split('.');
+  const theirs = prefPathSteps(read);
+  const ours = prefPathSteps(path);
   if (!theirs.includes(PREF_ENTRY) && !ours.includes(PREF_ENTRY)) return undefined;
-  if (theirs.length < ours.length) return undefined;
-  const same = ours.every((step, i) => step === theirs[i] || step === PREF_ENTRY || theirs[i] === PREF_ENTRY);
-  if (!same) return undefined;
-  return theirs.length === ours.length ? 'at' : 'inside';
+  const matched = stepsMatched(theirs, ours);
+  if (matched === undefined) return undefined;
+  return theirs.length === matched ? 'at' : 'inside';
+}
+
+/**
+ * The step `rest` starts with as an entry of `leaf`, a list or a map, and the path inside that entry; `undefined` where
+ * it names no entry. {@link PREF_ENTRY} as a whole step is any entry of either. A list's entry is otherwise an index,
+ * and a map's the key {@link prefEntrySplit} finds, its dots escaped, so every spelling of one key is one step.
+ */
+function entryStepOf(leaf: PrefLeaf, rest: string): [step: string, inner: string | undefined] | undefined {
+  if (rest === PREF_ENTRY) return [PREF_ENTRY, undefined];
+  if (rest.startsWith(`${PREF_ENTRY}.`)) return [PREF_ENTRY, rest.slice(PREF_ENTRY.length + 1)];
+  if (leaf.kind === 'list') {
+    const dot = rest.indexOf('.');
+    const step = dot < 0 ? rest : rest.slice(0, dot);
+    return isPrefListIndex(step) ? [step, dot < 0 ? undefined : rest.slice(dot + 1)] : undefined;
+  }
+  const [, inner] = prefEntrySplit(leaf, rest);
+  const written = inner === undefined ? rest : rest.slice(0, rest.length - inner.length - 1);
+  return [prefEntryStep(written.replaceAll('\\.', '.')), inner];
+}
+
+/**
+ * `owner`, and every owner it is the way to a switch of, with each path they read through the map at `path` written
+ * as {@link entryStepOf} writes the entry's step: `presets.office.east.on` and `presets.office\.east.on` both as the
+ * latter, where `office.east` is a key and `on` a field of its entry. Only the map can tell where its key ends.
+ */
+export function prefSettledThrough(owner: PrefOwner, map: PrefLeaf, path: string): PrefOwner {
+  const ours = prefPathSteps(path);
+  const reads = readsOf(owner).map((read) => {
+    const theirs = prefPathSteps(read);
+    if (stepsMatched(theirs, ours) === undefined || theirs.length === ours.length) return read;
+    const step = entryStepOf(map, theirs.slice(ours.length).join('.'));
+    if (step === undefined) return read;
+    return [...theirs.slice(0, ours.length), step[0], ...(step[1] === undefined ? [] : [step[1]])].join('.');
+  });
+  const switchOf = owner.switchOf && prefSettledThrough(owner.switchOf, map, path);
+  return { ...owner, reads, ...(switchOf === undefined ? {} : { switchOf }) };
 }
 
 /** Whether `owner` disables what is in it by its own `enableIf`, and so has a switch to spare. */
@@ -199,12 +253,16 @@ function ownerInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwne
   if (leaf.kind === 'list' || leaf.kind === 'map') {
     const { item } = leaf as Partial<PrefList | PrefMap>;
     if (item === undefined) return owner;
+    const step = entryStepOf(leaf, rest);
+    // A step that names no entry, a list's `length`, runs past the schema, and answers for the leaf.
+    if (step === undefined) return owner;
+    const [key, inner] = step;
     const inItem = deferEntryConditions(holds);
-    const [, inner] = prefEntrySplit(leaf, rest);
-    const at = `${path}.${inner === undefined ? rest : rest.slice(0, rest.length - inner.length - 1)}`;
-    const sits = prefStatusIn(owner, at, inItem);
+    const at = `${path}.${key}`;
+    const by = leaf.kind === 'map' ? prefSettledThrough(owner, leaf, path) : owner;
+    const sits = prefStatusIn(by, at, inItem);
     const node = { enableIf: item.enableIf };
-    const entry = prefOwner(node, prefStatusUnder(sits, node, inItem), sits, undefined, prefSwitchOf(owner, at));
+    const entry = prefOwner(node, prefStatusUnder(sits, node, inItem), sits, undefined, prefSwitchOf(by, at));
     return inner === undefined ? entry : ownerInside(item, at, inner, entry, inItem, narrow);
   }
   if (leaf.kind !== 'union') return owner;
@@ -259,8 +317,9 @@ export interface PrefStatusAtOptions {
 
 /**
  * The status of the node at `path`: a group, a leaf, a field of an `object`
- * or a `union` leaf, or an entry of a `list` or a `map`, whose step may be
- * any key. Under a {@link PrefSection} schema a leaf's key is its whole
+ * or a `union` leaf, or an entry of a `list` or a `map`: {@link PREF_ENTRY}
+ * for any entry, an index of a list, or a key of a map, its dots escaped as
+ * `\.` or not. Under a {@link PrefSection} schema a leaf's key is its whole
  * path. A path that runs past the schema answers for the last node it
  * reaches. An alias answers for itself and for the leaf it shows, as
  * `applyPrefConditions` has it. Inside an entry, a condition that reads the
