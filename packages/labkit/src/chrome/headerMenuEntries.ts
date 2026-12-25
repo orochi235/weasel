@@ -1,10 +1,11 @@
 import type { MenuEntry, MenuItemEntry } from '@weasel-js/menu';
-import { labItemCommandId } from './labTypes';
+import { commandIdPart, labItemCommandId } from './labTypes';
 import type { ToolbarMenuItem } from './types';
 
-/** The id of the lab command that runs one row of a header menu contribution, by the keys leading to it. */
+/** The id of the lab command that runs one row of a header menu contribution, by the keys leading to it. Each key
+ *  is escaped, so a row keyed `export/png` and a row `png` in a submenu `export` get ids of their own. */
 export const labMenuEntryCommandId = (contributionId: string, keys: readonly string[]): string =>
-  `${labItemCommandId(contributionId)}/${keys.join('/')}`;
+  `${labItemCommandId(contributionId)}/${keys.map(commandIdPart).join('/')}`;
 
 /** A header menu's entries, read with the lab's chrome context when they are a function of it. */
 export function headerMenuEntries<TCtx>(

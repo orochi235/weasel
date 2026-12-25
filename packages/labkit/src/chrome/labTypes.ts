@@ -29,8 +29,14 @@ export type LabRegion = 'header' | 'palette' | 'sidebar' | 'aside' | 'footer' | 
  */
 export interface LabChromeContext extends LabContextValue, ToolSlotContext {}
 
+/** `key` with `%` and `/` escaped, so ids joined from such parts with `/` tell every list of parts apart. A key
+ *  holding neither reads as written. */
+export const commandIdPart = (key: string): string =>
+  key.replaceAll('%', '%25').replaceAll('/', '%2F');
+
 /** The id of the lab command a header item contribution registers. */
-export const labItemCommandId = (contributionId: string): string => `lab.item.${contributionId}`;
+export const labItemCommandId = (contributionId: string): string =>
+  `lab.item.${commandIdPart(contributionId)}`;
 
 /** A header button that is also a lab command, which `keys` can bind. With `keys`, its tooltip shows the key its
  *  command answers to now, a rebound one included, and `shortcut` is for a key bound elsewhere. */

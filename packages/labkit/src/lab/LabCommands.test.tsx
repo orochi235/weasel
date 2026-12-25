@@ -311,6 +311,26 @@ describe('a lab’s header commands', () => {
       });
     });
 
+    it('runs a flat row keyed export/png and row png of submenu export apart', async () => {
+      const flat = vi.fn();
+      const nested = vi.fn();
+      const entries: MenuEntry[] = [
+        row('export/png', { run: flat }),
+        { kind: 'submenu', key: 'export', label: 'Export', entries: [row('png', { run: nested })] },
+      ];
+      await renderSettled(
+        <Lab instruments={[Staged]} labChrome={menu(entries)}>
+          <Grab />
+        </Lab>,
+        { wrapper: withIcons },
+      );
+      const rows = ids().filter((id) => id.startsWith('lab.item.x-menu/'));
+      expect(new Set(rows).size).toBe(2);
+      for (const id of rows) await trigger(id);
+      expect(flat).toHaveBeenCalledTimes(1);
+      expect(nested).toHaveBeenCalledTimes(1);
+    });
+
     it('refuses the rows of a menu that becomes disabled after mount', async () => {
       const { rerender } = await renderSettled(
         <Lab instruments={[Staged]} labChrome={menu([row('a')])}>
