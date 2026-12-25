@@ -71,17 +71,23 @@ export const connectAction = defineAction({
         const p = move.drag?.current ?? move.world;
         at = snap ? snap.at(p, snapMods(move)).point : p;
       };
+      // The source's center now: it may have moved, or gone, since the press. Gone, or no longer a box, it links nothing.
+      const source = () => (scene.get(from)?.data?.role === 'box' ? centerOf(scene, from) : null);
       return {
         kind: 'connect',
         onMove: follow,
-        overlay: () => ({ kind: 'polyline', points: [start, at], role: 'connector' }),
+        overlay: () => {
+          const a = source();
+          return a ? { kind: 'polyline', points: [a, at], role: 'connector' } : null;
+        },
         onEnd(end, reason) {
           try {
             if (reason === 'cancel') return;
             follow(end);
-            const to = boxAt(at);
+            const a = source();
+            const to = a ? boxAt(at) : null;
             const toCenter = to ? centerOf(scene, to) : null;
-            if (to && toCenter) addLink(scene, from, to, start, toCenter);
+            if (a && to && toCenter) addLink(scene, from, to, a, toCenter);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();

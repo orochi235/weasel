@@ -38,3 +38,25 @@ it('links the topmost box under the drop, through a link drawn over it', () => {
   connectDrag(scene, () => [link, ID.group, asNodeId('page-1')]).end();
   expect(links(scene)).toHaveLength(2);
 });
+
+it('links nothing, and records nothing, when the source is deleted during the drag', () => {
+  const scene = sceneOf();
+  const drag = connectDrag(scene, () => [ID.work]);
+  scene.batch('Delete', () => scene.remove(ID.start));
+  const before = scene.historyEntries().length;
+  expect(drag.handle.overlay?.()).toBeNull();
+  drag.end();
+  expect(links(scene)).toEqual([]);
+  expect(scene.historyEntries()).toHaveLength(before);
+});
+
+it("starts the link at the source's center where the source is at the drop", () => {
+  const scene = sceneOf();
+  const drag = connectDrag(scene, () => [ID.work]);
+  const pose = scene.get(ID.start)!.pose;
+  scene.batch('Move', () => scene.setPose(ID.start, { ...pose, x: pose.x + 100 }));
+  drag.end();
+  const link = scene.renderOrderNodes().find((node) => node.data?.role === 'link')!;
+  // Start's center is now (200, 80) and Work's (280, 80).
+  expect(link.pose).toEqual({ x: 200, y: 80, width: 80, height: 0 });
+});
