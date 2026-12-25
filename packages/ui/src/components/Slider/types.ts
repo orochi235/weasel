@@ -32,7 +32,8 @@ export const thumbBoxOf = (shape: ThumbShape | undefined): ThumbBox => (typeof s
 /**
  * One handle on a {@link Slider}. `bounds` narrows the range this particular
  * thumb may move within, either fixed or computed from the current thumb
- * list.
+ * list, whether it is dragged, stepped by a key, or moved with others in a
+ * region or shift-all drag.
  *
  * `value` is a bare number, or with `Thumb<Tagged>` a tagged one, which every
  * edit hands back with its unit and display.
@@ -137,7 +138,8 @@ export type SliderStop = Stop<ReactNode>;
  * `onRemoveThumb` lets a right-click or a drag off the track remove one —
  * both callbacks can decline by returning `null`/`false`. `allowShiftAll`
  * makes shift-drag translate every thumb together, each rounded onto the `step`
- * grid by itself, and under `snap: 'strict'` each the same number of stops on.
+ * grid by itself, and under `snap: 'strict'` each the same number of stops on;
+ * the first thumb to meet a track end or its own `bounds` stops them all.
  *
  * `renderRegion` draws something across each stretch of track between
  * neighboring thumbs, and before the first and after the last, in the tab

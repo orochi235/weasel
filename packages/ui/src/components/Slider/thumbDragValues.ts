@@ -110,6 +110,8 @@ export interface ShiftScale {
   max: number;
   ordered: boolean;
   snap: TogetherSnap;
+  /** Each thumb's `bounds` with the others at `values` and itself where it started; absent where none has bounds. */
+  boundsAt?: (values: readonly number[]) => readonly (readonly [number, number])[];
 }
 
 /**
@@ -117,20 +119,30 @@ export interface ShiftScale {
  * began from `startValues`. The thumbs move the same track distance, and the first to reach an end of the track
  * stops them all. Each lands where a dragged thumb could, rounded by itself: on the step grid or an endless end, or
  * under strict stops each the same number of stops on. Under `ordered` no two may come closer than a step, or than they
- * started where that is closer: a move that would crowd them is walked back, a rounding point at a time, to the nearest
- * that does not.
+ * started where that is closer, and none may leave its own `bounds`: the first to meet its bound stops them all, as a
+ * track end does. A move that would break either is walked back, a rounding point at a time, to the nearest that does
+ * not.
  */
 export function shiftedValues(startValues: readonly number[], anchor: number, at: number, scale: ShiftScale): number[] {
   const { min, max, snap } = scale;
+  const inBounds = (values: readonly number[]) => !scale.boundsAt || scale.boundsAt(values).every(([lo, hi], i) => values[i]! >= lo - 1e-9 && values[i]! <= hi + 1e-9);
   if (snap.strict) {
-    const fits = (values: readonly number[]) => !scale.ordered || staysOrdered(startValues, values);
+    const fits = (values: readonly number[]) => (!scale.ordered || staysOrdered(startValues, values)) && inBounds(values);
     return stopShifted(startValues, anchor, at, snap.stops, scale.valueToFraction, fits);
   }
   const starts = startValues.map(scale.valueToFraction);
   const df = clamp(at - anchor, -minOf(starts), 1 - maxOf(starts));
   const movedBy = (d: number): Placement => ({ d, values: starts.map((f) => snap.endAt(f + d) ?? gridValue(scale.fractionToValue(f + d), snap)) });
-  const legal = ({ values }: Placement) => !scale.ordered || keepsApart(startValues, values, snap.step, min, max);
-  return placeTogether(startValues, df, walkBack(df, roundingPoints(starts, df, scale), movedBy, legal, !(snap.step !== undefined && snap.step > 0)), legal);
+  const legal = ({ values }: Placement) => (!scale.ordered || keepsApart(startValues, values, snap.step, min, max)) && inBounds(values);
+  // Where halving closes on a bound, the bound itself: the shift that puts the thumb that met it exactly on it.
+  const onBound = (ok: number, bad: number): number | null => {
+    if (!scale.boundsAt) return null;
+    const edges = scale.boundsAt(movedBy(ok).values).map(([lo, hi], i) => scale.valueToFraction(df > 0 ? hi : lo) - starts[i]!);
+    const near = edges.filter((c) => Math.abs(c - ok) <= Math.abs(bad - ok) && legal(movedBy(c)));
+    return near.length > 0 ? near.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a)) : null;
+  };
+  const continuous = !(snap.step !== undefined && snap.step > 0);
+  return placeTogether(startValues, df, walkBack(df, roundingPoints(starts, df, scale), movedBy, legal, continuous ? onBound : null), legal);
 }
 
 /**
@@ -166,9 +178,13 @@ function roundingPoints(starts: readonly number[], df: number, { valueToFraction
 /**
  * A shift-all drag's candidates: the request, then one shift inside each stretch between rounding points, walking back
  * toward the start. On a track with no step the values move within a stretch, so where its far end is not legal and its
- * near end is, the farthest legal shift inside it is found by halving.
+ * near end is, the farthest legal shift inside it is found by halving, and `continuous` may name the exact one it closed
+ * on (a bound).
  */
-function* walkBack(df: number, points: Iterable<number>, movedBy: (d: number) => Placement, legal: (p: Placement) => boolean, continuous: boolean): Generator<Placement> {
+function* walkBack(
+  df: number, points: Iterable<number>, movedBy: (d: number) => Placement, legal: (p: Placement) => boolean,
+  continuous: ((ok: number, bad: number) => number | null) | null,
+): Generator<Placement> {
   const sign = Math.sign(df);
   let far = df;
   const toNone = function* (): Generator<number> {
@@ -187,7 +203,7 @@ function* walkBack(df: number, points: Iterable<number>, movedBy: (d: number) =>
         if (legal(movedBy(mid))) ok = mid;
         else bad = mid;
       }
-      yield movedBy(ok);
+      yield movedBy(continuous(ok, bad) ?? ok);
     }
     far = b - sign * PAST;
   }

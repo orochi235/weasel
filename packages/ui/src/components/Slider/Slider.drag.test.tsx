@@ -257,6 +257,14 @@ describe('Slider allowShiftAll snapping', () => {
     expect(preview({ max: 10, step: 3, thumbs: [{ value: 3 }, { value: 9 }] }, 110)).toEqual([3, 9]);
   });
 
+  it('stops every thumb when one meets its own bounds, as at a track end', () => {
+    // Thumb 0 starts at 25 (x = 50): 30px right asks for +15.
+    expect(preview({ thumbs: [{ value: 25, bounds: [0, 30] }, { value: 75 }] }, 80).map((v: number) => Math.round(v * 1e6) / 1e6)).toEqual([30, 80]);
+    expect(preview({ step: 5, thumbs: [{ value: 25, bounds: [0, 32] }, { value: 75 }] }, 80)).toEqual([30, 80]);
+    const strict = { snap: 'strict' as const, stops: [0, 25, 50, 75, 100] };
+    expect(shiftDrag({ ...strict, thumbs: [{ value: 25, bounds: [0, 30] }, { value: 50 }] }, 100)).toBeUndefined();
+  });
+
   it('lands a thumb that started off the step grid back on it', () => {
     expect(preview({ step: 10, thumbs: [{ value: 25 }, { value: 60 }] }, 70)).toEqual([40, 70]);
   });

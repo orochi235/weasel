@@ -1,6 +1,7 @@
 import { clamp } from '@weasel-js/geom';
 import { editRun, type ControlDragRun, type ControlPress } from '@weasel-js/routing';
 import { DROP_OFF, type SliderGeometry, type SliderMeasure } from './sliderGeometry';
+import { resolveBounds } from './stops';
 import type { SliderPress } from './sliderDrags';
 import { draggedValue, shiftedValues, type DragSpan } from './thumbDragValues';
 import { thumbLocator, thumbPart, thumbsPart } from './thumbParts';
@@ -108,7 +109,12 @@ export function shiftAllRun<T extends Thumb>(press: ControlPress, at: SliderPres
   const edit = pointer && at.edits.begin(thumbsPart(thumbs, thumbs.map((_, i) => i)));
   if (!edit) return null;
   const anchor = pointer.start.gRaw;
-  const shift = { valueToFraction, fractionToValue, min, max, ordered: constraint === 'ordered', snap };
+  const view = at.props.boundsView;
+  // Each thumb's bounds read with the others moved and itself where it started, as a region's are.
+  const boundsAt = thumbs.some((t) => t.bounds)
+    ? (vs: readonly number[]) => thumbs.map((t, i) => resolveBounds(t, { thumbs: thumbs.map((u, k) => (k === i ? u : { ...u, value: vs[k]! })), index: i }, min, max, view))
+    : undefined;
+  const shift = { valueToFraction, fractionToValue, min, max, ordered: constraint === 'ordered', snap, boundsAt };
   return editRun(edit, (to) => {
     const m = pointer.move(to.x, to.y);
     if (!m) return null;
