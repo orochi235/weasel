@@ -1,4 +1,10 @@
-import { prefAliasTarget, prefCanAuto, prefHoldsValue, prefValueOrDefault } from '@weasel-js/prefs';
+import {
+  type PrefAlias,
+  prefAliasTarget,
+  prefCanAuto,
+  prefHoldsValue,
+  prefValueOrDefault,
+} from '@weasel-js/prefs';
 import { copyText } from '@weasel-js/react';
 import { useRef, useState } from 'react';
 import { resolveAutoConfig } from '../config/autoConfig';
@@ -55,7 +61,8 @@ function withAliasDefaults(
   let out = values;
   for (const [, leaf] of configLeaves(schema.group)) {
     if (leaf.kind !== 'alias') continue;
-    const target = prefAliasTarget(leaf, (path) => configLeafAt(schema, path));
+    // A custom leaf's `kind` is any string, so the test does not narrow the union.
+    const target = prefAliasTarget(leaf as PrefAlias, (path) => configLeafAt(schema, path));
     if (!target || !writesOver(schema, target.path)) continue;
     if (!prefHoldsValue(target.leaf) || isEncodedLeaf(target.leaf)) continue;
     if (configValueAt(out, target.path) !== undefined) continue;
