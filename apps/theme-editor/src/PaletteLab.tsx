@@ -72,6 +72,7 @@ export function PaletteLab() {
   return (
     <Lab title="Palette lab" pages={LABS} path={PALETTE_LAB.href} labChrome={labChrome}>
       <HistorySlot history={history.history} />
+      <div className={styles.frame}>
       <div className={styles.page}>
       <div className={styles.layout}>
         <aside className={styles.controls}>
@@ -116,6 +117,7 @@ export function PaletteLab() {
         </main>
       </div>
       <SwatchPanel anchors={anchors} onChange={setAnchors} count={c.count} />
+      </div>
       </div>
     </Lab>
   );

@@ -1,4 +1,13 @@
-/* Everything below scrolls in its own pane so the page itself never does. */
+/* The page's width, which decides whether the preview fits beside the controls. */
+.frame {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Everything below scrolls in its own pane so the page itself never does, until it is too narrow (below). */
 .page {
   flex: 1;
   min-height: 0;
@@ -352,4 +361,27 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Last, so it overrides the rules above. Too narrow for 320px of controls beside a usable preview (the width
+   ThemePrefs stacks at too): the preview goes under the controls, and controls, preview and swatch panel scroll as
+   one page at their full heights. */
+@container (width < 38rem) {
+  .page {
+    overflow: auto;
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    flex: none;
+  }
+
+  .controls,
+  .preview {
+    overflow: visible;
+  }
+
+  .swatchPanel {
+    max-height: none;
+  }
 }
