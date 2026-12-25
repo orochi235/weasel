@@ -8255,3 +8255,10 @@ Calls the lanes made without a ruling:
   reading unwrapped about the last, rather than reading it afresh as a place. A thumb dragged past the seam of a whole
   ring, or into the gap of an open arc, stays at the end it reached instead of jumping to the other; an off-center grab
   keeps its offset past either end. Correctness picked this over the jump (ui.components.Slider.geometry D36, D41, D29).
+- 2026-12-25 (the ruling's direction, scour fix 1743): thumbs a `Slider` moves together, a region's two or every one under
+  shift-all, are placed by checking the values a landing leaves rather than by a chain of clamps and snaps: the landing
+  nearest the request, no farther back than the start, at which every thumb rests on the track (in the finite range or
+  exactly on an endless stop, never in the gap before one), inside its bounds and off its neighbors, keeps an ordered
+  step apart, and a region keeps its span; the start where none is. No emitted value ever lies in a stretch a bound
+  forbids, and a request beyond such a stretch may land beyond it, as strict drags already do (ui.components.Slider.geometry
+  D25, D42, D35, D39, D40, D37, D28).

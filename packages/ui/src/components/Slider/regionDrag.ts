@@ -1,5 +1,5 @@
 import { editRun, swallowNextClick, type ControlDragRun, type ControlPress } from '@weasel-js/routing';
-import { boundedReach, pairBounds, regionLimits, regionReach, shiftedPair, type PairSpan, type RegionPair } from './regionPlace';
+import { pairBounds, regionLimits, shiftedPair, type PairSpan, type RegionPair } from './regionPlace';
 import type { SliderPress } from './sliderDrags';
 import { dragSpanOf, trackPointer } from './thumbDrags';
 import { staysOrdered, stopShifted } from './thumbDragValues';
@@ -25,8 +25,6 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
   const span: PairSpan = { min, max, toFraction: valueToFraction, toValue: fractionToValue, view: dragSpan.view };
   const bounded = thumbs[pair[0]].bounds !== undefined || thumbs[pair[1]].bounds !== undefined;
   const fPair: [number, number] = [f[pair[0]]!, f[pair[1]]!];
-  const reach = regionReach(limits, fPair);
-  const [lo, hi] = bounded ? boundedReach(thumbs, pair, fPair, reach, span) : reach;
   // Each of the two lands where a dragged thumb could, held inside the reach they share.
   // `pull`: how near a magnetic stop pulls, as a track fraction; 0 when the pointer passes stops by.
   const placed = (to: number, pull: number): number[] => {
@@ -44,9 +42,8 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
       };
       return stopShifted(from, start.gRaw, to, snap.stops, valueToFraction, fits);
     }
-    const region: RegionPair = {
-      values: [thumbs[pair[0]].value, thumbs[pair[1]].value], f: fPair, lo, hi,
-      toFraction: valueToFraction, toValue: fractionToValue,
+    const region: RegionPair<T> = {
+      thumbs, pair, values: [thumbs[pair[0]].value, thumbs[pair[1]].value], f: fPair, limits, bounded, ordered: dragSpan.ordered, span,
     };
     return shiftedPair(region, to - start.gRaw, { ...snap, pull });
   };
