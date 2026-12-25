@@ -1,7 +1,7 @@
 /** The pen continuing an existing node's open subpath: picking it up by an end, and writing it back. */
 import { commitSelectionFrom } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
-import { anchorsToPath, editAnchorSetTracked, pathToAnchors, reverseAnchors, worldCoords, type PolygonPath } from '@weasel-js/geom';
+import { anchorsToPath, editAnchorSetTracked, pathToAnchors, reverseAnchors, samePolygon, type PolygonPath } from '@weasel-js/geom';
 import { buildPath } from './penScratch';
 import { draftToInsertPlane, layerOfNode, openEndNear, penPlaneOf } from './penTargets';
 import type { PenContinuation, PenDraftAnchor, PenScratch, PenSubpath } from './usePenTool';
@@ -34,7 +34,7 @@ export function refreshContinuation(s: PenScratch, deps: ActionDeps): void {
   const sub = s.finishedSubpaths[0] ?? s.current;
   if (!cont || !sub || !deps.editAnchors) return;
   const now = deps.editAnchors.getEditablePath(cont.id) as PolygonPath | null;
-  if (now && samePath(now, cont.original)) return;
+  if (now && samePolygon(now, cont.original)) return;
   const picked = orientedSub(cont.original, cont);
   const pen = sub.anchors.slice(picked.length - 1);
   const onto = now && !pathToAnchors(now).closed[cont.sub] ? orientedSub(now, cont) : [];
@@ -84,17 +84,10 @@ export function commitContinuation(s: PenScratch, trailing: PenSubpath | null, d
   })!;
   // Against the original as the anchor model writes it back, which turns a quadratic into its cubic.
   const was = pathToAnchors(cont.original);
-  if (samePath(next.path, anchorsToPath(was.anchors, was.closed, cont.original))) return true;
+  if (samePolygon(next.path, anchorsToPath(was.anchors, was.closed, cont.original))) return true;
   const label = 'Continue path';
   // `applyEdit` says nothing of an edit it could not finish; the ops it would apply do.
   if (edit.editOps && edit.editOps(cont.id, next.path, label, next.origins).length === 0) return false;
   edit.applyEdit(cont.id, next.path, label, next.origins, autoSelect ? commitSelectionFrom(deps.operands) : undefined);
   return true;
-}
-
-function samePath(a: PolygonPath, b: PolygonPath): boolean {
-  const ac = worldCoords(a), bc = worldCoords(b);
-  if (a.commands.length !== b.commands.length || ac.length !== bc.length) return false;
-  for (let i = 0; i < a.commands.length; i++) if (a.commands[i] !== b.commands[i]) return false;
-  return ac.every((v, i) => v === bc[i]);
 }

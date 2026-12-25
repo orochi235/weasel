@@ -139,6 +139,26 @@ describe('usePenTool', () => {
       expect(p.adapter.addNode).not.toHaveBeenCalled();
     });
 
+    it('keeps an interior corner radius edited between pickup and commit', () => {
+      const p = setup({ paths: { n1: { ...poly('M 0 0 L 100 0 L 100 100'), corners: [null, { shape: 'round', radius: 10 }] } } });
+      p.click(100, 100);
+      p.click(200, 100);
+      p.scene.n1 = { ...p.scene.n1!, corners: [null, { shape: 'round', radius: 30 }] };
+      p.enter();
+      expect(pointsOf(p.scene.n1)).toEqual([[[0, 0], [100, 0], [100, 100], [200, 100]]]);
+      expect(pathToAnchors(p.scene.n1!).anchors[0][1].corner).toEqual({ shape: 'round', radius: 30 });
+    });
+
+    it('keeps a fill rule edited between pickup and commit', () => {
+      const p = setup({ paths: { n1: poly('M 0 0 L 100 0') } });
+      p.click(100, 0);
+      p.click(200, 0);
+      p.scene.n1 = { ...p.scene.n1!, fillRule: 'evenodd' };
+      p.enter();
+      expect(pointsOf(p.scene.n1)).toEqual([[[0, 0], [100, 0], [200, 0]]]);
+      expect(p.scene.n1!.fillRule).toBe('evenodd');
+    });
+
     it('draws a new node when the picked end moved since pickup, leaving the node as edited', () => {
       const p = setup({ paths: { n1: poly('M 0 0 L 100 0') } });
       p.click(100, 0);
