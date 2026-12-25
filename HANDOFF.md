@@ -219,25 +219,24 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
-**State at 2026-12-25 ~11:05 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
-drives" [94df59] (ccm), scratchpad `/private/tmp/claude-501/s/539293650636/scratchpad/` (copy forward: `fixer-brief.md`,
-`green-ledger.md`, `next-pools.md`, `held-areas.txt`, `repair-*.md`, `ctl/`, `found/`). It stays open until its in-flight
-fixers report and forwards each report; the successor checks levels and calls.
+**State at 2026-12-25 ~11:20 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
+drives" (ccm, successor of [94df59]), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (copy forward:
+`fixer-brief.md`, `green-ledger.md`, `next-pools.md`, `held-areas.txt`, `repair-*.md`, `ctl/`, `found/`). [94df59] stays
+open until 1800 reports and forwards it; the controller checks levels and calls.
 - **Mike, 2026-12-25 ~10:10: "you can batch areas into one fix round"** (cross-family pools are fine). **~10:15: "12? i
   thought the number was either 16 or 32 lol"**: pools are 16 open defects, or 32; 16 is the floor. Never open under 16.
 - **Merger now "Weasel hand batches 19 and 20"** (uds:/tmp/cc-socks/76740.sock). Wants per call: branch, 10-digit tip,
-  what was fixed, what was asked. Nineteenth closed (1790, 1796, 1795, 1798), in its last full half; twentieth open with
-  1797, 1801. All six frozen until it says landed; then `git worktree remove` clean worktrees, keep branches. Eighteenth
-  (1793, 1794, 1792) on main d1af4b5903.
-- **In flight (this session's subagents):** 1800 prefs-schema.status+ui.components.Prefs.leaves+prefs.edit.assets (50
-  defects). Plus one fork subagent of unknown purpose (started ~10:13); let it report. 1799 (p-touch+gestures.grammar) is
-  green and called (5aecb3c2a2) for the twentieth or twenty-first; nineteenth landed on main dfefe74bdf.
-- **Queue is down to strays.** Outside those drives only 1-3-defect areas remain (`awk` over `skulkr scour fix ls`), mostly
-  asks or held by stale drives: renderer.paints 1735, diagram.body 1758, diagram.effect.looks 1747, ui.components.Segmented
-  1779 (all landed long ago; holders never released: look at why). New strays from 1795: core.canvas.nodeShapes.painters
-  (strokeOutset negative scale) and pdf.text (2: skipped glyphs replayed in a later backdrop; color glyphs skipped despite a
-  raster hook), ingested + folded. Two slots stay empty until a pool of 16 forms; the bulk left is guide-stoat chapters,
-  off until guide-shared-2 lands (merger put 1798's 30-kit/edits.ts D8 conflict note in this file).
+  what was fixed, what was asked. Nineteenth on main dfefe74bdf. Twentieth closed at 5cb36d0de8 (1797, 1801, 1799
+  5aecb3c2a2), frozen until it says landed; then `git worktree remove` clean worktrees, keep branches. 1800 opens the
+  twenty-first.
+- **In flight:** 1800 prefs-schema.status+ui.components.Prefs.leaves+prefs.edit.assets (50 defects), under [94df59].
+- **Queue is down to asks.** There were no stale holders: 1735, 1747, 1758, and 1779 are `stage: landed`, and
+  renderer.paints, diagram.effect.looks, ui.components.Segmented (and devtools-extension, viewHooks, pages,
+  editing.actions.edit, serialization, routing matching, camera, plot.part1_1, stroke.markers, drawXml) have only asks
+  left, so a drive refuses them. `skulkr scour fix <area> --dry` shows which. Fixable non-guide defects left: diagram.body
+  D24, core.canvas.nodeShapes.painters D20, pdf.text D41 D42, text-dom.overlay D14 (asked of Mike): 5, no pool of 16.
+  Slots 2-4 stay empty. The bulk left is guide-stoat chapters, off until guide-shared-2 lands (merger put 1798's
+  30-kit/edits.ts D8 conflict note in this file); prefs-editor (21) skipped, transport parked.
 - **Levels standard used this session:** a changeset is major when an exported function returns something different for
   input callers already pass (including behavior/visual output and newly refused input), or a required member is added to
   an exported interface; new features are minor. Raised: 1791 x2, 1794 x7, 1792 x2, 1790 x1, 1796 x8, 1795 x9, 1797 (5 major,
