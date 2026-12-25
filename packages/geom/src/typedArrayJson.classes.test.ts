@@ -99,3 +99,13 @@ it('writes boxed metadata as JSON scalars', () => {
   expect(JSON.stringify(tagTypedArrays(value))).toBe(JSON.stringify(value));
   expect(JSON.stringify(value, typedArrayReplacer)).toBe(JSON.stringify(value));
 });
+
+const F16 = (globalThis as { Float16Array?: typeof Float32Array }).Float16Array;
+
+it.skipIf(!F16)('tags a Float16Array and reads it back as one', () => {
+  const h = new F16!([1, -0, Number.NaN, Infinity]);
+  const out = viaReplacer({ h }) as { h: unknown };
+  expect(out.h).toBeInstanceOf(F16!);
+  expect(out.h).toEqual(h);
+  expect(viaCopy({ h })).toEqual(out);
+});

@@ -12,7 +12,7 @@ const TAGS = Object.keys(TYPED_ARRAY_CONSTRUCTORS) as TypedArrayTag[];
 /** Any number, the ones JSON cannot write included. */
 const anyNumber = fc.oneof(fc.double(), fc.constantFrom(Number.NaN, Infinity, -Infinity, -0, 0));
 const typedArray = fc.tuple(fc.constantFrom(...TAGS), fc.array(anyNumber, { maxLength: 6 }))
-  .map(([tag, data]) => TYPED_ARRAY_CONSTRUCTORS[tag].from(data));
+  .map(([tag, data]) => TYPED_ARRAY_CONSTRUCTORS[tag]!.from(data));
 /** Plain values shaped like what the encoding writes: a tagged array, or a wrapper. */
 const lookalike = fc.oneof(
   fc.record({ __ta: fc.constantFrom(...TAGS), data: fc.array(fc.integer({ min: 0, max: 100 }), { maxLength: 3 }) }),
@@ -65,7 +65,7 @@ describe('typed arrays through JSON, property', () => {
     // The writer as it stood on 2026-10-12 (126116b48): a tag and `Array.from` of the numbers, nothing escaped.
     const first = (v: unknown): unknown => {
       if (ArrayBuffer.isView(v)) {
-        const tag = TAGS.find((t) => Object.prototype.toString.call(v) === `[object ${TYPED_ARRAY_CONSTRUCTORS[t].name}]`)!;
+        const tag = TAGS.find((t) => Object.prototype.toString.call(v) === `[object ${TYPED_ARRAY_CONSTRUCTORS[t]!.name}]`)!;
         return { __ta: tag, data: Array.from(v as Float64Array) };
       }
       if (Array.isArray(v)) return v.map(first);
@@ -74,7 +74,7 @@ describe('typed arrays through JSON, property', () => {
     };
     const plainNumber = fc.double({ noNaN: true, noDefaultInfinity: true }).filter((n) => !Object.is(n, -0));
     const finiteArray = fc.tuple(fc.constantFrom(...TAGS), fc.array(plainNumber, { maxLength: 6 }))
-      .map(([tag, data]) => TYPED_ARRAY_CONSTRUCTORS[tag].from(data))
+      .map(([tag, data]) => TYPED_ARRAY_CONSTRUCTORS[tag]!.from(data))
       .filter((a) => Array.from(a as Float64Array).every((n) => Number.isFinite(n) && !Object.is(n, -0)));
     const saved = fc.dictionary(fc.string({ maxLength: 4 }).filter((k) => !k.startsWith('__') && k !== 'constructor'),
       fc.oneof(finiteArray, fc.array(finiteArray, { maxLength: 3 }), fc.integer(), fc.string({ maxLength: 4 })), { maxKeys: 5 });
