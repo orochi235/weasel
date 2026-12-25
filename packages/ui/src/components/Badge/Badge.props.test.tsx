@@ -259,3 +259,21 @@ describe("Badge's focus element: role, name and style from labelProps", () => {
     warn.mockRestore();
   });
 });
+
+describe('Badge with an empty href', () => {
+  it('is a link alone, beside onClick, and as a removable label', () => {
+    const { container } = render(
+      <>
+        <Badge href="">alone</Badge>
+        <Badge href="" onClick={() => {}}>clicked</Badge>
+        <Badge href="" onRemove={() => {}}>removable</Badge>
+      </>,
+    );
+    for (const name of ['alone', 'clicked', 'removable']) {
+      const link = [...container.querySelectorAll('a')].find((a) => a.textContent === name);
+      expect(link, name).toBeDefined();
+      expect(link!.getAttribute('href')).toBe('');
+    }
+    expect(container.querySelectorAll('a > button')).toHaveLength(0);
+  });
+});

@@ -34,7 +34,7 @@ type NameAttrs = BadgeFocusAttrs | undefined;
 
 function chooseElement(props: RoleInputs): 'span' | 'button' | 'a' {
   if (props.as) return props.as;
-  if (props.href) return 'a';
+  if (props.href != null) return 'a';
   if (props.onClick) return 'button';
   return 'span';
 }
