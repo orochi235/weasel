@@ -68,4 +68,33 @@ describe('effectiveSections across kinds', () => {
       star: { name: 'Star', members: { 'data.settings': settings('Simple') } },
     })).toEqual(['data.settings']);
   });
+
+  describe('an alias in several kinds', () => {
+    const alias = (of: string): PrefLeaf => ({ kind: 'alias', name: 'Size', description: '', default: undefined, of }) as unknown as PrefLeaf;
+    const kind = (members: PrefSection['members']): PrefSection => ({ name: 'K', members });
+    const rows = (schemas: Record<string, PrefSection>) =>
+      effectiveSections(Object.keys(schemas), Object.entries(schemas).map(([name, schema]) => ({ name, schema })))
+        .flatMap(panelRowsOf).flatMap((row) => row.leaves.map((l) => `${l.own ?? ''}>${l.path}`));
+
+    it('leaves out an alias whose kinds point it at different paths, so no node is written at another kind\'s', () => {
+      expect(rows({
+        rect: kind({ 'data.width': num('Width'), size: alias('data.width'), 'data.keep': num('Keep') }),
+        circle: kind({ 'data.radius': num('Radius'), size: alias('data.radius'), 'data.keep': num('Keep') }),
+      })).toEqual(['>data.keep']);
+    });
+
+    it('keeps an alias whose kinds point it at the same path', () => {
+      expect(rows({
+        rect: kind({ 'data.width': num('Width'), size: alias('data.width') }),
+        star: kind({ 'data.width': num('Width'), size: alias('data.width') }),
+      })).toEqual(['>data.width', 'size>data.width']);
+    });
+
+    it('leaves out an alias in one kind against a plain leaf of its key in the other', () => {
+      expect(rows({
+        rect: kind({ 'data.width': num('Width'), size: alias('data.width') }),
+        star: kind({ 'data.width': num('Width'), size: num('Size') }),
+      })).toEqual(['>data.width']);
+    });
+  });
 });

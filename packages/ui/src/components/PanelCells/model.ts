@@ -249,12 +249,13 @@ export function effectiveSections(
   // '\0' delimiter: path and kind strings are unconstrained, so a
   // printable separator could collide with real content.
   const leafKey = (l: PanelLeaf): string => `${panelLeafKey(l)}\0${l.leaf.kind}`;
-  const restLeaves = rest.map((flat) => new Map(flat.flatMap(panelRowsOf).flatMap((r) => r.leaves).map((l) => [leafKey(l), l.leaf] as const)));
-  // Every node is read, bounded, and reset under the first kind's leaf, so another kind's must mean the same.
+  const restLeaves = rest.map((flat) => new Map(flat.flatMap(panelRowsOf).flatMap((r) => r.leaves).map((l) => [leafKey(l), l] as const)));
+  // Every node is read, bounded, reset, and written under the first kind's leaf, so another kind's must mean the same
+  // and sit at the same path: two aliases of one name can point at different leaves.
   const keep = (l: PanelLeaf): boolean =>
     restLeaves.every((leaves) => {
       const other = leaves.get(leafKey(l));
-      return other !== undefined && sameMeaning(l.leaf, other);
+      return other !== undefined && other.path === l.path && sameMeaning(l.leaf, other.leaf);
     });
   // Paired again, since a pair may have lost a leaf to the other kinds.
   const narrow = (section: PanelSection): PanelSection | null => {
