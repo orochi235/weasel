@@ -48,8 +48,7 @@ interface Typing {
  * A pin's field. The typed text stays local and is written once, when the edit settles on Enter or blur, converted
  * against the value the edit began from: a half-typed value (`{nop` on the way to `{nope}`, `0.` on the way to `0.5`)
  * would otherwise reach the draft, which may derive and close this screen under the typing, and every keystroke would be
- * a history step. Escape puts the pin's text back, and an unchanged field writes nothing. Leaving for the row's own
- * Remove drops the typing, so Remove removes the pin.
+ * a history step. Escape puts the pin's text back, and an unchanged field writes nothing.
  */
 function PinField({ token, pin, value, onWrite }: { token: string; pin: unknown; value: NonNullable<ReturnType<typeof plain>>; onWrite: (pin: unknown) => void }) {
   const [typing, setTyping] = useState<Typing | null>(null);
@@ -68,10 +67,7 @@ function PinField({ token, pin, value, onWrite }: { token: string; pin: unknown;
         if (e.key === 'Enter') settle();
         else if (e.key === 'Escape') setTyping(null);
       }}
-      onBlur={(e) => {
-        if ((e.relatedTarget as HTMLElement | null)?.dataset?.pinRemove === token) setTyping(null);
-        else settle();
-      }}
+      onBlur={settle}
     />
   );
 }
@@ -110,9 +106,8 @@ export function PinRepair({ draft, fault, onChange }: PinRepairProps) {
             {suspect && <span className={styles.repairNote}>named in the error</span>}
             <Button
               size="sm"
-              data-pin-remove={token}
               // Keeps focus in a field being typed in, which a press would blur and so settle, maybe closing this screen
-              // before the click lands. Where focus does move here, by Tab, the field drops its typing instead.
+              // before the click lands; the pin goes, typing and all.
               onMouseDown={(e) => e.preventDefault()}
               aria-label={`Remove pin ${token}`} onClick={() => onChange(removePin(draft, token), `unpin:${token}`, `Reset ${token}`)}>
               Remove
