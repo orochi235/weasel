@@ -1,0 +1,518 @@
+{
+ "area": "path-tools.pathEdit.handles",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts",
+  "packages/path-tools/src/pathEdit/editAnchors/extensionDrags.ts",
+  "packages/path-tools/src/pathEdit/editAnchors/handleDrag.ts",
+  "packages/path-tools/src/pathEdit/editAnchors/handles.ts",
+  "packages/path-tools/src/pathEdit/editAnchors/preview.ts",
+  "packages/path-tools/src/pathEdit/editAnchors/symmetry.ts",
+  "packages/path-tools/src/pathEdit/enterPathEdit.ts",
+  "packages/path-tools/src/pathEdit/insertPathAnchor.ts",
+  "packages/path-tools/src/pathEdit/leavePathEdit.ts",
+  "packages/path-tools/src/pathEdit/pathEditMarks.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1411492,
+   "minutes": 0.17768333333333333,
+   "at": "2026-12-23T23:13:29.677Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3777479,
+   "minutes": 1.7971666666666666,
+   "at": "2026-12-23T23:15:25.604Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3217093,
+   "minutes": 1.494,
+   "at": "2026-12-23T23:17:08.689Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.35461490000000007,
+   "minutes": 1.61585,
+   "at": "2026-12-23T23:18:51.003Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3585583,
+   "minutes": 1.7268833333333333,
+   "at": "2026-12-23T23:20:41.728Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4103158,
+   "minutes": 2.0437166666666666,
+   "at": "2026-12-23T23:22:47.718Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A throwing drag-extension end callback stops the loop, so later extensions are never told the drag ended and keep their state or subscriptions",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/extensionDrags.ts:66",
+   "severity": "low",
+   "scenario": "Two drag extensions register end callbacks; the first throws during cancel or commit and the second is never called",
+   "fix": [
+    "packages/path-tools/src/pathEdit/editAnchors/extensionDrags.ts"
+   ],
+   "size": "line",
+   "cause": "no per-callback error isolation in teardown loop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.pathEdit",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An extension that throws while an anchor drag is starting leaves earlier extensions' drags started and never ended, so they keep gesture state or an open snap session",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/extensionDrags.ts:23",
+   "severity": "low",
+   "scenario": "Extensions are started in order and a later extension throws; the previously created drag objects are never returned, so their end callbacks never run and an earlier extension retains gesture state or keeps a snap session open after the drag fails to start.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     6
+    ]
+   },
+   "cause": "Startup accumulates resources without unwinding them when a later callback throws.",
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/path-tools/src/pathEdit/editAnchors/extensionDrags.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A drag can grab an anchor on a different path from the one pressed",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts:294 (editAnchorsAction.invoker.start)",
+   "severity": "medium",
+   "scenario": "Press anchor 0 on A, switch the open path to B before crossing the drag threshold, then continue moving. The saved affordance's index is valid on B, so the action selects and edits B's anchor 0. The stale press should be rejected.",
+   "fix": [
+    "packages/core/src/affordances/pathAnchors.ts"
+   ],
+   "size": "function",
+   "cause": "Press target identity is ignored.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Grabbing an anchor or control off center shifts it by the grab offset",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts:351 (move)",
+   "severity": "medium",
+   "scenario": "Press four pixels to the right of an anchor within its hit area, then drag vertically with snapping suspended. The anchor moves right four pixels as well as down. Control drags have the same offset through moveHandle. The point should follow pointer displacement from the press.",
+   "size": "function",
+   "cause": "Absolute pointer position is used as the geometry target without accounting for where the pointer grabbed it.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/pathEdit/editAnchors/dragSnap.ts",
+    "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The angle-lock guide marks positions the handle cannot reach",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/handleDrag.ts:51 (lockHandle)",
+   "severity": "low",
+   "scenario": "With an outgoing handle at (10, 0) from an anchor at (0, 0), hold Shift and move the pointer to (-10, 0). The guide extends left of the anchor while handleAlongItsAngle clamps the handle at the anchor. The guide should show the allowed ray.",
+   "size": "line",
+   "cause": "The guide uses a two-sided line for a one-sided constraint.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Holding both handle locks can still reshape the curve",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts:236 (moveHandle)",
+   "severity": "medium",
+   "scenario": "Drag the outgoing control of a smooth anchor at (0, 0) with incoming control (-20, 0) and outgoing control (10, 0), holding Shift and Ctrl from the start. The locks return (10, 0), then moveHandleTo mirrors that control to (-10, 0), changing the other segment despite the freeze.",
+   "size": "function",
+   "cause": "A frozen handle still enters the opposite-control update.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/anchorEdits.ts",
+    "packages/path-tools/src/pathEdit/editAnchors/handleDrag.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Releasing an anchor drag can overwrite path changes made during the drag",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts:386 (editAnchorsAction.invoker.start onEnd)",
+   "severity": "medium",
+   "scenario": "Start dragging on a path, then update that path's geometry through the scene while the pointer is down, such as from a connected inspector or another canvas. Release the drag. The action writes a whole frame derived from the geometry captured at the press, losing the intervening edit even to untouched anchors.",
+   "size": "design",
+   "cause": "Whole-path commit has no geometry version check or rebase.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/deps/editAnchors.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Insert anchor is enabled without the position it needs to run",
+   "where": "packages/path-tools/src/pathEdit/insertPathAnchor.ts:54 (insertPathAnchorAction.enabled)",
+   "severity": "low",
+   "scenario": "With a path open, query or invoke Insert anchor from the action API without a world point. The enabled predicate succeeds, but run returns immediately. It should require a position that resolves to an insertable segment.",
+   "size": "line",
+   "cause": "Enabled skips the segment check when the required point is absent.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/pathEdit/insertPathAnchor.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The path preview loses per-anchor stroke widths while thinning anchors",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/preview.ts:85 (createPathEditPreview)",
+   "severity": "medium",
+   "scenario": "Use Sand to sweep away an interior anchor on a path with different stroke widths at each anchor. The ghost stores the shortened geometry using the original data without remapping widths. On release, the commit remaps the widths using the tracked origins, so the ghost can display the wrong stroke.",
+   "fix": [
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/core/src/interactions/actions/editAnchorsDep.ts",
+    "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts"
+   ],
+   "size": "design",
+   "cause": "The preview and commit use different geometry-to-data preparation.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A stale constraint selection can delete a different constraint after undo",
+   "where": "packages/path-tools/src/pathEdit/pathEditMarks.ts:32 (selectedMarkDelete)",
+   "severity": "medium",
+   "scenario": "Start with constraint A, add B, and select A by clicking its mark after an edit that inserted or removed a preceding constraint. Undo the list edit with the path still open. The selection stores only its owner and old index, so Delete can resolve that index to a different constraint in the restored list.",
+   "fix": [
+    "packages/path-tools/src/constraints/constraintsExtension.ts",
+    "packages/core/src/domains/paths/pathEditState.ts"
+   ],
+   "size": "design",
+   "cause": "Mark indices are retained across changes to their underlying list.",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An error thrown by snap teardown when a drag ends skips every extension's teardown",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts:359 (editAnchorsAction.invoker.start)",
+   "severity": "low",
+   "scenario": "A consumer snap session throws from end during commit or cancellation. Cleanup exits before calling any path-edit drag extension's end callback, leaving any resources the extensions acquired still active.",
+   "size": "line",
+   "cause": "unprotected sequential cleanup",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A stale affordance can drag a different anchor after the path has been edited",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts:303 (editAnchorsAction.invoker.start)",
+   "severity": "medium",
+   "scenario": "Press anchor 2 on a four-anchor path, then let a document update insert an anchor before it before the pointer crosses the drag threshold. The dispatcher retains the pointerdown affordance. Index 2 still exists, so the validation accepts it and moves the anchor now occupying that slot. The drag should decline the stale hit or resolve the original anchor.",
+   "fix": [
+    "packages/core/src",
+    "packages/routing/src"
+   ],
+   "size": "design",
+   "cause": "index validation checks only existence in current geometry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Insert anchor claims clicks that the path extension rejects",
+   "where": "packages/path-tools/src/pathEdit/insertPathAnchor.ts:51 (insertPathAnchorAction.enabled)",
+   "severity": "medium",
+   "scenario": "Install a path-edit extension that refuses topology changes through finishEdit and Alt-click the middle of an editable segment. The pen-add cursor appears and the binding claims the click, but commitAnchorFrame rejects the split. Availability should reflect whether the split can commit.",
+   "size": "function",
+   "cause": "availability checks segment proximity only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Constraint-link removals are missing from the drag preview",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/preview.ts:122 (createPathEditPreview)",
+   "severity": "medium",
+   "scenario": "Move a linked anchor so the link's constraint can no longer be remapped. finishLinkedEdit can return remove: true for the link node. The commit applies that removal, but the preview only lists the edited node and other nodes with paths, so the link stays visible during the drag.",
+   "fix": [
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/core/src/interactions/actions/editAnchorsDep.ts",
+    "packages/core/src/canvas/deps/pathEditCommits.ts",
+    "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts"
+   ],
+   "size": "design",
+   "cause": "preview frame represents geometry changes only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Alt-click tests the spiro control polygon for a segment instead of the visible curve",
+   "where": "packages/path-tools/src/pathEdit/insertPathAnchor.ts:40 (insertPathAnchorAction)",
+   "severity": "medium",
+   "scenario": "Edit a spiro contour with a visibly bowed section whose midpoint lies more than eight screen pixels from the straight chord between its edit points. Alt-click the visible midpoint. The action declines because segmentUnder tests the straight control polygon. Alt-clicking near the invisible chord instead can insert a point and change the drawn curve despite the command's shape-preserving contract.",
+   "fix": [
+    "packages/path-tools/src/spiro/spiroRepresentation.ts",
+    "packages/path-tools/src/spiro/spiroInsertPoint.ts"
+   ],
+   "size": "design",
+   "cause": "The action assumes edit-path segments are the displayed segments.",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Double-click release can open a different path from the one pressed",
+   "where": "packages/path-tools/src/pathEdit/enterPathEdit.ts:64 (enterPathEditAction)",
+   "severity": "medium",
+   "scenario": "Double-click near the shared edge of two editable shapes and drift across the edge before releasing the second click → the binding and its enabled check accept the press on the first shape, but the action opens the second shape. If the release lands outside both shapes with no selection, the accepted gesture opens nothing.",
+   "fix": [
+    "packages/path-tools/src/actionParamSchema.ts"
+   ],
+   "size": "line",
+   "cause": "the gate uses the double-click press position and the immediate invocation uses the release position",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "path-tools.pathEdit",
+ "carried": {
+  "area": "path-tools.pathEdit",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1730734,
+    "minutes": 0.21286666666666668,
+    "at": "2026-11-26T05:16:57.954Z",
+    "findings": 2
+   }
+  ],
+  "lines": 1809
+ },
+ "firstArea": "path-tools.pathEdit_2",
+ "reviewAt": "d496c2b799b494ead47940e11e830facf93448a2",
+ "fixMoves": [
+  {
+   "run": 761,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2df492f229af44a5cede92de566cc0cc23b101a8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "2df492f229af44a5cede92de566cc0cc23b101a8",
+   "to": "d496c2b799b494ead47940e11e830facf93448a2",
+   "kept": 0.988
+  }
+ ],
+ "lines": 972
+}

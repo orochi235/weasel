@@ -1,0 +1,500 @@
+{
+ "area": "path-tools.pathEdit.anchors",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/path-tools/src/pathEdit/aidSettings.ts",
+  "packages/path-tools/src/pathEdit/anchorEditing.ts",
+  "packages/path-tools/src/pathEdit/anchorFields.ts",
+  "packages/path-tools/src/pathEdit/anchorHandles.tsx",
+  "packages/path-tools/src/pathEdit/anchorJoin.ts",
+  "packages/path-tools/src/pathEdit/anchorNudge.ts",
+  "packages/path-tools/src/pathEdit/anchorsTool.ts",
+  "packages/path-tools/src/pathEdit/bendSegment.ts",
+  "packages/path-tools/src/pathEdit/editAnchors/dragSnap.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1482612,
+   "minutes": 0.12796666666666667,
+   "at": "2026-12-23T22:52:11.454Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3670472,
+   "minutes": 1.69675,
+   "at": "2026-12-23T22:53:55.832Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4529414,
+   "minutes": 2.07135,
+   "at": "2026-12-23T22:56:17.038Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.45636390000000004,
+   "minutes": 2.4288499999999997,
+   "at": "2026-12-23T22:59:01.820Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2912644,
+   "minutes": 1.1158333333333332,
+   "at": "2026-12-23T23:00:12.952Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5162903,
+   "minutes": 2.283,
+   "at": "2026-12-23T23:02:36.318Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Changing the Drape radius mid-drag leaves the snap session's self-snap targets at stale positions, so the lead anchor can snap to geometry of the moving path that has moved",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/dragSnap.ts:19",
+   "severity": "medium",
+   "scenario": "Start an anchor drag with a small Drape radius, scroll to enlarge it until another anchor follows; the snap session built on the first move still offers that anchor and adjacent geometry at old positions",
+   "fix": [
+    "packages/path-tools/src/pathEdit/editAnchors/dragSnap.ts"
+   ],
+   "size": "function",
+   "cause": "snap session not rebuilt when Drape weights change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.pathEdit",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Anchor commands can show as enabled and then do nothing when a path constraint rejects the edit, because availability checks only the scratch geometry and not the extensions' finish step",
+   "where": "packages/path-tools/src/pathEdit/anchorEditing.ts:89",
+   "severity": "medium",
+   "scenario": "A path constraint rejects the edit: the command's scratch check reports it available, but running it commits nothing",
+   "cause": "availability check omits the extensions' finish step that the commit path applies",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     6
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "Changing the Drape radius mid-drag leaves the snap session offering self-snap targets at the original location of geometry that has since moved",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/dragSnap.ts",
+   "severity": "low",
+   "scenario": "A radius change after the drag starts moves geometry that the session still offers as a snap target at its original location",
+   "cause": "stationary snap targets are computed once at session start",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The anchor click documentation gives a stale warning about non-modal selection",
+   "where": "packages/path-tools/src/pathEdit/anchorEditing.ts:127 (selectAnchorAction)",
+   "severity": "low",
+   "scenario": "In a canvas without a mode registry, click a path anchor over empty canvas while editing. The comment says the active clearSelection binding clears the node selection, but clearSelectionAction.enabled checks editAnchors.editingId and declines the click, leaving selectAnchor eligible.",
+   "size": "line",
+   "cause": "documentation predates the clearSelection edit-mode guard",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A rejected bend frame leaves the preceding bend eligible to commit",
+   "where": "packages/path-tools/src/pathEdit/bendSegment.ts:76 (bendSegmentAction)",
+   "severity": "medium",
+   "scenario": "Register a finishEdit extension that refuses a bend outside an allowed region by returning null. Drag the middle of a segment inside that region, continue outside, and release there. The rejected move leaves current pointing to the previous accepted frame, so the previous ghost stays visible and onEnd commits it. The preview contract says an unfinishable frame shows and commits nothing.",
+   "size": "line",
+   "cause": "current is only assigned for accepted nonzero moves",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Join eligibility finishes the candidate with different origins from the commit, so availability can disagree with the result",
+   "where": "packages/path-tools/src/pathEdit/anchorJoin.ts:120 (joinAnchorsAction.enabled)",
+   "severity": "low",
+   "scenario": "Join two open two-anchor strokes at coincident ends so the join merges away an endpoint and reverses one stroke. A finishEdit extension that checks origin direction can receive an unmarked origin in the eligibility probe where tracking has no surviving same-subpath neighbor, then a reversed origin in the edit. An extension that refuses reversal can therefore leave the command enabled even though it cannot commit. Eligibility should check the same origins as the edit.",
+   "size": "function",
+   "cause": "the enablement path skips turnedOrigins",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Anchor commands can report success after the representation refuses to store the edit",
+   "where": "packages/path-tools/src/pathEdit/anchorEditing.ts:76 (commitAnchorFrame)",
+   "severity": "low",
+   "scenario": "Edit a node through a PathRepresentation whose store callback returns null for a candidate, for example when a typed coordinate would take a form outside its supported bounds. finishPathEditFrame succeeds because it checks finishEdit extensions only. The standard dep's applyEdit builds no reshape ops when storeEditablePath refuses, but commitAnchorFrame returns true and anchorEditWouldChange reports the edit as available.",
+   "fix": [
+    "packages/core/src/canvas/deps/editAnchors.ts"
+   ],
+   "size": "design",
+   "cause": "command success and enablement are inferred before storage",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Joining disjoint Spiro contours assigns point kinds to the wrong coordinates",
+   "where": "packages/path-tools/src/pathEdit/anchorJoin.ts:91 (commitAnchorJoin)",
+   "severity": "medium",
+   "scenario": "Join two open Spiro contours by the first anchor of the first contour and the first anchor of the second contour, with a gap between them. Give the first contour three points and make its first point a corner and its last point smooth. The join reverses that contour without changing the point count. The join carries reversed origins to applyEdit, but the representation store never receives them. Spiro reconstructs the kinds by flat index when count stays unchanged, so the corner kind moves to the former last coordinate and the joining point gets the smooth kind.",
+   "fix": [
+    "packages/core/src/canvas/deps/pathEditCommits.ts",
+    "packages/core/src/domains/paths/pathRepresentation.ts",
+    "packages/path-tools/src/spiro/spiroRepresentation.ts",
+    "packages/path-tools/src/spiro/spiroShape.ts"
+   ],
+   "size": "design",
+   "cause": "representation storage lacks tracked origins",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The numeric anchor action documents handle editing as single-selection only",
+   "where": "packages/path-tools/src/pathEdit/anchorFields.ts:51 (setAnchorFieldAction)",
+   "severity": "low",
+   "scenario": "Trigger setAnchorField with { field: 'outLength', to: 20 } while two cubic anchors with outgoing handles are selected. fieldEdit passes both indices and writeAnchorField sets both lengths, although the action's doc comment describes handle fields as editing a lone anchor. The action reference should describe the supported multi-anchor write.",
+   "size": "line",
+   "cause": "action documentation describes the single-anchor field display",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A bare click on an off-outline anchor can clear the node selection",
+   "where": "packages/path-tools/src/pathEdit/anchorEditing.ts:142 (selectAnchorAction)",
+   "severity": "medium",
+   "scenario": "In a canvas with the Select tool and no mode registry, edit a path and click an anchor whose position is classified as empty canvas. The active-tier clearSelection binding wins before selectAnchor can resolve the anchor hit, so the click clears the node selection instead of selecting the anchor.",
+   "size": "function",
+   "cause": "ambient anchor selection loses to active empty-canvas clearing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/editing/src/tools/select/useSelectTool.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A refused anchor deletion can fall through and delete the whole path",
+   "where": "packages/path-tools/src/pathEdit/anchorEditing.ts:213 (deleteAnchorsAction.enabled)",
+   "severity": "high",
+   "scenario": "In a non-modal canvas with standard actions, select one end of an open two-anchor path and press Delete. The anchor delete probe refuses to leave a lone anchor and disables its action. The node-level Delete binding can then delete the selected path, although Delete with anchors selected should address the anchors.",
+   "size": "function",
+   "cause": "rejected edit and absent anchor selection share keyboard fall-through",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/delete/delete.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Anchor marquee ignores the pointer-up position after the drag has started",
+   "where": "packages/path-tools/src/pathEdit/anchorEditing.ts:312 (areaSelectAnchorsAction)",
+   "severity": "medium",
+   "scenario": "Drag on empty canvas, move far enough to start an anchor marquee, then release just across an anchor from the last pointermove coordinate. The dispatcher delivers that final point through onEnd alone. Selection still reflects the rectangle from the last move, omitting the anchor enclosed by the release.",
+   "size": "function",
+   "cause": "commit keeps the last move's rectangle",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A segment bend ignores the pointer-up position after the drag has started",
+   "where": "packages/path-tools/src/pathEdit/bendSegment.ts:78 (bendSegmentAction)",
+   "severity": "medium",
+   "scenario": "Drag the middle of a straight segment away from its press point, then release at the press point with no pointermove at that exact position. The dispatcher delivers release through onEnd alone. The action commits the previously bent frame even though a release at the press point should leave the segment straight.",
+   "size": "function",
+   "cause": "commit keeps the last move's bend",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Select and Cut measure anchor-click reach using the camera zoom on a parallax layer",
+   "where": "packages/path-tools/src/pathEdit/anchorEditing.ts:154 (selectAnchorAction), packages/path-tools/src/pathEdit/anchorEditing.ts:242 (cutPathAtAnchorAction)",
+   "severity": "medium",
+   "scenario": "Edit a path on a layer whose parallax zoom factor is 0 with the camera zoomed to 4×. Click six screen pixels from a closed subpath's anchor with the default ten-pixel reach. The input wrapper converts the point to the layer's coordinates, but the dep measures that six-unit distance at the camera's 4× scale and rejects it as 24 pixels. A bare click can clear selection and Alt+Shift-click fails to cut.",
+   "fix": [
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/core/src/interactions/actions/editAnchorsDep.ts"
+   ],
+   "size": "function",
+   "cause": "pointer mapped to the editing plane but hit tolerance uses the outer view",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An additive marquee loses the selected mark after sweeping across an anchor",
+   "where": "packages/path-tools/src/pathEdit/anchorEditing.ts:304 (areaSelectAnchorsAction)",
+   "severity": "medium",
+   "scenario": "Select an extension mark, then Shift-drag a marquee over an anchor and pull the rectangle back off it before releasing. The final empty rectangle leaves nothing selected. An additive marquee that ends over the same empty rectangle without crossing an anchor preserves the mark. The live preview should restore the starting mark whenever it adds no anchors.",
+   "size": "function",
+   "cause": "intermediate anchor selection clears the mark and later frames never restore it",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Anchor dragging can snap to a stale edge beside a rounded corner",
+   "where": "packages/path-tools/src/pathEdit/editAnchors/dragSnap.ts:29 (anchorDragSnap)",
+   "severity": "low",
+   "scenario": "On a path with consecutive anchors A, B, C and a radius at B, drag A far enough to change the angle at B. The tangent point where B's rounded corner meets B–C moves even though B and C stay fixed. The session keeps the press-time B–C run, including its old tangent endpoint, available to snap sources. It can snap to an endpoint or edge portion the live path no longer draws.",
+   "fix": [
+    "packages/geom/src/paths/pathAwayFromAnchors.ts"
+   ],
+   "size": "function",
+   "cause": "stationary segment membership ignores adjacent corner geometry dependencies",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The typed anchor-field writer accepts an entry the action discards",
+   "where": "packages/path-tools/src/pathEdit/anchorFields.ts:24 (entryOf)",
+   "severity": "low",
+   "scenario": "Use the documented useAnchorFields writer as write('x', { to: 40, by: 5 }). Its NumberEntry type accepts the object because both properties appear in the union. The writer forwards both properties, and the action rejects the edit. The typed writer should reject the ambiguous entry at compile time.",
+   "fix": [
+    "packages/geom/src/paths/anchorFields.ts"
+   ],
+   "size": "design",
+   "cause": "non-exclusive union at the field writer boundary",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "path-tools.pathEdit",
+ "carried": {
+  "area": "path-tools.pathEdit",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1730734,
+    "minutes": 0.21286666666666668,
+    "at": "2026-11-26T05:16:57.954Z",
+    "findings": 2
+   }
+  ],
+  "lines": 1809
+ },
+ "firstArea": "path-tools.pathEdit_1",
+ "reviewAt": "145903aa06a410ddb425ce74db06fea9ffa1891b",
+ "fixMoves": [
+  {
+   "run": 761,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2df492f229af44a5cede92de566cc0cc23b101a8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "2df492f229af44a5cede92de566cc0cc23b101a8",
+   "to": "145903aa06a410ddb425ce74db06fea9ffa1891b",
+   "kept": 0.943
+  }
+ ],
+ "lines": 837
+}
