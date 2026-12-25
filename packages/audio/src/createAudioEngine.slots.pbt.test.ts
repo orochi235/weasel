@@ -84,7 +84,9 @@ describe('the voice limit of a bus, over every voice\'s interval', () => {
                 });
             }
             const handle = handles[i];
-            if (handle && v.act && performed[i] === undefined && t >= v.when + v.act.after) {
+            // Never in the step that played it: a steal made at the call is final at once, so a stop in the same
+            // instant would leave its victim cut for a voice that never was.
+            if (handle && v.act && performed[i] === undefined && t > played[i] && t >= v.when + v.act.after) {
               performed[i] = t;
               if (v.act.what === 'fade') handle.stop(v.act.ms);
               else if (v.act.what === 'release') handle.release();
