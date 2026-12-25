@@ -1,5 +1,13 @@
 import { type Camera3d, clampCamera, createCamera } from '@weasel-js/kernel3d';
-import { type ReactNode, type RefObject, useContext, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useStore } from 'zustand/react';
 import { type CameraGestures, CameraGesturesContext } from '../canvas/cameraGestures';
 import { useRegisteredCamera } from '../canvas/cameraRegistry';
@@ -17,6 +25,7 @@ import type {
 import { useIsPresented } from '../lab/presentation';
 import type { TrialRulersPart } from '../rulers/rulersPart';
 import type { LabStore } from '../state/store';
+import { onTrialRestart } from '../state/trialRestarts';
 import type { TrialRecord } from '../state/types';
 import { as2DView, as3DView, DEFAULT_VIEW, withZoom } from '../state/view';
 import { cameraOf, drawnView, type InstrumentCamera } from './homeView';
@@ -138,6 +147,13 @@ export function useTrialCamera({
     presented: useIsPresented(trialId),
     viewport: camera?.kind === 'canvas' ? canvasHost : measured,
     measure: camera?.kind === 'orbit' ? clientSize : layoutSize,
+    onRestart: useCallback(
+      (listener: (view: unknown) => void) =>
+        onTrialRestart(store, trialId, () =>
+          listener(store.getState().trials.find((t) => t.id === trialId)?.view),
+        ),
+      [store, trialId],
+    ),
   });
   const home = (): void => {
     const placed = placement.home();
