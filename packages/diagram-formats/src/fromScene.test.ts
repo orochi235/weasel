@@ -105,6 +105,21 @@ describe('documentFromScene', () => {
     expect(read(custom).theme).toBe(custom);
   });
 
+  it('records the theme it read colors against when the scene names one this build cannot resolve', () => {
+    const data = { nodes: [{ id: 'a', lines: ['A'], at: { x: 10, y: 10 }, width: 80, height: 40 }], edges: [] };
+    const paper = DIAGRAM_THEMES.paper!;
+    const read = (value: unknown, theme?: typeof THEME) => documentFromScene(
+      pagedDocScene(diagramScene(data, { layout: 'none', measure: MEASURE, theme: paper }), { doc: { [DIAGRAM_THEME_KEY]: value } }), theme === undefined ? {} : { theme },
+    ).theme;
+    expect(read('from-a-newer-build', paper)).toBe('paper');
+    expect(read('from-a-newer-build')).toBe('night');
+    expect(read({ id: 'broken' }, paper)).toBe('paper');
+    const custom = { ...paper, id: 'mine' };
+    expect(read('from-a-newer-build', custom)).toBe(custom);
+    expect(read(custom, paper)).toBe(custom);
+    expect(read('paper', DIAGRAM_THEMES.night)).toBe('paper');
+  });
+
   it('keeps only the colors the theme does not give', () => {
     const scene = docScene();
     expect(nodeOf(scene, 'p1', 'b').colors).toEqual({ fill: '#123456' });

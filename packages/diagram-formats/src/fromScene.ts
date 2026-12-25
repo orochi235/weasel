@@ -4,13 +4,12 @@ import {
   type NodeId, type PlacedPage, type RectPose, type Scene,
 } from '@weasel-js/core';
 import {
-  DIAGRAM_THEME_KEY, DIAGRAM_THEMES, FLOWCHART_NOTATION, diagramLabelOf, diagramNotationOf, diagramTypeOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
+  DIAGRAM_THEME_KEY, FLOWCHART_NOTATION, themeDocValue, diagramLabelOf, diagramNotationOf, diagramTypeOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
   type DataEdge, type DataCluster, type DataNode, type DiagramTheme, type SequenceData,
 } from '@weasel-js/diagram';
 import type { DiagramDocument, DocumentPage, GraphPage, PageEmbed, PlotPage } from './document';
 import { embedOf } from './embeds';
 import { plotRootOf } from '@weasel-js/plot';
-import { getOwn } from '@weasel-js/registry';
 import { graphPageSettingsOf } from './graphPageMeta';
 import { plotPageOf } from './plotPages';
 import { kindOf, readCluster, readEdge, readRegion, readShape, type EndLabelNodes } from './sceneReaders';
@@ -158,7 +157,7 @@ export function documentFromScene<TData, TLayer extends string>(
     else crossPageEdges.push(read(split ? null : fromPage));
   }
 
-  const recorded = recordedTheme(themeValue, opts.theme);
+  const recorded = recordedTheme(themeValue, theme, opts.theme);
   return {
     pages: pages.map((p): DocumentPage => {
       const plot = plots.get(p.id);
@@ -185,10 +184,12 @@ export function documentFromScene<TData, TLayer extends string>(
   };
 }
 
-/** The theme a document records: the scene's own, else the one its colors were read against, by id when it ships. */
-function recordedTheme(own: DiagramDocument['theme'], readAgainst: DiagramTheme | undefined): DiagramDocument['theme'] {
-  if (own !== undefined || readAgainst === undefined) return own;
-  return getOwn(DIAGRAM_THEMES, readAgainst.id) === readAgainst ? readAgainst.id : readAgainst;
+/** The theme a document records: the one its colors were read against, `theme`, by id when it ships. That is the
+ *  scene's own value where it resolved (a shipped id, or a whole theme that checks), kept as written; else, for a value
+ *  that did not resolve or none, the fallback it was read against. With neither a scene value nor a fallback, none. */
+function recordedTheme(own: DiagramDocument['theme'], theme: DiagramTheme, fallback: DiagramTheme | undefined): DiagramDocument['theme'] {
+  if (own === undefined) return fallback === undefined ? undefined : themeDocValue(theme);
+  return theme === own || themeDocValue(theme) === own ? own : themeDocValue(theme);
 }
 
 const isContainerOrPool = (node: ReadNode): boolean => {
