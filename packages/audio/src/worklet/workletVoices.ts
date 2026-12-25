@@ -141,7 +141,11 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
         voice.retune = () => { post({ kind: 'retune', id: voice.id, rate: voice.rate, detune: voice.detune }); };
         return {
           out: workletOut(ctx, post, voice.id),
-          cancel: () => { post({ kind: 'stop', id: voice.id, at: 0 }); },
+          cancel: () => {
+            post({ kind: 'stop', id: voice.id, at: 0 });
+            // Nothing waits on the `ended` of a voice that never started, and a suspended context may not send it.
+            bus.booked.delete(voice.id);
+          },
         };
       },
       start(voice) {
