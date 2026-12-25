@@ -142,7 +142,7 @@ export function createViewportZoomAction(
       timing: 'immediate',
       run(deps, params) {
         const view = deps.view;
-        if (!view) return;
+        if (!view) return undefined;
         // A trigger naming no kind zooms in one step, params or none. One carrying a wheel or pinch sample without
         // its kind is a binding that forgot it: zooming in on every tick of it, scrolling out included, is wrong, so
         // it passes, as an unknown kind does.
@@ -232,6 +232,7 @@ export function createViewportZoomAction(
           default:
             return 'pass';
         }
+        return undefined;
       },
     },
     enabled: (deps) => (deps?.view ? true : ActionDisabledReason.NotApplicable),
