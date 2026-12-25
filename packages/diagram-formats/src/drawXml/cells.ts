@@ -1,6 +1,7 @@
 /** The cells of a draw-style graph model, read off its XML as they are, before they mean anything to a diagram. */
 import type { Vec2 } from '@weasel-js/core/math';
 import { freshId } from '@weasel-js/registry';
+import { cellLines } from './cellText';
 import { parseStyle, styleFlag, type CellStyle, type ParsedStyle } from './style';
 import type { StructureKey } from './vocabulary';
 
@@ -9,6 +10,8 @@ export interface RawCell {
   id: string;
   parent: string | null;
   value: string;
+  /** Its value as the lines of text it shows, read once: HTML laid out as a browser lays it out, where its style says so. */
+  lines: readonly string[];
   /** Its style, readable by what tells its kind alone: `styleAs` gives the rest. */
   style: CellStyle<StructureKey>;
   /** The same style with every pair it sets, which every cell styled the same shares. */
@@ -68,11 +71,12 @@ function extrasOf(outer: Element): string[] {
 function rawCell(outer: Element, cell: Element, id: string, styleOf: (text: string) => ParsedStyle): RawCell {
   const wrapped = outer !== cell;
   const style = styleOf(cell.getAttribute('style') ?? '');
-  const value = wrapped ? filled(outer, outer.getAttribute('label') ?? '', styleFlag(style, 'html')) : cell.getAttribute('value') ?? '';
+  const html = styleFlag(style, 'html');
+  const value = wrapped ? filled(outer, outer.getAttribute('label') ?? '', html) : cell.getAttribute('value') ?? '';
   return {
     id,
     parent: cell.getAttribute('parent'),
-    value,
+    value, lines: cellLines(value, html),
     style, parsed: style, extras: wrapped ? extrasOf(outer) : [],
     vertex: cell.getAttribute('vertex') === '1',
     edge: cell.getAttribute('edge') === '1',
@@ -144,8 +148,9 @@ export function cellsOf(model: Element): RawCell[] {
   });
 }
 
-/** Whether a cell has any text for its style to set. */
-export const hasText = (cell: Pick<RawCell, 'value'>): boolean => cell.value !== '' && cell.value.trim() !== '';
+/** Whether a cell shows any text for its style to set: whether its value lays out as a line or more, not whether it holds
+ *  markup. */
+export const hasText = (cell: Pick<RawCell, 'lines'>): boolean => cell.lines.length > 0;
 
 /** A cell's geometry. A missing one is an empty box at the origin. A negative width or height
  *  reaches back from `x` or `y`, as a draw app renders it, so it reads as that box; a relative

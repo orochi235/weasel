@@ -6,7 +6,6 @@ import {
 } from '@weasel-js/diagram';
 import type { Vec2 } from '@weasel-js/core/math';
 import { hasText, offsetOf, type CellGeometry, type RawCell } from './cells';
-import { cellLines } from './cellText';
 import { BOX_NAMES, ORTHOGONAL_EDGE_STYLES, STADIUM_ARC, flippedAway, markerOf, shapeEntry, turnedAway } from './mapping';
 import { checkedColor } from '../colorCheck';
 import { hasStyleName, shapeOf, styleFlag, styleNumber, type CellStyle } from './style';
@@ -105,7 +104,7 @@ export function regionColorsOf(style: RegionStyle, warn: Warn): Partial<NodeStyl
 }
 
 /** A cell's value as text. */
-export const valueLines = (cell: RawCell): string[] => cellLines(cell.value, styleFlag(cell.style, 'html'));
+export const valueLines = (cell: RawCell): readonly string[] => cell.lines;
 
 /** A vertex's text: plain lines, or label rows when its style sets a font. `fontStyle`'s underline and strikethrough
  *  bits, which a row has no style for, warn. */

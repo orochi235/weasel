@@ -139,7 +139,7 @@ export type ColoredStyle = CellStyle<'shape' | keyof typeof COLORS>;
 
 /** `cell`'s style as `keys` lets it be read, each key it drops reported, once for the cells in a row of one kind that share the style. */
 export function styleAs<R extends Readonly<Record<string, KeyRule>>>(
-  keys: CellVocabulary<R>, cell: Pick<RawCell, 'parsed' | 'value'>, warnings: Warnings,
+  keys: CellVocabulary<R>, cell: Pick<RawCell, 'parsed' | 'lines'>, warnings: Warnings,
 ): CellStyle<ReadKey<R>> {
   const { parsed } = cell;
   const held = hasText(cell) ? keys : keys.wordless;
