@@ -57,12 +57,34 @@ const boxesIn = (cmds: readonly DrawCommand[]) =>
   (cmds[0] as Extract<DrawCommand, { kind: 'group' }>).children.map((c) => boundsOfPath((c as { path: Path }).path));
 
 describe('a plot’s aggregate rung', () => {
-  it('shows below 2 device pixels a value, and every mark from there', () => {
-    const scene = sceneOf(chart());
-    // 1000 units over 4000 values: a quarter of a unit each.
-    const at = (px: number) => draw(scene, px * 4);
-    expect(at(PLOT_AGGREGATE_BELOW_PX * 0.9).painted.filter((id) => /plot\/(bar|line|point):/.test(id))).toEqual([]);
-    expect(at(PLOT_AGGREGATE_BELOW_PX).painted.length).toBeGreaterThan(2 * N);
+  /** How far apart neighboring values stand in the plot's units, as the layout places them. */
+  const spacing = (data: XyChartData) => {
+    const { slots } = compileXyChart(data, SIZE, PLOT_THEME, measure).layout;
+    return Math.abs(slots[1]! - slots[0]!);
+  };
+  const seriesPainted = (d: Drawn) => d.painted.filter((id) => /plot\/(bar|line|point):/.test(id));
+
+  it('shows below 2 device pixels a value, and every mark from there, on either orientation', () => {
+    for (const orientation of ['vertical', 'horizontal'] as const) {
+      const data = chart({ orientation });
+      const scene = sceneOf(data);
+      const at = (px: number) => draw(scene, px / spacing(data));
+      expect(seriesPainted(at(PLOT_AGGREGATE_BELOW_PX * 0.9))).toEqual([]);
+      expect(at(PLOT_AGGREGATE_BELOW_PX * 1.01).painted.length).toBeGreaterThan(2 * N);
+    }
+  });
+
+  it('measures the spacing between the slots the marks stand in, inside the axes and across every band', () => {
+    // 100 values over 250 bands in 1000 px: the bands, not the values, set how close the marks stand.
+    const banded = chart({
+      x: { kind: 'band', categories: Array.from({ length: 250 }, (_, i) => `c${i}`) },
+      series: [{ kind: 'line', name: 'a', values: Array.from({ length: 100 }, (_, i) => wave(i)) }],
+    } as Partial<XyChartData>);
+    const gap = spacing(banded);
+    expect(gap).toBeLessThan(SIZE.width / 250);
+    const scene = sceneOf(banded);
+    expect(seriesPainted(draw(scene, (PLOT_AGGREGATE_BELOW_PX * 0.9) / gap))).toEqual([]);
+    expect(seriesPainted(draw(scene, (PLOT_AGGREGATE_BELOW_PX * 1.01) / gap)).length).toBeGreaterThan(100);
   });
 
   it('keeps the title and the axes', () => {

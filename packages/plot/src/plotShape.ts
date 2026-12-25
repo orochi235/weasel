@@ -7,9 +7,8 @@ import { defaultNodeShapes, nodeShapesOf, type DrawCommand, type KeepReads, type
 import { mat3 } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 import type { PlotMeasure } from './measure';
-import type { PlotData } from './plotData';
 import { plotMarkOf, plotMeasureOf, plotRootOf, plotSizeOf, type PlotRootTrait } from './plotScene';
-import { xyLength } from './xychart/compile';
+import { xyFrame, xyLength } from './xychart/compile';
 import { XY_SUMMARY_REACH, xySummary } from './xychart/summary';
 
 /** A plot's marks are drawn as a summary while neighbors stand closer than this many device pixels. */
@@ -34,13 +33,31 @@ export interface RegisterPlotShapeOptions extends PlotShapeOptions {
 
 type Root = { data: unknown; pose: unknown };
 
-/** How far apart neighboring values of `data` stand in a box of `size`, or `Infinity` for a kind whose marks each say
- *  something of their own (a slice, a task, a commit), which no summary stands for. */
-function spacingOf(data: PlotData, size: { width: number; height: number }): number {
-  if (data.kind !== 'xychart') return Infinity;
-  const n = xyLength(data);
-  return n === 0 ? Infinity : (data.orientation === 'horizontal' ? size.height : size.width) / n;
+/** How far apart neighboring values of `trait`'s chart stand in a box of `size`, laid out with `measure`: the distance
+ *  between neighboring slots along the category axis, inside the axes, as the marks stand. `Infinity` for one value or
+ *  none, or for a kind whose marks each say something of their own (a slice, a task, a commit), which no summary
+ *  stands for. */
+function spacingOf(trait: PlotRootTrait, size: { width: number; height: number }, measure: PlotMeasure): number {
+  const data = trait.data;
+  if (data.kind !== 'xychart' || xyLength(data) < 2) return Infinity;
+  const { slots } = xyFrame(data, size, trait.theme, measure).layout;
+  const gap = Math.abs(slots[1]! - slots[0]!);
+  return gap > 0 ? gap : Infinity;
 }
+
+/** {@link spacingOf}, kept for each trait at its last size and measure: the ladder asks on every walk, and laying out the
+ *  axes is not free. */
+const spacingFor = (() => {
+  const last = createPart((_trait: PlotRootTrait): { width: number; height: number; measure: PlotMeasure | null; spacing: number } =>
+    ({ width: Number.NaN, height: Number.NaN, measure: null, spacing: Infinity }));
+  return (trait: PlotRootTrait, size: { width: number; height: number }, measure: PlotMeasure): number => {
+    const kept = last(trait);
+    if (kept.width !== size.width || kept.height !== size.height || kept.measure !== measure) {
+      Object.assign(kept, { width: size.width, height: size.height, measure, spacing: spacingOf(trait, size, measure) });
+    }
+    return kept.spacing;
+  };
+})();
 
 interface Summary { bin: number; width: number; height: number; commands: DrawCommand[] }
 
@@ -104,7 +121,7 @@ export function plotShape(opts: PlotShapeOptions = {}): NodeShapeEntry<unknown, 
       ],
       sizeOf: (node, pose) => {
         const trait = plotRootOf(node as Root);
-        return trait === null ? Infinity : spacingOf(trait.data, plotSizeOf({ pose }));
+        return trait === null ? Infinity : spacingFor(trait, plotSizeOf({ pose }), plotMeasureOf(trait, opts.measure));
       },
     },
   };
