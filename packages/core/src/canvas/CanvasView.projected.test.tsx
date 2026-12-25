@@ -93,7 +93,7 @@ describe('deps an action reads in an inset view', () => {
   it('picks a drop target with the inset\'s camera and layer gate', () => {
     const t = mount();
     expect(t.view().nodeAtPoint!({ x: 1010, y: 10 })).toBe('top');
-    expect(t.view().nodeAtPoint!({ x: 1010, y: 10 }, ['top'])).toBe('low');
+    expect(t.view().nodeAtPoint!({ x: 1010, y: 10 }, ['top' as never])).toBe('low');
     const { view } = t.asked.at(-1) as { view: { layerIsPainted?: (l: string) => boolean } };
     expect(view.layerIsPainted).toBeTypeOf('function');
   });

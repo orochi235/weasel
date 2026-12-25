@@ -3,7 +3,7 @@
  * as a script writes the overlay: the overlay's own history answers Mod+Z instead.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import { createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
@@ -48,6 +48,23 @@ async function open(c: Case): Promise<HTMLElement> {
   commits = [];
   flushSync(() => root.render(createElement(Editor, { key: ++mounted, c })));
   return overlayReady(host);
+}
+
+const centerOf = (el: Element): [x: number, y: number] => {
+  const r = el.getBoundingClientRect();
+  return [r.x + r.width / 2, r.y + r.height / 2];
+};
+
+/** How long a press on selected text is held before it moves. Chromium on a Mac takes a press that moves within 150 ms
+ *  as the start of a new selection, not as a drag of the text. */
+const TEXT_DRAG_HOLD_MS = 400;
+
+/** Drag the selected text in `from` onto `to` with the real mouse. */
+async function dragText(from: Element, to: Element): Promise<void> {
+  const [start, end] = [centerOf(from), centerOf(to)];
+  await commands.pointer([{ to: start }, { down: true }]);
+  await new Promise((done) => setTimeout(done, TEXT_DRAG_HOLD_MS));
+  await commands.pointer([{ to: [(start[0] + end[0]) / 2, end[1]] }, { to: end }, { up: true }]);
 }
 
 function committed(): TextEditCommit {
@@ -106,7 +123,7 @@ describe('undo across a drag within the edit overlay', () => {
     const note = (e: Event) => order.push(e.type === 'beforeinput' ? (e as InputEvent).inputType : e.type);
     overlay.addEventListener('drop', note);
     overlay.addEventListener('beforeinput', note);
-    await userEvent.dragAndDrop(moved!, rest!);
+    await dragText(moved!, rest!);
     overlay.removeEventListener('drop', note);
     overlay.removeEventListener('beforeinput', note);
     expect(order).toEqual(['drop', 'deleteByDrag', 'insertFromDrop']);

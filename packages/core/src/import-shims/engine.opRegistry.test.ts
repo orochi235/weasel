@@ -30,6 +30,7 @@ describe('the kit op factories through the engine entry', () => {
       childPoses: (container, children) => new Map(children.map((c, i) => [c.id, {
         x: container.bounds.x, y: container.bounds.y + i * 10, width: container.bounds.width, height: 10,
       }])),
+      getDropTargets: () => [], reflowPoses: () => new Map(), commitDrop: () => [],
     };
     const registry = { layout: { stack } };
     const scene = createScene<null, 'l', RectPose>({

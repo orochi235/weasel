@@ -37,7 +37,7 @@ export interface CountStepBindingIds {
  * binding added here can't miss it. The wheel is gated to `engaged`, so a wheel while the tool is idle falls through
  * to the viewport. As active-scope bindings the keys outrank the ambient `nudge.*` on the same press.
  */
-export function countStepBindings(actionId: string, ids: CountStepBindingIds) {
+export function countStepBindings<const A extends 'polygon.adjustSides' | 'star.adjustPoints'>(actionId: A, ids: CountStepBindingIds) {
   const mods = { alt: 'optional' as const };
   return [
     { spec: { kind: 'wheel' as const, phase: 'engaged' as const, mods }, actionId, opts: { id: ids.wheel } },
