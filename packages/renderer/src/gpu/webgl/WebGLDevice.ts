@@ -1,4 +1,5 @@
 import { checkResolveTarget } from '../resolveTarget';
+import { scissorIsEmpty } from '../scissor';
 /** The GPU layer over a WebGL2 context. */
 import { PREMULTIPLIED } from '../blend';
 import { createPart } from '@weasel-js/registry';
@@ -18,6 +19,8 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   readonly cache: GlCache;
   /** The target the open pass draws into; `null` the canvas. */
   private target: GlTarget | null = null;
+  /** The scissor the pass draws under, as last set. */
+  private scissor: GpuRect | null = null;
   private drawnInto: readonly (res.GlTexture | null)[] = [];
   /** One transparent texel, sampled where a program has no texture it can sample, as WebGPU's dummy is. */
   private unset: res.GlTexture | null = null;
@@ -176,6 +179,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.cache.setDrawBuffers(null, 'single');
     this.cache.setViewport(viewport);
     this.cache.setScissor(scissor ?? null);
+    this.scissor = scissor ?? null;
   }
 
   beginPass(desc: GpuPassDesc): void {
@@ -189,6 +193,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     if (target?.ids) cache.unbindTexture(target.ids.handle);
     cache.setViewport(desc.viewport);
     cache.setScissor(desc.scissor ?? null);
+    this.scissor = desc.scissor ?? null;
     const clear = desc.clear;
     if (!clear || (!clear.color && !clear.stencil)) return;
     let bits = 0;
@@ -205,8 +210,11 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     gl.clear(bits);
   }
 
+  /** Mark what the pass writes as holding a new level 0, unless the scissor leaves it no pixel to write. */
   private dropPassMips(color: boolean, ids: boolean): void {
     const target = this.target;
+    const size = target ?? this.canvasSize();
+    if (scissorIsEmpty(this.scissor, size.width, size.height)) return;
     if (color && target?.color) res.dropTextureMips(this.gl, this.cache, target.color);
     if (ids && target?.ids) res.dropTextureMips(this.gl, this.cache, target.ids);
   }
@@ -222,6 +230,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
 
   setScissor(rect: GpuRect | null): void {
     this.cache.setScissor(rect);
+    this.scissor = rect;
   }
 
   clearStencilBits(mask: number): void {

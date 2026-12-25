@@ -5,6 +5,7 @@
  * uses submits the encoder first, ending and resuming its pass around it.
  */
 import type { GpuPassDesc, GpuRect } from '../types';
+import { clampScissor, scissorIsEmpty } from '../scissor';
 import { BufferUsage } from './flags';
 import type { ResourceHost, Tracked } from './wgpuResources';
 import { CanvasTarget, topDown, type PassAttachments } from './wgpuTargets';
@@ -158,8 +159,8 @@ export class Frame implements ResourceHost {
     };
     const full = covers(desc.scissor, target.width, target.height);
     const clear = desc.clear;
-    // A color clear clears the ids beside it.
-    if (clear?.color) target.dropMips?.(true, true);
+    // A color clear clears the ids beside it; under a scissor covering no pixel it clears nothing.
+    if (clear?.color && !scissorIsEmpty(desc.scissor, target.width, target.height)) target.dropMips?.(true, true);
     this.open(pass, full && clear?.color === true, full && clear?.stencil === true);
     this.pass = pass;
     if (!full && (clear?.color || (clear?.stencil && target.stencil))) {
@@ -241,12 +242,7 @@ export class Frame implements ResourceHost {
 
   applyScissor(pass: OpenPass): void {
     const { width: W, height: H } = pass.target;
-    const s = pass.scissor ?? { x: 0, y: 0, width: W, height: H };
-    const x0 = Math.min(W, Math.max(0, s.x));
-    const y0 = Math.min(H, Math.max(0, s.y));
-    const x1 = Math.max(x0, Math.min(W, s.x + s.width));
-    const y1 = Math.max(y0, Math.min(H, s.y + s.height));
-    const r = topDown({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, H);
+    const r = topDown(clampScissor(pass.scissor, W, H), H);
     pass.encoder.setScissorRect(r.x, r.y, r.width, r.height);
   }
 

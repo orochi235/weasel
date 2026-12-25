@@ -111,3 +111,72 @@ describe('after a pass clearing a mipmapped target', () => {
     }
   });
 });
+
+describe('a clear or a draw under a scissor covering no pixel of a mipmapped target', () => {
+  const VERT = '#version 300 es\nin vec2 a_position;\nvoid main() { gl_Position = vec4(a_position, 0.0, 1.0); }\n';
+  const FRAG = '#version 300 es\nprecision highp float;\nout vec4 o;\nvoid main() { o = vec4(1.0); }\n';
+  const WGSL = [
+    '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
+    '@fragment fn fs() -> @location(0) vec4f { return vec4f(1.0); }',
+  ].join('\n');
+  const devices = (): GpuDevice[] => {
+    const rec = createGLRecorder();
+    const gl = new WebGLDevice(rec.gl);
+    gl.beginFrame();
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    return [gl, new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true)];
+  };
+
+  it.each([
+    ['zero-width', { x: 2, y: 2, width: 0, height: 4 }],
+    ['wholly off the target', { x: 20, y: 0, width: 4, height: 4 }],
+  ])('leaves its mipmaps valid on both backends, for a %s scissor', (_, scissor) => {
+    for (const device of devices()) {
+      const target = device.createTarget({ width: 8, height: 8, ids: true });
+      const color = target.color as GlTexture | WgpuTexture;
+      const ids = target.ids as GlTexture | WgpuTexture;
+      device.generateMipmaps(color);
+      device.generateMipmaps(ids);
+      device.beginPass({ target, viewport: { x: 0, y: 0, width: 8, height: 8 }, scissor, clear: { color: true } });
+      const program = device.createProgram({ glsl: { vert: VERT, frag: FRAG }, wgsl: WGSL });
+      const geometry = device.createGeometry({
+        vertexBuffers: [{ buffer: device.createBuffer('vertex', new Float32Array(6), 'static'), stride: 8,
+          attributes: [{ location: 0, components: 2, offset: 0 }] }],
+        indexBuffer: device.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+      });
+      device.setScissor({ x: 0, y: 0, width: 8, height: 0 });
+      device.draw({ program, blend: null, colorWrite: true, stencil: null, ids: true }, geometry, 3);
+      device.endPass();
+      expect(color.mipmapped).toBe(true);
+      expect(ids.mipmapped).toBe(true);
+    }
+  });
+});
+
+describe('a WebGPU draw whose shader has no output for the ids', () => {
+  it('leaves the ids mipmaps valid, as its pipeline leaves the ids unwritten', () => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const target = gpu.createTarget({ width: 8, height: 8, ids: true });
+    const color = target.color as WgpuTexture;
+    const ids = target.ids as WgpuTexture;
+    gpu.generateMipmaps(color);
+    gpu.generateMipmaps(ids);
+    const program = gpu.createProgram({ wgsl: [
+      '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
+      '@fragment fn fs() -> @location(0) vec4f { return vec4f(1.0); }',
+    ].join('\n') });
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [{ buffer: gpu.createBuffer('vertex', new Float32Array(6), 'static'), stride: 8,
+        attributes: [{ location: 0, components: 2, offset: 0 }] }],
+      indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+    });
+    gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 8, height: 8 } });
+    gpu.draw({ program, blend: null, colorWrite: true, stencil: null, ids: true }, geometry, 3);
+    gpu.endPass();
+    expect(color.mipmapped).toBe(false);
+    expect(ids.mipmapped).toBe(true);
+  });
+});

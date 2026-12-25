@@ -85,6 +85,13 @@ export function needsDefaultAttribute(program: WgpuProgram, geometry: WgpuGeomet
   return missingInputs(program, geometry).length > 0;
 }
 
+/** What a draw of `program` under `state` can write: the color and the ids it asks to, where the program has an
+ *  output for each. The pipeline's write masks and the mipmaps a draw drops both read this, so they agree. */
+export function drawWrites(program: WgpuProgram, state: { colorWrite: boolean; ids: boolean }): { color: boolean; ids: boolean } {
+  const outputs = program.entries.outputs;
+  return { color: state.colorWrite && outputs.has(0), ids: state.ids && outputs.has(1) };
+}
+
 /** The error scopes a pipeline is made under: every error that leaves it invalid. */
 const TRIAL_SCOPES: readonly GPUErrorFilter[] = ['validation', 'out-of-memory', 'internal'];
 
@@ -105,12 +112,12 @@ export function ensurePipeline(
       attributes: missing.map((shaderLocation) => ({ shaderLocation, offset: 0, format: 'float32x4' as const })),
     });
   }
-  const outputs = program.entries.outputs;
+  const writes = drawWrites(program, state);
   const blend = blendOf(state.blend);
   const targets: GPUColorTargetState[] = [{
-    format: target.format, blend, writeMask: state.colorWrite && outputs.has(0) ? ColorWrite.ALL : 0,
+    format: target.format, blend, writeMask: writes.color ? ColorWrite.ALL : 0,
   }];
-  if (target.hasIds) targets.push({ format: 'rgba8unorm', blend, writeMask: state.ids && outputs.has(1) ? ColorWrite.ALL : 0 });
+  if (target.hasIds) targets.push({ format: 'rgba8unorm', blend, writeMask: writes.ids ? ColorWrite.ALL : 0 });
   // An out-of-memory or internal error escapes a validation scope, and a pipeline it voids is as invalid.
   for (const filter of TRIAL_SCOPES) device.pushErrorScope(filter);
   const made = device.createRenderPipeline({
