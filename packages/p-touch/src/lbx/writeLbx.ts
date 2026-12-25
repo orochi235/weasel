@@ -195,7 +195,7 @@ function demoteSinceCarrier(out: Item[]): void {
 
 const isCarried = (item: Item): boolean => item.raster === undefined && item.draw === undefined;
 
-/** Push `cmd`, placed under `state` and `clips`, to be rasterized; undefined when a collapsed clip hides it. */
+/** Push `cmd`, placed under `state` and `clips`, to be rasterized; nothing when a collapsed clip hides it. */
 function pushRaster(cmd: DrawCommand, state: DrawState, clips: readonly Clip[], walk: Walk): void {
   const at = placed(cmd, state, clips);
   if (!at) return;
