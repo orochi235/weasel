@@ -1,8 +1,9 @@
 import { modHeld } from '@weasel-js/gestures';
 import { cutKey } from '@weasel-js/ui-input';
 import {
-  LIST_END, cutPlacesIn, cutRangeIn, gapAt, rowListAlong, rowSpansOf, withCut, withCutMoved, withoutCut,
-  type CutGroup, type CutPlace, type CutRules, type RowListCutsFace, type RowListHeadFace, type RowListLayout,
+  LIST_END, NO_CUT_KEYS, canDragCut, cutKeysFor, cutPlacesIn, cutRangeIn, startCutDrag, withCut, withCutMoved, withoutCut,
+  type CutDrag, type CutDragHost, type CutGroup, type CutKeyState, type CutPlace, type CutPreview, type CutRules,
+  type RowListCutsFace, type RowListHeadFace, type RowListLayout,
 } from '@weasel-js/ui-logic';
 import type { HudAccessibleNode, HudKeyEvent, HudPointerEvent } from '../../widget';
 
@@ -25,15 +26,23 @@ export interface ListCutOptions {
   minGroup?: number;
 }
 
+/** Where a list's layout sits on the canvas: the layout as drawn, and the canvas point its origin lies at, scroll
+ *  applied. */
+export interface ListPlace {
+  readonly layout: RowListLayout;
+  readonly origin: { readonly x: number; readonly y: number };
+}
+
 /** A list's cuts: what it draws of them, and what the pointer and keyboard do to them. Each handler answers whether
  *  it took the input, whether what the list draws changed, and for a cut removed by key, the row to put the keyboard
- *  on. */
+ *  on. The keyboard's cut and the hovered one are held by a key that stays with the cut across the owner's edits, so
+ *  a cut removed or added before it leaves them on the same cut. */
 export interface ListCuts {
   /** The cuts as drawn: mid-drag, as the drag would leave them. */
   readonly shown: readonly string[];
   /** The slot of the cut the keyboard is on; `null` while it is on the rows. */
   readonly focused: number | null;
-  /** The slot of the cut being dragged. */
+  /** The slot of the cut being dragged, once the pointer has moved. */
   readonly dragging: number | null;
   readonly hover: number | null;
   /** The cuts and heads as `measureRowList` reads them. */
@@ -42,8 +51,11 @@ export interface ListCuts {
   set(cuts: readonly string[]): void;
   /** The rows changed: the keyboard leaves a cut that no longer splits them. */
   rebase(): void;
-  /** A pointer event at list-local `at`, scroll applied; `null` for one with no point. */
-  pointer(evt: HudPointerEvent, at: { x: number; y: number } | null, layout: RowListLayout): CutInput;
+  /** The list moved under the pointer, by a scroll or a change of its own: a drag is placed again from its last point,
+   *  or ends when its cut is gone or can no longer move. Answers whether what the list draws changed. */
+  sync(): boolean;
+  /** A pointer event, its point on the canvas. */
+  pointer(evt: HudPointerEvent): CutInput;
   /** A key while the list holds focus, with the row the keyboard is on among the rows. */
   key(evt: HudKeyEvent, activeRow: string | null): CutInput & { focusRow?: string };
   /** The list took focus by `step`, with the keyboard's row at `row`: Tab enters at its first stop and Shift+Tab at its
@@ -140,81 +152,124 @@ export function cutKeyStep(press: HudKeyEvent, s: CutKeyInput): CutKeyStep | nul
   return { handled: true, focused: null, cuts: withoutCut(s.cuts, cut), focusRow: cut === LIST_END ? s.ids.at(-1)! : cut };
 }
 
-/** A HUD list's cuts over `ids()`, from `opts`; `movable()` says whether a cut may move now. */
-export function createListCuts(opts: ListCutOptions, ids: () => readonly string[], movable: () => boolean): ListCuts {
+/** A HUD list's cuts over `ids()`, from `opts`; `movable()` says whether a cut may move now, and `place()` where the
+ *  list's layout lies on the canvas. A drag runs as ui-logic's {@link startCutDrag} runs the DOM list's: a press arms
+ *  it, the first move places it, it reads the list afresh at each step, and a release with no move commits nothing. */
+export function createListCuts(
+  opts: ListCutOptions, ids: () => readonly string[], movable: () => boolean, place: () => ListPlace,
+): ListCuts {
   const rules = { minGroup: opts.minGroup ?? 1 };
   const editable = opts.onCutsChange !== undefined;
   let owner: readonly string[] = opts.cuts ?? [];
-  let focused: number | null = null;
-  let hover: number | null = null;
-  // A drag holds only the cut it moves and the gap the pointer names; the rest is read fresh, so the owner's changes
-  // mid-drag are kept.
-  let drag: { cut: string; gap: number | null } | null = null;
+  let keys: CutKeyState = cutKeysFor(NO_CUT_KEYS, owner);
+  // The keyboard's cut and the hovered one, by key.
+  let focusedKey: number | null = null;
+  let hoverKey: number | null = null;
+  let drag: CutDrag | null = null;
+  let moved = false;
+  let preview: CutPreview | null = null;
 
-  const live = () => {
-    if (drag && (!movable() || !owner.includes(drag.cut))) drag = null;
-    return drag;
+  const slotOf = (key: number | null): number | null => {
+    if (key === null) return null;
+    const at = keys.keys.indexOf(key);
+    return at < 0 ? null : at;
   };
-  const shown = (): readonly string[] => {
-    const d = live();
-    return d && d.gap !== null ? withCutMoved(ids(), owner, d.cut, d.gap, rules) : owner;
-  };
+  const keyAt = (slot: number | null): number | null => (slot === null ? null : keys.keys[slot] ?? null);
+  const host = (): CutDragHost => ({
+    ids: ids(), cuts: owner, rules, axis: 'y', movable: movable(),
+    spans: () => {
+      const { layout, origin } = place();
+      return layout.rows.map(({ rect: r }) => ({ start: origin.y + r.y, end: origin.y + r.y + r.height }));
+    },
+    onPreview: (p) => { preview = p; },
+    onCutsChange: (next) => opts.onCutsChange?.(next),
+  });
+  const live = (): CutDrag | null => (drag && !drag.over ? drag : null);
+  const shown = (): readonly string[] => (live() && moved && preview ? preview.cuts : owner);
   const places = (): CutPlace[] => cutPlacesIn(ids(), shown(), rules);
+  /** End the drag, committing or not, and answer whether it was in progress. */
+  const endDrag = (how: 'commit' | 'cancel'): boolean => {
+    const d = live();
+    drag = null;
+    moved = false;
+    if (!d) return false;
+    d.end(how);
+    preview = null;
+    return true;
+  };
   const report = (next: readonly string[]): boolean => {
     if (next === owner) return false;
     opts.onCutsChange?.([...next]);
     return true;
   };
-  const follow = (layout: RowListLayout, at: { x: number; y: number }) => {
+  const sync = (): boolean => {
     const d = live();
     if (!d) return false;
-    const before = shown().join('\n');
-    d.gap = gapAt(rowSpansOf(layout), rowListAlong(layout, at));
-    return shown().join('\n') !== before;
+    const before = shown();
+    d.sync();
+    if (d.over) { drag = null; moved = false; preview = null; return true; }
+    return shown() !== before;
+  };
+  const local = (x: number, y: number) => {
+    const { origin } = place();
+    return { x: x - origin.x, y: y - origin.y };
   };
 
   return {
     get shown() { return shown(); },
-    get focused() { return focused; },
-    get dragging() {
-      const d = live();
-      return d ? owner.indexOf(d.cut) : null;
-    },
-    get hover() { return hover; },
+    get focused() { return slotOf(focusedKey); },
+    get dragging() { return live() && moved && preview ? preview.slot : null; },
+    get hover() { return slotOf(hoverKey); },
     face: () => cutsFace(opts, shown(), rules.minGroup, editable),
-    set(cuts) { owner = cuts; this.rebase(); },
-    rebase() { if (focused !== null && !places().some((p) => p.slot === focused)) focused = null; },
-    pointer(evt, at, layout) {
+    set(cuts) {
+      owner = cuts;
+      keys = cutKeysFor(keys, owner);
+      sync();
+      this.rebase();
+    },
+    rebase() {
+      const f = slotOf(focusedKey);
+      if (f === null || !places().some((p) => p.slot === f)) focusedKey = null;
+      if (slotOf(hoverKey) === null) hoverKey = null;
+    },
+    sync,
+    pointer(evt) {
       switch (evt.type) {
         case 'down': {
           // A press on a bar puts the keyboard on its cut, as a press on a DOM bar focuses it; one on a row, on the rows.
-          const slot = at ? barAt(layout, at) : null;
-          const was = focused;
-          focused = editable ? slot : null;
+          const slot = barAt(place().layout, local(evt.x, evt.y));
+          const was = focusedKey;
+          endDrag('cancel');
+          focusedKey = editable ? keyAt(slot) : null;
           if (slot === null) return { handled: false, changed: was !== null };
-          if (editable && movable() && owner[slot] !== undefined) drag = { cut: owner[slot]!, gap: null };
+          const cut = owner[slot];
+          // Armed only: the drag places its cut at the first move.
+          if (editable && cut !== undefined && canDragCut(host(), cut)) drag = startCutDrag(host, cut, 'ltr');
           return { handled: true, changed: true };
         }
-        case 'move':
-          return live() && at ? { handled: true, changed: follow(layout, at) } : NONE;
+        case 'move': {
+          const d = live();
+          if (!d) return NONE;
+          const before = shown();
+          moved = true;
+          d.follow({ x: evt.x, y: evt.y });
+          if (d.over) { endDrag('cancel'); return { handled: true, changed: true }; }
+          return { handled: true, changed: shown() !== before };
+        }
         case 'up': {
-          if (!live()) return NONE;
-          if (at) follow(layout, at);
-          const next = shown();
-          drag = null;
-          report(next);
+          const d = live();
+          if (!d) return NONE;
+          if (moved) d.follow({ x: evt.x, y: evt.y });
+          endDrag('commit');
           return { handled: true, changed: true };
         }
-        case 'cancel': {
-          const was = drag;
-          drag = null;
-          return was ? { handled: true, changed: true } : NONE;
-        }
+        case 'cancel':
+          return endDrag('cancel') ? { handled: true, changed: true } : NONE;
         case 'hovermove':
         case 'hoverleave': {
-          const slot = evt.type === 'hovermove' && at ? barAt(layout, at) : null;
-          if (slot === hover) return NONE;
-          hover = slot;
+          const key = evt.type === 'hovermove' ? keyAt(barAt(place().layout, local(evt.x, evt.y))) : null;
+          if (key === hoverKey) return NONE;
+          hoverKey = key;
           return { handled: false, changed: true };
         }
         default: return NONE;
@@ -222,38 +277,45 @@ export function createListCuts(opts: ListCutOptions, ids: () => readonly string[
     },
     key(evt, activeRow) {
       if (evt.type !== 'keydown') return NONE;
-      if (drag && evt.key === 'Escape') {
-        drag = null;
+      sync();
+      if (live() && evt.key === 'Escape') {
+        endDrag('cancel');
         return { handled: true, changed: true };
       }
       const row = activeRow === null ? null : ids().indexOf(activeRow);
+      const focused = slotOf(focusedKey);
       const stops = cutTabStops(editable ? places() : [], row);
       const step = cutKeyStep(evt, { ids: ids(), cuts: owner, rules, stops, focused, activeRow, editable, movable: movable() });
       if (!step) return NONE;
-      const moved = step.focused !== focused;
-      focused = step.focused;
+      // A key that edits the cuts settles a drag in progress first, unchanged, so its release reports nothing.
+      const ended = step.cuts !== undefined && endDrag('cancel');
+      const movedFocus = step.focused !== focused;
+      focusedKey = keyAt(step.focused);
       const edited = step.cuts !== undefined && report(step.cuts);
-      return { handled: step.handled, changed: moved || edited, ...(step.focusRow !== undefined ? { focusRow: step.focusRow } : {}) };
+      return {
+        handled: step.handled, changed: movedFocus || edited || ended, ...(step.focusRow !== undefined ? { focusRow: step.focusRow } : {}),
+      };
     },
     enter(step, row) {
       const stops = cutTabStops(editable ? places() : [], row);
-      focused = step === 'next' ? stops[0] ?? null : step === 'prev' ? stops.at(-1) ?? null : null;
+      focusedKey = keyAt(step === 'next' ? stops[0] ?? null : step === 'prev' ? stops.at(-1) ?? null : null);
     },
     blur() {
-      const was = focused !== null || drag !== null;
-      focused = null;
-      drag = null;
-      return was;
+      const was = focusedKey !== null;
+      focusedKey = null;
+      return endDrag('cancel') || was;
     },
     movableAt(at, layout) {
-      return editable && movable() && barAt(layout, at) !== null;
+      const slot = barAt(layout, at);
+      const cut = slot === null ? undefined : owner[slot];
+      return editable && cut !== undefined && canDragCut(host(), cut);
     },
     node(bar) {
       const range = editable ? cutRangeIn(ids(), shown(), bar.cut, rules) : null;
       return {
         role: 'separator', key: `cut:${bar.slot}`, label: bar.labelText || 'Cut', orientation: 'horizontal',
         ...(range ? { range: { now: range.gap, min: range.min, max: range.max } } : {}),
-        ...(focused === bar.slot ? { active: true } : {}),
+        ...(slotOf(focusedKey) === bar.slot ? { active: true } : {}),
       };
     },
   };

@@ -3,7 +3,7 @@
  * pointer position; everything else (the rows, the other cuts, whether the list is held) is read from its list at each
  * step, so a change the owner makes mid-drag is kept, and a cut removed or a list held mid-drag ends it.
  */
-import { cutRangeIn, gapAt, withCutMoved, type CutRules, type RowSpan } from '@weasel-js/ui-logic';
+import { cutRangeIn, gapAt, withCutMoved, type CutRules, type RowSpan } from './cuts';
 
 /** A cut drag in progress: the cuts as it would leave them, and the slot of the one it moves. */
 export interface CutPreview {
@@ -27,6 +27,7 @@ export interface CutDragHost {
   onCutsChange(cuts: string[]): void;
 }
 
+/** One drag of a cut, as {@link startCutDrag} runs it. */
 export interface CutDrag {
   /** The pointer is at `pt`, in client pixels. */
   follow(pt: { x: number; y: number }): void;
@@ -40,6 +41,7 @@ export interface CutDrag {
 /** Whether two arrays of cuts hold the same cuts in the same slots. */
 export const sameCuts = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((c, i) => c === b[i]);
 
+/** Whether `host` lets `cut` move now: the list is not held and the cut has somewhere to go. */
 export function canDragCut(host: CutDragHost, cut: string): boolean {
   return host.movable && cutRangeIn(host.ids, host.cuts, cut, host.rules) !== null;
 }

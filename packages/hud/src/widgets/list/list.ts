@@ -114,23 +114,21 @@ const modeInput = (opts: ListOptions) => ({
 /** A pointer event to the cuts first, then the rows. A press on a cut's bar is the cut's: its drag rides the HUD's
  *  `hud.drag` action, as any widget's drag does. */
 function routePointer(
-  evt: HudPointerEvent, at: { x: number; y: number } | null, layout: RowListLayout, cuts: ListCuts,
-  rowsHear: (evt: HudPointerEvent) => boolean,
-): { changed: boolean; cutsMoved: boolean } {
-  const c = cuts.pointer(evt, at, layout);
-  if (c.handled) return { changed: true, cutsMoved: c.changed };
-  return { changed: rowsHear(evt) || c.changed, cutsMoved: c.changed };
+  evt: HudPointerEvent, cuts: ListCuts, rowsHear: (evt: HudPointerEvent) => boolean,
+): { changed: boolean } {
+  const c = cuts.pointer(evt);
+  if (c.handled) return { changed: true };
+  return { changed: rowsHear(evt) || c.changed };
 }
 
 /** A key to the cuts first, then, while the keyboard is on the rows, to them. */
 function routeKey(
   evt: HudKeyEvent, rows: readonly HudListRow[], cuts: ListCuts, nav: ListNav,
-): { handled: boolean; changed: boolean; cutsMoved: boolean } {
+): { handled: boolean; changed: boolean } {
   const c = cuts.key(evt, nav.active === null ? null : rows[nav.active]?.id ?? null);
   if (c.focusRow !== undefined) nav.focusRow(rows.findIndex((r) => r.id === c.focusRow));
-  if (c.handled || c.changed || cuts.focused !== null) return { handled: c.handled, changed: c.changed, cutsMoved: c.changed };
-  const r = nav.key(evt);
-  return { handled: r.handled, changed: r.changed, cutsMoved: false };
+  if (c.handled || c.changed || cuts.focused !== null) return { handled: c.handled, changed: c.changed };
+  return nav.key(evt);
 }
 
 /** Where the keyboard is: the bar of the cut it is on, else its row. */
@@ -138,6 +136,13 @@ function keyboardRect(layout: RowListLayout, cuts: ListCuts, active: number | nu
   if (cuts.focused !== null) return layout.cuts.find((b) => b.slot === cuts.focused)?.rect;
   return active === null ? undefined : layout.rows[active]?.rect;
 }
+
+/** What a reveal is keyed to: which target the keyboard is on, where it lies, and how tall the view is. */
+interface KeyboardSpot { readonly id: string | null; readonly rect: WidgetBounds | undefined; readonly viewH: number }
+
+const sameRect = (a: WidgetBounds | undefined, b: WidgetBounds | undefined): boolean =>
+  a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
+const sameSpot = (a: KeyboardSpot, b: KeyboardSpot): boolean => a.id === b.id && a.viewH === b.viewH && sameRect(a.rect, b.rect);
 
 export function createList(opts: ListOptions): ListWidget {
   const rev = createRevision(opts.onChange);
@@ -147,7 +152,10 @@ export function createList(opts: ListOptions): ListWidget {
   let hidden = false;
   let rows: readonly HudListRow[] = [];
   const nav = createListNav(() => rows, mode, (i) => opts.onActivate?.(rows[i]!.id, i));
-  const cuts = createListCuts(opts, () => rows.map((r) => r.id), () => !disposed && !hidden);
+  const cuts = createListCuts(
+    opts, () => rows.map((r) => r.id), () => !disposed && !hidden,
+    () => ({ layout: view.measure(), origin: { x: view.bounds.x, y: view.bounds.y - view.scrollTop } }),
+  );
   const view = createListView(
     { x: opts.x, y: opts.y, width: opts.width, height: opts.height ?? 0, fixedHeight: opts.height !== undefined },
     () => ({ rows, empty: opts.empty, ...cuts.face() }), opts.fontFamily,
@@ -157,16 +165,34 @@ export function createList(opts: ListOptions): ListWidget {
   const assertLive = () => { if (disposed) throw new Error('weasel-hud: cannot mutate a disposed widget.'); };
   /** Scroll the keyboard's row or cut into view, as a focused DOM row or bar scrolls itself. */
   const reveal = () => view.reveal(keyboardRect(view.measure(), cuts, nav.active));
-  const setRowsInner = (next: readonly HudListRow[]) => {
+  const spot = (): KeyboardSpot => ({
+    id: cuts.focused !== null ? `cut:${cuts.focused}` : nav.active !== null ? `row:${rows[nav.active]?.id}` : null,
+    rect: keyboardRect(view.measure(), cuts, nav.active), viewH: view.bounds.height,
+  });
+  // Where the keyboard's target was at the last layout a focused list settled. Kept rather than read before a change,
+  // since what the layout reads (a head's text, the theme) can change before the list hears of it.
+  let lastSpot: KeyboardSpot | null = null;
+  /**
+   * Every change to what the list lays out goes through here: `change` makes it, the list refits, and then a focused
+   * list reveals the keyboard's target if that target, its rect, or the view's height moved since the last layout.
+   * When none did the scroll holds, so a change elsewhere does not undo a wheel scroll. Answers what `change` answers.
+   */
+  const relayout = <T>(change: () => T): T => {
+    const out = change();
+    cuts.sync();
+    view.refit();
+    if (!nav.focused) { lastSpot = null; return out; }
+    const now = spot();
+    if (lastSpot && !sameSpot(lastSpot, now)) reveal();
+    lastSpot = now;
+    return out;
+  };
+  const setRowsInner = (next: readonly HudListRow[]) => relayout(() => {
     const prev = rows;
-    const was = nav.active;
     rows = next;
     nav.rebase(prev);
     cuts.rebase();
-    view.refit();
-    // A focused list keeps the row Enter acts on in view when the update moves it.
-    if (nav.focused && nav.active !== was) reveal();
-  };
+  });
   setRowsInner(opts.rows);
   const tree: HudAccessibleTree = {
     read: () => listTree(opts, rows, nav.active, view.measure(), cuts),
@@ -189,12 +215,12 @@ export function createList(opts: ListOptions): ListWidget {
     accessibleName: opts.accessibleName ?? opts.id,
     accessibleTree: tree,
     setRows(next) { assertLive(); setRowsInner(next); changed(); },
-    setCuts(next) { assertLive(); cuts.set(next); view.refit(); changed(); },
-    setBounds(b) { assertLive(); view.setBounds(b); changed(); },
-    setHidden(h) { assertLive(); hidden = h; changed(); },
+    setCuts(next) { assertLive(); relayout(() => cuts.set(next)); changed(); },
+    setBounds(b) { assertLive(); relayout(() => view.setBounds(b)); changed(); },
+    setHidden(h) { assertLive(); relayout(() => { hidden = h; }); changed(); },
     draw(ctx: HudDrawCtx): DrawCommand[] {
       // A theme with taller rows: the new height lands on the next frame.
-      if (view.theme(ctx)) changed();
+      if (relayout(() => view.theme(ctx))) changed();
       return hudItemList.draw(
         {
           rows, empty: opts.empty, mode, active: nav.active, hover: nav.hover, ring: nav.ring(ctx.focusVisible === true),
@@ -215,22 +241,27 @@ export function createList(opts: ListOptions): ListWidget {
         changed();
         return;
       }
-      const at = 'x' in evt ? view.local(evt.x, evt.y) : null;
-      const r = routePointer(evt, at, view.measure(), cuts, (e) => nav.pointer(e, view.rowAt));
-      if (r.cutsMoved) view.refit();
+      // A cut's preview, or a drag ended by a cancel, changes the layout.
+      const r = relayout(() => routePointer(evt, cuts, (e) => nav.pointer(e, view.rowAt)));
       if (r.changed) changed();
     },
     onKey(evt: HudKeyEvent): boolean {
-      const r = routeKey(evt, rows, cuts, nav);
-      if (r.cutsMoved) view.refit();
-      if (r.changed) { reveal(); changed(); }
+      const r = relayout(() => routeKey(evt, rows, cuts, nav));
+      if (r.changed) changed();
       return r.handled;
     },
     onFocusChange(f: boolean, how?: { step?: 'next' | 'prev' }) {
-      const left = !f && cuts.blur();
-      const took = nav.focus(f);
-      if (f) cuts.enter(how?.step, nav.active);
-      if (took || left) { reveal(); changed(); }
+      if (!f) {
+        // Blur ends a drag and drops its preview: the list refits and holds its scroll.
+        relayout(() => { cuts.blur(); nav.focus(false); });
+        changed();
+        return;
+      }
+      nav.focus(true);
+      cuts.enter(how?.step, nav.active);
+      reveal();
+      lastSpot = spot();
+      changed();
     },
     dispose() {
       if (disposed) return;

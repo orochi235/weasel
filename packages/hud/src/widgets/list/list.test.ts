@@ -202,6 +202,29 @@ describe('list widget', () => {
     expect(textWidth(label!, m.layout.metrics.font.size, 'D')).toBeLessThanOrEqual(m.layout.rows[0]!.label.width);
   });
 
+  it('falls back to its own height when a drag that wrapped a head is ended by blur', () => {
+    const heard: string[][] = [];
+    const sixRows = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, label: id.toUpperCase() }));
+    // A group of five or more summarizes itself in a head that wraps.
+    const summary = (g: { ids: readonly string[] }) => (g.ids.length > 4 ? 'A summary long enough to wrap onto more lines than one' : 'Few');
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 120, rows: sixRows, onActivate: () => {}, cuts: ['e'], onCutsChange: (n) => { heard.push(n); },
+      groupLabel: summary,
+    });
+    const resting = l.bounds.height;
+    const { cuts: [bar], rows: r } = measureRowList(
+      { rows: sixRows, cuts: { names: ['e'], editable: true }, head: summary },
+      exactly(120, resting), hudMeasureEnv(ctx),
+    ).layout;
+    l.onFocusChange!(true);
+    l.onPointer({ type: 'down', x: 10, y: bar!.rect.y + 2, native: null });
+    l.onPointer({ type: 'move', x: 10, y: r[1]!.rect.y + 1, native: null });
+    expect(l.bounds.height).not.toBe(resting);
+    l.onFocusChange!(false);
+    expect(l.bounds.height).toBe(resting);
+    expect(heard).toEqual([]);
+  });
+
   describe('shorter than its rows', () => {
     const eight = Array.from({ length: 8 }, (_, i) => ({ id: `r${i}`, label: `Row ${i}` }));
     const pitch = rowH + 1;
@@ -251,6 +274,62 @@ describe('list widget', () => {
       l.setRows([...eight.slice(1), eight[0]!]);
       expect(l.active).toBe(7);
       expect(l.scrollTop).toBe(pitch * 8 - 1 - pitch * 2);
+    });
+
+    it('keeps a wheel scroll through a setRows that leaves the keyboard row where it was', () => {
+      const l = make();
+      l.onFocusChange!(true);
+      l.onPointer({ type: 'wheel', x: 10, y: 10, deltaX: 0, deltaY: pitch * 3, native: null });
+      l.setRows(eight.map((r) => (r.id === 'r5' ? { ...r, label: 'Renamed' } : r)));
+      expect(l.scrollTop).toBe(pitch * 3);
+    });
+
+    it('reveals the keyboard row when setBounds shortens the list under it', () => {
+      const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows: eight, onActivate: () => {} });
+      l.onFocusChange!(true);
+      l.onKey!(key('End'));
+      l.setBounds({ x: 0, y: 0, width: 200, height: pitch * 2 });
+      expect(l.scrollTop).toBe(pitch * 8 - 1 - pitch * 2);
+    });
+
+    it('reveals the keyboard row when a theme with taller rows moves it', () => {
+      const l = make();
+      l.onFocusChange!(true);
+      l.onKey!(key('ArrowDown'));
+      expect(l.scrollTop).toBe(0);
+      const tall = rowH * 2;
+      l.draw({ ...ctx, tokens: { ...tokens, '--wzl-control-h': `${tall}px` } });
+      expect(l.scrollTop).toBe(tall + 1 + tall - pitch * 2);
+    });
+
+    it('reveals a cut the owner moved after its key, when the owner applies the move later', () => {
+      const heard: string[][] = [];
+      const l = createList({
+        id: 'l', x: 0, y: 0, width: 200, height: pitch * 2, rows: eight, onActivate: () => {}, cuts: ['r2'],
+        onCutsChange: (n) => { heard.push(n); },
+      });
+      l.onFocusChange!(true, { step: 'next' });
+      l.onKey!(key('Tab'));
+      l.onKey!(key('End'));
+      l.setCuts(heard.at(-1)!);
+      const bar = measureRowList({ rows: eight, cuts: { names: heard.at(-1)!, editable: true } }, exactly(200, pitch * 2), hudMeasureEnv(ctx)).layout.cuts[0]!;
+      expect(bar.rect.y).toBeGreaterThanOrEqual(l.scrollTop);
+      expect(bar.rect.y + bar.rect.height).toBeLessThanOrEqual(l.scrollTop + pitch * 2);
+    });
+
+    it('reveals the keyboard row when a head above it wraps', () => {
+      // The head summarizes its rows, so renaming one rewraps it.
+      let current = eight.slice(0, 3);
+      const l = createList({
+        id: 'l', x: 0, y: 0, width: 120, height: pitch * 3, rows: eight.slice(0, 3), onActivate: () => {},
+        groupLabel: () => (current.some((r) => r.label === 'Renamed') ? 'A heading long enough that it wraps onto several lines at this width' : 'Short'),
+      });
+      l.onFocusChange!(true);
+      l.onKey!(key('End'));
+      const before = l.scrollTop;
+      current = current.map((r) => (r.id === 'r0' ? { ...r, label: 'Renamed' } : r));
+      l.setRows(current);
+      expect(l.scrollTop).toBeGreaterThan(before);
     });
 
     it('scrolls by the wheel, within its rows, and claims the wheel only while it can scroll', () => {
