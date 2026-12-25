@@ -199,9 +199,10 @@ export const gitData: fc.Arbitrary<GitGraphData> = fc.record({
 }, { requiredKeys: ['kind', 'commands'] });
 
 const taskId = fc.constantFrom('t1', 't2', 't3', 'nope');
-/** A date in `YYYY-MM-DD` across a few centuries, sometimes one that does not read. */
+/** A date in `YYYY-MM-DD` anywhere from 0001 to 9999, often in early 2024, sometimes one that does not read. */
 export const ganttDate = fc.oneof(
-  { weight: 5, arbitrary: fc.date({ min: new Date(Date.UTC(1, 0, 1)), max: new Date(Date.UTC(9999, 11, 31)), noInvalidDate: true }).map((d) => d.toISOString().slice(0, 10)) },
+  // From an ISO string: Date.UTC reads a year under 100 as 1900 plus it.
+  { weight: 5, arbitrary: fc.date({ min: new Date('0001-01-01T00:00:00.000Z'), max: new Date(Date.UTC(9999, 11, 31)), noInvalidDate: true }).map((d) => d.toISOString().slice(0, 10)) },
   { weight: 5, arbitrary: fc.integer({ min: 0, max: 60 }).map((k) => new Date(Date.UTC(2024, 0, 1 + k)).toISOString().slice(0, 10)) },
   { weight: 1, arbitrary: fc.constantFrom('2024-02-30', 'garbage', '', '2024-13-01') },
 );
