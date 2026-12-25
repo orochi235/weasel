@@ -20,9 +20,14 @@ export class ExportRevisionError extends Error {
 export interface ExportCaptureSteps<T> {
   /** Load what drawing `regions` of `doc` needs: fonts, paint kinds, pictures. */
   warm(doc: ExportScene, regions: readonly ExportRegion[], report: RenderDiagnosticSink): Promise<void>;
-  /** Read everything the file is written from, synchronously, into values the document cannot change. */
-  read(doc: ExportScene, regions: readonly ExportRegion[], report: RenderDiagnosticSink): T;
+  /** Read everything the file is written from, synchronously, into values the document cannot change. A promise is
+   *  refused, by its type and by a `TypeError` at run time: what it read after the revision check could belong to
+   *  another revision. */
+  read(doc: ExportScene, regions: readonly ExportRegion[], report: RenderDiagnosticSink): T & (Extract<T, PromiseLike<unknown>> extends never ? unknown : never);
 }
+
+const isThenable = (value: unknown): boolean =>
+  value != null && (typeof value === 'object' || typeof value === 'function') && typeof (value as Partial<PromiseLike<unknown>>).then === 'function';
 
 /** One region source as the {@link ExportRegions} {@link captureExport} takes. */
 export const regionsOfOne = (region: ExportRegionSource): ExportRegions =>
@@ -50,6 +55,8 @@ function copyRegion(r: ExportRegion): ExportRegion {
  * {@link EXPORT_CAPTURE_ATTEMPTS} attempts it rejects with
  * {@link ExportRevisionError}. A warm that fails restarts it the same way when
  * the document changed while it loaded, and otherwise rejects with its error.
+ * A `read` that answers a promise rejects with a `TypeError`, and nothing is
+ * reported.
  *
  * What a gesture or an open edit shows is never read, and a change of
  * selection restarts nothing. The painters, paint kinds and fonts registered
@@ -75,9 +82,14 @@ export async function captureExport<T>(
       continue;
     }
     if (scene.getContentVersion() === revision) {
-      const read = steps.read(doc, list, hear);
+      const read: unknown = steps.read(doc, list, hear);
+      if (isThenable(read)) {
+        // Its own failure is not this export's to report: the TypeError is.
+        Promise.resolve(read).catch(() => {});
+        throw new TypeError('captureExport: `read` answered a promise; it must read the document synchronously');
+      }
       heard.forEach(report);
-      return read;
+      return read as T;
     }
     if (attempt >= EXPORT_CAPTURE_ATTEMPTS) throw new ExportRevisionError(attempt);
   }

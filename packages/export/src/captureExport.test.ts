@@ -142,6 +142,22 @@ describe('captureExport', () => {
     await expect(read).rejects.toBeInstanceOf(ExportRevisionError);
   });
 
+  it('refuses a read that answers a promise, by its type and at run time, reporting nothing', async () => {
+    const { scene, pages } = plainScene();
+    const heard: unknown[] = [];
+    const read = captureExport(scene, [pageRegion(pages[0]!)], {
+      warm: async (_doc, _r, hear) => { hear({ kind: 'image', subject: 's', message: 'm' }); },
+      // @ts-expect-error read is synchronous: a promise would finish outside the revision checked.
+      read: async () => 'late',
+    }, (d) => heard.push(d));
+    await expect(read).rejects.toThrow(TypeError);
+    await expect(read).rejects.toThrow(/`read`/);
+    expect(heard).toEqual([]);
+    // A synchronous read still infers what it answers.
+    const sync: Promise<{ n: number }> = captureExport(scene, [pageRegion(pages[0]!)], { warm: tick, read: () => ({ n: 1 }) });
+    expect(await sync).toEqual({ n: 1 });
+  });
+
   it('restarts for no change of selection or of what a gesture shows', async () => {
     const { scene, pages } = plainScene();
     let warms = 0;
