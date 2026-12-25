@@ -141,16 +141,22 @@ function watchListeners({ scope, records, replace, teardown }: Patch): void {
     if (e.ref) standing.delete(e.ref);
     e.off();
   };
-  const watching = (add: Add, remove: Remove): Add =>
-    function (this: EventTarget, type, cb, options) {
+  // What a registration is made on: the receiver for the prototype's methods, the global window for an unbound call
+  // or for the global scope's own bound copies, which ignore their receiver.
+  type TargetOf = (receiver: EventTarget | undefined) => EventTarget;
+  const globalTarget = (scope.window ?? scope) as unknown as EventTarget;
+  const receiverOr: TargetOf = (receiver) => receiver ?? globalTarget;
+  const boundTo: TargetOf = () => globalTarget;
+  const watching = (add: Add, remove: Remove, targetOf: TargetOf): Add =>
+    function (this: EventTarget | undefined, type, cb, options) {
+      const target = targetOf(this);
       const opts = typeof options === 'object' ? options : undefined;
       const capture = captureOf(options);
       // An aborted signal adds nothing, and a listener already added is not added again.
-      if (quiet || !cb || opts?.signal?.aborted || find(this, type, cb, capture)) {
-        add.call(this, type, cb, options);
+      if (quiet || !cb || opts?.signal?.aborted || find(target, type, cb, capture)) {
+        add.call(target, type, cb, options);
         return;
       }
-      const target = this;
       const offs: (() => void)[] = [];
       const entry: Entry = {
         rec: onTarget({ kind: 'listener', what: `${nameOf(target)} ${type}`, stack: stackHere() }, target),
@@ -185,23 +191,24 @@ function watchListeners({ scope, records, replace, teardown }: Patch): void {
         offs.push(() => ownCall(() => signal.removeEventListener('abort', onAbort)));
       }
     };
-  const unwatching = (remove: Remove): Remove =>
-    function (this: EventTarget, type, cb, options) {
-      remove.call(this, type, cb, options);
+  const unwatching = (remove: Remove, targetOf: TargetOf): Remove =>
+    function (this: EventTarget | undefined, type, cb, options) {
+      const target = targetOf(this);
+      remove.call(target, type, cb, options);
       if (quiet || !cb) return;
-      const entry = find(this, type, cb, captureOf(options));
-      if (entry) drop(this, entry);
+      const entry = find(target, type, cb, captureOf(options));
+      if (entry) drop(target, entry);
     };
   const proto = EventTarget.prototype;
-  replace(proto, 'addEventListener', watching(proto.addEventListener, proto.removeEventListener));
-  replace(proto, 'removeEventListener', unwatching(proto.removeEventListener));
+  replace(proto, 'addEventListener', watching(proto.addEventListener, proto.removeEventListener, receiverOr));
+  replace(proto, 'removeEventListener', unwatching(proto.removeEventListener, receiverOr));
   // jsdom test environments copy the window's methods onto the global scope, bound, where the prototype's patch misses them.
   const own = (key: string) => Object.prototype.hasOwnProperty.call(scope, key) && typeof scope[key] === 'function';
   if (own('addEventListener') && own('removeEventListener')) {
     const add = scope.addEventListener.bind(scope);
     const remove = scope.removeEventListener.bind(scope);
-    replace(scope, 'addEventListener', watching(add as Add, remove as Remove));
-    replace(scope, 'removeEventListener', unwatching(remove as Remove));
+    replace(scope, 'addEventListener', watching(add as Add, remove as Remove, boundTo));
+    replace(scope, 'removeEventListener', unwatching(remove as Remove, boundTo));
   }
   teardown(() => {
     for (const ref of standing) ref.deref()?.off();

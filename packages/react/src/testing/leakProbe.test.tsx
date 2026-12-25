@@ -73,6 +73,25 @@ describe('installLeakProbe', () => {
     expect(probe.live().length).toBe(before);
   });
 
+  it('counts a bare global addEventListener against the window, and drops it on a bare remove', () => {
+    const before = probe.live().length;
+    const bare = globalThis.addEventListener;
+    const bareRemove = globalThis.removeEventListener;
+    bare('resize', noop);
+    const added = probe.live().slice(before);
+    expect(added.map((r) => r.what)).toEqual(['window resize']);
+    bareRemove('resize', noop);
+    expect(probe.live().length).toBe(before);
+  });
+
+  it('drops a listener added on window and removed by a bare global call', () => {
+    const before = probe.live().length;
+    window.addEventListener('resize', noop);
+    const bareRemove = globalThis.removeEventListener;
+    bareRemove('resize', noop);
+    expect(probe.live().length).toBe(before);
+  });
+
   it('takes its own once helper off a target when a once listener is removed before it fires', () => {
     const inner = installLeakProbe();
     const before = probe.live().length;
