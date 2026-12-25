@@ -83,7 +83,7 @@ function writingOf(mode: string): Writing {
  */
 function useWriting(el: RefObject<HTMLElement | null>): Writing {
   const [writing, setWriting] = useState<Writing>(undefined);
-  // An ancestor can change the writing mode with no prop here, so every commit rereads it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- an ancestor can change the writing mode with no prop here, so every commit rereads it
   useLayoutEffect(() => {
     if (!el.current) return;
     const next = writingOf(getComputedStyle(el.current).writingMode);
