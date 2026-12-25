@@ -10,11 +10,11 @@ const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const layer = (id: string) => ({ id }) as unknown as RenderLayer<unknown>;
 const SURFACE = [layer('scene:a'), layer('scene:b')];
 
-function harness() {
+function harness(surface: readonly RenderLayer<unknown>[] = SURFACE) {
   const regs = new Map<string, ViewRegistration>();
   const registry = {
     get: (id: string) => regs.get(id),
-    surface: () => ({ layers: () => SURFACE }),
+    surface: () => ({ layers: () => surface }),
   } as unknown as ViewRegistry;
   const mount = (id: string, inputs: Partial<ViewNestingInputs>) => {
     const live = { current: { shared: {} as SelectionApi, bounds: { x: 0, y: 0, width: 10, height: 10 }, ...inputs } };
@@ -65,5 +65,71 @@ describe('useViewNesting', () => {
     expect(v.current.rectAt(VIEW, { width: 100, height: 80 })).toMatchObject({ width: 0, height: 0 });
     const seen = v.current.derivedAt((_o, dims) => dims, VIEW, { width: 100, height: 80 });
     expect(seen).toMatchObject({ width: 0, height: 0 });
+  });
+
+  it("gates a nested view's picks on what it draws of its parent's layers, not of the surface's", () => {
+    const { mount } = harness([layer('bg'), layer('scene:a'), layer('scene:b')]);
+    mount('parent', { layers: (s) => s.filter((l) => l.id.startsWith('scene:')) });
+    const child = mount('child', { parent: 'parent', layers: (s) => s.slice(1) });
+    expect(child.current.drawnLayers().map((l) => l.id)).toEqual(['scene:b']);
+    expect(child.current.layerIsPainted('a')).toBe(false);
+    expect(child.current.layerIsPainted('b')).toBe(true);
+  });
+
+  it('reads a stable layers selector afresh at each ask, so a flag it reads takes effect', () => {
+    const { mount } = harness();
+    let pick = 'scene:a';
+    const v = mount('v', { layers: (s) => s.filter((l) => l.id === pick) });
+    expect(v.current.layerIsPainted('a')).toBe(true);
+    pick = 'scene:b';
+    expect(v.current.layerIsPainted('a')).toBe(false);
+    expect(v.current.layerIsPainted('b')).toBe(true);
+  });
+
+  it('answers the pick gate as membership in drawnLayers over random nestings, follows, selectors, visibility and order', () => {
+    const ids = ['a', 'b', 'c', 'd'];
+    const surface = [layer('bg'), ...ids.map((id) => layer(`scene:${id}`))];
+    let seed = 0x5eed1764;
+    const rand = (): number => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const pickOf = <T>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
+    for (let round = 0; round < 60; round++) {
+      const { mount } = harness(surface);
+      const flag = { on: rand() < 0.5 };
+      const selectors: (ViewNestingInputs['layers'] | undefined)[] = [
+        undefined,
+        (s) => s.slice(1),
+        (s) => [...s].reverse(),
+        (s) => s.filter((l) => (flag.on ? l.id !== 'scene:a' : l.id !== 'scene:b')),
+      ];
+      const names = ['v0', 'v1', 'v2', 'v3', 'v4'];
+      const views = names.map((id, i) => {
+        const others = names.filter((n) => n !== id);
+        const parent = rand() < 0.5 ? undefined : pickOf([...others.slice(0, i), 'ghost']);
+        const followed = rand() < 0.3 ? pickOf(others) : null;
+        const hidden = Object.fromEntries(ids.filter(() => rand() < 0.25).map((l) => [`scene:${l}`, false]));
+        const layerOrder = rand() < 0.4 ? surface.map((l) => l.id).filter(() => rand() < 0.8).sort(() => rand() - 0.5) : undefined;
+        return mount(id, {
+          ...(parent !== undefined ? { parent } : {}),
+          ...(followed !== null ? { follows: () => followed } : {}),
+          layers: pickOf(selectors),
+          layerVisibility: hidden,
+          ...(layerOrder ? { layerOrder } : {}),
+        });
+      });
+      const check = () => {
+        for (const v of views) {
+          const drawn = new Set(v.current.drawnLayers().map((l) => l.id));
+          for (const id of ids) expect(v.current.layerIsPainted(id)).toBe(drawn.has(`scene:${id}`));
+        }
+      };
+      check();
+      flag.on = !flag.on;
+      check();
+    }
   });
 });

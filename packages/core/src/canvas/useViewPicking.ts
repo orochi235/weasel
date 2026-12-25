@@ -10,6 +10,7 @@ import { paintedLayers } from 'core/layers/render';
 import { NO_LAYER_VISIBILITY } from './useExtraLayers';
 import { useChromeAffordances } from './SceneCanvas/useChromeAffordances';
 import { pathFromPlane } from './planeClips';
+import { gateSnapshot } from './sceneLayerPaint';
 import { nodeAtPointOf } from './deps/nodeAtPoint';
 import type { SurfaceViewInputs } from './viewInputs';
 import type { ViewRect } from './canvasViewProps';
@@ -78,8 +79,12 @@ export function useViewPicking({
   }, [id, affordances, rectNow, registry, camera, drawnLayers, layerVisibility, helpersRef]);
 
   // What this view picks under a point: the surface's picker, asked with this view's camera and layer gate.
+  // Each pick takes one snapshot of the layer gate, asked once per candidate.
+  const pickView = useMemo(() => () => ({
+    ...camera(), layerIsPainted: gateSnapshot(layerGate.layerIsPainted), layerRanks: layerGate.layerRanks, viewId: id,
+  }), [id, camera, layerGate]);
   const pickHere = useMemo(() => (world: { x: number; y: number }): string[] =>
-    inputsRef.current?.pickEvery?.(world, { ...camera(), ...layerGate, viewId: id }) ?? [], [id, camera, layerGate, inputsRef]);
+    inputsRef.current?.pickEvery?.(world, pickView()) ?? [], [pickView, inputsRef]);
   // A drop target, or any single-best pick an action asks the `nodeAtPoint` dep for, as the gesture's own hit sees.
   const nodeAtPoint = useMemo(() => nodeAtPointOf(pickHere), [pickHere]);
 
@@ -90,13 +95,13 @@ export function useViewPicking({
       // This view's camera: the dispatcher converted with `clientToWorldHere`,
       // and a screen-pixel tolerance needs the scale that produced it. The
       // layer gate is this view's too, never the surface's.
-      if (i?.pickBest) return i.pickBest(world, { ...camera(), ...layerGate, viewId: id });
+      if (i?.pickBest) return i.pickBest(world, pickView());
       const ids = pickHere(world);
       return ids.length > 0 ? ids[ids.length - 1]! : null;
     },
     (id) => inputsRef.current?.kindOfNode?.(id),
     (id) => inputsRef.current?.doubleClickNames?.(id) ?? id,
-  ), [id, camera, layerGate, selectionNow, inputsRef, pickHere]);
+  ), [selectionNow, inputsRef, pickHere, pickView]);
 
   return { affordanceAt, classifyTarget, nodeAtPoint };
 }
