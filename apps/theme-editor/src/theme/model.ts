@@ -129,14 +129,19 @@ export function textTypeOf(type: unknown, value: unknown): string {
   return value.length === 4 && value.every((x) => typeof x === 'number') ? 'cubicBezier' : 'fontFamily';
 }
 
+/** A list's numeric items as numbers, for a `number` token holding a list. */
+const numbersIn = (v: TokenValue): TokenValue => (Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? (asNumber(x) ?? x) : x)) : v);
+
 /** Text typed over `previous`, a value of DTCG `type`, in the shape a definition stores: a number stays one, a list
- *  one in the spelling {@link textTypeOf} gives it. */
-export const tokenValueFromText = (type: string | undefined, raw: string, previous: unknown): TokenValue =>
-  typeof previous === 'number'
-    ? keepNumberness(raw, previous)
-    : type === 'number'
-      ? (asNumber(raw) ?? raw)
-      : parseTokenValue(textTypeOf(type, previous), raw);
+ *  one in the spelling {@link textTypeOf} gives it, its items numbers on a `number` token. */
+export function tokenValueFromText(type: string | undefined, raw: string, previous: unknown): TokenValue {
+  if (typeof previous === 'number') return keepNumberness(raw, previous);
+  if (Array.isArray(previous)) {
+    const list = parseTokenValue(textTypeOf(type, previous), raw);
+    return type === 'number' ? numbersIn(list) : list;
+  }
+  return type === 'number' ? (asNumber(raw) ?? raw) : parseTokenValue(textTypeOf(type, previous), raw);
+}
 
 function withEntry<T>(record: Readonly<Record<string, T>> | undefined, key: string, value: T): Record<string, T> {
   return { ...record, [key]: value };

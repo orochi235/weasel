@@ -96,6 +96,11 @@ describe('tokenValueFromText', () => {
     expect(tokenValueFromText('fontFamily', '{font-mono}', '{font-display}')).toBe('{font-mono}');
     expect(tokenValueFromText('fontFamily', '{font-mono}', ['Inter', 'serif'])).toBe('{font-mono}');
   });
+
+  it('keeps a list on a number token a list', () => {
+    expect(tokenValueFromText('number', '1, 3', [1, 2])).toEqual([1, 3]);
+    expect(tokenValueFromText('number', '0, 0, 1, 1', [0.4, 0, 0.2, 1])).toEqual([0, 0, 1, 1]);
+  });
 });
 
 describe('runtimeTheme', () => {
