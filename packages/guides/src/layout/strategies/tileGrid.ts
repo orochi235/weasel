@@ -8,6 +8,7 @@ import {
   type LayoutStrategy,
 } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
 import { cellThenNearest } from '../snaps';
 import { defaultCenterOf, roundingIn, sameSpot } from './sequence';
 import { cellCountFor, linesFor, nearestFreeCell, packTiles, settleTiles, tileGridOf, type TileGrid, type TileShape } from './tileCells';
@@ -79,7 +80,7 @@ function holdsItsCell<TPose>(pose: TPose, placed: TPose, again: TPose, tol: numb
     return !sameField(again, placed, tol) || sameField(pose, placed, tol);
   }
   for (const k of Object.keys(placed)) {
-    if (sameField(again[k], placed[k], tol) && !sameField(pose[k], placed[k], tol)) return false;
+    if (sameField(getOwn(again, k), placed[k], tol) && !sameField(getOwn(pose, k), placed[k], tol)) return false;
   }
   return true;
 }

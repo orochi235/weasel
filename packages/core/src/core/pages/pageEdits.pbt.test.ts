@@ -231,8 +231,8 @@ describe('page edits, stateful property', () => {
 });
 
 describe('moving pages past other children of the run', () => {
-  it('keeps every non-page child of the run at its index, a locked one included, and undoes', () => {
-    fc.assert(fc.property(
+  it('keeps every non-page child of the run at its index, a locked one included, and undoes', async () => {
+    await fc.assert(fc.property(
       fc.integer({ min: 2, max: 5 }),
       fc.array(fc.integer({ min: 0, max: 9 }), { minLength: 1, maxLength: 4 }),
       fc.array(fc.tuple(fc.nat(), fc.nat()), { minLength: 1, maxLength: 4 }),

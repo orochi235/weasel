@@ -1,5 +1,5 @@
 /** Development warnings for the ids a diagram's data names but never declares. */
-import { isDev } from '@weasel-js/registry';
+import { getOwn, isDev } from '@weasel-js/registry';
 import type { DiagramData } from './dataTypes';
 import { firstSight } from './firstSight';
 
@@ -36,7 +36,7 @@ export function warnIgnoredRegionFields(data: DiagramData): void {
   for (const c of data.containers ?? []) {
     const ignored = IGNORED_BY[c.role] as readonly string[] | undefined;
     for (const field of ignored ?? []) {
-      if ((c as unknown as Record<string, unknown>)[field] === undefined || !unwarnedFields(`${c.id}\u0000${field}`)) continue;
+      if (getOwn(c as unknown as Record<string, unknown>, field) === undefined || !unwarnedFields(`${c.id}\u0000${field}`)) continue;
       console.warn(`@weasel-js/diagram: ${c.role} "${c.id}" gives \`${field}\`, which only a ${c.role === 'pool' ? 'container' : 'pool'} reads; it is ignored`);
     }
   }

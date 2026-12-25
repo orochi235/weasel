@@ -67,7 +67,7 @@ describe('bridgeAnchorsAction', () => {
   });
 
   it('bridges ends that meet on a node drawn through a representation at any tension, the join adding no handle', () => {
-    const representation = { kind: 'controls', editPath: (p: PolygonPath) => p, store: (p: PolygonPath, form: { kind: string }) => ({ path: p, form }) };
+    const representation = { kind: 'controls', editPath: (p: PolygonPath) => p, store: (_held: PolygonPath, form: { kind: string }, p: PolygonPath) => ({ path: p, form }) };
     const drawnThrough = (path: PolygonPath, selected: number[]) => {
       const t = setup(path, selected);
       Object.assign(t.dep, {

@@ -36,6 +36,10 @@ export interface OpacityScrub {
   percent: number | null;
 }
 
+/** Numbers every hold's coalescing key, across hook instances: a canvas remounted over the same scene and history
+ *  must not reuse a key an earlier mount's hold wrote, or the history would fold two holds into one entry. */
+let holds = 0;
+
 /**
  * Hold O and turn the wheel to scrub the fill and stroke opacity of the selection and everything inside it, a group's
  * contents included; Shift steps finer. A spring-loaded tool: holding its hotkey engages it, which opens a session
@@ -47,11 +51,6 @@ export interface OpacityScrub {
  * the paint it draws with: the scaled paint is set on it, not on the container it inherits from, which unselected
  * siblings may share; undo puts the `'inherit'` back.
  */
-
-/** Numbers every hold's coalescing key, across hook instances: a canvas remounted over the same scene and history
- *  must not reuse a key an earlier mount's hold wrote, or the history would fold two holds into one entry. */
-let holds = 0;
-
 export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpacityScrubToolOptions): OpacityScrub {
   const sessionRef = useRef<ScrubSession | null>(null);
   const [percent, setPercent] = useState<number | null>(null);
