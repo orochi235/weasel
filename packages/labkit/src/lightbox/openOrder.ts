@@ -34,7 +34,8 @@ function createOrder(): LightboxOrder {
   let applied: { entry: OpenLightbox; keep: readonly Element[]; release: () => void } | null = null;
   const settle = (): void => {
     const top = claims.current();
-    if (applied?.entry === top && applied.keep === top?.keep) return;
+    if (applied && top ? applied.entry === top && applied.keep === top.keep : !applied && !top)
+      return;
     // Mark the new set before freeing the old, so what both hold never flickers live.
     const next = top ? { entry: top, keep: top.keep, release: inertOutside(top.keep) } : null;
     applied?.release();
