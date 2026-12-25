@@ -4,56 +4,44 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): second batch in its full run, start here
+## Merging weasel by hand (2026-12-25, msb account): third batch in its full run, start here
 
 Mike, word for word:
 
 - 2026-12-24 ~22:40 "kill the merge drain for weasel and just do the merges manually, starting with the current worktree"
 - ~22:55 "make sure the ledgers get updated too"
-- ~23:47 "roll the fixes into the same merge as every other waiting fix. hand off"
-- 2026-12-25 ~00:06 "y", to two questions: push `main` once this batch lands, and keep 1738's extra edit (fbb2e7b62e, a child theme's
-  pin takes the type of the parent's pin it replaces).
+- 2026-12-25 ~00:06 "y", to pushing `main` once the second batch landed. It landed and is pushed; that yes does not cover the third.
+- ~00:35 "defer that shit and keep things flowing", of benchmarking 1741's first read of a localized date. Its entry is in `docs/PERF.md`.
 
-**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`.
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'` (9 once the second batch landed).
 
-**The batch** is `batch/2026-12-24-hand2b`, worktree `.worktrees/batch-2026-12-24-hand2b`: 1730, 1734, 1735, 1736, 1737, 1738, and
-1740, and closed there. 1739, 1741, and 1742 wait for the next one; the session "Weasel skulkr guided fix rounds" runs those and
-has agreed to commit nothing more to the branches in this one. On top of the branches it holds:
+**Second batch: done.** 1730, 1734 to 1738, and 1740 are on `main` at dd0f0eb5ef, their ledgers recorded at 30d2555826, pushed, worktrees gone.
 
-- 1730's conflict in `smilFades.ts`, resolved keeping both sides; its changeset raised to `minor`; `runsAnimatedFrom` added to svg's coverage table.
-- 3b4d021d22: a shadow root moved between documents gets its theme sheet back, and `adoptCssOnce` in `@weasel-js/react` likewise.
-  1738's browser tests, never run on its branch, found the first.
+**Third batch**: `batch/2026-12-25-hand3`, worktree `.worktrees/batch-2026-12-25-hand3`, closed at 53f0adb019. It holds 1739, 1741, 1743, and 1705's
+repair (`scour1705-35-forge-repair`). 1739's conflict in `measuredBox.ts` keeps `main`'s measuring and calls 1739's shared `borderBoxOf`.
+Before the full run, the changed tests of 1739, 1741, and 1705 passed on the batch, with the typecheck, lint, and `check:unnameable`; 1743's passed on its own branch.
 
-Every changed test, the browser files that had never run, lint, and typecheck passed on the batch before the full run went out.
-
-**The runs**, all detached, logs and `.exit` files in `/private/tmp/claude-501/s/227351667902/scratchpad/`:
-
-- The full run on c8b9609c20 is finished: post-build passed; browser passed (546 files); 4 failures in 37,877 tests, all fixed in d2a03d2b72 and 9c67773474,
-  three test files in all. Each passes alone, `check:property-awaits` passes, and so do the batch's four property test files, which ordinary runs skip.
-- `confirm3`, launched 2026-12-25 ~00:33, is the only thing outstanding: the batch tip 9c67773474, those three files plus the gate. Ignore `confirm` and `confirm2`.
-  Launch such a run with `HEAD` from the batch worktree, never a sha: given a sha the runner sees no branch and selects every test.
+**The runs**, detached at 2026-12-25 ~00:55, logs and `.exit` files in `/private/tmp/claude-501/s/928290618151/scratchpad/`:
+`hand3-full` (`test:fleet -- HEAD`) and `hand3-postbuild`.
 
 **Next:**
 
-1. `confirm3.exit` is 0 and its log's `fleet-tree:` line matches 9c67773474: land it. If it never finished, relaunch it: `npm run test:fleet -- HEAD --since c8b9609c20`.
-2. Land from the main checkout: `git merge batch/2026-12-24-hand2b`. Handoff and ruling notes `main` gained since need no rerun.
-3. Ledgers, which also clear the seven finished runs off skulkr's dashboard: `node /private/tmp/claude-501/s/227351667902/scratchpad/record4.mjs
-   /private/tmp/claude-501/s/227351667902/scratchpad/ledger-bak --write` (previewed: seven runs, 64 defects, all fixed; nothing saved yet); then
-   `skulkr scour land --hand --dry --tenant weasel`, compare its list with the seven, and run it without `--dry`. `--hand` silently skips a run the script has not recorded.
-4. Push `main`; Mike has said yes. Settle kouhai t-1481. Then remove both `batch-2026-12-24-hand2*` worktrees and branches.
+1. Both `.exit` files 0, and the `fleet-tree:` lines naming 53f0adb019: land from the main checkout with `git merge --no-ff batch/2026-12-25-hand3`.
+   On a failure, fix it on the batch, then `npm run test:fleet -- HEAD --since 53f0adb019` from the batch worktree. Say `HEAD`: given a sha, the runner sees no branch and selects every test.
+2. Ledgers, from the main checkout, with S as that scratchpad: `node $S/record.mjs $S/ledger-bak 1739 1741 1743 --write` and
+   `node $S/record1705.mjs $S/ledger-bak --write` (both previewed, nothing saved: 1739's 29 defects, 1741's 1, 1743's 27, all fixed, and 1705's 18 fixed and 2 not
+   defects), then `skulkr scour land --hand --dry --tenant weasel`. It should list those four; run it without `--dry` (about 3 minutes).
+3. 1741 also fixes quantity.format D33: close that defect against it.
+4. Ask Mike before pushing. Then remove the batch worktree and branch.
 
-**The next batch**, green and waiting: 1739 (26e296e807; a `major` changeset; conflicts with `main` in `packages/labkit/src/canvas/measuredBox.ts`) and 1741
-(8ae6dc047d; also does quantity.format D33, so close that against it). 1741's first read of a localized date in a language samples its calendar, 1 to 2 s for
-Korean by the fixer's rough local timing. Mike, ~00:35: "defer that shit and keep things flowing", so it lands without a benchmark, and `docs/PERF.md` gets an
-entry for it in the same merge. 1742 onward are still being fixed.
-A repair of 1705 (guide Chapter 35, stopped mid-landing) is being rebuilt on `main` as `scour1705-35-forge-repair`, worktree `.worktrees/repair-1705`; the
-fix-rounds session will send its tip when it is green.
+**The batch after**: 1742's repair, 1744, 1745, and a paths and snap run, as the guided-drive session ("Weasel skulkr guided fix rounds") sends their tips. It
+commits nothing more to a branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart. A fleet job other than vitest can
 resolve `@weasel-js/*` to the node's own `~/src/weasel` (teitou and msb-uai both did), giving hundreds of false type errors or a missing
 module: count `/src/weasel/packages` in `node_modules/@msb235/alpo/dist/tsconfig.json` first; a vitest start under `CI=1` earlier in the same job clears
 it. `npm run gen:engine-entry` run in a worktree reads the main checkout's packages and writes a wrong file; generate it on the
-fleet. A git command that fails on `index.lock` here is usually transient; retry it, and check that it went through.
+fleet. A git command that fails on `index.lock` here is usually transient; retry it, check that it went through, and chain nothing after it that assumes it did.
 
 ## Before the next release: `@weasel-js/prefs-kernel`'s first npm publish (2026-12-24)
 
