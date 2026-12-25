@@ -30,6 +30,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   and the drawn edge honors it: `EdgeRouteOptions.showsPort` filters the ports an end naming none (self-loops
   included) resolves among, and `diagramScene` takes the host's `edgeDerivePath` built over it. Dropping the filter
   from the preview was the alternative, which would let a body end land on a port the affordance hides.
+- 2026-12-24 (the ruling's direction, scour fix 1726): `DiagramContributionOptions` drops `startFrom`, since the
+  ports entry binds only a drag pressed on a port and so could never start from a body; the connector tool is how a
+  connect starts from a body. Binding body drags in the entry was the alternative, which would take them from the
+  select tool whatever tool is active.
 
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 
