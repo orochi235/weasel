@@ -193,6 +193,35 @@ describe('tokensReadAt', () => {
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['space-md', 'space-lg', 'space-sm']);
   });
 
+  it('follows an invalid custom property only through the fallback that reads it', () => {
+    document.head.innerHTML = `<style>
+      .btn { --a: color-mix(in srgb, var(--gone), var(--wzl-fg)); color: var(--a, var(--wzl-danger)); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['danger']);
+  });
+
+  it('makes every member of a cycle invalid whatever fallback it writes, and lets a reader outside it fall back', () => {
+    document.head.innerHTML = `<style>
+      .btn { --a: var(--a, var(--wzl-fg)); color: var(--a, var(--wzl-danger)); }
+      .btn { --b: var(--c, var(--wzl-border)); --c: var(--b, var(--wzl-line)); border-color: var(--b, var(--wzl-accent)); }
+      .btn { --d: var(--e) var(--f); --e: var(--gone); --f: var(--d, var(--wzl-space-sm)); width: var(--f, var(--wzl-space-md)); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['danger', 'accent', 'space-md']);
+  });
+
+  it('gives an invalid registered property its inherited or initial value, as @property says', () => {
+    document.head.innerHTML = `<style>
+      @property --wzl-tone { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+      @property --local { syntax: '<color>'; inherits: false; initial-value: red; }
+      .wrap { --wzl-tone: var(--wzl-accent); --local: var(--wzl-danger); }
+      .btn { --wzl-tone: var(--unset-here); color: var(--wzl-tone, var(--wzl-fg)); border-color: var(--local, var(--wzl-border)); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><div class="wrap"><button class="btn" id="t">x</button></div></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['tone', 'accent']);
+  });
+
   it('follows an alias the pane or an ancestor of it sets, but not a token the theme aliases there', () => {
     document.head.innerHTML = `<style>
       .pane { --control-fg: var(--wzl-fg); --wzl-surface: var(--wzl-gray-800); }

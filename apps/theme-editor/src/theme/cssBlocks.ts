@@ -11,10 +11,20 @@ export interface Block {
   readonly tentative: boolean;
 }
 
-/** Every block the sheets apply, in source order, and each layer's rank for normal declarations, higher winning. */
+/** An `@property` registration of a custom property. */
+export interface Registration {
+  readonly syntax: string;
+  readonly inherits: boolean;
+  /** The value it starts from; null where none is given, which only the universal syntax `*` allows. */
+  readonly initialValue: string | null;
+}
+
+/** Every block the sheets apply, in source order, each layer's rank for normal declarations, higher winning, and each
+ *  custom property an applying `@property` registers, by its name with `--`, the last registration winning. */
 export interface Blocks {
   readonly blocks: readonly Block[];
   readonly layerRanks: ReadonlyMap<string, number>;
+  readonly registered: ReadonlyMap<string, Registration>;
 }
 
 const STYLE_RULE = 1;
@@ -102,6 +112,7 @@ function scopesOf(c: Context | null): Scope[] {
 /** The parent selector `&` names in an `@scope` prelude nested in `within`. */
 const preludeParent = (within: Context | null) => (!within ? TOP_LEVEL_ROOT : within.kind === 'scope' ? SCOPING_ROOT : `:is(${within.selector})`);
 
+const isPropertyRule = (rule: CSSRule): rule is CSSPropertyRule => typeof CSSPropertyRule !== 'undefined' && rule instanceof CSSPropertyRule;
 const isScope = (rule: CSSRule): rule is CSSScopeRule => 'start' in rule && 'end' in rule;
 const isLayerBlock = (rule: CSSRule): rule is CSSLayerBlockRule => typeof CSSLayerBlockRule !== 'undefined' && rule instanceof CSSLayerBlockRule;
 const isLayerStatement = (rule: CSSRule): rule is CSSLayerStatementRule =>
@@ -123,6 +134,7 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
   const mediaMet = (media: MediaList | null | undefined): boolean => !media?.mediaText || (view?.matchMedia?.(media.mediaText).matches ?? true);
   const layers = new CascadeLayers();
   const blocks: Block[] = [];
+  const registered = new Map<string, Registration>();
 
   /** A sheet's own media and `disabled` decide it, for top-level, adopted and imported sheets alike. */
   const sheetApplies = (sheet: CSSStyleSheet) => !sheet.disabled && mediaMet(sheet.media);
@@ -138,6 +150,14 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
         const inner = named === null ? layer : named === '' ? layers.declareAnonymous(layer) : layers.declare(layer, named);
         const imported = rulesOf(sheet);
         if (imported) visit(imported, host, inner, tentative, null);
+        continue;
+      }
+      if (isPropertyRule(rule)) {
+        // A registration inside a condition this cannot test is not known to apply.
+        if (!tentative && within === null) {
+          const initial = rule.initialValue;
+          registered.set(rule.name, { syntax: rule.syntax, inherits: rule.inherits, initialValue: initial === null || initial === '' ? null : initial });
+        }
         continue;
       }
       if (isLayerStatement(rule)) {
@@ -186,5 +206,5 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
     const rules = rulesOf(sheet);
     if (rules) visit(rules, sheet.ownerNode?.parentElement ?? doc.documentElement, '', false, null);
   }
-  return { blocks, layerRanks: layers.ranks() };
+  return { blocks, layerRanks: layers.ranks(), registered };
 }

@@ -77,6 +77,20 @@ describe('tokensReadAt in a browser', () => {
     expect(readsWith(css, '<div class="pane"><div class="other" id="t">b</div></div>')).toEqual([]);
   });
 
+  it('gives an invalid registered token the value it inherits rather than its fallback', () => {
+    const css = `@property --wzl-tone { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+      .wrap { --wzl-tone: var(--wzl-accent); }
+      .btn { --wzl-tone: var(--unset-here); color: var(--wzl-tone, var(--wzl-fg)); }`;
+    expect(readsWith(css, '<div class="pane"><div class="wrap"><button class="btn" id="t">b</button></div></div>')).toEqual(['tone', 'accent']);
+  });
+
+  it('never looks past its own element for a property registered not to inherit', () => {
+    const css = `@property --local { syntax: '<color>'; inherits: false; initial-value: red; }
+      .wrap { --local: var(--wzl-danger); }
+      .btn { border-color: var(--local, var(--wzl-border)); }`;
+    expect(readsWith(css, '<div class="pane"><div class="wrap"><button class="btn" id="t">b</button></div></div>')).toEqual([]);
+  });
+
   it('never matches a top-level & against the clicked element itself', () => {
     expect(readsWith(`& { color: var(--wzl-danger); }`, '<div class="pane"><button id="t">b</button></div>')).toEqual([]);
   });
