@@ -88,7 +88,7 @@ describe('plot.editValue', () => {
     drag.onMove!(ctx(at));
     // What publishPreviews shows: every previewed id's data, the root's included.
     const hold = scene.overrides.hold();
-    hold.show(drag.previewIds!()!.map((id) => {
+    hold.show([...drag.previewIds!()!].map((id) => {
       const data = drag.previewData!(id) as PlotSceneData;
       const pose = drag.previewPose!(id) as RectPose | null;
       return [id as NodeId, { data: () => data, ...(pose ? { pose } : {}) }] as const;

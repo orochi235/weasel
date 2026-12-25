@@ -75,7 +75,7 @@ export function redrawnMarks(scene: AnyScene, rootId: string, redrawn: readonly 
     const rank = rankOf.get(id);
     if (rank !== undefined && rank > above.get(id)! && rank < ceiling) candidates.set(id, rank);
   }
-  const inOrder = new Map(children.filter((id) => candidates.has(id)).map((id) => [id, candidates.get(id)!]));
+  const inOrder = new Map<string, number>(children.filter((id) => candidates.has(id)).map((id) => [id, candidates.get(id)!]));
 
   const shown = new Map<string, PlotSpec<string>>();
   const dropped = new Map<string, PlotSceneData>();

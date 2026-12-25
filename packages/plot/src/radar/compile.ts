@@ -98,7 +98,7 @@ function rimArea(data: RadarData, scale: PolarScale): ConvexArea {
   if (!polygonal(data)) return circleArea(center, scale.radius[1] * (1 + RIM_SLACK));
   return data.axes.map((_, i) => {
     const p = scale.point(i, scale.domain[1]);
-    return { x: center.x + (p.x - center.x) * (1 + RIM_SLACK), y: center.y + (p.y - center.y) * (1 + RIM_SLACK) };
+    return { x: lerp(center.x, p.x, 1 + RIM_SLACK), y: lerp(center.y, p.y, 1 + RIM_SLACK) };
   });
 }
 
