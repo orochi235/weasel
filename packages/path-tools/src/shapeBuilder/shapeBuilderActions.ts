@@ -1,6 +1,6 @@
 import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
-import type { NodeId, PathOverlay, TransientPath } from '@weasel-js/core';
+import { withoutPageStructure, type NodeId, type PathOverlay, type TransientPath } from '@weasel-js/core';
 import { facesAlong, planShapeBuilder, type ShapeBuilderMode, type ShapeBuilderPlan } from './shapeBuilder';
 import type { Point } from '@weasel-js/geom';
 import type {} from '../actionParamSchema';
@@ -21,7 +21,7 @@ function createPlanCache(opts: () => BooleanOpOptions) {
       if (!adapter) return null;
       const scale = deps.view?.get().scale;
       const o = { ...opts(), ...(scale ? { scale } : {}) };
-      const sel = [...(deps.operands?.get() ?? adapter.getSelection())] as NodeId[];
+      const sel = operandsOf(deps, adapter);
       const stacked = [...sel].sort((a, b) => adapter.compareZ(a, b));
       const next = JSON.stringify([o, stacked.map((id) => [
         id, adapter.getWorldPath(id) ?? (adapter.getOutline?.(id) ? adapter.getNode(id) : null) ?? null, adapter.getPaint?.(id) ?? null,
@@ -42,9 +42,17 @@ function createPlanCache(opts: () => BooleanOpOptions) {
   };
 }
 
+/** What the tool cuts: the host's operands, else the adapter's selection, less pages and the page run, which the
+ *  stock adapter's `getSelection` and every other action reading operands leave out too. */
+function operandsOf(deps: ActionDeps, adapter: NonNullable<ActionDeps['booleansAdapter']>): NodeId[] {
+  const ids = (deps.operands?.get() ?? adapter.getSelection()) as readonly NodeId[];
+  return [...withoutPageStructure({ get: (id) => adapter.getNode(id) as never }, ids)];
+}
+
 const enoughSelected = (deps: ActionDeps | undefined): true | ActionDisabledReason => {
-  if (!deps?.booleansAdapter) return ActionDisabledReason.NotApplicable;
-  return (deps.operands?.get().length ?? 0) >= 2 ? true : ActionDisabledReason.SelectionRequired;
+  const adapter = deps?.booleansAdapter;
+  if (!deps || !adapter) return ActionDisabledReason.NotApplicable;
+  return deps.operands && operandsOf(deps, adapter).length >= 2 ? true : ActionDisabledReason.SelectionRequired;
 };
 
 /** What the tool reads on every gesture: how operands are taken, and what a

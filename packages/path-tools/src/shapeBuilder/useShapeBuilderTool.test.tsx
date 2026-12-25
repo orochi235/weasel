@@ -120,6 +120,28 @@ describe('useShapeBuilderTool', () => {
     expect(s.made()).toContainEqual(['union', 'b', 5, 5]);
   });
 
+  it('leaves page structure among the operands out of the cut, and out of the count', () => {
+    /** `s`'s deps over an adapter on which `pg` is a page holding a path round everything. */
+    const withPage = (s: ReturnType<typeof setup>): ActionDeps => {
+      const first = s.deps.booleansAdapter!;
+      const booleansAdapter: BooleansAdapter = {
+        ...first,
+        getWorldPath: (id) => (id === 'pg' ? rect(-50, -50, 200, 200) : first.getWorldPath(id)),
+        getNode: (id) => (id === 'pg' ? { id, page: {} } as { id: string } : { id }),
+      };
+      return { ...s.deps, booleansAdapter } as ActionDeps;
+    };
+    const s = setup(['a', 'b'], {}, ['a', 'b', 'pg']);
+    const deps = withPage(s);
+    const inv = s.actionOf('shapeBuilder.takeFace').invoker;
+    if (inv?.timing !== 'immediate') throw new Error('takeFace is not immediate');
+    inv.run(deps, { press: { x: 7, y: 5 }, mods: noMods });
+    expect(s.applyOps).toHaveBeenCalledTimes(1);
+    expect(s.made().map(([, src]) => src)).not.toContain('pg');
+    const one = setup(['a'], {}, ['a', 'pg']);
+    expect(one.actionOf('shapeBuilder').enabled!(withPage(one))).not.toBe(true);
+  });
+
   it('commits with the Alt state held at release', () => {
     const s = setup();
     s.drag([[13, 5], [7, 5]]).onEnd?.(handleEndCtx(7, 5, true), 'commit');
