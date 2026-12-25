@@ -37,24 +37,39 @@ export function checkReferences(tokens: Readonly<Record<string, RawToken>>, fail
  * one through `generated` can come back around, which `seen` stops.
  */
 export function inferTypes(tokens: Record<string, RawToken>, provenance: Record<string, Provenance>, failed: ReadonlySet<string>, issues: Issue[]): void {
-  const typeOfValue = (t: RawToken, seen: ReadonlySet<string>): string => {
-    if (t.type !== UNTYPED) return t.type;
+  /** A walk's answer, and whether it came back around to a name it passed; only one that did not is the same from any start. */
+  interface Walk {
+    readonly type: string;
+    readonly cut: boolean;
+  }
+  const settled = new Map<string, string>();
+  const walkValue = (t: RawToken, seen: ReadonlySet<string>): Walk => {
+    if (t.type !== UNTYPED) return { type: t.type, cut: false };
     const next = refName(t.value);
-    return next === undefined ? UNTYPED : typeOf(next, seen);
+    return next === undefined ? { type: UNTYPED, cut: false } : walk(next, seen);
   };
   /** The type a reference to `name` takes; UNTYPED when nothing it reaches says. */
-  const typeOf = (name: string, seen: ReadonlySet<string>): string => {
+  const walk = (name: string, seen: ReadonlySet<string>): Walk => {
     const token = getOwn(tokens, name);
-    if (token === undefined) return UNTYPED;
-    if (token.type !== UNTYPED) return token.type;
-    if (seen.has(name)) return UNTYPED;
+    if (token === undefined) return { type: UNTYPED, cut: false };
+    if (token.type !== UNTYPED) return { type: token.type, cut: false };
+    const known = settled.get(name);
+    if (known !== undefined) return { type: known, cut: false };
+    if (seen.has(name)) return { type: UNTYPED, cut: true };
     const on = new Set([...seen, name]);
     const generated = getOwn(provenance, name)?.generated;
-    const replaced = generated === undefined ? UNTYPED : typeOfValue(generated, on);
-    if (replaced !== UNTYPED) return replaced;
-    const next = refName(token.value);
-    return next === undefined ? UNTYPED : typeOf(next, on);
+    const replaced = generated === undefined ? { type: UNTYPED, cut: false } : walkValue(generated, on);
+    let out = replaced;
+    if (replaced.type === UNTYPED) {
+      const next = refName(token.value);
+      const own = next === undefined ? { type: UNTYPED, cut: false } : walk(next, on);
+      out = { type: own.type, cut: replaced.cut || own.cut };
+    }
+    if (!out.cut) settled.set(name, out.type);
+    return out;
   };
+  const typeOf = (name: string, seen: ReadonlySet<string>) => walk(name, seen).type;
+  const typeOfValue = (t: RawToken, seen: ReadonlySet<string>) => walkValue(t, seen).type;
 
   const typed = Object.keys(tokens).map((name) => [name, typeOf(name, new Set())] as const);
   const generatedTypes = Object.keys(tokens).map((name) => {
