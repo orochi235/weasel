@@ -152,6 +152,7 @@ function recordingContext(): CanvasRenderingContext2D & { calls: unknown[][] } {
     restore: () => calls.push(['restore']),
     setTransform: (...a: unknown[]) => calls.push(['setTransform', ...a]),
     clearRect: (...a: unknown[]) => calls.push(['clearRect', ...a]),
+    beginPath: () => calls.push(['beginPath']),
     drawImage: (...a: unknown[]) => calls.push(['drawImage', ...a]),
   };
   return ctx as unknown as CanvasRenderingContext2D & { calls: unknown[][] };
@@ -226,25 +227,54 @@ describe('drawCanvasLens', () => {
     ]);
   });
 
-  it('restores the scratch and destination contexts when a vector layer throws', () => {
+  it('draws the healthy layers above one that throws, logging it once, and restores both contexts', () => {
     const scratch = Object.assign(recordingContext(), { canvas: document.createElement('canvas') });
     const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(scratch);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const ctx = Object.assign(recordingContext(), { canvas: document.createElement('canvas') });
-    const render = () => {
-      throw new Error('layer failed');
+    const ink: CanvasLayerDescriptor = {
+      id: 'ink',
+      visible: true,
+      render: () => {
+        throw new Error('layer failed');
+      },
     };
+    const over = vi.fn();
+    const layers = [ink, { id: 'over', visible: true, render: over }];
     try {
-      expect(() =>
-        drawCanvasLens(ctx, {
-          ...base,
-          mode: 'vector',
-          layers: [{ id: 'ink', visible: true, render }],
-        }),
-      ).toThrow('layer failed');
+      drawCanvasLens(ctx, { ...base, mode: 'vector', layers });
+      drawCanvasLens(ctx, { ...base, mode: 'vector', layers });
+      expect(over).toHaveBeenCalledTimes(2);
+      expect(ctx.calls.filter((c) => c[0] === 'drawImage')).toHaveLength(2);
+      expect(logged).toHaveBeenCalledTimes(1);
       expect(scratch.calls.at(-1)).toEqual(['restore']);
       expect(ctx.calls.at(-1)).toEqual(['restore']);
     } finally {
       spy.mockRestore();
+      logged.mockRestore();
+    }
+  });
+
+  it('starts each vector layer from a fresh path, on the scratch and straight onto the lens', () => {
+    for (const withScratch of [true, false]) {
+      const scratch = Object.assign(recordingContext(), { canvas: document.createElement('canvas') });
+      const spy = vi
+        .spyOn(HTMLCanvasElement.prototype, 'getContext')
+        .mockReturnValue(withScratch ? scratch : null);
+      const ctx = Object.assign(recordingContext(), { canvas: document.createElement('canvas') });
+      const into = withScratch ? scratch : ctx;
+      const layer = (id: string): CanvasLayerDescriptor => ({
+        id,
+        visible: true,
+        render: () => into.calls.push(['render', id]),
+      });
+      try {
+        drawCanvasLens(ctx, { ...base, mode: 'vector', layers: [layer('a'), layer('b')] });
+      } finally {
+        spy.mockRestore();
+      }
+      const order = into.calls.filter((c) => c[0] === 'beginPath' || c[0] === 'render');
+      expect(order).toEqual([['beginPath'], ['render', 'a'], ['beginPath'], ['render', 'b']]);
     }
   });
 

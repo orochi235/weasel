@@ -8,7 +8,11 @@ import {
 import { createPart } from '@weasel-js/registry';
 import { centerOn } from '../canvas/camera';
 import { labScreenToWorld } from '../canvas/canvasCoords';
-import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
+import {
+  type CanvasLayerDescriptor,
+  paintLayer,
+  reportLayerError,
+} from '../canvas/useLayerScheduler';
 import { DEFAULT_FRAME, resolveFrame, type WorldFrame, type WorldSpec } from '../canvas/worldSpec';
 import type { ViewTransform2D } from '../instrument/types';
 import { resolveLoupeSource } from './sourceLens';
@@ -119,7 +123,18 @@ export function stackSources(
   return out;
 }
 
-/** Re-runs each visible layer into `ctx` through the lens's camera. */
+/** Whether a layer's failure has been logged from a lens: a lens repaints a failing layer every frame it is open. */
+const lensFailure = createPart((_layer: CanvasLayerDescriptor) => ({ logged: false }));
+
+function reportOnce(layer: CanvasLayerDescriptor, err: unknown): void {
+  const seen = lensFailure(layer);
+  if (seen.logged) return;
+  seen.logged = true;
+  reportLayerError(layer, err);
+}
+
+/** Re-runs each visible layer into `ctx` through the lens's camera, painted as `<CanvasStack>` paints it: from a fresh
+ *  path, and with a layer that throws costing the others nothing. */
 function drawLayers(
   ctx: CanvasRenderingContext2D,
   layers: readonly CanvasLayerDescriptor[],
@@ -133,23 +148,20 @@ function drawLayers(
   for (const layer of layers) {
     if (!layer.visible) continue;
     if (!scratch) {
+      // Straight onto the lens: no clear, which would erase the layers beneath, and a restore rather than a reset.
       ctx.save();
       try {
+        ctx.beginPath();
         layer.render(ctx, lens.view, lens.frame);
+      } catch (err) {
+        reportOnce(layer, err);
       } finally {
         ctx.restore();
       }
       continue;
     }
-    scratch.save();
-    try {
-      scratch.setTransform(1, 0, 0, 1, 0, 0);
-      scratch.clearRect(0, 0, scratch.canvas.width, scratch.canvas.height);
-      scratch.setTransform(density.x, 0, 0, density.y, 0, 0);
-      layer.render(scratch, lens.view, lens.frame);
-    } finally {
-      scratch.restore();
-    }
+    if (!paintLayer(scratch, layer, lens.view, lens.frame, { width, height, dpr: density }, reportOnce))
+      continue;
     ctx.drawImage(scratch.canvas, 0, 0, width, height);
   }
 }
