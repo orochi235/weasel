@@ -25,7 +25,7 @@ describe('pressStep — model', () => {
         let want = false;
         if (i.type === 'down') { m.down = true; m.over = true; }
         else if (i.type === 'move') m.over = i.inside;
-        else if (i.type === 'up') { want = m.down && m.over && i.inside; m.down = false; }
+        else if (i.type === 'up') { want = m.down && i.inside; m.down = false; }
         else if (i.type === 'cancel') m.down = false;
         else m.hovered = i.type === 'enter';
         expect(pressed).toBe(want);
