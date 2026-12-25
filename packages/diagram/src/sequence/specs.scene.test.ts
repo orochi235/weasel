@@ -1,5 +1,5 @@
 import { createScene, type RectPose } from '@weasel-js/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { applyDiagramTheme } from '../theme/applyTheme';
 import { DIAGRAM_THEMES } from '../theme/themes';
@@ -80,6 +80,21 @@ describe('editing a sequence in a scene', () => {
     expect(scene.historyIndex()).toBe(before + 1);
     expect(sequenceRootOf(scene.get('seq' as never)!)?.sequence.participants[1]!.label).toBe('Robert');
     expect((scene.get(textId as never)!.data as Painted).text).toBe('Robert');
+  });
+
+  it('restores a head\'s default text when its label is cleared', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
+      initial: sequenceSpecs({ ...data, participants: [{ id: 'A' }, ...data.participants] }, { id: 'seq' }) as never,
+    });
+    const before = scene.historyIndex();
+    const textId = 'seq/head:A/text';
+    scene.update(textId as never, { data: { ...(scene.get(textId as never)!.data as object), text: '' } });
+    const commit = vi.fn();
+    foldSequenceText(scene, textId, commit);
+    expect(commit).not.toHaveBeenCalled();
+    expect(scene.historyIndex()).toBe(before);
+    expect((scene.get(textId as never)!.data as Painted).text).toBe('A');
   });
 
   it('draws the parts again in a new theme', () => {
