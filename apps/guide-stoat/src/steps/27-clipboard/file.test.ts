@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { asNodeId, createScene, encodeSceneDocument, type RectPose } from '@weasel-js/core';
-import { STOAT_SCENE } from '../27-clipboard/document';
-import { addBox } from '../27-clipboard/edits';
-import type { StoatData, StoatLayer } from '../27-clipboard/model';
+import { STOAT_SCENE } from './document';
+import { addBox } from './edits';
+import type { StoatData, StoatLayer } from './model';
 import { openFromFile } from './file';
 
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
