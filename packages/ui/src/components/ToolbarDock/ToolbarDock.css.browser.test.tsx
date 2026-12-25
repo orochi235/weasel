@@ -214,7 +214,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
     const strip = document.querySelector('[data-dock-empty="top"]')!.getBoundingClientRect();
     const corner = { x: dir === 'rtl' ? strip.right - 3 : strip.left + 3, y: strip.top + strip.height / 2 };
     await commands.pointer([...line(at, corner).slice(1).map(to), { up: true }]);
-    expect(seen.at(-1)?.docks).toEqual({ top: [['a']], left: [], home: [] });
+    expect(seen.at(-1)?.docks).toEqual({ top: [['a']], left: [], home: [['b']] });
   });
 }
 
