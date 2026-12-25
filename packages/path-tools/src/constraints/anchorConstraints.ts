@@ -66,13 +66,15 @@ function segmentPair(anchors: readonly number[]): readonly [AnchorPair, AnchorPa
 /**
  * The constraints of `kind` that `anchors`, in the order they were selected,
  * ask for: each anchor for `fixed`; each anchor with both handles for
- * `tangent`; for `onPath`, three anchors, the first held on the segment the
- * other two end; each consecutive pair for `horizontal`,
- * `vertical`, `length`, and `coincident`; and for the kinds relating two
- * segments, three anchors as two segments sharing the middle one or four as
- * two pairs. Empty when the anchors cannot make that kind, or when one is not
- * an anchor of `path`. Only the `length` kind reads `length`; one that is not
- * a finite number at or above zero is ignored for the pair's measured one.
+ * `tangent`; for `onPath`, the first anchor held on a segment: of three, the
+ * one the other two end, and of two, the one-anchor loop the second closes on
+ * itself, since a selection cannot name that anchor twice; each consecutive
+ * pair for `horizontal`, `vertical`, `length`, and `coincident`; and for the
+ * kinds relating two segments, three anchors as two segments sharing the
+ * middle one or four as two pairs. Empty when the anchors cannot make that
+ * kind, or when one is not an anchor of `path`. Only the `length` kind reads
+ * `length`; one that is not a finite number at or above zero is ignored for
+ * the pair's measured one.
  */
 export function constraintsForAnchors(
   kind: PathConstraintKind,
@@ -85,7 +87,8 @@ export function constraintsForAnchors(
   switch (kind) {
     case 'fixed': return anchors.map((anchor) => ({ kind, anchor }));
     case 'onPath': {
-      const segment = anchors.length === 3 ? segmentBetween(path, anchors[1], anchors[2]) : null;
+      const segment = anchors.length === 3 ? segmentBetween(path, anchors[1], anchors[2])
+        : anchors.length === 2 ? segmentBetween(path, anchors[1], anchors[1]) : null;
       return segment ? [{ kind, anchor: anchors[0], segment }] : [];
     }
     case 'tangent': return anchors.filter((a) => points[a].inHandle && points[a].outHandle).map((anchor) => ({ kind, anchor }));

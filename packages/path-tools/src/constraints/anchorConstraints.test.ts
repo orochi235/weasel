@@ -41,6 +41,14 @@ describe('constraintsForAnchors', () => {
     expect(constraintsForAnchors('onPath', [3, 0, 2], SQUARE)).toEqual([]);
   });
 
+  it('holds the first of two anchors on the one-anchor loop the second closes, and nothing for two ordinary anchors', () => {
+    const loop = new PathBuilder().moveTo(0, 0).lineTo(100, 0).moveTo(200, 0).curveTo(260, -60, 260, 60, 200, 0).close()
+      .build() as PolygonPath;
+    expect(constraintsForAnchors('onPath', [0, 2], loop)).toEqual([{ kind: 'onPath', anchor: 0, segment: [2, 2] }]);
+    expect(constraintsForAnchors('onPath', [2, 0], loop)).toEqual([]);
+    expect(constraintsForAnchors('onPath', [3, 2], SQUARE)).toEqual([]);
+  });
+
   it('makes nothing from an anchor the path no longer has', () => {
     for (const kind of ['length', 'horizontal', 'fixed', 'coincident'] as const) {
       expect(constraintsForAnchors(kind, [0, 4], SQUARE)).toEqual([]);
