@@ -69,6 +69,30 @@ const unionOf = (rs: readonly Rect[]): Rect => {
 const insetBy = (r: Rect, i: ClusterInset): Rect =>
   ({ x: r.x - i.left, y: r.y - i.top, width: r.width + i.left + i.right, height: r.height + i.top + i.bottom });
 
+/** Each boxed region's box, where layout put it or its own `box` moved with its root, and a pool's lanes stacked in
+ *  it. A container with neither is left out, to be seeded at the empty size. */
+function boxedRegions(
+  regions: readonly DataRegion[], byId: ReadonlyMap<string, DataRegion>, placed: ReadonlyMap<string, Rect>, delta: (id: string) => Vec2,
+): Map<string, Rect> {
+  const out = new Map<string, Rect>();
+  for (const r of regions) {
+    if (r.fitted || r.role === 'lane') continue;
+    const d = delta(r.id);
+    const box = placed.get(r.id) ?? (r.box !== undefined ? { ...r.box, x: r.box.x + d.x, y: r.box.y + d.y } : null);
+    if (box === null) continue;
+    if (r.role !== 'pool') {
+      out.set(r.id, box);
+      continue;
+    }
+    const lanes = r.direct.map((id) => byId.get(id)!);
+    const pool = poolBoxFor(r, lanes, box);
+    out.set(r.id, pool.box);
+    const stacked = stackedLanes(r.axis, pool.box, containerShape('pool', r.axis).header, lanes.map((l, i) => ({ id: l.id, size: pool.sizes[i]! })));
+    for (const [id, pose] of stacked) out.set(id, pose);
+  }
+  return out;
+}
+
 /**
  * Every region's box, and where each node inside a boxed region sits. A node
  * with an `at` moves by as much as layout moved its outermost boxed region.
@@ -96,27 +120,9 @@ export function placeContainers(
     const to = placed.get(root);
     return from === undefined || to === undefined ? { x: 0, y: 0 } : { x: to.x - from.x, y: to.y - from.y };
   };
-  const out = new Map<string, Rect>();
+  const out = boxedRegions(regions, byId, placed, delta);
   const seated = new Map(sizes);
-  for (const r of regions) {
-    if (r.fitted || r.role === 'lane') continue;
-    const own = placed.get(r.id);
-    const d = delta(r.id);
-    const box = own ?? (r.box !== undefined ? { ...r.box, x: r.box.x + d.x, y: r.box.y + d.y } : null);
-    if (box === null) {
-      seated.set(r.id, EMPTY_CONTAINER);
-      continue;
-    }
-    if (r.role !== 'pool') {
-      out.set(r.id, box);
-      continue;
-    }
-    const lanes = r.direct.map((id) => byId.get(id)!);
-    const pool = poolBoxFor(r, lanes, box);
-    out.set(r.id, pool.box);
-    const stacked = stackedLanes(r.axis, pool.box, containerShape('pool', r.axis).header, lanes.map((l, i) => ({ id: l.id, size: pool.sizes[i]! })));
-    for (const [id, pose] of stacked) out.set(id, pose);
-  }
+  for (const r of regions) if (!r.fitted && r.role !== 'lane' && !out.has(r.id)) seated.set(r.id, EMPTY_CONTAINER);
   for (const [id, size] of seated) {
     if (!layout.hidden.has(id) || size.at === undefined || out.has(id)) continue;
     const d = delta(id);
