@@ -1,6 +1,6 @@
 /** How {@link PlotView} keeps its scene's chart in step with its props, and reports the edits made in it. */
 import { useLatest, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
-import { createPart } from '@weasel-js/registry';
+import { createPart, deepEqual } from '@weasel-js/registry';
 import { useEffect, useMemo, useRef } from 'react';
 import type { PlotMeasure } from './measure';
 import type { PlotData } from './plotData';
@@ -32,6 +32,11 @@ const drawnStateOf = createPart((_scene: object): DrawnState => ({ drawnWith: nu
  * Redraws the plot rooted at `rootId` from `data` and `drawing` without an undo entry, and reports each spec an edit,
  * an undo, or a redo leaves to `onChange`. An undo or redo that puts back marks drawn for an older size, theme, or
  * measure redraws them for the current ones.
+ *
+ * A new `data` that differs in structure from the spec in view is another chart: it is drawn, and the history, whose
+ * entries belong to the chart it replaced, is cleared. One equal to it (a copy of what `onChange` reported) keeps both.
+ * A new size, theme, or measure alone keeps the history. So a host that rewrites each reported spec into a different
+ * one drops undo.
  *
  * With `data` undefined the scene's own spec is the chart: a host commits into it and its history holds every edit.
  * With `drawing` null the size is not known yet, and nothing is drawn; a `data` chart with no root in the scene gets
@@ -89,7 +94,9 @@ export function usePlotPropsSync(
     const pose = root!.pose;
     const sized = pose.width === width && pose.height === height;
     const drawn = state.drawnWith;
-    const spec = data === undefined || data === given.current ? trait.data : data;
+    // A new chart from the host replaces the one in view, and the entries that edited the old one with it.
+    const replaced = data !== undefined && data !== given.current && !deepEqual(data, trait.data);
+    const spec = replaced ? data : trait.data;
     given.current = data;
     // The root keeps the theme it was drawn in; the measure is known only once some view has drawn with one.
     const unchanged = trait.theme === (theme ?? PLOT_THEME) && (drawn === null || drawn.measure === measure);
@@ -104,6 +111,7 @@ export function usePlotPropsSync(
       if (state.fresh.has(trait)) return;
     }
     redraw(spec, { width, height, theme, measure }, sized);
+    if (replaced) scene.history.clear();
   }, [scene, rootId, data, width, height, theme, measure, redraw]);
 
   useEffect(() => scene.subscribe(() => {

@@ -16,10 +16,9 @@ const DATA: XyChartData = {
 };
 const DARK = { ...PLOT_THEME, axis: '#123456' };
 
-function mounted() {
+function mounted(onChange = vi.fn()) {
   const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   for (const spec of plotSpecs(DATA, { id: 'p', box: { x: 0, y: 0, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
-  const onChange = vi.fn();
   const hook = renderHook((p: { data: XyChartData; drawing: PlotDrawing }) => usePlotPropsSync(scene, 'p', p.data, p.drawing, onChange), {
     initialProps: { data: DATA, drawing: { width: 400, height: 300, measure } as PlotDrawing },
   });
@@ -66,5 +65,23 @@ describe('usePlotPropsSync', () => {
     expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(edited);
     const want = plotSpecs(edited, { id: 'p', box: { x: 0, y: 0, width: 800, height: 300 }, measure }).find((m) => m.id === 'p/bar:0:1')!;
     expect(barPose(scene)).toEqual(want.pose);
+  });
+
+  const OTHER: XyChartData = { ...DATA, title: 'Other', series: [{ kind: 'bar', values: [1, 2] }] };
+
+  it('clears the history when the host hands in a different chart, and keeps it for a copy of the one reported', () => {
+    const { scene, onChange, hook } = mounted();
+    const edited = setXyValue(DATA, 0, 1, 9);
+    act(() => replacePlotData(scene, 'p', edited, { label: 'Edit value', measure }));
+    // A structural copy of what onChange reported keeps undo.
+    hook.rerender({ data: structuredClone(onChange.mock.lastCall![0]) as XyChartData, drawing: { width: 400, height: 300, measure } });
+    expect(scene.history.canUndo()).toBe(true);
+    // Another chart replaces the one the entries edited, so undo cannot bring the old one back over it.
+    hook.rerender({ data: OTHER, drawing: { width: 400, height: 300, measure } });
+    expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(OTHER);
+    expect(scene.history.canUndo()).toBe(false);
+    act(() => { scene.history.undo(); });
+    expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(OTHER);
+    expect(onChange).not.toHaveBeenCalledWith(DATA);
   });
 });
