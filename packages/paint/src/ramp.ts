@@ -2,7 +2,7 @@ import { placeStops, sampler, type RampStop } from '@msb235/blits';
 import { chromaAt, type ChromaCurve } from './chromaCurve';
 import { hexToRgba, parseColor, rgbaToHex } from './color';
 import { hexToOklchDeg, interpolateSrgb, isColorSpace, oklchDegToHex, type ColorSpace } from './colorSpaces';
-import { easeKey, isEase } from './ease';
+import { easeKey, plainEase } from './ease';
 import type { HueInterpolation } from './hue';
 import { rgbaBlender } from './mix';
 import type { GradStop } from './paint';
@@ -65,13 +65,12 @@ export function rampBlend({ interpolate, hue }: Pick<ColorRamp, 'interpolate' | 
   return { space: isColorSpace(space) ? space : 'oklab', hue: hue === 'longer' ? 'longer' : 'shorter' };
 }
 
-/** A ramp's stops as a blits ramp takes them, each color read by `read`. An `offset` that is not finite and an `ease`
- *  that cannot be built are left out. */
+/** A ramp's stops as a blits ramp takes them, each color read by `read`, and each `ease` in its plain form. An
+ *  `offset` that is not finite and an `ease` that cannot be built are left out. */
 export function rampStops<T>(stops: ColorRamp['stops'], read: (color: string) => T): RampStop<T>[] {
   return stops.map((stop) => {
     if (typeof stop === 'string') return { value: read(stop) };
-    const { ease } = stop;
-    return { value: read(stop.color), ease: isEase(ease) ? ease : undefined, ...(Number.isFinite(stop.offset) ? { at: stop.offset } : {}) };
+    return { value: read(stop.color), ease: plainEase(stop.ease), ...(Number.isFinite(stop.offset) ? { at: stop.offset } : {}) };
   });
 }
 

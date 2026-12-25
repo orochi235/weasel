@@ -6,37 +6,67 @@ interface Shape {
   bezier?: Iterable<number>;
   steps?: number;
   jump?: unknown;
-  linear?: Iterable<LinearPoint>;
+  linear?: Iterable<number | Iterable<number>>;
 }
 
-const ownJump = (jump: unknown): string => (jump === 'start' || jump === 'both' || jump === 'none' ? jump : 'end');
+const JUMPS: readonly unknown[] = ['start', 'end', 'both', 'none'];
 
-/** The numbers an easing object is built from, read once, as {@link isEase} builds it: `curve` too keeps what it first
- *  built for one. */
-const shapeKey = createPart((ease: object): string => {
+/** An easing object's own numbers in plain arrays, frozen, and a key two share only if they ease alike. */
+interface Read {
+  readonly plain: Ease;
+  readonly key: string;
+}
+
+/** Reads each field once. Throws where the easing cannot be drawn. */
+function readShape(ease: object): Read {
   const { bezier, steps, jump, linear } = ease as Shape;
-  if (bezier !== undefined) return `bezier ${[...bezier].slice(0, 4).join()}`;
-  if (steps !== undefined) return `steps ${steps} ${ownJump(jump)}`;
-  return `linear ${[...linear!].map((point) => (typeof point === 'number' ? point : [...point].join())).join(' ')}`;
-});
+  const plain: { -readonly [K in keyof Shape]: unknown } = {};
+  if (bezier !== undefined) {
+    const [x1, y1, x2, y2] = bezier;
+    plain.bezier = Object.freeze([+x1!, y1, +x2!, y2]);
+  }
+  if (steps !== undefined) plain.steps = steps;
+  // `curve` draws a jump it does not know as `end`, and refuses any beside another form.
+  if (jump !== undefined && (steps === undefined || JUMPS.includes(jump))) plain.jump = jump;
+  if (linear !== undefined) {
+    plain.linear = Object.freeze([...linear].map((point) => (typeof point === 'number' ? point : Object.freeze([...point]))));
+  }
+  const built = Object.freeze(plain) as Ease;
+  curve(built);
+  plains.add(built as object);
+  if (plain.bezier) return { plain: built, key: `bezier ${plain.bezier}` };
+  if (steps !== undefined) return { plain: built, key: `steps ${steps} ${plain.jump ?? 'end'}` };
+  return { plain: built, key: `linear ${(plain.linear as LinearPoint[]).join(' ')}` };
+}
 
-/** Whether `value` is an easing that can be drawn, or none at all. Untyped data can hold one that is not, and building
- *  that throws. */
-export function isEase(value: unknown): value is Ease | undefined {
-  if (value === undefined) return true;
-  if (typeof value !== 'string' && typeof value !== 'object') return false;
+const shapeOf = createPart(readShape);
+
+/** The easings {@link readShape} made, each its own plain form. */
+const plains = new WeakSet<object>();
+
+/**
+ * `ease` as every reader of a ramp draws it: a name as it is, and an easing object as its own numbers in plain arrays,
+ * so it can be written as JSON whatever typed array or `Set` untyped data holds them in. An object is read once, and
+ * one changed in place later keeps the easing it had. `undefined` for none, and for one that cannot be drawn.
+ */
+export function plainEase(ease: unknown): Ease | undefined {
   try {
-    curve(value as Ease);
-    // Read now, or one changed in place before its first key would key as other than the curve kept for it.
-    if (typeof value === 'object') shapeKey(value!);
-    return true;
+    if (typeof ease === 'object') return plains.has(ease!) ? ease as Ease : shapeOf(ease!).plain;
+    if (typeof ease !== 'string') return undefined;
+    curve(ease as Ease);
+    return ease as Ease;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
-/** A string two easings share only if they ease alike: `''` for none, and for one that cannot be built. */
+/** Whether `value` is an easing that can be drawn, or none at all. */
+export function isEase(value: unknown): value is Ease | undefined {
+  return value === undefined || plainEase(value) !== undefined;
+}
+
+/** A string two easings share only if they ease alike: `''` for none, and for one that cannot be drawn. */
 export function easeKey(ease: unknown): string {
-  if (ease === undefined || !isEase(ease)) return '';
-  return typeof ease === 'object' ? shapeKey(ease) : ease!;
+  const plain = plainEase(ease);
+  return typeof plain === 'object' ? shapeOf(plain).key : plain ?? '';
 }
