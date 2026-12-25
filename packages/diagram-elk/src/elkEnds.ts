@@ -196,7 +196,9 @@ function around(box: Bounds, room: Room, end: Vec2, face: Face, port: Vec2, port
   const walk = (step: 1 | 3): Vec2[] => {
     const path = [port, out(portFace, port)];
     for (let f = portFace; f !== face; f = FACES[(FACES.indexOf(f) + step) % 4]!) path.push(corners[f][step === 1 ? 1 : 0]);
-    return [...path, out(face, end)];
+    // Level with `end` itself, however far beside the box ELK left it, so the leg to ELK's next point stays square.
+    const level = face === 'top' || face === 'bottom' ? { x: end.x, y: out(face, end).y } : { x: out(face, end).x, y: end.y };
+    return [...path, level];
   };
   const [cw, ccw] = [walk(1), walk(3)];
   return pathLength(cw) <= pathLength(ccw) ? cw : ccw;

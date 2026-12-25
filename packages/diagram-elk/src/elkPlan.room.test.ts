@@ -87,3 +87,16 @@ describe('elkPlan bringing an end onto its port beside the box', () => {
     expect(route[1]!.y).toBeGreaterThan(40);
   });
 });
+
+describe('elkPlan taking a route around a box with a wide margin', () => {
+  it('ends the detour level with where ELK met the footprint, keeping the route square', async () => {
+    const margin = { top: 0, right: 60, bottom: 0, left: 60 };
+    const graph = graphOf([node('a', { pinned: true }), node('b', { margin, ports: [{ id: 'e', at: { u: 1, v: 0.5 } }] })], [{ id: 'ab', from: 'a', to: 'b' }]);
+    // b's footprint is at (0, 200); its box at (60, 200). ELK enters the footprint's top at x = 20, 40 left of the box.
+    const elk = laidAs([{ x: 0, y: 0 }, { x: 0, y: 200 }], [{ x: 40, y: 40 }, { x: 40, y: 120 }, { x: 20, y: 120 }, { x: 20, y: 200 }]);
+    const plan = await elkPlan(graph, { elk });
+    const route = plan.routes.get('ab')!;
+    expect(plan.ports!.get('ab')!.to).toBe('e');
+    expect(square(route)).toBe(true);
+  });
+});
