@@ -10,12 +10,13 @@
  * glyph instead of widening it.
  */
 import { resolveScreenLength } from '@weasel-js/core';
-import { layoutRuns, resolveAlign, resolveRuns, resolveTextStyle, type StyledRun, type TextStyle } from '@weasel-js/text';
+import { layoutRuns, resolveRuns, resolveTextStyle, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { resolveLength } from './lengths';
 import { hasFoldedSpace, preservesSpace } from './textWhitespace';
 import { leftOutOfText } from './hiddenElement';
 import { tagOf } from './svgTag';
 import { nested } from './nestingLimit';
+import { advancesOf, anchorChunks, anchorShare, anchorsAtStart, extentOf, lastListed, lineCompensation } from './textChunks';
 
 /** Whether `text`, `el`'s own by default, has white space SVG's default
  *  handling would drop or fold, which moves every glyph after it to another
@@ -89,59 +90,6 @@ function measuredPens(run: StyledRun, style: TextStyle, rtl: boolean): { pens: n
   const pens = pensOf(laid.line, rtl);
   return { pens: pens.map((p) => p - pens[0]!), adv: advancesOf(laid.line, pens, rtl) };
 }
-
-/** How far each glyph of `line` carries the pen toward the next, `pens` being
- *  its pens: the last one to the line's far end. */
-function advancesOf(line: Line, pens: readonly number[], rtl: boolean): number[] {
-  return pens.map((p, j) => (j < pens.length - 1 ? Math.abs(pens[j + 1]! - p) : rtl ? p - line.x0 : line.x1 - p));
-}
-
-/** What share of a text chunk's advance lies before its anchor: 0 at its left
- *  edge, ½ at its middle, 1 at its right, as `text-anchor` resolves. */
-function anchorShare(style: TextStyle, rtl: boolean): number {
-  const edge = resolveAlign(style.align ?? 'left', rtl ? 'rtl' : 'ltr');
-  return edge === 'center' ? 0.5 : edge === 'right' ? 1 : 0;
-}
-
-/** Whether `share` anchors a chunk at its start, where it already sits. */
-const anchorsAtStart = (share: number, rtl: boolean): boolean => share === (rtl ? 1 : 0);
-
-/**
- * The pens `at` with each text chunk moved where `text-anchor` puts it. A chunk
- * runs from a glyph `chunkAt` marks, which an absolute `x` places, to the next;
- * SVG anchors each one alone, at the pen its first glyph's `x` and `dx` give it,
- * over its advance: the measured `adv` of its glyphs and the `dx` inside it,
- * which `at` already carries. A chunk `held` marks stays where it is.
- */
-function anchorChunks(
-  at: readonly number[], chunkAt: (i: number) => boolean, adv: readonly number[], share: number, rtl: boolean,
-  held: (i: number) => boolean = () => false,
-): number[] {
-  const out = [...at];
-  if (anchorsAtStart(share, rtl)) return out;
-  for (let s = 0; s < at.length;) {
-    let e = s + 1;
-    while (e < at.length && !chunkAt(e)) e++;
-    if (!held(s)) {
-      const p0 = at[s]!;
-      const last = e - 1;
-      const end = rtl ? at[last]! - adv[last]! : at[last]! + adv[last]!;
-      const shift = rtl ? (1 - share) * (p0 - end) : -share * (end - p0);
-      for (let i = s; i < e; i++) out[i] = at[i]! + shift;
-    }
-    s = e;
-  }
-  return out;
-}
-
-/** How far to move a line's start so that, once the text's own anchor is
- *  taken over the line's `width`, its first glyph lands at the pen anchoring
- *  its first chunk gave it: none where that anchor is the chunk's start. */
-const lineCompensation = (width: number, share: number, rtl: boolean): number => (rtl ? -(1 - share) : share) * width;
-
-/** The extent of glyphs `from` to `to` (inclusive) of a line whose pens are `at`. */
-const extentOf = (at: readonly number[], adv: readonly number[], from: number, to: number, rtl: boolean): number =>
-  rtl ? at[from]! - (at[to]! - adv[to]!) : at[to]! + adv[to]! - at[from]!;
 
 /**
  * The `dx` list with the `x` list folded in: how far toward +x glyph `i` moves
@@ -296,15 +244,6 @@ function lastPlacedOnLine(pieces: readonly Piece[], opens: readonly boolean[], o
     if (tspan && glyphs > 0 && run.text !== '' && !opens[k] && readList(tspan, 'x', onWarn).length > 0) last = k;
     glyphs += Array.from(run.text).length;
   }
-  return last;
-}
-
-/** The last of `pieces` whose `<tspan>` places more than one glyph with an `x` list of its own, or -1 for none. */
-function lastListed(pieces: readonly Piece[]): number {
-  let last = -1;
-  pieces.forEach(({ tspan, run }, k) => {
-    if (tspan && run.text !== '' && (tspan.getAttribute('x')?.trim().split(/[\s,]+/).length ?? 0) > 1) last = k;
-  });
   return last;
 }
 
