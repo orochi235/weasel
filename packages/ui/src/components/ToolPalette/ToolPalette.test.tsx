@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent, act } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
 import { ToolPalette } from './ToolPalette';
-import { addCarrySurface, declaredToolShortcuts, toolSet, type CarryStage } from '@weasel-js/routing';
+import { declaredToolShortcuts, toolSet } from '@weasel-js/routing';
 import { type Tool, type ToolsApi } from '@weasel-js/core';
 import { createModeRegistry } from '@weasel-js/modes';
 import { DEFAULT_MODES } from '@weasel-js/modes/presets/default';
@@ -393,37 +393,6 @@ describe('ToolPalette — mode eligibility', () => {
     const carrying = (name: RegExp) => screen.getByRole('button', { name }).className.includes('carrySource');
     expect(carrying(/anchor/i)).toBe(true);
     expect(carrying(/select/i)).toBe(false);
-  });
-
-  it('cancels a carry whose tool the mode stops allowing, dropping nothing and picking nothing', () => {
-    const reg = createModeRegistry({ modes: DEFAULT_MODES, initial: 'normal' });
-    const tools = makeTools(selectTool, anchorTool, handTool);
-    const target = document.createElement('div');
-    document.body.append(target);
-    const stages: CarryStage[] = [];
-    const removeSurface = addCarrySurface({ element: target, receive: (stage) => { stages.push(stage); return 'handled'; } });
-    const realAt = document.elementFromPoint;
-    document.elementFromPoint = () => target;
-    try {
-      renderWithIcons(
-        <ToolPalette tools={tools} modeRegistry={reg} carryTool={(t) => ({ type: 'test/tool', value: t.id })}
-          carryGhost={() => <span data-testid="ghost" />} />,
-      );
-      const select = screen.getByRole('button', { name: /select/i });
-      fireEvent.pointerDown(select, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
-      fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 60, clientY: 40 });
-      expect(screen.queryByTestId('ghost')).not.toBeNull();
-      act(() => reg.setMode('path-edit'));
-      expect(screen.queryByTestId('ghost')).toBeNull();
-      fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 60, clientY: 40 });
-      fireEvent.click(select);
-      expect(stages).not.toContain('drop');
-      expect(tools.setActive).not.toHaveBeenCalled();
-    } finally {
-      document.elementFromPoint = realAt;
-      removeSurface();
-      target.remove();
-    }
   });
 
   it('cancels a carry when the palette is disabled partway through', () => {

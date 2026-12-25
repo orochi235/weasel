@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { declaredToolShortcuts, type Carry } from '@weasel-js/routing';
 import { type Tool, type ToolsApi } from '@weasel-js/core';
 import { KitSettingsProvider } from '@weasel-js/react';
+import { createModeRegistry } from '@weasel-js/modes';
+import { DEFAULT_MODES } from '@weasel-js/modes/presets/default';
 import { renderWithIcons } from '../../testing/withIcons';
 import { ToolPalette } from './ToolPalette';
 
@@ -212,6 +214,30 @@ describe('ToolPalette carryTool', () => {
     fireEvent.click(other);
     other.remove();
     expect(clicked).toHaveBeenCalledOnce();
+  });
+
+  it('cancels a carry whose tool the mode stops allowing, so it drops nothing and its release picks nothing', () => {
+    const reg = createModeRegistry({ modes: DEFAULT_MODES, initial: 'normal' });
+    // 'node.select' is allowed in normal mode and not in path-edit.
+    const select = { id: 'select', eligibility: { focus: true, capabilities: ['node.select'] }, presentation: { label: 'select' } } as Tool;
+    const tools = fakeTools([select]);
+    renderWithIcons(<ToolPalette tools={tools} modeRegistry={reg} carryTool={carryTool} carryGhost={() => <span data-testid="ghost" />} />);
+    const button = screen.getByRole('button', { name: 'select' });
+    fireEvent.pointerDown(button, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 60, clientY: 40 });
+    const carry = carries.at(-1)!;
+    expect(carry.active).toBe(true);
+    act(() => reg.setMode('path-edit'));
+    expect(carry.active).toBe(false);
+    expect(screen.queryByTestId('ghost')).toBeNull();
+    const other = document.createElement('button');
+    const clicked = vi.fn();
+    other.addEventListener('click', clicked);
+    document.body.append(other);
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 60, clientY: 40 });
+    fireEvent.click(other);
+    other.remove();
+    expect(clicked).not.toHaveBeenCalled();
   });
 
   it('leaves a tool it carries not natively draggable, given onToolDragStart too', () => {
