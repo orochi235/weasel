@@ -3,6 +3,7 @@ import {
   boundsOfPath, markerOf, pathFromD, registerMarker, type PolygonPath,
 } from '@weasel-js/core';
 import { pathLengthTable, pathToD } from '@weasel-js/geom';
+import { markerPlacements } from '@weasel-js/stroke';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
 import { withSeatedHeads, type SeatedPathNode } from './seatedHeads';
@@ -186,5 +187,29 @@ describe('svg export seats an inset head on the cut shaft', () => {
     const { nodes } = parseSvg(svg);
     expect(nodes).toHaveLength(1);
     expect((nodes[0] as SvgPathNode).stroke).toMatchObject({ markerMid: 'dot', markerEnd: 'arrow' });
+  });
+});
+
+describe('svg export of mid markers on cut corners', () => {
+  it('draws one mid marker per rounded vertex, where the kit puts it', () => {
+    const elbow = { ...(pathFromD('M0 0L100 0L100 100') as PolygonPath), corners: [null, { shape: 'round', radius: 20 }, null] } as PolygonPath;
+    const svg = serializeSvg([{ kind: 'path', path: elbow, fill: { kind: 'none' }, stroke: { paint: INK, width: 2, markerMid: 'dot' } }]);
+    const [line, marks] = elements(svg);
+    expect(attr(line, 'marker-mid')).toBeUndefined();
+    expect(attr(line, 'wzl:marker-mid')).toBe('url(#dot)');
+    expect(attr(marks, 'marker-mid')).toBe('url(#dot)');
+    const sites = markerPlacements(elbow, { paint: INK, width: 2, markerMid: 'dot' }, 2, undefined);
+    expect(sites).toHaveLength(1);
+    // Its one interior vertex, the end of its first segment, is the kit's site.
+    const d = pathFromD(attr(marks, 'd')!) as PolygonPath;
+    expect(d.commands).toHaveLength(3);
+    expect(d.coords[2]).toBeCloseTo(sites[0]!.x, 4);
+    expect(d.coords[3]).toBeCloseTo(sites[0]!.y, 4);
+    // Entered and left along the head's direction.
+    const angle = Math.atan2(d.coords[3] - d.coords[1], d.coords[2] - d.coords[0]);
+    expect(angle).toBeCloseTo(sites[0]!.angle, 4);
+    const { nodes } = parseSvg(svg);
+    expect(nodes).toHaveLength(1);
+    expect((nodes[0] as SvgPathNode).stroke).toMatchObject({ markerMid: 'dot' });
   });
 });

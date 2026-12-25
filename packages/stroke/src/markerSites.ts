@@ -6,6 +6,7 @@
  * the cut, pointing along the line there.
  */
 
+import { lerp } from '@weasel-js/geom';
 import { type Polyline, trimPolyline } from '@weasel-js/geom/tessellate';
 
 /** One marker placement, in the polyline's own coordinates. */
@@ -62,9 +63,14 @@ function prevDistinct(pl: Polyline, i: number): number {
 
 /**
  * Where each requested marker sits on `pl` and the angle it points at.
- * Mid sites fall only on authored vertices, never on flattened curve samples,
+ * Mid sites fall only on authored vertices, one each, never on flattened curve samples,
  * and need the polyline to carry anchor data; without it no mid sites are returned.
- * `pl`'s first point is never a mid site, nor an open `pl`'s last, so a trimmed run's ends are ends.
+ * `sources` maps `pl`'s anchors, which number a path with its corners cut, to the authored
+ * ones (`resolveCornersWithSources`' `anchorSources`); null, each anchor is authored. A vertex
+ * whose corner is cut has its site on the drawn cut, halfway along it, pointing along the
+ * bisector of the directions entering and leaving the cut.
+ * `pl`'s first vertex is never a mid site, nor an open `pl`'s last, so a trimmed run's ends are ends,
+ * and nor is a cut corner the run starts or ends inside.
  * `fromClosed` marks an open run cut from a closed subpath, which takes no start or end site.
  * A head the line stops `insets` short of is seated on the shortened line: its back on the
  * line's cut end and its axis along the line there, so a curving shaft enters the back of the
@@ -77,10 +83,11 @@ export function markerSites(
   want: MarkerSiteRequest,
   fromClosed = pl.closed,
   insets: MarkerSiteInsets = {},
+  sources: Uint32Array | null = null,
 ): MarkerSite[] {
   const start = insets.start ?? 0, end = insets.end ?? 0;
   const cut = start > 0 || end > 0 ? trimPolyline(pl, Math.max(start, 0), Math.max(end, 0)) : pl;
-  return markerSitesOnCut(pl, want, fromClosed, insets, cut);
+  return markerSitesOnCut(pl, want, fromClosed, insets, cut, sources);
 }
 
 /**
@@ -94,6 +101,7 @@ export function markerSitesOnCut(
   fromClosed: boolean,
   insets: MarkerSiteInsets,
   cut: Polyline | null,
+  sources: Uint32Array | null = null,
 ): MarkerSite[] {
   const out: MarkerSite[] = [];
   const n = pl.points.length / 2;
@@ -115,29 +123,7 @@ export function markerSitesOnCut(
     }
   }
 
-  if (want.mid) {
-    const A = pl.anchorA, B = pl.anchorB, T = pl.anchorT;
-    if (A && B && T) {
-      // A closed polyline's last point turns back to its first, so it is a mid site too.
-      const lastMid = pl.closed ? n - 1 : n - 2;
-      for (let i = 1; i <= lastMid; i++) {
-        // An authored anchor, not a flattened curve sample.
-        if (A[i] !== B[i] || T[i] !== 0) continue;
-        const p = prevDistinct(pl, i);
-        let q = nextDistinct(pl, i, n);
-        if (q < 0 && pl.closed) q = nextDistinctFromStart(pl, i);
-        // A vertex repeating its neighbor on one side points along the other, and one that
-        // never leaves its point along x, as an end does.
-        const inDir = (p >= 0 ? dir(pl, p, i) : null) ?? (q >= 0 ? dir(pl, i, q) : null) ?? X_AXIS;
-        const outDir = (q >= 0 ? dir(pl, i, q) : null) ?? inDir;
-        let bx = inDir.x + outDir.x;
-        let by = inDir.y + outDir.y;
-        // A 180° reversal leaves no bisector; fall back to the arriving direction.
-        if (Math.hypot(bx, by) < EPS) { bx = inDir.x; by = inDir.y; }
-        out.push({ x: pl.points[i * 2], y: pl.points[i * 2 + 1], angle: Math.atan2(by, bx), role: 'mid' });
-      }
-    }
-  }
+  if (want.mid) out.push(...midSites(pl, sources));
 
   if (want.end && !fromClosed) {
     const seat = seated(seatOn, insets.end ?? 0, 'end');
@@ -171,4 +157,69 @@ function seated(cut: Polyline | null, inset: number, end: 'start' | 'end'): { x:
   const d = j >= 0 ? dir(cut, 0, j) : null;
   if (!d) return null;
   return { x: cut.points[0] - d.x * inset, y: cut.points[1] - d.y * inset, dx: -d.x, dy: -d.y };
+}
+
+/** Each authored interior vertex's mid site on `pl`, as {@link markerSites} places them. */
+function midSites(pl: Polyline, sources: Uint32Array | null): MarkerSite[] {
+  const A = pl.anchorA, B = pl.anchorB, T = pl.anchorT;
+  const out: MarkerSite[] = [];
+  if (!A || !B || !T) return out;
+  const n = pl.points.length / 2;
+  const src = (a: number) => (sources === null ? a : sources[a] ?? a);
+  // The authored vertex point `i` belongs to, or -1 for a flattened sample between two: a cut corner's points
+  // all belong to its vertex, the bare anchors of its cut and the samples between them alike.
+  const vertexOf = (i: number) => (A[i] === B[i] ? (T[i] === 0 ? src(A[i]) : -1) : src(A[i]) === src(B[i]) ? src(A[i]) : -1);
+  const isAnchor = (i: number) => A[i] === B[i] && T[i] === 0;
+  const first = vertexOf(0);
+  for (let i = 1; i < n; i++) {
+    const v = vertexOf(i);
+    if (v < 0) continue;
+    let j = i;
+    while (j + 1 < n && vertexOf(j + 1) === v) j++;
+    const from = i;
+    i = j;
+    let anchored = false;
+    for (let k = from; k <= j; k++) anchored ||= isAnchor(k);
+    // A corner the run starts or ends inside, or one wrapping to a closed run's start, is cut by the window.
+    if (!anchored || vertexOf(from - 1) === v || (!pl.closed && j === n - 1) || (pl.closed && j === n - 1 && v === first)) continue;
+    out.push(midSite(pl, from, j));
+  }
+  return out;
+}
+
+/** The mid site of the vertex `pl` draws from point `from` to point `to`: halfway along, on the bisector of the
+ *  directions entering at `from` and leaving at `to`. */
+function midSite(pl: Polyline, from: number, to: number): MarkerSite {
+  const n = pl.points.length / 2;
+  const p = prevDistinct(pl, from);
+  let q = nextDistinct(pl, to, n);
+  if (q < 0 && pl.closed) q = nextDistinctFromStart(pl, to);
+  // A vertex repeating its neighbor on one side points along the other, and one that
+  // never leaves its point along x, as an end does.
+  const inDir = (p >= 0 ? dir(pl, p, from) : null) ?? (q >= 0 ? dir(pl, to, q) : null) ?? X_AXIS;
+  const outDir = (q >= 0 ? dir(pl, to, q) : null) ?? inDir;
+  let bx = inDir.x + outDir.x;
+  let by = inDir.y + outDir.y;
+  // A 180° reversal leaves no bisector; fall back to the arriving direction.
+  if (Math.hypot(bx, by) < EPS) { bx = inDir.x; by = inDir.y; }
+  const { x, y } = halfway(pl, from, to);
+  return { x, y, angle: Math.atan2(by, bx), role: 'mid' };
+}
+
+/** The point halfway along `pl` from point `from` to point `to`. */
+function halfway(pl: Polyline, from: number, to: number): { x: number; y: number } {
+  const p = pl.points;
+  if (from === to) return { x: p[from * 2], y: p[from * 2 + 1] };
+  let total = 0;
+  for (let k = from; k < to; k++) total += Math.hypot(p[k * 2 + 2] - p[k * 2], p[k * 2 + 3] - p[k * 2 + 1]);
+  let left = total / 2;
+  for (let k = from; k < to; k++) {
+    const len = Math.hypot(p[k * 2 + 2] - p[k * 2], p[k * 2 + 3] - p[k * 2 + 1]);
+    if (left <= len && len > 0) {
+      const f = left / len;
+      return { x: lerp(p[k * 2], p[k * 2 + 2], f), y: lerp(p[k * 2 + 1], p[k * 2 + 3], f) };
+    }
+    left -= len;
+  }
+  return { x: p[to * 2], y: p[to * 2 + 1] };
 }

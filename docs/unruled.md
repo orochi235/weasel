@@ -1070,6 +1070,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   head is measured both as a uniform view at `scale` builds it (in world, at `px / scale`) and as a stretching view
   does (on screen, at `px`), the larger taken. `strokeReachAt` and `inkReach` pass their scale. Its caches key on
   size as well as the reading. The farthest-corner rule above stands.
+- 2026-12-25 (scour fix 1786, stroke.markers D19, cleared): a mid marker goes on each authored vertex once. On a
+  vertex whose corner is cut it sits on the drawn cut, halfway along its length, pointing along the bisector of the
+  directions entering and leaving the cut, so it stays on the ink. A trimmed run whose window starts or ends inside a
+  cut corner draws no mid there, since the run cannot measure the whole cut. SVG export draws such a stroke's mids
+  with a path of their own through those sites (`midSitesPath`), so another reader draws the same one.
 - Open (2026-11-10, property tests): an ellipse a few pixels across flattens, at the renderer's half-pixel
   tolerance, to a few facets whose miters stand off its even outset by up to a pixel, and its drawn box follows
   the true curve instead. Whether the drawn box should follow the mesh at that size is unsettled; the property

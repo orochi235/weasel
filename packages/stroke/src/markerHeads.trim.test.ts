@@ -166,3 +166,36 @@ describe('seated heads whose insets meet', () => {
     }
   });
 });
+
+describe('mid heads on cut corners', () => {
+  const mids = (path: PolygonPath) => markerPlacements(path, { paint: INK, width: 2, markerMid: 'dot' }, 2, 0.01)
+    .filter((at) => at.role === 'mid');
+
+  it('puts one head on a rounded vertex, halfway along its cut, on the bisector', () => {
+    const elbow = {
+      ...polylineFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }]),
+      corners: [null, { shape: 'round', radius: 20 }, null],
+    } as PolygonPath;
+    const got = mids(elbow);
+    expect(got).toHaveLength(1);
+    // The quarter circle about (80, 20), halfway round.
+    expect(got[0].x).toBeCloseTo(80 + 20 * Math.SQRT1_2, 1);
+    expect(got[0].y).toBeCloseTo(20 - 20 * Math.SQRT1_2, 1);
+    expect(got[0].angle).toBeCloseTo(Math.PI / 4, 6);
+  });
+
+  it('gives a closed contour one head per authored vertex but its first, its first corner cut across the seam', () => {
+    const square = {
+      ...polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]),
+      corners: Array(4).fill({ shape: 'round', radius: 10 }),
+    } as PolygonPath;
+    const got = mids(square);
+    expect(got).toHaveLength(3);
+    const d = 10 - 10 * Math.SQRT1_2;
+    expect(got.map((at) => [at.x, at.y])).toEqual([
+      [expect.closeTo(100 - d, 1), expect.closeTo(d, 1)],
+      [expect.closeTo(100 - d, 1), expect.closeTo(100 - d, 1)],
+      [expect.closeTo(d, 1), expect.closeTo(100 - d, 1)],
+    ]);
+  });
+});

@@ -4,7 +4,7 @@
 
 import type { MarkerPaint, MarkerRef, Stroke } from '@weasel-js/paint';
 import {
-  type Path, type PolygonPath, asPolygonPath, transformPath, worldCoords,
+  type Path, type PolygonPath, asPolygonPath, resolveCornersWithSources, transformPath, worldCoords,
 } from '@weasel-js/geom';
 import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import { createWarnOnce } from '@weasel-js/registry';
@@ -144,6 +144,8 @@ export function markerPlacements(
   const insets = strokeInsets(stroke, strokeWidth);
   const cuts = insets.start > 0 || insets.end > 0;
   const ribbon = spaces.ribbon?.metric ?? null;
+  // The polylines number the path with its corners cut; a mid head goes on each authored vertex once.
+  const sources = path.kind === 'polygon' ? resolveCornersWithSources(path).anchorSources : null;
   const out: MarkerPlacement[] = [];
   for (const { polyline: pl, fromClosed } of headRuns(path, stroke, polylines)) {
     // Both ends are cut together, each inset in its head's own space, as the ribbon cuts them (`strokeToPath`).
@@ -157,7 +159,7 @@ export function markerPlacements(
       const inSpace = space ? ownPoints(pl) : pl;
       if (space) polylineIntoMetric(inSpace, space.metric);
       const cut = shared === pl ? inSpace : shared && trimInSpace(ownPoints(shared), ribbon, space?.metric ?? null, 0, 0);
-      for (const site of markerSitesOnCut(inSpace, want, fromClosed, insets, cut)) {
+      for (const site of markerSitesOnCut(inSpace, want, fromClosed, insets, cut, sources)) {
         const ref: MarkerRef | undefined = refs[site.role];
         if (ref === undefined) continue;
         const entry = markerOf(ref);
