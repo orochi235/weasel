@@ -187,7 +187,7 @@ export interface ClockHandle {
    *  assigning `duration` does (on a seekable clock, `elapsed` moves by any
    *  change of `origin`). Play state and rate are left alone. Notifies
    *  like a seek. Unlike assigning `duration`, this does not keep `phase`. Throws a `RangeError`
-   *  on a run that never ends for a clock that opens at its `'end'`. */
+   *  on a run that never ends for a clock that opens at its `'end'`, or at a `start` no run that never ends reaches. */
   declare(spec: ClockSpec): void;
   /** Replaces the declared `duration` and `origin` with `span`'s, where it
    *  gives them, until called with `null`; a later `declare` changes what lies

@@ -335,6 +335,9 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
       const end = taken.duration * passesOf(taken.loop);
       if (spec.start === 'end' && !Number.isFinite(end))
         throw new RangeError("a clock that opens at its 'end' is declared a run that ends");
+      // A start past every run, as `Infinity`, opens where the declared run ends, so that run has to end too.
+      if (spec.start !== 'end' && !Number.isFinite(Math.min(Math.max(0, spec.start ?? 0), end)))
+        throw new RangeError(`a clock that opens at ${spec.start} is declared a run that ends`);
       const rate = next.rate ?? 0;
       checkRate(rate, seekable);
       // A declaration that keeps its loop leaves one set since, as a transport's toggle.

@@ -737,6 +737,20 @@ describe('clockPosition partway through a ramp', () => {
   });
 });
 
+describe('a numeric start past every run', () => {
+  it('refuses a declaration that leaves it no end, and keeps the last one', () => {
+    const h = createClock({ duration: 1000, start: Number.POSITIVE_INFINITY });
+    expect(h.clock.elapsed).toBe(1000);
+    expect(() => h.declare({})).toThrow(RangeError);
+    expect(h.clock.duration).toBe(1000);
+    h.reset();
+    expect(h.clock.elapsed).toBe(1000);
+    h.declare({ duration: 500 });
+    h.reset();
+    expect(h.clock.elapsed).toBe(500);
+  });
+});
+
 describe('reset after the run was made longer', () => {
   it('opens a start past the declared end where the clock first opened', () => {
     const h = createClock({ duration: 1000, start: 5000 });
