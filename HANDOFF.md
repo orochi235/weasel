@@ -222,6 +222,13 @@ as open, so every hand-landed area stayed held. Fixed at skulkr c2986bb4. The la
 text-dom.overlay, core.canvas.nodeShapes.painters, quantity.units, ui.components.Tree, diagram.body,
 diagram-formats.drawXml_1, stroke.markers (23 fixable). Past it the fix queue holds only asks for Mike, prefs-editor
 (skipped), and ui.components.transport (parked).
+**~16:10: the fix queue is drained.** 1829 (53c608b4b0) and 1832 (1e19148ee8, the pool above) are in the twenty-sixth
+batch, frozen; on "landed", `git worktree remove` both. Nothing to pool: past those two, only asks, prefs-editor, and
+transport remain. A second skulkr bug fixed (40b0024f): a fixer's `drive ask` question was re-offered as fixable once
+its run landed, so 1832 re-opened D79, D33, and stroke.markers D7 (re-asked, fixes reverted). New ask for Mike:
+diagram.body D24 (a labeled bar's strip needs 'labeled' through ~12 outline sites, or a variant name). Leads, not
+pooled: routing.interactions D71 (offerEscape consumes no key when a taker throws) and diagram.layout's forestOf
+parent flip (P2 in docs/TODO.md).
 
 **State at 2026-12-25 ~16:30 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
 drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (copy forward: `fixer-brief.md`,
