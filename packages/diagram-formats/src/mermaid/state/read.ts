@@ -73,6 +73,9 @@ class StateReader {
         this.edges.push({ from, to, ...(s.label !== undefined ? { label: decodeEntities(s.label, true) } : {}) });
         if (s.fromClass !== undefined) this.styles.assign(from, s.fromClass);
         if (s.toClass !== undefined) this.styles.assign(to, s.toClass);
+      } else if (s.kind === 'state' && this.compositeIds.has(s.id)) {
+        // An alias for a composite declared in a statement of its own labels the composite, as a description does.
+        if (s.label !== undefined) this.compositeOf(s.id).label = decodeEntities(s.label, true);
       } else if (s.kind === 'state') {
         const d = this.draft(s.id, scope);
         if (s.label !== undefined) {

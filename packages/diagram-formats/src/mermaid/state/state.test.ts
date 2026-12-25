@@ -88,6 +88,15 @@ describe('reading a Mermaid state diagram', () => {
   it('labels a composite state with a description given before its block', () => {
     expect(page('stateDiagram-v2\nX : Big\nstate X {\n a\n}').data.containers?.[0]).toMatchObject({ id: 'X', label: 'Big' });
   });
+
+  it('labels a composite state with an alias declared apart from its block, before or after it, divided or not', () => {
+    const label = (text: string) => page(`stateDiagram-v2\n${text}`).data.containers?.[0]?.label;
+    expect(label('state "Order processing" as Run\nstate Run {\n a\n}')).toBe('Order processing');
+    expect(label('state Run {\n a\n}\nstate "Order processing" as Run')).toBe('Order processing');
+    expect(label('state "Order processing" as Run\nstate Run {\n a\n --\n b\n}')).toBe('Order processing');
+    expect(label('state "Old" as Run\nstate "New" as Run {\n a\n}')).toBe('New');
+    expect(page('stateDiagram-v2\nstate "Order processing" as Run\nstate Run {\n a\n}').data.nodes.map((n) => n.id)).toEqual(['a']);
+  });
 });
 
 describe('writing a Mermaid state diagram', () => {
