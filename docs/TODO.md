@@ -368,13 +368,16 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   cells, so part of it may be the story's. Closes when every `ui/Bar` story's items share one center line within 1px
   and stay inside the bar, both orientations, held by a browser test.
 
-- **(P1.5) [agent] Hide a field's reset button once its value is back at its default** (2026-12-24). Asked for by Mike,
-  who did not say where he saw it stay. By reading, not run: a `PrefsForm` row and a labkit row drop theirs when
-  `sourceLeafIsAtReset` says so, but that holds a leaf that starts auto and is pinned at its default to be changed
-  (`isAtReset`, `packages/prefs/src/store.ts`; `readingIsAtReset`, `autoReset.ts`). `CurveField` draws its Reset whenever
+- **(P1.5) [agent] Hide a field's reset button once its value is back at its default** (2026-12-24). Mike saw it in
+  forge's params for `Bar`, "all of which loaded blank": a prop with no default loads `undefined`, and switching it back
+  leaves `''` or `false`, which `prefIsAtReset` (`packages/prefs/src/autoReset.ts`) compares to `undefined` with
+  `deepEqual` and calls changed. Only a `clearable` number empties to `undefined` (`clearable`, `prefField.tsx`). So a
+  text field emptied where nothing is the default should write nothing. A checkbox turned off is harder: `false` and
+  unset differ for a prop the component defaults to true, so it has to draw the two apart or offer the way back.
+  Other cases, by reading, not run: a leaf that starts auto and is pinned at its default counts as changed, and `CurveField` draws its Reset whenever
   it has `defaults`, and a `resettable` group's heading keeps its own, disabled. A pinned auto leaf still needs a way
   back to auto: its label's toggle, where it has one. Closes when editing any field back to its default, by hand or by
-  undo, takes its reset away, in `PrefsForm`, labkit's `ControlPanel`, `PropertyPanel` and `CurveField`, with focus
+  undo, takes its reset away, in forge's params for `Bar`, `PrefsForm`, labkit's `ControlPanel`, `PropertyPanel` and `CurveField`, with focus
   landing on the field's control if the button held it, and a test for each.
 
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
