@@ -36,7 +36,8 @@ export interface PaintedCursorState {
   setPointer(x: number, y: number): void;
   /** Says how to find the pointer, for a pointer path that measures nothing while nothing is painted: `read` runs
    *  only when `current()` has a cursor to draw, and answers null where the pointer maps to nowhere. It holds until
-   *  the next `setPointer` or `clearPointer`. */
+   *  the next `setPointer` or `clearPointer`. Each call is a possible move, so it notifies while a cursor is
+   *  painted, whether or not `read` is the reader already held. */
   setPointerFrom(read: () => PaintedCursorFrame['at'] | null): void;
   /** Pointer left the surface: nothing to draw until it returns. */
   clearPointer(): void;
@@ -108,7 +109,7 @@ export function createPaintedCursorState(): PaintedCursorState {
       if (shown()) notify();
     },
     setPointerFrom(read) {
-      if (at === read) return;
+      // Every call may mean a move, the same reader included: a host's reader of its latest point answers anew.
       at = read;
       if (shown()) notify();
     },
