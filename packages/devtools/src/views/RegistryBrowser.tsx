@@ -129,9 +129,13 @@ export function RegistryBrowser(props: RegistryBrowserProps): ReactElement {
     setOpenIds((cur) => (ids.every((id) => cur.has(id)) ? cur : new Set([...cur, ...ids])));
   }
 
-  // Open the selection's category when the selection moves, and only then, so it can still be closed.
+  // Open the selection's branches when its place in the tree changes, and only then, so a refresh that leaves
+  // the entry where it was cannot reopen a branch the user closed. Its place includes the group, so a category
+  // moved into another group opens that group.
   const selectedCategory = selected ? categories.find((c) => c.id === selected.category) ?? null : null;
-  const selectedKey = selected && selectedCategory ? leafKey(selected.category, selected.id) : null;
+  const selectedKey = selected && selectedCategory
+    ? JSON.stringify([selectedCategory.group?.id ?? null, selected.category, selected.id])
+    : null;
   const [openedFor, setOpenedFor] = useState<string | null>(null);
   if (selectedKey !== openedFor) {
     setOpenedFor(selectedKey);
@@ -147,12 +151,23 @@ export function RegistryBrowser(props: RegistryBrowserProps): ReactElement {
     () => counted(q ? filterTree(nodes, (n) => { const t = texts.get(n.id); return t !== undefined && matchQuery(q, t) !== null; }) : nodes),
     [nodes, texts, q],
   );
-  const selectedIds = selected ? [leafKey(selected.category, selected.id)] : [];
 
+  // Scroll a new pick into view once its row renders, which may be after the pick: the categories can arrive
+  // late, or the filter can hide the row. Once it has scrolled, a refresh leaves the list where the user put it.
   const treeRef = useRef<HTMLUListElement | null>(null);
+  const pickKey = selected ? leafKey(selected.category, selected.id) : null;
+  const scrolledTo = useRef<string | null>(null);
   useEffect(() => {
-    treeRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
-  }, [selected?.category, selected?.id]);
+    if (pickKey === null) {
+      scrolledTo.current = null;
+      return;
+    }
+    if (scrolledTo.current === pickKey) return;
+    const row = treeRef.current?.querySelector('[aria-selected="true"]');
+    if (!row) return;
+    row.scrollIntoView?.({ block: 'nearest' });
+    scrolledTo.current = pickKey;
+  }, [pickKey, shown, openIds, q]);
 
   return (
     <div className={[s.browser, className].filter(Boolean).join(' ')}>
@@ -173,7 +188,7 @@ export function RegistryBrowser(props: RegistryBrowserProps): ReactElement {
             expandedIds={q ? treeBranchIds(shown) : openIds}
             onExpandedChange={q ? undefined : setOpenIds}
             selectionMode="single"
-            selectedIds={selectedIds}
+            selectedIds={pickKey === null ? [] : [pickKey]}
             onAction={(id) => {
               const pick = picks.get(id);
               if (pick) onSelectionChange(pick);

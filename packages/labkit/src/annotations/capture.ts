@@ -1,6 +1,8 @@
 import { asNodeId, renderSceneToPixels, warmRender } from '@weasel-js/core';
 import { serializeSvg } from '@weasel-js/svg';
 import { createMarkDrawOne, type MarkDrawOptions, resolveMarkStyle } from './drawOne';
+import { fitMarksToContent } from './markContent';
+import { detachedMarkScene } from './markScenes';
 import { settledMarkData } from './markShape';
 import type { MarkScene } from './store';
 import { markSvgNodes } from './svgNodes';
@@ -234,15 +236,20 @@ export async function captureTarget(
       `[labkit] a capture's scale must be a positive finite number, not ${scale}`,
     );
   }
+  // Copied before anything is awaited: the export shows the marks as they stood when it was asked for, and an edit,
+  // or a refit to a new content box, made while the base is pending reaches only the live scene.
+  const scene = detachedMarkScene(args.scene);
   // Sized after the base, which may have measured the content anew.
   const base = await args.base?.(scale);
   const draw = base?.content ? { ...args.draw, content: base.content } : args.draw;
   const { content } = draw;
+  // A mark keeps its fraction of the content box, as it does on every other change of box.
+  fitMarksToContent(scene, content);
   const width = Math.max(1, Math.round(content.width * scale));
   const height = Math.max(1, Math.round(content.height * scale));
   const compose: ComposeSvgArgs = {
     base,
-    scene: args.scene,
+    scene,
     draw,
     scale,
     onWarn: args.onWarn,

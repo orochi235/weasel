@@ -48,6 +48,31 @@ describe('useSpiroTool', () => {
     expect(held).toEqual([prior]);
   });
 
+  it('keeps its points when the insert dep refuses the curve, to finish again', () => {
+    let refuse = true;
+    const committed: unknown[] = [];
+    const insert = {
+      commit: (_b: unknown, extras: unknown) => {
+        if (refuse) return null;
+        committed.push(extras);
+        return 'made';
+      },
+    } as unknown as InsertDep;
+    const deps = { insert, operands: { get: () => [], set: () => {} }, view: { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }) } } as unknown as ActionDeps;
+    const { result } = renderHook(() => useSpiroTool());
+    const run = (id: string, params?: Record<string, unknown>) => {
+      const action = result.current.actions!.find((a) => a.id === id)!;
+      act(() => { (action.invoker as ImmediateInvoker).run(deps, params); });
+    };
+    run('spiro.placePoint', { press: { x: 0, y: 0 } });
+    run('spiro.placePoint', { press: { x: 50, y: 20 } });
+    run('spiro.finish');
+    expect(committed).toEqual([]);
+    refuse = false;
+    run('spiro.finish');
+    expect(committed).toHaveLength(1);
+  });
+
   it('closes on a click as near the first point as the pen\'s close reach', () => {
     const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const committed: unknown[] = [];

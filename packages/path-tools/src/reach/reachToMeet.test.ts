@@ -139,4 +139,40 @@ describe('reachToMeetAction', () => {
     expect((batches[0].ops[0].args as { id: string }).id).toBe('seg');
     expect(poseOf(batches[0].ops[0])).toEqual([10, 0, 17, 0]);
   });
+
+  describe('given a click on a compound stroke, takes the nearest end of the contours within reach', () => {
+    const subOf = (op: Op, sub: number) =>
+      pathToAnchors((op.args as { to: PolygonPath }).to).anchors[sub].map((a) => [a.x, a.y]);
+    const walls = { w1: 'M0 -10 V10', w2: 'M30 -10 V10' };
+
+    it('leaves an end alone on a contour out of reach, though it lies nearer', () => {
+      const { deps, batches } = setup({ ...walls, comp: 'M8 0 H25 M15 3 V40' });
+      run(reachToMeetAction, deps, { press: { x: 15, y: 0 }, radiusPx: 1 });
+      const [[x0, y0], end] = subOf(batches[0].ops[0], 0);
+      expect(x0).toBeCloseTo(0, 9);
+      expect(y0).toBeCloseTo(0, 9);
+      expect(end).toEqual([25, 0]);
+      expect(subOf(batches[0].ops[0], 1)).toEqual([[15, 3], [15, 40]]);
+    });
+
+    it('looks past a nearer closed contour to an open one in reach', () => {
+      const { deps, batches } = setup({ ...walls, comp: 'M0 1 H30 V20 H0 Z M8 -3 H25' });
+      run(reachToMeetAction, deps, { press: { x: 15, y: 0 } });
+      expect(batches).toHaveLength(1);
+      const [[x0, y0], end] = subOf(batches[0].ops[0], 1);
+      expect(x0).toBeCloseTo(0, 9);
+      expect(y0).toBeCloseTo(-3, 9);
+      expect(end).toEqual([25, -3]);
+    });
+
+    it('takes the nearer end of another contour in reach over a far end of the nearest', () => {
+      const { deps, batches } = setup({ wall: 'M-100 -10 H100', comp: 'M-50 0 H50 M0 2 V30' });
+      run(reachToMeetAction, deps, { press: { x: 0, y: 0 } });
+      expect(batches).toHaveLength(1);
+      expect(subOf(batches[0].ops[0], 0)).toEqual([[-50, 0], [50, 0]]);
+      const [start] = subOf(batches[0].ops[0], 1);
+      expect(start[0]).toBe(0);
+      expect(start[1]).toBeLessThan(2);
+    });
+  });
 });

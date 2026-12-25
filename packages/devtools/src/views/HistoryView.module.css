@@ -59,12 +59,10 @@
 }
 
 /* Age is live, variable-length text in the leading column: a fixed width keeps
-   ticking values from shifting the columns after it. */
+   ticking values from shifting the columns after it. The column is `numeric`, which aligns it. */
 .age {
-  composes: numeric from '@weasel-js/theme/numeric.module.css';
   width: 7ch;
   min-width: 7ch;
-  text-align: end;
   white-space: nowrap;
 }
 
@@ -102,6 +100,8 @@
   gap: var(--wzl-space-2);
 }
 
+/* Kind, targets, arguments. The cells name their columns, so an op with no targets leaves that column empty
+   rather than moving its arguments into it. */
 .op {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr);
@@ -110,7 +110,13 @@
 }
 
 .targets {
+  grid-column: 2;
   color: var(--wzl-fg-muted);
+}
+
+.args {
+  grid-column: 3;
+  min-width: 0;
 }
 
 .note {

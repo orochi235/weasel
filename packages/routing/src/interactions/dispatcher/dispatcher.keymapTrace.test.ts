@@ -43,7 +43,7 @@ describe('the trace of a key routed through a cascading keymap', () => {
     expect(createDispatcher().handleInput(escapeKey, ctx)).toBe('handled');
     const records = trace.since(0).entries.filter((e) => e.kind === 'dispatch');
     expect(records).toHaveLength(1);
-    expect(records[0]).toMatchObject({ outcome: 'handled', predicted: false, fired: null });
+    expect(records[0]).toMatchObject({ outcome: 'handled', predicted: false, fired: null, skipped: 'keymap' });
   });
 
   it('asks an action the keymap passed on no second time when an ambient binding of it matches the same key', () => {
@@ -74,8 +74,9 @@ describe('the trace of a key routed through a cascading keymap', () => {
       actions: makeRegistry([inside, outside]), entriesById: new Map([['loupe', keymap]]), keymaps: stack, trace,
     });
     const keyDown: InputEvent = { kind: 'key', key: '3', ...MODS };
-    const walkOf = (r: DispatchRecord) => r.ranked.map((c) => [c.candidate.actionId, c.walk.kind]);
-    const expected = [['inside', 'declined'], ['outside', expect.stringMatching(/fire/)]];
+    const walkOf = (r: DispatchRecord) => r.ranked.map((c) => [c.candidate.actionId, c.pass, c.placedBy.step, c.walk.kind]);
+    // Each pass ranks afresh, so the fallback's first candidate is placed `first` in its own pass.
+    const expected = [['inside', 'keymap', 'first', 'declined'], ['outside', 'outside', 'first', expect.stringMatching(/fire/)]];
     const dispatcher = createDispatcher();
     expect(walkOf(dispatcher.explain(keyDown, ctx))).toEqual(expected);
     dispatcher.handleInput(keyDown, ctx);

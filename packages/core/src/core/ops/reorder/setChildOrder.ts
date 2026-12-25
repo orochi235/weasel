@@ -1,6 +1,5 @@
 import { writeWithRollback } from '../writeWithRollback';
 import type { Op } from '../types';
-import { registerKitOpFactory } from '../registry';
 
 interface ChildOrderAdapter {
   getChildren(parentId: string | null): string[];
@@ -54,5 +53,3 @@ export function createSetChildOrderOp(args: SetChildOrderArgs): Op {
     invert: () => createSetChildOrderOp({ orders: before ?? [], label, prevOrders: orders }),
   };
 }
-
-registerKitOpFactory<SetChildOrderArgs>('setChildOrder', (args) => createSetChildOrderOp(args));

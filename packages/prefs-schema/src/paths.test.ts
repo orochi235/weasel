@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest';
-import type { PrefAtPath, PrefFieldsOf, PrefGroupAt, PrefGroupPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf } from './paths';
+import type { PrefAtPath, PrefFieldsOf, PrefGroupAt, PrefGroupPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf } from './index';
 import type { PrefUnion, PrefGroup } from './index';
-import { pref } from './build';
+import { pref } from './index';
 
 const _schema = {
   name: 'Test',

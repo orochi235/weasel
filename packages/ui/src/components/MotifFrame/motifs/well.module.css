@@ -19,16 +19,17 @@
   padding-inline: var(--wzl-well-inset-start, var(--wzl-space-5)) var(--wzl-well-inset-end, var(--wzl-space-4));
 }
 
+/* The rule and its room sit on the block axis, between the heading and the body in any writing mode. */
 .head {
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-1);
-  padding-bottom: var(--wzl-well-head-pad, 0);
+  padding-block-end: var(--wzl-well-head-pad, 0);
 }
 
 .head[data-ruled] {
-  padding-bottom: var(--wzl-well-head-pad, var(--wzl-space-2));
-  border-bottom: 1px solid var(--wzl-border);
+  padding-block-end: var(--wzl-well-head-pad, var(--wzl-space-2));
+  border-block-end: 1px solid var(--wzl-border);
 }
 
 .row {
@@ -48,15 +49,16 @@
   min-width: 0;
   margin: 0;
   font-size: var(--wzl-well-title-size, var(--wzl-font-size-sm));
-  font-weight: var(--wzl-font-weight-bold);
+  font-weight: var(--_s-panel-title-weight, var(--wzl-font-weight-bold));
   color: var(--wzl-fg);
-  opacity: var(--wzl-well-title-opacity, 1);
 }
 
-/* A title with no break in it breaks anywhere, rather than running under the controls after it. */
+/* A title with no break in it breaks anywhere, rather than running under the controls after it. The title's
+   opacity is the text's alone, so a control drawn in the heading keeps its own ink and focus ring. */
 .text {
   min-width: 0;
   overflow-wrap: anywhere;
+  opacity: var(--wzl-well-title-opacity, 1);
 }
 
 .well[data-label='wide'] > .head > .row > .title {

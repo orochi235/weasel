@@ -4,8 +4,12 @@ import { lerp, wrapPositive } from '@weasel-js/geom';
 /** The most vertices a base samples its outline with, so a huge or infinite `samples` cannot hang a render. */
 export const MAX_SAMPLES = 1024;
 
-/** Build a BaseSampler from a clockwise polygon's vertex list (viewBox 0..100). */
-export function polygonSampler(verts: [number, number][], boxW: number, boxH: number): BaseSampler {
+/**
+ * Build a BaseSampler from a clockwise polygon's vertex list (viewBox 0..100). It reads a copy of `source`, so a later
+ * edit to that list moves neither its path nor its perimeter.
+ */
+export function polygonSampler(source: readonly (readonly [number, number])[], boxW: number, boxH: number): BaseSampler {
+  const verts = source.map(([x, y]): [number, number] => [x, y]);
   const sx = 100 / boxW;
   const sy = 100 / boxH;
   const cssLens: number[] = [];

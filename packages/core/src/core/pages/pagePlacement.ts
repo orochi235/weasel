@@ -116,19 +116,33 @@ export function rehomedFollowers<TData, TLayer extends string, TPose>(
   const out = new Map<NodeId, NodeId>();
   const run = pageRunOf(scene);
   if (run === null || landed.size === 0) return out;
-  const followers: FollowerOf[] = [];
-  const visit = (id: NodeId) => {
-    if (landed.has(id)) return;
-    const follower = asFollower(id, scene.get(id));
-    if (follower !== null) followers.push(follower);
-    for (const child of scene.childrenOf(id)) visit(child);
-  };
-  visit(run);
+  const followers = followersIn(scene, [run], (id) => landed.has(id));
   for (const [id, page] of followerLandings(scene, landed, followers)) {
     if (page === pageIdOf(scene, id as NodeId)) continue;
     const home = homeOfPage(scene, page);
     if (home !== null) out.set(id as NodeId, home);
   }
+  return out;
+}
+
+/** Every node following others in the subtrees of `from`, each as a {@link FollowerOf}, in preorder, leaving
+ *  out any subtree whose root `skip` answers true for. */
+export function followersIn(
+  scene: {
+    get(id: NodeId): { readonly dependsOn?: unknown } | undefined;
+    childrenOf(id: NodeId): readonly NodeId[];
+  },
+  from: Iterable<NodeId>,
+  skip: (id: NodeId) => boolean = () => false,
+): FollowerOf[] {
+  const out: FollowerOf[] = [];
+  const visit = (id: NodeId) => {
+    if (skip(id)) return;
+    const follower = asFollower(id, scene.get(id));
+    if (follower !== null) out.push(follower);
+    for (const child of scene.childrenOf(id)) visit(child);
+  };
+  for (const id of from) visit(id);
   return out;
 }
 

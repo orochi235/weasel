@@ -7,18 +7,45 @@ export interface ViewRect { left: number; top: number; right: number; bottom: nu
 type Point = readonly [number, number];
 
 const CENTER = 50;
-/** viewBox units between outline samples. */
+/** CSS px between outline samples. */
 const STEP = 0.5;
-/** As far as a corner of the outline can reach between two samples. */
-const MARGIN = STEP / 2;
+/** The most samples an outline is read with, so a long badge's fit stays as quick as a short one's. */
+const MAX_POINTS = 1024;
 
-/** `sampler`'s outline as points, for a sampler built in a 100 by 100 box. */
-export function outlinePoints(sampler: BaseSampler): [number, number][] {
-  const count = Math.ceil(sampler.totalCss / STEP);
-  return Array.from({ length: count }, (_, i) => {
+/** How far, in viewBox units across and down, a corner of the outline can reach between two of its samples. */
+export interface SampleMargin { x: number; y: number }
+
+/** The margin of an outline sampled every {@link STEP} CSS px in a 100 by 100 box. */
+const MARGIN: SampleMargin = { x: STEP / 2, y: STEP / 2 };
+
+/**
+ * `sampler`'s outline, built in a `boxW` by `boxH` box, as viewBox points every {@link STEP} CSS px (fewer on a
+ * very long outline), with how far the outline can reach between two of them on each axis.
+ */
+export function outlineSamples(sampler: BaseSampler, boxW = 100, boxH = 100): { points: [number, number][]; margin: SampleMargin } {
+  const count = Math.max(1, Math.min(MAX_POINTS, Math.ceil(sampler.totalCss / STEP)));
+  const points = Array.from({ length: count }, (_, i) => {
     const p = sampler.perimeterAt((i / count) * sampler.totalCss);
     return [p.x, p.y] as [number, number];
   });
+  const half = sampler.totalCss / count / 2;
+  return { points, margin: { x: (half * 100) / boxW, y: (half * 100) / boxH } };
+}
+
+/** `sampler`'s outline as points, for a sampler built in a 100 by 100 box. */
+export function outlinePoints(sampler: BaseSampler): [number, number][] {
+  return outlineSamples(sampler).points;
+}
+
+/** Whether `p` is inside the closed outline through `points`, by the even-odd rule. */
+function insideOutline(points: readonly Point[], p: Point): boolean {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i];
+    const [xj, yj] = points[j];
+    if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
 }
 
 /**
@@ -63,7 +90,8 @@ export function inscribedRect(points: readonly Point[]): ViewRect {
  * first `before` and the last `after` of the padded length (as shares of it) clear of content.
  */
 function fitAxis(content: number, before: number, after: number, floor: readonly [number, number]): [number, number] | null {
-  if (before + after >= 0.95) return null;
+  // Any shares that leave some of the length free fit content in a long enough box.
+  if (before + after >= 1) return null;
   const pads = (length: number): [number, number] => [Math.max(floor[0], before * length), Math.max(floor[1], after * length)];
   // Each side is either at its floor or at its share, which gives four lengths to try.
   const lengths = [
@@ -83,22 +111,29 @@ const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
 /**
  * The padding, no side under `floor`, that keeps a `content`-sized box `clear` px from the
- * outline `points` describe, in the smallest box that does. `floor` itself when that already does.
+ * outline `points` describe, in the smallest box that does. `floor` itself when that already does,
+ * and when the outline does not hold the viewBox's center, which the fit needs.
+ * `margin` is how far the outline can reach between its points ({@link outlineSamples}).
  */
-export function fitInsets(points: readonly Point[], content: { width: number; height: number }, floor: ShapeInsets, clear = 0): ShapeInsets {
-  if (clear <= 0) return fitTouching(points, content, floor);
+export function fitInsets(
+  points: readonly Point[], content: { width: number; height: number }, floor: ShapeInsets, clear = 0, margin: SampleMargin = MARGIN,
+): ShapeInsets {
+  if (clear <= 0) return fitTouching(points, content, floor, margin);
   // Content `clear` from the outline is content grown by `clear` on every side that touches it.
   const within = (n: number) => Math.max(0, n - clear);
   const grown = fitTouching(
     points,
     { width: content.width + 2 * clear, height: content.height + 2 * clear },
     { top: within(floor.top), right: within(floor.right), bottom: within(floor.bottom), left: within(floor.left) },
+    margin,
   );
   const insets = { top: grown.top + clear, right: grown.right + clear, bottom: grown.bottom + clear, left: grown.left + clear };
   return SIDES.every((side) => Math.abs(insets[side] - floor[side]) < 1e-9) ? floor : insets;
 }
 
-function fitTouching(points: readonly Point[], content: { width: number; height: number }, floor: ShapeInsets): ShapeInsets {
+function fitTouching(points: readonly Point[], content: { width: number; height: number }, floor: ShapeInsets, margin: SampleMargin): ShapeInsets {
+  // Every rectangle the fit tries is around the center, so an outline that leaves it out has none to offer.
+  if (points.length < 3 || !insideOutline(points, [CENTER, CENTER])) return floor;
   const width = content.width + floor.left + floor.right;
   const height = content.height + floor.top + floor.bottom;
   const held: ViewRect = {
@@ -107,13 +142,15 @@ function fitTouching(points: readonly Point[], content: { width: number; height:
     top: (floor.top / height) * 100,
     bottom: ((floor.top + content.height) / height) * 100,
   };
-  if (!points.some(([x, y]) => x > held.left && x < held.right && y > held.top && y < held.bottom)) return floor;
+  // With no point of the outline inside it, the content is all inside the outline or all outside it.
+  const crossed = points.some(([x, y]) => x > held.left && x < held.right && y > held.top && y < held.bottom);
+  if (!crossed && insideOutline(points, [(held.left + held.right) / 2, (held.top + held.bottom) / 2])) return floor;
 
   let best = floor;
   let bestArea = Infinity;
   eachClearRect(points, (r) => {
-    const x = fitAxis(content.width, (r.left + MARGIN) / 100, (100 - r.right + MARGIN) / 100, [floor.left, floor.right]);
-    const y = fitAxis(content.height, (r.top + MARGIN) / 100, (100 - r.bottom + MARGIN) / 100, [floor.top, floor.bottom]);
+    const x = fitAxis(content.width, (r.left + margin.x) / 100, (100 - r.right + margin.x) / 100, [floor.left, floor.right]);
+    const y = fitAxis(content.height, (r.top + margin.y) / 100, (100 - r.bottom + margin.y) / 100, [floor.top, floor.bottom]);
     if (!x || !y) return;
     const area = (content.width + x[0] + x[1]) * (content.height + y[0] + y[1]);
     if (area < bestArea) [best, bestArea] = [{ left: x[0], right: x[1], top: y[0], bottom: y[1] }, area];

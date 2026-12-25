@@ -384,3 +384,9 @@
 }
 
 /* END GENERATED stance rules: panel */
+
+/* A panel keeps its title type in whatever motif it draws in. The motifs that set a frame's title bold read this
+   slot first, so a panel's title weight reaches them while a frame's light one does not. */
+.panel[data-motif] {
+  --_s-panel-title-weight: var(--_s-title-weight);
+}

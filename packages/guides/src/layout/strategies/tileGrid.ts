@@ -1,5 +1,6 @@
 import {
   dropOpsFor,
+  sameValue,
   type LayoutArrival,
   type LayoutChild,
   type LayoutContainer,
@@ -7,9 +8,10 @@ import {
   type LayoutStrategy,
 } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
 import { cellThenNearest } from '../snaps';
-import { defaultCenterOf, sameSpot } from './sequence';
-import { linesFor, nearestFreeCell, packTiles, settleTiles, tileGridOf, type TileGrid, type TileShape } from './tileCells';
+import { defaultCenterOf, roundingIn, sameSpot } from './sequence';
+import { cellCountFor, linesFor, nearestFreeCell, packTiles, settleTiles, tileGridOf, type TileGrid, type TileShape } from './tileCells';
 import { tileDropTargets, tileLanding } from './tileDrop';
 
 /**
@@ -61,9 +63,31 @@ type CellToPose<TPose> = (cell: Rect, dragged: TPose) => TPose;
 
 const LABELS = { drop: 'Tile drop', shift: 'Tile swap' };
 
+/** Whether two values of a pose field are one: numbers past rounding at `tol`, anything else by value. */
+const sameField = (a: unknown, b: unknown, tol: number): boolean =>
+  typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= tol || Object.is(a, b) : sameValue(a, b);
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+/**
+ * Whether `pose` already holds everything its cell settles, so mapping it again would only re-apply a change the
+ * mapping makes on top of its input. `placed` is `pose` mapped into the cell and `again` is `placed` mapped once
+ * more: a field the two agree on is the cell's to settle (a position, a size), and `pose` must already have it; a
+ * field they differ on moves on every mapping (a `cellToPose` adding 90 to a rotation) and is the arrival's own.
+ */
+function holdsItsCell<TPose>(pose: TPose, placed: TPose, again: TPose, tol: number): boolean {
+  if (!isRecord(placed) || !isRecord(again) || !isRecord(pose)) {
+    return !sameField(again, placed, tol) || sameField(pose, placed, tol);
+  }
+  for (const k of Object.keys(placed)) {
+    if (sameField(getOwn(again, k), placed[k], tol) && !sameField(getOwn(pose, k), placed[k], tol)) return false;
+  }
+  return true;
+}
+
 /** Each arrival's pose: its own cell when that is free and in reach, else the nearest free one;
- *  `null` when one finds no free cell among the first `slots`. An arrival already where its own cell
- *  places it, as a drop's `commitDrop` left it, keeps its pose rather than being mapped again. */
+ *  `null` when one finds no free cell among the first `slots`. An arrival that already holds everything its own
+ *  cell settles, as a drop's `commitDrop` left it, keeps its pose rather than being mapped again. */
 function placeArrivals<TPose>(
   shape: TileShape<TPose>,
   container: LayoutContainer,
@@ -85,8 +109,11 @@ function placeArrivals<TPose>(
     const own = grid.indexOf(c.pose);
     if (own !== null && own < slots && !taken.has(own)) {
       taken.add(own);
-      const placed = cellToPose(grid.rectAt(own), c.pose);
-      if (!sameSpot(shape.centerOf(placed), shape.centerOf(c.pose), container)) poses.set(c.id, placed);
+      const rect = grid.rectAt(own);
+      const placed = cellToPose(rect, c.pose);
+      const kept = sameSpot(shape.centerOf(placed), shape.centerOf(c.pose), container)
+        && holdsItsCell(c.pose, placed, cellToPose(rect, placed), roundingIn(container));
+      if (!kept) poses.set(c.id, placed);
       continue;
     }
     const idx = nearestFreeCell(grid, slots, taken, shape.centerOf(c.pose));
@@ -174,7 +201,7 @@ export function tileGrid<TPose>(
       // The grid as it stood before these joined: its pitch is the one the
       // arrivals are placed at, and a growing grid extends by it.
       const grid = gridOf(container.bounds, n - arrivals.size);
-      const slots = overflow === 'reject' ? capacity : linesFor(shape, n) * shape.perLine;
+      const slots = cellCountFor(shape, n);
       // Resized in the same edit, the children already there move to their cells at the new pitch first.
       const settled = container.previousBounds === undefined ? new Map<string, TPose>() : settleTiles(
         gridOf(container.previousBounds, n - arrivals.size), grid, children.filter((c) => !arrivals.has(c.id)), cellToPose,

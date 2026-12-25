@@ -1,6 +1,7 @@
 import { defineAction, type Action, type SelectionApi, type WorldPoint } from '@weasel-js/routing';
 import type { NodeId } from '@weasel-js/core';
 import { extendPressLocked } from './extendPressLocked';
+import { pressRecords } from './pressRecords';
 import type {} from '@weasel-js/core';
 
 export interface SelectDeepOptions {
@@ -34,6 +35,8 @@ export function createSelectDeepAction(opts: SelectDeepOptions): Action {
         // The deep chord is Mod+Alt, so only Shift is left to say how the click applies.
         const mods = { ctrl: false, meta: false, shift: p.mods?.shift === true };
         const hit = opts.pickHit(p.world, false, selection.get(), p.viewId);
+        // Replaces the last press's record, so an earlier `select.pick` at this point cannot answer for this press.
+        pressRecords.record(selection, { hit, world: p.world, viewId: p.viewId ?? null });
         opts.settled(selection);
         const intent = selection.intentOf(mods);
         if (hit === null || extendPressLocked(intent, mods.shift, opts.extendLocked)) return;

@@ -171,7 +171,7 @@ function alongAxis(
           theirs = undefined;
           return own.at(p, mods);
         },
-        angle: (theta, mods) => (theirs ?? own).angle(theta, mods),
+        angle: (theta, mods, radius) => (theirs ?? own).angle(theta, mods, radius),
         end() {
           theirs?.end();
           own.end();

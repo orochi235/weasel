@@ -24,15 +24,25 @@ export interface Context {
 }
 
 /**
+ * Declarations giving `property` the value of the first of `contexts` whose stamps are all on, and `fallback` wherever
+ * none is. Each gated value is a helper property named by `helper`, which the stamps leave invalid where they are off.
+ * With no `fallback` the property is invalid there, so an inherited property inherits.
+ */
+export function gatedDecls(property: string, helper: (i: number) => string, contexts: readonly Context[], fallback: string | undefined): string[] {
+  if (fallback !== undefined && contexts.every((c) => c.value === fallback)) return [`  ${property}: ${fallback};`];
+  if (contexts.length === 0) return [];
+  const helpers = contexts.map((c, i) => `  ${helper(i)}: ${c.when.map((s) => `var(${toggleOf(s)})`).join('')}${c.value};`);
+  const chain = contexts.reduceRight<string | undefined>((rest, _, i) => (rest === undefined ? `var(${helper(i)})` : `var(${helper(i)}, ${rest})`), fallback);
+  return [...helpers, `  ${property}: ${chain};`];
+}
+
+/**
  * Declarations giving `name` the value of the first of `contexts` whose stamps are all on, and the last one's
- * wherever none is. Each gated value is a helper property, which the stamps leave invalid where they are off.
+ * wherever none is.
  */
 export function chainDecls(name: string, contexts: readonly Context[]): string[] {
-  const last = contexts.at(-1)!.value;
-  if (contexts.every((c) => c.value === last)) return [`  --wzl-${name}: ${last};`];
-  const gated = contexts.slice(0, -1);
-  const helper = (i: number) => `--wzl\\.${name}\\.${i}`;
-  const helpers = gated.map((c, i) => `  ${helper(i)}: ${c.when.map((s) => `var(${toggleOf(s)})`).join('')}${c.value};`);
-  const chain = gated.reduceRight((rest, _, i) => `var(${helper(i)}, ${rest})`, last);
-  return [...helpers, `  --wzl-${name}: ${chain};`];
+  return gatedDecls(`--wzl-${name}`, (i) => `--wzl\\.${name}\\.${i}`, contexts.slice(0, -1), contexts.at(-1)!.value);
 }
+
+/** Helper properties for a gated `color-scheme`; the empty name segment keeps them off every token's helpers. */
+export const schemeHelper = (i: number): string => `--wzl\\.\\.scheme\\.${i}`;

@@ -11,7 +11,8 @@ function depListingKey(deps: ReturnType<CanvasInspection['deps']>): string | nul
 
 /** Hear `inspection`'s changes as devtools areas. Returns the unsubscribe. */
 function subscribeInspection(i: CanvasInspection, listener: (area: DevtoolsArea) => void): () => void {
-  const actions = i.actions(), registry = i.deps();
+  // The inspection reports the actions registry's own changes as 'registry'; only the dep registry is heard here.
+  const registry = i.deps();
   // The dep registry also notifies when a source's value changes, as every selection does; only the listing is
   // ours. A registry that cannot list itself never announces a listing change.
   let listed = depListingKey(registry);
@@ -23,7 +24,6 @@ function subscribeInspection(i: CanvasInspection, listener: (area: DevtoolsArea)
   };
   const offs = [
     i.subscribe((change) => { if (change !== 'label') listener(change); }),
-    actions?.subscribe(() => listener('registry')),
     registry.subscribe?.(onDeps),
   ];
   return () => { for (const off of offs) off?.(); };

@@ -35,7 +35,8 @@ function followerPages(scene: ChildReader, parent: NodeId, ids: readonly string[
   return ids.map((id) => pages.get(id));
 }
 
-/** The one rule for whether `parent` takes `ids` as children, by drop, insert or paste. A locked parent
+/** The one rule for whether `parent` takes `ids` as children, by drop, insert or paste. A parent not in the
+ *  scene takes none. A locked parent
  *  takes none, nor does a hidden one, which would put what lands in it out of sight, nor one whose frame is
  *  singular, where nothing can keep its place (`frameInverts`). The page run takes only nodes that follow others across pages, and no insert; a page, and a
  *  container on one, takes a node following others only when everything it follows is on that page. Otherwise `canDropInto` decides
@@ -47,8 +48,10 @@ export function childVerdict(
   canDropInto: CanDropIntoDep | undefined,
 ): DropVerdict {
   const target = scene.get(parent);
+  // A parent removed since it was picked (a hover kept across a deletion) takes nothing.
+  if (target === undefined) return false;
   if (scene.isLocked?.(parent) === true || scene.isHidden?.(parent) === true || drawsFlat(scene, parent)) return false;
-  if (target?.pageRun !== undefined) {
+  if (target.pageRun !== undefined) {
     return ids.length > 0 && followerPages(scene, parent, ids).every((page) => page === null);
   }
   const own = pageIdOf(scene, parent);
@@ -56,7 +59,7 @@ export function childVerdict(
     return false;
   }
   if (canDropInto !== undefined) return canDropInto(parent as string, ids);
-  return target?.kind === 'group';
+  return target.kind === 'group';
 }
 
 /** Whether {@link childVerdict} lets `ids` land in `parent`. */

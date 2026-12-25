@@ -107,6 +107,15 @@ describe('defaultRule', () => {
     expect(defaultRule('step', current, { gray: ['50', '100'] }, NO_TARGETS)).toMatchObject({ ramp: 'gray', step: '50' });
   });
 
+  it('drops a type other than color when switching to a kind that lands on a ramp step', () => {
+    const current = { ref: 'space-md', type: 'dimension', description: 'd' };
+    const ramps = { gray: ['50', '100'] };
+    const t = targets({ offsetFrom: ['surface'], surfaces: ['surface'] });
+    for (const kind of ['step', 'offset', 'contrast'] as const) expect(defaultRule(kind, current, ramps, t)).not.toHaveProperty('type');
+    expect(defaultRule('step', { ...current, type: 'color' }, ramps, t)).toHaveProperty('type', 'color');
+    expect(defaultRule('literal', current, ramps, t)).toHaveProperty('type', 'dimension');
+  });
+
   it('offers, and starts, only a kind that has what it points at', () => {
     const current = { ref: 'gray-800', type: 'color' };
     const ramps = { gray: ['50', '100'] };

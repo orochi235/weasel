@@ -152,7 +152,7 @@ Their options are exported whole: `SAND_TOOL_OPTIONS` (prefs `SAND_PARAMS`), `KN
 `packages/brush/src/brushSize.ts`; `packages/cursor/package.json`, and in `packages/cursor/src/`, `brushRing.ts`,
 `index.ts`, `resolve.ts` (`resolveCursor`'s handling of `size` and `worldRadius`), `types.ts`
 (`CURSOR_MAX_CSS_PX`), and `glyphs.ts` (the `brush` glyph); in `packages/routing/src/tools/`, `toolOptions.ts`,
-`toolOptionSteps.ts`, `wheelSteps.ts`, `defineTool.ts`, and `toolOptionPrefs.ts` (its throws); `packages/prefs-schema/src/unit.ts` (`PX_UNIT`);
+`toolOptionSteps.ts`, `wheelSteps.ts`, `defineTool.ts`, and `toolOptionPrefs.ts` (its throws); `packages/prefs-kernel/src/unit.ts` (`PX_UNIT`);
 `packages/path-tools/src/sand/useSandTool.ts` and `sand.ts`, `packages/path-tools/src/knead/useKneadTool.ts` and
 `knead.ts`, and `packages/path-tools/src/pathCommands/simplifyOffset.ts` (`SIMPLIFY_PATH_PARAMS`);
 `packages/rig/src/weight/useWeightTool.ts` and `weightActions.ts`; and `apps/site/demos/SharedBrushSizeDemo.tsx`

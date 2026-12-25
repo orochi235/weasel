@@ -16,6 +16,7 @@ export type {
   PropertyNumberFieldProps,
   PropertyOption,
   PropertyPaintFieldProps,
+  PropertyQuantityFieldProps,
   PropertyStringFieldProps,
 } from './fieldTypes';
 
@@ -144,6 +145,8 @@ function rowShape(p: PropertyControlProps<string>): { variant: PropertyRowVarian
       return { variant: 'color', group: p.alpha !== undefined && p.alpha !== false };
     case 'number':
       return { variant: 'default', group: p.control === 'slider' || p.steppers === true };
+    case 'quantity':
+      return { variant: 'default', group: p.units.length > 1 };
     case 'paint':
       return { variant: 'default', group: true };
     default:

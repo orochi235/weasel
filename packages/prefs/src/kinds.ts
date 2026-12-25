@@ -1,4 +1,4 @@
-import type { PrefKind } from '@weasel-js/prefs-schema';
+import { prefKindOf, type PrefKind } from '@weasel-js/prefs-schema';
 
 /** What a surface has to know about a kind before it can lay its control out. */
 export interface PrefKindTraits {
@@ -12,6 +12,11 @@ export interface PrefKindTraits {
 
 const ONE: PrefKindTraits = { compound: false, several: false };
 const MANY: PrefKindTraits = { compound: true, several: true };
+/** What a kind said of itself when it was registered; one control for a kind nothing registered. */
+const registered = (kind: string): PrefKindTraits => {
+  const { compound = false, several = false } = prefKindOf(kind) ?? ONE;
+  return { compound, several };
+};
 
 /**
  * The traits of every built-in kind. A `Record` over {@link PrefKind}, so a
@@ -24,8 +29,9 @@ export const PREF_KIND_TRAITS: Record<PrefKind, PrefKindTraits> = {
   boolean: ONE,
   string: ONE,
   enum: ONE,
-  color: ONE,
-  paint: ONE,
+  color: registered('color'),
+  paint: registered('paint'),
+  quantity: registered('quantity'),
   object: MANY,
   list: MANY,
   map: MANY,
@@ -39,9 +45,9 @@ export const PREF_KIND_TRAITS: Record<PrefKind, PrefKindTraits> = {
 };
 
 const traitsOf = (leaf: { kind: string }): PrefKindTraits =>
-  (Object.hasOwn(PREF_KIND_TRAITS, leaf.kind) ? PREF_KIND_TRAITS[leaf.kind as PrefKind] : ONE);
+  (Object.hasOwn(PREF_KIND_TRAITS, leaf.kind) ? PREF_KIND_TRAITS[leaf.kind as PrefKind] : registered(leaf.kind));
 
-/** Whether a leaf's value is made of other leaves' values. An app-defined kind is not: its renderer is one control. */
+/** Whether a leaf's value is made of other leaves' values. An app-defined kind is not unless it was registered so: its renderer is one control. */
 export function prefIsCompound(leaf: { kind: string }): boolean {
   return traitsOf(leaf).compound;
 }

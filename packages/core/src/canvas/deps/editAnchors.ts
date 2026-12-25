@@ -22,7 +22,7 @@ import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
 import { anchorDataPatch } from 'domains/paths/anchorData';
 import { anchorIndexUnder } from 'domains/paths/anchorUnder';
 import { classifyPathStorage, pathEditPathOf, resolveEditablePathOf } from 'domains/paths/editablePath';
-import { nodeFrameOf, shownNodeOf, storesEdits } from 'domains/paths/nodeFrame';
+import { documentFramesOf, shownNodeOf } from 'domains/paths/nodeFrame';
 import { representationOf } from 'domains/paths/pathRepresentation';
 import type { PathEditExtension } from 'domains/paths/pathEditExtension';
 import {
@@ -180,7 +180,10 @@ function drawnViewOf(sc: Scene<unknown, string, unknown>, id: string, camera: Vi
 export function editablePathIn(
   sc: Scene<unknown, string, unknown>, id: string, extensions: readonly PathEditExtension[],
 ): PolygonPath | null {
-  return storesEdits(sc, sc.get(id as NodeId)) ? pathEditPathOf(shownNodeOf(sc, id, 'document'), extensions) : null;
+  // Read and stored as the document holds the node, as the commit stores it.
+  return (documentFramesOf(sc)(sc.get(id as NodeId))?.inverts ?? true)
+    ? pathEditPathOf(shownNodeOf(sc, id, 'document'), extensions)
+    : null;
 }
 
 function pathAccess(
@@ -234,7 +237,8 @@ function pathAccess(
       return { pose: node.pose, data: node.data };
     },
     storedPose(id: string, worldPose: unknown): unknown {
-      const frame = nodeFrameOf(sc, sc.get(id as NodeId));
+      // The frame the commit stores through (`reshapeOps`), so the preview is the commit.
+      const frame = documentFramesOf(sc)(sc.get(id as NodeId));
       return frame ? frame.local(worldPose) : worldPose;
     },
     quantized: (_id, stored) => quantizedShape(sc, stored),

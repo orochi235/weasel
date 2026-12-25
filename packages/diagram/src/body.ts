@@ -14,6 +14,7 @@
 import type { Path } from '@weasel-js/core/math';
 import { DEFAULT_BODY_GAP, headerBand, labelSize, measureRow, portSlots } from './bodyMeasure';
 import { DEFAULT_BODY_PADDING, rowSlot, splitHeader, stackRows } from './bodyStack';
+export { headerBandBox } from './bodyStack';
 import { boxForContent, outlinePath, type Bounds, type Outline } from './outline';
 import { marginOf, portLabelsOf, withLabels } from './portLabels';
 import { DEFAULT_PORTS } from './ports';
@@ -21,8 +22,10 @@ import type { DiagramNode, HeaderBand, PortSpec } from './types';
 
 /** One line of body content. */
 export type Row =
-  /** A title band across the top of the node, flush with its bounds rather
-   *  than inset by the outline or the padding, filled in the body's stroke.
+  /** A title band across the top of the node, filled in the body's stroke and
+   *  clipped to the outline. Its text lays out with the rows, at the top of the
+   *  outline's content box, and the band reaches down past it
+   *  ({@link headerBandBox}); in a rect that is the band flush with the bounds.
    *  Only ever the first row. `pad` is the room above and below its text,
    *  default {@link HEADER_PAD}. `aside` is a second text, set right in the
    *  same face, at least {@link HEADER_ASIDE_GAP} clear of the title. */
@@ -122,12 +125,9 @@ export function rowHeights(spec: BodySpec, measure?: MeasureRowText): number[] {
   return spec.rows.map((row) => measureRow(row, measure).height);
 }
 
-/** What `spec`'s rows need: the content box they fit in, padding included, and a header's band above it.
- *  `content` is `undefined` for a header with no rows under it. */
-export function bodyNeedOf(spec: BodySpec, measure?: MeasureRowText): {
-  content?: Pick<Bounds, 'width' | 'height'>;
-  band?: Pick<Bounds, 'width' | 'height'>;
-} {
+/** The content box `spec`'s rows need, padding included: a header's band stacked on top of the rows under it, as
+ *  {@link layoutBody} lays them out in the outline's content. `undefined` for a body with no rows. */
+export function bodyNeedOf(spec: BodySpec, measure?: MeasureRowText): Pick<Bounds, 'width' | 'height'> | undefined {
   const padding = spec.padding ?? DEFAULT_BODY_PADDING;
   const gap = spec.gap ?? DEFAULT_BODY_GAP;
   const { header, rows } = splitHeader(spec.rows);
@@ -138,10 +138,10 @@ export function bodyNeedOf(spec: BodySpec, measure?: MeasureRowText): {
     width = Math.max(width, m.width);
     height += m.height + (i > 0 ? gap : 0);
   }
-  const content = header !== undefined && rows.length === 0 ? undefined : { width: width + padding * 2, height: height + padding * 2 };
-  if (header === undefined) return { content };
+  const body = rows.length === 0 ? undefined : { width: width + padding * 2, height: height + padding * 2 };
+  if (header === undefined) return body;
   const band = measureRow(header, measure);
-  return { content, band: { width: band.width + padding * 2, height: band.height } };
+  return { width: Math.max(band.width + padding * 2, body?.width ?? 0), height: band.height + (body?.height ?? 0) };
 }
 
 /**
@@ -149,12 +149,11 @@ export function bodyNeedOf(spec: BodySpec, measure?: MeasureRowText): {
  * never set to it.
  */
 export function measureBody(spec: BodySpec, measure?: MeasureRowText): BodyFloor {
-  const { content, band } = bodyNeedOf(spec, measure);
+  const content = bodyNeedOf(spec, measure);
   // The rows fit the *content* box; the node's own box has to be whatever
   // contains that, or a diamond's label lands outside the diamond.
   const box = content === undefined ? { width: 0, height: 0 } : boxForContent(spec.outline, content);
-  if (band === undefined) return { minWidth: box.width, minHeight: box.height };
-  return { minWidth: Math.max(box.width, band.width), minHeight: box.height + band.height };
+  return { minWidth: box.width, minHeight: box.height };
 }
 
 /**

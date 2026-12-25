@@ -220,3 +220,74 @@ describe('<ControlPanel> resettable group drawn as a bar', () => {
     expect(setConfig).toHaveBeenCalledWith('text', { bold: false, size: 12 });
   });
 });
+
+describe('<ControlPanel> resettable groups a bar draws as runs', () => {
+  const schema = resolveConfigSchema(
+    f.schema({
+      on: f.boolean(true).label('On'),
+      view: f
+        .group({
+          type: f
+            .group({
+              bold: f.boolean(false).label('Bold'),
+              style: f
+                .group({ italic: f.boolean(false).label('Italic') })
+                .label('Style')
+                .resettable(),
+            })
+            .label('Type')
+            .as('section')
+            .resettable(),
+          gone: f
+            .group({ dim: f.boolean(false).label('Dim') })
+            .label('Gone')
+            .showIf({ path: 'on' })
+            .resettable(),
+          pop: f
+            .group({ wide: f.boolean(false).label('Wide') })
+            .label('Pop')
+            .as('panel')
+            .resettable(),
+        })
+        .label('View')
+        .as('bar'),
+    }),
+    [],
+  );
+  const draw = (on: boolean) => {
+    const setConfig = vi.fn();
+    render(
+      <ControlPanel
+        schema={schema}
+        config={{
+          on,
+          view: {
+            type: { bold: true, style: { italic: true } },
+            gone: { dim: true },
+            pop: { wide: true },
+          },
+        }}
+        setConfig={setConfig}
+      />,
+    );
+    return { setConfig, bar: screen.getByRole('toolbar') };
+  };
+
+  it("end the line with each run's reset, at every depth, in a bar that has none", () => {
+    const { setConfig, bar } = draw(true);
+    expect(within(bar).queryByRole('button', { name: 'Reset View' })).toBeNull();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Reset Type' }));
+    expect(setConfig).toHaveBeenCalledWith('view.type', { bold: false, style: { italic: false } });
+    fireEvent.click(within(bar).getByRole('button', { name: 'Reset Style' }));
+    expect(setConfig).toHaveBeenCalledWith('view.type.style', { italic: false });
+    expect(within(bar).getByRole('button', { name: 'Reset Gone' })).toBeTruthy();
+  });
+
+  it('leave out a hidden run, and a group the bar opens, which carries its own', () => {
+    const { bar } = draw(false);
+    expect(within(bar).queryByRole('button', { name: 'Reset Gone' })).toBeNull();
+    expect(within(bar).queryByRole('button', { name: 'Reset Pop' })).toBeNull();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Pop' }));
+    expect(screen.getAllByRole('button', { name: 'Reset Pop' })).toHaveLength(1);
+  });
+});

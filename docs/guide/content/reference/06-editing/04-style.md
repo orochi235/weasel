@@ -279,13 +279,21 @@ everything inside it. `selection` is a ref (`{ current: ReadonlyArray<string> }`
   `WHEEL_STEP_PX` of travel. `deltaX` stands in when `deltaY` is `0`, since a held Shift turns some browsers'
   wheel horizontal.
 - **Left out:** locked and hidden nodes, and nodes whose fill and stroke paint nothing (a stroke carrying only
-  markers paints nothing). A fill or stroke with no paint passes through unchanged.
+  markers paints nothing). A fill or stroke with no paint passes through unchanged. The nodes a hold takes in are
+  fixed as it engages: one added mid-hold is never scrubbed, and one locked, hidden or removed mid-hold leaves
+  the scrub and the base at once, the rest keeping their scale.
+- **Inherited paint.** A node whose fill or stroke is `'inherit'` is scrubbed at the paint it draws with: the
+  scaled paint is set on the node itself, never on the container it inherits from, which unselected siblings may
+  share. Undo puts the `'inherit'` back.
 - **One undo entry per run.** Ticks are written live as `ops.setData` in `scene.batch` under the label
   `'Adjust opacity'` with one coalesce key per hold, so a run of turns coalesces. An edit to a node's paint made
-  in between ends the run and stays: the next tick starts again from the paints as they now are.
+  in between ends the run and stays: the next tick starts again from the paints as they now are. A turn past 0 or
+  1 changes nothing and writes nothing. Coalesce keys are unique across hook instances, so a canvas remounted over
+  the same history keeps two holds apart.
 - **Nothing paintable, nothing taken.** With nothing to scrub no session opens, the nudge answers
-  `SelectionRequired`, and the wheel falls through to the viewport. A hold whose scene the host replaces ends at
-  the next tick.
+  `SelectionRequired`, and the wheel falls through to the viewport. A hold ends, its `percent` back to `null`,
+  the moment the host replaces its scene or nothing it holds paints any more, and the wheel falls through
+  again.
 
 ## Paint editors
 

@@ -6,7 +6,8 @@
  */
 import type { NodeId, Scene } from 'core/scene/types';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
-import { sceneViewPoseAdapter } from 'core/scene/scenePoseAdapter';
+import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
+import { viewPoseAdapter } from 'core/scene/scrollOffsets';
 import { poseFrame, scenePoseFrame, type PoseReading } from 'interactions/actions/poseFrame';
 import { documentPose, effectivePose, type PosedNode, type PoseSource } from 'core/scene/effectivePose';
 
@@ -43,6 +44,40 @@ export function nodeFramesOf(
   return (node) => {
     if (node?.parent == null || !isRectPose(node.pose)) return null;
     frame ??= scenePoseFrame(scene, changed);
+    return frameUnder(frame, node.id);
+  };
+}
+
+/** What a batch not yet applied leaves of each node it writes: its stored pose, and its parent where it moves it. */
+export interface PendingFrames {
+  readonly poses?: ReadonlyMap<string, unknown>;
+  readonly parents?: ReadonlyMap<string, string | null>;
+}
+
+/**
+ * {@link nodeFrameOf} as the document holds the scene, with `pending` written: each node's stored or derived pose
+ * (no gesture's override), scrolled as the view scrolls it, the pending poses and parents in place of the ones the
+ * scene holds. A node `pending` moves, and everything under it, composes through its new chain. For an edit that
+ * writes the document, which an override must not leak into.
+ */
+export function documentFramesOf(
+  scene: Scene<unknown, string, unknown>,
+  pending: PendingFrames = {},
+): (node: FramedNode | null | undefined) => NodeFrame | null {
+  let frame: ReturnType<typeof poseFrame> | null = null;
+  const { poses, parents } = pending;
+  const parentOf = (id: string, held: string | null | undefined): string | null =>
+    (parents?.has(id) ? parents.get(id)! : held ?? null);
+  return (node) => {
+    if (node == null || parentOf(node.id, node.parent) === null || !isRectPose(node.pose)) return null;
+    if (frame === null) {
+      const doc = scenePoseAdapter(scene);
+      frame = poseFrame(viewPoseAdapter(scene, {
+        ...doc,
+        getPose: (id) => (poses?.has(id) ? poses.get(id) : doc.getPose(id)),
+        getParent: (id) => parentOf(id, doc.getParent(id)),
+      }), scene.composition);
+    }
     return frameUnder(frame, node.id);
   };
 }
@@ -92,10 +127,6 @@ export function shownNodeOf(
   const node = scene.get(id as NodeId);
   if (!node) return undefined;
   const shown = drawnNodeOf(scene, node, reading);
-  const frame = reading === 'shown'
-    ? nodeFrameOf(scene, node)
-    : node.parent !== null && isRectPose(node.pose)
-      ? frameUnder(poseFrame(sceneViewPoseAdapter(scene), scene.composition), node.id)
-      : null;
+  const frame = reading === 'shown' ? nodeFrameOf(scene, node) : documentFramesOf(scene)(node);
   return shownIn(frame, shown);
 }

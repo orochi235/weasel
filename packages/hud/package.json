@@ -35,8 +35,8 @@
     "@weasel-js/loupe": "2.1.0",
     "@weasel-js/menu": "2.1.0",
     "@weasel-js/paint": "2.1.0",
+    "@weasel-js/prefs-kernel": "2.1.0",
     "@weasel-js/prefs-schema": "2.1.0",
-    "@weasel-js/quantity": "2.1.0",
     "@weasel-js/registry": "2.1.0",
     "@weasel-js/routing": "2.1.0",
     "@weasel-js/text": "2.1.0",
@@ -71,6 +71,7 @@
     "provenance": true
   },
   "devDependencies": {
-    "@weasel-js/editing": "2.1.0"
+    "@weasel-js/editing": "2.1.0",
+    "@weasel-js/quantity": "2.1.0"
   }
 }

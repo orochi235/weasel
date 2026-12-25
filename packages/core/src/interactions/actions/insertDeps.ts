@@ -1,56 +1,90 @@
-import type { Affine, PolygonPath, Rect } from '@weasel-js/geom';
+import type { Affine, PathFillRule, PolygonPath, Rect } from '@weasel-js/geom';
+import type { Paint } from '@weasel-js/paint';
 import type { DragSample, WorldPoint } from '@weasel-js/routing';
 import type { NodeId } from 'core/scene/types';
 import type { Op } from 'core/ops/types';
 import type { SceneBatchOptions } from 'core/scene/recorder';
 import type { CommitSelection } from './defaultCommitAdapter';
 
-/**
- * Per-kind extra geometry passed to `InsertDep.commit`.
- *
- * Built-in tools populate a typed variant so the kit's default factory can
- * render the true tool params (line endpoints, polygon side count, star
- * geometry, pencil sample list). Consumer-defined tools may pass any
- * `{ kind: string; ... }` payload, the binding's `params` as they stand; a
- * kind the kit builds no node for needs an entry in `<SceneCanvas
- * insertNodeFactories>`, or the insert is skipped. The sticky tool's extras are its
- * `StickyStyle` (`stickyNode.ts`) under `kind: 'sticky'`.
- *
- * `bounds` is still passed alongside as a useful AABB pose hint — factories
- * may use it as the node's pose even when richer geometry is available. Any may carry a `minSize`
- * (`{ width, height }`), which the kit's factories keep as `data.minSize` so a resize holds to it, and a `style`
- * (`InsertStyle`), the fill, stroke, and fill rule the kit's factories paint the node with.
- */
-export type InsertExtras =
-  | { kind: 'rect' }
-  | { kind: 'ellipse' }
-  | { kind: 'line'; a: WorldPoint; b: WorldPoint }
-  | { kind: 'polygon'; sides: number; rotation: number; center?: WorldPoint; radius?: number }
-  | { kind: 'star'; points: number; innerRadiusRatio: number; rotation: number; center?: WorldPoint; outerRadius?: number }
-  | { kind: 'pencil'; samples: ReadonlyArray<DragSample> }
-  | { kind: 'text'; text?: string }
+/** The style an insert is drawn with, as `extras.style` hands it to the `insert` dep. A key left out is the dep's
+ *  own choice; `null` paints none of it. */
+export interface InsertStyle {
+  fill?: Paint | null;
+  stroke?: Paint | null;
+  strokeWidth?: number;
+  fillRule?: PathFillRule;
+}
+
+/** What any insert's extras may carry beside its kind's own fields: a `minSize` the kit's factories keep as
+ *  `data.minSize` so a resize holds to it, and the `style` they paint the node with. */
+export interface InsertExtrasCommon {
+  minSize?: { width: number; height: number };
+  style?: InsertStyle;
+}
+
+/** The extras each of the kit's own insert kinds carries, which {@link InsertExtrasByKind} starts from. */
+export interface KitInsertExtrasByKind {
+  rect: { kind: 'rect' } & InsertExtrasCommon;
+  ellipse: { kind: 'ellipse' } & InsertExtrasCommon;
+  line: { kind: 'line'; a: WorldPoint; b: WorldPoint } & InsertExtrasCommon;
+  polygon: { kind: 'polygon'; sides: number; rotation: number; center?: WorldPoint; radius?: number } & InsertExtrasCommon;
+  star: {
+    kind: 'star'; points: number; innerRadiusRatio: number; rotation: number; center?: WorldPoint; outerRadius?: number;
+  } & InsertExtrasCommon;
+  pencil: { kind: 'pencil'; samples: ReadonlyArray<DragSample> } & InsertExtrasCommon;
+  text: { kind: 'text'; text?: string } & InsertExtrasCommon;
   /** The Group action's, asking a factory for the new group's `data` alone: the ids it groups, in paint order, with
    *  `bounds` the box their ink covers. No insert makes a node of this kind. */
-  | { kind: 'group'; members: readonly string[] }
+  group: { kind: 'group'; members: readonly string[] } & InsertExtrasCommon;
   /** A finished path in world coords, as the pen tool commits one. `bounds`
    *  is its AABB. An open path takes no fill. `data` is laid under the path
    *  and paint on the node's data: the form the path was drawn from
    *  (`data.representation`), say. */
-  | {
-      kind: 'path';
-      path: PolygonPath;
-      closed: boolean;
-      data?: Readonly<Record<string, unknown>>;
-    }
-  | {
-      kind: 'image';
-      src?: string;
-      opacity?: number;
-      /** Chrome-only: what the in-flight drag paints. Read by the overlay
-       *  layer, ignored by the insert dep. */
-      preview?: 'bitmap' | 'outline';
-    }
-  | { kind: string; [extra: string]: unknown };
+  path: {
+    kind: 'path';
+    path: PolygonPath;
+    closed: boolean;
+    data?: Readonly<Record<string, unknown>>;
+  } & InsertExtrasCommon;
+  image: {
+    kind: 'image';
+    src?: string;
+    opacity?: number;
+    /** Chrome-only: what the in-flight drag paints. Read by the overlay
+     *  layer, ignored by the insert dep. */
+    preview?: 'bitmap' | 'outline';
+  } & InsertExtrasCommon;
+}
+
+/**
+ * The extras each insert kind carries, by kind. Augment this interface to declare a kind of your own, the key its
+ * `kind`:
+ *
+ * ```ts
+ * declare module '@weasel-js/core' {
+ *   interface InsertExtrasByKind {
+ *     box: { kind: 'box'; label?: string } & InsertExtrasCommon;
+ *   }
+ * }
+ * ```
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Consumers augment this interface.
+export interface InsertExtrasByKind extends KitInsertExtrasByKind {}
+
+/**
+ * Per-kind extra geometry passed to `InsertDep.commit`: one of the variants
+ * {@link InsertExtrasByKind} declares, so a kind's extras carry the fields it
+ * needs (line endpoints, polygon side count, star geometry, pencil sample
+ * list) and an undeclared kind is a type error. A kind the kit builds no node
+ * for needs a declaration and an entry in `<SceneCanvas insertNodeFactories>`,
+ * or the insert is skipped. The sticky tool's extras are its `StickyStyle`
+ * (`stickyNode.ts`) under `kind: 'sticky'`.
+ *
+ * `bounds` is still passed alongside as a useful AABB pose hint — factories
+ * may use it as the node's pose even when richer geometry is available. Every
+ * variant may carry a `minSize` and a `style` ({@link InsertExtrasCommon}).
+ */
+export type InsertExtras = InsertExtrasByKind[keyof InsertExtrasByKind];
 
 /** The gesture an insert's bounds came from, in the same coordinates: `bounds`
  *  is the box `start` and `end` span, or with `fromCenter`, the box centered

@@ -12,11 +12,15 @@ import { areaSelectAction } from '../actions/select/areaSelect';
 import { clearSelectionAction } from '../actions/select/clearSelection';
 import { lassoSelectAction } from '../actions/lassoSelect/action';
 import { RegionSelectDeps } from '../deps/presetDeps';
+import { createLeaveGroupAction } from '../actions/group/enterGroup';
+import { canvasGroupBoxOf } from './groupBox';
 import { insertPreset } from './insert';
 import { selectionPreset } from './selection';
 
 /** Offers the select tool and the lasso by id, mounted where something names them: `selectToolsPreset`,
- *  `defaultTools={['lasso']}`. The select tool picks with the canvas's pickers and its `selectTool` options. */
+ *  `defaultTools={['lasso']}`. The select tool picks with the canvas's pickers and its `selectTool` options, and
+ *  carries `group.leave`, which its press outside an entered group binds, so it leaves the group without the
+ *  `select` preset's group entry installed. */
 export const selectToolsOfferedPreset: FeaturePreset = {
   id: 'toolkit:select',
   label: 'Selection tools, offered',
@@ -30,7 +34,7 @@ export const selectToolsOfferedPreset: FeaturePreset = {
           pickEvery: ctx.pick.everyIn, between: ctx.pick.between,
           ...(pickBest ? { pickBest } : {}), ...(extendClickLocked ? { extendClickLocked } : {}),
         };
-      }),
+      }, { actions: [createLeaveGroupAction({ boxOf: canvasGroupBoxOf(ctx) })] }),
       lasso: createLassoTool(ctx.toolOptions.lasso ?? {}),
     },
   }),

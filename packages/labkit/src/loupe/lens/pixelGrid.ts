@@ -3,6 +3,7 @@
  * enlarged capture pixels, and a tint on each pixel that is a blend of its
  * neighbors, which is where an edge falls between two pixels.
  */
+import { clearCell } from '../sources/frameCell';
 import { axesOf, type PerAxis } from '../sources/lensAim';
 import type { LensSourceKind, LoupePoint } from './lensTypes';
 
@@ -107,7 +108,7 @@ export interface PixelGridView {
 }
 
 /**
- * Clears `ctx`'s area and, at `GRID_MIN_FACTOR` and up, draws a line on each
+ * Clears `ctx`'s whole canvas and, at `GRID_MIN_FACTOR` and up, draws a line on each
  * boundary of the capture's pixels and tints each pixel `mask` marks.
  */
 export function drawPixelGrid(
@@ -117,7 +118,8 @@ export function drawPixelGrid(
   colors: { line: string; tint: string },
 ): void {
   const { factor, dpr, origin, columns, rows, size } = view;
-  ctx.clearRect(0, 0, size.width, size.height);
+  // The whole canvas, in device px: rounded up from `size`, its last column can hold a line too.
+  clearCell(ctx);
   const density = axesOf(dpr);
   const f = axesOf(factor);
   const stepX = f.x / density.x;

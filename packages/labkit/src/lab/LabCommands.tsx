@@ -1,6 +1,5 @@
 import { ActionDisabledReason, useCommand } from '@weasel-js/core';
 import { formatShortcut } from '@weasel-js/gestures';
-import type { MenuItemEntry } from '@weasel-js/menu';
 import { MARKS_COMMAND, takesMarks } from '../annotations/labMarks';
 import {
   type LabChromeContext,
@@ -9,7 +8,7 @@ import {
   useLabChromeContext,
 } from '../chrome';
 import {
-  headerMenuEntries,
+  type HeaderMenuRow,
   headerMenuRows,
   labMenuEntryCommandId,
 } from '../chrome/headerMenuEntries';
@@ -100,14 +99,16 @@ function HeaderItemCommand({ id, item }: { id: string; item: LabHeaderItem }) {
 }
 
 function HeaderMenuCommands({ id, item }: { id: string; item: ToolbarMenuItem<LabChromeContext> }) {
-  const rows = headerMenuRows(headerMenuEntries(item, useLabChromeContext()));
-  return rows.map(({ keys, entry }) => {
-    const command = labMenuEntryCommandId(id, keys);
-    return <MenuEntryCommand key={command} id={command} entry={entry} />;
+  const rows = headerMenuRows(item, useLabChromeContext());
+  return rows.map((row) => {
+    const command = labMenuEntryCommandId(id, row.keys);
+    return <MenuEntryCommand key={command} id={command} row={row} />;
   });
 }
 
-function MenuEntryCommand({ id, entry }: { id: string; entry: MenuItemEntry }) {
+/** One row's command, refused while the header refuses the row: the row, a submenu holding it, or the menu. */
+function MenuEntryCommand({ id, row }: { id: string; row: HeaderMenuRow }) {
+  const { entry } = row;
   const shortcut =
     typeof entry.shortcut === 'string' ? entry.shortcut : formatShortcut(entry.shortcut);
   useCommand(id, entry.label, () => entry.run(), {
@@ -115,7 +116,7 @@ function MenuEntryCommand({ id, entry }: { id: string; entry: MenuItemEntry }) {
     ...(entry.grade === undefined ? {} : { grade: entry.grade }),
     ...(entry.description === undefined ? {} : { description: entry.description }),
     enabled: () =>
-      entry.disabled ? (entry.disabledReason ?? ActionDisabledReason.NotApplicable) : true,
+      row.disabled ? (row.disabledReason ?? ActionDisabledReason.NotApplicable) : true,
     ...(entry.checked === undefined ? {} : { active: () => entry.checked === true }),
   });
   return null;

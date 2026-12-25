@@ -5,7 +5,7 @@
  */
 import { buildDispatchRecord } from './buildDispatchRecord';
 import type { Dispatcher, DispatcherContext, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate } from './dispatcherApi';
-import type { DispatchRecord } from './dispatchRecord';
+import type { DispatchRecord, WalkSkipped } from './dispatchRecord';
 import { settledInFlight, type GestureRun } from './gestureRun';
 import type { InputEvent } from './matcher';
 import { routeThroughKeymap } from './keymapRoute';
@@ -123,16 +123,17 @@ export function keymapSettledRecord(
   event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>, predicted: boolean,
   outcome: 'handled' | 'unhandled',
 ): DispatchRecord {
-  return unwalkedRecord(event, { ...ctx, keymapPass: 'only' }, engaged, predicted, outcome);
+  return unwalkedRecord(event, { ...ctx, keymapPass: 'only' }, engaged, predicted, outcome, 'keymap');
 }
 
-/** The record of an input settled without walking any of `ctx`'s candidates: none of them is shown firing. */
+/** The record of an input settled, for `skipped`'s reason, without walking any of `ctx`'s candidates: none of them is
+ *  shown firing. */
 export function unwalkedRecord(
   event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>, predicted: boolean,
-  outcome: 'handled' | 'unhandled',
+  outcome: 'handled' | 'unhandled', skipped: WalkSkipped,
 ): DispatchRecord {
   const none: Walked = { steps: [], stop: 'exhausted', winner: null };
-  return buildDispatchRecord([{ r: rank(event, ctx, engaged, true), walked: none }], event, ctx, predicted, outcome);
+  return buildDispatchRecord([{ r: rank(event, ctx, engaged, true), walked: none, ctx }], event, ctx, predicted, outcome, skipped);
 }
 
 /** A dispatcher's answers to what an input would do, with the gestures it has in flight. */
@@ -150,7 +151,7 @@ export function predictions(run: GestureRun): Pick<Dispatcher, 'resolveOnly' | '
     explain: (event, ctx, opts) => {
       const settled = settledInFlight(run, event, ctx.keyReach);
       return settled !== undefined
-        ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, settled)
+        ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, settled, 'in-flight')
         : explain(event, ctx, inFlight.engagedOwners(), busy(), opts);
     },
   };

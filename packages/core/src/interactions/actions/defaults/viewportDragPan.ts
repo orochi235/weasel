@@ -104,46 +104,61 @@ export const viewportDragPanAction = defineAction({
       const debug = ctx.deps.debug;
       const grab = ctx.drag?.start;
 
+      /** The cumulative screen delta `drag` carries, after the axis lock. */
+      const lockedScreen = (drag: NonNullable<InvocationCtx['drag']>): { x: number; y: number } => {
+        // Use `screenDelta` (client/CSS pixels), NOT `delta` (world). Pan
+        // mutates the view itself, so world deltas are self-referential and
+        // halve the apparent movement on every pointermove after the first.
+        const screen = drag.screenDelta ?? screenDeltaFromWorld(drag, scratch);
+        // An axis lock drops the other component of the *cumulative* delta,
+        // so the locked axis never moves however the pointer wanders.
+        return { x: scratch.axis === 'y' ? 0 : screen.x, y: scratch.axis === 'x' ? 0 : screen.y };
+      };
+      /** Pan to the cumulative screen delta `(screenDx, screenDy)`. */
+      const panTo = ({ x: screenDx, y: screenDy }: { x: number; y: number }): void => {
+        scratch.tracker?.record(
+          screenDx - scratch.lastScreen.x,
+          screenDy - scratch.lastScreen.y,
+          performance.now(),
+        );
+        // A zoom or pan from elsewhere while the drag is held (a wheel, a
+        // key) is kept: the pan carries on from where it left the camera.
+        const now = scratch.view.get();
+        if (!sameCamera(now, scratch.seen)) {
+          scratch.base = now;
+          scratch.baseScreen = scratch.lastScreen;
+        }
+        scratch.lastScreen = { x: screenDx, y: screenDy };
+        const sv = scratch.base;
+        const next = {
+          ...sv,
+          x: sv.x - (screenDx - scratch.baseScreen.x) / sv.scale.x,
+          y: sv.y - (screenDy - scratch.baseScreen.y) / sv.scale.y,
+        };
+        scratch.view.set(next);
+        scratch.seen = scratch.view.get();
+        debug?.recordViewport('pan', sv, next, grab && { x: grab.x, y: grab.y });
+      };
+
       return {
         kind: 'pan',
         onMove(moveCtx: InvocationCtx): void {
           if (!moveCtx.drag) return;
-          // Use `screenDelta` (client/CSS pixels), NOT `delta` (world). Pan
-          // mutates the view itself, so world deltas are self-referential and
-          // halve the apparent movement on every pointermove after the first.
-          const screen = moveCtx.drag.screenDelta ?? screenDeltaFromWorld(moveCtx.drag, scratch);
-          // An axis lock drops the other component of the *cumulative* delta,
-          // so the locked axis never moves however the pointer wanders.
-          const screenDx = scratch.axis === 'y' ? 0 : screen.x;
-          const screenDy = scratch.axis === 'x' ? 0 : screen.y;
-          scratch.tracker?.record(
-            screenDx - scratch.lastScreen.x,
-            screenDy - scratch.lastScreen.y,
-            performance.now(),
-          );
-          // A zoom or pan from elsewhere while the drag is held (a wheel, a
-          // key) is kept: the pan carries on from where it left the camera.
-          const now = scratch.view.get();
-          if (!sameCamera(now, scratch.seen)) {
-            scratch.base = now;
-            scratch.baseScreen = scratch.lastScreen;
-          }
-          scratch.lastScreen = { x: screenDx, y: screenDy };
-          const sv = scratch.base;
-          const next = {
-            ...sv,
-            x: sv.x - (screenDx - scratch.baseScreen.x) / sv.scale.x,
-            y: sv.y - (screenDy - scratch.baseScreen.y) / sv.scale.y,
-          };
-          scratch.view.set(next);
-          scratch.seen = scratch.view.get();
-          debug?.recordViewport('pan', sv, next, grab && { x: grab.x, y: grab.y });
+          panTo(lockedScreen(moveCtx.drag));
         },
-        onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+          if (reason === 'cancel') return;
+          // A release can land past the last move delivered. One back where the last move left the pointer applies
+          // nothing: it would add a still velocity sample and undo a camera moved elsewhere since. A programmatic
+          // end carries no drag.
+          if (endCtx.drag) {
+            const released = lockedScreen(endCtx.drag);
+            if (released.x !== scratch.lastScreen.x || released.y !== scratch.lastScreen.y) panTo(released);
+          }
           // No scene ops to commit; the pan itself is already live. What is
           // left is the coast, and only for a drag that actually ended.
           const { tracker, inertia, view: v } = scratch;
-          if (reason === 'cancel' || !tracker || !inertia || !v.decay) return;
+          if (!tracker || !inertia || !v.decay) return;
           const { vx, vy } = tracker.getVelocity(performance.now());
           const scale = v.get().scale;
           v.decay({

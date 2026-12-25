@@ -1,6 +1,6 @@
 /** Test helper: what a built diagram's routed wires run through and across. */
-import { pointAlongPath, type Vec2 } from '@weasel-js/core';
-import { EDGE_DERIVE_PATH } from '../edge';
+import { pointAlongPath, type Path, type Vec2 } from '@weasel-js/core';
+import { edgeRouteOptionsOf } from '../edge';
 import { LABEL_DERIVE_POSE } from '../label';
 import type { DiagramData, DiagramSpec } from '../dataTypes';
 import type { Rect } from '@weasel-js/geom';
@@ -20,12 +20,14 @@ export function routedWires(specs: readonly DiagramSpec[]): Wire[] {
   const byId = new Map(specs.map((s) => [s.id as string, s]));
   const wires: Wire[] = [];
   for (const spec of specs) {
-    if (spec.derivePath !== EDGE_DERIVE_PATH) continue;
+    // Any edge path `edgeDerivePath` made, as `diagramScene` takes the host's own.
+    if (edgeRouteOptionsOf(spec.derivePath) === null) continue;
+    const derive = spec.derivePath as (node: never, deps: never) => Path | null;
     const [from, to] = (spec.dependsOn ?? []) as readonly string[];
     const a = byId.get(from!);
     const b = byId.get(to!);
     if (a === undefined || b === undefined) continue;
-    const path = EDGE_DERIVE_PATH(spec as never, [{ node: a, pose: a.pose }, { node: b, pose: b.pose }] as never);
+    const path = derive(spec as never, [{ node: a, pose: a.pose }, { node: b, pose: b.pose }] as never);
     if (path === null) continue;
     const points: Vec2[] = [];
     for (let i = 0; i <= SAMPLES; i++) {
@@ -76,7 +78,7 @@ export function labelsInTheWay(data: DiagramData, specs: readonly DiagramSpec[])
     const edge = byId.get(edgeId)!;
     const [from, to] = edge.dependsOn as readonly string[];
     const ends = [byId.get(from!)!, byId.get(to!)!];
-    const path = EDGE_DERIVE_PATH(edge as never, ends.map((n) => ({ node: n, pose: n.pose })) as never);
+    const path = (edge.derivePath as (node: never, deps: never) => Path | null)(edge as never, ends.map((n) => ({ node: n, pose: n.pose })) as never);
     const box = LABEL_DERIVE_POSE(spec as never, [{ node: edge, pose: edge.pose, path }] as never) as Rect | null;
     if (box === null) continue;
     const onBox = data.nodes.some((n) => {

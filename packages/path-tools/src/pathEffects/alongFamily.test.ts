@@ -127,6 +127,30 @@ describe('Release', () => {
     expect(hidden(scene, bend)).toBe(true);
   });
 
+  it('shows and keeps a source of the released effect that an effect deleted along the way also hid', () => {
+    const { scene, deps, select, selected } = setup(['r', 'p']);
+    run(bendAlongAction, deps, { hideSources: true });
+    const bend = selected()[0]!;
+    select([bend, 'p']);
+    run(bendAlongAction, deps, { hideSources: true });
+    const second = selected()[0]!;
+    expect(second).not.toBe(bend);
+    expect(hidden(scene, 'p')).toBe(true);
+    expect(hidden(scene, bend)).toBe(true);
+    select([bend]);
+    run(releasePathEffectAction, deps);
+    expect(scene.get(bend as NodeId)).toBeUndefined();
+    expect(scene.get(second as NodeId)).toBeUndefined();
+    expect(scene.get('p' as NodeId)).toBeDefined();
+    expect(hidden(scene, 'p')).toBe(false);
+    expect(hidden(scene, 'r')).toBe(false);
+    expect(selected()).toEqual(['r', 'p']);
+    scene.undo();
+    expect(scene.get(second as NodeId)).toBeDefined();
+    expect(hidden(scene, 'p')).toBe(true);
+    expect(hidden(scene, bend)).toBe(true);
+  });
+
   it('keeps a source hidden that another effect still hides', () => {
     const { scene, deps, select, fx } = textAlong();
     select(['t2', 'p']);
@@ -163,6 +187,17 @@ describe('Set Path', () => {
     expect(scene.get(fx as NodeId)!.dependsOn).toEqual(['r', 'q']);
     expect(hidden(scene, 'p')).toBe(false);
     expect(hidden(scene, 'q')).toBe(false);
+  });
+
+  it('is disabled for a path with no length to lay along', () => {
+    const { scene, deps, select, fx } = textAlong();
+    scene.add({
+      ...line('dot', 0),
+      pose: { x: 10, y: 10, width: 0, height: 0 },
+      data: { path: { kind: 'polygon', commands: new Uint8Array([0, 1]), coords: new Float32Array([0, 0, 0, 0]), fillRule: 'nonzero' } },
+    } as never);
+    select([fx, 'dot']);
+    expect(setEffectPathAction.enabled!(deps)).toBe(ActionDisabledReason.NotApplicable);
   });
 
   it('is disabled where the path derives from the effect, or is already its source', () => {

@@ -1,10 +1,6 @@
 import type { View } from '@weasel-js/core';
-import {
-  type Camera3d,
-  clampCamera,
-  DEFAULT_ORBIT_LIMITS,
-  type OrbitLimits,
-} from '@weasel-js/kernel3d';
+import { clamp } from '@weasel-js/geom';
+import { type Camera3d, DEFAULT_ORBIT_LIMITS, type OrbitLimits } from '@weasel-js/kernel3d';
 import { as3DView } from '../state/view';
 import type { CameraView } from './CameraInput';
 
@@ -42,10 +38,14 @@ export function orbitZoomView(source: OrbitZoomSource): CameraView {
     set: (next: View) => {
       const zoom = next.scale.x;
       if (!(zoom > 0) || !Number.isFinite(zoom)) return;
-      const current = source.get();
-      source.set(clampCamera({ ...current, distance: homeDistance() / zoom }, source.limits()));
+      // The distance alone, clamped to its own limits: the angles stay as the orbit holds them, even where its pitch
+      // limits have narrowed past them since.
+      const l = { ...DEFAULT_ORBIT_LIMITS, ...source.limits() };
+      const distance = clamp(homeDistance() / zoom, l.minDistance, l.maxDistance);
+      source.set({ ...source.get(), distance });
     },
     hostSize: source.hostSize,
+    zoomIsWorldScale: false,
     zoomOf: (view) => {
       // At the distance the orbit draws it at, as `get` reads: a retained view meets the distance limits only once
       // it next moves.

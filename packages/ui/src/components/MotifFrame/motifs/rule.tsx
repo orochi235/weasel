@@ -18,9 +18,9 @@ export function rule(): Motif<Record<string, never>> {
     render({ heading, body, root }) {
       const { title, titleId, inline, note, level, twisty, twistyAt, leading, actions } = heading;
       const fold = twistySides({ twisty, twistyAt });
-      // The heading is named by the title alone, not the twisty's label too.
+      // The heading is named by the title alone, not the twisty's label or the inline control too.
       const Heading = drawn(title) ? headingTag(level, 3) : 'div';
-      const named = drawn(title) && (drawn(twisty) || drawn(inline));
+      const named = drawn(title) && (drawn(fold.start) || drawn(inline));
       const titled = headed(heading) && (
         <Heading className={s.title} aria-labelledby={named ? titleId : undefined}>
           <span className={s.line} aria-hidden="true" />
@@ -28,7 +28,6 @@ export function rule(): Motif<Record<string, never>> {
             {ruleTwisty(fold.start)}
             {drawn(title) && <span id={titleId}>{title}</span>}
             {inline}
-            {ruleTwisty(fold.end)}
           </span>
           <span className={s.line} aria-hidden="true" />
         </Heading>
@@ -41,6 +40,8 @@ export function rule(): Motif<Record<string, never>> {
               {drawn(leading) && <span className={s.leading}>{leading}</span>}
               {titled}
               {drawn(actions) && <span className={s.actions}>{actions}</span>}
+              {/* An end twisty ends the heading, after the actions, as in every other motif with a row. */}
+              {ruleTwisty(fold.end)}
             </div>
           )}
           {note}

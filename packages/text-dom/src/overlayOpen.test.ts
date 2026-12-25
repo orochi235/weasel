@@ -68,6 +68,37 @@ describe('holdForFaces', () => {
     expect(done).toBe(true);
   });
 
+  describe('samples the characters the overlay draws, for a face that covers only capitals', () => {
+    /** A font set whose one unloaded face covers A–Z: a sample with none of them matches no face and checks ready. */
+    function upperOnly() {
+      const fonts = { check: vi.fn((_: string, sample: string) => !/[A-Z]/.test(sample)), load: vi.fn(() => Promise.resolve([])) };
+      return { fonts, doc: { fonts } as unknown as Document };
+    }
+
+    it.each([
+      ['the node transforms', { textTransform: 'uppercase' }, []],
+      ['a run transforms', {}, [{ text: 'abc', textTransform: 'uppercase' }]],
+      ['the node synthesizes small caps', { fontVariantCaps: 'small-caps' }, []],
+      ['a run synthesizes small caps', {}, [{ text: 'abc', fontVariantCaps: 'small-caps' }]],
+    ] as const)('waits on it where %s', (_, node, runs) => {
+      const { fonts, doc } = upperOnly();
+      const hold = holdForFaces(resolveTextStyle({ fontFamily: 'Capitals', ...node }), runs, doc, 'abc');
+      expect(hold).not.toBeNull();
+      expect(fonts.load).toHaveBeenCalledWith(expect.stringContaining('Capitals'), 'ABC');
+    });
+
+    it('capitalizes a word split across runs once', () => {
+      const { fonts, doc } = upperOnly();
+      holdForFaces(resolveTextStyle({ fontFamily: 'Capitals', textTransform: 'capitalize' }), [{ text: 'ab' }, { text: 'c d' }], doc);
+      expect(fonts.load).toHaveBeenCalledWith(expect.stringContaining('Capitals'), 'Abc D');
+    });
+
+    it('holds for nothing for lowercase it draws as lowercase', () => {
+      const { doc } = upperOnly();
+      expect(holdForFaces(resolveTextStyle({ fontFamily: 'Capitals' }), [], doc, 'abc')).toBeNull();
+    });
+  });
+
   it('holds for nothing when the page has the face in hand', () => {
     const doc = { fonts: { check: () => true, load: vi.fn() } } as unknown as Document;
     expect(holdForFaces(resolveTextStyle({ fontFamily: 'Web Font' }), [], doc)).toBeNull();

@@ -1,4 +1,4 @@
-import { prefLeafLacks, type PrefEnum, type PrefLeaf, type PrefTest } from '../index';
+import { prefKindOf, prefLeafLacks, type PrefEnum, type PrefLeaf, type PrefTest } from '../index';
 import type { TestRow } from './conditionGroups';
 import type { ConditionLeaf } from './conditionLeaves';
 
@@ -32,8 +32,12 @@ const BY_KIND: Record<string, readonly Comparison[]> = {
 };
 const OTHER: readonly Comparison[] = ['set', 'unset'];
 
+/** Whether a condition compares `leaf`'s value as a number: a number, or a kind registered to compare as one, a quantity in its base unit. */
+export const comparesNumber = (leaf: PrefLeaf): boolean => leaf.kind === 'number' || prefKindOf(leaf.kind)?.compares === 'number';
+
 /** The comparisons a row reading `leaf` offers, by its kind. */
 export function comparisonsFor(leaf: PrefLeaf): readonly Comparison[] {
+  if (comparesNumber(leaf)) return BY_KIND.number!;
   return Object.hasOwn(BY_KIND, leaf.kind) ? BY_KIND[leaf.kind]! : OTHER;
 }
 
@@ -47,7 +51,7 @@ export function operatorOf(comparison: Comparison): Operator | undefined {
 
 function plainClauses(test: PrefTest, leaf: PrefLeaf): readonly Comparison[] | undefined {
   const ops = operatorsOf(test);
-  switch (leaf.kind) {
+  switch (comparesNumber(leaf) ? 'number' : leaf.kind) {
     case 'boolean':
       if (ops.length === 0) return ['on'];
       return ops.length === 1 && typeof test.is === 'boolean' ? [test.is ? 'on' : 'off'] : undefined;
@@ -87,7 +91,7 @@ export function clauseChoices(leaf: PrefLeaf, clauses: readonly Comparison[], at
   if (clauses.length === 1) return comparisonsFor(leaf);
   const taken = clauses.filter((_, i) => i !== at).flatMap(sideOf);
   const own = clauses[at];
-  return comparisonsFor(leaf).filter((c) => c === own || (c !== 'notIn' && !(leaf.kind === 'number' && c === 'is') && !taken.includes(c)));
+  return comparisonsFor(leaf).filter((c) => c === own || (c !== 'notIn' && !(comparesNumber(leaf) && c === 'is') && !taken.includes(c)));
 }
 
 const optionsOf = (leaf: PrefLeaf): readonly string[] => (leaf.kind === 'enum' && prefLeafLacks(leaf) === undefined ? (leaf as PrefEnum).options.map((o) => o.value) : []);
@@ -110,7 +114,7 @@ export function withComparison(row: TestRow, leaf: PrefLeaf, next: Comparison, a
   const held = wasOp === undefined ? undefined : row.test[wasOp];
   const rest = wasOp === undefined ? read : without(row.test, wasOp);
   const op = operatorOf(next)!;
-  if (leaf.kind === 'number') return { test: { ...rest, [op]: typeof held === 'number' ? held : 0 }, negated: false };
+  if (comparesNumber(leaf)) return { test: { ...rest, [op]: typeof held === 'number' ? held : 0 }, negated: false };
   const kept = (Array.isArray(held) ? held : held === undefined ? [] : [held]) as string[];
   const picked = kept.length > 0 ? kept : optionsOf(leaf).slice(0, 1);
   return { test: { ...rest, [op]: op === 'in' ? picked : picked[0] ?? '' }, negated: next === 'notIn' };
@@ -124,7 +128,7 @@ export function withValue(row: TestRow, comparison: Comparison, value: PrefTest[
 /** The bound a number's row may take beside the ones in `clauses`, which makes it a range; none once both ends
  *  are bound, or the row holds it to one number. */
 export function openBound(leaf: PrefLeaf, clauses: readonly Comparison[]): 'atLeast' | 'atMost' | undefined {
-  if (leaf.kind !== 'number' || clauses.includes('is')) return undefined;
+  if (!comparesNumber(leaf) || clauses.includes('is')) return undefined;
   const lower = clauses.some((c) => LOWER.includes(c));
   const upper = clauses.some((c) => UPPER.includes(c));
   if (lower === upper) return undefined;

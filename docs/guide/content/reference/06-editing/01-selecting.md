@@ -52,8 +52,8 @@ only where the option is omitted. The `create…` forms read both thunks at ever
 component's life, reading the latest `adapter` and `options` without rebuilding the tool.
 
 `SelectAdapter` is `MoveAdapter & AreaSelectAdapter & LayerEnumerableAdapter` (core's adapter slices,
-[§3.18](../03-the-scene/18-the-adapter.md)). The tool reads `getParent`, `getNode`, and the z order `topmostOf`
-uses.
+[§3.18](../03-the-scene/18-the-adapter.md)). The tool reads `getParent` and `getNode`; the z order is the one
+`pickEvery` returns its hits in.
 
 | Tool field | Value |
 |---|---|
@@ -104,8 +104,9 @@ prop `selectTool` declares no such field.
 that follows starts from the updated selection. It does not consume the gesture: the same press goes on to open a
 drag or make a click. In order:
 
-1. **The hit.** `pickBest(world, alt, selection, viewId?)` when given, else `topmostOf` the ids `pickEvery`
-   returns, else the first of them. With no hit, nothing changes and any click a previous press held back is
+1. **The hit.** `pickBest(world, alt, selection, viewId?)` when given, else the last of the ids `pickEvery`
+   returns once any ancestor of another hit is dropped (`topmostOf` over the tree alone): their order is the
+   view's paint order, layer ranks included, and the adapter's depth is not asked again. With no hit, nothing changes and any click a previous press held back is
    dropped.
 2. **The target.** `pressTarget(tree, hit, entered)`: the outermost group above the hit below the entered group
    ([§3.3](../03-the-scene/03-the-tree.md#entering-a-group)).
@@ -259,17 +260,23 @@ draws into it. `useGroupEntryContribution(opts)` is the entry for a canvas's lif
 |---|---|---|
 | `pickHit` | `(world, viewId?) => string | null` | The node under the point, before any group above it, as the named view sees it. |
 | `tree` | `PressTargetTree`, `{ getParent(id), getNode(id) }` | What `pressTarget` climbs. |
-| `boxOf` | `(id) => Rect | null` | A group's box, for leaving on a press. |
+| `boxOf` | `(id, viewId?) => Rect | null` | A group's box as the view the press landed in draws it (the surface's, absent), for leaving on a press. |
 
-- **`group.enter`** (`createEnterGroupAction`) looks at the double-click's press point: it resolves the hit there
-  through `pressTarget` and enters that node if it can be entered. Otherwise it declines, so the double-click
-  goes on to text editing, path editing, and mode triggers. It requires `enteredGroup`.
+- **`group.enter`** (`createEnterGroupAction`) looks at the double-click's press point. Where a select press there
+  was recorded for the canvas's selection (`select.pick` and `select.deep` record the hit they took, null included,
+  before the selection changes), it takes that hit; otherwise it asks `pickHit`. It climbs the hit with
+  `pressTarget` and enters that node if it can be entered. Otherwise it declines, so the double-click goes on to
+  text editing, path editing, and mode triggers. It requires `enteredGroup` and `selection`.
 - **`group.leave`** (`createLeaveGroupAction`) requires `enteredGroup` and `editAnchors`. It declines with nothing
   entered, and while a path's anchors are being edited, so Escape leaves the edit first. On Escape it leaves one
   level. On a press it is enabled only when the entered group has a box that does not hold the point, and it
   leaves every entered group whose box does not hold the point, innermost first, stopping at one with no box.
-- **The `select` preset's entry picks with the select tool's own picker:** `selectTool.pickBest` with `alt`
-  false when given, else the canvas's best pick, so a double-click enters the group its press selected.
+  Each box is asked in the view the press was routed to, so a parallax plane or a stroke scaled by another
+  camera is measured as that view draws it.
+- **Entry follows the press that selected.** Whichever select tool made the press, the canvas's or a host's
+  under a tools takeover, a double-click enters the group that press resolved, never one picked again over the
+  selection it changed. The `select` preset's `pickHit` is the canvas's ordinary hit (`pick.bestIn`), asked only
+  where no select press was recorded there, as under a drawing tool; it never calls `selectTool.pickBest`.
 
 ## Select all and deselect
 
@@ -309,7 +316,7 @@ From `@weasel-js/editing/presets`; the full table is [§5.14](../05-input/14-pre
 | Preset | Brings |
 |---|---|
 | `selection` | The `selection` factory, `createSelection`; every preset below includes it. |
-| `selectToolsOffered` (`toolkit:select`) | `select` and `lasso` offered by id: the select tool built with `createPickerSelectTool` over the canvas's pickers and `between`, with `selectTool.pickBest` and `extendClickLocked`; the lasso from `toolOptions.lasso`. Its `toolActions` are `areaSelect`, `lassoSelect`, and `clearSelection`, and its component sources the region deps. |
+| `selectToolsOffered` (`toolkit:select`) | `select` and `lasso` offered by id: the select tool built with `createPickerSelectTool` over the canvas's pickers and `between`, with `selectTool.pickBest` and `extendClickLocked`, carrying `group.leave` over the canvas's view-aware `pick.boundsOf`, so its press outside an entered group leaves it without the `select` preset; the lasso from `toolOptions.lasso`. Its `toolActions` are `areaSelect`, `lassoSelect`, and `clearSelection`, and its component sources the region deps. |
 | `selectTools` (`tools:select`) | Mounts `SELECT_TOOLS`, the set `select` and `lasso`. |
 | `select` | `areaSelect`, `lassoSelect`, `clearSelection`, `selectTools`, and the group-entry entry. |
 | `pick` | `select` and the selection's outline. |

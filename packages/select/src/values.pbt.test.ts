@@ -13,14 +13,16 @@ import { runs, tally, timeoutFor } from './pbt.fixture';
 
 const RUNS = 300;
 const OBJ = { id: 'obj' };
-const POOL: readonly unknown[] = [NaN, 0, -0, 1, '__proto__', 'constructor', '', OBJ, { id: 'obj' }];
+/** Ids of every kind an id can be: anything but `null` and `undefined`. */
+type Id = NonNullable<unknown>;
+const POOL: readonly Id[] = [NaN, 0, -0, 1, '__proto__', 'constructor', '', OBJ, { id: 'obj' }];
 const id = fc.constantFrom(...POOL);
 /** One id as a `Set` holds it. */
 const same = (a: unknown, b: unknown) => new Set([a]).has(b);
 const sameIds = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((x, i) => same(x, b[i]));
 
 /** The selection a press makes, worked out from membership. */
-function model(order: readonly unknown[], s: Selection<unknown>, at: unknown, intent: SelectIntent): Selection<unknown> {
+function model(order: readonly Id[], s: Selection<Id>, at: Id, intent: SelectIntent): Selection<Id> {
   if (intent === 'toggle') {
     return { ids: s.ids.some((x) => same(x, at)) ? s.ids.filter((x) => !same(x, at)) : [...s.ids, at], anchor: at };
   }
@@ -37,7 +39,7 @@ describe('select over ids of any kind', () => {
     const order = fc.uniqueArray(id, { minLength: 1, comparator: (a, b) => same(a, b) });
     const presses = fc.array(fc.tuple(id, fc.constantFrom<SelectIntent>('replace', 'toggle', 'toggle', 'range', 'alone')), { maxLength: 30 });
     await fc.assert(fc.property(order, presses, (ord, ps) => {
-      let s: Selection<unknown> = { ids: [], anchor: null };
+      let s: Selection<Id> = { ids: [], anchor: null };
       for (const [at, intent] of ps) {
         const want = model(ord, s, at, intent);
         const got = select(s, at, intent, { order: ord });
@@ -93,10 +95,10 @@ describe('createSelectionStore over ids of any kind', () => {
 describe('tree selection over ids of any kind', () => {
   it('finds the holder and the outermost ids as a Set reads ids, and outermost is idempotent', async () => {
     // A chain: each id's parent is the one before it in the pool.
-    const parentOf = (x: unknown) => { const i = POOL.findIndex((y) => same(y, x)); return i > 0 ? POOL[i - 1] : null; };
+    const parentOf = (x: Id) => { const i = POOL.findIndex((y) => same(y, x)); return i > 0 ? POOL[i - 1] : null; };
     await fc.assert(fc.property(fc.array(id, { maxLength: 5 }), id, (ids, at) => {
       const set = new Set(ids);
-      let want: unknown = null;
+      let want: Id | null = null;
       for (let i = POOL.findIndex((y) => same(y, at)); i >= 0; i--) if (set.has(POOL[i])) { want = POOL[i]; break; }
       expect(same(holderOf(set, at, parentOf), want)).toBe(true);
       const top = outermost(ids, parentOf);

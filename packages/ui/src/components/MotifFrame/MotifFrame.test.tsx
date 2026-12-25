@@ -61,7 +61,53 @@ describe('MotifFrame', () => {
       return out;
     };
     expect(order('start')).toEqual([false, false]);
-    expect(order('end')[0]).toBe(true);
+    expect(order('end')).toEqual([true, true]);
+  });
+
+  it('puts a bottom stereo bar after the body in the DOM, as it shows, and moves the body intact between sides', () => {
+    const frame = (side: 'top' | 'bottom') => (
+      <MotifFrame title="Jacks" motif={stereo({ side })} actions={<button type="button">Help</button>}>
+        <input aria-label="Gain" />
+      </MotifFrame>
+    );
+    const { rerender } = render(frame('bottom'));
+    const gain = screen.getByRole('textbox', { name: 'Gain' });
+    const help = screen.getByRole('button', { name: 'Help' });
+    expect(gain.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    rerender(frame('top'));
+    expect(screen.getByRole('textbox', { name: 'Gain' })).toBe(gain);
+    expect(help.compareDocumentPosition(gain) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it.each([...MOTIFS, ['sheet', sheet], ['well', () => well()], ['stereo top', () => stereo({ side: 'top' })]] as [string, () => Motif][])(
+    '%s: a focused twisty moved to the other end of the heading keeps focus',
+    (_, make) => {
+      const frame = (twistyAt: 'start' | 'end') => (
+        <MotifFrame title="Audio" motif={make()} twisty={<button type="button">Fold</button>} twistyAt={twistyAt} actions={<span>act</span>}>
+          <input aria-label="Gain" />
+        </MotifFrame>
+      );
+      const { rerender } = render(frame('start'));
+      screen.getByRole('button', { name: 'Fold' }).focus();
+      rerender(frame('end'));
+      expect(screen.getByRole('button', { name: 'Fold' })).toHaveFocus();
+      rerender(frame('start'));
+      expect(screen.getByRole('button', { name: 'Fold' })).toHaveFocus();
+    },
+  );
+
+  it('carries no focus to a twisty drawn again after the frame went without one', () => {
+    const frame = (twisty: boolean) => (
+      <MotifFrame title="Audio" motif={sheet()} twisty={twisty ? <button type="button">Fold</button> : undefined}>
+        <input aria-label="Gain" />
+      </MotifFrame>
+    );
+    const { rerender } = render(frame(true));
+    screen.getByRole('button', { name: 'Fold' }).focus();
+    rerender(frame(false));
+    screen.getByRole('textbox', { name: 'Gain' }).focus();
+    rerender(frame(true));
+    expect(screen.getByRole('textbox', { name: 'Gain' })).toHaveFocus();
   });
 
   it('draws the rule motif when given none', () => {

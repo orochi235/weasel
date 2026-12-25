@@ -4,9 +4,10 @@ import type { ActionDeps } from '@weasel-js/routing';
 import { anchorsToPath, boundsOfPath, editAnchorSetTracked, pathToAnchors, reverseAnchors, type PathAnchorHit, type PolygonPath } from '@weasel-js/geom';
 import { commitPen, type PenCommitSettings } from './penCommit';
 import { penOptionValues } from './penOptions';
-import { mapPenPath, penPathPlane } from './penTargets';
+import { carryPenPath, draftToInsertPlane, layerOfNode, penPlaneOf } from './penTargets';
 import { refreshContinuation } from './penContinuation';
 import { buildPath, insertedPathFor, resetScratch } from './penScratch';
+import { subpathNow } from './penSubpath';
 import type { PenScratch } from './usePenTool';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -29,16 +30,21 @@ export function joinable(s: PenScratch, deps: ActionDeps, hit: PathAnchorHit | n
  *  `hit` is its last anchor, and its node is deleted. The path being drawn
  *  keeps its identity — a continued node keeps its id and style, and a new
  *  path is minted the way any pen path is. One op batch, so one undo.
+ *  `captured` is the target node's path when `hit` was found, the path now
+ *  when absent; a target subpath that cannot be told apart in the path now
+ *  (`subpathNow`), its end moved among them, declines.
  *  Returns whether the join committed; one refused leaves the draft as it was. */
 export function commitJoin(
   s: PenScratch,
   deps: ActionDeps,
   hit: PathAnchorHit,
   settings: PenCommitSettings,
+  captured?: PolygonPath | null,
 ): boolean {
   refreshContinuation(s, deps);
   // The node it continued changed past rebuilding on, and nothing can mint the joined path.
-  if (!s.continuing && !deps.insert?.build) { commitPen(s, deps, settings); return true; }
+  if (!s.continuing && !deps.insert?.build) return commitPen(s, deps, settings);
+  if (!s.continuing) draftToInsertPlane(s, deps);
   const edit = deps.editAnchors!;
   const scene = deps.scene;
   const current = s.current!;
@@ -47,11 +53,14 @@ export function commitJoin(
   const cont = s.continuing;
   const sameNode = cont?.id === hit.id;
   const otherPath = edit.getEditablePath(hit.id) as PolygonPath | null;
-  const otherPlane = cont?.id === hit.id ? cont.plane : penPathPlane(deps, hit.id);
-  const otherSet = otherPath && pathToAnchors(mapPenPath(otherPath, otherPlane, null));
-  const target = otherSet?.anchors[hit.sub];
-  // `hit` was found at the press: by the release its node may be gone, or its subpath gone or closed.
-  if (!otherSet || !target || otherSet.closed[hit.sub] || (!sameNode && !scene?.get(hit.id as never))) return false;
+  if (hit.end === null || !otherPath || (!sameNode && !scene?.get(hit.id as never))) return false;
+  // `hit` was found at the press: by the release its node may be gone, or its subpath gone, moved, or closed.
+  const targetSub = subpathNow(captured ?? otherPath, hit.sub, hit.end, otherPath);
+  if (targetSub === null) return false;
+  // Carried from its own plane into the draft's, through the camera as it is now.
+  const otherSet = pathToAnchors(sameNode ? otherPath : carryPenPath(deps, otherPath, penPlaneOf(deps, layerOfNode(deps, hit.id)), s.plane));
+  const target = otherSet.anchors[targetSub];
+  if (!target || otherSet.closed[targetSub]) return false;
   const tail = hit.end === 'last' ? reverseAnchors(target) : target;
   const joined = added[added.length - 1];
   const joint = joined[joined.length - 1];
@@ -60,17 +69,15 @@ export function commitJoin(
   joined.push(...tail.slice(1));
 
   const rest = sameNode ? { anchors: [], closed: [] } : {
-    anchors: otherSet.anchors.filter((_, i) => i !== hit.sub),
-    closed: otherSet.closed.filter((_, i) => i !== hit.sub),
+    anchors: otherSet.anchors.filter((_, i) => i !== targetSub),
+    closed: otherSet.closed.filter((_, i) => i !== targetSub),
   };
   const label = 'Join paths';
   const ops: Op[] = [];
   let keptId: string;
   let made: ReturnType<NonNullable<NonNullable<ActionDeps['insert']>['build']>> = null;
   if (cont) {
-    const combined = pathToAnchors(mapPenPath(
-      anchorsToPath([...added, ...rest.anchors], [...addedClosed, ...rest.closed]), null, cont.plane,
-    ));
+    const combined = pathToAnchors(anchorsToPath([...added, ...rest.anchors], [...addedClosed, ...rest.closed]));
     if (cont.reversed) combined.anchors[0] = reverseAnchors(combined.anchors[0]);
     const next = editAnchorSetTracked(cont.original, (set) => {
       set.anchors.splice(cont.sub, 1, combined.anchors[0]);
@@ -78,8 +85,8 @@ export function commitJoin(
       set.anchors.push(...combined.anchors.slice(1));
       set.closed.push(...combined.closed.slice(1));
       if (!sameNode) return;
-      set.anchors.splice(hit.sub, 1);
-      set.closed.splice(hit.sub, 1);
+      set.anchors.splice(targetSub, 1);
+      set.closed.splice(targetSub, 1);
     })!;
     const edited = edit.editOps!(cont.id, next.path, label, next.origins);
     // No ops: the edit could not be finished, so the other path must stay too.

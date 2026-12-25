@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LayoutChild, RectPose } from '@weasel-js/core';
-import { containedThenNearest } from '../snaps';
+import { containedThenNearest, nearestWithin } from '../snaps';
 import { quadtree } from './quadtree';
 import { dropOf } from './testing/drops';
 
@@ -88,16 +88,62 @@ describe('quadtree', () => {
     expect(got!.poses.get('z')).toMatchObject({ x: 40, y: 5 });
   });
 
-  it('lands a drop where its target offered, under a snap whose pick depends on what else is offered', () => {
+  it('lands a drop where its target offered, each follower picking from what is left once the lead lands', () => {
+    // Nearest of four, and the last of fewer: a pick that changes when an offer it did not pick goes.
+    const dense = quadtree<P>({
+      maxDepth: 1,
+      snap: { pickTarget: (targets, at) => (targets.length >= 4 ? containedThenNearest<P>().pickTarget(targets, at) : targets.at(-1) ?? null) },
+    });
+    const drop = dropOf(member('lead', { x: 0, y: 0, width: 80, height: 80 }), member('f', { x: 80, y: 0, width: 80, height: 80 }));
+    const targets = dense.getDropTargets(container, [], drop);
+    expect(targets).toHaveLength(4);
+    for (const target of targets) {
+      const landed = dense.reflowPoses(container, [], drop, target);
+      expect(landed.get('lead')).toEqual(target.pose);
+      // Of the three quadrants the lead leaves, the last in row order.
+      const last = target.pose.x === 80 && target.pose.y === 80 ? { x: 0, y: 80 } : { x: 80, y: 80 };
+      expect(landed.get('f')).toEqual({ ...last, width: 80, height: 80 });
+    }
+  });
+
+  it('offers no lead target its follower refuses once the lead has landed', () => {
     const choosy = quadtree<P>({
       maxDepth: 1,
       snap: { pickTarget: (targets, at) => (targets.length < 2 ? null : containedThenNearest<P>().pickTarget(targets, at)) },
     });
     const residents = [rect('c', 0, 80, 80), rect('d', 80, 80, 80)];
     const drop = dropOf(member('lead', { x: 0, y: 0, width: 80, height: 80 }), member('f', { x: 80, y: 0, width: 80, height: 80 }));
-    const target = choosy.getDropTargets(container, residents, drop).find((t) => t.pose.x === 0)!;
-    const landed = choosy.reflowPoses(container, residents, drop, target);
-    expect(landed.get('f')).toEqual({ x: 80, y: 0, width: 80, height: 80 });
+    expect(choosy.getDropTargets(container, residents, drop)).toEqual([]);
+  });
+
+  it('offers a lead target whose follower takes what is left, though it refused the whole list', () => {
+    const single = quadtree<P>({ maxDepth: 1, snap: { pickTarget: (targets) => (targets.length === 1 ? targets[0]! : null) } });
+    const residents = [rect('c', 0, 80, 80), rect('d', 80, 80, 80)];
+    const drop = dropOf(member('lead', { x: 0, y: 0, width: 80, height: 80 }), member('f', { x: 80, y: 0, width: 80, height: 80 }));
+    const targets = single.getDropTargets(container, residents, drop);
+    expect(targets.map((t) => t.pose.x).sort((a, b) => a - b)).toEqual([0, 80]);
+    for (const target of targets) {
+      expect(single.reflowPoses(container, residents, drop, target).get('f')).toMatchObject({ x: 80 - target.pose.x, y: 0 });
+    }
+  });
+
+  it('offers a lead target that sends an earlier follower elsewhere, freeing room for a later one in tolerance', () => {
+    // Alone, `big` takes the top-left quadrant and leaves `small` nothing within 50; a lead in that quadrant sends
+    // `big` to the top-right one, and `small` takes a free corner of the top-left.
+    const near = quadtree<P>({ maxDepth: 2, snap: nearestWithin<P>({ tolerance: 50 }) });
+    const drop = dropOf(
+      member('lead', { x: 45, y: 5, width: 30, height: 30 }),
+      member('big', { x: 45, y: 10, width: 60, height: 60 }),
+      member('small', { x: 15, y: 15, width: 30, height: 30 }),
+    );
+    const targets = near.getDropTargets(container, [], drop);
+    expect(targets.length).toBeGreaterThan(0);
+    for (const target of targets) {
+      expect(target.pose.x < 80 && target.pose.y < 80).toBe(true);
+      const landed = near.reflowPoses(container, [], drop, target);
+      expect(landed.get('big')).toEqual({ x: 90, y: 10, width: 60, height: 60 });
+      expect(landed.get('small')!.x < 80 && landed.get('small')!.y < 80).toBe(true);
+    }
   });
 
   it('reports the cells its children hold, for a host that draws them', () => {

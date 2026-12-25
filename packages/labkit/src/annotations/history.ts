@@ -24,17 +24,20 @@ export interface HistoryScene {
  * stack, so "take back the last thing I did" is a question no single scene can
  * answer. This keeps the order changes arrived in.
  *
- * The order is maintained from each scene's `historyIndex()`, not from its
- * subscribe callback: a scene notifies on ephemeral changes that are not
- * history at all, and an undo driven from inside a pane's own keymap has to
- * *move* this ordering rather than append to it.
+ * The order is maintained from each scene's history entries, compared by id
+ * with what it held when last seen, not from its subscribe callback: a scene
+ * notifies on ephemeral changes that are not history at all, an undo driven
+ * from inside a pane's own keymap has to *move* this ordering rather than
+ * append to it, and a push at a history limit, a jump over several entries, or
+ * a prune leaves a depth that says nothing of what happened.
  */
 export class MarkHistory {
-  private readonly depth = new Map<string, number>();
   /** Every scene followed, by target. */
   private readonly followed = new Map<string, HistoryScene>();
-  /** Per target, the ids of the entries its scene could redo when last seen. */
-  private readonly ahead = new Map<string, ReadonlySet<string>>();
+  /** Per target, the ids of the entries its scene had applied when last seen, oldest first. */
+  private readonly applied = new Map<string, readonly string[]>();
+  /** Per target, the ids of the entries its scene could redo when last seen, the next redo first. */
+  private readonly ahead = new Map<string, readonly string[]>();
   /** Per change, its target and when it was first made. */
   private undoable: MarkOrderStep[] = [];
   private redoable: MarkOrderStep[] = [];
@@ -45,42 +48,59 @@ export class MarkHistory {
   private active: number | undefined;
   private lastGroup = 0;
 
-  private see(target: string, scene: HistoryScene): { now: number; current: string | undefined } {
+  private see(target: string, scene: HistoryScene): { applied: string[]; ahead: string[] } {
     const now = scene.historyIndex();
-    const entries = scene.historyEntries();
-    this.depth.set(target, now);
-    this.ahead.set(target, new Set(entries.slice(now).map((e) => e.id)));
-    return { now, current: entries[now - 1]?.id };
+    const ids = scene.historyEntries().map((e) => e.id);
+    const seen = { applied: ids.slice(0, now), ahead: ids.slice(now) };
+    this.applied.set(target, seen.applied);
+    this.ahead.set(target, seen.ahead);
+    return seen;
   }
 
   /** Start following `scene` under `target`. Idempotent per target. */
   track(target: string, scene: HistoryScene): void {
-    if (this.depth.has(target)) return;
+    if (this.followed.has(target)) return;
     this.followed.set(target, scene);
     this.see(target, scene);
   }
 
-  /** Call on every notification from `target`'s scene. */
+  /** Call on every notification from `target`'s scene. Each entry is classed by where its id was and is now: one
+   *  step moves per entry undone or redone, a new entry adds one, and one gone from the scene takes its step with it. */
   observe(target: string, scene: HistoryScene): void {
-    const before = this.depth.get(target) ?? 0;
-    const redoable = this.ahead.get(target);
-    const { now, current } = this.see(target, scene);
-    if (now > before) {
-      // Depth cannot tell a redo from a change, whoever ran it: the entry that became current can.
-      const isRedo = current !== undefined && redoable?.has(current) === true;
-      const redone = isRedo ? drop(this.redoable, target) : undefined;
+    const wasApplied = new Set(this.applied.get(target) ?? []);
+    const wasAhead = new Set(this.ahead.get(target) ?? []);
+    const now = this.see(target, scene);
+    const isApplied = new Set(now.applied);
+    const isAhead = new Set(now.ahead);
+    const gone = (id: string) => !isApplied.has(id) && !isAhead.has(id);
+
+    // Evicted by a limit, pruned or cleared: a step the scene can no longer take back, nor make again.
+    const evicted = [...wasApplied].filter(gone).length;
+    const droppedRedo = [...wasAhead].filter(gone).length;
+    if (evicted > 0) dropOldest(this.undoable, target, evicted);
+    if (droppedRedo > 0) dropOldest(this.redoable, target, droppedRedo);
+
+    const undone = now.ahead.filter((id) => wasApplied.has(id));
+    const redone = now.applied.filter((id) => wasAhead.has(id));
+    const made = now.applied.filter((id) => !wasApplied.has(id) && !wasAhead.has(id));
+
+    // An undo or redo comes between the last keyed write and the next, so the next starts a group of its own.
+    if (undone.length > 0 || redone.length > 0) this.open = null;
+    // One step per entry: the target's newest undoable for each undone, its next redoable for each redone.
+    for (let n = 0; n < undone.length; n++) {
+      this.redoable.push(drop(this.undoable, target) ?? { target, stamp: editStamp() });
+    }
+    for (let n = 0; n < redone.length; n++) {
+      this.undoable.push(drop(this.redoable, target) ?? this.step(target));
+    }
+    if (made.length > 0) {
       // A change drops whatever was redoable. Its own scene did the same to its stack; every
       // other target's scene still holds its redo, which a pane's own Redo would bring back.
-      if (!isRedo) {
-        this.redoable = [];
-        for (const [other, s] of this.followed) {
-          if (other !== target && s.canRedo()) s.history?.dropRedo?.();
-        }
+      this.redoable = [];
+      for (const [other, s] of this.followed) {
+        if (other !== target && s.canRedo()) s.history?.dropRedo?.();
       }
-      this.undoable.push(redone ?? this.step(target));
-    } else if (now < before) {
-      const undone = drop(this.undoable, target);
-      this.redoable.push(undone ?? { target, stamp: editStamp() });
+      for (let n = 0; n < made.length; n++) this.undoable.push(this.step(target));
     }
   }
 
@@ -283,6 +303,17 @@ export interface MarkOrderStep {
   stamp: number;
   /** Steps sharing a group were made under one coalesce key, and undo and redo together. */
   group?: number;
+}
+
+/** Remove the first `n` steps on `target`, in place: the oldest of an undo stack, the furthest of a redo stack. */
+function dropOldest(stack: MarkOrderStep[], target: string, n: number): void {
+  let left = n;
+  for (let i = 0; i < stack.length && left > 0; ) {
+    if (stack[i]?.target === target) {
+      stack.splice(i, 1);
+      left -= 1;
+    } else i += 1;
+  }
 }
 
 /** Remove the last step on `target`, in place, and return it. */

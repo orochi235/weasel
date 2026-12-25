@@ -179,6 +179,35 @@ describe('<MinimapCanvas> touch pinch', () => {
     expect(main()).toEqual(left);
   });
 
+  it('pans on from the pinch\'s view when only the second finger moved, by the first finger\'s own travel', () => {
+    const { touch, main, fit } = mount();
+    touch('pointerdown', 1, 20);
+    touch('pointermove', 1, 40);
+    touch('pointerdown', 2, 60);
+    // Only the second finger moves: spread 20 → 40.
+    touch('pointermove', 2, 80);
+    const pinched = main();
+    touch('pointerup', 2, 80);
+    touch('pointermove', 1, 50);
+    const panned = main();
+    expect(panned.scale).toEqual(pinched.scale);
+    expect(centerOf(panned).x - centerOf(pinched).x).toBeCloseTo(10 / fit.scale.x);
+    expect(centerOf(panned).y).toBeCloseTo(centerOf(pinched).y);
+  });
+
+  it('keeps the pinch\'s view when the pan\'s own finger lifts after only the second finger moved', () => {
+    const { touch, main } = mount();
+    touch('pointerdown', 1, 20);
+    touch('pointermove', 1, 40);
+    touch('pointerdown', 2, 60);
+    touch('pointermove', 2, 80);
+    const pinched = main();
+    touch('pointerup', 1, 40);
+    expect(centerOf(main()).x).toBeCloseTo(centerOf(pinched).x);
+    expect(centerOf(main()).y).toBeCloseTo(centerOf(pinched).y);
+    expect(main().scale).toEqual(pinched.scale);
+  });
+
   it('clamps to the kit default limits', () => {
     const top: View = { x: 0, y: 0, scale: { x: DEFAULT_MAX_ZOOM, y: DEFAULT_MAX_ZOOM } };
     const { touch, main } = mount(undefined, top);

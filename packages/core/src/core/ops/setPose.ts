@@ -2,7 +2,6 @@ import type { ResizeAnchor } from '@weasel-js/routing';
 import type { Op } from './types';
 import { sameValue } from '../scene/sameValue';
 import { priorFor } from './alreadyHolds';
-import { registerKitOpFactory } from './registry';
 
 interface SetPoseAdapter<TPose> {
   setPose(id: string, pose: TPose, options?: { anchor?: ResizeAnchor }): void;
@@ -47,5 +46,3 @@ export function createSetPoseOp<TPose>(args: SetPoseArgs<TPose>): Op {
     },
   };
 }
-
-registerKitOpFactory<SetPoseArgs<unknown>>('transform', (args) => createSetPoseOp(args));

@@ -1,12 +1,14 @@
+import { SINGULAR_RATIO } from '@weasel-js/geom';
 import { ActionDisabledReason, defineAction, type Action, type ActionParamsOf, type BoundGesture } from '@weasel-js/routing';
 import type { ViewApi } from '../depSchema';
-import { axisZoomFactor, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
+import { axisZoomFactor, holdViewToAxis, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
 import { wheelZoomFactor } from 'core/viewport/wheelHandler';
 import { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from 'core/viewport/zoomBounds';
 import { viewToTransform, type View } from 'core/viewport/view';
 import { screenToWorld } from 'core/viewport/viewTransform';
 import type { ViewAnimationOptions } from 'core/viewport/useViewAnimation';
 import { fitViewToBounds } from 'core/viewport/fitViewToBounds';
+import { axisAlignedBounds } from 'core/geometry/unionBounds';
 import { resetView } from 'core/viewport/homeView';
 import type {} from '../actionParamSchema';
 import { VIEWPORT_GROUP } from '../actionGroups';
@@ -46,7 +48,9 @@ export interface ViewportZoomOptions {
   /** Upper clamp on the resulting view scale, forwarded to `zoomAt`. Default 8. */
   max?: number;
   /** Hold wheel, trackpad-pinch, key zoom, and Fit Content to one axis; the other
-   *  keeps its scale and its translation. Default `'both'`. Cmd+0 still resets both. */
+   *  keeps its scale and its translation, even a scale outside `min`–`max`. Default `'both'`. Cmd+0 still resets both;
+   *  a Fit Content with nothing to fit goes to Cmd+0's view along the zoomed axis only, unless the view's `recenter`
+   *  sets the view itself and returns nothing, which leaves no target to hold. */
   axis?: ZoomAxis;
   /**
    * Glide the discrete steps (Cmd+=, Cmd+-, Cmd+0, Cmd+Alt+0) instead of jumping.
@@ -139,7 +143,12 @@ export function createViewportZoomAction(
       timing: 'immediate',
       run(deps, params) {
         const view = deps.view;
-        if (!view) return;
+        if (!view) return undefined;
+        // A trigger naming no kind zooms in one step, params or none. One carrying a wheel or pinch sample without
+        // its kind is a binding that forgot it: zooming in on every tick of it, scrolling out included, is wrong, so
+        // it passes, as an unknown kind does.
+        const kind = params?.kind ?? (params?.deltaY === undefined && params?.scale === undefined ? 'in' : undefined);
+        if (kind === undefined) return 'pass';
         // A camera input catches the view, as a drag-pan press does.
         view.stopDecay?.();
         const debug = deps.debug;
@@ -150,8 +159,6 @@ export function createViewportZoomAction(
           const [wx, wy] = screenToWorld(anchor.x, anchor.y, viewToTransform(from));
           debug.recordViewport('zoom', from, to, { x: wx, y: wy });
         };
-        // A trigger with no params at all zooms in one step.
-        const kind = params === undefined ? 'in' : params.kind;
 
         const canAnimate = tweenOpts !== null && typeof view.animate === 'function';
         const stepTo = (target: View, ms?: number) => {
@@ -168,6 +175,12 @@ export function createViewportZoomAction(
           const target = resetView(view);
           if (target) stepTo(target, resetMs);
         };
+        // A fit with nothing to fit goes to the reset view along the zoomed axis only; a recenter that sets the view
+        // itself leaves no target to hold.
+        const resetAlongAxis = () => {
+          const target = resetView(view);
+          if (target) stepTo(holdViewToAxis(target, current, axis), resetMs);
+        };
 
         const focal = () => ({
           x: params?.clientX ?? 0,
@@ -175,7 +188,7 @@ export function createViewportZoomAction(
         });
         const scaleBy = (factor: number) => {
           if (!(factor > 0) || !Number.isFinite(factor)) return;
-          const next = zoomAt(current, focal(), axisZoomFactor(factor, axis), clamp);
+          const next = holdViewToAxis(zoomAt(current, focal(), axisZoomFactor(factor, axis), clamp), current, axis);
           view.set(next);
           record(current, next, focal());
         };
@@ -191,7 +204,7 @@ export function createViewportZoomAction(
           case 'out': {
             const from = stepFrom();
             const step = axisZoomFactor(kind === 'in' ? KEY_STEP : 1 / KEY_STEP, axis);
-            const target = zoomAt(from, keyAnchor(view), step, clamp);
+            const target = holdViewToAxis(zoomAt(from, keyAnchor(view), step, clamp), from, axis);
             stepTo(target);
             record(from, target, keyAnchor(view));
             break;
@@ -203,19 +216,24 @@ export function createViewportZoomAction(
             const host = view.hostSize?.();
             if (!view.contentBounds || !host) break;
             const content = view.contentBounds();
-            const fit = content && fitViewToBounds(content, host, current, {
+            // The box the content draws in: what the fit reads, and what the axis hold reads too.
+            const drawn = content && axisAlignedBounds(content);
+            const fit = drawn && fitViewToBounds(drawn, host, current, {
               minScale: clamp.min, maxScale: clamp.max, ...(axis === 'both' ? {} : { mode: 'stretch' as const }),
             });
-            const target = fit && content && holdFitToAxis(fit, current, content, host, axis);
-            // Nothing to fit lands where Cmd-0 does.
-            if (!target) { reset(); break; }
+            // The view handed back unchanged: a host with no area, or a fit past the double range. Leave the camera.
+            if (fit === current) break;
+            const target = fit && drawn && holdFitToAxis(fit, current, drawn, host, axis);
+            // Nothing to fit lands where Cmd-0 does, on the zoomed axis.
+            if (!target) { resetAlongAxis(); break; }
             stepTo(target, resetMs);
             record(current, target, { x: host.width / 2, y: host.height / 2 });
             break;
           }
           default:
-            break;
+            return 'pass';
         }
+        return undefined;
       },
     },
     enabled: (deps) => (deps?.view ? true : ActionDisabledReason.NotApplicable),
@@ -223,18 +241,20 @@ export function createViewportZoomAction(
 }
 
 /** A fit kept to `axis`: the other axis keeps its scale and translation. An
- *  axis the content has no extent on keeps its scale and centers the content. */
+ *  axis the drawn box has no extent on keeps its scale and centers the content;
+ *  "no extent" allows for the rounding a turn leaves, as on a line turned 90°. */
 function holdFitToAxis(
-  fit: View, current: View, content: { x: number; y: number; width: number; height: number },
+  fit: View, current: View, drawn: { x: number; y: number; width: number; height: number },
   host: { width: number; height: number }, axis: ZoomAxis,
 ): View {
   if (axis === 'both') return fit;
+  const flat = (extent: number) => extent <= SINGULAR_RATIO * Math.max(drawn.width, drawn.height);
   if (axis === 'x') {
-    if (content.width > 0) return { x: fit.x, y: current.y, scale: { x: fit.scale.x, y: current.scale.y } };
-    return { ...current, x: content.x - host.width / (2 * current.scale.x) };
+    if (!flat(drawn.width)) return holdViewToAxis(fit, current, axis);
+    return { ...current, x: drawn.x + drawn.width / 2 - host.width / (2 * current.scale.x) };
   }
-  if (content.height > 0) return { x: current.x, y: fit.y, scale: { x: current.scale.x, y: fit.scale.y } };
-  return { ...current, y: content.y - host.height / (2 * current.scale.y) };
+  if (!flat(drawn.height)) return holdViewToAxis(fit, current, axis);
+  return { ...current, y: drawn.y + drawn.height / 2 - host.height / (2 * current.scale.y) };
 }
 
 /**

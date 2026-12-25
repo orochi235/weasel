@@ -27,6 +27,7 @@ export const PARAMS_TEXT_WAIT_MS: Record<ParamsSurface, number> = { form: 0, pan
 /** The live control `field` draws, or `null` for one that writes once per edit. */
 export function liveControl(field: PropertyControlProps): LiveControl | null {
   if (field.kind === 'number') return field.control === 'slider' ? 'slider' : 'number';
+  if (field.kind === 'quantity') return 'number';
   return field.kind === 'string' || field.kind === 'color' ? field.kind : null;
 }
 
@@ -49,6 +50,7 @@ export function withDrafts(
   const own = 'onCancel' in field ? field.onCancel : undefined;
   const onCancel = cancel ? () => { own?.(); cancel(); } : own;
   if (field.kind === 'number' && drafts.kind === 'number') return { ...field, onInput: drafts.onChange, onCancel };
+  if (field.kind === 'quantity' && drafts.kind === 'quantity') return { ...field, onInput: drafts.onChange, onCancel };
   if (field.kind === 'string' && drafts.kind === 'string') return { ...field, onInput: drafts.onChange, onCancel };
   if (field.kind === 'color' && drafts.kind === 'color') return { ...field, onInput: drafts.onChange, onCancel };
   return field;
@@ -67,7 +69,7 @@ export function withCommitPolicy(
 ): PropertyControlProps {
   const live = liveControl(field);
   if (live === null) return field;
-  if (field.kind !== 'number' && field.kind !== 'string' && field.kind !== 'color') return field;
+  if (field.kind !== 'number' && field.kind !== 'quantity' && field.kind !== 'string' && field.kind !== 'color') return field;
   if (settles[live]) return { ...field, onInput: undefined };
   const waits = field.kind === 'string' && textWaitMs !== undefined ? { inputWaitMs: textWaitMs } : {};
   return { ...field, onInput: field.onInput ?? field.onChange, ...waits } as PropertyControlProps;

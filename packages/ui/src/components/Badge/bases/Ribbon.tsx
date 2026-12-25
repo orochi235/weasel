@@ -84,6 +84,7 @@ const Ribbon: BaseModule<BadgeRibbonBaseParams> = {
     };
   },
   defaults: DEFAULTS,
+  fitsContent: true,
 };
 
 export default Ribbon;

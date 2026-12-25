@@ -1,5 +1,5 @@
 /** `clientToWorld` conversions, newest first: where the pointer was, where the canvas sat, the camera it was read under, and the world point it became. */
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { serializedNumber, type SerializedValue } from '../protocol';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { formatAge } from './formatAge';
@@ -22,7 +22,7 @@ export interface CoordEntry {
 }
 
 const DISPLAY_LIMIT = 100;
-/** A coordinate in the tens of thousands, sign included, at one decimal; wider values widen their column. */
+/** A coordinate in the tens of thousands, sign included, at one decimal, in characters; wider values widen their column. */
 const MIN_WIDTH = 8;
 
 /** A cell's x and y at its decimals, or the text it shows in their place. */
@@ -45,16 +45,24 @@ function widthOf(pairs: readonly Pair[]): number {
   return width;
 }
 
-const show = (p: Pair, width: number): string =>
-  typeof p === 'string' ? p : `${fixed(p[0], p[2]).padStart(width, ' ')} ${fixed(p[1], p[2]).padStart(width, ' ')}`;
+/** A pair as two figures of one width, each end-aligned in its own track, so x and y line up down the column apart. */
+function show(p: Pair, width: number): ReactNode {
+  if (typeof p === 'string') return p;
+  const style = { '--coord-width': `${width}ch` } as CSSProperties;
+  return (
+    <span className={s.pair} style={style}>
+      <span>{fixed(p[0], p[2])}</span>{' '}<span>{fixed(p[1], p[2])}</span>
+    </span>
+  );
+}
 
 export function CoordTable({ entries, now }: { entries: readonly Sequenced<CoordEntry>[]; now: number }): ReactElement {
   const rows: Row[] = entries.slice(-DISPLAY_LIMIT).map(({ seq, record }) => ({ id: String(seq), entry: record })).reverse();
   const columns: readonly DataGridColumn<Row>[] = [
-    { id: 'age', header: 'Age', sortable: false, className: s.age, render: ({ entry }) => formatAge(Math.max(0, now - entry.ts)) },
+    { id: 'age', header: 'Age', sortable: false, numeric: true, className: s.age, render: ({ entry }) => formatAge(Math.max(0, now - entry.ts)) },
     ...COLUMNS.map(({ id, header, pair }): DataGridColumn<Row> => {
       const width = widthOf(rows.map((r) => pair(r.entry)));
-      return { id, header, sortable: false, className: s.count, render: ({ entry }) => show(pair(entry), width) };
+      return { id, header, sortable: false, numeric: true, render: ({ entry }) => show(pair(entry), width) };
     }),
   ];
   return (

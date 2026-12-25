@@ -31,7 +31,7 @@
     "@weasel-js/font": "2.1.0",
     "@weasel-js/guides": "2.1.0",
     "@weasel-js/prefs": "2.1.0",
-    "@weasel-js/prefs-schema": "2.1.0",
+    "@weasel-js/prefs-kernel": "2.1.0",
     "@weasel-js/text-tools": "2.1.0",
     "@weasel-js/ui": "2.1.0",
     "react": ">=18"

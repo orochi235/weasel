@@ -38,8 +38,9 @@ export function useLiveAudioRunner(opts: UseLiveAudioRunnerOptions): LiveAudioRu
     // eslint-disable-next-line react-hooks/set-state-in-effect -- publishes the runner this effect creates
     setRunner(made);
     return () => {
-      made.dispose();
+      // Retired first: a dispose hook that throws has still closed the graph, and its shown bitmaps still need closing.
       held.push(made);
+      made.dispose();
     };
   }, [engine, bus, nodes, latest]);
   const state = useFollowAudioRunner(runner, { ...opts, ...(nodes !== undefined ? { nodes } : {}) });

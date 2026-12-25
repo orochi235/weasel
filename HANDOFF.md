@@ -4,6 +4,52 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Merging weasel by hand (2026-12-24, msb account): the batch's suite run is out, start here
+
+Worktree `.claude/worktrees/prefs-kernel`, branch `batch/2026-12-24-hand`. Mike, word for word:
+
+- ~22:40 "kill the merge drain for weasel and just do the merges manually, starting with the current worktree"
+- ~22:50 "yes to both", to: merge 1715, 1717, and 1726 with their open items left open; and push `main` once these are in.
+- ~22:55 "make sure the ledgers get updated too"
+- ~23:03 "this is still absurdly slow to land even after i said shut everything down and get it done"
+
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c scour17`.
+
+**Done.** Mike ran the stop script; the weasel fix drain and every `--land --tenant weasel` process are gone. The batch holds
+`worktree-prefs-kernel`, `main`, and scour 1710, 1713 to 1729, and 1731 to 1733, each merged by its own branch, unsquashed.
+Conflicts (1710 `bridge.ts`, 1731 `poiseMarks.ts`, 1732 `pbt.fixture.ts`) are settled in their merge commits. Every CI check,
+every test file the batch changes, and both typechecks have been seen passing on the fleet.
+
+**In order:**
+
+1. **The suite run** (`npm run test:batch`) tests `db8cf2b750` (2026-12-24). Log:
+   `/private/tmp/claude-501/s/937514132935/scratchpad/batch.log`; process: `pgrep -f fleet-batch.mjs`. Read its verdict with
+   `grep -E '^fleet-fail|passed|failed|exit'`, not its tail. Red: fix every failure on this branch, rerun those files
+   (`run.sh <name> <expect> [onto flags]` beside the log runs `<name>.sh` as a fleet job), then run the batch again.
+2. **Green: fast-forward `main` to the commit that was tested.** `main` is checked out in `/Users/mike/src/weasel`, which other
+   sessions share. If `main` has moved since, merge it into this branch first. This handoff's own commit sits above the
+   tested one and changes only this file, so it can go along.
+3. **Ledgers.** `skulkr scour land --hand --dry --tenant weasel`, then without `--dry`. It writes each run's record, its
+   area's ledger, and the registry, and fast-forwards `main`. **1715 needs a correction:** its record says D14 of
+   `text-dom.overlay` is fixed by 439f94ba42 (2026-12-24), which 0112c8446e on the same branch reverts, so D14 goes back to an
+   open question. 1717's D4 (`core.interactions.actions.deps`) and 1726's D24 are recorded as questions already.
+4. **Push `main`** (Mike's yes covers this once 1 to 3 are in).
+5. **The next batch:** 1730 (`scour1730-svg.smil-b1`; its three svg browser test files have never run) and 1734
+   (`scour1734-history-b1`), and 1737 (`scour1737-geom.part2_2-b1`), all reported green, plus whatever has gone green since, and `fix/stroke-tiny-dash`. The two
+   `scour1705` guide branches conflict with `main` and have not been looked at. The session "Weasel skulkr guided fix rounds"
+   sends word as branches go green and starts no landings.
+
+**Traps met tonight.** Fleet jobs from here should check that `node_modules/@weasel-js/core` resolves inside their own tree: one
+on msb-uai resolved to an older checkout and reported hundreds of false type errors. `npm run gen:engine-entry` run in this
+worktree reads the main checkout's packages and writes a wrong file; generate it on the fleet (`gate2.sh` beside the log).
+A git command that fails on `index.lock` here is usually the statusline's; retry it.
+
+## Before the next release: `@weasel-js/prefs-kernel`'s first npm publish (2026-12-24)
+
+Mike does it, by hand, before the next weasel release: the prefs schema's core is a package of its own now, and 14 packages
+depend on it. The name is a placeholder. It is meant to move to a repository of its own later. Delete this section once
+it is on npm.
+
 ## Prefs options that follow a parent (2026-12-24, pw account, from ~15:55 EST)
 
 Mike, word for word, in order:
@@ -167,7 +213,7 @@ State at the 2026-12-24 ~22:35 pass (`skulkr scour drive ls`; this session's lan
   snaps unchanged; numbers in docs/unruled.md); 1721's per-badge ResizeObserver (estimated cost); 1720 D30 (a Lab
   camera with a context menu keeps its pointer channel on).
 Next drives: non-guide areas with an empty blocking column in `skulkr scour fix ls --tenant weasel` that no run holds
-(guide chapters stay off until `guide-shared` lands; skip prefs-editor while the prefs-kernel worktree is live). Picked
+(guide chapters stay off until `guide-shared` lands). Picked
 so far, top of that list down: svg.part1, labkit.loupe_2, guides.layout.tiles, editing.presets, diagram.body,
 core.import-shims, select, brush, svg.smil, path-tools.shared, text-shaping, apps.site.FrontPage.
 

@@ -1,7 +1,7 @@
 // What is wrong with a condition as one of a schema's: what a store warns of
 // and a schema editor marks.
 
-import { prefChildrenOf, prefLeafLacks, prefVariantsOf, type PrefConditionValue, type PrefTest, type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, prefSchemaHolding, prefConditionInGroup, resolvePrefGroupConditions, type PrefConditionField, type PrefList, type PrefMap, isBuiltinPref, type PrefEnum, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs-schema';
+import { prefChildrenOf, prefLeafLacks, prefVariantsOf, type PrefConditionValue, type PrefTest, type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, prefSchemaHolding, prefConditionInGroup, resolvePrefGroupConditions, type PrefConditionField, type PrefList, type PrefMap, isPrefCoreLeaf, isPrefKindKnown, prefKindOf, type PrefEnum, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs-schema';
 import { formOf, ORDERINGS, partsOf, prefConditionFieldsOf, prefLeavesHolding, prefLeavesHoldingIn, UNSEEN } from '@weasel-js/prefs-schema/internal';
 
 /** One thing wrong with a condition: it is not one, it reads a path no leaf
@@ -55,14 +55,18 @@ const show = (value: unknown): string => (typeof value === 'string' ? `'${value}
 
 /** Why `leaf` never holds `value`; `undefined` when it may. */
 function neverHolds(leaf: PrefLeaf, value: PrefConditionValue): string | undefined {
-  if (value === null || !isBuiltinPref(leaf)) return undefined;
+  if (value === null || !isPrefKindKnown(leaf)) return undefined;
+  if (!isPrefCoreLeaf(leaf)) {
+    const { compares, scalar } = prefKindOf(leaf.kind)!;
+    if (compares === undefined) return `it is a ${leaf.kind}`;
+    return typeof value === compares ? undefined : `it is a ${leaf.kind}, ${scalar ? 'compared' : 'held'} as a ${compares}`;
+  }
   switch (leaf.kind) {
     case 'number':
       return typeof value === 'number' ? undefined : 'it is a number';
     case 'boolean':
       return typeof value === 'boolean' ? undefined : 'it is a boolean';
     case 'string':
-    case 'color':
     case 'field':
       return typeof value === 'string' ? undefined : `it is a ${leaf.kind === 'string' ? 'string' : `${leaf.kind}, held as a string`}`;
     case 'enum': {
@@ -115,7 +119,7 @@ function leafProblems(test: PrefTest, schema: Schema, site: PrefConditionSite, o
     out.push({ code, path, problem: `${named} never holds ${show(value)}: ${whys[0]}` });
   }
   const ordering = ORDERINGS.find((op) => test[op] !== undefined);
-  if (ordering !== undefined && valued.every((each) => isBuiltinPref(each) && each.kind !== 'number')) {
+  if (ordering !== undefined && valued.every((each) => isPrefKindKnown(each) && each.kind !== 'number' && prefKindOf(each.kind)?.compares !== 'number')) {
     out.push({ code: 'value', path, problem: `${named} is a${first.kind === 'object' || first.kind === 'enum' ? 'n' : ''} ${first.kind}, and "${ordering}" compares numbers` });
   }
   return out;

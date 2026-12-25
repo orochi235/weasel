@@ -4,7 +4,8 @@ import { useState, type ReactNode } from 'react';
 import { render, act, cleanup, waitFor } from '@testing-library/react';
 import type { DepName } from '@weasel-js/routing';
 import { useDepSource } from '@weasel-js/routing/react';
-import { AmbientContributionsProvider, DevtoolsLabel, SceneCanvas, useScene, type NodeId, type Scene } from '@weasel-js/core';
+import { AmbientContributionsProvider, DevtoolsLabel, SceneCanvas, useActionsRegistry, useScene, type NodeId, type Scene } from '@weasel-js/core';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { DEVTOOLS_PROTOCOL, type PageMessage, type PanelMessage } from './protocol';
 import { createInPageTransports } from './transport';
@@ -36,6 +37,12 @@ function ExtraDep() {
   return null;
 }
 
+let actionsRegistry: ActionsRegistry | null = null;
+function GrabActions() {
+  actionsRegistry = useActionsRegistry();
+  return null;
+}
+
 function mount() {
   let scene: Scene<D, L, P> | null = null;
   let showChild: (on: boolean) => void = () => {};
@@ -47,7 +54,7 @@ function mount() {
       initial: [{ id: 'a' as NodeId, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: { color: 'red' } }],
     });
     scene = s;
-    return <SceneCanvas features={[presets.draw]} scene={s} width={200} height={200} aria-label="board">{child && <ExtraDep />}</SceneCanvas>;
+    return <SceneCanvas features={[presets.draw]} scene={s} width={200} height={200} aria-label="board"><GrabActions />{child && <ExtraDep />}</SceneCanvas>;
   }
   render(<WithDevtools><Harness /></WithDevtools>);
   const hook = window.__weaselDevtools__!;
@@ -147,6 +154,19 @@ describe('the devtools contribution on a SceneCanvas', () => {
     heard.length = 0;
     act(() => { showChild(false); });
     expect(heard).toContain('registry');
+    off();
+    close();
+  });
+
+  it('announces one registry change for each action registered or tuned', () => {
+    const { rootId, close } = mount();
+    const heard: string[] = [];
+    const off = window.__weaselDevtools__!.root(rootId)!.subscribe((area) => heard.push(area));
+    act(() => { actionsRegistry!.register({ id: 'test.once', label: 'Once', invoker: { timing: 'immediate', run: () => {} } }); });
+    expect(heard.filter((a) => a === 'registry')).toHaveLength(1);
+    heard.length = 0;
+    act(() => { actionsRegistry!.tune('test.once' as never, { params: {} } as never); });
+    expect(heard.filter((a) => a === 'registry')).toHaveLength(1);
     off();
     close();
   });

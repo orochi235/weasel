@@ -105,7 +105,7 @@ function mergedRuns(runs: readonly StyledRun[]): StyledRun[] {
  * What a paste or a drop carries, as runs: its markup where it has any that
  * holds text, otherwise its plain text.
  */
-export function clipboardRuns(data: DataTransfer): StyledRun[] {
+export function clipboardRuns(data: Pick<DataTransfer, 'getData'>): StyledRun[] {
   const html = data.getData('text/html');
   const fromHtml = html ? htmlToRuns(html) : [];
   if (fromHtml.length > 0) return fromHtml;

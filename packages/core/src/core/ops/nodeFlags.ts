@@ -1,6 +1,5 @@
 import type { Op } from './types';
 import { priorFor } from './alreadyHolds';
-import { registerKitOpFactory } from './registry';
 
 interface NodeFlagAdapter {
   setHidden(id: string, hidden: boolean): void;
@@ -47,6 +46,3 @@ export function createSetHiddenOp(args: NodeFlagArgs): Op {
 export function createSetLockedOp(args: NodeFlagArgs): Op {
   return flagOp('setLocked', args);
 }
-
-registerKitOpFactory<NodeFlagArgs>('setHidden', (args) => createSetHiddenOp(args));
-registerKitOpFactory<NodeFlagArgs>('setLocked', (args) => createSetLockedOp(args));

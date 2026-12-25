@@ -1,4 +1,5 @@
 import type { PrefGroup, PrefKind, PrefLeaf } from '@weasel-js/prefs';
+import { METRIC_MM } from '@weasel-js/quantity';
 import { icon } from '../icons.gen';
 import { shown } from './shown';
 
@@ -134,6 +135,7 @@ export const LEAVES_BY_KIND: Record<PrefKind, Record<string, PrefLeaf>> = {
   ),
   color: { tint: { kind: 'color', name: 'Tint', description: '', default: '#336699' } },
   paint: { ground: { kind: 'paint', name: 'Ground', description: '', default: '#cc8844' } },
+  quantity: { gutter: { kind: 'quantity', name: 'Gutter', description: '', default: { value: 12, unit: 'mm' }, units: METRIC_MM } },
   object: {
     margin: {
       kind: 'object',

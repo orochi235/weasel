@@ -11,7 +11,7 @@ import type { NodeId } from 'core/scene/types';
 import { createGeometryDataOp, type GeometryProjection } from './geometryProjection';
 import { nodeDescriptors, poseDescriptorOf } from './poseDescriptorDep';
 import { scenePoseFrame, type PoseFrame } from './poseFrame';
-import { moveSources, storedDelta, translateTargets } from './selectionSubtree';
+import { moveSources, rootsAmong, storedDelta, subtreeIds, translateTargets } from './selectionSubtree';
 import { commitTransformOps } from './transformFinish';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -108,9 +108,14 @@ export function moveNodesOps(
 
 /**
  * The ops that move each entry of `moves` by its own delta, each as
- * {@link moveNodesOps} moves it. A node two entries reach takes the delta of
- * the first that moves it, and every pose is read before any op is applied. None when
- * a pose would leave the double range.
+ * {@link moveNodesOps} moves it. Every node takes the world delta of the first
+ * entry that reaches it, whether that entry names it, holds it, or carries it
+ * in a frame, so a child named after its moving group moves with the group and
+ * one named before it keeps its own delta. A move that goes nowhere reaches
+ * nothing, so another entry sharing its sources still moves them. A node is
+ * written only where its delta differs from that of the frame it is stored in,
+ * by the difference, in that frame. Every pose is read before any op is
+ * applied. None when a pose would leave the double range.
  */
 export function moveEachOps(
   scene: AnyScene,
@@ -120,33 +125,75 @@ export function moveEachOps(
 ): Op[] {
   const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(deps?.poseDescriptor));
   const frame = scenePoseFrame(scene);
-  const claimed = new Set<NodeId>();
+  const reached = reachedByEntry(scene, moves);
   const ops: Op[] = [];
-  for (const { ids, dx, dy, lead: given } of moves) {
-    // A move that goes nowhere claims nothing, so another entry sharing its sources still moves them.
-    if (dx === 0 && dy === 0) continue;
-    const sources = moveSources(scene, ids);
-    const targets = translateTargets(scene, frame, sources).filter((id) => !claimed.has(id));
-    for (const id of targets) claimed.add(id);
+  moves.forEach(({ dx, dy, lead: given }, entry) => {
+    const own = reached.nodes[entry]!;
+    if (own.length === 0) return;
+    const deltaOf = (id: NodeId) => moves[reached.entryOf.get(id)!]!;
+    // Each node this entry reached whose stored frame does not carry it there: stored in no moving frame, or in one
+    // moving by another delta.
+    const written: { id: NodeId; dx: number; dy: number; under: boolean }[] = [];
+    for (const id of own) {
+      const storedIn = frame.frame(id);
+      const carrier = storedIn === null || !reached.entryOf.has(storedIn) ? undefined : deltaOf(storedIn);
+      if (carrier === undefined) written.push({ id, dx, dy, under: false });
+      else if (carrier.dx !== dx || carrier.dy !== dy) written.push({ id, dx: dx - carrier.dx, dy: dy - carrier.dy, under: true });
+    }
     // The first one leads the rest, as in a drag: each is moved by its world change.
-    const first = leadingTarget(sources, targets);
+    const sources = reached.sources[entry]!;
+    const first = leadingTarget(sources, written.filter((w) => !w.under).map((w) => w.id));
     const lead = given ?? (first === undefined ? undefined : translateLead(frame, descriptorOf(first), first, dx, dy));
+    const byId = new Map(written.map((w) => [w.id, w]));
     ops.push(...translateNodeOps(
       scene,
-      targets,
+      written.map((w) => w.id),
       (id) => {
-        const own = storedDelta(frame, descriptorOf(id), id, dx, dy);
-        if (own === null || !lead) return own;
-        const stored = leadUnder(frame.pc, frame.parentWorld(id), lead);
-        return stored ? { ...own, lead: stored } : own;
+        const w = byId.get(id)!;
+        const stored = storedDelta(frame, descriptorOf(id), id, w.dx, w.dy);
+        // A node its moving frame already carries part of the way takes the rest as a plain translation: the lead
+        // is a world change for the whole delta.
+        if (stored === null || !lead || w.under) return stored;
+        const under = leadUnder(frame.pc, frame.parentWorld(id), lead);
+        return under ? { ...stored, lead: under } : stored;
       },
       descriptorOf,
       deps?.geometryProjection,
       label,
     ));
-  }
+  });
   // A move carrying any pose past the double range cannot land, so none of it does.
   return ops.every((op) => op.name !== 'transform' || finiteThroughout((op.args as { to: unknown }).to)) ? ops : [];
+}
+
+/** For each entry of `moves`, its move sources and the nodes it is the first to reach (each root among its sources
+ *  and everything under one, a parent ahead of its children), and which entry reached each node. An entry that goes
+ *  nowhere reaches none. */
+function reachedByEntry(
+  scene: AnyScene,
+  moves: readonly { ids: readonly string[]; dx: number; dy: number }[],
+): { sources: string[][]; nodes: NodeId[][]; entryOf: Map<NodeId, number> } {
+  const entryOf = new Map<NodeId, number>();
+  const sources: string[][] = [];
+  const nodes: NodeId[][] = [];
+  moves.forEach(({ ids, dx, dy }, entry) => {
+    const own: NodeId[] = [];
+    nodes.push(own);
+    if (dx === 0 && dy === 0) {
+      sources.push([]);
+      return;
+    }
+    const src = moveSources(scene, ids);
+    sources.push(src);
+    for (const root of rootsAmong(scene, src)) {
+      for (const id of subtreeIds(scene, root)) {
+        if (entryOf.has(id)) continue;
+        entryOf.set(id, entry);
+        own.push(id);
+      }
+    }
+  });
+  return { sources, nodes, entryOf };
 }
 
 /**

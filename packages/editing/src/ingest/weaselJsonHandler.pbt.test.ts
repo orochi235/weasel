@@ -13,7 +13,7 @@ import { buildWeaselClipboardText, parseWeaselClipboardText } from '../clipboard
 import { kitWeaselJsonHandler } from './weaselJsonHandler';
 
 const DEEP = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-const RUNS = Number.isSafeInteger(DEEP) && DEEP > 0 ? DEEP : 200;
+const RUNS = Number.isSafeInteger(DEEP) && DEEP > 200 ? DEEP : 200;
 const TIMEOUT = Math.max(5_000, RUNS * 20);
 
 type Pose = { x: number; y: number; width: number; height: number };

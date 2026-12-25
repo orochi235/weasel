@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { translate, type Affine, type Path } from '@weasel-js/geom';
+import { INHERIT } from '@weasel-js/core';
 import { svgNodesFromKit, type SvgKitTree, type SvgKitTreeNode } from './fromKit';
 import { serializeSvg } from './serialize';
 import type { SvgGroupNode } from './types';
@@ -40,5 +41,22 @@ describe('svgNodesFromKit: a container drawing copies', () => {
   it('writes a plain group when the container draws no copies', () => {
     const [g] = svgNodesFromKit(treeWith([])) as SvgGroupNode[];
     expect(g.children.map((c) => c.kind)).toEqual(['path']);
+  });
+
+  it('gives every copy the paint its children inherit from the container', () => {
+    const nodes: Record<string, SvgKitTreeNode> = {
+      g: { kind: 'group', data: { fill: { paint: { color: '#ff0000' } } }, pose, copiesFromPose: () => [translate(40, 0)] },
+      a: { kind: 'path', data: { path: square, fill: INHERIT }, pose },
+    };
+    const tree: SvgKitTree = { roots: ['g'], childrenOf: (id) => (id === 'g' ? ['a'] : []), get: (id) => nodes[id] };
+    const [g] = svgNodesFromKit(tree) as SvgGroupNode[];
+    expect(g.fill).toBeDefined();
+    const [original, copy] = g.children as SvgGroupNode[];
+    expect(original.fill).toBeUndefined();
+    expect(copy.transform).toBeDefined();
+    const svg = serializeSvg([g]);
+    // The paint sits on the one group around the original and its copy, and neither path writes a fill of its own.
+    expect(svg.match(/fill="#ff0000"/g)).toHaveLength(1);
+    expect(svg.indexOf('fill="#ff0000"')).toBeLessThan(svg.indexOf('transform='));
   });
 });

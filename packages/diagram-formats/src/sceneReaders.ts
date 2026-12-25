@@ -239,21 +239,20 @@ export function readRegion(scene: ReadScene, node: ReadNode, page: Vec2, theme: 
   const style = trait.style as string | undefined;
   const themed = dataRegionStyle({ role, style }, theme);
   const pose = node.pose;
-  const members = role === 'container' ? membersOf(scene, node.id) : [];
-  const axis = poolAxisOf(node);
-  return {
-    id: node.id,
-    role,
-    ...optional('label', textOf(scene, titleIdOf(node.id))),
-    ...(members.length > 0 ? { members } : {}),
-    ...(role === 'container' ? optional('reorder', container.reorder) : {}),
-    ...(role === 'pool' ? { axis, lanes: lanesOf(scene, node.id, axis, theme) } : {}),
+  const label = optional('label', textOf(scene, titleIdOf(node.id)));
+  const rest = {
     ...(container.fitted === true ? {} : { box: { ...moved(pose, page), width: pose.width, height: pose.height } }),
     ...(keepsLaidOutSize(container, pose) ? { laidOut: { width: pose.width, height: pose.height } } : {}),
     ...(trait.pinned === true ? { pinned: true } : {}),
     ...optional('style', style),
     ...optional('colors', regionColors(scene, node, themed, NODE_STROKE_WIDTH)),
   };
+  if (role === 'pool') {
+    const axis = poolAxisOf(node);
+    return { id: node.id, role, ...label, axis, lanes: lanesOf(scene, node.id, axis, theme), ...rest };
+  }
+  const members = membersOf(scene, node.id);
+  return { id: node.id, role, ...label, ...(members.length > 0 ? { members } : {}), ...optional('reorder', container.reorder), ...rest };
 }
 
 function lanesOf(scene: ReadScene, poolId: string, axis: 'x' | 'y', theme: DiagramTheme): DataLane[] {

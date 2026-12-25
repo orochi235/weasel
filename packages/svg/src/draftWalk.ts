@@ -38,7 +38,21 @@ type TakesNow = { fill: boolean; stroke: boolean };
  * groups' opacities, and `from` what a child that sets no paint can take from its container as `'inherit'`.
  */
 export function visitNode<TData>(w: DraftWalk<TData>, source: SvgNode, parentId: string | null, inherited: number, from: Takes): SvgDraftPose | null {
-  return w.fades.under(source, () => visitFaded(w, source, parentId, inherited, from));
+  // Rewritten before its fade is entered: the rewrite revisits the node, which must not count its opacity twice.
+  const n = clippedMark(w, source) ?? source;
+  return w.fades.under(n, () => visitFaded(w, n, parentId, inherited, from));
+}
+
+/** A mark group with a clip of its own as the group clipping it, where `visitFaded` would read `source` as that mark;
+ *  else null. The tests run in `visitFaded`'s order, so a group a reading before the mark's claims is left as it is. */
+function clippedMark<TData>(w: DraftWalk<TData>, source: SvgNode): SvgGroupNode | null {
+  // A clipped group is never a painted box (`groupBoxParts`), so `visitFaded` reads it as itself.
+  if (source.kind !== 'group' || !source.clip) return null;
+  if (source.textFrame && framedTextParts(source)) return null;
+  if (scenePageOf(source) !== undefined) return null;
+  const [own, kids] = source.children;
+  if (!own || own.kind === 'group' || (kids !== undefined && kids.kind !== 'group') || kids?.boolean) return null;
+  return isMarkGroup(w, source) ? clippingGroup(source) : null;
 }
 
 function visitFaded<TData>(w: DraftWalk<TData>, source: SvgNode, parentId: string | null, inherited: number, from: Takes): SvgDraftPose | null {
@@ -63,8 +77,8 @@ function visitFaded<TData>(w: DraftWalk<TData>, source: SvgNode, parentId: strin
   if (own?.kind === 'group' && own.boolean) {
     return visitMark(w, n, emptyResultOf(n), own, [kids, ...more].filter((c) => c !== undefined), parentId, k, from, takes, true);
   }
+  // A clipped one reaches here as the group `clippedMark` makes of it.
   if (own && own.kind !== 'group' && (kids === undefined || kids.kind === 'group') && isMarkGroup(w, n)) {
-    if (n.clip) return visitNode(w, clippingGroup(n), parentId, inherited, from);
     return visitMark(w, n, own, kids, more, parentId, k, from, takes);
   }
   return visitGroup(w, n, boxed?.box ?? null, parentId, k, takes);
@@ -125,12 +139,16 @@ function visitFramedText<TData>(w: DraftWalk<TData>, n: SvgGroupNode, parts: Fra
   const source: SvgLeafNode = {
     ...parts.text, ...(n.meta ? { meta: n.meta } : {}), ...(n.hidden ? { hidden: true } : {}), ...(n.id !== undefined ? { id: n.id } : {}),
   };
-  const text = leafDraft(parts.text, NO_INHERIT, k);
-  const content = boxContentIn(parts.box, text.pose);
-  const box = boxOfPath(content.path);
-  const paint = fillDataFromSvg(content.fill, box);
-  const { pose, data } = framedTextDraft(parts, text, box, paint && fadeFill(paint, k));
-  return w.pushLeaf(source, parentId, pose, data);
+  // One function of the opacity, so an animation that fades the frame rebuilds its glyphs and its box from it at 1.
+  const draft = (by: number) => {
+    const text = leafDraft(parts.text, NO_INHERIT, by);
+    const content = boxContentIn(parts.box, text.pose);
+    const box = boxOfPath(content.path);
+    const paint = fillDataFromSvg(content.fill, box);
+    return framedTextDraft(parts, text, box, paint && fadeFill(paint, by));
+  };
+  const { pose, data } = draft(k);
+  return w.pushLeaf(source, parentId, pose, data, () => draft(1).data);
 }
 
 // A mark with children as `svgNodesFromKit`'s `mark` option writes one.

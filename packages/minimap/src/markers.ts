@@ -38,14 +38,42 @@ export function detachedMarkerCommands(
   return [{ kind: 'group', transform: viewToMat3(undo), children }];
 }
 
-/** The topmost of `markers` a press at world point `at` grabs, in a minimap drawing through `view`. */
+/** Where each of `markers` is outlined in a minimap drawing through `view`, in its screen px, or `null` for one with
+ *  no aim there: what its drawing depends on. */
+export function detachedMarkerOutlines(
+  markers: readonly DetachedMinimapMarker[], view: View, size: { width: number; height: number },
+): readonly (readonly { x: number; y: number }[] | null)[] {
+  const space = aimSpace2d(DETACHED, view, size);
+  return markers.map((m) => m.source.aim()?.outlineIn(space) ?? null);
+}
+
+/** Whether two answers of {@link detachedMarkerOutlines} outline the same places. */
+export function sameMarkerOutlines(
+  a: readonly (readonly { x: number; y: number }[] | null)[], b: readonly (readonly { x: number; y: number }[] | null)[],
+): boolean {
+  return a.length === b.length && a.every((p, i) => {
+    const q = b[i]!;
+    if (p === null || q === null) return p === q;
+    return p.length === q.length && p.every((pt, j) => pt.x === q[j]!.x && pt.y === q[j]!.y);
+  });
+}
+
+/** The topmost of `markers` a press at world point `at` grabs, in a minimap drawing through `view`. `current` reads
+ *  the markers the minimap holds now: the grab looks its marker up there by id on each move, and writes nothing once
+ *  it is gone or no longer movable. */
 export function detachedMarkerAt(
   markers: readonly DetachedMinimapMarker[], view: View, size: { width: number; height: number }, at: { x: number; y: number },
+  current?: () => readonly DetachedMinimapMarker[],
 ): ViewMarkerGrab | null {
   const space = aimSpace2d(DETACHED, view, size);
   const px = viewWorldToScreen(view, at);
   for (let i = markers.length - 1; i >= 0; i--) {
-    const grab = grabViewMarker(propsOf(markers[i]!), NO_VIEWS, space, px);
+    const { id } = markers[i]!;
+    const live = current && ((): ViewMarkerProps | null => {
+      const m = current().find((c) => c.id === id);
+      return m ? propsOf(m) : null;
+    });
+    const grab = grabViewMarker(propsOf(markers[i]!), NO_VIEWS, space, px, live);
     if (grab) return grab;
   }
   return null;

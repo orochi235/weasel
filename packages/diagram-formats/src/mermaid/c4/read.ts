@@ -4,7 +4,7 @@
  * relationships as edges labeled with their technology.
  */
 import type { MarkerRef } from '@weasel-js/core';
-import type { DataContainer, DataEdge, DataNode, EdgeStyle, NodeStyle } from '@weasel-js/diagram';
+import type { DataPlainContainer, DataEdge, DataNode, EdgeStyle, NodeStyle } from '@weasel-js/diagram';
 import { getOwn, Warnings } from '@weasel-js/registry';
 import type { ImportResult } from '../../document';
 import { decodeEntities, graphPage } from '../../graphRead';
@@ -38,7 +38,7 @@ const text = (s: string | undefined): string | undefined => (s === undefined || 
 class C4Reader {
   readonly warnings = new Warnings();
   readonly nodes = new Map<string, DataNode>();
-  readonly containers: DataContainer[] = [];
+  readonly containers: DataPlainContainer[] = [];
   readonly edges: DataEdge[] = [];
   title: string | undefined;
 

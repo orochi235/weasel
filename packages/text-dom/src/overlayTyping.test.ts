@@ -304,7 +304,7 @@ describe('typingHandlers: a paste or a drop', () => {
     expect(domToRuns(overlay)).toEqual([{ text: 'ab' }, { text: 'X', underline: true }]);
   });
 
-  it('inserts nothing for a clipboard with no text, and leaves an event with no data to the browser', () => {
+  it('inserts nothing for a clipboard with no text, and leaves an event with no data, nor a paste before it, to the browser', () => {
     const { overlay, host, onBeforeInput } = mount();
     runsToDom([{ text: 'ab' }], overlay);
     caretAt(overlay.firstChild!.firstChild!, 1);
@@ -316,6 +316,66 @@ describe('typingHandlers: a paste or a drop', () => {
     const bare = paste('insertFromPaste', null);
     onBeforeInput(bare);
     expect(bare.defaultPrevented).toBe(false);
+  });
+});
+
+describe('typingHandlers: a paste or a drop whose input carries no data', () => {
+  beforeEach(() => { document.body.innerHTML = ''; });
+
+  /** A transfer holding `data` while its event is under way, and nothing after, as a browser's does. */
+  function blanking(data: Record<string, string>) {
+    let live = true;
+    return { transfer: { getData: (type: string) => (live ? data[type] ?? '' : '') }, end: () => { live = false; } };
+  }
+
+  it('writes what the paste event carried through the runs, emphasis kept and layout dropped', () => {
+    const { overlay, onBeforeInput, onPaste } = mount();
+    runsToDom([{ text: 'ab' }], overlay);
+    caretAt(overlay.firstChild!.firstChild!, 2);
+    const clip = blanking({ 'text/html': '<p style="font-size: 9px">x <b>y</b></p>', 'text/plain': 'x y' });
+    const ev = new Event('paste') as ClipboardEvent;
+    Object.defineProperty(ev, 'clipboardData', { value: clip.transfer });
+    onPaste(ev);
+    clip.end();
+    const input = paste('insertFromPaste', null);
+    onBeforeInput(input);
+    expect(input.defaultPrevented).toBe(true);
+    expect(domToRuns(overlay)).toEqual([{ text: 'abx ' }, { text: 'y', bold: true }]);
+  });
+
+  it('keeps a drop event\'s transfer through the deletion a move makes before its insertion', () => {
+    const { overlay, onBeforeInput, onDrop } = mount();
+    runsToDom([{ text: 'ab' }], overlay);
+    const drop = new Event('drop') as DragEvent;
+    Object.defineProperty(drop, 'dataTransfer', { value: blanking({ 'text/plain': 'Z' }).transfer });
+    onDrop(drop);
+    caretAt(overlay.firstChild!.firstChild!, 0);
+    onBeforeInput(new InputEvent('beforeinput', { inputType: 'deleteByDrag', cancelable: true }));
+    caretAt(overlay.firstChild!.firstChild!, 2);
+    onBeforeInput(paste('insertFromDrop', null));
+    expect(domToRuns(overlay)).toEqual([{ text: 'abZ' }]);
+  });
+
+  it('takes a script\'s plain beforeinput, which names no input type, with no paste or drop before it', () => {
+    const { overlay, onBeforeInput } = mount();
+    runsToDom([{ text: 'ab' }], overlay);
+    caretAt(overlay.firstChild!.firstChild!, 2);
+    expect(() => onBeforeInput(new Event('beforeinput') as InputEvent)).not.toThrow();
+    expect(domToRuns(overlay)).toEqual([{ text: 'ab' }]);
+  });
+
+  it('spends a paste event\'s transfer on the one paste it made', () => {
+    const { overlay, onBeforeInput, onPaste } = mount();
+    runsToDom([{ text: 'ab' }], overlay);
+    caretAt(overlay.firstChild!.firstChild!, 2);
+    const ev = new Event('paste') as ClipboardEvent;
+    Object.defineProperty(ev, 'clipboardData', { value: { getData: (t: string) => (t === 'text/plain' ? 'X' : '') } });
+    onPaste(ev);
+    onBeforeInput(paste('insertFromPaste', null));
+    const again = paste('insertFromPaste', null);
+    onBeforeInput(again);
+    expect(again.defaultPrevented).toBe(false);
+    expect(domToRuns(overlay)).toEqual([{ text: 'abX' }]);
   });
 });
 
@@ -355,5 +415,25 @@ describe('typingHandlers: input that cannot be canceled', () => {
     expect(domToRuns(h.overlay)).toEqual([
       { text: 'ax', bold: true }, { text: 'y', bold: true, italic: true }, { text: 'b' },
     ]);
+  });
+});
+
+describe('typingHandlers: the end of a composition', () => {
+  beforeEach(() => { document.body.innerHTML = ''; });
+
+  it('settles the history before the edit hears of the change, for one that commits and one that is canceled', () => {
+    for (const shown of ['abか', 'ab']) {
+      const { overlay, host, onCompositionStart, onCompositionEnd } = mount();
+      runsToDom([{ text: 'ab' }], overlay);
+      caretAt(overlay.firstChild!.firstChild!, 2);
+      const order: string[] = [];
+      vi.mocked(host.history.endCompose).mockImplementation(() => { order.push('endCompose'); });
+      vi.mocked(host.onEdited).mockImplementation(() => { order.push('onEdited'); });
+      onCompositionStart();
+      runsToDom([{ text: shown }], overlay);
+      caretAt(overlay.firstChild!.firstChild!, shown.length);
+      onCompositionEnd();
+      expect(order).toEqual(['endCompose', 'onEdited']);
+    }
   });
 });

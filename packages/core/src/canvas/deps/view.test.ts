@@ -73,3 +73,33 @@ describe('useViewDepSource — decay', () => {
     expect(second.start).toHaveBeenCalled();
   });
 });
+
+describe('useViewDepSource — an api kept after the host drops a member', () => {
+  it('answers each dropped member as its absence does, without throwing', () => {
+    const ref = { current: V };
+    const set = vi.fn();
+    const animation = { animate: vi.fn(), stop: vi.fn(), target: () => null, stopIfExternal: vi.fn() };
+    type Props = { on: boolean };
+    const { result, rerender } = renderHook(({ on }: Props) => useViewDepSource(
+      ref, set,
+      on ? () => ({ x: 9, y: 9, scale: { x: 2, y: 2 } }) : undefined,
+      on ? () => ({ width: 10, height: 10 }) : undefined,
+      on ? animation as never : undefined,
+      on ? makeDecay() : undefined,
+      on ? () => false : undefined,
+      on ? () => ({ x: 0, y: 0, width: 1, height: 1 }) : undefined,
+      on ? () => new Map() : undefined,
+    ), { initialProps: { on: true } as Props });
+    const kept = result.current;
+    rerender({ on: false });
+    expect(kept.recenter!()).toEqual({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+    expect(kept.hostSize!()).toBeNull();
+    kept.animate!(V);
+    expect(set).toHaveBeenCalledWith(V);
+    expect(() => { kept.stopAnimation!(); kept.decay!({ velocity: { vx: 1, vy: 1 }, onTick: () => {} }); kept.stopDecay!(); }).not.toThrow();
+    expect(kept.animationTarget!()).toBeNull();
+    expect(kept.layerIsPainted!('any')).toBe(true);
+    expect(kept.contentBounds!()).toBeNull();
+    expect(kept.layerRanks!()).toBeNull();
+  });
+});

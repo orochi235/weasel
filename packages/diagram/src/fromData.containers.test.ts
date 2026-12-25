@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RIGID_POSE_COMPOSITION, worldPosesOf } from '@weasel-js/core';
 import type { DiagramData } from './dataTypes';
 import { diagramScene, edgeIdOf, type DiagramSpec } from './fromData';
@@ -75,5 +75,29 @@ describe('diagramScene lays a boxed region out as one node', () => {
     const [m1, m2] = ['m1', 'm2'].map((id) => boxOf(specs, id));
     const apart = m2!.x >= m1!.x + m1!.width || m2!.y >= m1!.y + m1!.height || m2!.x + m2!.width <= m1!.x || m2!.y + m2!.height <= m1!.y;
     expect(apart).toBe(true);
+  });
+});
+
+describe('a region given the other role\'s fields', () => {
+  it('is refused by the types, and in untyped data warns once of each field, which it ignores', () => {
+    // @ts-expect-error a container has no lanes.
+    const typed: DiagramData['containers'] = [{ id: 'c', role: 'container', lanes: [] }];
+    expect(typed).toHaveLength(1);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const data = {
+      nodes: [node('n')], edges: [],
+      containers: [
+        { id: 'c9', role: 'container', axis: 'x', lanes: [{ id: 'l9', members: ['n'] }] },
+        { id: 'p9', role: 'pool', members: ['n'], reorder: 'x' },
+      ],
+    } as unknown as DiagramData;
+    const specs = diagramScene(data, { layout: 'none' });
+    diagramScene(data, { layout: 'none' });
+    const said = warn.mock.calls.map((c) => String(c[0]));
+    warn.mockRestore();
+    for (const [region, field] of [['c9', 'lanes'], ['c9', 'axis'], ['p9', 'members'], ['p9', 'reorder']]) {
+      expect(said.filter((m) => m.includes(`"${region}"`) && m.includes(`\`${field}\``))).toHaveLength(1);
+    }
+    expect(specs.some((s) => s.id === 'l9')).toBe(false);
   });
 });

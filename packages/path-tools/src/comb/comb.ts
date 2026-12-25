@@ -2,9 +2,9 @@
  * The curvature comb path edit can draw over the open path.
  */
 
-import { PATH_TOOL_COLORS } from '../chromeColors';
+import { laidOver, PATH_TOOL_COLORS } from '../chromeColors';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { curvatureComb, linePath, polylineFromPoints, type AnchorSet, type Point } from '@weasel-js/geom';
+import { curvatureComb, linePath, pathToAnchors, polylineFromPoints, type AnchorSet, type Point } from '@weasel-js/geom';
 import type { PathEditExtension } from '@weasel-js/core';
 import { isFiniteNumber } from '@weasel-js/registry';
 
@@ -59,7 +59,8 @@ export function createCombExtension(options: () => PathEditCombOptions | undefin
   return {
     id: 'curvatureComb',
     marks: (ctx) => (ctx.isVisible(PATH_COMB_CHROME_ID)
-      ? combCommands(ctx.anchors, ctx.toScreen, { color: ctx.color(PATH_TOOL_COLORS.comb), ...options() })
+      // The drawn curve's: a spiro's edit path is its straight-sided control polygon.
+      ? combCommands(pathToAnchors(ctx.drawnPath) as AnchorSet, ctx.toScreen, laidOver<PathEditCombOptions>({ color: ctx.color(PATH_TOOL_COLORS.comb) }, options()))
       : []),
   };
 }

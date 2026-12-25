@@ -27,7 +27,7 @@ export interface EdgeSpecContext {
   labelPlacement: DiagramLabel;
   /** Ports and waypoints by edge id, overriding the edge's own (from `layeredRoutes`). */
   routes?: ReadonlyMap<string, LayeredRoute> | null;
-  opts: Pick<DiagramSceneOptions, 'edgeStyle' | 'router' | 'labelPlacement'>;
+  opts: Pick<DiagramSceneOptions, 'edgeStyle' | 'router' | 'labelPlacement' | 'edgeDerivePath'>;
   /** The off-page split of each edge, by id, that crosses between pages. */
   splits?: ReadonlyMap<string, OffPageSplit>;
 }
@@ -122,7 +122,7 @@ export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): Dia
         stroke: edgeStrokeOf(style),
       },
       dependsOn: [e.from as never, e.to as never],
-      derivePath: EDGE_DERIVE_PATH,
+      derivePath: ctx.opts.edgeDerivePath ?? EDGE_DERIVE_PATH,
     });
     const look = { layer: 'main' as const, style: labelStyleOf(ctx.labelFont ?? ctx.font), fill: style.label ?? style.stroke, measure: ctx.measure };
     for (const end of ['from', 'to'] as const) {

@@ -169,19 +169,15 @@ function farthestFirst(hues: number[]): number[] {
 
 /**
  * A categorical palette of `count` swatches, anchors included, satisfying the gates. When no hue arrangement
- * satisfies them the result is still a full palette, with `feasible` false. Anchors past `count` are left out, and
- * the palette is then infeasible too.
+ * satisfies them the result is still a full palette, the arrangement that came closest, with `feasible` false.
+ * Anchors past `count` are left out, and the palette is then infeasible too.
  */
 export function generate(constraints: Constraints): Palette {
   const kept = constraints.anchors.slice(0, Math.max(0, constraints.count));
   const c = { ...constraints, anchors: kept.map((a) => ({ ...a, hue: wrapDeg(a.hue) })) };
+  // Anchors past `count` leave no hue free to place, and the palette is infeasible for them.
   const found = kept.length < constraints.anchors.length ? null : searchHues(c);
-  // An infeasible gate still has to draw something, so fall back to an even ring.
-  const free =
-    found ??
-    Array.from({ length: Math.max(0, c.count - c.anchors.length) }, (_, i) =>
-      Math.round((i * 360) / Math.max(1, c.count - c.anchors.length)),
-    );
+  const free = found?.hues ?? [];
 
   const hues = [...c.anchors.map((a) => a.hue), ...free];
   const anchoredFlags = [...c.anchors.map(() => true), ...free.map(() => false)];
@@ -191,7 +187,7 @@ export function generate(constraints: Constraints): Palette {
   ];
   const hexes = equalizeChroma(raw, c.equalize, anchoredFlags);
   // Equalizing moves lightness, so the gates the search met are checked again on what it gives.
-  const feasible = found !== null && (c.equalize <= 0 || meetsGates(hexes, c));
+  const feasible = found !== null && found.feasible && (c.equalize <= 0 || meetsGates(hexes, c));
 
   const order =
     c.order === 'farthest'

@@ -162,6 +162,19 @@ describe('createConnectAction', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
+  it('outlines a refused body as it is turned', () => {
+    const turned = (p: Rect & { turn?: number }) => p.turn ?? 0;
+    const frame = { box: (p: Rect) => p, translate: (p: Rect) => p, fromBox: (b: Rect) => b, rotation: turned };
+    const participants = () => PARTICIPANTS().map((p) => (p.node.id === 'b' ? { ...p, pose: { ...p.pose, turn: Math.PI / 2 } } : p));
+    const handle = open({ participants, commit: vi.fn(), bodies: true, frame, canConnect: () => ({ refuse: 'no' }) });
+    // Inside `b` as it is drawn, standing upright, and below its unturned box.
+    handle.onMove!(ctxAt(350, 50));
+    const outline = overlaysOf(handle).find((o) => o.kind === 'polyline' && o.points.length === 5);
+    if (outline === undefined || outline.kind !== 'polyline') throw new Error('expected a refused outline');
+    const corners = outline.points.slice(0, 4).map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).sort();
+    expect(corners).toEqual(['330,-30', '330,70', '370,-30', '370,70']);
+  });
+
   it('will not snap to or commit on a port `showsPort` hides', () => {
     const commit = vi.fn();
     const handle = open({ participants: PARTICIPANTS, commit, showsPort: (port) => port.id !== 'w' });
@@ -218,6 +231,19 @@ describe('createConnectAction', () => {
     });
   });
 
+  it('previews and commits nothing once its source is deleted mid-drag', () => {
+    let gone = false;
+    const participants = () => PARTICIPANTS().filter((p) => !(gone && p.node.id === 'a'));
+    const commit = vi.fn();
+    const handle = open({ participants, commit });
+    handle.onMove!(ctxAt(300, 20));
+    expect(overlaysOf(handle)).not.toEqual([]);
+    gone = true;
+    expect(overlaysOf(handle)).toEqual([]);
+    handle.onEnd!(ctxAt(300, 20), 'commit');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('stops previewing once the gesture has ended', () => {
     const handle = open({ participants: PARTICIPANTS, commit: vi.fn() });
     handle.onEnd!(ctxAt(300, 20), 'commit');
@@ -235,7 +261,8 @@ describe('createConnectAction', () => {
     });
     const invoker = action.invoker!;
     if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
-    const marker = { iAmTheScene: true };
+    // Scene enough to say the source is still there and editable.
+    const marker = { iAmTheScene: true, get: () => ({}), isLocked: () => false };
     const start = ctxAt(100, 20, portPress());
     (start as { deps: Record<string, unknown> }).deps = { scene: marker };
     const handle = invoker.start(start);

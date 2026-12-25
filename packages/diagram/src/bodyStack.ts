@@ -4,7 +4,7 @@
  */
 import type { BodySpec, Row, RowBox } from './body';
 import { DEFAULT_BODY_GAP, HEADER_ASIDE_GAP, HEADER_PAD } from './bodyMeasure';
-import { contentBox, type Bounds } from './outline';
+import { contentBox, type Bounds, type Outline } from './outline';
 import type { HeaderBand } from './types';
 
 /** The space between a body's outline and its rows when it names none. */
@@ -21,33 +21,37 @@ export function splitHeader(rows: readonly Row[]): { header?: Extract<Row, { kin
 }
 
 /** Where each of `spec`'s rows sits inside `bounds`: `heights[i]` is row `i`'s, and `band`
- *  says where a header's text sits in its band. A header's box is its text's line box. */
+ *  says where a header's text sits in its band. A header's box is its text's line box.
+ *
+ *  The header's text and the rows below it lay out together in the outline's content box, so a
+ *  diamond's title sits where the diamond is wide enough to hold it; {@link headerBandBox} is
+ *  where its band is filled. */
 export function stackRows(spec: BodySpec, bounds: Bounds, heights: readonly number[], band?: HeaderBand): RowBox[] {
   const padding = spec.padding ?? DEFAULT_BODY_PADDING;
   const gap = spec.gap ?? DEFAULT_BODY_GAP;
   const { header, rows } = splitHeader(spec.rows);
   const out: RowBox[] = [];
-  let below = bounds;
+  const content = contentBox(spec.outline, bounds);
+  let inner = content;
   if (header !== undefined) {
-    const tall = Math.min(heights[0] ?? 0, bounds.height);
+    const tall = Math.min(heights[0] ?? 0, content.height);
     const pad = header.pad ?? HEADER_PAD;
     const text = band?.text ?? { y: pad, height: Math.max(tall - pad * 2, 0) };
-    const inner = Math.max(bounds.width - padding * 2, 0);
-    const asideWidth = header.aside === undefined ? undefined : Math.min(band?.aside?.width ?? 0, inner);
+    const across = Math.max(content.width - padding * 2, 0);
+    const asideWidth = header.aside === undefined ? undefined : Math.min(band?.aside?.width ?? 0, across);
     const aside = asideWidth === undefined ? undefined : {
-      x: bounds.x + bounds.width - padding - asideWidth, y: bounds.y + (band?.aside?.y ?? text.y),
+      x: content.x + content.width - padding - asideWidth, y: content.y + (band?.aside?.y ?? text.y),
       width: asideWidth, height: band?.aside?.height ?? text.height,
     };
     out.push({
-      row: header, index: 0, x: bounds.x + padding, y: bounds.y + text.y, height: text.height,
-      width: asideWidth === undefined ? inner : Math.max(inner - asideWidth - HEADER_ASIDE_GAP, 0),
+      row: header, index: 0, x: content.x + padding, y: content.y + text.y, height: text.height,
+      width: asideWidth === undefined ? across : Math.max(across - asideWidth - HEADER_ASIDE_GAP, 0),
       ...(aside === undefined ? {} : { aside }),
     });
-    below = { x: bounds.x, y: bounds.y + tall, width: bounds.width, height: bounds.height - tall };
+    inner = { x: content.x, y: content.y + tall, width: content.width, height: content.height - tall };
   }
   const first = header === undefined ? 0 : 1;
   const own = heights.slice(first, first + rows.length);
-  const inner = contentBox(spec.outline, below);
   const width = Math.max(inner.width - padding * 2, 0);
   const used = own.reduce((sum, h) => sum + h, 0) + gap * Math.max(own.length - 1, 0);
   const slack = Math.max(inner.height - padding * 2 - used, 0);
@@ -62,6 +66,15 @@ export function stackRows(spec: BodySpec, bounds: Bounds, heights: readonly numb
     y += h + gap;
   }
   return out;
+}
+
+/** Where a header's band is filled inside `bounds`: flush with their top and as wide, reaching down past the
+ *  title, which sits at the top of the outline's content box. The painter clips it to the outline. For a rect it is
+ *  the band's own height. */
+export function headerBandBox(outline: Outline, bounds: Bounds, band: Pick<HeaderBand, 'height'>): Bounds {
+  const content = contentBox(outline, bounds);
+  const height = Math.min(Math.max(content.y - bounds.y + Math.min(band.height, content.height), 0), bounds.height);
+  return { x: bounds.x, y: bounds.y, width: bounds.width, height };
 }
 
 /** A row other than a divider: the padded width, or a sized slot's width centered in it. */

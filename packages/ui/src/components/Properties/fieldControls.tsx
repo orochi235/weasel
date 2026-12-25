@@ -18,6 +18,7 @@ import { ColorControl, PaintControl } from './ColorControls';
 import { EnumControl } from './EnumControl';
 import { FontFamilyControl, FontWeightControl } from './FontControls';
 import { PropertyReadout } from './PropertyReadout';
+import { QuantityControl } from './QuantityControl';
 import s from './Properties.module.css';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { useFieldControl } from '../Field/fieldSemantics';
@@ -32,6 +33,8 @@ export function ControlBody(props: PropertyControlProps) {
       return <BooleanControl {...props} />;
     case 'number':
       return <NumberInput {...props} />;
+    case 'quantity':
+      return <QuantityControl {...props} />;
     case 'string':
       return <StringControl {...props} />;
     case 'enum':

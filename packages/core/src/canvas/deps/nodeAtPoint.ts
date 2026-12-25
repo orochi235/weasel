@@ -13,26 +13,26 @@ import type { WorldPoint } from '@weasel-js/routing';
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { NodeAtPointDep } from 'interactions/actions/depSchema';
-import { asNodeId } from 'core/scene/types';
+import { asNodeId, type NodeId } from 'core/scene/types';
+
+/** The topmost of `ids`, picked back to front as `pickEvery` answers, that `exclude` does not name, or null. */
+export function topmostPick(ids: readonly string[], exclude?: Iterable<NodeId> | null): NodeId | null {
+  if (!exclude) return ids.length === 0 ? null : asNodeId(ids[ids.length - 1]!);
+  const ex = exclude instanceof Set ? exclude : new Set(exclude);
+  for (let i = ids.length - 1; i >= 0; i--) {
+    if (!ex.has(asNodeId(ids[i]!))) return asNodeId(ids[i]!);
+  }
+  return null;
+}
+
+/** The `nodeAtPoint` dep over `pick`, read at each call: the topmost id it answers that `exclude` does not name. */
+export function nodeAtPointOf(pick: (point: WorldPoint) => readonly string[]): NodeAtPointDep {
+  return (point, exclude) => topmostPick(pick(point), exclude);
+}
 
 export function useNodeAtPointDepSource(
   pickEvery: (world: WorldPoint) => string[],
 ): void {
   const pickRef = useLatest(pickEvery);
-
-  useDepSource('nodeAtPoint', (): NodeAtPointDep => {
-    return (point, exclude) => {
-      const ids = pickRef.current(point);
-      if (ids.length === 0) return null;
-      if (!exclude) {
-        // `pickEvery` returns back-to-front; topmost is the last entry.
-        return asNodeId(ids[ids.length - 1]);
-      }
-      const ex = exclude instanceof Set ? exclude : new Set(exclude);
-      for (let i = ids.length - 1; i >= 0; i--) {
-        if (!ex.has(asNodeId(ids[i]))) return asNodeId(ids[i]);
-      }
-      return null;
-    };
-  });
+  useDepSource('nodeAtPoint', (): NodeAtPointDep => nodeAtPointOf((point) => pickRef.current(point)));
 }

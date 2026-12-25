@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pref } from './build';
+import { pref } from './index';
 
 describe('the builders’ own arguments', () => {
   it('keep the name and default they are given over the same fields in a wider options object', () => {

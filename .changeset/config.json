@@ -29,6 +29,7 @@
       "@weasel-js/dither",
       "@weasel-js/pdf",
       "@weasel-js/storage",
+      "@weasel-js/prefs-kernel",
       "@weasel-js/prefs-schema",
       "@weasel-js/prefs",
       "@weasel-js/prefs-editor",

@@ -1,21 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ANGLE_RADIANS } from '@weasel-js/quantity';
-import {
-  assignPrefValueAt,
-  filterPrefSubtree,
-  flattenPrefValues,
-  nestPrefValues,
-  prefLeafAt,
-  prefLeaves,
-  prefSectionLeaves,
-  prefValueAt,
-  VERSION_RECORD,
-  visiblePrefSubtree,
-} from './helpers';
-import { prefDisplayBounds } from './displayBounds';
-import type { PrefGroup } from './groups';
-import type { PrefLeaf, PrefNumber } from './schema';
-import { prefUnit, type PrefNumberUnit } from './unit';
+import { filterPrefSubtree, flattenPrefValues, nestPrefValues, prefLeafAt, prefLeaves, prefSectionLeaves, prefValueAt, VERSION_RECORD, visiblePrefSubtree } from './index';
+import { assignPrefValueAt } from './internal';
+import { prefDisplayBounds } from './index';
+import type { PrefGroup } from './index';
+import type { PrefLeaf, PrefNumber } from './index';
+import { prefUnit, type PrefNumberUnit } from './index';
 
 const SCHEMA: PrefGroup = {
   name: 'Preferences',

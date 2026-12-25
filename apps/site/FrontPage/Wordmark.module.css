@@ -18,17 +18,15 @@
   line-height: 1;
 }
 
-.tail {
-  background-image: linear-gradient(90deg, var(--mark-start) 0%, #d4c469 50%, #d47a7a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* Forced colors drop the gradient, which is the tail's only paint. */
-@media (forced-colors: active) {
+/* The gradient is the tail's only paint once its text goes transparent, so it
+   applies only where backgrounds surely paint: not under forced colors, and not
+   in print, which may drop background images. Elsewhere the tail keeps the
+   mark's solid color. */
+@media screen and (forced-colors: none) {
   .tail {
-    background-image: none;
-    color: inherit;
+    background-image: linear-gradient(90deg, var(--mark-start) 0%, #d4c469 50%, #d47a7a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 }

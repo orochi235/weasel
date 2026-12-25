@@ -31,9 +31,10 @@ const ctxSpies = {
 };
 
 beforeAll(() => {
-  HTMLCanvasElement.prototype.getContext = vi.fn(
-    () => ctxSpies,
-  ) as unknown as HTMLCanvasElement['getContext'];
+  // A real context names its canvas, whose backing store a layer paint clears.
+  HTMLCanvasElement.prototype.getContext = vi.fn(function (this: HTMLCanvasElement) {
+    return { ...ctxSpies, canvas: this };
+  }) as unknown as HTMLCanvasElement['getContext'];
 });
 
 function makeInstrument(

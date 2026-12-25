@@ -3,7 +3,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import type { ToolbarItem, TrialChromeContext, TrialContribution } from '../types';
-import { groupsOf, inRegion } from './groupsOf';
+import { type DrawnEntry, drawnGroups, groupsOf, inRegion } from './groupsOf';
 
 /** Which end of the title bar a `<TitleBarRegion>` lays out: `'lead'` renders
  *  the groups none of whose contributions set `end`, before the title;
@@ -18,8 +18,11 @@ export interface TitleBarRegionProps {
   placement?: TitleBarPlacement;
 }
 
-function renderEntry(c: TrialContribution, ctx: TrialChromeContext): ReactNode {
-  if (c.render) return <span key={c.id}>{c.render(ctx)}</span>;
+function renderEntry(
+  { contribution: c, rendered, body }: DrawnEntry<TrialContribution>,
+  ctx: TrialChromeContext,
+): ReactNode {
+  if (rendered) return <span key={c.id}>{body}</span>;
   // Already this region's; the check narrows `item` to a title-bar command.
   if (c.region !== 'titlebar' || !c.item) return null;
   return <TitleBarButton key={c.id} item={c.item} ctx={ctx} />;
@@ -72,7 +75,8 @@ const keepPress = {
 /** Lays a trial's `titlebar` contributions out at one end of the bar; it draws no other region's. */
 export function TitleBarRegion({ contributions, ctx, placement = 'actions' }: TitleBarRegionProps) {
   const wanted = placement === 'actions';
-  const mine = groupsOf(inRegion(contributions, 'titlebar'))
+  // A contribution that draws nothing takes no cell: no gap among the controls, and no span stopping a drag.
+  const mine = drawnGroups(groupsOf(inRegion(contributions, 'titlebar')), ctx)
     .filter((g) => g.end === wanted)
     .flatMap((g) => g.entries);
   if (mine.length === 0) return null;

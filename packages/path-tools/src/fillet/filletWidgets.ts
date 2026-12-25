@@ -14,6 +14,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import { CHROME_COLORS, type PathEditExtension } from '@weasel-js/core';
 import { DEFAULT_FILLET_SHAPE } from './editFillet';
 import { anchorSquares, pressableSquares } from '../shared/hitSquares';
+import { laidOver } from '../chromeColors';
 
 /** Chrome-caps id the fillet widgets are drawn and hit-tested under. On by
  *  default. */
@@ -136,7 +137,7 @@ export function createFilletWidgetsExtension(style: FilletWidgetStyle = {}): Pat
   return {
     id: 'fillet',
     marks: (ctx) => (ctx.isVisible(PATH_FILLETS_CHROME_ID)
-      ? filletWidgetCommands(ctx.path, ctx.view, { fill: ctx.color(CHROME_COLORS.anchorFill), stroke: ctx.color(CHROME_COLORS.anchor), ...style }, ctx.anchorHitPx)
+      ? filletWidgetCommands(ctx.path, ctx.view, laidOver<FilletWidgetStyle>({ fill: ctx.color(CHROME_COLORS.anchorFill), stroke: ctx.color(CHROME_COLORS.anchor) }, style), ctx.anchorHitPx)
       : []),
     parts: (target) => filletWidgets(target.path, target.scale, target.anchorHitPx).map(({ frame, middle }) => ({
       ...middle,

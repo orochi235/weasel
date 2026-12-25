@@ -9,6 +9,7 @@
 //
 //   node scripts/smoke-consumer-install.mjs           # pack what the consumers need, then run them
 //   node scripts/smoke-consumer-install.mjs --keep    # leave the temp directory for a look
+//   node scripts/smoke-consumer-install.mjs --only node-headless   # one consumer, by its directory's name
 //
 // smoke-consumer-bundle.mjs calls `smokeInstalledConsumers` with the tarballs it has already packed.
 import { execFileSync } from 'node:child_process';
@@ -40,6 +41,14 @@ export const CONSUMERS = [
   {
     dir: 'tests/consumers/node-headless',
     about: 'geometry, the snapshot codec, and an undo history in Node with no DOM',
+    build: ['npm', 'run', '--silent', 'build'],
+    run: ['npm', 'run', '--silent', 'start'],
+    env: null,
+    entries: 'no-dom',
+  },
+  {
+    dir: 'tests/consumers/prefs-kernel-app',
+    about: 'a prefs schema with a kind and an icon type of its own, on the kernel alone',
     build: ['npm', 'run', '--silent', 'build'],
     run: ['npm', 'run', '--silent', 'start'],
     env: null,
@@ -115,12 +124,12 @@ const run = (cmd, cwd, label) => {
 };
 
 /**
- * Installs, typechecks, builds, and runs every consumer in {@link CONSUMERS}.
- * @param {{ repoRoot: string, workDir: string, tarballDir: string, fail: (msg: string, detail?: string) => never }} ctx
+ * Installs, typechecks, builds, and runs every consumer in `consumers`, all of {@link CONSUMERS} unless given.
+ * @param {{ repoRoot: string, workDir: string, tarballDir: string, fail: (msg: string, detail?: string) => never, consumers?: typeof CONSUMERS }} ctx
  */
-export async function smokeInstalledConsumers({ repoRoot, workDir, tarballDir, fail }) {
-  for (const [i, consumer] of CONSUMERS.entries()) {
-    const tag = `consumer ${i + 1}/${CONSUMERS.length} ${consumer.dir}`;
+export async function smokeInstalledConsumers({ repoRoot, workDir, tarballDir, fail, consumers = CONSUMERS }) {
+  for (const [i, consumer] of consumers.entries()) {
+    const tag = `consumer ${i + 1}/${consumers.length} ${consumer.dir}`;
     const source = join(repoRoot, consumer.dir);
     const dir = join(workDir, 'consumers', consumer.dir.split('/').pop());
     await mkdir(dirname(dir), { recursive: true });
@@ -171,8 +180,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { values } = cli(import.meta.url, {
     summary:
       'Installs each small consumer under tests/consumers/ outside the repo, from packed tarballs of the weasel packages it reaches, then typechecks it, runs it and imports each entry.',
-    options: { keep: { type: 'boolean', description: 'leave the temp directory for a look instead of deleting it' } },
+    options: {
+      keep: { type: 'boolean', description: 'leave the temp directory for a look instead of deleting it' },
+      only: { type: 'string', placeholder: '<name>', description: "run one consumer, by its directory's name" },
+    },
   });
+  const consumers = CONSUMERS.filter((c) => values.only === undefined || c.dir.endsWith(`/${values.only}`));
+  if (consumers.length === 0) throw new Error(`no consumer named ${values.only} under tests/consumers/`);
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
   const keep = values.keep;
   const workDir = await mkdtemp(join(tmpdir(), 'weasel-consumers-'));
@@ -187,13 +201,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     process.exit(1);
   };
   const dirs = new Set();
-  for (const consumer of CONSUMERS) {
+  for (const consumer of consumers) {
     const manifest = JSON.parse(await readFile(join(repoRoot, consumer.dir, 'package.json'), 'utf8'));
     for (const d of await weaselClosure(repoRoot, manifest)) dirs.add(d);
   }
   const tarballDir = join(workDir, 'tarballs');
   await packTarballs(repoRoot, [...dirs].sort(), tarballDir);
-  console.log(`[smoke] packed ${dirs.size} packages for ${CONSUMERS.length} consumer(s).`);
-  await smokeInstalledConsumers({ repoRoot, workDir, tarballDir, fail });
+  console.log(`[smoke] packed ${dirs.size} packages for ${consumers.length} consumer(s).`);
+  await smokeInstalledConsumers({ repoRoot, workDir, tarballDir, fail, consumers });
   done();
 }

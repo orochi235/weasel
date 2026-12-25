@@ -1,5 +1,5 @@
-import { pref } from './build';
-import type { PrefValueOf } from './paths';
+import { pref } from './index';
+import type { PrefValueOf } from './index';
 
 type Same<A, B> = (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ? 1 : 2 ? true : false;
 const is = <T extends true>(): T | undefined => undefined;

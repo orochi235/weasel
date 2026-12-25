@@ -10,6 +10,7 @@ export function freshScratch(): PenScratch {
     draggingHandleAt: null,
     closeHintActive: false,
     continuing: null,
+    plane: null,
   };
 }
 
@@ -21,6 +22,7 @@ export function resetScratch(s: PenScratch): void {
   s.closingDrag = false;
   s.closeHintActive = false;
   s.continuing = null;
+  s.plane = null;
   s.justClosed = false;
   s.lastPress = undefined;
   s.pressBefore = undefined;

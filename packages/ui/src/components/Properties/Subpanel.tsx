@@ -74,6 +74,7 @@ export function Subpanel(props: SubpanelProps) {
       grade={grade}
       emphasis={emphasis}
       tint={tint}
+      attrs={{ 'data-collapsed': fold.folded ? 'true' : undefined }}
     >
       {drawn(description) && <PropertyNote>{description}</PropertyNote>}
       <div className={bodyClass(pack)} {...fold.body}>

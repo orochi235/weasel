@@ -6,35 +6,15 @@
 import * as fc from 'fast-check';
 import { isPaint, tryParseColor } from '@weasel-js/paint';
 import { isPlainObject } from '@weasel-js/registry';
-import type { PrefGroup } from '../groups';
-import { prefSectionLeaves } from '../helpers';
-import type { PrefList } from '../list';
-import type { PrefMap } from '../map';
-import type { PrefBoolean, PrefColor, PrefEnum, PrefField, PrefLeaf, PrefNumber, PrefObject, PrefPaint, PrefString } from '../schema';
-import { prefStringHeld } from '../repair';
-import type { PrefUnion } from '../union';
+import type { PrefGroup } from '../index';
+import { prefSectionLeaves } from '../index';
+import type { PrefList } from '../index';
+import type { PrefMap } from '../index';
+import type { PrefBoolean, PrefColor, PrefEnum, PrefField, PrefLeaf, PrefNumber, PrefObject, PrefPaint, PrefString } from '../index';
+import { prefStringHeld } from '../index';
+import type { PrefUnion } from '../index';
 
-/** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
-export function runs(n: number): { numRuns: number } {
-  const deep = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-  return { numRuns: Number.isSafeInteger(deep) && deep > 0 ? deep : n };
-}
-
-/** A test timeout for a property costing about `msPerRun` a run, at the count {@link runs} settles on. */
-export function timeoutFor(n: number, msPerRun: number): number {
-  return Math.max(5_000, runs(n).numRuns * msPerRun);
-}
-
-/** How often each path ran, so a property that exercised nothing fails rather than passes. */
-export function tally(): { count(what: string): void; atLeast(what: string, n: number): void } {
-  const seen = new Map<string, number>();
-  return {
-    count(what) { seen.set(what, (seen.get(what) ?? 0) + 1); },
-    atLeast(what, n) {
-      if ((seen.get(what) ?? 0) < n) throw new Error(`${what} ran ${seen.get(what) ?? 0} times, wanted ${n}: ${JSON.stringify([...seen])}`);
-    },
-  };
-}
+export { runs, tally, timeoutFor } from '@weasel-js/prefs-kernel/testing/pbt.fixture';
 
 /** A key a map entry or an object field may be stored under, `__proto__` and the scope keys included. */
 export const key = fc.oneof(

@@ -3,8 +3,9 @@
  * family a `FeaturePreset` an app turns on beside core's. The presets are on
  * `@weasel-js/path-tools/presets`: `features={[presets.draw, pathTools.pathTools]}`,
  * with `presets` from `@weasel-js/editing/presets`, turns on every family but Drape
- * and handle snapping, which an app adds on their own (`createDrapePreset`,
- * `pathTools.handleSnap`); or turn the families on one at a time.
+ * and handle snapping, which an app adds on their own: Drape with `createDrapePreset`
+ * from this package's root, `@weasel-js/path-tools`, and handle snapping with
+ * `pathTools.handleSnap` from the presets subpath. Or turn the families on one at a time.
  *
  * @packageDocumentation
  */
@@ -17,7 +18,8 @@ export {
   createPathStructurePreset, createPoisePreset,
 } from './featurePresets';
 export type {
-  ActionParamSchema, EditPathEffectParams, OffsetPathParams, PathEffectParams, SetFilletsParams, TweenParams,
+  ActionParamSchema, EditPathEffectKindParams, EditPathEffectMixedParams, EditPathEffectParams, OffsetPathParams,
+  PathEffectKindParams, PathEffectParams, SetFilletsParams, TweenParams,
 } from './actionParamSchema';
 export { pathToolsKitSettingsSchema, type PathToolsKitTargetSettings } from './kitSettings';
 
@@ -59,6 +61,7 @@ export { outlineStrokeAction } from './outlines/outlineStrokeAction';
 export {
   usePenTool, type PenContinuation, type PenDraftAnchor, type PenScratch, type PenSubpath, type UsePenToolOptions,
 } from './pen/usePenTool';
+export type { PenPlane } from './pen/penTargets';
 export { PEN_TOOL_OPTIONS } from './pen/penOptions';
 export {
   createPenPreviewLayer, PEN_CLOSE_HIT_PX, type CreatePenPreviewLayerOptions, type PenPreviewStyle,
@@ -158,6 +161,7 @@ export {
   CONSTRAINT_LINK_MARKS_ID, constraintLinkMarks, createConstraintLinkMarks,
 } from './constraints/constraintLinkMarks';
 export type { ConstraintGlyphStyle } from './constraints/constraintGlyphs';
+export { createMarkOccupancy, type MarkOccupancy } from './constraints/constraintMarkPlaces';
 export {
   FILLET_WIDGET_STANDOFF_PX, filletWidgetCommands, filletWidgetFrames, createFilletWidgetsExtension,
   PATH_FILLETS_CHROME_ID, type FilletWidgetStyle,

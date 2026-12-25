@@ -70,6 +70,19 @@ export const KIND_ATTRS: Record<PrefKind, KindAttrs> = {
   },
   color: { alpha: flag('Alpha', 'Lets the color be partly transparent.') },
   paint: { alpha: flag('Alpha', 'Lets the color be partly transparent.') },
+  quantity: {
+    units: {
+      kind: 'object', name: 'Units', description: 'The units it may be held in, each worth so many of the base unit.', required: true,
+      default: { base: 'mm', units: { mm: 1, cm: 10, m: 1000 } },
+      children: {
+        base: symbol('Base', 'The unit the others are measured against, and that its limits are in.'),
+        units: { kind: 'map', name: 'Units', description: 'Each unit by name, and how many of the base unit it is worth.', default: {}, item: { kind: 'number', name: 'Worth', description: '', default: 1 } },
+      },
+    } as KindAttr,
+    min: optNumber('Min', 'The lowest value it takes, in the base unit.'),
+    max: optNumber('Max', 'The highest value it takes, in the base unit.'),
+    step: optNumber('Step', 'How much one nudge changes it, in the unit shown.'),
+  },
   object: {},
   field: {
     kinds: strings('Kinds', 'Only fields of these kinds can be picked. Empty: any field.'),

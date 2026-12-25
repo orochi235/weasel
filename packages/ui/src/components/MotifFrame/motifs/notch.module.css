@@ -4,7 +4,8 @@
 .notch {
   margin: 0;
   min-width: 0;
-  padding: var(--wzl-space-1) var(--wzl-space-5) var(--wzl-space-4);
+  padding-block: var(--wzl-space-1) var(--wzl-space-4);
+  padding-inline: var(--wzl-space-5);
   border: 1px solid var(--_edge);
   border-radius: var(--wzl-radius-md);
 }
@@ -47,7 +48,7 @@
 
 .run {
   flex: 1;
-  border-top: 1px solid var(--_edge);
+  border-block-start: 1px solid var(--_edge);
 }
 
 /* The basis and alignment hooks the sheet's actions read, so content lining up with the body does here too. */

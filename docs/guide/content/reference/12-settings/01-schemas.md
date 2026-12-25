@@ -1,5 +1,5 @@
 ---
-packages: [prefs-schema]
+packages: [prefs-schema, prefs-kernel]
 ---
 
 # 12.1 Schemas
@@ -17,9 +17,14 @@ store imports from there.
 | `@weasel-js/prefs-schema` | Everything on this page. |
 | `@weasel-js/prefs-schema/internal` | Not public API: the helpers `@weasel-js/prefs` builds its store and edit model on (`formOf`, `partsOf`, `assignPrefValueAt`, `prefLeavesHolding`, `weighScope`, `repairScope`, and others). It changes without notice. |
 
-The package is tier `base`. Its dependencies are `@weasel-js/icons`, `@weasel-js/paint`, `@weasel-js/quantity`, and
-`@weasel-js/registry`, and it has no peers. Its code imports no React and touches no DOM, and
+The package is tier `base`. Its dependencies are `@weasel-js/icons`, `@weasel-js/paint`, `@weasel-js/prefs-kernel`,
+`@weasel-js/quantity`, and `@weasel-js/registry`, and it has no peers. Its code imports no React and touches no DOM, and
 [§1.2](../01-orientation/02-packages.md)'s map marks it as needing neither.
+
+`@weasel-js/prefs-kernel` is the part underneath, which depends on nothing: every plain kind, the groups, conditions,
+units, scopes, and repair. `prefs-schema` re-exports it with the kinds `color`, `paint`, and `quantity`, the unit
+catalog's symbols, and the types of icons, ramps, and displays added. Import the kernel only for a schema under
+something that is not weasel, or to declare a kind's type ([Custom kinds](#custom-kinds)).
 
 Neighbors: stores, reading and writing, migrations, `AUTO`, and the React hooks are
 [§12.2](02-stores.md); kit settings are [§12.3](03-kit-settings.md);
@@ -69,6 +74,7 @@ and nothing reads a schema differently for how it was written.
 | `pref.section(name, members, options?)` | A `PrefSection`. |
 | `pref.number(name, def, rest?)` | A `number` leaf. |
 | `pref.boolean(name, def, rest?)`, `pref.string(…)`, `pref.color(…)` | A leaf of that kind. |
+| `pref.quantity(name, def, units, rest?)` | A `quantity` leaf, held in any of the `UnitSystem` `units`: `pref.quantity('Margin', { value: 12, unit: 'mm' }, METRIC_MM)`. |
 | `pref.enum(name, def, options, rest?)` | An `enum` leaf. An option given as its value alone is labeled with the value, its first letter raised. |
 | `pref.ramp(name, def, ramps, rest?)` | An `enum` whose value is a key of `ramps`, each option drawn as a swatch of its color ramp; `control` defaults to `'select'`. A ramp given as colors alone blends in OKLCH. |
 | `pref.action(action, rest?)` | An `action` leaf firing the registered action `action` (`id` or `id:variant`). Its name defaults to empty, which shows the action's own label. |
@@ -93,6 +99,7 @@ also takes `readout`, drawn showing its value but not editable (`PrefValueBase`)
 | `enum` | `PrefEnum` | One option's `value`. | `options`, `control` (`'select'`, `'radio'`, `'toggle'`, `'menu'`), `encoding`, `clearable`. |
 | `color` | `PrefColor` | `#rrggbb`, or `#rrggbbaa` with `alpha`. | `alpha`, which offers an opacity control. |
 | `paint` | `PrefPaint` | A whole `Paint`: a solid color, a pattern, or a gradient. `null` is no paint. | `alpha`. Edit a paint as a paint, never through `…fill.color`, which reads nothing off a gradient and writes a hybrid. |
+| `quantity` | `PrefQuantity` | A number with its unit, `{ value: 12, unit: 'mm' }`, kept in the unit it was given in. A bare number is in the base unit of `units`. | `units` (a `UnitSystem`), `min` and `max` in its base unit, `step` in the unit shown, `display`, `placeholder`. See [Quantities](#quantities). |
 | `object` | `PrefObject` | One object; every edit commits it whole. | `children`: leaves and sections by keys relative to the object, a dotted key naming a field of a field. `fromScalar` lifts a scalar a consumer may hold into the object form. |
 | `list` | `PrefList` | An array of what `item` holds. | `item`, `minItems` (shorter reads as the default), `maxItems` (longer reads cut), `control`: `'list'` or `'tokens'`, which applies only to plain text entries. |
 | `map` | `PrefMap` | A record keyed by undeclared strings. | `item`. |
@@ -122,10 +129,45 @@ also takes `readout`, drawn showing its value but not editable (`PrefValueBase`)
 ### Custom kinds
 
 A leaf of any `kind` outside the built-ins is a `PrefCustom`: `PrefValueBase<string, unknown>`, so an app's own
-interface stays assignable, and its value type is the type of its `default`. Nothing registers one here: a
-schema-driven surface hands it to an app-supplied renderer, and `isBuiltinPref(leaf)` narrows a leaf to the built-in
-union so a renderer's switch can tell the two apart. Repair reads a custom kind's value as stored unless a
-`PrefValidator` is given for its kind ([Repair](#repair)).
+interface stays assignable, and its value type is the type of its `default`. A schema-driven surface hands it to an
+app-supplied renderer, and `isBuiltinPref(leaf)` narrows a leaf to the built-in union so a renderer's switch can tell
+the two apart. Such a leaf needs no registration: its value reads as stored, and a condition may ask only whether it
+is set.
+
+`registerPrefKind(kind, def)` says how a kind behaves, for everything that reads a schema, and returns a function that
+removes it, restoring what it replaced. It throws for a plain kind. Every field of a `PrefKindDef` is optional:
+
+| Field | Meaning |
+|---|---|
+| `check(stored, leaf)` | What a stored value reads as, `undefined` for one that is not the kind's, which reads as the default. |
+| `needs` | The fields a leaf of the kind cannot be read or drawn without, each with what tells it is there. |
+| `nullable` | `null` is a value of the kind, as a paint's is "no paint", rather than nothing held. |
+| `opaque` | The value has parts no leaf describes, so a path into one is never reported as missing. |
+| `compares` | `'string'`, `'number'`, or `'boolean'`: what a condition may compare the kind against. |
+| `scalar(held, leaf)` | What a condition compares for a held value, where the kind stores something else. |
+| `compound`, `several` | The value is too much for one control on a line; the control is several, so its row is not one `<label>`. |
+
+Its type is declared beside it, by adding the leaf's interface to the kernel's `PrefHostKinds`. TypeScript must be able
+to resolve `@weasel-js/prefs-kernel` from the file that does, so list it as a dependency:
+
+```ts
+import { registerPrefKind, type PrefValueBase } from '@weasel-js/prefs-schema';
+
+export type PrefDate = PrefValueBase<'date', string>;
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { date: PrefDate }
+}
+
+registerPrefKind('date', {
+  check: (stored) => (typeof stored === 'string' && !Number.isNaN(Date.parse(stored)) ? stored : undefined),
+  compares: 'number',
+  scalar: (held) => Date.parse(held as string),
+});
+```
+
+`prefKindOf(kind)` is what was registered, and `isPrefKindKnown(leaf)` whether a leaf is of a plain kind or a
+registered one.
 
 ## What a leaf carries
 
@@ -176,6 +218,19 @@ leaf or with `unset`, else the default.
 | `prefBoundedNumber(leaf, read)` | `leaf` with `minAt` and `maxAt` read through `read` and folded into `min` and `max`. A bound reading NaN is none; a read bound is held inside the declared ones, so `min` never passes `max`. The leaf itself when it has neither. |
 | `prefClampNumber(leaf, n)` | `n` held to `min` and `max`, except an infinity an `endless` end allows. |
 | `prefDisplayBounds(leaf)` | `{ min?, max?, step, endless?, stops? }` in the unit shown. `step` defaults to 1. Under a unit's `places`, `min` rounds up and `max` down; a decreasing conversion swaps the ends, `endless`, and the order of `stops`. |
+
+### Quantities
+
+A `number` leaf with a `unit` stores one canonical unit and converts only what it shows. A `quantity` leaf stores the
+unit too, so a margin typed as `1 cm` stays `1 cm`. Its control is a number field with a unit picker beside it, and
+picking another unit keeps the amount and changes the number. A bare number stays bare while it is in the base unit.
+A condition compares a quantity in the base unit, so `1 cm` is above `5 mm`.
+
+| Function | What it does |
+|---|---|
+| `prefQuantityShown(leaf, held)` | What a control shows, every number in the unit held: `value`, `unit`, `units`, `min`, `max`, `accepts` (`PrefQuantityShown`). |
+| `prefQuantityWith(leaf, held, value, unit)` | `held` with its number set to `value` in `unit`, within the leaf's bounds. |
+| `prefQuantityIn(leaf, held, unit)` | The same amount, measured in `unit`. |
 
 ## Groups and sections
 
@@ -255,7 +310,8 @@ Types read from a schema's literal type, so `pref.group`'s `const` children give
 | `PrefFieldsOf<C>` | The fields an object's `children` describe, sections folded in, each optional, dotted keys nested. |
 
 `PrefHeldValueOf` maps a `boolean` or an `enum` with an `encoding` to what its `write` stores; a `number` to
-`number`; `string`, `color`, and `field` to `string`; `paint` to `unknown`; an `enum` to the union of its option
+`number`; `string`, `color`, and `field` to `string`; `quantity` to `Quantity`; `paint` to `unknown`; a kind declared
+in `PrefHostKinds` to the type of its interface's `default`; an `enum` to the union of its option
 values; a `list` to an array of its item's value and a `map` to a record of it; a `union` to one variant's fields
 under its tag, where `tag` is a literal (otherwise the type of its default); an `object` to its fields or the scalar
 `fromScalar` takes; and any other leaf to the type of its `default`. `PrefPathKey`, `PrefPathJoined`,
@@ -383,13 +439,15 @@ schema rolled back finds the original still stored. A value that does not fit re
   an infinity an `endless` end allows stays; anything else is clamped, and a non-finite result is the default.
 - **`boolean`**, **`string`**, **`field`**: the right type, or the default. A string is cut to `maxLength`. A
   `boolean` with an `encoding` reads as stored.
-- **`color`**: a string that parses as a color. **`paint`**: `null` or a `Paint`.
+- **`color`**: a string that parses as a color. **`paint`**: `null` or a `Paint`. **`quantity`**: a number, alone or
+  with a unit its `units` can read, held to `min` and `max` in its own unit.
 - **`enum`**: one of its option values. One with an `encoding`, or with no options array, reads as stored.
 - **`object`**: each field it holds reads as its own leaf would; an omitted field stays omitted; fields no leaf
   describes pass through. A scalar is lifted by `fromScalar`, kept as stored while its lift reads unchanged.
 - **`union`**: the tagged variant's fields repaired under the tag they were stored with; an unknown tag is the default.
 - **`list`**, **`map`**: each entry reads as `item` would, so one bad entry costs only itself; a list is first held to
   `minItems` and `maxItems`. One with no `item` reads as stored.
+- **A registered kind** reads what its `check` answers.
 - **Any other kind** reads as stored, unless `validators` has a `PrefValidator` for its kind:
   `(stored, leaf) => value`, where `undefined` or a throw means the default. A validator overrides the built-in rule
   for its kind too.
@@ -421,11 +479,12 @@ Every param also takes `label`, `description`, and `auto: { on? }` (`ParamBase`)
 
 ## Read from
 
-`packages/prefs-schema/package.json`, `README.md`, `src/index.ts`, `src/internal.ts`, and `src/build.ts`,
-`schema.ts`, `number.ts`, `object.ts`, `list.ts`, `map.ts`, `union.ts`, `alias.ts`, `label.ts`, `action.ts`,
-`presets.ts`, `bounds.ts`, `leafValue.ts`, `groups.ts`, `paths.ts`, `condition.ts`, `groupConditions.ts`,
-`shown.ts`, `scope.ts`, `scopeSpec.ts`, `unit.ts`, `repair.ts`, and `params.ts` in full; the exported signatures and
-doc comments of `helpers.ts`, `holding.ts`, `judge.ts`, `status.ts`, and `statusAt.ts` (2026-12-13).
+`packages/prefs-schema/package.json`, `README.md`, and all of its `src`; and of `packages/prefs-kernel/src`,
+`index.ts`, `internal.ts`, `kinds.ts`, `build.ts`, `schema.ts`, `number.ts`, `object.ts`, `list.ts`, `map.ts`,
+`union.ts`, `alias.ts`, `label.ts`, `action.ts`, `presets.ts`, `bounds.ts`, `leafValue.ts`, `groups.ts`, `paths.ts`,
+`condition.ts`, `groupConditions.ts`, `shown.ts`, `scope.ts`, `scopeSpec.ts`, `unit.ts`, `repair.ts`, and `params.ts`
+in full; the exported signatures and doc comments of `helpers.ts`, `holding.ts`, `judge.ts`, `status.ts`, and
+`statusAt.ts` (2026-12-13; quantities, registered kinds, and the kernel 2026-12-24).
 
 Not yet covered here, and still to be read from the source: how `applyPrefConditions` marks a union's fields inside a
 list's item (`leafWalk` in `status.ts`), how `prefReader` resolves a split value's selectors (`readerOf` in

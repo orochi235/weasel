@@ -23,6 +23,12 @@ async function settle() {
   }
 }
 
+/** Whether `node`'s glyphs are under the mask highlight. */
+function masked(node: Text): boolean {
+  const mask = (CSS as unknown as { highlights: Map<string, Iterable<AbstractRange>> }).highlights.get('weasel-run-text');
+  return mask !== undefined && [...mask].some((r) => r.startContainer === node && r.endOffset === node.length);
+}
+
 /** The client point of each glyph's start on its baseline. */
 function glyphs(text: SVGTextElement): DOMPoint[] {
   const m = text.getScreenCTM()!;
@@ -61,7 +67,7 @@ test('every label on an arc is drawn along a circle concentric with it, where it
     expect(text.textContent).toBe(label.data);
     // The copy is no part of the item's own text.
     expect(label.parentElement!.textContent).not.toContain(label.data + label.data);
-    expect(getComputedStyle(label.parentElement!).webkitTextFillColor).toBe('rgba(0, 0, 0, 0)');
+    expect(masked(label)).toBe(true);
     const radii = glyphs(text).map((p) => Math.hypot(p.x - c.x, p.y - c.y));
     for (const r of radii) expect(r).toBeCloseTo(radii[0]!, 0);
     // The copy is centered where the hidden text is.
@@ -96,7 +102,8 @@ test("a label's generated content keeps its glyphs while its text is drawn along
     render(<Straight><span data-required="">Name</span></Straight>);
     await settle();
     const label = document.querySelector<HTMLElement>('[data-required]')!;
-    expect(getComputedStyle(label).webkitTextFillColor).toBe(TRANSPARENT);
+    expect(masked(label.firstChild as Text)).toBe(true);
+    expect(getComputedStyle(label).webkitTextFillColor).not.toBe(TRANSPARENT);
     expect(getComputedStyle(label, '::after').webkitTextFillColor).not.toBe(TRANSPARENT);
   } finally {
     style.remove();

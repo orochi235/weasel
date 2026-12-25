@@ -42,9 +42,11 @@ export type SvgDraftSpec<TData, TLayer extends string> = AddNodeSpec<TData | Svg
  * `scene.add` or `ops.insert` (`@weasel-js/core/ops`), in order.
  *
  * A group written for a live path effect opens as that effect, over the nodes it names, where
- * `pathEffects` can derive it and each source is a leaf or an effect opened live earlier in the
- * drafts; the paths it was written as are left out. Otherwise it opens as a group of those paths,
- * and as nothing when it holds none.
+ * `pathEffects` can derive it and each source will be a node: a leaf no live effect leaves out, or an
+ * effect opened live earlier in the drafts. The paths it was written as are left out. A source under
+ * an effect group later in the drafts, not yet decided, counts as unavailable, as does one under an
+ * effect that opened live. Otherwise it opens as a group of those paths, and as nothing when it holds
+ * none. No spec names a node that is not among the specs.
  * `pickable`, `units`, and `lod` are carried over as they are.
  * A draft's name stays in its data as `label`. A draft's `locked` and `page` need the scene:
  * {@link addSvgDrafts} applies them, and locks the nodes whose drafts were locked.
@@ -53,8 +55,7 @@ export function svgDraftSpecs<TData, TLayer extends string>(
   drafts: readonly SvgSceneDraft<TData>[],
   opts: SvgDraftSpecsOptions<TLayer>,
 ): SvgDraftSpec<TData, TLayer>[] {
-  // What an effect can read: every leaf, and each effect once it opens live.
-  const readable = new Set(drafts.filter((d) => d.kind === 'mark').map((d) => d.id));
+  const live = liveEffectsOf(drafts, opts.pathEffects);
   const parents = new Set(drafts.map((d) => d.parentId));
   const skipped = new Set<string>();
   const specs: SvgDraftSpec<TData, TLayer>[] = [];
@@ -71,9 +72,8 @@ export function svgDraftSpecs<TData, TLayer extends string>(
     };
     if (d.kind === 'group' && d.effect) {
       const sources = d.effect.sources;
-      if (opts.pathEffects && sources?.every((s) => readable.has(s))) {
+      if (opts.pathEffects && sources && live.has(d.id)) {
         skipped.add(d.id);
-        readable.add(d.id);
         const node = pathEffectNode(d.effect.effect, sources as NodeId[], opts.layer, opts.pathEffects);
         const label = d.data.label === undefined ? {} : { label: d.data.label };
         specs.push({ ...node, ...at, data: { ...node.data, ...label } } as unknown as SvgDraftSpec<TData, TLayer>);
@@ -97,6 +97,44 @@ export function svgDraftSpecs<TData, TLayer extends string>(
   }
   // Localized after the boolean fields are on: a boolean group is an envelope, not its operands' frame.
   return localizeWorldPoses(specs, opts.composition);
+}
+
+/**
+ * The effect groups of `drafts` that open live, decided in draft order: one whose every source will be a
+ * node. A leaf is one where each effect group around it has been decided and fell back; an effect group is
+ * one where it opened live earlier and no effect around it did. Anything else, a group or a missing id,
+ * is none.
+ */
+function liveEffectsOf(drafts: readonly SvgSceneDraft<unknown>[], pathEffects: PathEffectDerivations | null | undefined): Set<string> {
+  const live = new Set<string>();
+  if (!pathEffects) return live;
+  const byId = new Map(drafts.map((d) => [d.id, d]));
+  /** Whether live (`true`) or fallen back (`false`), by effect group, once decided. */
+  const decided = new Map<string, boolean>();
+  const effectsAround = (d: SvgSceneDraft<unknown>): string[] => {
+    const out: string[] = [];
+    const seen = new Set<string>([d.id]);
+    for (let at = d.parentId === null ? undefined : byId.get(d.parentId); at && !seen.has(at.id); at = at.parentId === null ? undefined : byId.get(at.parentId)) {
+      seen.add(at.id);
+      if (at.kind === 'group' && at.effect) out.push(at.id);
+    }
+    return out;
+  };
+  const fellBack = (id: string): boolean => decided.get(id) === false;
+  const willBe = (id: string): boolean => {
+    const src = byId.get(id);
+    if (!src) return false;
+    const around = effectsAround(src);
+    if (src.kind === 'mark') return around.every(fellBack);
+    return src.effect !== undefined && live.has(src.id) && around.every(fellBack);
+  };
+  for (const d of drafts) {
+    if (d.kind !== 'group' || !d.effect) continue;
+    const opens = effectsAround(d).every(fellBack) && (d.effect.sources?.every(willBe) ?? false);
+    decided.set(d.id, opens);
+    if (opens) live.add(d.id);
+  }
+  return live;
 }
 
 /** The fields of `d`'s node that the document states, those it names by a key looked up. */

@@ -9,13 +9,13 @@ import { checkProblem, ruleProblem } from './ruleShape.ts';
 import type { Issue } from './types.ts';
 import { maxOf, minOf } from '@weasel-js/geom';
 
-const MAX_DEPTH = 32;
-
 export interface SemanticContext extends SettleContext {
   /** Ramp and scale tokens derived so far. */
   readonly tokens: Readonly<Record<string, RawToken>>;
   /** Ramp name → its steps, in order. */
   readonly ramps: Readonly<Record<string, readonly string[]>>;
+  /** Token name → the ramp step that produced it, for each step a ramp put: no replaced step, and no name another entry put first. */
+  readonly steps: ReadonlyMap<string, Position>;
   /** The pin this token gets for the selection, if one does. Rules that measure color read final colors, not generated ones. */
   readonly pinned: (name: string) => PinObject | undefined;
   /** The component this name gets for the selection, if one does. */
@@ -27,23 +27,57 @@ export interface SemanticContext extends SettleContext {
 export interface DerivedSemantic {
   readonly token: RawToken;
   readonly rule: string;
-  /** Set when the semantic ended on a ramp step. */
-  readonly position?: { readonly ramp: string; readonly index: number };
 }
 
-type Position = NonNullable<DerivedSemantic['position']>;
+/** A step of a ramp, by its index in the ramp's steps. */
+export interface Position {
+  readonly ramp: string;
+  readonly index: number;
+}
 
 interface Env {
   readonly get: (name: string) => DerivedSemantic | undefined;
-  readonly color: (value: TokenValue | undefined) => string | undefined;
-  /** The ramp step a semantic ends on once its pin applies; undefined for anything else. */
-  /** The ramp step a reference to `name` ends on: the step itself, or wherever its pin or rule leads. */
+  /** The final solid color of a reference to `name`, as hex; undefined for anything else. */
+  readonly solid: (name: string) => string | undefined;
+  /** The ramp step a reference to `name` ends on, wherever its pin, rule, or alias leads; undefined for anything else. */
   readonly positionAt: (name: string) => Position | undefined;
 }
 
 const isRecord = isPlainObject;
-/** `record[key]` when `record` holds it itself, so a name like `toString` never reads `Object.prototype`. */
 
+/** What produces a name at this selection, if anything does. */
+type Producer = (name: string) => { readonly value: TokenValue; readonly alpha?: number } | undefined;
+
+/** Where a reference ends: the name holding a value that is no alias, that value, and whether every alpha on the way was opaque. */
+interface Final {
+  readonly name: string;
+  readonly value: TokenValue;
+  readonly opaque: boolean;
+}
+
+/**
+ * Follow a reference to `name` through each producer's aliases to the value it ends on. Null when the chain reaches a
+ * name nothing produces; undefined when it comes back to a name it passed.
+ */
+function finalOf(name: string, producerOf: Producer): Final | null | undefined {
+  const seen = new Set<string>();
+  let opaque = true;
+  for (let n = name; ; ) {
+    if (seen.has(n)) return undefined;
+    seen.add(n);
+    const t = producerOf(n);
+    if (t === undefined) return null;
+    // An alpha of 1 is opaque.
+    if ((t.alpha ?? 1) < 1) opaque = false;
+    const target = typeof t.value === 'string' ? refTarget(t.value.trim()) : null;
+    if (target === null) return { name: n, value: t.value, opaque };
+    n = target;
+  }
+}
+
+/** A final value's solid color as hex; undefined when it is not one or something on the way was translucent. */
+const solidOf = (f: Final | null | undefined): string | undefined =>
+  f && f.opaque && typeof f.value === 'string' ? solidHex(f.value.trim()) : undefined;
 
 export function deriveSemantics(
   rules: Readonly<Record<string, Varying<SemanticRule>>>,
@@ -73,39 +107,15 @@ export function deriveSemantics(
     return derived;
   };
 
-  /** A value's final solid color as hex, following references through pins; undefined for anything else. */
-  const color = (value: TokenValue | undefined, depth = 0): string | undefined => {
-    if (typeof value !== 'string' || depth > MAX_DEPTH) return undefined;
-    const v = value.trim();
-    const m = refTarget(v);
-    if (m === null) return solidHex(v);
-    return solid(ctx.pinned(m) ?? getOwn(ctx.tokens, m) ?? get(m)?.token ?? ctx.component(m), depth + 1);
+  // A name's producer, in the order derive writes them over each other: a pin, then a ramp or scale step, then a semantic, then a component.
+  const producerOf: Producer = (n) => ctx.pinned(n) ?? getOwn(ctx.tokens, n) ?? get(n)?.token ?? ctx.component(n);
+  const solid = (name: string) => solidOf(finalOf(name, producerOf));
+  // A ramp step pinned to a literal keeps its own position; one pinned to an alias moves to wherever the alias ends.
+  const positionAt = (name: string): Position | undefined => {
+    const f = finalOf(name, producerOf);
+    return f ? ctx.steps.get(f.name) : undefined;
   };
-  const solid = (t: { readonly value: TokenValue; readonly alpha?: number } | undefined, depth = 0) =>
-    t && t.alpha === undefined ? color(t.value, depth) : undefined;
-
-  const rampStep = (name: string): Position | undefined => {
-    if (!Object.hasOwn(ctx.tokens, name)) return undefined;
-    for (const [ramp, steps] of Object.entries(ctx.ramps)) {
-      const index = name.startsWith(`${ramp}-`) ? steps.indexOf(name.slice(ramp.length + 1)) : -1;
-      if (index >= 0) return { ramp, index };
-    }
-    return undefined;
-  };
-
-  const positionAt = (name: string, depth = 0): Position | undefined => {
-    if (depth > MAX_DEPTH) return undefined;
-    const step = rampStep(name);
-    if (step) return step;
-    const follow = (v: { readonly value: TokenValue } | undefined) => {
-      const target = v ? refTarget(v.value) : null;
-      return target === null ? undefined : positionAt(target, depth + 1);
-    };
-    const pin = ctx.pinned(name);
-    if (pin) return follow(pin);
-    return Object.hasOwn(rules, name) ? get(name)?.position : follow(ctx.component(name));
-  };
-  const env: Env = { get, color, positionAt };
+  const env: Env = { get, solid, positionAt };
 
   for (const name of Object.keys(rules)) get(name);
 
@@ -133,7 +143,7 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
   if ('ref' in r) {
     const pin = ctx.pinned(r.ref);
     const type = r.type ?? (pin ? pin.type : (getOwn(ctx.tokens, r.ref)?.type ?? env.get(r.ref)?.token.type)) ?? 'unknown';
-    return { rule: 'ref', position: env.positionAt(r.ref), token: { type, value: `{${r.ref}}`, alpha: r.alpha, description } };
+    return { rule: 'ref', token: { type, value: `{${r.ref}}`, alpha: r.alpha, description } };
   }
 
   if ('step' in r) {
@@ -145,7 +155,7 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
     return atStep(name, r.ramp, (getOwn(ctx.ramps, r.ramp) ?? []).indexOf(picked.value), 'step', description, ctx);
   }
 
-  const rampColor = (ramp: string, step: string) => env.color(`{${ramp}-${step}}`);
+  const rampColor = (ramp: string, step: string) => env.solid(`${ramp}-${step}`);
   /** 1 when the ramp darkens toward its last step, -1 when it lightens; undefined when its ends cannot say. */
   const endsDarken = (ramp: string, steps: readonly string[]) => {
     const first = lightnessOf(rampColor(ramp, steps[0]));
@@ -163,6 +173,8 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
     const { ramp, index } = from;
     const steps = getOwn(ctx.ramps, ramp)!;
     const last = steps.length - 1;
+    // Zero steps lands on the source whichever way the ramp runs, so it needs no direction.
+    if (r.offset === 0) return atStep(name, ramp, index, 'offset', description, ctx);
     let sign: number;
     if (r.dir === 'darker' || r.dir === 'lighter') {
       const darker = darkening(ramp, steps);
@@ -183,7 +195,7 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
     if (steps.length === 0) return invalid(`ramp "${r.ramp}" has no steps`);
     if (r.contrast.against.length === 0) return invalid('contrast needs at least one surface');
     const colors = steps.map((s) => rampColor(r.ramp, s));
-    const against = r.contrast.against.map((a) => env.color(`{${a}}`));
+    const against = r.contrast.against.map((a) => env.solid(a));
     if (colors.some((c) => !c) || against.some((hex) => !hex)) return invalid('contrast needs solid colors on both sides');
     const darker = endsDarken(r.ramp, steps);
     const L = colors.map(lightnessOf);
@@ -242,17 +254,11 @@ export function checkSemantics(
   known: (name: string) => boolean,
   issues: Issue[],
 ): void {
+  const producerOf: Producer = (n) => (Object.hasOwn(tokens, n) ? tokens[n] : undefined);
   /** A name's final solid color as hex; null when its chain reaches a name whose production failed, which was reported then. */
   const solid = (name: string): string | null | undefined => {
-    for (let n = name; ; ) {
-      if (!Object.hasOwn(tokens, n)) return null;
-      const t = tokens[n];
-      if (t.alpha !== undefined || typeof t.value !== 'string') return undefined;
-      const v = t.value.trim();
-      const m = refTarget(v);
-      if (m === null) return solidHex(v);
-      n = m;
-    }
+    const f = finalOf(name, producerOf);
+    return f === null ? null : solidOf(f);
   };
 
   for (const name of Object.keys(rules)) {
@@ -299,9 +305,12 @@ export function atStep(
     ctx.issues.push({ kind: 'invalid', path: `semantics.${name}`, message: `no such step on ramp "${ramp}"` });
     return undefined;
   }
-  return {
-    rule,
-    position: { ramp, index },
-    token: { type: 'color', value: `{${ramp}-${steps[index]}}`, alpha: undefined, description },
-  };
+  const token = `${ramp}-${steps[index]}`;
+  const at = ctx.steps.get(token);
+  // A step the ramp failed to produce is reported at the ramp; one another entry produced is not this ramp's.
+  if (Object.hasOwn(ctx.tokens, token) && (at?.ramp !== ramp || at.index !== index)) {
+    ctx.issues.push({ kind: 'invalid', path: `semantics.${name}`, message: `"${token}" is not produced by ramp "${ramp}"` });
+    return undefined;
+  }
+  return { rule, token: { type: 'color', value: `{${token}}`, alpha: undefined, description } };
 }

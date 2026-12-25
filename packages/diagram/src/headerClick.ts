@@ -2,20 +2,22 @@ import { targetTransformOf, useLatest, worldPoseOf, worldToLocal, type NodeId, t
 import { rectContainsPoint } from '@weasel-js/geom';
 import { useCallback } from 'react';
 import type { DiagramSceneData } from './dataTypes';
+import { headerBandBox } from './bodyStack';
 import { diagramNodeOf } from './trait';
 
 type DiagramScene = Scene<DiagramSceneData, 'main', RectPose>;
 
-/** Whether world point `at` is on `id`'s header band: the top of its box in
+/** Whether world point `at` is on `id`'s header band, as {@link headerBandBox} places it in
  *  the box's own frame, so a rotated or transformed body is read as drawn. */
 export function onHeaderBand(scene: DiagramScene, id: string, at: { x: number; y: number }): boolean {
   const node = scene.get(id as never);
-  const header = node === undefined ? undefined : diagramNodeOf(node)?.header;
+  const trait = node === undefined ? null : diagramNodeOf(node);
+  const header = trait?.header;
   const pose = header === undefined ? undefined : worldPoseOf(scene, id as NodeId);
-  if (header === undefined || pose === undefined) return false;
+  if (trait == null || header === undefined || pose === undefined) return false;
   const local = worldToLocal(targetTransformOf(pose), at.x, at.y);
   return local !== null
-    && rectContainsPoint({ x: pose.x, y: pose.y, width: pose.width, height: Math.min(header.height, pose.height) }, local.x, local.y);
+    && rectContainsPoint(headerBandBox(trait.outline ?? 'rect', pose, header), local.x, local.y);
 }
 
 /** Hears clicks on header bands: pass it as the canvas's `onClick`. */

@@ -4,8 +4,9 @@
  */
 import {
   DEFAULT_BODY_ALIGN, DEFAULT_BODY_GAP, DEFAULT_BODY_PADDING, DEFAULT_CLUSTER_INSET, DEFAULT_DATA_ROUTER, DEFAULT_PORTS, HEADER_PAD, LABEL_PLACEMENT, authoredLabel,
-  type DataCluster, type DataContainer, type DataEdge, type DataLane, type DataNode, type EdgeStyle, type NodeStyle, type Row, type RowTextStyle,
+  type DataCluster, type DataEdge, type DataLane, type DataNode, type EdgeStyle, type NodeStyle, type Row, type RowTextStyle,
 } from '@weasel-js/diagram';
+import type { DataContainerFields } from './graphWrite';
 import { deepEqual, type SharedLosses } from '@weasel-js/registry';
 import type { GraphPage } from './document';
 
@@ -98,7 +99,7 @@ export const textGraphContainer = (format: string) => ({
   laidOut: { inert: 'says whose size the box has' },
   pinned: { lost: editing(format), unless: off },
   reorder: { lost: editing(format) },
-}) satisfies SharedLosses<DataContainer>;
+}) satisfies SharedLosses<DataContainerFields>;
 
 /** The axis of a pool, in a format that says it holds none. */
 export const POOL_AXIS = { inert: 'runs a pool, whose loss its role reports' } as const;

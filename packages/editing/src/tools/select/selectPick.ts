@@ -4,6 +4,7 @@ import type { NodeId } from '@weasel-js/core';
 import { extendPressLocked } from './extendPressLocked';
 import { pressTarget, type PressTargetTree } from '@weasel-js/core/engine';
 import { pressDecision, type PressTree } from './pressDecision';
+import { pressRecords } from './pressRecords';
 import type { DeferredClick } from './collapseDeferred';
 import type {} from '@weasel-js/core';
 
@@ -44,6 +45,8 @@ export function createSelectPickAction(opts: SelectPickOptions): Action {
         const mods = p.mods ?? { alt: false, ctrl: false, meta: false, shift: false };
         const sel = selection.get();
         const hit = opts.pickHit(p.world, mods.alt, sel, p.viewId);
+        // Kept before the selection changes, so a double-click enters what this press resolved (`group.enter`).
+        pressRecords.record(selection, { hit, world: p.world, viewId: p.viewId ?? null });
         if (hit === null) {
           opts.pressed(selection, null);
           return;

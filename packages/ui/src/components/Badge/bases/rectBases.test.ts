@@ -101,6 +101,26 @@ describe('a pinched rounded-rect base', () => {
     }
   });
 
+  it('collapses its end edges to the centerline at a full pinch whatever its rounding', () => {
+    for (const erosion of [0, 0.16, 0.6]) {
+      const sampler = RoundedRect.build({ erosion, pinch: 1 }, 200, 20);
+      for (let i = 0; i < 2000; i++) {
+        const p = sampler.perimeterAt((i / 2000) * sampler.totalCss);
+        if (p.x < 1e-6 || p.x > 100 - 1e-6) expect(p.y).toBeCloseTo(50, 6);
+      }
+    }
+  });
+
+  it('leaves a full pill as drawn, whatever the pinch', () => {
+    expect(RoundedRect.build({ erosion: 1, pinch: 1 }, 200, 20).bodyPath).toBe(RoundedRect.build({ erosion: 1 }, 200, 20).bodyPath);
+  });
+
+  it('keeps the top and bottom centers, where the squeeze turns, in the drawn outline', () => {
+    const { bodyPath } = RoundedRect.build({ erosion: 0, pinch: 1 }, 201, 20);
+    expect(bodyPath).toContain('L 50 0');
+    expect(bodyPath).toContain('L 50 100');
+  });
+
   it('keeps its square corners in the drawn outline', () => {
     const { bodyPath } = RoundedRect.build({ erosion: 0, pinch: 0.5 }, 200, 20);
     for (const corner of ['0 25', '100 25', '100 75', '0 75']) expect(bodyPath).toContain(` ${corner}`);

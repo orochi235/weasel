@@ -46,6 +46,15 @@ export interface PathEditTarget {
 
 /** What {@link PathEditExtension.marks} draws with. */
 export interface PathEditMarksCtx extends PathEditTarget {
+  /**
+   * The stroke the node paints, in the world space of `path`, in-flight
+   * previews included: `path` itself, unless a representation gives path edit
+   * an edit path of its own (a spiro's control points). Marks describing the
+   * drawn curve, such as a curvature comb, read this; marks naming anchors by
+   * index read `path`, whose anchors those indices name. Worked out only when
+   * read.
+   */
+  readonly drawnPath: PolygonPath;
   view: View;
   /** World space to the screen space the marks are drawn in. */
   toScreen(p: { x: number; y: number }): { x: number; y: number };

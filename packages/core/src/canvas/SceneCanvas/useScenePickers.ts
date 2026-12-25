@@ -127,6 +127,9 @@ export interface ScenePickers<TPose> {
    *  defaults to the surface's. */
   boundsOf: (id: string, view?: Pick<PickView, 'scale' | 'x' | 'y'> | null) =>
     import('core/viewport/fitViewToBounds').Bounds | null;
+  /** `boundsOf` under the camera of the view `viewId` names, as input routed there sees it: `null` or absent for
+   *  the surface's. Resolves the view as `pickBestIn` does. */
+  boundsIn: (id: string, viewId?: string | null) => import('core/viewport/fitViewToBounds').Bounds | null;
   /** How `view`'s world (the surface's camera by default) maps into the plane
    *  `id` is drawn through, or null when its layer moves with the camera. */
   planeOfNode: (id: string, view?: Pick<PickView, 'scale' | 'x' | 'y'> | null) => PlaneMap | null;
@@ -205,18 +208,27 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
   const wiredPickBest = useMemo(() => {
     return (world: WorldPoint, view?: PickView | null): string | null => {
       const ids = wiredHitBody(world, view);
-      return topmostOf(ids, adapter as unknown as TopmostTree);
+      // The hit's order is the view's paint order, layer ranks included: once a child beats its own ancestor, it
+      // decides, and the adapter's depth is not asked again.
+      const tree = adapter as unknown as TopmostTree;
+      return topmostOf(ids, { getParent: (id) => tree.getParent(id) });
     };
   }, [wiredHitBody, adapter]);
 
   const pickBestIn = useCallback((world: WorldPoint, viewId?: string | null) =>
     wiredPickBest(world, askedBy(viewId)), [wiredPickBest, askedBy]);
+  const { boundsOf: boxOf } = boxes;
+  const boundsIn = useCallback((id: string, viewId?: string | null) => {
+    const view = askedBy(viewId);
+    return view === undefined ? boxOf(id) : boxOf(id, view);
+  }, [boxOf, askedBy]);
 
   return {
     pickEvery: wiredHitBody,
     pickBest: wiredPickBest,
     pickBestIn,
     ...boxes,
+    boundsIn,
     moveOptions: wiredMoveOptions,
     selectRange,
     pickEveryIn: pressPick,

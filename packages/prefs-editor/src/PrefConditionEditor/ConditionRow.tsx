@@ -1,13 +1,13 @@
 import { Fragment } from 'react';
 import {
   checkPrefCondition, type PrefCondition, prefConditionInGroup, type PrefConditionSite, type PrefEnum, type PrefGroup,
-  type PrefLeaf, type PrefNumber, type PrefSection, type PrefTest,
+  type PrefLeaf, type PrefNumber, type PrefQuantity, type PrefSection, type PrefTest,
 } from '@weasel-js/prefs';
 import {
   Button, CheckboxGroup, CLOSE_BUTTON_PROPS, Code, type ListOption, prefFieldProps, PropertyControl, Select,
 } from '@weasel-js/ui';
 import {
-  clauseChoices, clausesOf, type Comparison, COMPARISON_LABEL, comparisonsFor, type ConditionLeaf, leafKey,
+  clauseChoices, clausesOf, type Comparison, COMPARISON_LABEL, comparesNumber, comparisonsFor, type ConditionLeaf, leafKey,
   conditionLeafOf, openBound, operatorOf, printOperators, rowAt, rowCondition, type TestRow, withBound,
   withComparison, withoutClause, withValue,
 } from '@weasel-js/prefs/edit';
@@ -48,16 +48,23 @@ export interface ConditionRowProps {
   onRemove(): void;
 }
 
+/** `leaf`'s value as the number a condition compares: itself, or for a quantity, an amount in its base unit. */
+function numberOf(leaf: PrefLeaf): PrefNumber {
+  if (leaf.kind === 'number') return leaf as PrefNumber;
+  const { units } = leaf as Partial<PrefQuantity>;
+  return { kind: 'number', name: leaf.name, description: '', default: 0, ...(units ? { unit: { scale: 1, suffix: units.base } } : {}) };
+}
+
 /** What one clause compares against, as the control its comparison takes: none for one that takes no value. */
 function ValueControl({ label, row, leaf, comparison, onChange }: {
   label: string; row: TestRow; leaf: PrefLeaf; comparison: Comparison; onChange(next: TestRow): void;
 }) {
   const op = operatorOf(comparison);
   if (op === undefined) return null;
-  if (leaf.kind === 'number') {
+  if (comparesNumber(leaf)) {
     // The form's own number control: the stored number shown and typed in the leaf's unit. A compared number is no
     // value of the pref, so the pref's bounds do not hold it: `above 0` is a fair test of a pref whose min is 1.
-    const { min: _min, max: _max, ...unbounded } = leaf as PrefNumber;
+    const { min: _min, max: _max, ...unbounded } = numberOf(leaf);
     const field = prefFieldProps(unbounded, {
       value: row.test[op],
       // An endless end's ±Infinity is no number a condition can be written with.

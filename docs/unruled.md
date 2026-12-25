@@ -9,6 +9,29 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1725 (2026-12-24): group entry and the select presets
+
+- 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
+  double-click's press recorded (`pressRecords`, keyed on the canvas's selection) and falls back to the canvas's
+  ordinary hit, never `selectTool.pickBest` again. Re-picking with the tool's picker over the changed selection was
+  the alternative, and could enter a third group.
+## Audit scour fix 1727 (2026-12-24): pages
+
+- 2026-12-24 (the ruling's direction, scour fix 1727): a new page run's default layer is the lower of
+  `insertLayerOf` and the lowest layer any root is on, locked or not, so converting a scene whose artwork sits on a
+  locked bottom layer puts that artwork on the pages without changing its layer. An insert into a container on a
+  locked layer (a page whose paper layer is locked, say) goes on the first unlocked, shown layer above it
+  (`childInsertLayerOf`). Raising the artwork to the run's layer was the alternative; it takes the artwork off the
+  layer its owner locked.
+- 2026-12-24 (the ruling's direction, scour fix 1727): `placeOnPages` raises a root on a layer below its
+  destination's onto the destination's layer before moving it, and of its descendants only those that would then sit
+  below their parent, as a paste does. That covers a run given an explicit higher `layer`. Leaving such a root off
+  every page was the alternative; it breaks what a closed pasteboard means.
+- 2026-12-24 (the ruling's direction, scour fix 1727): a `setPageRun` that changes direction, gap or align writes the
+  page nodes' and the run's new poses in its own batch, as `setPages` does, so closing the pasteboard in the same call
+  places artwork by the new layout at its world place. Placing against the old poses and letting the layout pass
+  carry the artwork with the pages was the behavior replaced.
+
 ## Renderer (2026-12-22)
 
 - 2026-12-24 (the fixer's call, scour fix 1410): `PaintDrawKind` and `PaintKindEntry` are type aliases that refuse
@@ -24,6 +47,60 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Audit scour fix 1721 (2026-12-24): curved label text
+
+- 2026-12-24 (the ruling's direction, scour fix 1721): `useRunText` hides the straight glyphs its curved copies stand
+  in for with one CSS custom highlight per document (`weasel-run-text`), a range per bent text node, rather than an
+  inherited transparent text fill on the element. The element's computed style stays intact, so the copy takes its
+  real fill and unbent children keep theirs. A highlight cannot remove the text's shadow (probed in Chromium 161), so a
+  shadowed source's `text-shadow` is set to `none !important` inline, the consumer's value kept and given back, and its
+  children and generated content take the shadow back through `--weasel-run-text-shadow`. A selection would paint the
+  author's `::selection` color over the highlight, so the source's own `::selection` is transparent (`!important`)
+  and the copy draws the selected part in that color. Where a browser has no custom highlights the old fill mask stays.
+- 2026-12-24 (the ruling's direction, scour fix 1721): a curved label copy computes `text-overflow` truncation itself,
+  since a DOM Range reports the whole text: against the nearest block that clips the label's inline overflow, it
+  draws the longest run of whole graphemes that fits with `…` (under `ellipsis`) or without (under `clip`), cut at the
+  line's inline end and centered on what it draws.
+## Audit scour fix 1723 (2026-12-24): labkit's loupe placement and chrome regions
+
+- 2026-12-24 (the ruling's direction, scour fix 1723): a loupe's Pixels source places a canvas through one map
+  from host px to its bitmap px (`placementOf`, loupe/placement.ts): frames, transforms (with the individual
+  `scale` and `rotate` properties), `object-fit` and `object-position`. `drawSourceLens` takes that `placement` in
+  place of `box`, and a capture of a mirrored or turned canvas is laid in the orientation the page shows it. A
+  turn that is not a quarter turn is drawn and captured resampled with smoothing off rather than refused
+  (labkit.loupe_2 D4, D7, D8).
+- 2026-12-24 (the ruling's direction, scour fix 1723): a chrome region renderer's `region` prop names only the
+  regions whose items it draws (ToolbarRegion `'toolbar' | 'header'`, StatusRegion `'status' | 'footer'`,
+  SidebarRegion and SidebarPanes `'sidebar' | 'aside'`, PaletteRegion `'palette'`); `RegionContribution.item`
+  stays unknown and mixed lists stay accepted. A breaking type change (labkit.chrome.bars D21).
+- 2026-12-24 (the ruling's direction, scour fix 1723): an `.auto(fn)` resolver reads the trial's own config.
+  Handed a record with the lab's `over` values merged in, a value of the over schema at a path no value-holding
+  node of the trial's own describes reads as absent to it (read, `in`, enumeration); the returned record keeps
+  those values. The Settings panel, row seeding and Copy settings resolve what the instrument does; the lab's
+  values are read through `ctx.over` (labkit.chrome.bars D19).
+- 2026-12-24 (the ruling's direction, scour fix 1723): `SidebarPanes` reports a seam's drag as
+  `onHeightChange(id, height)` in place of `onHeightsChange(heights)`, and its owner merges each report into its
+  latest value, so two panes reporting before the next render both keep their heights; a breaking change to an
+  exported component's props (labkit.chrome.shell D12).
+- 2026-12-24 (the ruling's direction, scour fix 1723): `LabHeaderItem.keys` is `LabKeyGesture | readonly
+  LabKeyGesture[]` (`KeySpec` or `KeyHeldSpec`, bare or as `{ spec, opts }`), since the lab's dispatcher hears only
+  the keyboard; a click, drag or wheel there is now a type error. Core's `CommandOptions` and `BoundGesture` stay
+  generic (labkit.chrome.shell D14).
+## Audit scour fix 1726 (2026-12-24): diagram connectors
+
+- 2026-12-24 (the ruling's direction, scour fix 1726): a connect that filters ports with `showsPort` keeps the filter,
+  and the drawn edge honors it: `EdgeRouteOptions.showsPort` filters the ports an end naming none (self-loops
+  included) resolves among, and `diagramScene` takes the host's `edgeDerivePath` built over it. Dropping the filter
+  from the preview was the alternative, which would let a body end land on a port the affordance hides.
+- 2026-12-24 (the ruling's direction, scour fix 1726): `DiagramContributionOptions` drops `startFrom`, since the
+  ports entry binds only a drag pressed on a port and so could never start from a body; the connector tool is how a
+  connect starts from a body. Binding body drags in the entry was the alternative, which would take them from the
+  select tool whatever tool is active.
+- 2026-12-24 (the ruling's direction, scour fix 1726): `DataContainer` is a union on `role`, `DataPlainContainer` (with
+  `members` and `reorder`) or `DataPool` (with `lanes` and `axis`), each declaring the other's fields `?: never`, so a
+  pool given `members` or a container given `lanes` no longer type-checks. Untyped data that does so warns once per
+  region and field in development, and the field is ignored. Throwing at runtime was the alternative.
+
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 
 - 2026-12-24 (the ruling's direction, scour fix 1706): a drag that commits a whole path from its press-time copy
@@ -36,6 +113,15 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   changed under it, by an undo, a redo or another writer, is dropped rather than followed: it keeps what its owner's
   `markIdentity` answered when it was selected, and once the value at its index no longer equals that, it reads as no
   mark, so Delete acts on nothing. An extension that gives no identity keeps the index alone.
+## Audit scour fix 1714 (2026-12-24): theme engine
+
+- 2026-12-24 (the ruling's direction, scour fix 1714): a categorical palette that cannot meet its gates is the
+  placement that came closest to them, by least shortfall and then by mean chroma, reported `feasible: false`. An
+  even ring of free hues placed from 0 degrees, with no regard for the anchors or the gates, was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1714): a step, offset or contrast semantic rule with a `type` other
+  than `color` is refused as `invalid` and makes no token, and the three rule types narrow `type` to `'color'`: each
+  lands on a ramp step, which is a color. Honoring the declared type, filing the step's color under that DTCG group,
+  was the alternative.
 
 ## Audit scour fix 1701 (2026-12-24): diagram label room
 
@@ -95,7 +181,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 - 2026-12-22 (the fixer's call): registering an insert factory requires declaring the kind's extras in
   `InsertExtrasByKind`. Canvas props and node-kind presets enforce the same contract, following the
-  correctness-first rule for public types.
+  correctness-first rule for public types. On 2026-12-24 (the ruling's direction) the `insert` dep took the same contract:
+  `InsertExtras` is the union of what `InsertExtrasByKind` declares, with no open `{ kind: string }` branch, so an
+  insert of an undeclared kind or a kit kind missing its geometry no longer type-checks (core.interactions.actions.deps D9).
 
 ## Input, tools, and gestures
 
@@ -1215,8 +1303,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   inherited the default stops following it once joined to one that named it, since one path holds one rule.
 - 2026-11-22 (my call, audit round 67): `parseSvg` reads one viewport for an outermost `<svg>` with no
   `viewBox`, for its percentages and its media and container queries: each side it sizes (an `em` side included), a
-  missing one from the `viewBox` aspect. A percentage on a side it leaves unsized still warns and reads its number,
-  where media take 300 × 150. An `em` side reads the root's `font-size` attribute for media, since the cascade
+  missing one from the `viewBox` aspect. Since 2026-12-24 (scour svg.groups D16, D31) the root's `style` attribute's
+  `width` and `height` size it over the attributes, and a side still unsized is 300 × 150 for percentages as for
+  media. An `em` side reads the root's `font-size` attribute for media, since the cascade
   reads them, so a stylesheet sizing the root's font moves only its percentages.
 
 - Ruled 2026-11-10 (my call, overnight sweep): `serializeSvg` writes a character XML 1.0 cannot hold (a
@@ -1534,9 +1623,6 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-07 (the fixer's call, scour fix 380): `foldText`, and so `matchQuery`, typeahead and menu access letters,
   folds a letter whose capital is several letters to those letters, so `STRASSE` finds `Straße` and `fi` finds `ﬁ`.
   Other letters lowercase as before, so the dotless `ı` stays apart from `i`.
-- Open (2026-11-11): `holderOf` and `outermost` never return on a `parentOf` whose parents loop without reaching a
-  selected id.
-- Open (2026-11-11): a range whose `between` lists an id twice selects it twice; a selection store holds it once.
 - 2026-11-18: A keystroke whose bindings' actions all refuse it says why in a toast: `ToastRegion` tells it by
   default (`refusals={false}` opts out), titled with the action's label and reading its reason, one at a time, and
   of several regions only the one mounted last. An autorepeat and a `keyHeld` binding tell nothing, and nor does a
@@ -1793,6 +1879,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   keyboard: each arrow moves the visible rect a tenth of its extent that way, and Home centers it on what the overview
   frames. A modifier held passes the key on, and the keys it takes never reach the stage's own keyboard.
 
+- 2026-12-24 (the ruling's direction, scour fix 1726): a bypassed live audio stage sends out of each output the
+  first of its inputs of that output's type that a planned node sounds into, and an output with no such input carries
+  nothing; it no longer falls back to an input of another type. Inputs fed only through bypassed sources count as
+  unfed, and a bypassed Mix carrying several sources into a single-wire input fails that input (diagram.effect.audio
+  D38, D44, D50, D51).
 - 2026-12-09 (my call, scour fix 491): a live audio stage with more than one sounding wire into an input not marked
   `many` is left out of the plan with an error naming the input, rather than summing them. Why: `EffectPort` makes
   one wire the default capacity, and the shipped audio stage types mark every input `many`.
@@ -3330,7 +3421,7 @@ Calls the lanes made without a ruling:
   insert, where the `insert` dep mints the node, still passes none behind the required type.
 - Ruled 2026-11-15: `MoveAdapter.findSnapTarget` is deleted; nothing called it.
 - Open: whether a reader may split or join a scoped pref. `packages/prefs/README.md` says never; the `scopes` JSDoc in
-  `packages/prefs-schema/src/schema.ts` says an open entry may.
+  `packages/prefs-kernel/src/schema.ts` says an open entry may.
 - Ruled 2026-11-15: a new scene starts at version 1, so `getPaintedVersion()`'s `0` means nothing painted yet.
 
 ## Audit round twenty-seven (2026-11-15): by failure class
@@ -3384,7 +3475,9 @@ Calls the lanes made without a ruling:
 - Ruled 2026-11-15: `Transport` takes `timeReadout` (`'absolute'`, the default, or `'elapsed'`) and `formatTime`.
 - Open: whether an octant-spline badge's end-anchor weights do anything now that its ends are flat, which decides whether
   ui-lab's spline editor keeps a weight control there (`Badge/bases/OctantSpline.tsx`).
-- Open: whether an interior octant-spline weight other than 1 may kink the curve, against the doc's "C² across the whole octant".
+- 2026-12-24 (the ruling's direction, scour fix 1721): an interior octant-spline weight never kinks the curve. The
+  weight scales the diagonal of the clamped spline's slope system by (1 + w) / 2, so each anchor gets one slope:
+  weight 1 is the C² spline, a heavier anchor a smaller slope and tighter bend, weight 0 still solvable.
 - Ruled 2026-11-15: `checkPipeline` reports a `cluster-loop` problem (then `group-loop`) once per loop.
 - Open: whether `createDeleteAction({ commit })` keeps its old gate for a page-only selection, now that it is disabled there.
 
@@ -3940,6 +4033,11 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): text-shaping refuses embedded NUL in feature settings and language tags.
   HarfBuzz reads both as NUL-terminated strings, so accepting them silently applies only the prefix. There is no
   override. Treating the suffix as padding was the alternative.
+- 2026-12-24 (ruled on scour text-shaping D12): text-shaping's `shape` refuses a `language` that is not
+  hyphen-joined subtags of 1 to 8 ASCII letters or digits (`'sd,en'`, `'en_US'`, `'sr-'`), before it reads its
+  cache. HarfBuzz reads a tag only up to the first other character, so `'sd,en'` drew the Sindhi forms of its
+  prefix. No subtag registry is consulted, so a private-use tag still shapes. Checking only that the tag was ASCII
+  was the alternative.
 - 2026-12-22 (the fixer's call): a text-shaping face buffer keeps its bytes unchanged after first use. A caller
   with new font bytes passes a fresh buffer. Comparing font contents on each shaping, outline, or feature lookup
   was the alternative.
@@ -4176,6 +4274,16 @@ Calls the lanes made without a ruling:
   step that does, rather than every tick of the last step. Skipping bad steps was the alternative.
 ## Audit round sixty (2026-11-20): badge bases
 
+- 2026-12-24 (the ruling's direction, scour fix 1721): every badge base fits its padding to the measured content, not
+  only the four whose outlines scale with the box. `chamfered-rect`, `rounded-rect`, `polygon`, `ribbon` and
+  `powerline` (and the shapes composed from them) pad further where a chamfer, radius, pinch, taper, notch or cap
+  would cut into the content, read from the outline built at the badge's own size. Declared insets stay the floor, so
+  a badge whose content already clears keeps its padding; a polygon that leaves out the center keeps its declared
+  insets. The fit also moves content back inside a silhouette it sat wholly outside of.
+- 2026-12-24 (the ruling's direction, scour fix 1721): a `rounded-rect` badge's `pinch` squeezes only the straight
+  part of each end, `50 - ry` of a point's height, rather than the whole height times `1 - erosion`. A pinch of 1
+  now collapses the ends to the centerline at any erosion, so eroded, pinched badges (the default erosion included)
+  look pinched harder than before; a full pill still ignores it.
 - 2026-11-20 (the fixer's call): A `ribbon` end other than `inward`, `outward`, or `flat`, or a `puzzle` edge other than
   `flat`, `out`, or `in`, throws a `RangeError` naming it. A ribbon had thrown a bare `TypeError`, and a puzzle drew
   it as a socket; reading it as the default was the alternative.
@@ -4187,8 +4295,9 @@ Calls the lanes made without a ruling:
   through the first of them at s = 0 and the last elsewhere, so the end anchor quadrant mode pins is the one kept.
   `octant-bspline` keeps them all, as coincident control points are well defined there. Averaging a run was the
   alternative.
-- 2026-11-20 (the fixer's call): A `puzzle` badge's `tabSize` stops where two sockets would touch, about 30.9 with
-  two opposite and 24.6 with two adjacent, rather than at 40. Shrinking only the sockets, so a tab keeps the size
+- 2026-11-20 (the fixer's call): A `puzzle` badge's `tabSize` stops where two sockets would leave less than a neck of
+  4 viewBox units (ruled 2026-12-24, scour fix 1721), about 29.6 with two opposite and 23.2 with two adjacent, rather
+  than at 40. Shrinking only the sockets, so a tab keeps the size
   asked for, was the alternative.
 ## Audit round sixty-two (2026-11-21): Badge effects
 
@@ -5003,6 +5112,15 @@ Calls the lanes made without a ruling:
 - 2026-11-28 (the fixer's call): `holderOf`, and `outermost` through it, throw a `RangeError` naming an id when
   `parentOf` leads back to one the walk already passed, with no override. Stopping at the cycle and answering
   `null` was the alternative; it would hide a broken tree as an unselected node.
+  `holderOf` stops at the first selected id it meets, so a cycle beyond it goes unseen; `outermost` walks every listed
+  id's ancestry to its root on its own (2026-12-24, scour fix 1728), so a cycle through selected ids throws there too
+  rather than dropping each of them as held by another.
+- 2026-12-24 (the ruling's direction, scour fix 1728): an id is never `null` or `undefined`. `Selection`,
+  `SelectContext`, `select`, `rangeOf`, `ParentOf`, `holderOf` and `outermost` constrain `K extends
+  NonNullable<unknown>`, so an id type that would collide with "no anchor", "no parent" or "nothing holds it" is a
+  compile error rather than a silent wrong answer. A tagged anchor (`{ id: K } | null`) and a tagged holder result were
+  the alternative; they would keep nullable ids at the cost of every reader unwrapping one, and `ParentOf` would
+  still need a sentinel. `SelectionStore` stays unconstrained: it holds ids and gives none of them a meaning.
 
 ## Audit scour fix twenty-one (2026-11-28): scale
 
@@ -5525,7 +5643,27 @@ Calls the lanes made without a ruling:
 - 2026-12-07 (the fixer's call): Bridge Anchors is unavailable above a tension of 0 on a node drawn through a path
   representation, such as a spiro, which rebuilds its curve from the anchors and keeps no handle the bridge adds; at
   0 it joins with a straight segment as before. Carrying the tension into the representation's own form was the
-  alternative.
+  alternative. Since scour fix 1710 (2026-12-24) it is refused only where the bridge would add a handle, read as the
+  join at its tension differing from the same join at 0: ends that meet merge with none, at any tension.
+## Audit scour fix 1710 (2026-12-24): path-tools' pen and constraints
+
+- 2026-12-24 (the ruling's direction, scour fix 1710): `EditPathEffectParams` is a union discriminated by `kind`: a
+  call naming a kind takes that kind's settings only, so `{ kind: 'repeatAlong', steps: 8 }` no longer typechecks; a
+  call naming none keeps every kind's settings together, for a mixed selection. Keeping one intersection with an
+  independent `kind` was the alternative (`path-tools.constraints` D25).
+- 2026-12-24 (the ruling's direction, scour fix 1710): `ConstrainAnchorsParams` is a type alias for a union in which
+  only `{ kind: 'length' }` takes a `length`, so `{ kind: 'horizontal', length: 40 }` no longer typechecks, and the
+  type can no longer be extended as an interface. Keeping `length` optional on every kind was the alternative
+  (`path-tools.constraints` D30).
+- 2026-12-24 (the ruling's direction, scour fix 1710): `PathEditMarksCtx.drawnPath` is the stroke the node paints,
+  beside `path`, what path edit edits; they differ only for a node shown through a representation such as a spiro, and
+  the field is worked out only when read. The curvature comb reads it; anchor-indexed marks stay on `path`. A spiro
+  case in the comb was the alternative (`path-tools.constraints` D34).
+- 2026-12-24 (the fixer's call, scour fix 1710): broken constraint links draw as their entry's `overlay` in every view,
+  and core gained `CanvasExtensionApi.canvasKey` with `canvasKeyFrom(data)` so one overlay installed in several canvases
+  finds each canvas's scene; a link is skipped in a view that does not paint every node it ties. Letting a registered
+  layer opt into view passes was the alternative (`path-tools.constraints` D26).
+
 ## Audit scour fix 347 (2026-12-07): symmetry
 
 - 2026-12-07 (the fixer's call): where a wallpaper's row handle sits on its step handle, a press takes the row, and
@@ -8032,3 +8170,78 @@ Calls the lanes made without a ruling:
   `{ renderer, width, height }` as `createMarkdownRenderer` returns, which sizes the pill; explicit `width` and `height`
   still win, and a bare function keeps the measured one-line default, documented as needing both where it draws
   anything else (text.measure D27).
+
+## The prefs kernel and the quantity kind (2026-12-24)
+
+- Pref kinds live in one global registry (`registerPrefKind` in `prefs-kernel`), so `prefs-schema` declares `sideEffects`.
+  Passing the kinds through every call was the alternative.
+- A quantity's `min`, `max`, and conditions are in its base unit. Picking another unit keeps the amount. A bare number
+  stays bare while it is in the base unit, and CSS leaves out a quantity whose unit CSS lacks.
+- Reading a list of 100 colors through `repairPrefValue` is about 11% slower than before the split, and the minified bundle
+  2.8 KB larger, the quantity kind included (`scripts/bench-repair-pref.runs.jsonl`).
+- `ui` and `editor` depend on `prefs-kernel` in place of `prefs-schema`, which nothing they ship names.
+- Nothing in CI repeats the check that every published type reaching the kernel's slots also reaches `prefs-schema`.
+## Audit scour fix 1713 (2026-12-24): MotifFrame motifs
+
+- 2026-12-24 (the ruling's direction, scour fix 1713): a stereo frame reads the writing mode it lays out in after
+  each commit and puts it on its root as `data-writing` (`rl`, `lr`, or `lr-up` for `sideways-lr`; absent while
+  horizontal, which is also the first render's guess), so `side` keeps naming a physical edge in vertical text.
+  Top and bottom bars set `writing-mode: horizontal-tb` and read across there too.
+- 2026-12-24 (the ruling's direction, scour fix 1713): a titlebar centers its title on the strip only while no
+  `--wzl-prop-panel-actions-basis` is set. With one set the actions keep their share of the strip and the title
+  centers in the room they leave, the same fallback browsers without style queries get.
+- 2026-12-24 (the ruling's direction, scour fix 1713): `MotifFrame` wraps a drawn twisty in a `display: contents`
+  span that carries keyboard focus across a move between the heading's ends (a new `twistyAt`), since every motif
+  draws the two ends as different elements. Only focus is carried; the fold state stays the caller's. A key per
+  motif was the alternative, and titlebar's two ends have different parents.
+## Audit scour fix 1715 (2026-12-24): the text edit overlay
+
+- 2026-12-24 (the ruling's direction, scour fix 1715): a text edit ends when focus lands, by `focusin`, on anything
+  outside its overlay and its editor chrome, as a blur from the overlay and a press outside already did, so tabbing from
+  a toolbar field to an unrelated field commits. A focused control unmounting or the window losing focus sends no
+  `focusin` and leaves the edit open. Leaving the edit open until a press or a blur from the overlay was the
+  alternative (text-dom.overlay D12).
+
+## Audit scour fix 1716 (2026-12-24): minimap
+
+- 2026-12-24 (the ruling's direction, scour fix 1716): two minimap contributions on one surface share the
+  `minimap.zoom` and `minimap.touchZoom` actions, and each carries its own zoom limits on its zoom bindings as a
+  `clamp` param, over the factories' `clamp` argument, rather than minting action ids per instance, so the exported
+  `MINIMAP_*_ACTION_ID` constants stay true.
+
+## Audit scour fix 1717 (2026-12-24): axis-held zoom and nested movers
+
+- 2026-12-24 (the ruling's direction): a Fit Content held to one `axis` with nothing to fit goes to Cmd+0's view along
+  the zoomed axis only, keeping the other axis's scale and translation, so both earlier calls hold (an empty fit goes
+  to Cmd-0's view; Fit Content holds to `axis`). A `recenter` that sets the view itself leaves no target to hold. Cmd+0
+  still resets both axes (core.interactions.actions.defaults.viewport D4).
+
+## Audit scour fix 1718 (2026-12-24): labkit controls
+
+- 2026-12-24 (the ruling's direction): a resettable group a bar draws as a run, at any depth, puts its reset at the end
+  of the bar's line, after the bar's own, rather than at the end of its own run. A group the bar opens from a button
+  keeps its reset in what opens (labkit.controls.controlBar D14).
+## Audit scour fix 1724 (2026-12-24): guides' tile grid, quadtree and drop followers
+
+- 2026-12-24 (the ruling's direction, scour fix 1724): a whole drop into `tileGrid` or `quadtree` judges each lead
+  offer by picking every follower again among the offers left once the lead's place is held, as their docs promise,
+  so a custom snap whose pick depends on what else it is offered gets the documented list. guides' own snaps
+  (`noSnap`, `nearestSnap`, `nearestWithin`, `containedThenNearest`, `cellThenNearest`) are marked, by identity, as
+  keeping a pick or a refusal when unpicked offers are taken away, and keep the one-pass shortcut; an unmarked custom
+  snap costs one follower pick per lead offer that touches any follower's offers. Measured on teitou with two
+  members, over a 129 × 129 tileGrid window and a depth-7 quadtree (about 16,500 lead offers each): 10–15 ms per
+  `getDropTargets` under a marked snap, 5–9 s under an unmarked one. `snapPoint`, whose points members may share,
+  picks its followers once for any snap (tiles D21, strategies D23, D24).
+- 2026-12-24 (the ruling's direction, scour fix 1724): a `tileGrid` arrival keeps its pose, rather than being mapped
+  into its cell again, only when its center is the cell's and it already holds every field the cell settles: the
+  fields `cellToPose` gives the same value when applied to its own result. A field that moves on every mapping (a
+  rotation a `cellToPose` adds 90 to) is the arrival's own. Comparing centers alone was the old rule, and kept the
+  size of a child inserted exactly at a cell's center (tiles D20).
+## Audit scour fix 1733 (2026-12-24): the platformer demo's run control
+
+- 2026-12-24 (the ruling's direction, scour fix 1733): the side-scroller's run is one phase, `ready`, `running`,
+  `paused` or `over`. Canvas focus starts a run only from `ready` and never resumes a pause, and starting or resuming
+  from the toolbar moves focus to the canvas (apps.site.demos_12 D4, D5).
+- 2026-12-24 (the ruling's direction, scour fix 1733): once a run is won or lost the toggle reads "run over" and is
+  disabled, `restart` being the way on; the flagpole slide and the ending card keep moving, as `frameWorld` and
+  `stepEnding` are documented to. Letting pause freeze the ending was the alternative (apps.site.demos_12 D10, D13).

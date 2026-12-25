@@ -15,7 +15,7 @@ const POLICIES: Record<Convention, SelectPolicy> = {
 };
 
 const CONVENTIONS: { value: Convention; label: string }[] = [
-  { value: 'list', label: 'list: ⌘ toggles, ⇧ ranges' },
+  { value: 'list', label: 'list: ⌘/Ctrl toggles, ⇧ ranges' },
   { value: 'shift', label: '⇧ toggles' },
 ];
 

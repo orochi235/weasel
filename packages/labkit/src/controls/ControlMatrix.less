@@ -109,18 +109,29 @@
 }
 
 .lk-control-matrix__label {
-  padding: 0 var(--wzl-space-2) 0 0;
+  // The gutter sits between the label and its values, on whichever side they are.
+  padding-block: 0;
+  padding-inline: 0 var(--wzl-space-2);
   text-align: start;
   white-space: nowrap;
 }
 
-// The text truncates; the help glyph after it never does.
+// The text truncates and takes the whole width; a help glyph, where `help.icon` draws one, takes its own beside it
+// and never truncates. Without the glyph the help wraps the text in a span of its own, which shrinks as the text.
+.lk-control-matrix__label-line {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.lk-control-matrix__label-line > * {
+  min-width: 0;
+}
+
 .lk-control-matrix__label-text {
-  display: inline-block;
-  max-width: calc(100% - 1.4em);
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-  vertical-align: middle;
 }
 
 .lk-control-matrix__cell {
@@ -139,10 +150,11 @@
   .inherited();
 }
 
-// A cell an `enableIf` disables, dimmed as a disabled field's row label is.
-.lk-control-matrix__value:disabled,
-.lk-control-matrix__switch:disabled,
-.lk-control-matrix__swatch:disabled {
+// A cell an `enableIf` disables, dimmed as a disabled field's row label is: natively disabled, or kept focusable
+// to give its reason.
+.lk-control-matrix__value:is(:disabled, [aria-disabled='true']),
+.lk-control-matrix__switch:is(:disabled, [aria-disabled='true']),
+.lk-control-matrix__swatch:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   filter: var(--wzl-disabled-filter);
   cursor: not-allowed;
@@ -176,13 +188,19 @@
   line-height: calc(var(--wzl-control-h-sm) - 2px);
 }
 
+.lk-control-matrix__switch {
+  // The track centers in the whole cell, so a column narrower than the switch keeps it inside its own button.
+  min-width: 0;
+  padding-inline: 0;
+}
+
 .lk-control-matrix__value.is-number {
   .numeric();
   text-align: end;
 }
 
-.lk-control-matrix__value:hover:not(:disabled),
-.lk-control-matrix__switch:hover:not(:disabled) {
+.lk-control-matrix__value:hover:not(:disabled, [aria-disabled='true']),
+.lk-control-matrix__switch:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--wzl-border);
   background: var(--wzl-surface-hover);
 }
@@ -195,11 +213,14 @@
   outline-offset: -1px;
 }
 
-// A small switch, drawn with the same parts as weasel-ui's.
+// A small switch, drawn with the same parts as weasel-ui's. It narrows with its column down to the thumb's width,
+// and the thumb travels whatever width it has.
 .lk-control-matrix__track {
   position: relative;
-  flex: 0 0 auto;
+  box-sizing: border-box;
+  flex: 0 1 20px;
   width: 20px;
+  min-width: 10px;
   height: 12px;
   background: var(--wzl-surface-sunken);
   border: 1px solid var(--wzl-border-strong);
@@ -215,7 +236,7 @@
   height: 8px;
   background: var(--wzl-fg);
   border-radius: 50%;
-  transition: transform var(--wzl-motion-fast);
+  transition: inset-inline-start var(--wzl-motion-fast);
 }
 
 .lk-control-matrix__switch[aria-checked='true'] .lk-control-matrix__track {
@@ -224,15 +245,13 @@
 }
 
 .lk-control-matrix__switch[aria-checked='true'] .lk-control-matrix__thumb {
-  transform: translateX(8px);
+  // The inline end, less the thumb and its 1px inset: right to left too.
+  inset-inline-start: calc(100% - 9px);
   background: var(--wzl-fg-on-accent);
 }
 
-.lk-control-matrix__switch[aria-checked='true']:dir(rtl) .lk-control-matrix__thumb {
-  transform: translateX(-8px);
-}
-
 @media (prefers-reduced-motion: reduce) {
+  .lk-control-matrix__track,
   .lk-control-matrix__thumb {
     transition: none;
   }
@@ -314,7 +333,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-3);
+  // Never wider than the viewport, less a margin, so a narrow frame can still place it whole.
+  box-sizing: border-box;
   inline-size: 240px;
+  max-inline-size: calc(100vw - 2 * var(--wzl-space-2));
   padding: var(--wzl-space-4);
   background: var(--wzl-surface-raised);
   border: 1px solid var(--wzl-border);

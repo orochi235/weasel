@@ -1,7 +1,8 @@
 # @weasel-js/select
 
 Selection as a value: which ids a press selects, under toggle, range and anchor rules a surface
-configures. No React, no DOM.
+configures. No React, no DOM. An id is any value but `null` or `undefined`, which the types refuse:
+`null` is what a selection with no anchor holds.
 
 Part of [weasel](https://github.com/orochi235/weasel), a domain-agnostic
 scene-graph engine for React. See the

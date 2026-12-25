@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { isDocked } from '../chrome/regions/docked';
 import type { TrialContribution } from '../chrome/types';
 
 type Claim = (id: string) => () => void;
@@ -79,7 +80,7 @@ export function useSectionBodies(
         : c,
   );
   const kept = sections.flatMap((c) =>
-    c.region === 'sidebar' && c.item && (held.has(c.id) || undocked.includes(c.id))
+    c.region === 'sidebar' && c.item && (held.has(c.id) || !isDocked(c, undocked))
       ? [createPortal(c.item.body, hostFor(c.id), c.id)]
       : [],
   );

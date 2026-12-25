@@ -22,6 +22,7 @@ import type { ReactNode } from 'react';
 import { autoQuotes } from '../config/autoConfig';
 import type { InDialogOptions, LeafRenderer } from '../config/types';
 import { DraftDialogRow } from './DraftDialogRow';
+import { draftLeafContext } from './draftContext';
 import { extra } from './fields';
 
 export type { InDialogOptions };
@@ -56,6 +57,14 @@ export function numberText(leaf: PrefNumber, value: number): string | undefined 
   return Number.isFinite(value) && typeof unit === 'string' ? withUnit(text, unit) : text;
 }
 
+/** A quantity as its field writes it: its number, and the unit it is held in. */
+function quantityText(leaf: PrefLeaf, value: unknown): string | undefined {
+  const field = prefFieldProps(leaf, { value, setValue: () => {} });
+  if (field?.kind !== 'quantity' || typeof field.value !== 'number') return undefined;
+  const text = qty(field.value, field.display ?? defaultDisplay({ step: field.step })).text;
+  return field.unit === undefined ? text : withUnit(text, field.unit);
+}
+
 /** The fields that describe `value`: an object's own, or the variant's of a union. */
 function objectOf(leaf: PrefLeaf, value: Record<string, unknown>): PrefObject | undefined {
   if (leaf.kind === 'union') return prefVariantOf(leaf as PrefUnion, value)?.[1];
@@ -86,6 +95,7 @@ const shownEntry = (item: PrefLeaf, entry: unknown): unknown =>
 function shownValue(leaf: PrefLeaf, value: unknown): unknown {
   if (leaf.kind === 'number')
     return typeof value === 'number' ? (numberText(leaf as PrefNumber, value) ?? value) : value;
+  if (leaf.kind === 'quantity') return quantityText(leaf, value) ?? value;
   if (leaf.kind === 'list') {
     const { item } = leaf as PrefList;
     return Array.isArray(value) ? value.map((entry) => shownEntry(item, entry)) : value;
@@ -161,20 +171,20 @@ export function inDialog(body: LeafRenderer, opts: InDialogOptions = {}): LeafRe
           auto={auto}
           setAuto={pinned ? undefined : setAuto}
         >
-          {(draft, setDraft, update, drafted) => {
-            // Every way the body writes goes to the draft, from the draft: a write past it would land at once
-            // and survive Cancel. Its drafts are the draft too, and so is its auto choice, which Done alone writes.
-            return body({
-              ...ctx,
-              value: draft,
-              each: [draft],
-              setValue: setDraft,
-              update,
-              drafts: { setValue: setDraft, update },
-              auto: drafted.auto,
-              setAuto: pinned ? () => {} : drafted.setAuto,
-            });
-          }}
+          {(draft, setDraft, update, drafted) =>
+            // Every way the body writes goes to the draft, from the draft, its source included: a write past it
+            // would land at once and survive Cancel. Its auto choice and its reset are drafted too; Done alone
+            // writes them.
+            body(
+              draftLeafContext(ctx, {
+                value: draft,
+                setValue: setDraft,
+                update,
+                auto: drafted.auto,
+                setAuto: pinned ? undefined : drafted.setAuto,
+              }),
+            )
+          }
         </DraftDialogRow>
       </RowScope>
     );

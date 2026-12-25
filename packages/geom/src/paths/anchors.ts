@@ -14,6 +14,7 @@ import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import type { Path, PolygonPath } from '../path';
 import { originOf, worldCoords } from './pathOrigin';
 import { lerp } from '../scalar';
+import type { Point } from './cubicMath';
 import { cornerSpecAt, type CornerSpec } from './cornerSpec';
 
 /** One anchor of an editable path: its on-curve point plus the two control
@@ -139,15 +140,26 @@ function foldClosingCurve(sub: PenAnchor[]): void {
   if (!last.inHandle || last.x !== first.x || last.y !== first.y) return;
   sub.pop();
   const prev = sub[sub.length - 1];
-  // No length and controls on both ends: a closing edge written out so the last anchor, on the first, holds its own index.
-  if (onPoint(first, prev) && onPoint(prev.outHandle, prev) && onPoint(last.inHandle, last)) {
+  if (isSpelledClosingEdge(prev, first, prev.outHandle, last.inHandle)) {
     delete prev.outHandle;
     return;
   }
   first.inHandle = last.inHandle;
 }
 
-const onPoint = (h: { x: number; y: number } | undefined, p: PenAnchor): boolean => h !== undefined && h.x === p.x && h.y === p.y;
+const onPoint = (h: Point | undefined, p: Point): boolean => h !== undefined && h.x === p.x && h.y === p.y;
+
+/**
+ * Whether a closed subpath's last curve, running from anchor `prev` to the
+ * subpath's first anchor at `seam` with controls `prevOut` and `seamIn`, is the
+ * straight closing edge {@link writeAnchors} spells out: no length, and each
+ * control on its own end. Such a curve gives neither anchor a handle. Every
+ * reader that folds a closing curve into the first anchor asks this, so the
+ * encoding has one definition.
+ */
+export function isSpelledClosingEdge(prev: Point, seam: Point, prevOut: Point | undefined, seamIn: Point | undefined): boolean {
+  return onPoint(seam, prev) && onPoint(prevOut, prev) && onPoint(seamIn, seam);
+}
 
 export { anchorsToPath, writeAnchors } from './anchorWrite';
 

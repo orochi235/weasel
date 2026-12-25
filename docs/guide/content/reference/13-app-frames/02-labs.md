@@ -145,8 +145,8 @@ since gained is filled from the defaults as it loads.
 ### Auto
 
 A leaf is **auto** when nobody pins it and the instrument decides its value. Only a leaf that says so can be:
-`.auto()` lets it be and it reads `undefined`; `.auto(fn)` adds a resolver, handed the config with every other auto
-path resolved; `.initial(AUTO)` opens it auto (it throws on anything but `AUTO`); `.quote()` lets it be and reads out
+`.auto()` lets it be and it reads `undefined`; `.auto(fn)` adds a resolver, handed the trial's own config (never the
+values of a schema it is drawn over) with every other auto path resolved; `.initial(AUTO)` opens it auto (it throws on anything but `AUTO`); `.quote()` lets it be and reads out
 `auto · 12` wherever a value is known. `AUTO` is a value: `setConfig('gap', AUTO)` unpins a path. Nothing stores the
 sentinel: each boundary turns it into the trial's set of unpinned paths, and the pinned value stays underneath.
 
@@ -360,7 +360,8 @@ per trial, so no `WeaselProvider` is needed.
 A trial has six regions (`TrialRegion`): `titlebar`, `toolbar`, `palette`, `sidebar`, `viewport`, and `status`. A
 `TrialContribution` names one with an `id` and either an `item` the region lays out (`ToolbarItem`, a
 `ToolbarMenuItem`, a `RailItem`, a `SidebarSection`, a `ViewportControl`, a `StatusReadout`) or a `render(ctx)` that
-opts out of the layout. `group`, `start`, and `end` place it. `<Lab chrome>` applies to every trial, after the
+draws its own content in place of the one the region draws from an item. Either way, `group`, `start`, and `end`
+place it. `<Lab chrome>` applies to every trial, after the
 instrument's own `chrome`. A lab's own regions (`LabRegion`: `header`, `palette`, `sidebar`, `aside`, `footer`,
 `overlay`) take `LabContribution`s through `labChrome`.
 

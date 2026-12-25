@@ -40,6 +40,10 @@ export interface CreatePathEditingOverlayLayerOptions {
    * layer is a parallax plane stores its path in the plane's.
    */
   getPose(id: string, previews: readonly GesturePreviewSource[], view: View): Path | null;
+  /** The stroke the node paints, answered as `getPose` answers, where it is not the pose `getPose` gives: a node shown
+   *  through a representation. Null, or absent, reads as that pose. Asked only when an extension's marks read
+   *  `drawnPath`. */
+  getDrawnPose?(id: string, previews: readonly GesturePreviewSource[], view: View): Path | null;
   /** The marker of each anchor, by flat index, for a node whose path was
    *  drawn from a form (`PathRepresentation.anchorMarkers`); null, or an
    *  anchor with none, draws a square. Resolve against `previews` as
@@ -101,10 +105,17 @@ export function createPathEditingOverlayLayer(
         const anchors = pathToAnchors(pose as PolygonPath) as AnchorSet;
         const anchorHitPx = opts.getAnchorHitPx?.();
         const toScreen = (p: { x: number; y: number }) => viewWorldToScreen(view, p);
+        let drawn: PolygonPath | undefined;
+        const drawnPath = (): PolygonPath => {
+          if (drawn) return drawn;
+          const own = opts.getDrawnPose?.(id, previews, view);
+          drawn = own?.kind === 'polygon' ? own : pose as PolygonPath;
+          return drawn;
+        };
         for (const ext of opts.getExtensions?.() ?? []) {
           if (!ext.marks) continue;
           out.push(...ext.marks({
-            id, node, path: pose as PolygonPath, anchors, view, scale: view.scale, toScreen,
+            id, node, path: pose as PolygonPath, get drawnPath() { return drawnPath(); }, anchors, view, scale: view.scale, toScreen,
             ...(anchorHitPx !== undefined ? { anchorHitPx } : {}),
             isVisible: isVisible ?? ALWAYS,
             color: (role) => chromeColorFrom(data, role),

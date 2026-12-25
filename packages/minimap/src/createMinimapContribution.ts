@@ -13,7 +13,7 @@ import type { CanvasExtensionApi } from '@weasel-js/core';
 import type { ViewRect, ZoomClampOptions } from '@weasel-js/core';
 import type { ContributionDepReader, SurfaceContribution } from '@weasel-js/core';
 import {
-  computeFitView, FALLBACK_FIT_VIEW, type IndicatorStyle, type MinimapFit,
+  computeFitView, FALLBACK_FIT_VIEW, fitReadsShown, type IndicatorStyle, type MinimapFit,
 } from './minimapMath';
 import {
   minimapBindings, createMinimapCenterAction, createMinimapPanAction, createMinimapTouchZoomAction, createMinimapZoomAction,
@@ -95,7 +95,8 @@ export interface MinimapContributionOptions<TData = unknown, TLayer extends stri
   /** Where the minimap paints, in CSS pixels from the canvas top-left. A
    *  function is re-read every frame, so it can follow the canvas's size. */
   rect: ViewRect | ((outer: View, dims: Dims) => ViewRect);
-  /** What the minimap frames. Default `'scene'`, the union of leaf poses. */
+  /** What the minimap frames. Default `'scene'`, the union of leaf poses. A function is called on every read of the
+   *  camera, each frame and each event, since what it reads is its own. */
   fit?: MinimapFit<TData, TLayer, TPose>;
   /** The surface layers the minimap paints. Default: all of them. */
   layers?: (surface: readonly RenderLayer<unknown>[]) => readonly RenderLayer<unknown>[];
@@ -114,6 +115,9 @@ export interface MinimapContributionOptions<TData = unknown, TLayer extends stri
 }
 
 const DEFAULT_BACKGROUND = '#18181c';
+
+const sameView = (a: View, b: View): boolean =>
+  a.x === b.x && a.y === b.y && a.scale.x === b.scale.x && a.scale.y === b.scale.y;
 
 /**
  * A minimap inside a `<SceneCanvas>`, installed with one entry:
@@ -139,26 +143,43 @@ export function createMinimapContribution<TData = unknown, TLayer extends string
 
   // The fit follows the scene, so it is recomputed only when what it reads
   // changes — the scene's version, the pose descriptor, the minimap's size, and
-  // under a live fit the overrides and scroll offsets — as it is read on every
+  // under a fit that reads them the overrides and scroll offsets — as it is read on every
   // frame and every event.
   let cached: {
-    scene: unknown; descriptor: unknown; version: number; shown: number; scrolled: number; width: number; height: number; view: View;
+    scene: unknown; descriptor: unknown; version: number; shown: number; scrolled: number; width: number; height: number;
+    unpainted: string; view: View;
   } | null = null;
   const fitCamera = (outer: View, dims: Dims): View => {
     const scene = deps?.get('scene') as Scene<unknown, string, unknown> | undefined;
     if (!scene) return FALLBACK_FIT_VIEW;
     const r = typeof opts.rect === 'function' ? opts.rect(outer, dims) : opts.rect;
+    if (typeof fit === 'function') {
+      // A callback may read anything (a selection in a ref, a host's state), none of which this can watch, so it is
+      // asked on every read. Its answer keeps the last one's identity while it frames the same view.
+      const view = fit(scene, { width: r.width, height: r.height });
+      if (cached?.view && sameView(cached.view, view)) return cached.view;
+      cached = { scene, descriptor: null, version: -1, shown: -1, scrolled: -1, width: r.width, height: r.height, unpainted: '', view };
+      return view;
+    }
     const version = scene.getVersion();
-    // Only a live fit reads overrides and scroll offsets, so only it refits when they change.
-    const shown = fit === 'live' ? scene.overrides.getGeneration() : 0;
-    const scrolled = fit === 'live' ? scene.scroll.getGeneration() : 0;
+    // Only a fit that reads overrides and scroll offsets refits when they change.
+    const live = fitReadsShown(fit);
+    const shown = live ? scene.overrides.getGeneration() : 0;
+    const scrolled = live ? scene.scroll.getGeneration() : 0;
     const descriptor = (deps?.get('poseDescriptor') ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<unknown>;
+    // The fit frames what this view paints: its own gate says which scene layers `opts.layers` leaves it. Before
+    // the view mounts there is no gate, and every layer counts.
+    const painted = deps?.get('rootView')?.viewFor?.(id)?.layerIsPainted;
+    const hidden = painted ? scene.layers.filter((l) => !painted(l.id)).map((l) => l.id) : [];
+    const unpainted = hidden.join('\u0000');
     if (cached && cached.scene === scene && cached.descriptor === descriptor && cached.version === version
-        && cached.shown === shown && cached.scrolled === scrolled && cached.width === r.width && cached.height === r.height) {
+        && cached.shown === shown && cached.scrolled === scrolled && cached.width === r.width && cached.height === r.height
+        && cached.unpainted === unpainted) {
       return cached.view;
     }
-    const view = computeFitView(scene, r, fit, descriptor);
-    cached = { scene, descriptor, version, shown, scrolled, width: r.width, height: r.height, view };
+    const layerVisibility = Object.fromEntries(hidden.map((l) => [`scene:${l}`, false]));
+    const view = computeFitView(scene, r, fit, descriptor, hidden.length > 0 ? { layers: { layerVisibility } } : {});
+    cached = { scene, descriptor, version, shown, scrolled, width: r.width, height: r.height, unpainted, view };
     return view;
   };
 
@@ -184,10 +205,11 @@ export function createMinimapContribution<TData = unknown, TLayer extends string
     }],
     actions: [
       createMinimapCenterAction(), createMinimapPanAction(),
-      ...(zoom ? [createMinimapZoomAction(zoom.clamp), createMinimapTouchZoomAction(zoom.clamp)] : []),
+      // Shared by every minimap on the surface: each one's limits ride on its own bindings.
+      ...(zoom ? [createMinimapZoomAction(), createMinimapTouchZoomAction()] : []),
     ],
     ...(opts.markers ? { markers: opts.markers.map((m) => ({ ...m, id: `${id}.${m.id}`, target: id })) } : {}),
-    bindings: minimapBindings(id, zoom !== null, [id]),
+    bindings: minimapBindings(id, zoom !== null, [id], zoom?.clamp),
     overlay: [indicator, cursor.layer],
     attach: (api, reader) => {
       deps = reader;

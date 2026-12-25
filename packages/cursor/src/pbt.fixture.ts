@@ -6,10 +6,11 @@ import { GLYPHS, MARKS, type CursorGlyphName, type CursorGlyphSelection, type Cu
 import { cursorGlyph } from './registry';
 import { rotationFitsInBox } from './types';
 
-/** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when set: a deep run on the fleet raises every property's at once. */
+/** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a whole number above `n`: a deep run on the fleet
+ *  raises every property's at once. A lower count is ignored, since each property's coverage floors were set for its own. */
 export function runs(n: number): { numRuns: number } {
   const deep = Math.floor(Number(globalThis.process?.env?.WEASEL_PBT_RUNS));
-  return { numRuns: Number.isFinite(deep) && deep >= 1 ? deep : n };
+  return { numRuns: Number.isFinite(deep) && deep > n ? deep : n };
 }
 
 /** A test timeout for a property costing about `msPerRun` a run, at the count {@link runs} settles on. */

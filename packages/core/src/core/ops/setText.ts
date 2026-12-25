@@ -1,6 +1,5 @@
 import type { Op } from './types';
 import { priorFor } from './alreadyHolds';
-import { registerKitOpFactory } from './registry';
 
 interface SetTextAdapter {
   setText(id: string, text: string): void;
@@ -40,5 +39,3 @@ export function createSetTextOp(args: SetTextArgs): Op {
     },
   };
 }
-
-registerKitOpFactory<SetTextArgs>('setText', (args) => createSetTextOp(args));

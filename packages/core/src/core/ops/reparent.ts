@@ -1,7 +1,6 @@
 import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
 import { sameList } from '@weasel-js/registry';
-import { registerKitOpFactory } from './registry';
 import { captureSlot, resolveSlot, slotFromIndex, type OrderedReader, type SiblingSlot } from './slot';
 
 interface ReparentAdapter extends OrderedReader {
@@ -118,5 +117,3 @@ export function createReparentOp(args: ReparentArgs): Op {
     },
   };
 }
-
-registerKitOpFactory<ReparentArgs>('reparent', (args) => createReparentOp(args));

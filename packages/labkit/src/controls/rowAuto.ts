@@ -2,7 +2,6 @@ import {
   type PrefGroup,
   type PrefLeaf,
   type PrefSection,
-  prefAutoValue,
   prefCanAuto,
   sourceLeafIsAtReset,
 } from '@weasel-js/prefs';
@@ -10,15 +9,9 @@ import { useMemo } from 'react';
 import { autoQuotes, autoResolverOf, resolveAutoConfig } from '../config/autoConfig';
 import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
-import { fieldValue, leafValueAt, siblingsAt } from './fields';
+import { autoRowValue, leafValueAt, siblingsAt } from './fields';
 import { autoReadout, summarizeAuto } from './inDialog';
 import { createLabConfigSource, resetCloses } from './labSource';
-
-/** What the row of an auto `leaf` at `path` hands its control: the value in effect in `shown` (`prefAutoValue`:
- *  the report or the resolver's, else `auto.value`), as {@link fieldValue} hands a pinned one. */
-export function autoRowValue(leaf: PrefLeaf, shown: unknown, path: string): unknown {
-  return fieldValue(leaf, prefAutoValue(leaf, configValueAt(shown, path)));
-}
 
 /** What the control of `leaf` at `path` is handed outside a row of its own (a paired cell, a bar, a heading), as
  *  its row would hand it: an auto leaf's value in effect against the resolved siblings, a pinned one's stored

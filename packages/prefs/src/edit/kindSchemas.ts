@@ -13,6 +13,7 @@ import {
   type PrefLeaf,
   type PrefList,
   type PrefNumber,
+  type PrefQuantity,
   type PrefSection,
 } from '../index';
 import { replaceNode, nodeAt, type SchemaNode, type SchemaRoot } from './schemaEdit';
@@ -90,6 +91,10 @@ function valueAttr(leaf: PrefLeaf, base: { name: string; description: string }):
     case 'string': return { ...base, kind: 'string', default: '' } as PrefLeaf;
     case 'enum': return { ...base, kind: 'enum', default: undefined, clearable: true, options: (leaf as PrefEnum).options } as PrefLeaf;
     case 'color': return { ...base, kind: 'color', default: '#000000', alpha: (leaf as PrefColor).alpha } as PrefLeaf;
+    case 'quantity': {
+      const { units, min, max, step, display } = leaf as PrefQuantity;
+      return prefLeafLacks(leaf) === undefined ? { ...base, kind: 'quantity', default: { value: 0, unit: units.base }, units, min, max, step, display } as PrefLeaf : null;
+    }
     case 'field': return { ...base, kind: 'field', default: '', kinds: (leaf as PrefField).kinds } as PrefLeaf;
     case 'list': {
       const l = leaf as PrefList;
@@ -228,6 +233,7 @@ export function blankLeaf(kind: string, custom: CustomKinds = {}): PrefLeaf {
     case 'enum': return { ...base, default: 'a', options: [{ value: 'a', label: 'A' }] } as PrefLeaf;
     case 'color': return { ...base, default: '#000000' } as PrefLeaf;
     case 'paint': return { ...base, default: { color: '#000000' } } as PrefLeaf;
+    case 'quantity': return { ...base, default: { value: 0, unit: 'mm' }, units: KIND_ATTRS.quantity.units!.default } as PrefLeaf;
     case 'object': return { ...base, default: {}, children: {} } as PrefLeaf;
     case 'field': return { ...base, default: '' } as PrefLeaf;
     case 'list': return { ...base, default: [], item: { kind: 'string', name: 'Entry', description: '', default: '' } } as PrefLeaf;

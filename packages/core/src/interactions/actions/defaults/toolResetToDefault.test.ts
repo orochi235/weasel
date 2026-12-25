@@ -15,4 +15,9 @@ describe('createToolResetToDefaultAction', () => {
     const a = createToolResetToDefaultAction(() => null);
     expect(a.enabled?.({ activeTool: { setActive: vi.fn() } } as never)).toBe(ActionDisabledReason.NotApplicable);
   });
+  it('passes when run with nothing to return to', () => {
+    const a = createToolResetToDefaultAction(() => null);
+    if (a.invoker?.timing !== 'immediate') throw new Error('Expected immediate invoker');
+    expect(a.invoker.run({ activeTool: { setActive: vi.fn() } } as never)).toBe('pass');
+  });
 });

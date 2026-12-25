@@ -10,9 +10,12 @@
  *
  * Run after a build. A missing entry file is a failure, not a skip: that is
  * what a stale or partial build looks like.
+ *
+ * An entry marked `alone` is held to more: its package declares no dependency and
+ * its closure leaves the package for nothing. `check:idle-deps` reads its `.d.ts`.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { importSpecifiers } from './lib/imports.mjs';
 import { cli } from './lib/help.mjs';
@@ -71,8 +74,16 @@ function closureOf(entry) {
   return { modules: seen, external, unbuilt };
 }
 
+/** What the package of the built entry `abs` declares or imports from outside itself. */
+function dependedOn(abs, modules, external) {
+  const dir = dirname(dirname(abs));
+  const { dependencies, peerDependencies, optionalDependencies } = JSON.parse(readFileSync(resolve(dir, 'package.json'), 'utf8'));
+  const beyond = [...modules].filter((file) => !file.startsWith(dir + sep)).map((file) => relative(repoRoot, file));
+  return [...new Set([...Object.keys({ ...dependencies, ...peerDependencies, ...optionalDependencies }), ...external, ...beyond])].sort();
+}
+
 let failed = false;
-for (const { spec, why } of REACT_FREE_ENTRIES) {
+for (const { spec, why, alone } of REACT_FREE_ENTRIES) {
   const abs = resolveWorkspace(spec);
   if (abs === null) throw new Error(`${spec} names no workspace package export`);
   const file = relative(repoRoot, abs);
@@ -95,6 +106,12 @@ for (const { spec, why } of REACT_FREE_ENTRIES) {
         '  Find the leaf that reaches a React module or a barrel, and import from\n' +
         '  the leaf it lives in instead.',
     );
+    failed = true;
+    continue;
+  }
+  const outside = alone ? dependedOn(abs, modules, external) : [];
+  if (outside.length > 0) {
+    console.error(`✗ ${file} (${why})\n  its package depends on ${outside.join(', ')}, and must depend on nothing.`);
     failed = true;
     continue;
   }

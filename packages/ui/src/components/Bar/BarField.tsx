@@ -73,6 +73,13 @@ export function BarField<T extends string = string>(typed: BarFieldProps<T>) {
           <PropertyControl {...p} />
         </span>
       );
+    case 'quantity':
+      return (
+        <span {...field(s.field)}>
+          <BarLabel name={p.name} short={p.short} icon={icon} />
+          <PropertyControl {...p} />
+        </span>
+      );
     case 'boolean':
       if (p.control === 'switch') {
         return (
@@ -118,7 +125,7 @@ export function BarField<T extends string = string>(typed: BarFieldProps<T>) {
 
 /** True for a kind whose control is a bare box of characters, which a bar names in words. */
 export function barLabels(kind: string): boolean {
-  return kind === 'number' || kind === 'string';
+  return kind === 'number' || kind === 'quantity' || kind === 'string';
 }
 
 /**

@@ -97,6 +97,59 @@ describe('<DispatchView>', () => {
     expect(screen.queryByText('stale-action')).toBeNull();
     expect(screen.queryByText('first-action')).toBeNull();
   });
+  /** A canvas ring the test pushes to. A read takes its slice when the test lets it, so input can land while it is on
+   *  its way; a read past the end, which only asks where the ring stands, is answered at once. */
+  function ringPage() {
+    const ring: unknown[] = [];
+    let gate: Promise<void> | null = null;
+    let open = (): void => {};
+    const page = fakePage((async (_root: string, m: { cursor: number }) => {
+      if (m.cursor === Number.MAX_SAFE_INTEGER) return { entries: [], cursor: ring.length, live: null };
+      if (gate) await gate;
+      return { entries: ring.slice(m.cursor), cursor: ring.length, live: null };
+    }) as () => Promise<unknown>);
+    const push = (fired: string) => ring.push({ ...bareDragSelect, fired });
+    const hold = () => { gate = new Promise((r) => { open = r; }); };
+    const release = async () => { gate = null; await act(async () => { open(); await new Promise((r) => setTimeout(r, 0)); }); };
+    const announce = async () => act(async () => { for (const l of page.listeners) l('r', ['trace']); await new Promise((r) => setTimeout(r, 0)); });
+    return { ...page, push, hold, release, announce };
+  }
+
+  it('keeps input made after Clear that a read in flight at the press brings back', async () => {
+    const page = ringPage();
+    page.push('before-action');
+    renderWithIcons(<DispatchView client={page.client} rootId="r" />);
+    await page.announce();
+    expect(await screen.findByText('before-action')).toBeTruthy();
+    page.push('unread-action');
+    page.hold();
+    await page.announce();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    page.push('after-action');
+    await page.release();
+    expect(await screen.findByText('after-action')).toBeTruthy();
+    expect(screen.queryByText('unread-action')).toBeNull();
+    expect(screen.queryByText('before-action')).toBeNull();
+  });
+
+  it('keeps out input recorded before Clear that no read had brought back yet', async () => {
+    const page = ringPage();
+    page.push('before-action');
+    renderWithIcons(<DispatchView client={page.client} rootId="r" />);
+    await page.announce();
+    expect(await screen.findByText('before-action')).toBeTruthy();
+    page.push('unread-action');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    await page.announce();
+    expect(screen.queryByText('unread-action')).toBeNull();
+    page.push('after-action');
+    await page.announce();
+    expect(await screen.findByText('after-action')).toBeTruthy();
+    expect(screen.queryByText('unread-action')).toBeNull();
+  });
+
   it('keeps a handled record that more hidden unhandled ones arrive after than the panel keeps', async () => {
     const ring: unknown[] = [{ ...bareDragSelect, fired: 'kept-action' }];
     for (let i = 0; i < 250; i++) ring.push(nothingMatched);

@@ -7,10 +7,11 @@ import {
   anchorsToPath, PATH_C, PATH_CMD_LENGTHS, PATH_L, PATH_M, PATH_Q, PATH_Z, worldCoords, type PenAnchor, type PolygonPath,
 } from '@weasel-js/geom';
 
-/** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
+/** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a whole number above `n`: a deep run on the fleet
+ *  raises every property's at once. A lower count is ignored, since each property's coverage floors were set for its own. */
 export function runs(n: number): { numRuns: number } {
   const deep = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-  return { numRuns: Number.isSafeInteger(deep) && deep > 0 ? deep : n };
+  return { numRuns: Number.isSafeInteger(deep) && deep > n ? deep : n };
 }
 
 /** A test timeout for a property costing about `msPerRun` a run, at the count {@link runs} settles on. */
@@ -60,7 +61,8 @@ export function checkPath(p: PolygonPath): void {
       expect(cmds[i + 1], `no empty subpath at ${i}`).not.toBe(PATH_M);
       drawn = false;
     } else if (c === PATH_Z) {
-      expect(drawn, `a close at ${i} closes a subpath that drew something`).toBe(true);
+      expect(drawn, `a close at ${i} closes a subpath that drew something since the last close`).toBe(true);
+      drawn = false;
     } else {
       expect([PATH_L, PATH_C, PATH_Q]).toContain(c);
       drawn = true;

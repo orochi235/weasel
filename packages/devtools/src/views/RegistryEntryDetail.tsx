@@ -47,6 +47,19 @@ function variantState({ enabled, active }: DevtoolsActionVariant): string | null
   return `${enabled === true ? 'enabled' : enabled}${active ? ', active' : ''}`;
 }
 
+const noParams = (params: DevtoolsActionVariant['params']): boolean =>
+  params == null || (Array.isArray(params) ? params.length === 0 : typeof params === 'object' && Object.keys(params).length === 0);
+
+/** A variant's state beside the label and params it was asked with, each left out when it says nothing. */
+function variantValue(v: DevtoolsActionVariant): ReactNode {
+  const state = variantState(v);
+  return [
+    state !== null && <span key="state">{state}</span>,
+    v.label && v.label !== v.key && <span key="label" className={s.facts}>{v.label}</span>,
+    !noParams(v.params) && <ValueView key="params" value={v.params} label={`${v.key} params`} />,
+  ];
+}
+
 function Variants({ variants }: { variants: readonly DevtoolsActionVariant[] }): ReactElement | null {
   if (!variants.length) return null;
   return (
@@ -57,7 +70,7 @@ function Variants({ variants }: { variants: readonly DevtoolsActionVariant[] }):
           label={<Code size="sm">{v.key}</Code>}
           grade={v.enabled === undefined ? undefined : v.enabled === true ? 'success' : 'warn'}
         >
-          {variantState(v)}
+          {variantValue(v)}
         </DetailRow>
       ))}
     </DetailList>

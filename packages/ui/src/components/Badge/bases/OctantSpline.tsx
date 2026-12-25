@@ -1,8 +1,9 @@
 import type { BaseModule } from './types';
 import { finiteOr } from '@weasel-js/registry';
 import { clampParam, repeatCount, withDefaults } from '../shapes/params';
-import { MAX_SAMPLES, polygonSampler } from './polygonSampler';
-import { DEG_TO_RAD, wrapPositive } from '@weasel-js/geom';
+import { polygonSampler } from './polygonSampler';
+import { polarSweep } from './polarSweep';
+import { wrapPositive } from '@weasel-js/geom';
 
 /**
  * Symmetric polar-spline base. The silhouette comes from a single curve r(s) over
@@ -13,9 +14,9 @@ import { DEG_TO_RAD, wrapPositive } from '@weasel-js/geom';
  *  - `mode: 'quadrant'`: 1/4 of the perimeter (cardinal → next cardinal), rotated 4 times
  *    with no internal mirror. 4-fold rotational symmetry; endpoints share radius.
  *
- * The interpolant is a **clamped natural cubic spline** with zero slope at both endpoints
- * (so the reflected/rotated full curve has no kink crossing the symmetry axes). C² across
- * the whole octant — continuous curvature, not just slope.
+ * The interpolant is a **clamped cubic spline** with zero slope at both endpoints
+ * (so the reflected/rotated full curve has no kink crossing the symmetry axes). With every
+ * weight 1 it is C² across the whole octant; a weight other than 1 keeps it slope-continuous.
  */
 /** What `baseParams` takes on a badge whose `base` is `octant-spline`. */
 export interface BadgeOctantSplineBaseParams {
@@ -26,15 +27,15 @@ export interface BadgeOctantSplineBaseParams {
   s6?: number; s7?: number; s8?: number; s9?: number; s10?: number; s11?: number;
   r0?: number; r1?: number; r2?: number; r3?: number; r4?: number; r5?: number;
   r6?: number; r7?: number; r8?: number; r9?: number; r10?: number; r11?: number;
-  /** Per-anchor weight (0..3). The spline passes through every anchor exactly; the weight
-   *  biases how strongly that anchor influences the rest of the curve. Default 1 = pure
-   *  C² interpolation; <1 lets the curve sweep past the anchor; >1 makes the curve hug the
-   *  anchor more tightly (sharper local bend). The two end anchors' weights do nothing in
+  /** Per-anchor weight (0..3). The spline passes through every anchor exactly, smoothly; the
+   *  weight scales that anchor's slope. Default 1 = pure C² interpolation; <1 lets the curve
+   *  sweep past the anchor; >1 makes the curve hug the anchor more tightly (sharper local bend). The two end anchors' weights do nothing in
    *  `octant-spline`, whose ends stay flat. */
   w0?: number; w1?: number; w2?: number; w3?: number; w4?: number; w5?: number;
   w6?: number; w7?: number; w8?: number; w9?: number; w10?: number; w11?: number;
   rotation?: number;
-  /** Polygon sample count, 48 to 1024. */
+  /** Polygon sample count, 48 to 1024, rounded up to a multiple of 8 (of 4 in `quadrant` mode) so every symmetry
+   *  sector is sampled alike. */
   samples?: number;
 }
 
@@ -89,73 +90,57 @@ export function extractAnchorPairs(params: BadgeOctantSplineBaseParams = {}, min
 }
 
 /**
- * Solve the clamped natural cubic spline with zero end-slopes. Returns the second-derivative
- * vector M[0..n] which feeds the standard cubic-spline evaluation formula. Solves a
- * tridiagonal system in O(n).
+ * The slope at each anchor of the cubic through `anchors`, flat at both ends. Each interior row is the C² condition
+ * of a clamped cubic spline in slope form, with its diagonal scaled by (1 + w) / 2 for that anchor's weight w: at
+ * weight 1 the curve is the C² spline, a heavier anchor takes a smaller slope and so a tighter bend, a lighter one a
+ * larger slope. Both spans either side of an anchor are read from its one slope, so the curve never kinks there.
+ * A tridiagonal solve, O(n); at weight 0 each row is still dominant, so it always has an answer.
  */
-function solveCubicSpline(anchors: readonly Anchor[]): number[] {
+function solveSlopes(anchors: readonly Anchor[]): number[] {
   const n = anchors.length - 1;
+  const k: number[] = new Array(n + 1).fill(0);
+  if (n < 2) return k;
   const h: number[] = new Array(n);
-  for (let i = 0; i < n; i++) h[i] = Math.max(1e-9, anchors[i + 1].s - anchors[i].s);
-  // Build tridiagonal system for M[0..n] with clamped zero-slope BCs.
-  //   row 0:        (h0/3) M0 + (h0/6) M1 = (r1-r0)/h0
-  //   row i (1..n-1): (h_{i-1}/6) M_{i-1} + ((h_{i-1}+h_i)/3) M_i + (h_i/6) M_{i+1}
-  //                    = (r_{i+1}-r_i)/h_i - (r_i-r_{i-1})/h_{i-1}
-  //   row n:        (h_{n-1}/6) M_{n-1} + (h_{n-1}/3) M_n = -(r_n-r_{n-1})/h_{n-1}
-  const a: number[] = new Array(n + 1);   // subdiagonal
-  const b: number[] = new Array(n + 1);   // diagonal
-  const c: number[] = new Array(n + 1);   // superdiagonal
-  const d: number[] = new Array(n + 1);   // rhs
-  a[0] = 0;
-  b[0] = h[0] / 3;
-  c[0] = h[0] / 6;
-  d[0] = (anchors[1].r - anchors[0].r) / h[0];
+  const delta: number[] = new Array(n);
+  for (let i = 0; i < n; i++) {
+    h[i] = Math.max(1e-9, anchors[i + 1].s - anchors[i].s);
+    delta[i] = (anchors[i + 1].r - anchors[i].r) / h[i];
+  }
+  // Rows 1..n-1 for k[1..n-1]; k[0] = k[n] = 0.
+  //   (1/h_{i-1}) k_{i-1} + 2 (1/h_{i-1} + 1/h_i) (1 + w_i)/2 k_i + (1/h_i) k_{i+1} = 3 (Δ_{i-1}/h_{i-1} + Δ_i/h_i)
+  const a: number[] = new Array(n);
+  const b: number[] = new Array(n);
+  const c: number[] = new Array(n);
+  const d: number[] = new Array(n);
   for (let i = 1; i < n; i++) {
-    a[i] = h[i - 1] / 6;
-    b[i] = (h[i - 1] + h[i]) / 3;
-    c[i] = h[i] / 6;
-    d[i] = (anchors[i + 1].r - anchors[i].r) / h[i] - (anchors[i].r - anchors[i - 1].r) / h[i - 1];
+    a[i] = i > 1 ? 1 / h[i - 1] : 0;
+    b[i] = (1 / h[i - 1] + 1 / h[i]) * (1 + anchors[i].w);
+    c[i] = i < n - 1 ? 1 / h[i] : 0;
+    d[i] = 3 * (delta[i - 1] / h[i - 1] + delta[i] / h[i]);
   }
-  a[n] = h[n - 1] / 6;
-  b[n] = h[n - 1] / 3;
-  c[n] = 0;
-  d[n] = -(anchors[n].r - anchors[n - 1].r) / h[n - 1];
-  // Thomas algorithm: forward sweep, then back-substitution.
-  for (let i = 1; i <= n; i++) {
-    const w = a[i] / b[i - 1];
-    b[i] -= w * c[i - 1];
-    d[i] -= w * d[i - 1];
+  for (let i = 2; i < n; i++) {
+    const m = a[i] / b[i - 1];
+    b[i] -= m * c[i - 1];
+    d[i] -= m * d[i - 1];
   }
-  const M: number[] = new Array(n + 1);
-  M[n] = d[n] / b[n];
-  for (let i = n - 1; i >= 0; i--) M[i] = (d[i] - c[i] * M[i + 1]) / b[i];
-  return M;
+  k[n - 1] = d[n - 1] / b[n - 1];
+  for (let i = n - 2; i >= 1; i--) k[i] = (d[i] - c[i] * k[i + 1]) / b[i];
+  return k;
 }
 
 interface CompiledSpline {
   anchors: readonly Anchor[];
-  M: number[];
+  /** The curve's slope dr/ds at each anchor. */
+  k: number[];
 }
 
-/**
- * The spline's second derivatives with each anchor's weight applied. An end's own term is then
- * re-solved from its flat-end condition, given its weighted neighbor, so the curve still leaves both
- * ends with zero slope; an end anchor's weight therefore has nothing left to bend.
- */
+/** The spline through `anchors`: one slope per anchor, so the curve leaves both ends flat whatever their weights. */
 function compileSpline(anchors: readonly Anchor[]): CompiledSpline {
-  const flat = solveCubicSpline(anchors);
-  const n = anchors.length - 1;
-  if (n < 2) return { anchors, M: flat };
-  const M = flat.map((m, i) => m * anchors[i].w);
-  const h0 = Math.max(1e-9, anchors[1].s - anchors[0].s);
-  const hn = Math.max(1e-9, anchors[n].s - anchors[n - 1].s);
-  M[0] = (3 / h0) * ((anchors[1].r - anchors[0].r) / h0 - (h0 / 6) * M[1]);
-  M[n] = (3 / hn) * (-(anchors[n].r - anchors[n - 1].r) / hn - (hn / 6) * M[n - 1]);
-  return { anchors, M };
+  return { anchors, k: solveSlopes(anchors) };
 }
 
 function evalCompiled(s: number, spline: CompiledSpline): number {
-  const { anchors, M } = spline;
+  const { anchors, k } = spline;
   const N = anchors.length;
   if (N === 0) return 0;
   if (N === 1) return anchors[0].r;
@@ -167,13 +152,10 @@ function evalCompiled(s: number, spline: CompiledSpline): number {
   const p1 = anchors[i + 1];
   const h = p1.s - p0.s;
   if (h <= 0) return p0.r;
-  const A = (p1.s - s) / h;
-  const B = (s - p0.s) / h;
-  const liftA = ((A * A * A - A) * h * h) / 6;
-  const liftB = ((B * B * B - B) * h * h) / 6;
-  const baseLine = A * p0.r + B * p1.r;
-  const curvatureTerm = liftA * M[i] + liftB * M[i + 1];
-  return baseLine + curvatureTerm;
+  const t = (s - p0.s) / h;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * p0.r + (t3 - 2 * t2 + t) * h * k[i] + (-2 * t3 + 3 * t2) * p1.r + (t3 - t2) * h * k[i + 1];
 }
 
 /** Anchors closer along the curve than this are one point to the interpolating spline. */
@@ -197,11 +179,12 @@ function distinctAnchors(anchors: readonly Anchor[]): Anchor[] {
 /**
  * The radius r(s) of the interpolating `octant-spline` curve through `anchors`, which are in order along it from
  * s = 0 to s = 1: a cubic through every anchor, flat at both ends, an anchor's weight sharpening (over 1) or easing
- * (under 1) the bend there.
+ * (under 1) the bend there. It never goes below 0: where the cubic would, it is held at 0.
  */
 export function octantSplineRadius(anchors: readonly BadgeSplineAnchor[]): (s: number) => number {
   const spline = compileSpline(distinctAnchors(anchors));
-  return (s) => evalCompiled(s, spline);
+  // A cubic between nonnegative anchors can dip below 0, which the sweep would plot across the center.
+  return (s) => Math.max(0, evalCompiled(s, spline));
 }
 
 /** The outline of a spline base: `radiusAt` swept round the circle, mirrored per octant or repeated per quadrant. */
@@ -209,25 +192,10 @@ export function splineVertices(
   cfg: Pick<Required<BadgeOctantSplineBaseParams>, 'mode' | 'rotation' | 'samples'>,
   radiusAt: (s: number) => number,
 ): [number, number][] {
-  const rot = finiteOr(cfg.rotation, DEFAULTS.rotation) * DEG_TO_RAD;
-  const N = repeatCount(cfg.samples, 48, MAX_SAMPLES);
-  const cx = 50, cy = 50;
-  const verts: [number, number][] = [];
   const HALF_PI = Math.PI / 2;
-  for (let i = 0; i < N; i++) {
-    const θ = (i / N) * 2 * Math.PI;
-    const θRel = θ - rot;
-    let s: number;
-    if (cfg.mode === 'quadrant') {
-      const θQ = wrapPositive(θRel, HALF_PI);
-      s = θQ / HALF_PI;
-    } else {
-      s = Math.abs(Math.sin(2 * θRel));
-    }
-    const r = radiusAt(s);
-    verts.push([cx + r * Math.cos(θ), cy + r * Math.sin(θ)]);
-  }
-  return verts;
+  const rotation = finiteOr(cfg.rotation, DEFAULTS.rotation);
+  if (cfg.mode === 'quadrant') return polarSweep(cfg.samples, 48, 4, rotation, (a) => radiusAt(wrapPositive(a, HALF_PI) / HALF_PI));
+  return polarSweep(cfg.samples, 48, 8, rotation, (a) => radiusAt(Math.abs(Math.sin(2 * a))));
 }
 
 const OctantSpline: BaseModule<BadgeOctantSplineBaseParams> = {

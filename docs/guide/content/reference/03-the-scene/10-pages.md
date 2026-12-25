@@ -166,8 +166,10 @@ top of the tree. With it off, content placed in the gap or beyond the pages goes
 | `keepOnPage(pageRect, bounds)` | `{ dx, dy }`, the smallest shift that leaves at least 1 world unit of `bounds` on `pageRect`, or all of it when `bounds` is thinner than that. `{ dx: 0, dy: 0 }` for a box already on the page. |
 | `groupingSite(scene, ids, bounds)` | `{ parent, shift }`, where a new group of `ids` goes. Their lowest common ancestor, unless that is the run; else, in a paged scene, the page `bounds` falls on, shifted by `keepOnPage` with the pasteboard off; else the top of the tree, which is also where the group goes with the pasteboard on and `bounds` off every page. The one rule for Group and the boolean group. |
 
-Turning the pasteboard off through `scene.setPageRun` also puts whatever sits at the top of the tree onto the
-pages (`placeOnPages`), in the same undo entry.
+A `scene.setPageRun` that changes the direction, gap or align writes each page's new place itself, in the same
+undo entry, so the pages are in place while a caller's batch is still open. Turning the pasteboard off through it
+also puts whatever sits at the top of the tree onto the pages (`placeOnPages`), in the same undo entry, against the
+new layout when one call changes both.
 
 ## Page edits
 
@@ -184,7 +186,7 @@ untouched.
 | `movePage(scene, id, index, options?)` | "Move page" | Moves the page to `index` in the page order, held to either end. | On an unknown id; on a `NaN` index. |
 | `resizePage(scene, id, size, options?)` | "Resize page" | Gives the page `size.width` and `size.height`. What is on it keeps its place on it; the pages after it shift. | On an unknown id. |
 | `renamePage(scene, id, name, options?)` | "Rename page" | Renames the page; `''` removes its name. | On an unknown id. |
-| `replacePages(scene, pages, options?)` | None | Empties the scene, locked content and the old run included, and makes a new run of `pages.pages` laid out by `pages.layout`. Returns the run's id. The emptying and the new run are separate undo entries unless the call is inside a batch, so call it inside the one that replaces the document (New, Open). | As `createPageRun`. |
+| `replacePages(scene, pages, options?)` | None | Empties the scene, locked content and the old run included, and makes a new run of `pages.pages` laid out by `pages.layout`. Returns the run's id. One undo entry, joining the caller's batch when there is one (New, Open). A page list or layout it refuses throws before anything changes. | As `createPageRun`. |
 
 `nextPageId(pages)` answers an id none of `pages` has: `page-1`, `page-2`, and so on. `onePage(size, id?)` is a
 `PagesDoc` of one page of `size` under `id`, default `'page-1'`: what a new document starts as.
@@ -198,7 +200,7 @@ untouched.
 |---|---|---|
 | The `PageLayoutOptions` fields | As above | `origin` becomes the run's pose; the rest are stored in `pageRun`. |
 | `pasteboard` | Off | Stored in `pageRun`. |
-| `layer` | The scene's lowest layer | The layer the run and its pages go on, since nothing may sit below its parent. |
+| `layer` | The lower of the first layer that takes an insert (`insertLayerOf`) and the lowest layer a root is on, locked or not | The layer the run and its pages go on, since nothing may sit below its parent. An insert onto a page whose layer is locked goes on the first unlocked, shown layer above it. |
 
 `replacePages` takes only `pasteboard` and `layer`; its layout comes from the `PagesDoc`.
 
@@ -264,19 +266,22 @@ every added id in order. Call either inside the caller's batch.
 | `PlaceOnPagesOptions` | Default | Meaning |
 |---|---|---|
 | `descriptor` | `AUTO_POSE_DESCRIPTOR` | What measures each root, as an insert does. |
-| `pageOf(root)` | None | The page id a root was on where it was read from. A root it names goes on that page, unmoved. One naming a page the scene lacks, `null`, or `undefined` goes by its bounds. |
+| `pageOf(root)` | None | The page id a root was on where it was read from. A root it names goes on that page, unmoved. One naming a page the scene lacks, `null`, or `undefined` goes by its bounds. A follower goes by the follower rule whatever it names. |
 
 Where each root goes:
 
 | Root | Pasteboard off | Pasteboard on |
 |---|---|---|
-| Named by `pageOf` | That page, unmoved. | The same. |
+| Named by `pageOf`, following none | That page, unmoved. | The same. |
 | Overlapping a page | The page it overlaps most (`pageOfBounds`), shifted by `keepOnPage` when less than 1 unit of it is on that page. | The page it overlaps most, unmoved. |
 | Off every page | The nearest page (`pageHolding`), shifted by `keepOnPage`. | Left where it is, at the top of the tree. |
-| A follower | The page the follower rule gives once the other roots have landed, else the run. | The same. |
+| A follower | The page the follower rule gives once the other roots have landed, else the run, whatever `pageOf` names. | The same. |
+| A follower nested in a root, or in the run following what lands | Once the roots have landed, the page the follower rule gives, else the run, when that is not where it is; keeping its world place. | The same. |
 
 - **A scene without pages is left alone,** and the run itself, or an id that is not a root, is skipped.
 - **Locks do not stop it.** A locked root, or one on a locked layer, moves all the same.
+- **A root below the pages' layer rises to it.** One on a lower layer than its page is raised onto the page's
+  layer, and of its descendants only those that would then sit below their parent; one at or above keeps its layers.
 - **A singular frame stops it.** A root whose page's frame does not invert, where it could not keep its
   place, stays where it is.
 

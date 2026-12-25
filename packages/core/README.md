@@ -19,10 +19,12 @@ Built for diagram editors, sketch tools, schematic editors, scene composers — 
 ## Install
 
 ```sh
-npm install @weasel-js/core react
+npm install @weasel-js/core @weasel-js/editing @weasel-js/guides react
 ```
 
-`react` (>=18), `@weasel-js/font` and `@msb235/blits` are peer dependencies. npm and pnpm install them for you; with Yarn, add them to the install.
+Core alone is enough for a bare canvas. `@weasel-js/editing` and `@weasel-js/guides` supply the presets and the grid the example below uses.
+
+`react` (>=18), `@weasel-js/font`, `@msb235/blits` and, for editing and guides, `@weasel-js/geom` are peer dependencies. npm and pnpm install them for you; with Yarn, add them to the install.
 
 Import core's stylesheet once. It styles the canvas's debug overlays
 (`cursorCoordsHud`, `pickHud`, `modalityHud`) and the tag that says why a

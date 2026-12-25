@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DiagramData } from '@weasel-js/diagram';
+import type { DataContainer, DiagramData } from '@weasel-js/diagram';
 import type { DiagramDocument } from '../document';
 import { DIAGRAM_DRAW_XML } from './format';
 import { parseStyle } from './style';
@@ -27,7 +27,8 @@ describe('writing regions', () => {
     const data: DiagramData = {
       nodes: [{ id: 'a', lines: ['A'], at: { x: 20, y: 20 } }, { id: 'b', lines: ['B'], at: { x: 200, y: 20 } }],
       edges: [{ id: 'ab', from: 'a', to: 'b' }],
-      containers: [{ id: 'k', role: 'container', box: { x: 0, y: 200, width: 200, height: 100 }, lanes: [{ id: 'l', members: ['a'] }] }],
+      // Untyped data, as a reader may hand over: the types refuse a container's lanes.
+      containers: [{ id: 'k', role: 'container', box: { x: 0, y: 200, width: 200, height: 100 }, lanes: [{ id: 'l', members: ['a'] }] } as unknown as DataContainer],
     };
     const { text, warnings } = written(data);
     const cells = cellsOf(text);

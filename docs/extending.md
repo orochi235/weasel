@@ -221,6 +221,11 @@ Rules it depends on, each general:
   `data.viewId`. Registered layers are the exception: they paint above every
   view and inside none, so chrome that has to appear inside a view is an
   `overlay`, never a registered layer.
+- **An overlay shared by several canvases finds each one by its key.** A
+  contribution's `overlay` is one layer in every canvas the entry is
+  installed in. What `attach` reads per canvas, such as its scene, is kept
+  under `api.canvasKey`, and `draw` finds it again with
+  `canvasKeyFrom(data)`, which every view of that canvas carries too.
 
 The HUD is the other example: `useHudContribution(hud)` is one entry carrying
 its input routing and an `attach` that binds its registered layer.

@@ -33,6 +33,7 @@ export {
   layoutRowPorts,
   measureBody,
   growToBody,
+  headerBandBox,
 } from './body';
 export { buildBody } from './buildBody';
 export type { BodyNodeSpec, BuildBodyOptions, RowNodeData } from './buildBody';

@@ -20,6 +20,7 @@ export type {
   PropertyNumberFieldProps,
   PropertyOption,
   PropertyPaintFieldProps,
+  PropertyQuantityFieldProps,
   PropertyStringFieldProps,
 } from './PropertyField';
 export { PropertyControl, PropertyField } from './PropertyField';

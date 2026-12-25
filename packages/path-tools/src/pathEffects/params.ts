@@ -26,6 +26,11 @@ function countOf(kind: PathEffect['kind'], field: string, v: unknown): number | 
   return Math.min(Math.max(Math.round(n), leaf?.min ?? 0), leaf?.max ?? Number.POSITIVE_INFINITY);
 }
 
+/** A repeat's spacing: a finite number, at least 0, or `Infinity`, which `RepeatAlongPathOptions.spacing` documents
+ *  as one copy on an open spine and none round a closed one. */
+const spacingOf = (v: unknown): number | undefined =>
+  (v === Number.POSITIVE_INFINITY ? v : num(v) === undefined ? undefined : Math.max(num(v)!, 0));
+
 /** `fields` without the entries left `undefined`. */
 function defined<T extends object>(fields: T): Partial<T> {
   return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)) as Partial<T>;
@@ -56,7 +61,7 @@ export function effectSettings(kind: PathEffect['kind'], params: Params): Partia
     case 'repeatAlong':
       return defined<Partial<RepeatAlongEffect>>({
         count: countOf(kind, 'count', p.count),
-        spacing: num(p.spacing) === undefined ? undefined : Math.max(num(p.spacing)!, 0),
+        spacing: spacingOf(p.spacing),
         align: oneOf(p.align, ['start', 'center', 'end'] as const),
         offset: num(p.offset),
         orient: bool(p.orient),

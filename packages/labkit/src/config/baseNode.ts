@@ -171,7 +171,9 @@ export abstract class BaseNode<T> extends RowNode<T> {
    * says so is always pinned. With `resolve`, the leaf's value while it is
    * auto is what that computes, given the config with every other auto path
    * already resolved; without, it reads `undefined` and the instrument
-   * substitutes its own value.
+   * substitutes its own value. The config a resolver is given is the trial's
+   * own: a schema drawn over another (`f.schema(nodes, { over })`) does not
+   * show it that schema's values, which an instrument reads through `ctx.over`.
    *
    * Make a lever auto wherever the instrument can work out a good value for it
    * (a count from the data, a spacing from the size, a scale that fits the

@@ -4,7 +4,7 @@ import type { Tool } from '@weasel-js/core';
 import { insertBindingBehaviors, type InsertToolOptions } from '../shared/insertToolOptions';
 import { defineAction, shareToolOptions, withToolOptionDefault, type WorldPoint } from '@weasel-js/routing';
 import { DEFAULT_SHAPE_PAINT, shapeToolOptions } from '../shared/styleOptions';
-import { stepCountOption } from '../shared/countOption';
+import { countStepBindings, createCountStepper } from '../shared/countOption';
 import { cursorFor } from '@weasel-js/cursor';
 import { icon } from '../../icons.gen';
 import { INSERT_REPOSITION_BINDING } from '../../actions/insert/repositionAction';
@@ -52,6 +52,7 @@ export interface CreatePolygonToolOptions extends UsePolygonToolOptions {
 export function createPolygonTool(options: CreatePolygonToolOptions = {}): Tool {
   const { sides, label = 'Polygon', behaviors, share } = options;
   const toolOptions = withToolOptionDefault(shareToolOptions(POLYGON_TOOL_OPTIONS, share), 'sides', sides);
+  const step = createCountStepper('polygon', toolOptions, 'sides');
   const adjust = defineAction({
     id: 'polygon.adjustSides',
     label: 'Polygon — adjust sides',
@@ -59,7 +60,7 @@ export function createPolygonTool(options: CreatePolygonToolOptions = {}): Tool 
     invoker: {
       timing: 'immediate',
       run: (deps, params) => {
-        if (stepCountOption('polygon', toolOptions, 'sides', deps.toolOptionValues, params)) options.onCountChange?.();
+        if (step(deps.toolOptionValues, params)) options.onCountChange?.();
       },
     },
   });
@@ -94,11 +95,8 @@ export function createPolygonTool(options: CreatePolygonToolOptions = {}): Tool 
         opts: { id: 'polygon.drag', params: { kind: 'polygon' }, ...insertBindingBehaviors(behaviors) },
       },
       INSERT_REPOSITION_BINDING,
-      // Wheel-during-drag → adjust side count. Phase-gated to
-      // `engaged` so wheel while the tool is idle still falls
-      // through to ambient viewport.pan / viewport.zoom.
-      // Alt is optional on both wheels: it flips the drag to center mode, and stays held through it.
-      { spec: { kind: 'wheel', phase: 'engaged', mods: { alt: 'optional' } }, actionId: 'polygon.adjustSides', opts: { id: 'polygon.wheelSides' } },
+      // Wheel and ArrowUp/Down during the drag → the side count, Alt held or not.
+      ...countStepBindings('polygon.adjustSides', { wheel: 'polygon.wheelSides', more: 'polygon.moreSides', fewer: 'polygon.fewerSides' }),
       // Shift+wheel during engaged drag → rotate the in-flight
       // shape in place. Strict modifier matching means this
       // doesn't conflict with the unmodified wheel binding above.
@@ -106,25 +104,6 @@ export function createPolygonTool(options: CreatePolygonToolOptions = {}): Tool 
         spec: { kind: 'wheel', phase: 'engaged', mods: { shift: true, alt: 'optional' } },
         actionId: 'insert.rotate',
         opts: { id: 'polygon.wheelRotation' },
-      },
-      // ArrowUp/Down → adjust side count. These were phase-table
-      // `initial.keyDown` routes, which put them on the OTHER dispatch
-      // pipeline: the tool route claimed the key but its `claim()` never
-      // reached the DOM as preventDefault/stopPropagation, so `nudge.up`
-      // matched the same keypress on the interactions dispatcher and
-      // moved the selection at the same time (audit §4 — derived there,
-      // reproduced and now covered by a smoke test). As active-scope
-      // bindings they out-prioritize ambient `nudge.*` and the
-      // dispatcher's first-match-wins settles it.
-      {
-        spec: { kind: 'key', key: 'ArrowUp' },
-        actionId: 'polygon.adjustSides',
-        opts: { id: 'polygon.moreSides', params: { delta: 1 } },
-      },
-      {
-        spec: { kind: 'key', key: 'ArrowDown' },
-        actionId: 'polygon.adjustSides',
-        opts: { id: 'polygon.fewerSides', params: { delta: -1 } },
       },
     ],
   });

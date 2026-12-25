@@ -26,13 +26,17 @@ const SEED_REF = /^\{seeds\.([\w-]+)\}$/;
 /** The head of a `var(--wzl-name …)` reference, any fallback after it left in place. */
 export const VAR_REF = /(?<![\w-])var\(\s*--wzl-([\w-]+)/gi;
 
-/** Keys `scan` passes over: a `by`'s axis name, and text `derive` never settles. */
-const UNREAD = new Set(['by', 'description', 'describe']);
+/** An entry's own text, which `derive` never settles. Only an entry's own keys are text: deeper, a key is a name. */
+const ENTRY_TEXT = new Set(['description', 'describe']);
 
 const node = (): Node => ({ axes: new Set(), seeds: new Set(), edges: new Set() });
 
-/** Collect `by` axes, seed references, and `{token}` and `var(--wzl-token)` references anywhere in a value. */
-function scan(v: unknown, into: Node): void {
+/**
+ * Collect `by` axes, seed references, and `{token}` and `var(--wzl-token)` references anywhere in a value. `entry` is
+ * set while `v` is an entry or one of its by-axis branches, where `description` and `describe` are its text; under a
+ * `by` every key but `by` is an axis value, and inside an entry's records (a ramp's `anchor`) every key is a step.
+ */
+function scan(v: unknown, into: Node, entry = true): void {
   if (typeof v === 'string') {
     const s = v.trim();
     const seed = SEED_REF.exec(s);
@@ -45,12 +49,16 @@ function scan(v: unknown, into: Node): void {
     return;
   }
   if (Array.isArray(v)) {
-    for (const x of v) scan(x, into);
+    for (const x of v) scan(x, into, false);
     return;
   }
   if (typeof v === 'object' && v !== null) {
-    if (isByAxis(v)) into.axes.add(v.by);
-    for (const [k, x] of Object.entries(v)) if (!UNREAD.has(k)) scan(x, into);
+    if (isByAxis(v)) {
+      into.axes.add(v.by);
+      for (const [k, x] of Object.entries(v)) if (k !== 'by') scan(x, into, entry);
+      return;
+    }
+    for (const [k, x] of Object.entries(v)) if (!(entry && ENTRY_TEXT.has(k))) scan(x, into, false);
   }
 }
 
@@ -143,8 +151,21 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
   const nodes = new Map<string, Node>();
   const scope: StepScope = { axes: def.axes ?? {}, seeds: def.seeds };
   const declaredSteps = (entry: unknown) => stepsOf(entry, scope);
+  /** Each seed a node names, read where it is named: its axes, and the references it holds, which `derive` follows. */
+  const readSeeds = (into: Node): void => {
+    for (const seed of into.seeds) {
+      const s = node();
+      scan(getOwn(def.seeds ?? {}, seed), s);
+      for (const a of s.axes) into.axes.add(a);
+      for (const e of s.edges) into.edges.add(e);
+    }
+  };
+  const scanEntry = (v: unknown, into: Node): void => {
+    scan(v, into);
+    readSeeds(into);
+  };
   const produce = producer(nodes);
-  // A descendant's step that replaces an inherited one at only some selections produces it at those, wherever it sits in the order.
+  // A descendant's step, semantic or component that replaces an inherited name at only some selections produces it at those, wherever it sits in the order.
   const settles = (token: string, always: boolean) => always && !partly.has(token);
 
   /** Step token → the ramps that declare it. */
@@ -152,9 +173,10 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
   for (const [name, ramp] of Object.entries(def.ramps ?? {})) {
     const shape = node();
     scanSteps(ramp, shape);
+    readSeeds(shape);
     nodes.set(stepsKey(name), shape);
     const n = node();
-    scan(ramp, n);
+    scanEntry(ramp, n);
     const always = new Set(alwaysDeclaredSteps(ramp, scope));
     for (const step of declaredSteps(ramp)) {
       if (!replaced.ramps.has(stepKey(name, step))) produce(`${name}-${step}`, n, settles(`${name}-${step}`, always.has(step)));
@@ -163,12 +185,12 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
   }
   for (const [name, s] of Object.entries(def.scales ?? {})) {
     const n = node();
-    scan(s, n);
+    scanEntry(s, n);
     const always = new Set(alwaysDeclaredSteps(s, scope));
     for (const step of declaredSteps(s)) if (!replaced.scales.has(stepKey(name, step))) produce(`${name}-${step}`, n, settles(`${name}-${step}`, always.has(step)));
   }
 
-  /** Every ramp a token could sit on: its own, or the ones its semantic rule leaves, pins, or components lead to. */
+  /** Every ramp a token could sit on: its own, or the ones its semantic rule, an alias it holds, its pin, or its component lead to. */
   const rampsOf = (name: string, seen = new Set<string>()): Set<string> => {
     const out = new Set<string>(stepRamps.get(name));
     if (seen.has(name)) return out;
@@ -181,11 +203,17 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
       if ('ramp' in l) out.add(l.ramp);
       else if ('from' in l) add(l.from);
       else if ('ref' in l) add(l.ref);
+      else if ('value' in l) {
+        // A literal that is an alias sits where its target does.
+        const n = node();
+        scanEntry(l.value, n);
+        for (const e of n.edges) add(e);
+      }
     }
     for (const v of [getOwn(def.pins ?? {}, name), getOwn(def.components ?? {}, name)]) {
       if (v === undefined) continue;
       const n = node();
-      scan(v, n);
+      scanEntry(v, n);
       for (const e of n.edges) add(e);
     }
     return out;
@@ -193,7 +221,7 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
   const selections = enumerateAxisChoices(def.axes ?? {});
   for (const [name, rule] of Object.entries(def.semantics ?? {})) {
     const n = node();
-    scan(rule, n);
+    scanEntry(rule, n);
     for (const leaf of readableRules(rule)) {
       if ('ref' in leaf) n.edges.add(leaf.ref);
       if ('from' in leaf) {
@@ -214,16 +242,16 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
         for (const s of declaredSteps(getOwn(def.ramps ?? {}, leaf.ramp))) n.edges.add(`${leaf.ramp}-${s}`);
       }
     }
-    produce(name, n, selections.every((sel) => readableRules(pickedOr(rule, sel)).length > 0));
+    produce(name, n, settles(name, selections.every((sel) => readableRules(pickedOr(rule, sel)).length > 0)));
   }
   for (const [name, v] of Object.entries(def.components ?? {})) {
     const n = node();
-    scan(v, n);
-    produce(name, n, true);
+    scanEntry(v, n);
+    produce(name, n, settles(name, selections.every((sel) => pick(v, sel).ok)));
   }
   for (const [name, v] of Object.entries(def.pins ?? {})) {
     const n = node();
-    scan(v, n);
+    scanEntry(v, n);
     // Where the pin has no value, or a descendant's step replaces an inherited pin, what is under it shows through.
     const under = nodes.get(name);
     if (under && (partly.has(name) || !selections.every((sel) => pinApplies(v, sel, def.seeds ?? {})))) {
@@ -234,18 +262,8 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
 
   const order = Object.keys(def.axes ?? {});
   const sorted = (s: Set<string>) => order.filter((a) => s.has(a));
-  const ownOf = (n: Node) => {
-    const out = new Set(n.axes);
-    for (const seed of n.seeds) {
-      const s = node();
-      scan(getOwn(def.seeds ?? {}, seed), s);
-      for (const a of s.axes) out.add(a);
-    }
-    return out;
-  };
-
   const ownSets = new Map<string, Set<string>>();
-  for (const [name, n] of nodes) ownSets.set(name, ownOf(n));
+  for (const [name, n] of nodes) ownSets.set(name, new Set(n.axes));
 
   const all = closure(nodes, ownSets);
 
