@@ -1,5 +1,5 @@
 /** A plot page holding a gitgraph as Mermaid `gitGraph` text: front matter for its title, then a line per command. */
-import type { GitCommand } from '@weasel-js/plot';
+import { replayGitGraph, type GitCommand, type GitGraphData } from '@weasel-js/plot';
 import type { ExportResult, PlotPage } from '../../document';
 import { titleLines } from '../common/lines';
 import { settingLines } from '../common/setting';
@@ -79,6 +79,33 @@ function commandLine(cmd: GitCommand, names: Names, warn: Warn): string {
   }
 }
 
+/**
+ * `data`'s commands with each id a cherry-pick's `id` or `parent` names, where weasel's replay gave it to a commit or a
+ * merge with none of its own, written on that command. Mermaid numbers an unlabelled commit its own way, so a
+ * reference to weasel's `#n` would name nothing there. Giving one command its id leaves every other generated id as it
+ * was, and an unreferenced commit stays unlabelled. A cherry-pick's own commit takes no id, since its `id` names the
+ * commit it copies, so `warn` hears of a reference to one.
+ */
+function namedRefs(data: GitGraphData, warn: Warn): readonly GitCommand[] {
+  const given = (c: GitCommand) => (c.kind === 'commit' || c.kind === 'merge' ? c.id : undefined);
+  const generated = new Map(replayGitGraph(data).commits
+    .filter((c) => given(data.commands[c.command]!) === undefined).map((c) => [c.id, c.command]));
+  const named = new Map<number, string>();
+  for (const cmd of data.commands) {
+    if (cmd.kind !== 'cherry-pick') continue;
+    for (const ref of [cmd.id, cmd.parent]) {
+      const at = ref === undefined ? undefined : generated.get(ref);
+      if (at === undefined) continue;
+      if (data.commands[at]!.kind === 'cherry-pick') {
+        warn('Mermaid gives a cherry-picked commit no id; a cherry-pick naming one by the id weasel gave it names nothing there.');
+      } else {
+        named.set(at, ref!);
+      }
+    }
+  }
+  return data.commands.map((c, k) => ((c.kind === 'commit' || c.kind === 'merge') && named.has(k) ? { ...c, id: named.get(k)! } : c));
+}
+
 /** Front matter naming the chart and, when it is not `main`, its main branch. */
 function frontLines(title: string | undefined, mainBranch: string): string[] {
   return mainBranch === 'main' ? titleLines(title) : settingLines(title, 'gitGraph', 'mainBranchName', mainBranch);
@@ -90,7 +117,8 @@ export function writeMermaidGitGraph(page: PlotPage): ExportResult {
   const warn = (m: string) => warnings.add(m);
   const header = data.orientation === undefined ? 'gitGraph' : `gitGraph ${data.orientation}:`;
   const main = data.mainBranch ?? 'main';
-  const names = namesIn(data.commands, main, warn);
-  const lines = [...frontLines(data.title, names.branch.get(main)!), header, ...data.commands.map((c) => `  ${commandLine(c, names, warn)}`)];
+  const commands = namedRefs(data, warn);
+  const names = namesIn(commands, main, warn);
+  const lines = [...frontLines(data.title, names.branch.get(main)!), header, ...commands.map((c) => `  ${commandLine(c, names, warn)}`)];
   return { text: `${lines.join('\n')}\n`, warnings: warnings.all() };
 }
