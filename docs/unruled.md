@@ -8039,3 +8039,7 @@ Calls the lanes made without a ruling:
   types `baseParams` by `base` in a union of its own, so params with no key, or another key's params, are compile
   errors. A params-free member takes the whole `BadgeShape` and `BadgeBase`, so a key held in a variable of the union
   type still typechecks. Leaving the discriminant optional, and the params silently dropped, was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1739): a split pill or plain `Badge` reads its root's computed writing
+  mode, direction and `box-decoration-break` after each render, as `InlineRange`'s `rangeDirection` does, to lay out
+  its label's hit area and to set `data-break`. A change made only in CSS (a class toggled, an ancestor's
+  `direction`) shows at the badge's next render, not at once. Watching every ancestor for it was the alternative.

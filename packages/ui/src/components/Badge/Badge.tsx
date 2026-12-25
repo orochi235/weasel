@@ -10,7 +10,7 @@ import type { BadgeEffectSpec } from './effects';
 import { BadgeDeco } from './BadgeDeco';
 import { useCrawlPhase } from './useCrawlPhase';
 import { insetSource, resolveCompose } from './composeSpec';
-import { liftPadding } from './paddingSides';
+import { axesIn, liftPadding } from './paddingSides';
 import { useInsets } from './useInsets';
 import type { BadgeShape, BadgeVariant, BadgeSize } from './types';
 import { useSvgBox } from './useSvgBox';
@@ -106,7 +106,7 @@ export type BadgeProps = BadgeOwnProps & BadgeDomProps & BadgeShapeProps & Badge
 function badgeStyle(
   appearance: CSSProperties | undefined, insets: { top: number; right: number; bottom: number; left: number },
   padding: number | string | undefined, breakStyle: 'slice' | 'clone' | undefined, override: CSSProperties | undefined,
-  writingMode: string,
+  writingMode: string, direction: string,
 ): CSSProperties {
   return {
     ...appearance,
@@ -115,7 +115,22 @@ function badgeStyle(
     ['--badge-inset-bottom' as never]: `${insets.bottom}px`,
     ['--badge-inset-left' as never]: `${insets.left}px`,
     ...(breakStyle !== undefined && { boxDecorationBreak: breakStyle, WebkitBoxDecorationBreak: breakStyle }),
-    ...liftPadding(override, padding, writingMode),
+    ...liftPadding(override, padding, writingMode, direction),
+  };
+}
+
+/**
+ * The physical padding each logical side of a split pill or plain badge's label reaches over, in its resolved
+ * writing mode and direction, as references to the stylesheet's per-side properties so a size or inset change
+ * still follows without a render.
+ */
+function hitSides(writingMode: string, direction: string): CSSProperties {
+  const { block, inline } = axesIn(writingMode, direction);
+  return {
+    ['--_side-is' as never]: `var(--_pad-${inline[0]})`,
+    ['--_side-ie' as never]: `var(--_pad-${inline[1]})`,
+    ['--_side-bs' as never]: `var(--_pad-${block[0]})`,
+    ['--_side-be' as never]: `var(--_pad-${block[1]})`,
   };
 }
 
@@ -196,7 +211,8 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   const compose = resolveCompose(shapeModule, params, { base, baseParams, effects });
   const { base: composeBase, baseParams: composeBaseParams, effects: resolvedEffects } = compose;
   const decoRef = useRef<SVGSVGElement>(null);
-  const box = useSvgBox(decoRef, composeBase);
+  // A shape that builds its own outline is drawn for the box too: its focus ring and its fit are in CSS px.
+  const box = useSvgBox(decoRef, composeBase ?? shapeModule.build);
 
   const contentRef = useRef<HTMLSpanElement>(null);
   const insets = useInsets<unknown>(
@@ -208,8 +224,13 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   const rootRef = useObjectRef(ref);
   // Unsplit, the label's style is the root's, under the badge's own, so its padding lifts like any other.
   const ownStyle = own?.style === undefined ? styleOverride : { ...own.style, ...styleOverride };
-  const resolved = useResolvedPadding(rootRef, padding, ownStyle);
-  const style = badgeStyle(appearance.style, insets, resolved.padding, breakStyle, resolved.style, resolved.writingMode);
+  // A split pill or plain label's hit area maps the root's physical padding onto its logical sides.
+  const hitArea = split && !compose.fromProp && (resolvedShape === 'pill' || resolvedShape === 'plain');
+  const resolved = useResolvedPadding(rootRef, padding, ownStyle, hitArea);
+  const style = {
+    ...badgeStyle(appearance.style, insets, resolved.padding, breakStyle, resolved.style, resolved.writingMode, resolved.direction),
+    ...(hitArea && hitSides(resolved.writingMode, resolved.direction)),
+  };
 
   const commonProps = {
     ...domProps,
@@ -221,8 +242,9 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     'data-shape': compose.fromProp ? 'compose' : resolvedShape,
     'data-variant': variant,
     'data-size': size,
-    // What the style resolves to, so the label's hit area follows a break set through `style` too.
-    'data-break': ownStyle?.boxDecorationBreak ?? ownStyle?.WebkitBoxDecorationBreak ?? breakStyle,
+    // What the break resolves to, so the label's hit area follows one a class or stylesheet sets. Until the root
+    // has laid out, what the props and style say.
+    'data-break': resolved.decorationBreak ?? ownStyle?.boxDecorationBreak ?? ownStyle?.WebkitBoxDecorationBreak ?? breakStyle,
     'data-focused': focused ? 'true' : undefined,
     onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(e.currentTarget); own?.onFocus?.(e); onFocus?.(e); },
     onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(null); own?.onBlur?.(e); onBlur?.(e); },
