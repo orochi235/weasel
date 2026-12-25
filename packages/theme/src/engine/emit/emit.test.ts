@@ -102,7 +102,9 @@ function computed(sheet: string, chain: readonly Attrs[]): Record<string, string
       if (!w || done.has(p)) return out[p] ?? null;
       if (resolving.has(p)) return '<cycle>';
       resolving.add(p);
-      out[p] = w.value === 'initial' ? null : substitute(w.value, get);
+      const v = w.value === 'initial' ? null : substitute(w.value, get);
+      // A standard property invalid at computed-value time is unset, which an inherited one like color-scheme inherits.
+      out[p] = v === null && !p.startsWith('--') ? (inherited[p] ?? null) : v;
       done.add(p);
       return out[p];
     };
@@ -349,6 +351,61 @@ describe('emitCss', () => {
     };
     const sheet = emitCss([input(withHc), input(other, false)]);
     expect(computed(sheet, [{}, { theme: 'other', mode: 'hc' }])['color-scheme']).toBe('dark');
+  });
+});
+
+describe('emitCss for an element stamping an axis inside a theme that adds to it', () => {
+  const d: ThemeDefinition = {
+    name: 'd',
+    axes: { mode: { default: 'dark', values: { dark: { scheme: 'dark' }, light: { scheme: 'light' } } } },
+    semantics: { surface: { ref: 'ink', type: 'color' } },
+    pins: { ink: { by: 'mode', dark: { value: '#111111', type: 'color' }, light: { value: '#eeeeee', type: 'color' } } },
+  };
+  const sepia: ThemeDefinition = {
+    name: 'sepia',
+    extends: 'd',
+    axes: { mode: { default: 'dark', values: { sepia: { scheme: 'light' } } } },
+    pins: { ink: { by: 'mode', sepia: { value: '#776655', type: 'color' } } },
+  };
+  const contrast: ThemeDefinition = {
+    name: 'contrast',
+    extends: 'd',
+    axes: { contrast: { default: 'normal', values: { normal: {}, high: {} } } },
+    pins: { ink: { by: 'contrast', high: { value: '#000000', type: 'color' } } },
+  };
+  const flipped: ThemeDefinition = {
+    name: 'flipped',
+    extends: 'd',
+    axes: { mode: { default: 'dark', values: { light: { scheme: 'dark' } } } },
+    pins: { ink: { by: 'mode', light: { value: '#dddddd', type: 'color' } } },
+  };
+  const chain: Record<string, ThemeDefinition> = { d, sepia, contrast, flipped };
+  const l = (n: string) => chain[n];
+  const own = (def: ThemeDefinition) => ({ baked: bake(def, l), deps: axisDependencies(def, l), isDefault: def === d });
+  const sheet = emitCss([d, sepia, contrast, flipped].map(own));
+
+  it('reads the theme at a value only it declares, its inherited alias included', () => {
+    const got = computed(sheet, [{}, { theme: 'sepia', mode: 'dark' }, { mode: 'sepia' }]);
+    expect(got['--wzl-ink']).toBe('#776655');
+    expect(got['--wzl-surface']).toBe('#776655');
+  });
+
+  it('reads the theme on an axis only it declares', () => {
+    const got = computed(sheet, [{}, { theme: 'contrast' }, { contrast: 'high' }]);
+    expect(got['--wzl-ink']).toBe('#000000');
+    expect(got['--wzl-surface']).toBe('#000000');
+  });
+
+  it("takes the enclosing theme's color scheme, at a value it adds and at one it shares", () => {
+    expect(computed(sheet, [{}, { theme: 'sepia', mode: 'dark' }, { mode: 'sepia' }])['color-scheme']).toBe('light');
+    expect(computed(sheet, [{}, { theme: 'flipped', mode: 'dark' }, { mode: 'light' }])['color-scheme']).toBe('dark');
+    expect(computed(sheet, [{}, { mode: 'dark' }, { mode: 'light' }])['color-scheme']).toBe('light');
+    expect(computed(sheet, [{}, { mode: 'light' }, { mode: 'sepia' }])['color-scheme']).toBe('dark');
+  });
+
+  it('keeps the default theme at its own default on a value only another theme declares', () => {
+    const got = computed(sheet, [{}, { mode: 'light' }, { mode: 'sepia' }]);
+    expect(got['--wzl-ink']).toBe('#111111');
   });
 });
 

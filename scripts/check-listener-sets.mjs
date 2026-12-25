@@ -40,6 +40,7 @@ const ALLOWED = new Map([
   ['packages/core/src/testing/matchMedia.ts', "a double of matchMedia, reproducing the platform's semantics rather than the kit's"],
   ['packages/routing/src/interactions/dispatcher/dispatchCore.ts', 'not subscribers: the key takers of the dispatchers on one surface, of which only the first attached is called'],
   ['packages/renderer/src/testing/fakeGpuDevice.ts', 'not subscribers: the drop of each canvas texture now current, run once when the frame is presented and removed'],
+  ['apps/site/demos/ScoreDemo.tsx', 'not subscribers: the cancels of bars booked and not yet sounding, each run once when the score stops'],
   ['apps/devtools-extension/src/testing/fakePorts.ts', "a fake of the browser's port events, reproducing the platform's semantics rather than the kit's"],
 ]);
 

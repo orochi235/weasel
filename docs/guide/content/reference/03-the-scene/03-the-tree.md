@@ -293,6 +293,7 @@ by a drop, an insert, or a paste. It checks in this order and answers with the f
 
 | Case | Verdict |
 |---|---|
+| `parent` is not in the scene (removed since it was picked). | `false` |
 | `parent` is locked or hidden. | `false` |
 | `parent`'s frame cannot be inverted, so nothing stored in it could keep its place. | `false` |
 | `parent` is the page run. | `true` only when there is at least one id and every one follows other nodes across pages. Never for an insert. |

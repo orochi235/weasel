@@ -4,6 +4,7 @@ import { WebGPUDevice } from './WebGPUDevice';
 import type { WgpuProgram } from './wgpuProgram';
 import type { WgpuTarget } from './wgpuTargets';
 import { KIT_WGSL } from './wgsl/kitPrograms';
+import { NDC_WGSL } from './wgsl/common';
 import { WeaselRenderer } from '../../WeaselRenderer';
 import { fakeGpuDevice } from '../../testing/fakeGpuDevice';
 
@@ -89,6 +90,26 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     drawOnce(gpu, program, geometry);
     expect(fake.passCalls.filter(([m]) => m === 'drawIndexed' || m === 'setPipeline')).toEqual([]);
     expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  it.each(['out-of-memory', 'internal'] as const)('stops drawing with it after a %s error too, which a validation scope misses', async (filter) => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const program = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
+    const vertices = gpu.createBuffer('vertex', new Float32Array(6), 'static');
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [{ buffer: vertices, stride: 8, attributes: [{ location: 0, components: 2, offset: 0 }] }],
+      indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+    });
+    fake.failPipelines = filter;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    drawOnce(gpu, program, geometry);
+    await new Promise((r) => setTimeout(r, 0));
+    fake.passCalls.length = 0;
+    drawOnce(gpu, program, geometry);
+    expect(fake.passCalls.filter(([m]) => m === 'drawIndexed' || m === 'setPipeline')).toEqual([]);
     error.mockRestore();
   });
 
@@ -556,6 +577,81 @@ describe('a WGSL program given a texture index outside its sampler', () => {
   });
 });
 
+describe('a WGSL program given a texture by a bracketed sampler element', () => {
+  it('binds that element, refuses one past the sampler, and ignores a numeric array, as the WebGL backend does', () => {
+    const wgsl = [
+      'struct U { u_ripples: array<vec4f, 2> }',
+      '@group(1) @binding(0) var<uniform> u: U;',
+      '@group(1) @binding(1) var u_layers_0: texture_2d<f32>;',
+      '@group(1) @binding(2) var u_layers_0_sampler: sampler;',
+      '@group(1) @binding(3) var u_layers_1: texture_2d<f32>;',
+      '@group(1) @binding(4) var u_layers_1_sampler: sampler;',
+      '@group(1) @binding(5) var u_tex: texture_2d<f32>;',
+      '@group(1) @binding(6) var u_tex_sampler: sampler;',
+      '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
+      '@fragment fn fs() -> @location(0) vec4f { return textureSample(u_layers_1, u_layers_1_sampler, vec2f(0.0))'
+        + ' + textureSample(u_layers_0, u_layers_0_sampler, vec2f(0.0)) + textureSample(u_tex, u_tex_sampler, vec2f(0.0)) + u.u_ripples[1]; }',
+    ].join('\n');
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const program = gpu.createProgram({ wgsl }) as unknown as {
+      setTexture: (name: string, t: unknown, i?: number) => void;
+      has: (name: string) => boolean;
+      lookupUniforms: (names: string[]) => void;
+      boundTextures: (g: number, attached: ReadonlySet<unknown>) => unknown[];
+    };
+    const tex = gpu.createTexture('rgba8', { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' }, { width: 1, height: 1, data: null });
+    program.lookupUniforms(['u_layers', 'u_tex', 'u_ripples']);
+    program.setTexture('u_layers[1]', tex);
+    program.setTexture('u_tex[0]', tex);
+    // The group's texture and sampler bindings in binding order, each sampler answering with its texture:
+    // u_layers_0 and its sampler, u_layers_1 and its sampler, u_tex and its sampler.
+    const bound = program.boundTextures(1, new Set());
+    expect(bound).toHaveLength(6);
+    expect(bound[0]).not.toBe(tex);
+    expect(bound[2]).toBe(tex);
+    expect(bound[4]).toBe(tex);
+    expect(program.has('u_layers[1]')).toBe(true);
+    expect(program.has('u_layers[9]')).toBe(false);
+    expect(() => program.setTexture('u_layers[9]', tex)).toThrow(RangeError);
+    expect(() => program.setTexture('u_layers[1]', tex, 1)).toThrow(RangeError);
+    program.setTexture('u_ripples', tex);
+    program.setTexture('u_ripples', tex, 5);
+  });
+});
+
+describe('a full WGSL module declaring group 2', () => {
+  const module = (decl: string, use: string): string => [
+    decl,
+    `@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return ${use}; }`,
+    '@fragment fn fs() -> @location(0) vec4f { return vec4f(1.0); }',
+  ].join('\n');
+  const device = (): WebGPUDevice => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    return new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+  };
+
+  it("is refused for a uniform of its own there, which would read the kit's viewport fold", () => {
+    expect(() => device().createProgram({
+      wgsl: module('@group(2) @binding(0) var<uniform> u_tint: vec4f;', 'vec4f(a_position, 0.0, 1.0) * u_tint'),
+    })).toThrow(/reserved for the kit's viewport fold/);
+  });
+
+  it('is refused for a second binding beside the fold', () => {
+    expect(() => device().createProgram({
+      wgsl: module(`${NDC_WGSL}\n@group(2) @binding(1) var<uniform> u_more: vec4f;`, 'weasel_clip(vec4f(a_position, 0.0, 1.0)) * u_more'),
+    })).toThrow(/reserved for the kit's viewport fold/);
+  });
+
+  it("is accepted for the kit's own declaration", () => {
+    expect(() => device().createProgram({
+      wgsl: module(NDC_WGSL, 'weasel_clip(vec4f(a_position, 0.0, 1.0))'),
+    })).not.toThrow();
+  });
+});
+
 describe('a WebGPU resource deleted', () => {
   const sampling = { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' } as const;
 
@@ -584,18 +680,60 @@ describe('a WebGPU resource deleted', () => {
     expect(color.destroyed).toBe(true);
   });
 
-  it('keeps the texture mipmap generation copied from until the copy is submitted', () => {
+  it('keeps the texture mipmap generation copied from until the copy is submitted, and submits it with no frame after', () => {
     const fake = fakeGpuDevice();
     fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const before = fake.textures.length;
     const texture = gpu.createTexture('rgba8', sampling, { width: 4, height: 4, data: null });
     const first = fake.textures[before]!;
+    const atSubmit: boolean[] = [];
+    const submit = fake.device.queue.submit.bind(fake.device.queue);
+    fake.device.queue.submit = (buffers) => { atSubmit.push(first.destroyed); submit(buffers); };
     gpu.generateMipmaps(texture);
     expect(fake.textures.length).toBeGreaterThan(before + 1);
-    expect(first.destroyed).toBe(false);
-    void gpu.readCanvas({ x: 0, y: 0, width: 1, height: 1 });
+    expect(atSubmit).toEqual([false]);
     expect(first.destroyed).toBe(true);
+  });
+
+  it('frees a multisampled stencil scratch resolved outside a pass and deleted, with no draw after', () => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const into = gpu.createTarget({ width: 4, height: 4 });
+    const before = fake.textures.length;
+    const scratch = gpu.createTarget({ width: 4, height: 4, samples: 4, stencil: true });
+    gpu.beginPass({ target: scratch, viewport: { x: 0, y: 0, width: 4, height: 4 } });
+    gpu.endPass();
+    gpu.resolve(scratch, into, 4, 4, 0, 0);
+    gpu.deleteTarget(scratch);
+    expect(fake.textures.slice(before).filter((t) => !t.destroyed)).toEqual([]);
+  });
+
+  it("frees an idle canvas's backing textures on a resize after a submitted pass", () => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
+    gpu.endPass();
+    gpu.canvasResized();
+    expect(fake.textures.filter((t) => t.label === 'canvas color').map((t) => t.destroyed)).toEqual([true]);
+  });
+
+  it('still waits for the pass to end before freeing what a deletion during it retires', () => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const before = fake.textures.length;
+    const texture = gpu.createTexture('rgba8', sampling, { width: 2, height: 2, data: null });
+    const made = fake.textures[before]!;
+    gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
+    gpu.canvasResized();
+    gpu.deleteTexture(texture);
+    expect(fake.textures.filter((t) => t.label === 'canvas color').map((t) => t.destroyed)).toEqual([false]);
+    gpu.endPass();
+    expect(fake.textures.filter((t) => t.label === 'canvas color').every((t) => t.destroyed)).toBe(true);
+    expect(made.destroyed).toBe(true);
   });
 });
 

@@ -298,7 +298,7 @@ describe('woodgrain on an outline that reaches past the viewBox', () => {
 
   it('runs its grain across the whole outline', () => {
     const c = draw(Woodgrain, { lines: 4, knots: 0 }, 200, 30, polygonSampler(tall, 200, 30));
-    const nums = [...c.querySelectorAll('path.badge-stroke')].map((p) => p.getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number));
+    const nums = [...c.querySelectorAll('path.badge-grain')].map((p) => p.getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number));
     for (const n of nums) {
       expect(n[0]).toBeLessThan(-10);
       expect(n[n.length - 2]).toBeGreaterThan(110);
@@ -308,7 +308,7 @@ describe('woodgrain on an outline that reaches past the viewBox', () => {
   });
 
   it('draws as before on an outline inside the viewBox', () => {
-    const d = draw(Woodgrain, { lines: 1, knots: 0 }).querySelector('path.badge-stroke')!.getAttribute('d')!;
+    const d = draw(Woodgrain, { lines: 1, knots: 0 }).querySelector('path.badge-grain')!.getAttribute('d')!;
     expect(d.startsWith('M -5 50 Q 35 ')).toBe(true);
     expect(d).toMatch(/ 60 50 T 105 /);
   });
@@ -347,6 +347,13 @@ describe('perforation placement', () => {
       for (const gap of gaps(pts)) expect(gap).toBeGreaterThanOrEqual(10 - 1e-6);
     }
     expect(counts.size).toBe(1);
+  });
+
+  it('keeps every two neighbors a diameter apart in a straight line, even set evenly about a corner', () => {
+    for (let phase = 0; phase < 1; phase += 0.01) {
+      const pts = centers(draw(Perforations, { holeRadius: 8, holeSpacing: 11 }, 60, 24, undefined, phase), 60, 24);
+      for (const gap of gaps(pts)) expect(gap).toBeGreaterThanOrEqual(16 - 1e-6);
+    }
   });
 
   it('draws one hole where two would sit closer than the spacing', () => {

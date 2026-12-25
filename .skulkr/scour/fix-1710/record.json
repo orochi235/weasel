@@ -1,0 +1,374 @@
+{
+ "run": 1710,
+ "areas": [
+  {
+   "area": "path-tools.pen.actions",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "771ff2244787e2e8891529bc50245cb2979a66bc",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pen/penActions.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pen/penActions.ts",
+        "packages/path-tools/src/pen/penCommit.ts",
+        "packages/path-tools/src/pen/penJoin.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pen/penContinuation.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pen/penContinuation.ts",
+        "packages/path-tools/src/pen/usePenTool.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pen/penJoin.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pen/penActions.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pen/penContinuation.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pen/penActions.ts",
+        "packages/path-tools/src/pen/penTrail.ts",
+        "packages/path-tools/src/pen/penPreviewLayer.ts",
+        "packages/path-tools/src/pen/penJoin.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pen/penPreviewLayer.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pen/penPreviewLayer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 401ec48816 (guided)",
+       "sha": "401ec48816"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed ceaa3627bf (guided)",
+       "sha": "ceaa3627bf"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed cb163d4533 (guided)",
+       "sha": "cb163d4533"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed ba06a4b0ae (guided)",
+       "sha": "ba06a4b0ae"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed ba06a4b0ae (guided)",
+       "sha": "ba06a4b0ae"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 89fe49c989 (guided)",
+       "sha": "89fe49c989"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 89fe49c989 (guided)",
+       "sha": "89fe49c989"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 01fd37dfc8 (guided)",
+       "sha": "01fd37dfc8"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 88f269cd1f (guided)",
+       "sha": "88f269cd1f"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 156226834b (guided)",
+       "sha": "156226834b"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1710-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 94,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3113,
+       "total": 3113
+      },
+      "gui": true,
+      "tip": "00f92db3741c721fdae0ca5cc7557ba14990c268"
+     },
+     "repairs": 0,
+     "costUsd": 8.959399545454547,
+     "minutes": 181.99046666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "path-tools.constraints",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "771ff2244787e2e8891529bc50245cb2979a66bc",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/comb/comb.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintLinkMarks.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintLinkMarks.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintLinkMarks.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/path-tools/src/pathEffects/settingsForm.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEffects/params.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/bridge/bridge.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditingOverlayLayer.ts",
+        "packages/core/src/domains/paths/pathEditExtension.ts",
+        "packages/core/src/domains/paths/usePathEdit.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/actionParamSchema.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/anchorConstraints.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintMarkLayout.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintLinks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed dba3fb6769 (guided)",
+       "sha": "dba3fb6769"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed dba3fb6769 (guided)",
+       "sha": "dba3fb6769"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 9880bdad84 (guided)",
+       "sha": "9880bdad84"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed c87eccf914 (guided)",
+       "sha": "c87eccf914"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed ef2c91c48a (guided)",
+       "sha": "ef2c91c48a"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed e1f75681b3 (guided)",
+       "sha": "e1f75681b3"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed f818a4829d (guided)",
+       "sha": "f818a4829d"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 398cdc428d (guided)",
+       "sha": "398cdc428d"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 0376d25b84 (guided)",
+       "sha": "0376d25b84"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 1c69644ec1 (guided)",
+       "sha": "1c69644ec1"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed cd5e01f0cb (guided)",
+       "sha": "cd5e01f0cb"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed ba31deb0aa (guided)",
+       "sha": "ba31deb0aa"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1710-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 94,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3113,
+       "total": 3113
+      },
+      "gui": true,
+      "tip": "00f92db3741c721fdae0ca5cc7557ba14990c268"
+     },
+     "repairs": 0,
+     "costUsd": 10.751279454545456,
+     "minutes": 182.14763333333335,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "771ff2244787e2e8891529bc50245cb2979a66bc",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T23:54:14.833Z",
+ "finished": "2026-12-25T04:15:47.964Z",
+ "stopped": true,
+ "landing": "main merged 00f92db374 by hand",
+ "landedAt": "2026-12-25T00:33:54.000Z"
+}

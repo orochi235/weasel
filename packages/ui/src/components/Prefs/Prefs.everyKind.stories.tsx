@@ -4,6 +4,7 @@ import { ActionsProvider } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
 import { pref, type PrefGroup, type PrefKind, type PrefLeaf } from '@weasel-js/prefs';
+import { METRIC_MM } from '@weasel-js/quantity';
 import { PrefsForm } from '@weasel-js/ui/components/Prefs';
 
 const meta: Meta<typeof PrefsForm> = {
@@ -32,6 +33,7 @@ const KINDS: Record<PrefKind, PrefLeaf> = {
   enum: leaf('enum', 'Enum', 'b', { options: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((value) => ({ value, label: `Option ${value.toUpperCase()}` })) }),
   color: leaf('color', 'Color', '#5841b8'),
   paint: leaf('paint', 'Paint', { fill: 'solid', color: '#1d4ed8' }),
+  quantity: leaf('quantity', 'Quantity', { value: 12, unit: 'mm' }, { units: METRIC_MM, min: 0 }),
   object: side('object', 'Object'),
   list: leaf('list', 'List', [1, 2], { item: pref.number('Item', 1) }),
   map: leaf('map', 'Map', { left: 1 }, { item: pref.number('Entry', 1) }),

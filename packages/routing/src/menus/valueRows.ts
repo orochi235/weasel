@@ -1,9 +1,9 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
-  prefDisplayBounds, prefBoundedNumber, prefStringHeld, prefUnitAccepts, resolvePrefUnit,
-  type PrefBoolean, type PrefColor, type PrefEnum, type PrefNumber, type PrefString,
+  prefDisplayBounds, prefBoundedNumber, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefStringHeld, prefUnitAccepts, resolvePrefUnit,
+  type PrefBoolean, type PrefColor, type PrefEnum, type PrefNumber, type PrefQuantity, type PrefString,
 } from '@weasel-js/prefs-schema';
-import { endlessAllows } from '@weasel-js/quantity';
+import { endlessAllows, unitSymbol, type Quantity } from '@weasel-js/quantity';
 import { sep } from './separators';
 import { parentPath } from './paths';
 
@@ -89,6 +89,36 @@ export function numberRows(src: RowAccess, given: PrefNumber, key: string, path:
     ...(unit ? { accepts: prefUnitAccepts(unit) } : {}),
     ...(leaf.clearable && !leaf.readout ? { clear: () => onChange(path, undefined) } : {}),
     set: leaf.readout ? noop : (shown) => onChange(path, unit ? unit.fromDisplay(shown) : shown),
+  }];
+}
+
+/** A quantity's number in the unit it is held in, and a submenu that changes the unit and keeps the amount. */
+export function quantityRows(src: RowAccess, leaf: PrefQuantity, key: string, path: string, off: boolean): MenuEntry[] {
+  const { values, onChange } = src;
+  if (!values || !onChange) return [];
+  const stored = values(path);
+  const { value, unit, units, min, max, accepts } = prefQuantityShown(leaf, stored);
+  const disabled = off || leaf.readout === true;
+  const number: MenuEntry = {
+    kind: 'number', key, label: leaf.name, ...withAccess(leaf.access),
+    ...(leaf.icon ? { icon: leaf.icon } : {}),
+    ...(disabled ? { disabled } : {}),
+    value,
+    ...(min === undefined ? {} : { min }),
+    ...(max === undefined ? {} : { max }),
+    ...(leaf.step === undefined ? {} : { step: leaf.step }),
+    suffix: unitSymbol(unit).text,
+    ...(leaf.display ? { display: leaf.display } : {}),
+    accepts,
+    set: disabled ? noop : (shown) => onChange(path, prefQuantityWith(leaf, stored, shown, unit)),
+  };
+  if (units.length < 2) return [number];
+  return [number, {
+    kind: 'submenu', key: `${key}/unit`, label: `${leaf.name} unit`, ...(disabled ? { disabled } : {}),
+    entries: units.map((name): MenuEntry => ({
+      kind: 'item', key: `${key}/unit/${name}`, label: unitSymbol(name).text, checked: name === unit, radio: true, disabled,
+      run: disabled ? noop : () => onChange(path, prefQuantityIn(leaf, value === undefined ? leaf.default : stored as Quantity, name)),
+    })),
   }];
 }
 

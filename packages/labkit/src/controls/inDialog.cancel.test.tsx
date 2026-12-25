@@ -67,6 +67,52 @@ describe('a .dialog row', () => {
   });
 });
 
+describe("a .dialog body's reset and source", () => {
+  const sized = resolveConfigSchema(
+    f.schema({
+      size: f.number(10).dialog(({ value, reset, source }) => (
+        <>
+          <output>{String(value)}</output>
+          <button type="button" disabled={reset === undefined} onClick={() => reset?.()}>
+            reset
+          </button>
+          <button type="button" onClick={() => source.write('size', 1)}>
+            one
+          </button>
+        </>
+      )),
+    }),
+  );
+  const mountSized = () => {
+    const setConfig = vi.fn();
+    renderWithIcons(<ControlPanel schema={sized} config={{ size: 3 }} setConfig={setConfig} />);
+    return setConfig;
+  };
+
+  it('resets the draft, which Cancel drops and Done writes', () => {
+    const setConfig = mountSized();
+    open('Size');
+    fireEvent.click(screen.getByRole('button', { name: 'reset' }));
+    expect(within(screen.getByRole('dialog')).getByText('10')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'reset' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(setConfig).not.toHaveBeenCalled();
+    open('Size');
+    fireEvent.click(screen.getByRole('button', { name: 'reset' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(setConfig.mock.calls).toEqual([['size', 10]]);
+  });
+
+  it('writes through its source into the draft', () => {
+    const setConfig = mountSized();
+    open('Size');
+    fireEvent.click(screen.getByRole('button', { name: 'one' }));
+    expect(within(screen.getByRole('dialog')).getByText('1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(setConfig).not.toHaveBeenCalled();
+  });
+});
+
 describe("a compound leaf's dialog", () => {
   it('holds its edits the same way', () => {
     const setConfig = mount();

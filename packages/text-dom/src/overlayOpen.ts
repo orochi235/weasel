@@ -1,7 +1,7 @@
 /** What an edit opening sets up besides the overlay itself: the face loads it waits on, the selection it opens
  *  with, and its `::selection` colors. */
 import type { ResolvedTextStyle, StyledRun } from '@weasel-js/text';
-import { resolveRunFace } from '@weasel-js/text';
+import { hasOwnSmallCaps, resolveRunFace, smallCapsText, transformRunTexts } from '@weasel-js/text';
 import { cssFontFamily, cssFontFamilyLoading } from '@weasel-js/font';
 import { parsesAsColor } from '@weasel-js/paint';
 import { charOffsetToDomPosition } from './domRuns';
@@ -13,19 +13,29 @@ import type { TextEditSelection } from './textEditTypes';
  * The loads the overlay's faces are still waiting on — the node's and each
  * run's, a bold or italic run in the node's family included — or `null` when
  * every one is in hand. A face the browser draws by its own name, from CSS
- * `@font-face`, is waited on through `doc`'s font set.
+ * `@font-face`, is waited on through `doc`'s font set, for the characters the
+ * overlay draws: after each run's text transform, and in capitals where it
+ * synthesizes small caps.
  */
 export function holdForFaces(
   style: ResolvedTextStyle, runs: readonly StyledRun[], doc: Document = document, text = '',
 ): Promise<unknown> | null {
   const faces = new Map<string, { face: ReturnType<typeof resolveRunFace>; samples: string[] }>();
-  for (const r of [{ text: runs.length === 0 ? text : '' }, ...runs]) {
+  const source: readonly StyledRun[] = [{ text: runs.length === 0 ? text : '' }, ...runs];
+  // Together, so word starts and a final sigma see across runs.
+  const drawn = transformRunTexts(
+    source.map((r) => r.text), source.map((r) => r.textTransform ?? style.textTransform), source.map((r) => r.lang ?? style.lang),
+  );
+  source.forEach((r, i) => {
     const face = resolveRunFace(r, style);
+    const synthCaps = (r.fontVariantCaps ?? style.fontVariantCaps) === 'small-caps'
+      && !hasOwnSmallCaps(face.fontFamily, face.fontWeight, face.fontStyle);
+    const sample = synthCaps ? smallCapsText(drawn[i]!.text, undefined, r.lang ?? style.lang).text : drawn[i]!.text;
     const key = JSON.stringify([face.fontFamily, face.fontWeight, face.fontStyle]);
     const entry = faces.get(key);
-    if (entry) entry.samples.push(r.text);
-    else faces.set(key, { face, samples: [r.text] });
-  }
+    if (entry) entry.samples.push(sample);
+    else faces.set(key, { face, samples: [sample] });
+  });
   const pending = [...faces.values()]
     .map(({ face: f, samples }) =>
       cssFontFamilyLoading(f.fontFamily, f.fontWeight, f.fontStyle) ?? cssFaceLoading(doc, f, samples.join('')))

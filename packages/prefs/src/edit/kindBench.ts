@@ -1,8 +1,8 @@
 import { deepEqual, isPlainObject } from '@weasel-js/registry';
 import {
-  prefChildrenOf, prefLeafLacks,
+  prefChildrenOf, prefLeafLacks, prefQuantityShown, prefQuantityWith,
   prefObjectField, prefObjectWithField, prefVariantDefault, prefVariantOf,
-  type PrefEnum, type PrefGroup, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
+  type PrefEnum, type PrefGroup, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefQuantity,
   type PrefSection, type PrefUnion,
 } from '../index';
 import { sectionLeavesUnchecked } from '@weasel-js/prefs-schema/internal';
@@ -82,6 +82,13 @@ export function differingValue(leaf: PrefLeaf, value: unknown): unknown {
       return [n + step, n - step, min, max].find((next) =>
         next !== undefined && Number.isFinite(next) && next !== n
           && (min === undefined || next >= min) && (max === undefined || next <= max));
+    }
+    case 'quantity': {
+      const quantity = leaf as PrefQuantity;
+      const { value: n = 0, unit } = prefQuantityShown(quantity, value);
+      const { step = 1 } = quantity;
+      return [n + step, n - step].map((next) => prefQuantityWith(quantity, value, next, unit))
+        .find((next) => prefQuantityShown(quantity, next).value !== n);
     }
     case 'boolean': return !value;
     case 'string': return value === 'other' ? 'another' : 'other';

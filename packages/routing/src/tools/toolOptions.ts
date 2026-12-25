@@ -27,7 +27,8 @@ export interface ToolOptionStep {
 }
 
 /** For some of a tool's options, the shared key each reads and writes, or
- *  `null` for one kept per tool, overriding a share the tool's def names. */
+ *  `null` for one kept per tool, overriding a share the tool's def names. An entry names an option by its path, so a
+ *  leaf in a group (`tip.size`) can be shared apart from the group, or kept the tool's own inside a shared one. */
 export type ToolOptionShare = Readonly<Record<string, string | null>>;
 
 /** What a tool declares about its options. See {@link ToolDef.options}. */
@@ -104,12 +105,20 @@ export function liveTool(
 }
 
 /** Where `toolId`'s option `option` is kept: under the tool, or under its shared key. `option` may be a leaf's dotted
- *  path in a group; a share names a top-level option, and the leaves of a group it names go with it. */
+ *  path in a group. A share may name an option at any path: the longest entry that is `option` or a group holding it
+ *  decides, and a group's leaves go with it, each at its path under the group's key, unless an entry of their own
+ *  names another key or `null` to keep one the tool's own. */
 export function toolOptionSlot(toolId: string, options: ToolOptionsSpec, option: string): { owner: string; key: string } {
-  const dot = option.indexOf('.');
-  const top = dot < 0 ? option : option.slice(0, dot);
-  const shared = options.share && Object.hasOwn(options.share, top) ? options.share[top] : null;
-  return shared ? { owner: SHARED_TOOL_OPTIONS, key: dot < 0 ? shared : `${shared}${option.slice(dot)}` } : { owner: toolId, key: option };
+  const share = options.share;
+  if (share) {
+    for (let end = option.length; end > 0; end = option.lastIndexOf('.', end - 1)) {
+      const at = end === option.length ? option : option.slice(0, end);
+      if (!Object.hasOwn(share, at)) continue;
+      const shared = share[at];
+      return shared ? { owner: SHARED_TOOL_OPTIONS, key: shared + option.slice(end) } : { owner: toolId, key: option };
+    }
+  }
+  return { owner: toolId, key: option };
 }
 
 /** `option`'s leaf in `options`, if it has one that holds a value; `option` may be a leaf's dotted path in a group. */

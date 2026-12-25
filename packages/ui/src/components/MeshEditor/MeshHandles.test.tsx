@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { meshFromStops, seedMeshPatch, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
+import { meshFromStops, patchPoints, seedMeshPatch, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import { handleHalf } from '../../handles';
 import { useState } from 'react';
 import type { Paint } from '@weasel-js/paint';
@@ -24,7 +24,7 @@ function local(mesh: MeshGradientPaint, size = 100): MeshGradientPaint {
   return {
     ...mesh,
     units: 'local',
-    patches: mesh.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x * size, y: q.y * size })) })),
+    patches: mesh.patches.map((p) => ({ ...p, points: patchPoints(p.points.map((q) => ({ x: q.x * size, y: q.y * size }))) })),
   };
 }
 
@@ -95,7 +95,7 @@ describe('MeshHandles', () => {
 
   it('keeps a point dragged onto another patch\'s point its own handle until the drag lands', () => {
     const one = local(seedMeshPatch('#3366ccff'));
-    const two = { ...one, patches: [...one.patches, ...one.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x + 100, y: q.y })) }))] };
+    const two = { ...one, patches: [...one.patches, ...one.patches.map((p) => ({ ...p, points: patchPoints(p.points.map((q) => ({ x: q.x + 100, y: q.y }))) }))] };
     render(<Live initial={two} />);
     const moving = screen.getAllByRole('button').find((b) => /^Patch 2 edge \d control/.test(b.getAttribute('aria-label') ?? ''))!;
     const target = screen.getByLabelText('Patch 1 edge 1 control 1');

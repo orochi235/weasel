@@ -1,6 +1,7 @@
 import type { BaseModule } from './types';
 import { withDefaults } from '../shapes/params';
 import { polygonSampler } from './polygonSampler';
+import { wrapPositive } from '@weasel-js/geom';
 import {
   type BadgeSplineAnchor as Anchor, extractAnchorPairs, OCTANT_SPLINE_DEFAULTS, splineVertices,
 } from './OctantSpline';
@@ -26,7 +27,8 @@ export interface BadgeOctantBSplineBaseParams {
   w0?: number; w1?: number; w2?: number; w3?: number; w4?: number; w5?: number;
   w6?: number; w7?: number; w8?: number; w9?: number; w10?: number; w11?: number;
   rotation?: number;
-  /** Polygon sample count, 48 to 1024. */
+  /** Polygon sample count, 48 to 1024, rounded up to a multiple of 8 (of 4 in `quadrant` mode) so every symmetry
+   *  sector is sampled alike. */
   samples?: number;
 }
 
@@ -142,6 +144,7 @@ function evalNurbsAtS(s: number, nurbs: CompiledNurbs): number {
  */
 export function octantBSplineRadius(anchors: readonly Anchor[], mode: 'octant' | 'quadrant' = 'octant'): (s: number) => number {
   const nurbs = compileNurbs(anchors.map((a) => ({ ...a, w: Math.max(OCTANT_BSPLINE_MIN_WEIGHT, a.w) })), mode);
+  if (mode === 'quadrant') return (s) => evalNurbsAtS(wrapPositive(s, 1), nurbs);
   return (s) => evalNurbsAtS(s, nurbs);
 }
 

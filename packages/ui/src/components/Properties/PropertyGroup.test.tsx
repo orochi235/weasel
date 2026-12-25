@@ -27,6 +27,16 @@ describe('PropertyGroup', () => {
 });
 
 describe('PropertyGroup collapse', () => {
+  it.each([
+    ['PropertyGroup', (folded: boolean) => <PropertyGroup title="Aqua" collapsed={folded}>child</PropertyGroup>],
+    ['Subpanel', (folded: boolean) => <Subpanel title="Aqua" collapsed={folded}>child</Subpanel>],
+  ] as const)('marks a folded %s’s frame, as a panel’s is, so its motif can draw the heading alone', (_, make) => {
+    const { container, rerender } = render(make(true));
+    expect(container.firstElementChild).toHaveAttribute('data-collapsed', 'true');
+    rerender(make(false));
+    expect(container.firstElementChild).not.toHaveAttribute('data-collapsed');
+  });
+
   it('draws no twisty unless asked for one', () => {
     render(
       <PropertyGroup title="Aqua">

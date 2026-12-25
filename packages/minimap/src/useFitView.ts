@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { normalizeView, type PoseDescriptor, type Scene, type View } from '@weasel-js/core';
-import { computeFitView, type ComputeFitViewOptions, type MinimapFit } from './minimapMath';
+import { computeFitView, fitReadsShown, type ComputeFitViewOptions, type MinimapFit } from './minimapMath';
 
 const NEVER = (): (() => void) => () => {};
 
@@ -12,8 +12,8 @@ const ZERO = (): number => 0;
 
 /**
  * The minimap's fit view, recomputed when what it frames changes: the scene's
- * version always, and the overrides and scroll offsets only under a `"live"`
- * fit, the one policy that reads them. `layers` is the minimap's own layer map, compared by value.
+ * version always, and the overrides and scroll offsets under a fit that reads
+ * them (`fitReadsShown`: `"live"`, or a function). `layers` is the minimap's own layer map, compared by value.
  */
 export function useFitView<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
@@ -25,7 +25,7 @@ export function useFitView<TData, TLayer extends string, TPose>(
 ): View {
   const layersKey = JSON.stringify([visibilityKey(layers.layerVisibility), layers.layerOrder ?? null]);
   const sceneVersion = useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
-  const live = fit === 'live';
+  const live = fitReadsShown(fit);
   const overrideGeneration = useSyncExternalStore(
     live ? scene.overrides.subscribe : NEVER,
     live ? scene.overrides.getGeneration : ZERO,

@@ -69,6 +69,7 @@ const TEXT_SAMPLES: Samples<Omit<SvgTextNode, 'kind'>> = {
   runs: { changes: [[{ text: 'Hi', bold: true }]] }, style: { changes: [{ fontSize: 20 }], same: [{}] }, verticalAlign: { changes: ['center', 'bottom'], same: ['top'] },
   fit: { changes: ['shrink'], same: [], given: { width: 4, height: 4, style: { fontSize: 40, fontFamily: 'bars' } } }, fill: { changes: [{ paint: RED }, null] },
   stroke: { changes: [{ paint: RED, width: 2 }], same: [{}] }, inherits: { ...INHERITS, given: { fill: { paint: RED } } }, opacity: FADE, rotation: TURN, transform: LINEAR,
+  runsAnimatedFrom: { changes: [[{ 'fill-opacity': { id: 'a', value: 0.5 } }]] },
 };
 const IMAGE_SAMPLES: Samples<Omit<SvgImageNode, 'kind'>> = {
   ...COMMON, href: { changes: ['b.png'] }, x: { changes: [5] }, y: { changes: [5] }, width: { changes: [60] }, height: { changes: [30] },

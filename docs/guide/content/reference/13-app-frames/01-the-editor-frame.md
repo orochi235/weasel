@@ -16,7 +16,7 @@ pages with their paper, grid, and tabs, and rulers.
 
 Its dependencies are `@weasel-js/devtools`, `@weasel-js/gestures`, `@weasel-js/registry`, `@weasel-js/routing`, and
 `@weasel-js/storage`; its peers are `@weasel-js/core`, `@weasel-js/editing`, `@weasel-js/font`, `@weasel-js/guides`,
-`@weasel-js/prefs`, `@weasel-js/prefs-schema`, `@weasel-js/text-tools`, `@weasel-js/ui`, and `react`. Its tier is
+`@weasel-js/prefs`, `@weasel-js/prefs-kernel`, `@weasel-js/text-tools`, `@weasel-js/ui`, and `react`. Its tier is
 `other`, and [§1.2](../01-orientation/02-packages.md)'s map gives it as React and a browser.
 
 Neighbors: the clipboard actions are [§6.5](../06-editing/05-clipboard-duplicate-and-delete.md); pages in a scene,

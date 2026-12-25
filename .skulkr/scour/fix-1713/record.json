@@ -1,0 +1,248 @@
+{
+ "run": 1713,
+ "areas": [
+  {
+   "area": "ui.components.MotifFrame_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cfd7fd2b18b761cbb8d83ec30fe0ba173b9bfa27",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyGroup.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/stereo.module.css",
+        "packages/ui/src/components/MotifFrame/motifs/tab.module.css",
+        "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/well.module.css"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/well.module.css"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/scripts/stanceSurfaces.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyPanel.css"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/titlebar.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/sheet.tsx",
+        "packages/ui/src/components/MotifFrame/motifs/sheet.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed ba1991bb6a (guided)",
+       "sha": "ba1991bb6a"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed ba1991bb6a (guided)",
+       "sha": "ba1991bb6a"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed c16e951f75 (guided)",
+       "sha": "c16e951f75"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 04a1ad1894 (guided)",
+       "sha": "04a1ad1894"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 402e086996 (guided)",
+       "sha": "402e086996"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 0b4aca8b5b (guided)",
+       "sha": "0b4aca8b5b"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 0b4aca8b5b (guided)",
+       "sha": "0b4aca8b5b"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 4845875daa (guided)",
+       "sha": "4845875daa"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed e4894f0147 (guided)",
+       "sha": "e4894f0147"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed f233da8e45 (guided)",
+       "sha": "f233da8e45"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed a0ce269dc2 (guided)",
+       "sha": "a0ce269dc2"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed e5fb3865f5 (guided)",
+       "sha": "e5fb3865f5"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 2c782e5b9f (guided)",
+       "sha": "2c782e5b9f"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed e564e98c9c (guided)",
+       "sha": "e564e98c9c"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed e3488902f4 (guided)",
+       "sha": "e3488902f4"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1713-ui.components.MotifFrame_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1257,
+       "total": 1257
+      },
+      "gui": true,
+      "tip": "2a478503cd14bb9756e344e7be94fbc17a624318"
+     },
+     "repairs": 0,
+     "costUsd": 7.454940800000002,
+     "minutes": 147.1208,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "cfd7fd2b18b761cbb8d83ec30fe0ba173b9bfa27",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T00:29:04.944Z",
+ "verifyRefused": "2026-12-25T01:08:06.578Z",
+ "relanded": "2026-12-25T01:12:00.723Z",
+ "finished": "2026-12-25T04:15:49.764Z",
+ "stopped": true,
+ "landing": "main merged 2a478503cd by hand",
+ "landedAt": "2026-12-25T01:10:03.000Z"
+}

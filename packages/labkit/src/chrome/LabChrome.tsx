@@ -1,4 +1,5 @@
 import { type Action, actionShortcuts, useActionsRegistry } from '@weasel-js/core';
+import { setOwn } from '@weasel-js/registry';
 import { useContext, useMemo, useSyncExternalStore } from 'react';
 import { useStore } from 'zustand/react';
 import { useLabContext } from '../lab/LabContext';
@@ -137,7 +138,7 @@ function LabSections({ contributions, region }: LabRegionProps & { region: 'side
       ...lab,
       collapsedSections,
       setSectionCollapsed: (key: string, collapsed: boolean) =>
-        setFolds((f) => ({ ...f, [key]: collapsed })),
+        setFolds((f) => withOwn(f, key, collapsed)),
     }),
     [lab, collapsedSections, setFolds],
   );
@@ -152,9 +153,16 @@ function LabSections({ contributions, region }: LabRegionProps & { region: 'side
       ctx={ctx}
       region={region}
       heights={heights}
-      onHeightsChange={setHeights}
+      onHeightChange={(id, h) => setHeights((prev) => withOwn(prev, id, h))}
     />
   );
+}
+
+/** `record` with `key` set to `value`, as a key of its own whatever it is named, `__proto__` included. */
+function withOwn<T>(record: Readonly<Record<string, T>>, key: string, value: T): Record<string, T> {
+  const next = { ...record };
+  setOwn(next, key, value);
+  return next;
 }
 
 /** The lab's sidebar sections. Fold state is a lab-scoped persisted value, so it

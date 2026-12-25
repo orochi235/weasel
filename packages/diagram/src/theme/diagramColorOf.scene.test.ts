@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createScene, type RectPose } from '@weasel-js/core';
 import { withDiagramRegistry } from '../edge';
 import { diagramScene } from '../fromData';
-import { diagramColorOf, diagramFontSizeOf, setDiagramColor, setDiagramFontSize } from './applyTheme';
-import { AB, themedScene } from './themeFixture';
+import { diagramColorOf, diagramFontSizeOf, diagramStyleOf, diagramTextEditable, setDiagramColor, setDiagramFontSize } from './applyTheme';
+import { AB, BC, themedScene } from './themeFixture';
 
 const headed = () => createScene<unknown, 'main', RectPose>({
   systemLayers: [{ id: 'main' }],
@@ -65,5 +65,39 @@ describe('a connector another node with no data depends on', () => {
     setDiagramColor(scene, [AB], 'text', '#00ff00');
     expect(diagramFontSizeOf(scene, AB)).toBe(22);
     expect(diagramColorOf(scene, AB, 'text')).toBe('#00ff00');
+  });
+});
+
+describe('a text edit with no text to reach', () => {
+  it('leaves an unlabeled connector alone, size and color, and says it has none', () => {
+    const scene = themedScene();
+    expect(diagramTextEditable(scene, BC, 'size')).toBe(false);
+    expect(diagramTextEditable(scene, BC, 'color')).toBe(false);
+    expect(diagramTextEditable(scene, AB, 'size')).toBe(true);
+    const before = scene.get(BC as never)!.data;
+    setDiagramFontSize(scene, [BC], 24);
+    setDiagramColor(scene, [BC], 'text', '#ff0000');
+    expect(scene.get(BC as never)!.data).toBe(before);
+    expect(diagramStyleOf(scene.get(BC as never)!)).toMatchObject({ own: [], ownFont: [] });
+  });
+
+  it('leaves a shape with no text unsized, and still holds a text color on it', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      initial: diagramScene({ nodes: [{ id: 'n', rows: [] }], edges: [] }, { layout: 'none' }) as never,
+      registry: withDiagramRegistry(),
+    });
+    expect(diagramTextEditable(scene, 'n', 'size')).toBe(false);
+    expect(diagramTextEditable(scene, 'n', 'color')).toBe(true);
+    setDiagramFontSize(scene, ['n'], 24);
+    expect(diagramStyleOf(scene.get('n' as never)!)?.ownFont).toEqual([]);
+    setDiagramColor(scene, ['n'], 'text', '#ff0000');
+    expect(diagramColorOf(scene, 'n', 'text')).toBe('#ff0000');
+  });
+
+  it('answers false for a node that is not a shape or connector', () => {
+    const scene = themedScene();
+    expect(diagramTextEditable(scene, `${AB}/label`, 'color')).toBe(false);
+    expect(diagramTextEditable(scene, 'missing', 'size')).toBe(false);
   });
 });

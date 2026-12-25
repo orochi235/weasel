@@ -171,14 +171,15 @@ export function CanvasView(props: CanvasViewProps): null {
   });
   const helpersRef = useLatest(helpers);
 
-  const { toWorld: clientToWorldHere, toLocal: clientToLocalHere, toCanvas } = useViewClientMaps(registry, rectNow, camera);
+  const { toWorld: clientToWorldHere, toLocal: clientToLocalHere, toCanvas, toClient } = useViewClientMaps(registry, rectNow, camera, depRegistryRef);
 
-  const { affordanceAt, classifyTarget } = useViewPicking({
+  const { affordanceAt, classifyTarget, nodeAtPoint } = useViewPicking({
     id, registry, inputs, camera, rectNow, drawnLayers, layerGate, selectionNow, helpersRef, depRegistryRef,
   });
 
   const dispatchDeps = useViewDispatchDeps({
-    viewId: id, dispatcher, classifyTarget, brought: () => live.current.deps, own: ownDeps, depRegistryRef,
+    viewId: id, dispatcher, classifyTarget, brought: () => live.current.deps, own: ownDeps,
+    projected: { nodeAtPoint, worldToClient: toClient }, depRegistryRef,
   });
 
   const registration = useMemo<ViewRegistration>(() => ({

@@ -13,6 +13,8 @@
   "packages/theme/src/engine/definition.fixture.ts",
   "packages/theme/src/engine/deps.ts",
   "packages/theme/src/engine/derive.ts",
+  "packages/theme/src/engine/emit/cascade.fixture.ts",
+  "packages/theme/src/engine/emit/contexts.ts",
   "packages/theme/src/engine/emit/css.ts",
   "packages/theme/src/engine/emit/dtcg.ts",
   "packages/theme/src/engine/emit/e.tokens.css",
@@ -208,6 +210,51 @@
    "at": "2026-11-29T18:36:10.567Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.1538012,
+   "minutes": 0.14971666666666666,
+   "at": "2026-12-24T03:42:08.236Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.42222780000000004,
+   "minutes": 2.0605666666666664,
+   "at": "2026-12-24T03:44:19.258Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.46190529999999996,
+   "minutes": 1.9420666666666668,
+   "at": "2026-12-24T03:46:19.420Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4243867,
+   "minutes": 1.5844666666666667,
+   "at": "2026-12-24T03:47:58.389Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -215,21 +262,29 @@
    "id": "D1",
    "claim": "DTCG alias points into the type group of the target's first axis branch, not the type group the target is emitted under for that variant",
    "where": "packages/theme/src/engine/emit/dtcg.ts:62",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A token is `number` in one mode and `dimension` in another; an alias to it in the `dimension` mode still points into the `number` group, so a reader following literal DTCG paths cannot find the target",
    "fix": [
     "packages/theme/src/engine/emit/dtcg.ts"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "alias type taken from first axis branch, not per-variant leaf",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    17,
+    18,
+    19,
+    20
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     17,
+     18,
+     19,
+     20
     ]
    }
   },
@@ -395,16 +450,20 @@
    ],
    "size": "design",
    "cause": "unscoped axis selectors belong to the default theme alone",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
     6,
-    16
+    16,
+    18
    ],
    "sources": {
     "claude": [
      6,
      16
+    ],
+    "codex": [
+     18
     ]
    }
   },
@@ -655,6 +714,455 @@
      15
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "A descendant theme's new axis value leaves inherited aliases stale in the emitted CSS",
+   "where": "packages/theme/src/engine/emit/css.ts:320 (emitCss)",
+   "severity": "high",
+   "scenario": "A child adds mode=dim, overrides a color there, and inherits a semantic alias to that color. Stamp the child theme on a container and mode=dim on an inner element. The child axis rule requires both attributes on the same element and the unscoped axis blocks only enumerate root values. The inner element keeps the child's default color and alias.",
+   "fix": [
+    "packages/theme/src/engine/emit/css.ts"
+   ],
+   "size": "design",
+   "cause": "unscoped axis enumeration uses only default axes",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Dependency analysis drops an inherited step where a grandchild's new axis value exposes it",
+   "where": "packages/theme/src/engine/merge.ts:117 (fold)",
+   "severity": "low",
+   "scenario": "The root has ramp a with step b-c and the child has ramp a-b with step c. The child's mode-dependent step list contains c in every mode it declares, and explicitly switches c to d for a future mode that the grandchild adds. Dependency analysis tests the child step list only on the intermediate axes, drops the node for a's b-c, and never picks up its dependencies for the new mode. Per-selection derivation uses the full selection and produces a-b-c from a there.",
+   "fix": [
+    "packages/theme/src/engine/merge.ts"
+   ],
+   "size": "function",
+   "cause": "step reader uses intermediate axes",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Ramp step, offset and contrast rules silently discard their declared type",
+   "where": "packages/theme/src/engine/semantics.ts:303 (atStep)",
+   "severity": "low",
+   "scenario": "A caller assigns type: 'accentColor' to a step rule to group aliases under a custom DTCG type. The same field works on a ref rule to that step, while step, offset and contrast always emit color.",
+   "fix": [
+    "packages/theme/src/definition.ts",
+    "packages/theme/src/engine/ruleShape.ts"
+   ],
+   "size": "design",
+   "cause": "common rule type field is ignored by ramp rules",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Offsets cannot follow a literal semantic alias to a ramp step",
+   "where": "packages/theme/src/engine/semantics.ts:131 (deriveOne)",
+   "severity": "medium",
+   "scenario": "Define base as { value: '{blue-500}' }, then define hover with from: 'base' and offset: 1. The base value resolves to the ramp color, but hover reports that base does not end on a ramp step. Changing base to { ref: 'blue-500' } makes hover work.",
+   "fix": [
+    "packages/theme/src/engine/semantics.ts"
+   ],
+   "size": "function",
+   "cause": "literal semantic rules never acquire ramp position",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A ramp step's pin is skipped when an offset finds its starting position",
+   "where": "packages/theme/src/engine/semantics.ts:96 (positionAt)",
+   "severity": "medium",
+   "scenario": "Pin blue-500 to {green-500} and derive hover with from: 'blue-500', offset: 1, dir: 'darker'. The alias color comes from green, but the offset starts on blue because ramp membership wins before the pin is examined.",
+   "fix": [
+    "packages/theme/src/engine/semantics.ts"
+   ],
+   "size": "function",
+   "cause": "ramp lookup precedes pin traversal",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An identity alpha disqualifies solid colors from contrast rules and audits",
+   "where": "packages/theme/src/engine/semantics.ts:84 (solid), packages/theme/src/engine/semantics.ts:250 (checkSemantics)",
+   "severity": "medium",
+   "scenario": "A ref rule with alpha: 1 points at an opaque hex surface. Resolution preserves full opacity, but using that surface in a contrast rule or check reports that it is not solid.",
+   "fix": [
+    "packages/theme/src/engine/semantics.ts"
+   ],
+   "size": "function",
+   "cause": "alpha presence is treated as translucency",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A contrast rule chooses the farther passing step when both sides pass",
+   "where": "packages/theme/src/engine/semantics.ts:195 (deriveOne)",
+   "severity": "medium",
+   "scenario": "Use mid-gray #808080 as the surface and a three-step ramp anchored at white, #202020 and black, with a 3:1 threshold. Both white and #202020 pass, and #202020 is nearer in OKLCH lightness. The farther endpoint selects the first direction and the rule returns white before trying the nearer passing candidate.",
+   "fix": [
+    "packages/theme/src/engine/semantics.ts"
+   ],
+   "size": "function",
+   "cause": "direction priority precedes distance to the surfaces",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An axis value named description hides the dependencies in its branch",
+   "where": "packages/theme/src/engine/deps.ts:49 (scan)",
+   "severity": "medium",
+   "scenario": "A variant axis has values preview and description. A component's description branch contains an alias to a density-dependent token, while preview is a constant. The scanner ignores the description branch entirely, so CSS fails to recompute the component alias when a descendant stamps density.",
+   "fix": [
+    "packages/theme/src/engine/deps.ts"
+   ],
+   "size": "function",
+   "cause": "metadata filtering also applies to axis branch keys",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A pin with no type can make its alias inherit the wrong type",
+   "where": "packages/theme/src/engine/semantics.ts:135 (deriveOne), packages/theme/src/engine/references.ts:43 (inferTypes)",
+   "severity": "low",
+   "scenario": "Define semantic edge as a ref to an explicitly color-typed component, then give edge a bare pin referencing a dimension token. Components are installed after the semantic rule runs, so the generated rule starts untyped. The first inference pass gives the final pin dimension. The generated pass discovers color, but leaves the pin dimension. Adding an explicit color type to the original rule changes the result.",
+   "fix": [
+    "packages/theme/src/engine/references.ts"
+   ],
+   "size": "function",
+   "cause": "pin reference inference precedes generated type inheritance",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A later literal anchor name can be taken by an earlier duplicate's generated name",
+   "where": "packages/theme/src/engine/color/hueNames.ts:17 (uniqueNames)",
+   "severity": "low",
+   "scenario": "A palette has anchors named brand, brand and brand-2 in declaration order. The second anchor takes brand-2 and the third becomes brand-2-2, even though the third anchor was the first to request brand-2. The duplicate suffix should avoid names explicitly claimed by other anchors.",
+   "fix": [
+    "packages/theme/src/engine/color/hueNames.ts"
+   ],
+   "size": "function",
+   "cause": "generated suffixes are assigned before later explicit names are reserved",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A failed step list loses the concrete names supplied by seeds",
+   "where": "packages/theme/src/engine/derive.ts:47 (settleEntry), packages/theme/src/engine/tokenSink.ts:36 (failEntry)",
+   "severity": "medium",
+   "scenario": "An editor drafts a ramp with steps ['{seeds.first}', '{seeds.next}'], where first resolves to '100' and next is still missing. An existing semantic ref to ramp-100 throws as dangling. The failed entry marks the raw string ramp-{seeds.first} rather than the concrete name it already settled, which prevents the draft from returning its reported seed issue normally.",
+   "fix": [
+    "packages/theme/src/engine/derive.ts",
+    "packages/theme/src/engine/tokenSink.ts"
+   ],
+   "size": "function",
+   "cause": "partially settled step names are discarded",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A categorical ramp's fallback discards the placements that came closest to the gates",
+   "where": "packages/theme/src/engine/color/generate.ts:178 (generate)",
+   "severity": "low",
+   "scenario": "Two fixed anchors cannot satisfy the requested hue gap and a third swatch is free to move. Every placement is infeasible because of the fixed pair, but free placements still differ in additional shortfalls. The search discards every repaired candidate and the ramp returns an even ring regardless of its shortfall, despite promising its best attempt.",
+   "fix": [
+    "packages/theme/src/engine/color/hueSearch.ts"
+   ],
+   "size": "function",
+   "cause": "search retains only feasible candidates",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A non-default theme's native color scheme is lost on a descendant mode stamp",
+   "where": "packages/theme/src/engine/emit/css.ts:206 (blocks)",
+   "severity": "medium",
+   "scenario": "A child theme adds a mode value with scheme light, and a descendant stamps that value below the theme's dark root. The descendant does not match the theme-qualified selector, while the default theme has no block for the added value. Native widgets inherit dark despite the active mode specifying light.",
+   "size": "function",
+   "cause": "unscoped scheme declarations use only the default theme",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A seed that supplies an alias hides its target's dependencies from axisDependencies",
+   "where": "packages/theme/src/engine/deps.ts:241 (axisDependencies)",
+   "severity": "medium",
+   "scenario": "A seed holds the string \"{gap}\", a pin or component uses that seed as its value, and gap varies with density. Derive resolves the seed to the alias, while dependency analysis collects axes from the seed but discards the edge to gap. Generated CSS omits the alias redeclaration at density stamps and it inherits the old gap.",
+   "size": "function",
+   "cause": "edges discovered while scanning seed values are discarded",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A partial child component suppresses the inherited producer even where the child has no value",
+   "where": "packages/theme/src/engine/merge.ts:25 (ownTokens)",
+   "severity": "medium",
+   "scenario": "A parent supplies badge with a pin and a child supplies badge with a component that has only a dark branch. Deriving the child in light mode drops the inherited pin and reports the absent component branch. The missing branch should allow the inherited producer to supply badge, as baking and runtime lookup already do for that selection.",
+   "size": "function",
+   "cause": "component and semantic names shadow without checking branch availability",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A zero-step offset fails when both ramp ends have the same lightness",
+   "where": "packages/theme/src/engine/semantics.ts:168 (deriveOne)",
+   "severity": "low",
+   "scenario": "A lighter offset of zero from the single step of a one-step brand ramp fails with a direction issue. Zero steps must return the source step regardless of which end is lighter.",
+   "size": "line",
+   "cause": "direction lookup runs before the zero-offset case",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A generated alias can fail contrast selection solely because its reference chain is long",
+   "where": "packages/theme/src/engine/semantics.ts:77 (deriveSemantics)",
+   "severity": "low",
+   "scenario": "A shared surface hex is exposed through more than 32 token aliases in a composed design system. A contrast rule rejects the surface as lacking a solid color. A check on the same surface walks the entire chain successfully.",
+   "size": "function",
+   "cause": "fixed depth limit substitutes for cycle tracking",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Offset position lookup mistakes a scale token for a failed ramp's step",
+   "where": "packages/theme/src/engine/semantics.ts:87 (rampStep)",
+   "severity": "low",
+   "scenario": "A ramp named brand has steps soft and strong but fails to resolve its hue in the active mode. A scale named brand emits dimensions brand-soft and brand-strong. An away offset by one from brand-soft emits a color reference to brand-strong, even though its source and destination both came from the dimension scale. Only actual ramp steps should supply ramp positions.",
+   "fix": [
+    "packages/theme/src/engine/derive.ts"
+   ],
+   "size": "function",
+   "cause": "step position inferred from token name and declared steps without checking its producer",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Contrast selection rejects a valid ramp whose two endpoints have the same lightness",
+   "where": "packages/theme/src/engine/semantics.ts:187 (deriveOne)",
+   "severity": "low",
+   "scenario": "A lightness ramp runs from white to white and anchors its middle step to black. A semantic asks for 4.5:1 against white. The black step passes at 21:1, but the chooser returns no token before comparing ratios because the two endpoint lightnesses match.",
+   "size": "line",
+   "cause": "direction is mandatory before the direction-independent contrast fallback",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "generateTokens throws after validation when a root theme has a case-conflicting sibling axis, instead of returning it as a problem",
+   "where": "packages/theme/src/engine/emit/tokens.ts:55 (generateTokens)",
+   "severity": "medium",
+   "scenario": "Two children of one root introduce independent axes named density and Density respectively. Each chain passes derive checks, but their CSS attributes collide. emitCss detects the combined conflict and throws out of generateTokens instead of returning its problems result.",
+   "size": "function",
+   "cause": "cross-theme axis validation runs only inside the emitter",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "lines": 3262,
@@ -674,7 +1182,25 @@
    "after": 16,
    "from": "1725e5260dbee8457637a9ab34dd2d094f395ece",
    "to": "5d846272dacfef65af0395d141e46a32e872d76a"
+  },
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "93077331dc0a0cc30c17ec8df5c6e8eccd89065f",
+   "to": "dde820baac513d2989994116e55498f84d3e8f73",
+   "changed": false
   }
  ],
- "reviewAt": "5d846272dacfef65af0395d141e46a32e872d76a"
+ "reviewAt": "dde820baac513d2989994116e55498f84d3e8f73",
+ "drifts": [
+  {
+   "after": 16,
+   "from": "5d846272dacfef65af0395d141e46a32e872d76a",
+   "to": "93077331dc0a0cc30c17ec8df5c6e8eccd89065f",
+   "kept": 0.898,
+   "gained": 2
+  }
+ ]
 }

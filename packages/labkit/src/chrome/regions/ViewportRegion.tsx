@@ -3,7 +3,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { useRovingTabIndex } from '@weasel-js/ui/roving-tab-index';
 import type { TrialChromeContext, TrialContribution } from '../types';
-import { inLayoutOrder, inRegion } from './groupsOf';
+import { drawnGroups, groupsOf, inRegion } from './groupsOf';
 
 const BUTTON = 'lk-viewport-controls__button';
 
@@ -24,8 +24,11 @@ export function ViewportRegion({ contributions, ctx }: ViewportRegionProps) {
     orientation: 'horizontal',
     itemSelector: `.${BUTTON}`,
   });
-  const mine = inRegion(contributions, 'viewport');
-  if (mine.length === 0) return null;
+  // Until a control draws, there is no overlay and no toolbar to announce.
+  const drawn = drawnGroups(groupsOf(inRegion(contributions, 'viewport')), ctx).flatMap(
+    (g) => g.entries,
+  );
+  if (drawn.length === 0) return null;
   return (
     <div
       ref={rootRef}
@@ -34,15 +37,14 @@ export function ViewportRegion({ contributions, ctx }: ViewportRegionProps) {
       aria-label="View"
       onKeyDown={onKeyDown}
     >
-      {inLayoutOrder(mine).map((c) => {
-        if (c.render) {
+      {drawn.map(({ contribution: c, rendered, body }) => {
+        if (rendered || !c.item) {
           return (
             <span key={c.id} className="lk-viewport-controls__item">
-              {c.render(ctx)}
+              {body}
             </span>
           );
         }
-        if (!c.item) return null;
         const { icon, label, shortcut, disabled, disabledReason, pressed, danger, onActivate } =
           c.item;
         return (

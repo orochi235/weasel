@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { polygonFromPoints, rectPath, type PolygonPath } from '@weasel-js/geom';
 import type { GesturePreviewSource } from 'canvas/gestureBounds';
 import {
-  classifyPathStorage, liveAnchorMarkers, liveEditablePath, pathEditPathOf, resolveEditablePathOf, storeEditablePath,
+  classifyPathStorage, liveAnchorMarkers, liveDrawnPath, liveEditablePath, pathEditPathOf, resolveEditablePathOf, storeEditablePath,
 } from './editablePath';
 import type { PathEditExtension } from './pathEditExtension';
 
@@ -63,7 +63,7 @@ describe('storeEditablePath', () => {
     expect((stored.data as { tag: number }).tag).toBe(1);
     expect((stored.pose as { rotation: number }).rotation).toBe(Math.PI / 2);
     const back = coords(resolveEditablePathOf(stored));
-    coords(world).forEach((v, i) => expect(back[i]).toBeCloseTo(v, 4));
+    for (const [i, v] of coords(world).entries()) expect(back[i]).toBeCloseTo(v, 4);
   });
 
   it('is null for a node with no polygon', () => {
@@ -134,6 +134,30 @@ describe('a path drawn from a form', () => {
     expect(storeEditablePath(stale, tri(4), extensions)).toEqual({ pose: tri(4), data: {} });
     expect(liveAnchorMarkers('a', node, [], [])).toBeNull();
     expect(liveAnchorMarkers('a', stale, [], extensions)).toBeNull();
+  });
+
+  it('paints the drawn path, not the edit path, at rest, mid-drag, on a plane, and in a moved frame', () => {
+    // At rest: the triangle, where path edit shows the apex alone.
+    expect(coords(liveEditablePath('a', node, [], null, extensions))).toEqual([10, 10]);
+    expect(coords(liveDrawnPath('a', node, [], null, extensions))).toEqual(coords(tri()));
+    // Mid-drag: the pose a handle previews.
+    const dragging: GesturePreviewSource = { previewIds: () => ['a'], previewPose: () => tri(4) };
+    expect(coords(liveDrawnPath('a', node, [dragging], null, extensions))).toEqual(coords(tri(4)));
+    // On a parallax plane: world = (plane - 10) / 2.
+    const plane = { scale: { x: 2, y: 2 }, offset: { x: 10, y: 0 } };
+    expect(coords(liveDrawnPath('a', node, [], plane, extensions))).toEqual([-5, 0, 0, 0, 0, 5]);
+    // In a container scrolled by (100, 0).
+    const scrolled = { world: (stored: unknown) => {
+      const p = stored as PolygonPath;
+      return polygonFromPoints(Array.from({ length: p.coords.length / 2 }, (_, k) => ({ x: p.coords[2 * k]! + 100, y: p.coords[2 * k + 1]! })));
+    } };
+    expect(coords(liveDrawnPath('a', node, [], null, extensions, scrolled))).toEqual([100, 0, 110, 0, 110, 10]);
+  });
+
+  it('has no drawn path apart from the edit path where no representation is in use', () => {
+    expect(liveDrawnPath('a', node, [], null, [])).toBeNull();
+    expect(liveDrawnPath('a', { ...node, data: { representation: { kind: 'apex', valid: false } } }, [], null, extensions)).toBeNull();
+    expect(liveDrawnPath('a', undefined, [], null, extensions)).toBeNull();
   });
 });
 

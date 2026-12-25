@@ -10,7 +10,10 @@ import { cutContours, curveRegions } from './curveBoolean';
 import { contourFaces } from './curveFaces';
 import type { Ring } from './adapter';
 
-/** Whether two edges of `rings` meet anywhere, other than neighbors of one ring at their shared vertex. */
+/**
+ * Whether two edges of `rings` meet anywhere, other than neighbors of one ring at their shared vertex. Neighbors that
+ * fold back along each other (a collapsed ring, a zero-width spike) share a whole stretch, so they count as meeting.
+ */
 export function ringsMeet(rings: readonly Ring[]): boolean {
   type E = { x0: number; y0: number; x1: number; y1: number; lo: number; hi: number; ring: number; k: number; n: number };
   const edges: E[] = [];
@@ -33,12 +36,18 @@ export function ringsMeet(rings: readonly Ring[]): boolean {
       if (f.hi < e.lo || f.lo > e.hi) continue;
       if (e.ring === f.ring) {
         const d = Math.abs(e.k - f.k);
-        if (d === 1 || d === e.n - 1) continue;
+        if ((d === 1 || d === e.n - 1) && !foldsBack(e, f)) continue;
       }
       if (segmentsMeet(e, f)) return true;
     }
   }
   return false;
+}
+
+/** Whether two edges run along one line in opposite directions. */
+function foldsBack(e: { x0: number; y0: number; x1: number; y1: number }, f: typeof e): boolean {
+  const ex = e.x1 - e.x0, ey = e.y1 - e.y0, fx = f.x1 - f.x0, fy = f.y1 - f.y0;
+  return ex * fy - ey * fx === 0 && ex * fx + ey * fy < 0;
 }
 
 const side = (ax: number, ay: number, bx: number, by: number, px: number, py: number): number =>

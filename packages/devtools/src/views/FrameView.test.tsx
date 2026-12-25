@@ -1,6 +1,6 @@
 /** The Frame tab against a page the test plays, whose fps overlay the test turns on behind the tab's back. */
 import { afterEach, expect, it } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import type { DevtoolsClient } from '../client';
 import { FrameView } from './FrameView';
@@ -94,4 +94,62 @@ it('turns the fps overlay back off on a second press made before the page answer
   fireEvent.click(fps);
   fireEvent.click(fps);
   expect(sent).toEqual([{ fps: true }, { fps: false }]);
+});
+
+/** A page whose fps overlay stays on whatever the panel sends, and whose frame reads the test settles by hand. */
+function heldFrames() {
+  const pending: ((v: unknown) => void)[] = [];
+  let frameReads = 0;
+  const client = {
+    onChanged: () => () => {},
+    request: (_root: string, m: { type: string }) => {
+      if (m.type === 'set-overlays') return Promise.resolve(null);
+      if (m.type === 'get-frame') {
+        frameReads++;
+        return new Promise((resolve) => { pending.push(resolve); });
+      }
+      return Promise.resolve({ selection: [], view: {}, activeTool: null, tools: [], overlays: { fps: true }, probes: {} });
+    },
+  } as unknown as DevtoolsClient;
+  const answer = (paintMs: number) => act(async () => { pending.shift()!({ paintMs, drawCalls: 2, layers: [] }); });
+  return { client, answer, frameReads: () => frameReads, waiting: () => pending.length };
+}
+
+const afterPolls = (n: number) => act(() => new Promise((r) => setTimeout(r, n * 500 + 100)));
+
+it('starts no queued frame read once the tab is gone', async () => {
+  const page = heldFrames();
+  const view = renderWithIcons(<FrameView client={page.client} rootId="r" />);
+  await waitFor(() => expect(page.waiting()).toBe(1));
+  await afterPolls(1);
+  view.unmount();
+  await page.answer(1);
+  await afterPolls(1);
+  expect(page.frameReads()).toBe(1);
+});
+
+it('keeps a late answer from a replaced connection out of the current frame', async () => {
+  const old = heldFrames();
+  const view = renderWithIcons(<FrameView client={old.client} rootId="r" />);
+  await waitFor(() => expect(old.waiting()).toBe(1));
+  const next = heldFrames();
+  view.rerender(<FrameView client={next.client} rootId="r" />);
+  await waitFor(() => expect(next.waiting()).toBe(1));
+  await next.answer(2.22);
+  expect(await screen.findByText(/2\.22/)).toBeTruthy();
+  await old.answer(1.11);
+  expect(screen.queryByText(/1\.11/)).toBeNull();
+  expect(screen.getByText(/2\.22/)).toBeTruthy();
+});
+
+it('drops the shown frame when the fps switch goes off and on between two of the page’s snapshots', async () => {
+  const page = heldFrames();
+  renderWithIcons(<FrameView client={page.client} rootId="r" />);
+  await waitFor(() => expect(page.waiting()).toBe(1));
+  await page.answer(9.5);
+  expect(await screen.findByText(/9\.50/)).toBeTruthy();
+  const fps = screen.getByRole('switch', { name: 'fps overlay' });
+  fireEvent.click(fps);
+  fireEvent.click(fps);
+  expect(screen.queryByText(/9\.50/)).toBeNull();
 });

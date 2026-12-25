@@ -1,5 +1,6 @@
 import { type AnyScene, derivedDepOf, documentOf, type NodeId, readEffectSource } from '@weasel-js/core';
 import { isTextData, type TextOutlineSource } from '@weasel-js/text';
+import { measurePath } from '@weasel-js/geom';
 
 /** Whether text `data` sets anything but blank space. */
 function setsInk(data: Pick<TextOutlineSource, 'text' | 'runs'>): boolean {
@@ -12,4 +13,17 @@ export function readsAsSource(scene: AnyScene, id: NodeId): boolean {
   if (dep === undefined) return false;
   const data = dep.node.data;
   return isTextData(data) ? setsInk(data) : readEffectSource(dep) !== null;
+}
+
+/** Whether node `id` serves as a path an effect lays something along: its outline, read as the effect reads it, has a
+ *  length to measure. A path drawn to one point, `M 10 10 L 10 10`, has none. Text counts while it sets ink, its outline
+ *  waiting on a face that may not have loaded. */
+export function measuresAsPath(scene: AnyScene, id: NodeId): boolean {
+  const dep = derivedDepOf(documentOf(scene), id);
+  if (dep === undefined) return false;
+  const data = dep.node.data;
+  if (isTextData(data)) return setsInk(data);
+  const source = readEffectSource(dep);
+  const measured = source === null ? null : measurePath(source.world);
+  return measured !== null && measured.length > 0;
 }

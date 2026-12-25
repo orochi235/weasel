@@ -26,6 +26,8 @@
   /* Only a panel's slots set these; a frame inside a panel would inherit them. */
   --_s-blur: initial;
   --_s-title-inset: initial;
+  /* A panel's title weight, for the motifs that otherwise set their title bold. */
+  --_s-panel-title-weight: initial;
 }
 
 /* The motifs that paint the frame's fill, which is sunken by default, as a field's frame is. */

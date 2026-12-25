@@ -17,11 +17,13 @@ export function readClientPixels(canvas: HTMLCanvasElement, a: { x: number; y: n
   const gl = canvasGl(canvas);
   // The buffer is stretched across the content box, in client px here.
   const box = contentBoxOf(canvas);
-  const dpr = canvas.width / (box.width * box.scale.x);
-  const x0 = Math.round((a.x - box.left) * dpr);
-  const x1 = Math.round((b.x - box.left) * dpr);
-  const y0 = Math.round((a.y - box.top) * dpr);
-  const y1 = Math.round((b.y - box.top) * dpr);
+  // Buffer px per client px, per axis: a transform can scale the two apart.
+  const sx = canvas.width / (box.width * box.scale.x);
+  const sy = canvas.height / (box.height * box.scale.y);
+  const x0 = Math.round((a.x - box.left) * sx);
+  const x1 = Math.round((b.x - box.left) * sx);
+  const y0 = Math.round((a.y - box.top) * sy);
+  const y1 = Math.round((b.y - box.top) * sy);
   const px = new Uint8Array((x1 - x0) * (y1 - y0) * 4);
   gl.readPixels(x0, canvas.height - y1, x1 - x0, y1 - y0, gl.RGBA, gl.UNSIGNED_BYTE, px);
   return px;

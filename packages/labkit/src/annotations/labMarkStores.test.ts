@@ -103,4 +103,32 @@ describe('createLabMarkStores', () => {
     registry.register('t', quietStore());
     expect(warn).not.toHaveBeenCalled();
   });
+
+  it('reads the vocabulary of the live registration, never one a released registration brought', () => {
+    const registry = createLabMarkStores();
+    const store = quietStore();
+    const old = () => ({ statuses: [] });
+    registry.register('t', store, old)();
+    registry.register('t', store);
+    expect(registry.entries()[0]?.meaning()).toBeUndefined();
+  });
+
+  it('keeps each of two overlapping registrations of one store on its own vocabulary, released in either order', () => {
+    for (const releaseNewerFirst of [true, false]) {
+      const registry = createLabMarkStores();
+      const store = quietStore();
+      const a = () => ({ statuses: [] });
+      const b = () => ({ statuses: [] });
+      const offA = registry.register('t', store, a);
+      const offB = registry.register('t', store, b);
+      expect(registry.entries()[0]?.meaning).toBe(b);
+      if (releaseNewerFirst) {
+        offB();
+        expect(registry.entries()[0]?.meaning).toBe(a);
+      } else {
+        offA();
+        expect(registry.entries()[0]?.meaning).toBe(b);
+      }
+    }
+  });
 });

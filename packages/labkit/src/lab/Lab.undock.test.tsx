@@ -203,6 +203,51 @@ describe('undocking a sidebar section', () => {
     expect(screen.queryByRole('button', { name: 'Undock Pinned' })).toBeNull();
   });
 
+  describe('a section declared dock-only', () => {
+    const tiles = (root: HTMLElement) => root.querySelectorAll('.lk-panel-tile').length;
+
+    it('stays in the sidebar when ctx.undockPanel asks to tear it out', async () => {
+      const tearer: TrialContribution = {
+        id: 'tearer',
+        region: 'sidebar',
+        render: (ctx) => (
+          <button type="button" onClick={() => ctx.undockPanel('pinned')}>
+            tear
+          </button>
+        ),
+      };
+      const { container } = await renderSettled(
+        <Lab title="T" instruments={[bare]} chrome={[pinned, tearer]} />,
+        { wrapper: withIcons },
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'tear' }));
+      expect(tiles(container)).toBe(0);
+      expect(container.querySelector('.lk-trial__sidebar')).toContainElement(
+        screen.getByText('stay'),
+      );
+    });
+
+    it('comes back beside the trial when a torn-out section is pinned, and out again when unpinned', async () => {
+      const pinnedNotes: TrialContribution = {
+        ...notes,
+        item: { ...(notes.item as object), undockable: false },
+      } as TrialContribution;
+      const lab = (chrome: TrialContribution[]) => (
+        <Lab title="T" instruments={[bare]} chrome={chrome} />
+      );
+      const view = await renderSettled(lab([notes]), { wrapper: withIcons });
+      await userEvent.click(screen.getByRole('button', { name: 'Undock Notes' }));
+      expect(tiles(view.container)).toBe(1);
+      await act(async () => view.rerender(lab([pinnedNotes])));
+      expect(tiles(view.container)).toBe(0);
+      expect(view.container.querySelector('.lk-trial__sidebar')).toContainElement(
+        screen.getByTestId('notes-body'),
+      );
+      await act(async () => view.rerender(lab([notes])));
+      expect(tiles(view.container)).toBe(1);
+    });
+  });
+
   describe('while its section is not shown', () => {
     const panels = (root: HTMLElement) => root.querySelectorAll('.lk-panel-tile').length;
 

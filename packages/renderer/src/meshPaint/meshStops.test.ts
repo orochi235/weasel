@@ -1,6 +1,7 @@
 import { describe, it, expect, expectTypeOf } from 'vitest';
 import { isMeshGradientPaint, meshFromStops, meshStops, type MeshGradientPaint } from './meshPaint';
 import { meshBounds } from './bake';
+import { patchPoints } from './surface';
 import { sampleColorRamp, type ColorRamp, type Paint } from '@weasel-js/paint';
 
 describe('meshFromStops', () => {
@@ -72,7 +73,7 @@ it('keeps the left color first at a hard edge when both patches walk backward', 
   const mesh = meshFromStops({ stops: [{ offset: 0.5, color: '#ff0000' }, { offset: 0.5, color: '#0000ff' }] });
   const patches = mesh.patches.map((patch) => ({
     ...patch,
-    points: [...patch.points.slice(0, 4).reverse(), ...patch.points.slice(4).reverse()],
+    points: patchPoints([...patch.points.slice(0, 4).reverse(), ...patch.points.slice(4).reverse()]),
   }));
   expect(meshStops({ ...mesh, patches })).toEqual([{ offset: 0.5, color: '#ff0000' }, { offset: 0.5, color: '#0000ff' }]);
 });

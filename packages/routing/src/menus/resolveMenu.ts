@@ -5,7 +5,7 @@ import {
   type PrefOwner, type PrefStatus,
   type PrefAction, type PrefActions, type PrefBoolean, type PrefColor, type PrefEnum, type PrefGroup,
   type PrefField, type PrefGroupAs, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
-  type PrefPaint, type PrefSection, type PrefString, type PrefUnion,
+  type PrefPaint, type PrefQuantity, type PrefSection, type PrefString, type PrefUnion,
 } from '@weasel-js/prefs-schema';
 import { actionItems, type ActionItem } from '../interactions/actions/actionItems';
 import { actionItemShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
@@ -15,7 +15,7 @@ import { actionSettingsParams, readActionSettings } from '../interactions/action
 import { isDev } from '@weasel-js/registry';
 import { itemsNamed } from './itemsNamed';
 import { sep, tidy, withReason } from './separators';
-import { booleanRows, colorRows, enumRows, numberRows, stringRows } from './valueRows';
+import { booleanRows, colorRows, enumRows, numberRows, quantityRows, stringRows } from './valueRows';
 import { partSeparators } from './pickMenu';
 import type { MenuDef, MergedMenuDef } from './types';
 import {
@@ -177,6 +177,7 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: Pref
       return key === ctx.entry && !(leaf as PrefEnum).readout ? submenu(key, leaf, rows) : rows;
     }
     case 'number': return numberRows(ctx.src, leaf as PrefNumber, key, path, off);
+    case 'quantity': return quantityRows(ctx.src, leaf as PrefQuantity, key, path, off);
     case 'color': return colorRows(ctx.src, leaf as PrefColor, key, path, off);
     case 'string': return stringRows(ctx.src, leaf as PrefString, key, path, off);
     case 'object': return compound((draw) => objectRows(draw, leaf as PrefObject, key, path));

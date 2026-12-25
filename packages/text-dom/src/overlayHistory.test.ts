@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { changeKind, overlayHistory, type OverlayState } from './overlayHistory';
 
 it('records no step for a change that leaves the runs as they were, whatever order their keys are in', () => {
@@ -118,4 +118,52 @@ it('redoes to the text an undo began on, though the browser had made its own und
   expect(state).toEqual(a);
   history.redo();
   expect(state).toEqual(ab);
+});
+
+describe('a composition at the undo depth', () => {
+  const at = (n: number) => ({ start: n, end: n });
+  const filled = () => {
+    let state: OverlayState = { runs: [{ text: '' }], selection: at(0), style: null };
+    const history = overlayHistory({ read: () => state, write: (s) => { state = s; } });
+    for (let i = 0; i < 200; i++) {
+      history.before('other');
+      state = { runs: [{ text: 'x'.repeat(i + 1) }], selection: at(i + 1), style: null };
+      history.after();
+    }
+    return { history, set: (s: OverlayState) => { state = s; }, get: () => state };
+  };
+  const undoAll = (h: ReturnType<typeof filled>) => {
+    let steps = 0;
+    for (let last = h.get(); ; last = h.get()) {
+      h.history.undo();
+      if (h.get() === last) return steps;
+      steps++;
+    }
+  };
+
+  it('keeps all 200 steps when the composition is canceled, though it made more than one', () => {
+    const h = filled();
+    const opened = h.get();
+    h.history.startCompose();
+    h.history.before(changeKind('insertCompositionText'));
+    h.set({ runs: [{ text: `${opened.runs[0]!.text}か` }], selection: at(201), style: null });
+    h.history.after();
+    h.history.before(changeKind('deleteCompositionText'));
+    h.set({ runs: [{ text: `${opened.runs[0]!.text}` }], selection: at(200), style: null });
+    h.history.after();
+    h.history.endCompose();
+    expect(undoAll(h)).toBe(200);
+    expect(h.get().runs).toEqual([{ text: '' }]);
+  });
+
+  it('still evicts the oldest step for a composition that commits', () => {
+    const h = filled();
+    h.history.startCompose();
+    h.history.before(changeKind('insertCompositionText'));
+    h.set({ runs: [{ text: `${'x'.repeat(200)}か` }], selection: at(201), style: null });
+    h.history.after();
+    h.history.endCompose();
+    expect(undoAll(h)).toBe(200);
+    expect(h.get().runs).toEqual([{ text: 'x' }]);
+  });
 });

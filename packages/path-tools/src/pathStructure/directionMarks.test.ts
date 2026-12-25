@@ -9,7 +9,7 @@ const path = polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 1
 const ext = createDirectionExtension({ color: COLOR });
 
 const marks = (shown: (id: string) => boolean) => ext.marks!({
-  id: 'p', node: { pose: path, data: null }, path, anchors: pathToAnchors(path),
+  id: 'p', node: { pose: path, data: null }, path, drawnPath: path, anchors: pathToAnchors(path),
   view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
   toScreen: (p) => ({ x: p.x * 2, y: p.y * 2 }),
   color: (role: { fallback: string }) => role.fallback, isVisible: shown, selected: null,

@@ -3,7 +3,7 @@
  * as a script writes the overlay: the overlay's own history answers Mod+Z instead.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import { createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
@@ -50,6 +50,23 @@ async function open(c: Case): Promise<HTMLElement> {
   return overlayReady(host);
 }
 
+const centerOf = (el: Element): [x: number, y: number] => {
+  const r = el.getBoundingClientRect();
+  return [r.x + r.width / 2, r.y + r.height / 2];
+};
+
+/** How long a press on selected text is held before it moves. Chromium on a Mac takes a press that moves within 150 ms
+ *  as the start of a new selection, not as a drag of the text. */
+const TEXT_DRAG_HOLD_MS = 400;
+
+/** Drag the selected text in `from` onto `to` with the real mouse. */
+async function dragText(from: Element, to: Element): Promise<void> {
+  const [start, end] = [centerOf(from), centerOf(to)];
+  await commands.pointer([{ to: start }, { down: true }]);
+  await new Promise((done) => setTimeout(done, TEXT_DRAG_HOLD_MS));
+  await commands.pointer([{ to: [(start[0] + end[0]) / 2, end[1]] }, { to: end }, { up: true }]);
+}
+
 function committed(): TextEditCommit {
   flushSync(() => edit.commitEdit());
   expect(commits).toHaveLength(1);
@@ -94,5 +111,24 @@ describe('undo inside the edit overlay', () => {
     await userEvent.keyboard(UNDO);
     await userEvent.keyboard(REDO);
     expect(committed().runs).toEqual([{ text: 'abc' }, { text: 'XY', bold: true }]);
+  });
+});
+
+describe('undo across a drag within the edit overlay', () => {
+  it('hears the drop ahead of the two inputs the move makes, and undoes the move as one step', async () => {
+    const overlay = await open({ text: 'ab cd', runs: [{ text: 'ab', bold: true }, { text: ' cd' }], caret: 'all' });
+    const [moved, rest] = Array.from(overlay.querySelectorAll<HTMLElement>('[data-run]'));
+    window.getSelection()!.selectAllChildren(moved!);
+    const order: string[] = [];
+    const note = (e: Event) => order.push(e.type === 'beforeinput' ? (e as InputEvent).inputType : e.type);
+    overlay.addEventListener('drop', note);
+    overlay.addEventListener('beforeinput', note);
+    await dragText(moved!, rest!);
+    overlay.removeEventListener('drop', note);
+    overlay.removeEventListener('beforeinput', note);
+    expect(order).toEqual(['drop', 'deleteByDrag', 'insertFromDrop']);
+    expect(overlay.textContent).not.toBe('ab cd');
+    await userEvent.keyboard(UNDO);
+    expect(overlay.textContent).toBe('ab cd');
   });
 });

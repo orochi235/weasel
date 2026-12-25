@@ -38,13 +38,9 @@ const drawsWhole = (image: ImageBitmap, src: ImageDrawCommand['source']): boolea
 export function drawImage(ctx: DrawContext, cmd: ImageDrawCommand): void {
   if (closed(cmd.image)) return;
   uploadBitmap(ctx, cmd.image);
-  const whole = drawsWhole(cmd.image, cmd.source);
-  if (whole && ctx.imageCache.lacksMipmaps(cmd.image)
-      && isMinified(ctx, cmd)) {
-    ctx.imageCache.buildMipmaps(cmd.image);
-  }
   // Without mipmaps a whole draw samples as a sub-rect one does, so it stays in their run.
-  const mips = whole && ctx.imageCache.hasMipmaps(cmd.image);
+  const mips = drawsWhole(cmd.image, cmd.source)
+    && ctx.imageCache.samplesMipmaps(cmd.image, () => isMinified(ctx, cmd));
   const { slot, tint } = stageImage(ctx, cmd.image, cmd.sampling ?? 'linear', mips);
 
   // Sampling window: the whole bitmap unless `source` narrows it, with the

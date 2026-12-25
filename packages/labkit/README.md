@@ -278,7 +278,8 @@ addTrial('demo', { config: { gap: AUTO } });
 A field can be auto only if it says so. `.auto()` opts it in, and an auto field
 reads `undefined`. `.auto(fn)` also attaches a resolver: the instrument reads the
 computed value rather than writing `?? compute()` itself, and the ghosted control
-draws that number. `.initial(AUTO)` opts in and opens the field auto
+draws that number. A resolver reads the trial's own config: the values of a schema
+the config is drawn over (`{ over }`) are not in it. `.initial(AUTO)` opts in and opens the field auto
 instead of pinned at its default. A field that says none of these, like `seed`,
 has no dot and no gesture: the default for a value the instrument cannot
 receive as `undefined`, like a color going straight to a uniform.
@@ -528,7 +529,10 @@ turns it off for all of them.
 
 A trial's chrome has six named regions — `titlebar`, `toolbar`, `palette`,
 `sidebar`, `viewport`, `status`. A `TrialContribution` names one and supplies
-data the region lays out, or a `render` function that opts out of that layout.
+data the region lays out, or a `render` function that draws its own content in
+place of the region's button, section or readout. `group`, `start` and `end`
+still place a rendered contribution, so sharing a group with an `end` member
+moves it to the far end too; only the lab's `overlay` region lays nothing out.
 The `palette` region is a rail of tools and commands: a `ToolItem` writes the
 tool slot when pressed and reads as current while the slot names it, and a
 `CommandItem` carries an `onActivate`, runs once per press, and never latches:

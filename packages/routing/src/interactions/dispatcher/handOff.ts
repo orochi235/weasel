@@ -67,7 +67,7 @@ function handOff(
     const taker = inFlight.recordOf(gestureId);
     const took = taker?.drag?.passed === taken.passed;
     // The press ranked again, as a record of its own: which action took the drag, and over which.
-    trace?.push(buildDispatchRecord([{ r, walked }], press, pressCtx, false, walked.stop === 'fired' ? 'handled' : 'unhandled'));
+    trace?.push(buildDispatchRecord([{ r, walked, ctx: pressCtx }], press, pressCtx, false, walked.stop === 'fired' ? 'handled' : 'unhandled'));
     if (!taker || !took || inFlight.recordOf(gestureId) !== taker) return null;
     if (feedMove(run, event) !== 'pass') return taker;
     record = taker;

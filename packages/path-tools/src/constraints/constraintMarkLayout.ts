@@ -15,7 +15,7 @@
  */
 
 import { constraintFits, type AnchorPair, type ConstraintPoint, type PathConstraint, type Point } from '@weasel-js/geom';
-import { at, createMarkPlaces, type MarkedShape, type MarkPlaces } from './constraintMarkPlaces';
+import { at, createMarkPlaces, type MarkedShape, type MarkPlaces, type SharedMarkPlaces } from './constraintMarkPlaces';
 
 /** One stroke of a mark: a polyline through `points`, closed back to its start when `closed`. */
 export interface MarkStroke {
@@ -115,13 +115,15 @@ function markStrokes(c: PathConstraint, places: MarkPlaces): MarkStroke[] {
  * The strokes of each of `constraints`' marks, for anchors at the screen
  * positions `points`, handles included, in order; null for a constraint
  * naming an anchor `points` does not have. `shape` tells what is drawn
- * between and around them.
+ * between and around them; `shared`, the places other marks drawn with these
+ * took (see {@link createMarkPlaces}).
  */
 export function constraintMarkStrokes(
   points: readonly ConstraintPoint[],
   constraints: readonly PathConstraint[],
   shape: MarkedShape = {},
+  shared?: SharedMarkPlaces,
 ): (MarkStroke[] | null)[] {
-  const places = createMarkPlaces(points, shape);
+  const places = createMarkPlaces(points, shape, shared);
   return constraints.map((c) => (constraintFits(c, points.length) ? markStrokes(c, places) : null));
 }

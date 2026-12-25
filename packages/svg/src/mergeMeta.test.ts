@@ -24,4 +24,31 @@ describe('mergeMeta', () => {
       '<a:item n="1"></a:item><a:item n="3"></a:item><a:note n="4"></a:note><b:item n="6"></b:item>',
     );
   });
+
+  it('keeps the added side\'s order across prefixes when its list sits on another bucket', () => {
+    const ns = { p: 'urn:p', q: 'urn:q' };
+    const have: NamespaceMeta = {
+      p: { elements: { first: [el('p1')] }, content: [{ child: 'first', index: 0 }, { child: 'q:first', index: 0 }] },
+      q: { elements: { first: [el('q1')] } },
+    };
+    const added: NamespaceMeta = {
+      q: { elements: { second: [el('q2')] }, content: [{ child: 'second', index: 0 }, { child: 'p:second', index: 0 }] },
+      p: { elements: { second: [el('p2')] } },
+    };
+    expect(metaElementsXml(mergeMeta(have, added), ns)).toBe(
+      '<p:first n="p1"></p:first><q:first n="q1"></q:first><q:second n="q2"></q:second><p:second n="p2"></p:second>',
+    );
+  });
+
+  it('writes every added element after the kept ones when only the kept side orders across prefixes', () => {
+    const ns = { p: 'urn:p', q: 'urn:q' };
+    const have: NamespaceMeta = {
+      p: { elements: { only: [el('p0')] } },
+      q: { elements: { first: [el('q1')] }, content: [{ child: 'first', index: 0 }, { child: 'p:only', index: 0 }] },
+    };
+    const added: NamespaceMeta = { p: { elements: { extra: [el('p3')] } } };
+    expect(metaElementsXml(mergeMeta(have, added), ns)).toBe(
+      '<q:first n="q1"></q:first><p:only n="p0"></p:only><p:extra n="p3"></p:extra>',
+    );
+  });
 });

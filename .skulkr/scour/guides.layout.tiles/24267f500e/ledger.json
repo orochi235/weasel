@@ -4,8 +4,10 @@
  "files": [
   "packages/guides/src/layout/strategies/slots.ts",
   "packages/guides/src/layout/strategies/snapPoint.ts",
+  "packages/guides/src/layout/strategies/testing/drops.ts",
   "packages/guides/src/layout/strategies/testing/moveLayoutStubs.ts",
   "packages/guides/src/layout/strategies/tileCells.ts",
+  "packages/guides/src/layout/strategies/tileDrop.ts",
   "packages/guides/src/layout/strategies/tileGrid.ts"
  ],
  "occasions": [
@@ -64,6 +66,50 @@
    "at": "2026-12-05T21:34:36.407Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3079731,
+   "minutes": 1.2222833333333334,
+   "at": "2026-12-23T22:06:19.811Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2740784,
+   "minutes": 0.9555333333333333,
+   "at": "2026-12-23T22:07:18.268Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.305984,
+   "minutes": 1.2765666666666666,
+   "at": "2026-12-23T22:08:37.948Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.30026810000000004,
+   "minutes": 1.05625,
+   "at": "2026-12-23T22:09:42.534Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -435,11 +481,13 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     6
     ]
    }
   },
@@ -484,6 +532,194 @@
      5
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Multi-item swaps can move two residents into the same cell.",
+   "where": "packages/guides/src/layout/strategies/tileDrop.ts:76 (displacedBy)",
+   "severity": "medium",
+   "scenario": "In a four-cell row, drag two children whose original centers are both in cell 0 onto residents in cells 1 and 2. The vacated list is [0, 0]; both residents are assigned cell 0 even though cell 3 is free. The same code can send a displaced resident into a cell still occupied by an unselected sibling if a selected child originally shared it.",
+   "size": "function",
+   "cause": "vacated cells are neither deduplicated nor checked against remaining residents",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/guides/src/layout/strategies/tileDrop.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Overflow drops omit free cells that an arrival can use.",
+   "where": "packages/guides/src/layout/strategies/tileDrop.ts:34 (tileDropOf)",
+   "severity": "medium",
+   "scenario": "In a full 2×1 scroll grid with 100×100 bounds, offer one outside child at a probe near (75, 150) in the second column of the next row. Drop enumeration only offers cell 2 at (25, 150); an arrival at the same location can use cell 3. Both cells belong to the second row reported by the grid's overflow extent.",
+   "size": "line",
+   "cause": "overflow drop capacity counts individual children instead of whole lines",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/guides/src/layout/strategies/tileDrop.ts",
+    "packages/guides/src/layout/strategies/tileCells.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Centered arrivals skip cell sizing.",
+   "where": "packages/guides/src/layout/strategies/tileGrid.ts:89 (placeArrivals)",
+   "severity": "medium",
+   "scenario": "Insert a 20×20 rectangle at (40, 40) into an empty 100×100 single-cell grid. Its center equals the center of the mapped 100×100 rectangle, so arrive returns no pose update. A drop into the same cell writes the entire cell rect. The same shortcut drops custom cellToPose changes that preserve the center.",
+   "size": "design",
+   "cause": "center equality used as full pose equality",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/guides/src/layout/strategies/tileGrid.ts",
+    "packages/core/src/core/scene/layoutPass.ts",
+    "packages/core/src/layout/types.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A custom tile snap can get a different candidate set than the drop contract specifies.",
+   "where": "packages/guides/src/layout/strategies/tileDrop.ts:103 (tileDropTargets)",
+   "severity": "medium",
+   "scenario": "In an empty four-cell row, use a density-sensitive snap that chooses the nearest cell when offered four cells and the last cell when offered three. With probes centered in cells 0 and 1, a two-member drop picks cell 0 for the lead and reuses cell 1 for the follower. The snap would choose cell 3 for the follower if called with the three cells left after the lead took cell 0.",
+   "fix": [
+    "packages/guides/src/layout/strategies/followers.ts",
+    "packages/guides/src/layout/strategies/tileDrop.ts"
+   ],
+   "size": "design",
+   "cause": "cached follower picks assume removing an unpicked candidate cannot affect the snap",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Zero-pitch tiles cannot recognize their own poses.",
+   "where": "packages/guides/src/layout/strategies/tileCells.ts:66 (lineAt)",
+   "severity": "medium",
+   "scenario": "Collapse a gapless one-column, two-row grid to zero width during resize, then drag an existing child onto the other row. Both children were placed at the grid's x coordinate, but indexing those poses divides 0 by 0. The destination resident is invisible to displacement, and the offered swap stacks the dragged child in the resident's row.",
+   "size": "function",
+   "cause": "zero pitch passes through index division",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/guides/src/layout/strategies/tileCells.ts",
+    "packages/guides/src/layout/strategies/tileGrid.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A collapsed ring loses the order established by a slot drop",
+   "where": "packages/guides/src/layout/strategies/slots.ts:68 (slots order)",
+   "severity": "medium",
+   "scenario": "Use four children on a 100 × 40 ring with inset 20. The built-in ring collapses vertically, putting slots 0 and 2 at the same center to working precision. Drop a child into that pair, then resize the container tall enough to reopen the ring. The order is reconstructed from indistinguishable centers and IDs, so the children can reopen in the opposite order from the accepted drop.",
+   "fix": [
+    "packages/guides/src/layout/strategies/arrangements.ts"
+   ],
+   "size": "design",
+   "cause": "coincident slots have no recoverable occurrence identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Reject grids lay out existing excess children beyond their declared capacity",
+   "where": "packages/guides/src/layout/strategies/tileCells.ts:190 (settleTiles)",
+   "severity": "medium",
+   "scenario": "Give an existing group with two children a one-cell reject grid, or replace its two-cell layout with that strategy. Resting layout calls settleTiles without an arrival to reject. It assigns the second child index 1 after filling index 0, placing it outside the container even though the strategy declares only one usable cell. The same grid refuses the equivalent over-capacity arrival.",
+   "fix": [
+    "packages/guides/src/layout/strategies/tileCells.ts",
+    "packages/guides/src/layout/strategies/tileGrid.ts"
+   ],
+   "size": "design",
+   "cause": "the fallback placement loop does not stop at the grid capacity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -502,8 +738,28 @@
     "at": "2026-11-25T23:54:41.303Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1741
  },
  "lines": 835,
- "firstArea": "guides.layout_2"
+ "firstArea": "guides.layout_2",
+ "reviewAt": "afe69bc3021bbfd32e096f072af534633ce59129",
+ "fixMoves": [
+  {
+   "run": 726,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "c9d7f876be2b2fa593ec6b4430eec31d370063b4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "c9d7f876be2b2fa593ec6b4430eec31d370063b4",
+   "to": "afe69bc3021bbfd32e096f072af534633ce59129",
+   "kept": 0.97,
+   "gained": 2
+  }
+ ]
 }

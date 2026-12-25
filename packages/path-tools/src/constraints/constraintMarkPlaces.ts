@@ -63,6 +63,27 @@ function toward(p: Point, to: Point, fallback: Point): Point {
   return len > 1e-9 ? { x: (to.x - p.x) / len, y: (to.y - p.y) / len } : fallback;
 }
 
+/** The places taken on segments and anchors, which several calls of {@link createMarkPlaces} can share so marks
+ *  drawn in one pass for different numberings of the same anchors still each take a place of their own. */
+export interface MarkOccupancy {
+  /** Each segment's taken places, by the key its stroke is named by. Ticks squeezed closer than a `SEGMENT_STEP`
+   *  are in no row. */
+  readonly segments: Map<string, { d: number; row: number | null; ticks: boolean }[]>;
+  /** Each anchor's taken places round it, by its key. */
+  readonly anchors: Map<string, Set<number>>;
+}
+
+/** A fresh {@link MarkOccupancy}, nothing taken. Make one per draw, never across frames or views. */
+export function createMarkOccupancy(): MarkOccupancy {
+  return { segments: new Map(), anchors: new Map() };
+}
+
+/** Places shared with other calls: the store, and what names anchor `i` of these points in it. */
+export interface SharedMarkPlaces {
+  occupancy: MarkOccupancy;
+  keyOf(anchor: number): string;
+}
+
 /** A segment's stroke, from its lower-numbered anchor to its other. */
 interface Stroke {
   /** Names the segment, apart from any other between the same anchors. */
@@ -90,17 +111,17 @@ function polyline(points: readonly Point[], ends: readonly number[], key: string
   };
 }
 
-function strokeOf(points: readonly ConstraintPoint[], [i, j]: AnchorPair, shape: MarkedShape): Stroke {
+function strokeOf(points: readonly ConstraintPoint[], [i, j]: AnchorPair, shape: MarkedShape, keyOf: (k: number) => string): Stroke {
   const [a, b] = [Math.min(i, j), Math.max(i, j)];
   const curved = [a, b].some((k) => points[k].inHandle || points[k].outHandle);
   const run = curved ? shape.segment?.(i, j) : null;
-  if (!run) return polyline([points[a], points[b]], [Math.hypot(points[b].x - points[a].x, points[b].y - points[a].y)], `${a}:${b}`);
+  if (!run) return polyline([points[a], points[b]], [Math.hypot(points[b].x - points[a].x, points[b].y - points[a].y)], `${keyOf(a)}:${keyOf(b)}`);
   const [p, q] = run.map((k) => points[k]);
   const cubic = [p, p.outHandle ?? p, q.inHandle ?? q, q];
   const [c0, c1, c2, c3] = run[0] > run[1] ? cubic.reverse() : cubic;
   const [flat, ends]: [number[], number[]] = [[], []];
   flattenCubicWithArcLen(c0.x, c0.y, c1.x, c1.y, c2.x, c2.y, c3.x, c3.y, FLATTEN_PX, flat, ends);
-  return polyline([c0, ...ends.map((_, k) => ({ x: flat[2 * k], y: flat[2 * k + 1] }))], ends, run.join('>'));
+  return polyline([c0, ...ends.map((_, k) => ({ x: flat[2 * k], y: flat[2 * k + 1] }))], ends, run.map(keyOf).join('>'));
 }
 
 /** Distances from a segment's middle, nearest first and to each side in turn, that leave `half` to spare within `length`. */
@@ -112,8 +133,8 @@ function* steps(length: number, half: number, step: number): Generator<number> {
   }
 }
 
-/** A place taken on a segment. Ticks squeezed closer than a `SEGMENT_STEP` are in no row. */
-interface Taken { d: number; row: number | null; ticks: boolean }
+/** A place taken on a segment. */
+type Taken = MarkOccupancy['segments'] extends Map<string, (infer T)[]> ? T : never;
 
 function takeOnSegment(taken: Taken[], length: number, half: number, ticks: boolean): { d: number; row: number } {
   // Ticks are only ever on the stroke, so they have no further row to go to.
@@ -161,15 +182,16 @@ const entry = <K, V>(map: Map<K, V>, key: K, make: () => V): V => {
   return made;
 };
 
-/** The places marks take on the segments and anchors of `points`, none given out yet. */
-export function createMarkPlaces(points: readonly ConstraintPoint[], shape: MarkedShape): MarkPlaces {
+/** The places marks take on the segments and anchors of `points`: none given out yet, or, given `shared`, those its
+ *  store holds, an anchor named in it by `shared.keyOf`. */
+export function createMarkPlaces(points: readonly ConstraintPoint[], shape: MarkedShape, shared?: SharedMarkPlaces): MarkPlaces {
   const { contains } = shape;
   const centroid = centroidOf(points);
-  const segments = new Map<string, Taken[]>();
-  const anchors = new Map<number, Set<number>>();
+  const { segments, anchors } = shared?.occupancy ?? createMarkOccupancy();
+  const keyOf = shared ? (k: number) => shared.keyOf(k) : String;
   return {
     onSegment(s, half, ticks) {
-      const stroke = strokeOf(points, s, shape);
+      const stroke = strokeOf(points, s, shape, keyOf);
       const { d, row } = takeOnSegment(entry(segments, stroke.key, () => []), stroke.length, half, ticks);
       const { m, u } = stroke.along(d);
       const left = { x: -u.y, y: u.x };
@@ -180,7 +202,7 @@ export function createMarkPlaces(points: readonly ConstraintPoint[], shape: Mark
     },
     atAnchor(anchor) {
       const p = points[anchor];
-      return takeAtAnchor(entry(anchors, anchor, () => new Set()), p, toward(p, centroid, { x: 0, y: 1 }), contains);
+      return takeAtAnchor(entry(anchors, keyOf(anchor), () => new Set()), p, toward(p, centroid, { x: 0, y: 1 }), contains);
     },
   };
 }

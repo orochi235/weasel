@@ -240,6 +240,27 @@ describe('the Message and Note actions', () => {
     expect(dataOf(scene).steps.map((step) => step.kind)).toEqual(['message', 'activate', 'activate', 'message']);
   });
 
+  it.each([
+    ['a theme set in a larger face', (scene: Scene) => {
+      const night = DIAGRAM_THEMES.night!;
+      scene.doc.set(DIAGRAM_THEME_KEY, { ...night, id: 'big', font: { ...night.font, size: 24 } });
+      return scene;
+    }],
+    ['a face the root holds as its own', () => createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
+      initial: sequenceSpecs(data, { id: 'seq', at: AT, font: { fontFamily: 'serif', fontSize: 22 } }) as never,
+    })],
+  ])('previews a dragged note in the box it lands in, in %s', (_name, make) => {
+    const scene = make(sceneOf());
+    const y = AT.y + geometry(scene).slots[0]!.y;
+    const before = new Set(geometry(scene).notes.map((n) => n.id));
+    const { overlay } = drag(createDrawNoteAction(), scene, { x: col(scene, 'c'), y }, { x: col(scene, 'a'), y });
+    const box = geometry(scene).notes.find((n) => !before.has(n.id))!.box;
+    const corners = [{ x: AT.x + box.x, y: AT.y + box.y }, { x: AT.x + box.x + box.width, y: AT.y + box.y + box.height }];
+    const points = (overlay as unknown as { points: Vec2[] }[])[0]!.points;
+    for (const corner of corners) expect(points.some((p) => Math.abs(p.x - corner.x) < 1e-6 && Math.abs(p.y - corner.y) < 1e-6)).toBe(true);
+  });
+
   it('spans a dragged note over the lifelines it crosses', () => {
     const scene = sceneOf();
     const y = AT.y + geometry(scene).slots[0]!.y;

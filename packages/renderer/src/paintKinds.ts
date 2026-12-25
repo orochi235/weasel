@@ -254,30 +254,80 @@ function kindReady(id: string, loader = LOADERS.get(id)): boolean {
   return loader ? loader.has(id) : KINDS.has(id);
 }
 
-async function waitForKind(id: string): Promise<void> {
-  for (;;) {
-    const loader = LOADERS.get(id);
-    if (kindReady(id, loader)) return;
-    if (!loader) throw new Error(`weasel: paint kind "${id}" lost its loader while loading.`);
+/** One load being waited on: the loader asked, the load it started, and whether that load has settled. */
+interface Watched {
+  loader: Loader;
+  started: Promise<void> | undefined;
+  settled: boolean;
+}
 
-    let unsubscribe: () => void = () => {};
-    const changed = new Promise<void>((resolve) => {
-      unsubscribe = LOADERS.subscribe(() => {
-        if (LOADERS.get(id) !== loader) resolve();
+/**
+ * Wait until every kind in `ids` is ready, as one wait: it listens to both the loaders and the registered kinds, so
+ * a kind registered directly while its loader's import still hangs counts, and it settles once, when all are ready
+ * or at the first failure, ending every subscription it made. The loads themselves keep running and land as they
+ * would; only the waiting stops.
+ */
+function waitForKinds(ids: readonly string[]): Promise<void> {
+  if (ids.every((id) => kindReady(id))) return Promise.resolve();
+  return new Promise<void>((resolve, reject) => {
+    let done = false;
+    let queued = false;
+    const watching = new Map<string, Watched>();
+    const unsubscribes: (() => void)[] = [];
+    const finish = (err?: unknown): void => {
+      if (done) return;
+      done = true;
+      for (const unsubscribe of unsubscribes) unsubscribe();
+      if (err === undefined) resolve();
+      else reject(err);
+    };
+    // Rechecked a microtask after the wake, not inside the notification: a registry whose `has` the loader reads
+    // (paint-kinds' own) may not hold the kind's other half yet.
+    const wake = (): void => {
+      if (done || queued) return;
+      queued = true;
+      queueMicrotask(() => {
+        queued = false;
+        check();
       });
-    });
-    const started = startLoad(id);
-    try {
-      await Promise.race([started, changed]);
-    } catch (err) {
-      if (LOADERS.get(id) === loader && loader.started === started) throw err;
-    } finally {
-      unsubscribe();
-    }
-    if (LOADERS.get(id) === loader && loader.started === started && !kindReady(id, loader)) {
-      throw new Error(`weasel: the loader for paint kind "${id}" did not register it.`);
-    }
-  }
+    };
+    const watch = (id: string, loader: Loader): void => {
+      const started = startLoad(id);
+      const seen: Watched = { loader, started, settled: false };
+      watching.set(id, seen);
+      void started?.then(
+        () => {
+          seen.settled = true;
+          wake();
+        },
+        (err: unknown) => {
+          seen.settled = true;
+          if (LOADERS.get(id) === loader && loader.started === started) finish(err);
+          else wake();
+        },
+      );
+    };
+    const check = (): void => {
+      if (done) return;
+      try {
+        let ready = true;
+        for (const id of ids) {
+          const loader = LOADERS.get(id);
+          if (kindReady(id, loader)) continue;
+          ready = false;
+          if (!loader) throw new Error(`weasel: paint kind "${id}" lost its loader while loading.`);
+          const seen = watching.get(id);
+          if (!seen || seen.loader !== loader || loader.started !== seen.started) watch(id, loader);
+          else if (seen.settled) throw new Error(`weasel: the loader for paint kind "${id}" did not register it.`);
+        }
+        if (ready) finish();
+      } catch (err) {
+        finish(err);
+      }
+    };
+    unsubscribes.push(LOADERS.subscribe(wake), KINDS.subscribe(wake));
+    check();
+  });
 }
 
 /** Is `id` registered, or declared with a loader? */
@@ -301,9 +351,7 @@ export async function warmPaintKinds(kinds?: readonly string[]): Promise<void> {
       throw new Error(`weasel warmPaintKinds: "${id}" is neither registered nor loadable.`);
     }
   }
-  while (!ids.every((id) => kindReady(id))) {
-    await Promise.all(ids.map(waitForKind));
-  }
+  await waitForKinds(ids);
 }
 
 /** @internal Test helper — do not call from product code. */

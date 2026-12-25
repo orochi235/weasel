@@ -47,7 +47,7 @@ export function useCanvasHandle(
   const {
     hitTestExtrasIn, clientToWorld, requestRedraw, subscribeFrame, subscribeBeforePaint,
     subscribeResume, registerLayer, getView, setView, subscribeView,
-    getPaintedVersion, paintedCursor, cursorSink, getDebug,
+    getPaintedVersion, paintedCursor, cursorSink, getDebug, canvasKey,
   } = api;
   const readIdsRef = useRef<IdReaders>(NO_READERS);
   const readIds = useCallback<CanvasExtensionApi['readIds']>(
@@ -90,6 +90,7 @@ export function useCanvasHandle(
     paintedCursor,
     cursorSink,
     getDebug,
+    canvasKey,
     pickAt,
     readIds,
     readIdsSync,
@@ -98,6 +99,6 @@ export function useCanvasHandle(
        getSurfaceRect, clientToWorld, requestRedraw, subscribeFrame, subscribeBeforePaint, subscribeResume,
        registerLayer,
        hitTestExtras, getView, setView, subscribeView, getPaintedVersion,
-       paintedCursor, cursorSink, getDebug, pickAt, readIds, readIdsSync]);
+       paintedCursor, cursorSink, getDebug, canvasKey, pickAt, readIds, readIdsSync]);
   return readIdsRef;
 }

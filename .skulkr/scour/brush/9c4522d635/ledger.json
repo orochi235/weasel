@@ -39,6 +39,39 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.20970260000000002,
+   "minutes": 0.5034,
+   "at": "2026-12-24T05:35:59.174Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2241119,
+   "minutes": 0.62385,
+   "at": "2026-12-24T05:36:40.196Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2268774,
+   "minutes": 0.55135,
+   "at": "2026-12-24T05:37:14.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -63,7 +96,95 @@
      3
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Nested brush sizes silently keep separate values instead of being shared",
+   "where": "packages/brush/src/brushSize.ts:45 (shareBrushSize)",
+   "severity": "medium",
+   "scenario": "Two custom brush tools declare a numeric size at `tip.radius` using the dotted option path supported by `ToolOptionStep`. Passing the returned map to `shareToolOptions` puts the share under `tip.radius`, but `toolOptionSlot` only looks for a share under `tip`. Stepping one brush leaves the other brush's size unchanged. Sharing that size while keeping sibling options private needs a leaf-level share.",
+   "fix": [
+    "packages/routing/src/tools/toolOptions.ts"
+   ],
+   "size": "design",
+   "cause": "dotted leaf shares are emitted into a top-level-only share model",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Nested sizes bypass screen-pixel validation",
+   "where": "packages/brush/src/brushSize.ts:39 (shareBrushSize)",
+   "severity": "medium",
+   "scenario": "A brush declares `size.option: 'tip.radius'` and puts a numeric radius with `measure: 'length'` inside the `tip` prefs group. Calling `shareBrushSize` with the default key succeeds because it looks for the literal root child `tip.radius`. The reserved key should reject this declared world-unit size just as it rejects the same leaf at the root.",
+   "size": "function",
+   "cause": "literal child lookup for a dotted option path",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Deleted custom brushes leave permanent cache entries",
+   "where": "packages/brush/src/brushSize.ts:45 (shareBrushSize)",
+   "severity": "low",
+   "scenario": "An editor gives each document's custom brush group its own share key using the document ID, so two open documents can maintain independent sizes. Repeatedly opening and closing documents with distinct IDs adds a frozen map and its string key on each open. Closing a document releases its tools but the module map retains every entry for the session. Render-time identity only requires reuse while a caller still holds the returned map.",
+   "size": "design",
+   "cause": "process-wide strong cache for caller-defined keys",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
   }
  ],
- "lines": 47
+ "lines": 47,
+ "reviewAt": "d5ede4b73f00068e337e352c3c6cdebf6e576eb7",
+ "fixMoves": [
+  {
+   "run": 766,
+   "after": 3,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "to": "d5ede4b73f00068e337e352c3c6cdebf6e576eb7",
+   "kept": 1
+  }
+ ]
 }

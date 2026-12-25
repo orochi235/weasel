@@ -6,7 +6,8 @@ packages: [select]
 
 `@weasel-js/select` answers one question: which ids a press selects, under the toggle, range, and anchor
 rules a surface configures. It has one entry point, no React, and no DOM, and it is generic over the id
-type `K`.
+type `K`, which may be anything but `null` or `undefined`: the types refuse both, because a missing anchor, a
+root's parent, and a node nothing holds are each spelled `null`.
 
 Its users are the lists and grids of the UI kit
 ([§11.2](../11-app-chrome/02-headless-behavior.md)) and the canvas's click rules
@@ -15,7 +16,7 @@ Its users are the lists and grids of the UI kit
 
 ## A selection and a press
 
-A `Selection<K>` is `{ ids, anchor }`: what is selected, and the end a range extends from.
+A `Selection<K>` is `{ ids, anchor }`: what is selected, and the end a range extends from, `null` when there is none.
 
 ```ts
 const policy = { mode: 'multiple', toggle: ['meta', 'ctrl'], range: 'shift' } as const;
@@ -68,12 +69,12 @@ The rules:
 ## A selection over a tree
 
 A node is selected whenever something that holds it is. `ParentOf<K>` is the tree as a selection reads it:
-a function from an id to its parent, or `null` or `undefined` at a root.
+a function from an id to its parent, or `null` or `undefined` at a root, so neither can be an id.
 
 | Function | What it answers |
 |---|---|
-| `holderOf(selected, id, parentOf)` | The selected id that holds `id`: `id` itself when it is selected, else its nearest selected ancestor, else `null`. Throws a `RangeError` when `parentOf` has a cycle. |
-| `outermost(ids, parentOf)` | `ids` less every id an ancestor in `ids` already holds, in their order: what a selection over a tree keeps explicitly. Returns `ids` itself when none is dropped. |
+| `holderOf(selected, id, parentOf)` | The selected id that holds `id`: `id` itself when it is selected, else its nearest selected ancestor, else `null`. Throws a `RangeError` when `parentOf` leads back to an id before the walk meets a selected one. |
+| `outermost(ids, parentOf)` | `ids` less every id an ancestor in `ids` already holds, in their order: what a selection over a tree keeps explicitly. Returns `ids` itself when none is dropped. Throws a `RangeError` when `parentOf` has a cycle anywhere above a listed id, through selected ids or not. |
 
 ## Where a selection lives
 

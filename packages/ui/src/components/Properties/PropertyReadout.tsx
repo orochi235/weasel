@@ -35,6 +35,8 @@ function readoutBody(p: PropertyControlProps): ReactNode {
       return p.value === undefined ? none() : p.value ? 'On' : 'Off';
     case 'number':
       return <NumberText {...p} />;
+    case 'quantity':
+      return <NumberText {...p} kind="number" />;
     case 'enum': {
       const option = p.options.find((o) => o.value === p.value);
       if (!option) return none();

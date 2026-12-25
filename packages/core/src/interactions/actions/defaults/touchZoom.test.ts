@@ -186,4 +186,25 @@ describe('touchZoomAction descriptor', () => {
     getOngoingInvoker(touchZoomAction).start(makeCtx(view), undefined);
     expect(stopped).toBe(1);
   });
+
+  it('takes the first positive spread after a coincident start as the base, still panning', () => {
+    const viewApi = makeViewApi({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+    const handle = getOngoingInvoker(touchZoomAction).start(makeCtx(viewApi, 0), undefined);
+    handle.onMove!(makeMoveCtx({ x: 110, y: 105 }, 20, 0));
+    expect(viewApi.current.scale).toEqual({ x: 1, y: 1 });
+    expect(viewApi.current.x).toBeCloseTo(-10);
+    expect(viewApi.current.y).toBeCloseTo(-5);
+    handle.onMove!(makeMoveCtx({ x: 110, y: 105 }, 40, 0));
+    expect(viewApi.current.scale).toEqual({ x: 2, y: 2 });
+  });
+
+  it('pans on a spread that passes through zero, keeping the last positive spread as the base', () => {
+    const viewApi = makeViewApi({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+    const handle = getOngoingInvoker(touchZoomAction).start(makeCtx(viewApi, 100), undefined);
+    handle.onMove!(makeMoveCtx({ x: 130, y: 100 }, 0, 100));
+    expect(viewApi.current.scale).toEqual({ x: 1, y: 1 });
+    expect(viewApi.current.x).toBeCloseTo(-30);
+    handle.onMove!(makeMoveCtx({ x: 130, y: 100 }, 150, 100));
+    expect(viewApi.current.scale).toEqual({ x: 1.5, y: 1.5 });
+  });
 });

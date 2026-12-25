@@ -138,6 +138,8 @@ export interface AngleCollect extends SnapDetail {
   theta0: number;
   /** The unsnapped angle now. */
   theta: number;
+  /** The gesture's distance from `pivot` now, when it gives one: a handle drag does, a rotation does not. */
+  radius?: number;
   /** The subject. */
   ids: readonly string[];
   /** Nodes that offer no targets: the subject and everything under it. */

@@ -13,7 +13,7 @@ import { FieldChoicesContext, useFieldChoicesOf } from './fieldChoices';
 import type { OpenCell } from './MatrixEditor';
 import { ColumnHeader, ColumnHeads, columnNameOf, headClassFor } from './MatrixHeads';
 import { MatrixPopover } from './MatrixPopover';
-import { MatrixRow, type MatrixRowScope, rowSpecsOf } from './MatrixRow';
+import { MatrixRow, type MatrixRowScope, type OpenAt, type RowSpec, rowSpecsOf } from './MatrixRow';
 import { type MatrixTarget, matrixTargetAt } from './matrixTarget';
 
 /** One column of a {@link ControlMatrix}: a config group, every one the same shape. */
@@ -108,8 +108,12 @@ export function ControlMatrix({
   ...appearance
 }: ControlMatrixProps): ReactElement {
   const hintFor = inheritHint ?? firstColumnHint(columns[0]);
-  const [open, setOpen] = useState<OpenCell | null>(null);
+  const [openAt, setOpenAt] = useState<OpenAt | null>(null);
   const choices = useFieldChoicesOf(schema.group);
+  const overChoices = useFieldChoicesOf(over ?? schema.group);
+  // An alias cell's leaf names a setting of the schema it lives in, not of the matrix's: its closed cell and its
+  // editor alike.
+  const fieldsOf = (cell: MatrixTarget) => (cell.own ? choices : overChoices);
   const triggerRef = useRef<HTMLElement | null>(null);
   const { anchor, provide, ready } = useOverlayPortal();
 
@@ -118,14 +122,12 @@ export function ControlMatrix({
 
   // A row is named in `rows`, so a leaf's static `hidden` does not drop it; a `showIf` does.
   const visible = (path: string): boolean => isRowVisible(schema, path, config, true, over);
-  // Read afresh each render: an edit can stop the open cell drawing, or move the setting its alias names, and
-  // the props can drop its row or column.
-  const inGrid = (cell: OpenCell): boolean =>
-    columns.some((c) => c.key === cell.column.key) &&
-    rows.some((r) => `${cell.column.key}.${r.key}` === cell.path);
-  const target = open && inGrid(open) && visible(open.path) ? cellAt(open.path) : undefined;
-  if (open && !target) setOpen(null);
-  const live = open && target ? { ...open, cell: target } : null;
+  const specs = rowSpecsOf(rows, columns, cellAt, visible);
+  // Only which cell is open is kept: its column, whether that column is the fallback, its label and what it shows
+  // are read afresh each render, since an edit can stop it drawing or move the setting its alias names, and new
+  // props can reorder, rename or drop its row or column, or turn inheritance on or off.
+  const live = openAt && openCellAt(openAt, { columns, specs, inherit, visible, cellAt });
+  if (openAt && !live) setOpenAt(null);
   const scope: MatrixRowScope = {
     columns,
     schema,
@@ -136,9 +138,10 @@ export function ControlMatrix({
     setConfig,
     visible,
     hintFor,
-    onOpen: (el, cell) => {
+    fieldsOf,
+    onOpen: (el, at) => {
       triggerRef.current = el;
-      setOpen(cell);
+      setOpenAt(at);
     },
   };
 
@@ -165,25 +168,27 @@ export function ControlMatrix({
           </tr>
         </thead>
         <tbody>
-          {rowSpecsOf(rows, columns, cellAt, visible).map((spec) => (
+          {specs.map((spec) => (
             <MatrixRow key={spec.row.key} spec={spec} scope={scope} />
           ))}
         </tbody>
       </table>
       {ready && (
-        <MatrixPopover
-          open={live}
-          close={() => setOpen(null)}
-          triggerRef={triggerRef}
-          provide={provide}
-          schema={schema}
-          over={over}
-          config={config}
-          auto={auto}
-          setConfig={setConfig}
-          inherit={inherit}
-          inheritHint={(cell) => hintFor(cell.column)}
-        />
+        <FieldChoicesContext.Provider value={live ? fieldsOf(live.cell) : choices}>
+          <MatrixPopover
+            open={live}
+            close={() => setOpenAt(null)}
+            triggerRef={triggerRef}
+            provide={provide}
+            schema={schema}
+            over={over}
+            config={config}
+            auto={auto}
+            setConfig={setConfig}
+            inherit={inherit}
+            inheritHint={(cell) => hintFor(cell.column)}
+          />
+        </FieldChoicesContext.Provider>
       )}
     </div>
   );
@@ -200,6 +205,32 @@ export function ControlMatrix({
       </MatrixFrame>
     </FieldChoicesContext.Provider>
   );
+}
+
+/** The open cell as the current props draw it, or `null` once they no longer draw it. */
+function openCellAt(
+  at: OpenAt,
+  {
+    columns,
+    specs,
+    inherit,
+    visible,
+    cellAt,
+  }: {
+    columns: readonly ControlMatrixColumn[];
+    specs: readonly RowSpec[];
+    inherit: boolean;
+    visible: (path: string) => boolean;
+    cellAt: (path: string) => MatrixTarget | undefined;
+  },
+): OpenCell | null {
+  const index = columns.findIndex((c) => c.key === at.column);
+  const column = columns[index];
+  const spec = specs.find((s) => s.row.key === at.row);
+  if (!column || !spec) return null;
+  const path = `${column.key}.${spec.row.key}`;
+  const cell = visible(path) ? cellAt(path) : undefined;
+  return cell ? { path, column, first: inherit && index === 0, label: spec.label, cell } : null;
 }
 
 /** The table on its own, or in a `<PropertyPanel>` when it has a title, an appearance or a fold. A titled

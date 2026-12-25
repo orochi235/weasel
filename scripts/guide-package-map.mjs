@@ -34,7 +34,7 @@ const SECTIONS = {
   history: ['2.4'], hud: ['11.6'], icons: ['11.4'], 'icons-plugin': ['11.4'], kernel3d: ['10.1'], labkit: ['13.2'],
   lottie: ['9.7'], loupe: ['11.8'], measure: ['6.12'], menu: ['11.5'], minimap: ['4.8'], modes: ['5.19'],
   'p-touch': ['9.6'], paint: ['2.2'], 'paint-kinds': ['2.2'], parallax: ['4.8'], 'path-tools': ['6.8-6.9'],
-  pdf: ['9.4'], plot: ['10.2'], prefs: ['12.2'], 'prefs-editor': ['12.5'], 'prefs-schema': ['12.1'],
+  pdf: ['9.4'], plot: ['10.2'], prefs: ['12.2'], 'prefs-editor': ['12.5'], 'prefs-kernel': ['12.1'], 'prefs-schema': ['12.1'],
   quantity: ['2.5'], react: ['2.7', '12.3'], registry: ['2.3'], renderer: ['4.2'], replay: ['9.9'], rig: ['6.14'],
   routing: ['5.3-5.13'], scale: ['10.2'], select: ['2.8'], simulation: ['8.8'], storage: ['2.6'], stroke: ['2.2'],
   svg: ['9.3'], symmetry: ['6.13'], text: ['7.1-7.2'], 'text-dom': ['7.5'], 'text-shaping': ['7.4'],

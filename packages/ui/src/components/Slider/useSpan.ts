@@ -17,7 +17,7 @@ export function useSpan(props: Pick<SliderProps, 'stops' | 'min' | 'max' | 'spac
 }
 
 /** How far short of an end, as a track fraction, still counts as at it: what adding up a drag's distance can lose. */
-const AT_END = 1e-9;
+export const AT_END = 1e-9;
 
 /** What else steers the map: a non-linear `scale`, and a stop snap distance that wins over the kit setting. */
 export interface ScaleOptions {

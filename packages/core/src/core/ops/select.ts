@@ -1,5 +1,4 @@
 import type { Op } from './types';
-import { registerKitOpFactory } from './registry';
 import { sameList } from '@weasel-js/registry';
 
 interface SelectionAdapter {
@@ -37,6 +36,3 @@ export function createSetSelectionOp(args: SetSelectionArgs): Op {
     },
   };
 }
-
-registerKitOpFactory<SetSelectionArgs>('setSelection', (args) => createSetSelectionOp(args));
-

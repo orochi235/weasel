@@ -1,0 +1,336 @@
+{
+ "run": 1725,
+ "areas": [
+  {
+   "area": "editing.presets",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 4,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas.tsx",
+        "packages/core/src/canvas/SceneCanvas/presetBuild.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/select/usePickerSelectTool.ts",
+        "packages/editing/src/actions/group/enterGroup.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/group/enterGroup.ts",
+        "packages/core/src/canvas/SceneCanvas/presetBuild.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/presets/select.ts",
+        "packages/editing/src/tools/select/groupEntry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 637b89ad55 (guided)",
+       "sha": "637b89ad55"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 637b89ad55 (guided)",
+       "sha": "637b89ad55"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed ba0418636d (guided)",
+       "sha": "ba0418636d"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed ba0418636d (guided)",
+       "sha": "ba0418636d"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1725-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 2.700821221052633,
+     "minutes": 61.93665,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "editing.actions.resize",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/frame.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 4f5241f090 (guided)",
+       "sha": "4f5241f090"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1725-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 0.6752053052631583,
+     "minutes": 62.02676666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "editing.tools",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/opacityScrub/scrubPaints.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/tools/opacityScrub/scrubPaints.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/opacityScrub/scrubPaints.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts",
+        "packages/editing/src/tools/opacityScrub/scrubPaints.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/select/adapterPointQuery.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/select/useSelectTool.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/select/adapterPointQuery.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/select/adapterPointQuery.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/tools/select/useSelectTool.ts",
+        "packages/editing/src/tools/select/usePickerSelectTool.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/star/useStarTool.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/polygon/usePolygonTool.tsx",
+        "packages/editing/src/tools/star/useStarTool.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 592049dbbf (guided)",
+       "sha": "592049dbbf"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 592049dbbf (guided)",
+       "sha": "592049dbbf"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 592049dbbf (guided)",
+       "sha": "592049dbbf"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 592049dbbf (guided)",
+       "sha": "592049dbbf"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 592049dbbf (guided)",
+       "sha": "592049dbbf"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 592049dbbf (guided)",
+       "sha": "592049dbbf"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 592049dbbf (guided)",
+       "sha": "592049dbbf"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed a0dadf2f8a (guided)",
+       "sha": "a0dadf2f8a"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed a0dadf2f8a (guided)",
+       "sha": "a0dadf2f8a"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed a0dadf2f8a (guided)",
+       "sha": "a0dadf2f8a"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed a0dadf2f8a (guided)",
+       "sha": "a0dadf2f8a"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 0aef717f74 (guided)",
+       "sha": "0aef717f74"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 23c38509c4 (guided)",
+       "sha": "23c38509c4"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 23c38509c4 (guided)",
+       "sha": "23c38509c4"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1725-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 9.452874273684214,
+     "minutes": 62.11915,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T01:56:32.436Z",
+ "finished": "2026-12-25T04:15:49.556Z",
+ "stopped": true,
+ "landing": "main merged a764866036 by hand",
+ "landedAt": "2026-12-25T02:30:45.000Z"
+}

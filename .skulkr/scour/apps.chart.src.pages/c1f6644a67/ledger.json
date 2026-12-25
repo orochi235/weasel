@@ -403,6 +403,56 @@
      12
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "A carried pool previews a container that cannot receive it",
+   "where": "apps/chart/src/stencilDrop.ts:36 (stencilDrop)",
+   "severity": "medium",
+   "scenario": "Drag a Pool stencil over the body of a Container. The contribution's generic target finder tests admission as a shape and outlines that container as the destination. The stencil insert checks the actual pool role and inserts on the page outside the container hierarchy.",
+   "fix": [
+    "apps/chart/src/stencilDrop.ts",
+    "packages/diagram/src/itemDrop.ts",
+    "packages/diagram/src/itemDropTarget.ts"
+   ],
+   "size": "design",
+   "cause": "carry preview lacks the stencil's container role",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.theming",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D12",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Stencil carry advertises an insertion gap that the drop ignores",
+   "where": "apps/chart/src/stencilDrop.ts:27 (dropStencil)",
+   "severity": "medium",
+   "scenario": "Carry a Process between children of a container where the carry overlay shows an insertion line. The drop handler uses only the pointer coordinates and commits a centered stencil, with no use of the advertised insertion position or ordering.",
+   "size": "design",
+   "cause": "drop preview and commit use different placement information",
+   "confidence": "sure",
+   "fix": [
+    "packages/diagram/src/stencilTool.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.theming",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D13",
+    "sightings": [
+     7,
+     8,
+     9
+    ]
+   }
   }
  ],
  "target": 1000,

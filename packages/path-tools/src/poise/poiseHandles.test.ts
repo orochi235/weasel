@@ -83,6 +83,36 @@ describe('poiseHandlesAction', () => {
     expect(drag({ angle: true, length: false }, { shift: true })).toHaveLength(1);
   });
 
+  it('slides the grip as a view with unequal axis scales shows it', () => {
+    const drag = (scale?: { x: number; y: number }) => {
+      const { deps, commits } = setup();
+      const withView = scale ? { ...deps, view: { get: () => ({ scale }) } } as unknown as InvocationCtx['deps'] : deps;
+      const handle = (poiseHandlesAction.invoker as OngoingInvoker).start(at(withView, 40, 30, 'poise:0'), {});
+      // At scale (2, 1) the slide (-10, 30) shows as (-20, 30), and this move goes straight across it on screen.
+      handle.onMove!(at(withView, 55, 50));
+      handle.onEnd!(at(withView, 55, 50), 'commit');
+      return commits;
+    };
+    expect(drag({ x: 2, y: 1 })).toHaveLength(0);
+    expect(drag()).toHaveLength(1);
+    expect(drag({ x: 2, y: 2 })).toHaveLength(1);
+  });
+
+  it('judges the release itself: a lock taken after the last move, or a release away from it', () => {
+    const locked = setup();
+    const a = (poiseHandlesAction.invoker as OngoingInvoker).start(at(locked.deps, 40, 30, 'poise:0'), {});
+    a.onMove!(at(locked.deps, 30, 60));
+    locked.deps.editAnchors!.setHandleLocks!({ angle: false, length: true });
+    a.onEnd!(at(locked.deps, 30, 60, 'poise:0'), 'commit');
+    expect(locked.commits).toHaveLength(0);
+
+    const back = setup();
+    const b = (poiseHandlesAction.invoker as OngoingInvoker).start(at(back.deps, 40, 30, 'poise:0'), {});
+    b.onMove!(at(back.deps, 30, 60));
+    b.onEnd!(at(back.deps, 40, 30, 'poise:0'), 'commit');
+    expect(back.commits).toHaveLength(0);
+  });
+
   it('scales the images of both handles on a path symmetric under the pathSymmetry dep', () => {
     // Two segments, each the other's mirror across x = 50, meeting at a smooth
     // anchor on the axis. The first segment's grip sits at (25, 25) and slides

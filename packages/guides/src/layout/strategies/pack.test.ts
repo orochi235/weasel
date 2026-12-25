@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, type LayoutChild, type NodeId, type RectPose } from '@weasel-js/core';
+import { AUTO_POSE_DESCRIPTOR, createScene, RIGID_POSE_COMPOSITION, scrollRange, type LayoutChild, type NodeId, type RectPose } from '@weasel-js/core';
 import { pack } from './pack';
 import { dropOf } from './testing/drops';
 
@@ -115,13 +115,28 @@ describe("pack's content extent", () => {
   it('measures the poses a reject-mode container keeps when its shelves no longer fit', () => {
     const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 50 } };
     const kept = [rect('a', 0, 0, 60, 40), rect('b', 60, 0, 60, 40)];
-    expect(pack<P>().contentExtent!(box, kept)).toEqual(box.bounds);
+    expect(pack<P>().contentExtent!(box, kept)).toEqual({ ...box.bounds, width: 120 });
   });
 
   it('keeps the scroll range of a container narrowed past its children', () => {
     const box = { id: 'C', bounds: { x: 0, y: 0, width: 50, height: 20 } };
     const kept = [rect('a', 0, 0, 60, 20), rect('b', 0, 20, 60, 20)];
-    expect(pack<P>({ overflow: 'scroll' }).contentExtent!(box, kept)).toEqual({ ...box.bounds, height: 40 });
+    expect(pack<P>({ overflow: 'scroll' }).contentExtent!(box, kept)).toEqual({ ...box.bounds, width: 60, height: 40 });
+  });
+
+  it('reaches a kept child past the left and top, and ignores one past a side by rounding alone', () => {
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 50, height: 20 } };
+    expect(pack<P>({ overflow: 'scroll' }).contentExtent!(box, [rect('a', -10, -5, 60, 20)])).toEqual({ x: -10, y: -5, width: 60, height: 25 });
+    const fits = { id: 'C', bounds: { x: 0, y: 0, width: 0.3, height: 10 } };
+    expect(pack<P>().contentExtent!(fits, [rect('a', 0, 0, 0.1, 10), rect('b', 0.1, 0, 0.2, 10)])).toEqual(fits.bounds);
+  });
+
+  it('scrolls over a child a narrowed container no longer shelves', () => {
+    const scene = createScene<null, 'l', RectPose>({ systemLayers: [{ id: 'l' }], composition: RIGID_POSE_COMPOSITION });
+    const G = scene.add({ kind: 'group', layer: 'l', data: null, pose: { x: 0, y: 0, width: 100, height: 100 }, layout: pack<RectPose>({ overflow: 'scroll' }) });
+    scene.add({ kind: 'mark', layer: 'l', parent: G as NodeId, data: null, pose: { x: 0, y: 0, width: 80, height: 20 } });
+    scene.setPose(G, { ...scene.get(G)!.pose, width: 50 });
+    expect(scrollRange(scene as never, G as NodeId, AUTO_POSE_DESCRIPTOR)).toEqual({ x: [0, 30], y: [0, 0] });
   });
 });
 

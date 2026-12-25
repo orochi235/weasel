@@ -1,16 +1,7 @@
 import { describe, it, expect, expectTypeOf } from 'vitest';
-import { PREF_KINDS, isBuiltinPref, prefPairRows } from './schema';
-import type {
-  BuiltinPref,
-  PrefKind,
-  PrefColor,
-  PrefCustom,
-  PrefEnum,
-  PrefLeaf,
-  PrefNumber,
-  PrefPair,
-} from './schema';
-import type { PrefSection } from './groups';
+import { PREF_KINDS, isBuiltinPref, prefPairRows } from './index';
+import type { BuiltinPref, PrefKind, PrefColor, PrefCustom, PrefEnum, PrefLeaf, PrefNumber, PrefPair } from './index';
+import type { PrefSection } from './index';
 
 describe('BuiltinPref schema additions', () => {
   it('accepts color, custom, pair, and unit fields', () => {
@@ -71,7 +62,7 @@ describe('built-in kind table', () => {
     expectTypeOf<keyof typeof PREF_KINDS>().toEqualTypeOf<PrefKind>();
     expectTypeOf<BuiltinPref['kind']>().toEqualTypeOf<PrefKind>();
     expect(Object.keys(PREF_KINDS).sort()).toEqual(
-      ['action', 'actions', 'alias', 'boolean', 'color', 'enum', 'field', 'label', 'list', 'map', 'number', 'object', 'paint', 'separator', 'string', 'union'],
+      ['action', 'actions', 'alias', 'boolean', 'color', 'enum', 'field', 'label', 'list', 'map', 'number', 'object', 'paint', 'quantity', 'separator', 'string', 'union'],
     );
   });
 

@@ -1,5 +1,5 @@
 import {
-  diagramColorOf, diagramFontSizeOf, diagramStyleOf, rendererMeasure, setDiagramColor, setDiagramFontSize, setDiagramStyle, themeRoles, type DiagramStyleState, type DiagramTheme, type StyleField,
+  diagramColorOf, diagramFontSizeOf, diagramStyleOf, diagramTextEditable, rendererMeasure, setDiagramColor, setDiagramFontSize, setDiagramStyle, themeRoles, type DiagramStyleState, type DiagramTheme, type StyleField,
 } from '@weasel-js/diagram';
 import { PropertyField, PropertyList, PropertyNote, PropertyPanel, type PropertyOption } from '@weasel-js/ui/components/Properties';
 import type { CSSProperties, ReactElement } from 'react';
@@ -29,6 +29,13 @@ function swatch(theme: DiagramTheme, role: string): ReactElement {
   return <span className="wc-swatch" style={vars} aria-hidden />;
 }
 
+/** The role a shape or connector is drawn in, among the theme's: a shape naming none the theme has is drawn in
+ *  its default role, but such a connector in the theme's own connector style, which is no role. */
+function roleShown(theme: DiagramTheme, state: DiagramStyleState): string | undefined {
+  if (state.role !== undefined && getOwn(theme.roles, state.role) !== undefined) return state.role;
+  return state.kind === 'shape' ? theme.defaultRole : undefined;
+}
+
 /** The Format sidebar's Style panel: the selected shapes' and connectors' theme role, as swatches, and
  *  the colors that can be set on them by hand, which a theme change then leaves. */
 export function StylePanel({ scene, selected, theme }: { scene: ChartScene; selected: readonly string[]; theme: DiagramTheme }): ReactElement {
@@ -39,8 +46,9 @@ export function StylePanel({ scene, selected, theme }: { scene: ChartScene; sele
   });
   const ids = styled.map((s) => s.id);
   const roles: PropertyOption<string>[] = themeRoles(theme).map((r) => ({ value: r.id, label: r.label, glyph: swatch(theme, r.id) }));
-  const role = common(styled.map((s) => (s.state.role !== undefined && getOwn(theme.roles, s.state.role) !== undefined ? s.state.role : theme.defaultRole)));
-  const size = common(styled.map((s) => diagramFontSizeOf(scene, s.id)));
+  const role = common(styled.map((s) => roleShown(theme, s.state)));
+  const sized = styled.filter((s) => diagramTextEditable(scene, s.id, 'size'));
+  const size = common(sized.map((s) => diagramFontSizeOf(scene, s.id)));
   const field = (name: StyleField, label: string, among: readonly Styled[]) => {
     const color = common(among.map((s) => colorOf(scene, s, name)));
     return (
@@ -61,10 +69,10 @@ export function StylePanel({ scene, selected, theme }: { scene: ChartScene; sele
             />
             {field('fill', 'Fill', styled.filter((s) => s.state.kind === 'shape'))}
             {field('stroke', 'Stroke', styled)}
-            {field('text', 'Text', styled)}
+            {field('text', 'Text', styled.filter((s) => diagramTextEditable(scene, s.id, 'color')))}
             <PropertyField
-              kind="number" label="Text size" min={4} max={96} step={1} value={size.value} mixed={size.mixed}
-              onChange={(next) => setDiagramFontSize(scene, ids, next, { measure: rendererMeasure })}
+              kind="number" label="Text size" min={4} max={96} step={1} value={size.value} mixed={size.mixed} disabled={sized.length === 0}
+              onChange={(next) => setDiagramFontSize(scene, sized.map((s) => s.id), next, { measure: rendererMeasure })}
             />
           </>
         )}

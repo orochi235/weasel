@@ -44,7 +44,7 @@ export function applyDiagramEdit(data: DiagramData, edit: DiagramEdit, opts: App
       containers = containers.map((c) => (c.id === e.id ? pinnedAs({ ...c, box: e.box }, pin) : c));
       if (e.parent !== undefined) containers = reparent(containers, e.id, e.parent);
     } else if (e.kind === 'lanes') {
-      containers = containers.map((c) => (c.id === e.pool ? { ...c, lanes: relaned(c.lanes ?? [], e.lanes) } : c));
+      containers = containers.map((c) => (c.id === e.pool && c.role === 'pool' ? { ...c, lanes: relaned(c.lanes ?? [], e.lanes) } : c));
     } else if (e.kind === 'release') {
       containers = release(containers, e.id);
     }
@@ -83,13 +83,16 @@ const without = (ids: readonly string[] | undefined, id: string) => ids?.filter(
 
 /** `id` out of every region's members and into `parent`'s, last. */
 function reparent(containers: readonly DataContainer[], id: string, parent: string | null): DataContainer[] {
-  return containers.map((c) => {
-    const lanes = c.lanes?.map((l): DataLane => ({
-      ...l,
-      members: l.id === parent ? [...(without(l.members, id) ?? []), id] : without(l.members, id),
-    }));
+  return containers.map((c): DataContainer => {
+    if (c.role === 'pool') {
+      const lanes = c.lanes?.map((l): DataLane => ({
+        ...l,
+        members: l.id === parent ? [...(without(l.members, id) ?? []), id] : without(l.members, id),
+      }));
+      return lanes === undefined ? c : { ...c, lanes };
+    }
     const members = c.id === parent ? [...(without(c.members, id) ?? []), id] : without(c.members, id);
-    return { ...c, ...(members === undefined ? {} : { members }), ...(lanes === undefined ? {} : { lanes }) };
+    return members === undefined ? c : { ...c, members };
   });
 }
 
@@ -113,12 +116,15 @@ function release(containers: readonly DataContainer[], id: string): DataContaine
     if (lane !== undefined) return ids?.includes(pool!.id) ? ids.flatMap((m) => (m === pool!.id ? [m, ...freed] : [m])) : ids;
     return ids?.includes(id) ? ids.flatMap((m) => (m === id ? freed : [m])) : ids;
   };
-  return containers.filter((c) => c.id !== id).map((c) => {
+  return containers.filter((c) => c.id !== id).map((c): DataContainer => {
+    if (c.role === 'pool') {
+      const lanes = c.lanes?.filter((l) => l.id !== id).map((l): DataLane => {
+        const m = lift(l.members);
+        return m === undefined ? l : { ...l, members: m };
+      });
+      return lanes === undefined ? c : { ...c, lanes };
+    }
     const members = lift(c.members);
-    const lanes = c.lanes?.filter((l) => l.id !== id).map((l): DataLane => {
-      const m = lift(l.members);
-      return m === undefined ? l : { ...l, members: m };
-    });
-    return { ...c, ...(members === undefined ? {} : { members }), ...(lanes === undefined ? {} : { lanes }) };
+    return members === undefined ? c : { ...c, members };
   });
 }

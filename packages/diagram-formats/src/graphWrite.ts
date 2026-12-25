@@ -5,12 +5,22 @@
  */
 import {
   dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramThemeFrom, type ClusterRow, type DataCluster, type DataContainer,
-  type DataEdge, type DataLane, type DataNode, type DiagramTheme, type EdgeStyle, type NodeStyle, type Row,
+  type DataEdge, type DataLane, type DataNode, type DataRegionFields, type DiagramTheme, type EdgeStyle, type NodeStyle, type Row,
 } from '@weasel-js/diagram';
 import { normalizeHex, rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
 import { deepEqual, lossReporter, Warnings, type Coverage, type CoverageByKind } from '@weasel-js/registry';
 import { requireGraphPage, writtenPage, type DiagramDocument, type GraphPage, type WriteOptions } from './document';
 import { drawnRows, rowLines } from './rowLines';
+
+/** A container's or a pool's fields side by side, as a coverage table sweeps them one at a time: either role, with
+ *  the other role's fields allowed, since a writer is handed untyped data too. */
+export type DataContainerFields = DataRegionFields & {
+  role: DataContainer['role'];
+  members?: readonly string[];
+  reorder?: 'x' | 'y';
+  lanes?: readonly DataLane[];
+  axis?: 'x' | 'y';
+};
 
 /** A container, pool, lane, or cluster, as the one kind of box a graph format has. */
 export interface Cluster {
@@ -60,7 +70,7 @@ export interface GraphCoverage {
   edge: Coverage<DataEdge>;
   /** Run on the style an edge's data gives it, through its role or field by field, and on the trim it is drawn with. */
   edgeStyle: Coverage<Partial<EdgeStyle>>;
-  container: Coverage<DataContainer>;
+  container: Coverage<DataContainerFields>;
   lane: Coverage<DataLane>;
   cluster: Coverage<DataCluster>;
   /** Run on the colors a container's, a pool's, or a lane's data gives it. */

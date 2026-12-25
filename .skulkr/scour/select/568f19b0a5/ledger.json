@@ -63,6 +63,62 @@
    "at": "2026-11-28T04:23:41.320Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1357372,
+   "minutes": 0.18378333333333333,
+   "at": "2026-12-24T04:01:16.248Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.24340299999999998,
+   "minutes": 0.9990333333333333,
+   "at": "2026-12-24T04:02:24.718Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2299508,
+   "minutes": 0.69925,
+   "at": "2026-12-24T04:03:08.903Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2114745,
+   "minutes": 0.4575666666666667,
+   "at": "2026-12-24T04:03:39.360Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2177318,
+   "minutes": 0.77065,
+   "at": "2026-12-24T04:04:30.936Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -139,7 +195,135 @@
      5
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "A null row ID cannot serve as a range anchor",
+   "where": "packages/select/src/select.ts:69 (select)",
+   "severity": "low",
+   "scenario": "A list uses a nullable category key as its row ID, with null identifying the uncategorized row. With order [null, 'work', 'home'], pressing null and then range-pressing 'home' selects only 'home'. A range from the pressed row should cover all three rows. The generic API accepts this ID type, and rangeOf itself finds the null endpoint.",
+   "fix": [
+    "packages/select/src/select.test.ts",
+    "packages/select/README.md"
+   ],
+   "size": "design",
+   "cause": "null doubles as a valid ID and the missing anchor",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A selected undefined ID cannot hold itself",
+   "where": "packages/select/src/tree.ts:9 (holderOf)",
+   "severity": "low",
+   "scenario": "A category tree keyed by string | undefined uses undefined for its uncategorized root. With that root explicitly selected, holderOf(selected, undefined, parentOf) returns null before checking membership. The documented self-match should return the selected ID. The same sentinel ambiguity prevents a child from expressing that root as its parent.",
+   "fix": [
+    "packages/select/src/tree.test.ts",
+    "packages/select/src/index.ts"
+   ],
+   "size": "design",
+   "cause": "root sentinels overlap the generic ID domain",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A parent cycle through selected IDs makes outermost silently clear them from the selection",
+   "where": "packages/select/src/tree.ts:24 (outermost)",
+   "severity": "low",
+   "scenario": "With the cyclic parent map already exercised by tree.test.ts, call outermost(['a', 'b'], cyclicParentOf). Each ID's immediate parent is selected, so both walks return before detecting a revisit and the result is []. Reject the invalid ancestry with a cycle error instead of silently dropping the entire selection.",
+   "fix": [
+    "packages/select/src/tree.test.ts"
+   ],
+   "size": "function",
+   "cause": "selected ancestor short-circuits cycle detection",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A one-run property replay fails the default coverage thresholds",
+   "where": "packages/select/src/pbt.fixture.ts:7 (runs)",
+   "severity": "low",
+   "scenario": "Use WEASEL_PBT_RUNS=1 to isolate a property-test case. The store property in values.pbt.test.ts generates at most 12 writes in one run, but still requires at least 30 reference-preserving writes from the default 300-run budget. The tally therefore fails even when every generated assertion succeeds. The override and the tally thresholds need to use the same run budget.",
+   "fix": [
+    "packages/select/src/select.pbt.test.ts",
+    "packages/select/src/store.pbt.test.ts",
+    "packages/select/src/tree.pbt.test.ts",
+    "packages/select/src/values.pbt.test.ts"
+   ],
+   "size": "design",
+   "cause": "coverage thresholds use the default run count",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
   }
  ],
- "lines": 191
+ "lines": 191,
+ "reviewAt": "50392e2b53febe2fda61c91aaaf52d12c1a69e5c",
+ "fixMoves": [
+  {
+   "run": 18,
+   "after": 5,
+   "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "50392e2b53febe2fda61c91aaaf52d12c1a69e5c",
+   "kept": 1
+  }
+ ]
 }

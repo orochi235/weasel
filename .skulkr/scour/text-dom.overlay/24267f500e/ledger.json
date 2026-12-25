@@ -1,0 +1,670 @@
+{
+ "area": "text-dom.overlay",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/text-dom/src/overlayDirection.ts",
+  "packages/text-dom/src/overlayDraft.ts",
+  "packages/text-dom/src/overlayEdits.ts",
+  "packages/text-dom/src/overlayFollow.ts",
+  "packages/text-dom/src/overlayFrame.ts",
+  "packages/text-dom/src/overlayHistory.ts",
+  "packages/text-dom/src/overlayHolder.ts",
+  "packages/text-dom/src/overlayLanding.ts",
+  "packages/text-dom/src/overlayLines.ts",
+  "packages/text-dom/src/overlayListeners.ts",
+  "packages/text-dom/src/overlayOpen.ts",
+  "packages/text-dom/src/overlayPlace.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.162101,
+   "minutes": 0.09531666666666666,
+   "at": "2026-12-24T02:15:52.668Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-24T02:15:53.294Z",
+   "reviewed": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4031495,
+   "minutes": 1.8376,
+   "at": "2026-12-24T02:17:45.329Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.38843320000000003,
+   "minutes": 1.72625,
+   "at": "2026-12-24T02:19:32.991Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.33007770000000003,
+   "minutes": 1.3909166666666666,
+   "at": "2026-12-24T02:20:58.919Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3042789,
+   "minutes": 0.97565,
+   "at": "2026-12-24T02:22:00.717Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The edit overlay reads the selection from, and listens on, the global document, so it stops responding when its container is in another document",
+   "where": "packages/text-dom/src/overlayListeners.ts:75 (listenToOverlay), packages/text-dom/src/overlaySelection.ts:13 (readSelectionOffsets)",
+   "severity": "low",
+   "scenario": "a host portals its canvas into an iframe (or a popup window) and passes a `container` there. `onBlur` checks `overlay.ownerDocument.hasFocus()`, but `selectionchange` and the outside `pointerdown` are registered on the global `document`, and `readSelectionOffsets` and `selectOffsets` use the global `window.getSelection()`. The iframe's selection never fires those listeners, and the outer selection is never inside the overlay, so `readSelectionOffsets` is always `null`. No range is ever published, so `applyStyleToSelection` and `toggleStyle` return early: the style shortcuts and chrome do nothing, and a press outside never commits. overlayScroll.ts:108, overlayOpen.ts:33/69 (`document.createRange`, `document.head`) and domOffsets.ts:108 have the same split between the global document and `ownerDocument`.",
+   "fix": [
+    "packages/text-dom/src/overlayListeners.ts",
+    "packages/text-dom/src/overlaySelection.ts",
+    "packages/text-dom/src/overlayScroll.ts",
+    "packages/text-dom/src/overlayOpen.ts",
+    "packages/text-dom/src/editOverlay.ts",
+    "packages/text-dom/src/overlayTyping.ts"
+   ],
+   "size": "design",
+   "cause": "global document/window instead of overlay.ownerDocument",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D18",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An unclipped overlay inherits the container's CSS direction, so direction 'auto' text with no strong character lays out RTL in an RTL page while the canvas lays it out LTR",
+   "where": "packages/text-dom/src/overlayDirection.ts:17 (applyOverlayDirection)",
+   "severity": "low",
+   "scenario": "host page or container is `dir=\"rtl\"`; a node with `direction: 'auto'`, `align: 'start'` holds digits only, or is empty when an edit opens on it. `applyOverlayDirection` clears `direction` to `''`, so the overlay inherits `rtl` from the container. Under `unicode-bidi: plaintext`, a paragraph with no strong character falls back to that inherited direction, and `text-align: start` follows it, so the caret and text sit at the right edge. The canvas's `paragraphDirection` returns `ltr` for the same text, and `overlayAlignEdge` (canvas side) anchors left. So the overlay and the canvas disagree. `placeScrolled` pins `direction: ltr` on its box, so a clipping node inherits LTR, but `placeLoose`'s `bareBox` sets nothing. The two placements answer the fallback direction differently. It should be `ltr` on both, as the canvas does.",
+   "fix": [
+    "packages/text-dom/src/overlayDirection.ts",
+    "packages/text-dom/src/overlayPlace.ts"
+   ],
+   "size": "line",
+   "cause": "auto direction leaves CSS `direction` to inheritance",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D13",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A U+2028 or other non-LF hard break acts as a paragraph separator in the overlay's alignment and bidi because its stand-in holds a line feed",
+   "where": "packages/text-dom/src/overlayDirection.ts:31 (overlayAlignEdge)",
+   "severity": "low",
+   "scenario": "node text `\"",
+   "fix": [
+    "packages/text-dom/src/overlayDirection.ts",
+    "packages/text-dom/src/domRuns.ts"
+   ],
+   "size": "function",
+   "cause": "textContent read instead of restored source text",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D14",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A node's `{ px }` letterSpacing is scaled by the zoom in the overlay, while the canvas keeps it in screen pixels",
+   "where": "packages/text-dom/src/overlayPlace.ts:120 (typeset)",
+   "severity": "medium",
+   "scenario": "a node with `style.letterSpacing: { px: 2 }`, edited at view zoom 3. `useTextEdit` (and `restyleNode` in heldNodeStyle.ts:38) resolve the style with `resolveTextStyle(style, paint)`, no scale, so `style.letterSpacing` is 2 as if it were world units. With `pose.zoom` set, `typeset` writes `letter-spacing: 2px` pre-scale and the transform makes it 6 screen px; with no `pose.zoom`, `scale = pose.fontSize / style.fontSize` (3) multiplies it to 6px as well. The canvas draws 2 screen px (`pose.pxScale` is the scale a `{ px }` length resolves against), so every glyph in the overlay drifts further from the canvas text the longer the line. Should divide a `{ px }` tracking by `pose.pxScale ?? pose.zoom` under a transform (as `runsToDom`'s `setLength` does for runs via `--weasel-zoom`) and not multiply it at all in the screen-pixel path.",
+   "fix": [
+    "packages/text-dom/src/overlayPlace.ts",
+    "packages/text-dom/src/useTextEdit.ts",
+    "packages/text-dom/src/heldNodeStyle.ts"
+   ],
+   "size": "function",
+   "cause": "`{ px }` length resolved at scale 1 and then treated as world units",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D15",
+    "sightings": [
+     7,
+     10,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "overlayAlignEdge reads textContent, which merges DOM block paragraphs, so direction 'auto' alignment picks the wrong edge",
+   "where": "packages/text-dom/src/overlayDirection.ts:31 (overlayAlignEdge)",
+   "severity": "medium",
+   "scenario": "Unwrapped editor, direction auto, align start, DOM 123<div>אבג</div>: the serializer sees 123\\nאבג (LTR, anchored left), but the helper sees one paragraph 123אבג and anchors right",
+   "fix": [
+    "packages/text-dom/src/overlayDirection.ts"
+   ],
+   "size": "function",
+   "cause": "uses textContent, not serialized paragraph boundaries",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D29",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The overlay registers outside-press and selection-change listeners on the ambient document, so an editor mounted in another document misses its own document's events",
+   "where": "packages/text-dom/src/overlayListeners.ts:80",
+   "severity": "",
+   "scenario": "An overlay mounted in a same-origin iframe still receives direct input events, but selection changes and outside presses do not reach the listeners that update editor state or commit the edit",
+   "cause": "listeners registered on the ambient document instead of the container's own document",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Canceling a composition can permanently evict an undo step",
+   "where": "packages/text-dom/src/overlayHistory.ts:111 (overlayHistory)",
+   "severity": "low",
+   "scenario": "Fill the 200-step undo stack with separate edits, then start an IME composition that inserts provisional text and cancel it so the original text returns. The provisional step evicts the oldest entry and endCompose pops only the provisional entry. Canceling should preserve all 200 prior steps.",
+   "fix": [
+    "packages/text-dom/src/overlayHistory.ts"
+   ],
+   "size": "function",
+   "cause": "history eviction is irreversible during provisional composition",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Mixed-direction paragraphs overflow from the wrong edge when wrapping is off",
+   "where": "packages/text-dom/src/overlayPlace.ts:141 (placeLoose), packages/text-dom/src/overlayPlace.ts:203 (placeScrolled)",
+   "severity": "medium",
+   "scenario": "Edit a narrow unwrapped box with auto direction and start alignment containing a short English paragraph followed by a long Hebrew paragraph wider than the box. The English paragraph anchors the widened overlay at the left edge, so the Hebrew line ends at the widened right edge. Canvas layout aligns that paragraph's right edge to the node's original right edge. The clipped path also uses the English paragraph's anchor for the initial horizontal scroll.",
+   "fix": [
+    "packages/text-dom/src/overlayPlace.ts",
+    "packages/text-dom/src/overlayDirection.ts"
+   ],
+   "size": "design",
+   "cause": "one horizontal anchor is shared by paragraphs with opposite alignment edges",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Deleting the LF from a CRLF can leave a real line break displayed as a zero-width space",
+   "where": "packages/text-dom/src/overlayLines.ts:116 (walkOverlayNodes)",
+   "severity": "low",
+   "scenario": "Edit a plain CRLF document containing `a\\r\\nb`, then delete just the LF at the JavaScript caret offset between CR and LF. The CR stand-in still carries the CRLF marker and displays a zero-width space, while the walker restores it as a standalone CR and the canvas treats it as a hard break. The overlay joins the visible lines until the stand-in is rewritten.",
+   "fix": [
+    "packages/text-dom/src/overlayLines.ts",
+    "packages/text-dom/src/overlayBreaks.ts",
+    "packages/text-dom/src/overlayTyping.ts"
+   ],
+   "size": "function",
+   "cause": "CRLF stand-in survives a native edit that removes its LF",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Font readiness checks miss glyphs introduced by text transform",
+   "where": "packages/text-dom/src/overlayOpen.ts:22 (holdForFaces)",
+   "severity": "low",
+   "scenario": "Edit lowercase source `abc` styled with uppercase transform and a CSS family whose unloaded face covers uppercase ASCII only. The loader checks the lowercase source. FontFaceSet.check can report ready because that sample matches no face, so the overlay reports loaded and shows fallback while the browser loads the uppercase glyphs it actually draws.",
+   "fix": [
+    "packages/text-dom/src/overlayOpen.ts"
+   ],
+   "size": "function",
+   "cause": "CSS font loading samples source text before casing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A closed shadow root makes presses inside the editor look like outside presses",
+   "where": "packages/text-dom/src/overlayListeners.ts:65 (listenToOverlay)",
+   "severity": "medium",
+   "scenario": "Mount the editor container in a closed shadow root and click in the text being edited to move its caret. The document capture listener receives the shadow host as the first visible entry in the composed path. The overlay scroll box does not contain that host, so the click commits the edit before it can move the caret.",
+   "fix": [
+    "packages/text-dom/src/overlayListeners.ts"
+   ],
+   "size": "function",
+   "cause": "outside-press detection uses only the document's retargeted path",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Keyboard focus can leave the editing chrome without committing the open edit",
+   "where": "packages/text-dom/src/overlayListeners.ts:53 (listenToOverlay)",
+   "severity": "medium",
+   "scenario": "Tab from the contenteditable into a recognized toolbar field, then tab from that field into an unrelated form field. The first blur intentionally preserves the edit. The second focus transition reaches neither the overlay's blur listener nor the document's pointer listener, leaving the node editing while the user works elsewhere.",
+   "fix": [
+    "packages/text-dom/src/overlayListeners.ts"
+   ],
+   "size": "function",
+   "cause": "focus exit is observed only on the overlay itself",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Undoing a deletion can lose the blank line held open before the deletion",
+   "where": "packages/text-dom/src/overlayEdits.ts:49 (createOverlayEdits)",
+   "severity": "medium",
+   "scenario": "Type a trailing line break so the browser adds a caret holder, select all, and replace the selection. Undo restores the text and full selection, but the history snapshot trimmed the holder and the restore resets the holder record before writing. With a noncollapsed selection, the write does not re-add the holder, so the previously visible final blank line is lost.",
+   "fix": [
+    "packages/text-dom/src/overlayEdits.ts",
+    "packages/text-dom/src/overlayHistory.ts",
+    "packages/text-dom/src/overlaySeed.ts"
+   ],
+   "size": "function",
+   "cause": "undo snapshots discard the caret holder without recording whether it existed",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Trailing spaces move right-aligned and centered unwrapped text",
+   "where": "packages/text-dom/src/overlayPlace.ts:141 (placeLoose), packages/text-dom/src/overlayPlace.ts:202 (placeScrolled)",
+   "severity": "medium",
+   "scenario": "Edit a right-aligned unwrapped label containing `Total   `. The canvas aligns the width of the line after subtracting its hanging trailing spaces. The overlay uses CSS `white-space: pre`, which includes those preserved spaces in alignment, and anchors the box containing them. The visible word shifts left on entering edit mode and moves farther left when another space is typed. Center alignment applies half the shift.",
+   "fix": [
+    "packages/text-dom/src/overlayPlace.ts",
+    "packages/text-dom/src/overlayStyle.ts"
+   ],
+   "size": "design",
+   "cause": "the overlay aligns preserved trailing spaces as part of the line width",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An input callback can transfer the edit before its latest undo step is recorded",
+   "where": "packages/text-dom/src/overlayEdits.ts:46 (createOverlayEdits)",
+   "severity": "medium",
+   "scenario": "A host synchronously switches the overlay container from its onInput callback using React flushSync, for example moving the editor into a different pane when the text reaches a threshold. The outgoing overlay stashes its current content and history inside the callback. The history step is added to the outgoing history after the callback returns, so the new overlay shows the keystroke but cannot undo that step.",
+   "fix": [
+    "packages/text-dom/src/overlayEdits.ts"
+   ],
+   "size": "line",
+   "cause": "draft notification runs before recording the input in history",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An unrelated drop can merge with an earlier drag deletion into one undo step",
+   "where": "packages/text-dom/src/overlayHistory.ts:35 (joins)",
+   "severity": "low",
+   "scenario": "Move selected text from the overlay to another editable target that accepts the move without ending the edit. The source receives deleteByDrag. Then drop different text into the overlay. The history joins the new insertion to the earlier deletion, even after the caret has moved. Undoing the new drop also restores the text moved out during the previous drag. Each gesture should have its own undo step.",
+   "fix": [
+    "packages/text-dom/src/overlayListeners.ts",
+    "packages/text-dom/src/overlayTyping.ts"
+   ],
+   "size": "design",
+   "cause": "drag and drop are paired by edit kind alone",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "text-dom",
+ "carried": {
+  "area": "text-dom",
+  "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 2.1059358000000006,
+    "minutes": 9.255666666666666,
+    "at": "2026-11-26T11:04:37.693Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.4827703999999997,
+    "minutes": 8.034216666666667,
+    "at": "2026-11-26T11:12:39.959Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1157916,
+    "minutes": 5.478266666666666,
+    "at": "2026-11-26T11:18:08.813Z",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.5948238,
+    "minutes": 8.216416666666667,
+    "at": "2026-11-26T11:26:21.963Z",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.7627875999999998,
+    "minutes": 7.937833333333334,
+    "at": "2026-11-26T11:34:18.396Z",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8089164,
+    "minutes": 3.6856500000000003,
+    "at": "2026-11-26T11:37:59.685Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.1241202000000001,
+    "minutes": 4.8122,
+    "at": "2026-11-26T11:42:48.577Z",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.69002,
+    "minutes": 8.577083333333333,
+    "at": "2026-11-26T11:51:23.334Z",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.3068204,
+    "minutes": 6.6327,
+    "at": "2026-11-26T11:58:01.430Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.425241,
+    "minutes": 7.17895,
+    "at": "2026-11-26T12:05:12.310Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.5140104,
+    "minutes": 7.8829,
+    "at": "2026-11-26T12:13:05.418Z",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.0957248,
+    "minutes": 4.832233333333333,
+    "at": "2026-11-26T12:17:55.501Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.8176888,
+    "minutes": 9.401083333333334,
+    "at": "2026-11-26T12:27:19.705Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.7071269999999998,
+    "minutes": 5.470866666666667,
+    "at": "2026-11-26T12:32:48.086Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.2983836,
+    "minutes": 0.38408333333333333,
+    "at": "2026-11-26T23:19:24.790Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   }
+  ],
+  "lines": 3872
+ },
+ "firstArea": "text-dom_2",
+ "reviewAt": "fbfef87410a2cc2512b824653def7f590e9c6845",
+ "fixMoves": [
+  {
+   "run": 759,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "9d73d01a88e0d397777d74011712d7ed72b6130d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "9d73d01a88e0d397777d74011712d7ed72b6130d",
+   "to": "fbfef87410a2cc2512b824653def7f590e9c6845",
+   "kept": 0.784,
+   "gained": 3
+  }
+ ],
+ "lines": 770
+}

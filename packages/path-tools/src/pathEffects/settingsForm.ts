@@ -71,7 +71,8 @@ export function readPathEffectSettings(deps: ActionDeps): ActionSettingsState {
  *  kind whose section it was made in; a value of the wrong type sets nothing. */
 export function pathEffectSettingsParams(path: string, value: unknown): EditPathEffectParams | null {
   const [kind, field] = path.split('.') as [Kind, string | undefined];
-  return field !== undefined && KINDS.includes(kind) ? { ...effectSettings(kind, { [field]: value }), kind } : null;
+  // The member naming `kind`, holding only that kind's settings.
+  return field !== undefined && KINDS.includes(kind) ? { ...effectSettings(kind, { [field]: value }), kind } as EditPathEffectParams : null;
 }
 
 /** `editPathEffect`'s form. */

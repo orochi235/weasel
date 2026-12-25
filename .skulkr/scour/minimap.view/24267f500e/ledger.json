@@ -4,6 +4,7 @@
  "files": [
   "packages/minimap/src/index.ts",
   "packages/minimap/src/layers.ts",
+  "packages/minimap/src/markers.ts",
   "packages/minimap/src/minimapMath.ts",
   "packages/minimap/src/pbt.fixture.ts",
   "packages/minimap/src/useFitView.ts",
@@ -65,6 +66,50 @@
    "at": "2026-12-06T05:03:28.592Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.479734,
+   "minutes": 2.2730499999999996,
+   "at": "2026-12-24T05:21:45.100Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.40657469999999996,
+   "minutes": 1.4740333333333333,
+   "at": "2026-12-24T05:23:15.040Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3421708,
+   "minutes": 1.27855,
+   "at": "2026-12-24T05:24:36.086Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3253703,
+   "minutes": 1.0045333333333333,
+   "at": "2026-12-24T05:25:40.478Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -116,14 +161,16 @@
     1,
     2,
     3,
-    4
+    4,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
      3,
-     4
+     4,
+     6
     ]
    },
    "size": "function",
@@ -346,6 +393,157 @@
      5
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Live fit ignores path overrides on nodes without dependencies",
+   "where": "packages/minimap/src/minimapMath.ts:96 (sceneLeafBounds)",
+   "severity": "medium",
+   "scenario": "Apply a path-only override to an ordinary path node, as in `packages/core/src/canvas/derivedPathCull.test.ts`. The renderer uses the replacement outline, but the live fit uses the node's pose box because it has no `dependsOn`. If the new outline extends beyond that box it can be cut off at the minimap edge.",
+   "fix": [
+    "packages/minimap/src/minimapMath.ts"
+   ],
+   "size": "function",
+   "cause": "path lookup gated only by dependencies",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Document fit reads live geometry for derived paths",
+   "where": "packages/minimap/src/minimapMath.ts:92 (sceneLeafBounds)",
+   "severity": "medium",
+   "scenario": "While a path operand's override shows a different outline, recompute the document fit by resizing the minimap. A boolean result can be measured from the live operand outline, so the minimap's document frame changes before any edit is committed. The pose callback only substitutes the pose. The dependency lookup still exposes the override path and data from the original scene.",
+   "fix": [
+    "packages/minimap/src/minimapMath.ts"
+   ],
+   "size": "function",
+   "cause": "derived path lookup uses the shown scene for document fits",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Callback fits stay stale when the scene's shown poses change",
+   "where": "packages/minimap/src/useFitView.ts:28 (useFitView)",
+   "severity": "medium",
+   "scenario": "Pass a stable fit callback that centers on a selected node using the scene's shown world pose. When a drag moves the node via a pose override, the minimap repaints the scene but keeps the old fit. Callback fits receive the live scene, yet the hook neither subscribes to its override and scroll counters for them nor invalidates the memo when those counters move.",
+   "fix": [
+    "packages/minimap/src/useFitView.ts",
+    "packages/minimap/src/minimapMath.ts"
+   ],
+   "size": "function",
+   "cause": "shown-state subscriptions limited to the string policy",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Removing a detached marker leaves its drag writing to the old source",
+   "where": "packages/minimap/src/useMinimapInput.ts:117 (useMinimapInput)",
+   "severity": "low",
+   "scenario": "Start dragging a secondary pane's outline, then close that pane with a keyboard shortcut while the pointer is held. The next move still calls its old aim writer even though the parent has removed the marker from the mounted minimap. The live marker ref is only read at hit time, and the ongoing contribution holds the original grab and its bound writer.",
+   "fix": [
+    "packages/minimap/src/useMinimapInput.ts",
+    "packages/minimap/src/markers.ts"
+   ],
+   "size": "function",
+   "cause": "captured grab has no marker lifetime check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Fit measures derived paths before the renderer rotates them",
+   "where": "packages/minimap/src/minimapMath.ts:97 (sceneLeafBounds)",
+   "severity": "medium",
+   "scenario": "In a flat scene, give a derived mark a 90-degree pose rotation and an unturned path 100 units wide and 10 units tall. In a 200 by 100 minimap with that mark dominating the scene bounds, the fit uses the 100-by-10 box. The scene view wraps the painter's output in the mark's rotation, so the resulting 10-by-100 path is too tall at the chosen scale and gets clipped. The fit should measure the path under the same pose rotation as the renderer.",
+   "fix": [
+    "packages/minimap/src/minimapMath.ts"
+   ],
+   "size": "function",
+   "cause": "raw path bounds bypass the pose frame",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Live fit reads stored paint rather than live paint when deciding whether a group contributes its box",
+   "where": "packages/minimap/src/minimapMath.ts:95 (sceneLeafBounds)",
+   "severity": "low",
+   "scenario": "Preview a background on a large group whose only child occupies a small corner, using the scene's data override API. The painter receives the overridden background and draws the full group box, but the live fit tests the stored background, frames only the child, and can clip most of the newly painted box.",
+   "size": "line",
+   "cause": "painted-box gate reads stored group data",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -364,11 +562,12 @@
     "at": "2026-11-26T05:14:21.996Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1090
  },
  "lines": 459,
  "firstArea": "minimap_2",
- "reviewAt": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+ "reviewAt": "ddfce376f245b832ba6b55960e65fe528ce87b6a",
  "fixMoves": [
   {
    "run": 742,
@@ -376,6 +575,22 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
    "changed": true
+  },
+  {
+   "run": 766,
+   "after": 5,
+   "from": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+   "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "to": "ddfce376f245b832ba6b55960e65fe528ce87b6a",
+   "kept": 0.803,
+   "gained": 1
   }
  ]
 }

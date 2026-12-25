@@ -126,6 +126,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `modes` | `base` | React under `/react` |  | [§5.19](../05-input/19-modes-and-capabilities.md) |
 | `paint` | `base` |  |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `paint-kinds` | `base` | React, a browser |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
+| `prefs-kernel` | `base` |  |  | [§12.1](../12-settings/01-schemas.md) |
 | `prefs-schema` | `base` |  |  | [§12.1](../12-settings/01-schemas.md) |
 | `quantity` | `base` |  |  | [§2.5](../02-foundations/05-numbers-with-units.md) |
 | `react` | `base` | React, a browser |  | [§2.7](../02-foundations/07-shared-react-pieces.md), [§12.3](../12-settings/03-kit-settings.md) |
@@ -136,7 +137,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `stroke` | `base` |  |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `text` | `base` | a browser | `font` | [§7.1–§7.2](../../ontology.md#71-runs-and-styles-text) |
 | `tiles` | `base` |  |  | [§4.12](../04-drawing/12-large-scenes.md) |
-| `ui-input` | `base` |  |  | [§11.2](../11-app-chrome/02-headless-behavior.md) |
+| `ui-input` | `base` | a browser |  | [§11.2](../11-app-chrome/02-headless-behavior.md) |
 | `devtools` | `plugin` | React, a browser | `core` | [§14.1](../14-tooling/01-devtools.md) |
 | `diagram` | `plugin` | React, a browser | `animator`, `audio` (optional), `core`, `font`, `geom`, `react`, `simulation`, `text-tools` | [§10.3](../10-other-spaces/03-diagrams.md) |
 | `dither` | `plugin` | a browser, WebGL2 |  | [§9.6](../09-data-in-and-out/06-print-and-one-bit-output.md) |
@@ -160,7 +161,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `d3` | `other` | React, a browser | `animator`, `core` | [§8.9](../08-motion/09-data-joins.md) |
 | `diagram-elk` | `other` |  | `core`, `diagram`, `geom` | [§10.3](../10-other-spaces/03-diagrams.md) |
 | `diagram-formats` | `other` | React, a browser | `core`, `diagram`, `export`, `plot`, `svg` | [§9.8](../09-data-in-and-out/08-diagram-files.md) |
-| `editor` | `other` | React, a browser | `core`, `editing`, `font`, `guides`, `prefs`, `prefs-schema`, `text-tools`, `ui` | [§13.1](../13-app-frames/01-the-editor-frame.md) |
+| `editor` | `other` | React, a browser | `core`, `editing`, `font`, `guides`, `prefs`, `prefs-kernel`, `text-tools`, `ui` | [§13.1](../13-app-frames/01-the-editor-frame.md) |
 | `forge` | `other` | React, a browser | `core`, `labkit` | [§13.3](../13-app-frames/03-the-component-workshop.md) |
 | `headless` | `other` | WebGL2 |  | [§4.10](../04-drawing/10-rendering-off-screen.md) |
 | `icons-plugin` | `other` |  |  | [§11.4](../11-app-chrome/04-icons.md) |

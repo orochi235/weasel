@@ -4,8 +4,8 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 import { fullAxisChoice, valuesOf, type AxisChoice, type AxisDefs } from '../model/axes.ts';
 import { readCssNumber } from './cssNumber.ts';
 import { readCurrentColor, writeCurrentColor } from './currentColor.ts';
-import { resolveTheme, themeAxes, type ResolvedTheme } from '../model/resolveTheme.ts';
-import type { Theme } from '../model/theme.ts';
+import { resolveOwnTokens, themeAxes, withBuiltInTokens, type ResolvedTheme } from '../model/resolveTheme.ts';
+import { weaselTheme, type Theme } from '../model/theme.ts';
 import { tokenGroupOf } from '../model/tokenGroup.ts';
 
 /** A weight for each value of each axis a blend is made along. A value left out weighs nothing; an infinite weight takes the whole axis, shared equally with any other infinite one. */
@@ -106,6 +106,17 @@ export function heaviestAxisChoice(theme: Theme, weights: AxisWeights, selection
  * other. An axis `weights` leaves out stays at `selection`.
  */
 export function blendTheme(theme: Theme, weights: AxisWeights, selection: AxisChoice = {}): ResolvedTheme {
+  return withBuiltInTokens(theme, blendOwnTokens(theme, weights, selection), () =>
+    blendOwnTokens(weaselTheme, weights, fullAxisChoice(themeAxes(theme), selection)));
+}
+
+/**
+ * {@link blendTheme} of the tokens `theme` itself resolves, none of the built-in tokens it leaves out: what
+ * `applyTheme` declares.
+ *
+ * @internal
+ */
+export function blendOwnTokens(theme: Theme, weights: AxisWeights, selection: AxisChoice = {}): Readonly<Record<string, string>> {
   const axes = themeAxes(theme);
   let at: { selection: AxisChoice; weight: number }[] = [{ selection: fullAxisChoice(axes, selection), weight: 1 }];
   for (const [axis, shares] of Object.entries(weights)) {
@@ -114,8 +125,8 @@ export function blendTheme(theme: Theme, weights: AxisWeights, selection: AxisCh
     const total = given.reduce((t, [, share]) => t + share, 0);
     at = at.flatMap((one) => given.map(([value, share]) => ({ selection: { ...one.selection, [axis]: value }, weight: one.weight * (share / total) })));
   }
-  const resolved = at.map((one) => ({ tokens: resolveTheme(theme, one.selection) as Record<string, string>, weight: one.weight }));
-  if (resolved.length === 1) return resolved[0]!.tokens as ResolvedTheme;
+  const resolved = at.map((one) => ({ tokens: resolveOwnTokens(theme, one.selection), weight: one.weight }));
+  if (resolved.length === 1) return resolved[0]!.tokens;
 
   const out: Record<string, string> = {};
   const names = new Set(resolved.flatMap((one) => Object.keys(one.tokens)));
@@ -126,5 +137,5 @@ export function blendTheme(theme: Theme, weights: AxisWeights, selection: AxisCh
     });
     setOwn(out, name, blend(name, members));
   }
-  return out as ResolvedTheme;
+  return out;
 }

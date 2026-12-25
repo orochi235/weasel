@@ -4,6 +4,7 @@ import { createPart } from '@weasel-js/registry';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { type ThemeColorSpec, useThemeColors } from '../../canvas/useThemeColors';
 import { captureOrigin } from '../sources/captureRect';
+import { clearCell } from '../sources/frameCell';
 import { axesOf } from '../sources/lensAim';
 import type { LensCapture, LensSource, LensSourceRequest } from '../sources/lensSource';
 import { type GridStatus, LensCellsContext } from './lensCells';
@@ -155,7 +156,7 @@ export function GridCanvas<C>({
     if (el.height !== height) el.height = height;
     ctx.setTransform(sd, 0, 0, sd, 0, 0);
     if (!current) {
-      ctx.clearRect(0, 0, w, h);
+      clearCell(ctx);
       return;
     }
     const { drawn } = current;

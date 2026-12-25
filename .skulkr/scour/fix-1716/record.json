@@ -1,0 +1,269 @@
+{
+ "run": 1716,
+ "areas": [
+  {
+   "area": "minimap.canvas",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dc55d4f60b733d05458eb6a058ceb7ed8a6cbd59",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/actions.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/actions.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/actions.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/actions.ts",
+        "packages/minimap/src/actionParamSchema.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/MinimapCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/MinimapCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/createMinimapContribution.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/minimapMath.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 5f12cee614 (guided)",
+       "sha": "5f12cee614"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 8d873871af (guided)",
+       "sha": "8d873871af"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 8d873871af (guided)",
+       "sha": "8d873871af"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 4bac293463 (guided)",
+       "sha": "4bac293463"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 22d3bcc1b0 (guided)",
+       "sha": "22d3bcc1b0"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed fa0445fd21 (guided)",
+       "sha": "fa0445fd21"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 551d4c2269 (guided)",
+       "sha": "551d4c2269"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 91ab6c7c84 (guided)",
+       "sha": "91ab6c7c84"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1716-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 7386,
+       "total": 7386
+      },
+      "gui": true,
+      "tip": "c54a1468057155598ef4e99f30f523fc4d4c87c0",
+      "round": 2
+     },
+     "repairs": 0,
+     "costUsd": 5.14223062857143,
+     "minutes": 95.40778333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "minimap.view",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dc55d4f60b733d05458eb6a058ceb7ed8a6cbd59",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/minimapMath.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/minimapMath.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/minimapMath.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/minimapMath.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/useFitView.ts",
+        "packages/minimap/src/minimapMath.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/minimap/src/useMinimapInput.ts",
+        "packages/minimap/src/markers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 95d56fb8b3 (guided)",
+       "sha": "95d56fb8b3"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 95d56fb8b3 (guided)",
+       "sha": "95d56fb8b3"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 95d56fb8b3 (guided)",
+       "sha": "95d56fb8b3"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 95d56fb8b3 (guided)",
+       "sha": "95d56fb8b3"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed b686056ff9 (guided)",
+       "sha": "b686056ff9"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed a44d281821 (guided)",
+       "sha": "a44d281821"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1716-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 7386,
+       "total": 7386
+      },
+      "gui": true,
+      "tip": "c54a1468057155598ef4e99f30f523fc4d4c87c0",
+      "round": 2
+     },
+     "repairs": 0,
+     "costUsd": 3.8566729714285723,
+     "minutes": 95.41495,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "dc55d4f60b733d05458eb6a058ceb7ed8a6cbd59",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T00:36:36.555Z",
+ "verifyRefused": "2026-12-25T02:10:43.872Z",
+ "relanded": "2026-12-25T02:12:06.161Z",
+ "finished": "2026-12-25T04:15:44.213Z",
+ "stopped": true,
+ "landing": "main merged c54a146805 by hand",
+ "landedAt": "2026-12-25T01:14:59.000Z"
+}

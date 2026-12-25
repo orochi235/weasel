@@ -1,7 +1,8 @@
 // How the alternatives of a split value fold into one, by kind.
 
 import { mixRgbaWeighted, parseColor, rgbaToHex } from '@weasel-js/paint';
-import type { PrefWeighted, PrefLeaf } from '@weasel-js/prefs-schema';
+import { prefQuantityIn, type PrefQuantity, type PrefWeighted, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { amount, unitOf, type Quantity } from '@weasel-js/quantity';
 import { getOwn, isFiniteNumber } from '@weasel-js/registry';
 
 /**
@@ -41,8 +42,22 @@ const blendColor: PrefBlend = (members, leaf) => {
   }
 };
 
+/** Mixed as lengths are, whatever unit each is in, and left in the heaviest one's. */
+const blendQuantity: PrefBlend = (members, leaf) => {
+  const quantity = leaf as PrefQuantity;
+  const like = heaviest(members, leaf) as Quantity;
+  const { base } = quantity.units;
+  try {
+    const mixed = blendNumber(members.map(({ value, weight }) => ({ value: amount(prefQuantityIn(quantity, value as Quantity, base)), weight })), leaf) as number;
+    if (typeof like === 'number') return mixed;
+    return prefQuantityIn(quantity, { ...like, value: mixed, unit: base }, unitOf(like) ?? base);
+  } catch {
+    return like;
+  }
+};
+
 /** The blends of the built-in kinds that have one. Every other kind takes its heaviest member. */
-export const PREF_BLENDS: Readonly<Record<string, PrefBlend>> = { number: blendNumber, color: blendColor };
+export const PREF_BLENDS: Readonly<Record<string, PrefBlend>> = { number: blendNumber, color: blendColor, quantity: blendQuantity };
 
 /**
  * `members` as a blend takes them, a negative or NaN weight counted as none: where any weighs infinitely, those

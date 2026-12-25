@@ -146,3 +146,88 @@ describe("<ControlMatrix> an alias's enum cell", () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+describe("<ControlMatrix> field leaves, by the schema each cell's leaf lives in", () => {
+  const target: PrefGroup = {
+    name: 'Dialog',
+    children: {
+      view: {
+        name: 'View',
+        children: {
+          spacing: num('Spacing'),
+          follows: {
+            kind: 'field',
+            name: 'Follows',
+            description: '',
+            default: '',
+            kinds: ['number'],
+          } as PrefLeaf,
+        },
+      },
+    },
+  };
+  const tracks = {
+    kind: 'field',
+    name: 'Tracks',
+    description: '',
+    default: '',
+    kinds: ['number'],
+  } as PrefLeaf;
+  const resolved = resolveConfigSchema(
+    f.schema({
+      looks: f.group({
+        defaults: f.group({ glow: f.number(0.25).label('Glow'), follows: f.alias('view.follows') }),
+      }),
+    }),
+    [],
+    target,
+  );
+  // The builder has no field leaf, so the matrix's own one is put into the resolved tree.
+  const looks = resolved.group.children.looks as PrefGroup;
+  const defaults = looks.children.defaults as PrefGroup;
+  const fielded = {
+    ...resolved,
+    group: {
+      ...resolved.group,
+      children: {
+        looks: {
+          ...looks,
+          children: { defaults: { ...defaults, children: { ...defaults.children, tracks } } },
+        },
+      },
+    },
+  };
+  const draw = () =>
+    render(
+      <ControlMatrix
+        schema={fielded}
+        over={target}
+        columns={columns.slice(0, 1)}
+        rows={[
+          { key: 'follows', label: 'Follows' },
+          { key: 'tracks', label: 'Tracks' },
+        ]}
+        config={{
+          view: { follows: 'view.spacing' },
+          looks: { defaults: { tracks: 'looks.defaults.glow' } },
+        }}
+        setConfig={vi.fn()}
+      />,
+    );
+
+  it('shows the same label for an alias to a field leaf in over, closed and open', () => {
+    draw();
+    const cell = screen.getByRole('button', { name: 'Defaults Follows' });
+    expect(cell).toHaveTextContent('Spacing (view.spacing)');
+    fireEvent.click(cell);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Spacing (view.spacing)');
+  });
+
+  it("keeps an own cell's choices to the matrix's schema", () => {
+    draw();
+    expect(screen.getByRole('button', { name: 'Defaults Tracks' })).toHaveTextContent(
+      'Glow (looks.defaults.glow)',
+    );
+  });
+});

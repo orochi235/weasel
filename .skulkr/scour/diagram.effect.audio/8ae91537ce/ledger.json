@@ -2,14 +2,18 @@
  "area": "diagram.effect.audio",
  "commit": "8ae91537ceade8d22f17bf42201d4db12559feae",
  "files": [
+  "packages/diagram/src/effect/audio/liveCore.ts",
   "packages/diagram/src/effect/audio/livePreviews.ts",
+  "packages/diagram/src/effect/audio/liveRunner.fixture.ts",
   "packages/diagram/src/effect/audio/liveRunner.ts",
   "packages/diagram/src/effect/audio/liveSync.ts",
+  "packages/diagram/src/effect/audio/liveTransport.ts",
   "packages/diagram/src/effect/audio/nodes.ts",
   "packages/diagram/src/effect/audio/patches.ts",
   "packages/diagram/src/effect/audio/plan.ts",
   "packages/diagram/src/effect/audio/scope.ts",
   "packages/diagram/src/effect/audio/stageTypes.ts",
+  "packages/diagram/src/effect/audio/startSink.ts",
   "packages/diagram/src/effect/audio/useFollowAudioRunner.ts",
   "packages/diagram/src/effect/audio/useLiveAudioRunner.ts"
  ],
@@ -68,6 +72,61 @@
    "at": "2026-12-06T05:48:56.182Z",
    "matcher": "claude-opus-5-5",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.32455049999999996,
+   "minutes": 1.1807,
+   "at": "2026-12-24T03:28:11.970Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.31584540000000005,
+   "minutes": 1.13925,
+   "at": "2026-12-24T03:29:22.358Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.35448650000000004,
+   "minutes": 1.3757833333333334,
+   "at": "2026-12-24T03:30:48.630Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3230894,
+   "minutes": 1.1221666666666665,
+   "at": "2026-12-24T03:31:57.981Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.30799259999999995,
+   "minutes": 1.23285,
+   "at": "2026-12-24T03:33:13.604Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -856,8 +915,418 @@
      18
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "A build discarded by pruning never gets disposed",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:126 (buildablePlan)",
+   "severity": "medium",
+   "scenario": "Add a custom processor with a disposal hook downstream of a file stage while no source buffer is supplied to a custom upstream factory that fails during build. The processor is built before pruning and removed from the resulting plan once the upstream build fails. Its def never reaches the graph, its hook never runs, and sync still records its ports and ownership. Only defs actually handed to the graph should be recorded.",
+   "size": "function",
+   "cause": "pruning the plan without pruning and releasing its built defs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Two stages can install wrappers around the same source def",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:103 (buildablePlan)",
+   "severity": "medium",
+   "scenario": "A custom source factory returns its cached def for two stages added in one update. Both pass the ownership check and withStartSink creates distinct wrapper objects, so graph validation accepts them and both attempt to start and dispose the same underlying source. The second stage should be rejected as sharing a def.",
+   "size": "function",
+   "cause": "raw identity checked only against previous batches",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A subscriber reset can publish a stopped state after a newer transport action",
+   "where": "packages/diagram/src/effect/audio/liveTransport.ts:57 (reset)",
+   "severity": "low",
+   "scenario": "Reset while playing with a preview visible. The new run is published before playing becomes false, so a subscriber sees the fresh stopped graph reported as playing. A subscriber that resets or disposes in response can also be followed by the outer reset publishing another state. The fresh run and stopped status should be published together.",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveCore.ts"
+   ],
+   "size": "function",
+   "cause": "reset publishes graph and transport state separately",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A muted source still blocks another wire into a single-wire input",
+   "where": "packages/diagram/src/effect/audio/plan.ts:94 (livePlan)",
+   "severity": "medium",
+   "scenario": "Feed a custom processor's single-wire input from an active oscillator and a bypassed oscillator. The bypassed oscillator has no inputs and supplies an empty origin list, but its wire still participates in the crowding check. The processor fails even though exactly one wire carries sound.",
+   "size": "line",
+   "cause": "empty bypass origins count as active feeds",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Bypass ignores a fed fallback input when a same-type input is silent",
+   "where": "packages/diagram/src/effect/audio/plan.ts:52 (throughPort)",
+   "severity": "medium",
+   "scenario": "A custom stage has an audio output, an unwired audio input and a wired input of a second compatible signal type. Bypass leaves it silent even though the helper's stated fallback is the first fed input. This runner already accepts matching wire types other than audio for custom node types.",
+   "size": "line",
+   "cause": "fallback depends on declared port types instead of fed ports",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Drawing after detaching a consumer accumulates its offscreen frames",
+   "where": "packages/diagram/src/effect/audio/livePreviews.ts:132 (createLivePreviews)",
+   "severity": "medium",
+   "scenario": "A caller-owned runner keeps producing frames while its preview panel is detached. The panel calls drawn(undefined) as documented, but each subsequent frame still appends a run and its bitmaps until attachment or disposal. Once no render holds an older run, only the latest offscreen frame needs to survive.",
+   "size": "function",
+   "cause": "frame publication ignores the acknowledged detached state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A disposed runner continues retaining subscribers",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:74 (createLiveAudioRunner)",
+   "severity": "low",
+   "scenario": "A caller keeps a disposed runner around while swapping sessions. Its old subscriber closures remain in the emitter, and subscribe still registers new ones on that disposed instance. Disposal should release existing listeners and later subscriptions should have no effect.",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveCore.ts"
+   ],
+   "size": "function",
+   "cause": "emitter lifetime is independent of runner disposal",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A source that throws undefined makes play resolve successfully",
+   "where": "packages/diagram/src/effect/audio/liveTransport.ts:27 (play)",
+   "severity": "low",
+   "scenario": "A custom source start callback propagates the undefined rejection reason stored by an external loader. Graph transport throws that reason and the stage gets an error, but play resolves. The same failed start with an Error rejects play.",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveSync.ts"
+   ],
+   "size": "line",
+   "cause": "undefined represents both a caught error and success",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A disposed runner still reports that it is playing",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:75 (dispose)",
+   "severity": "low",
+   "scenario": "Play a runner, subscribe, then dispose it while retaining the runner handle. Its graph is disposed, but state.playing remains true and registered listeners remain referenced even though the runner will never publish again. Teardown should settle the transport state and release listeners.",
+   "size": "function",
+   "cause": "disposal skips published state and emitter teardown",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Bypass can substitute an unrelated source into a differently typed output",
+   "where": "packages/diagram/src/effect/audio/plan.ts:83 (livePlan)",
+   "severity": "medium",
+   "scenario": "A custom stage has audio and signal inputs and corresponding audio and signal outputs. Both inputs have sources, and the stage is bypassed. A downstream node wired to the signal output receives the source feeding the first audio output because origins is keyed by stage alone. A bypass should choose the input for the output that the downstream wire actually uses.",
+   "size": "design",
+   "cause": "bypass provenance drops output port identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Reset first publishes a fresh graph as playing",
+   "where": "packages/diagram/src/effect/audio/liveTransport.ts:57 (reset)",
+   "severity": "medium",
+   "scenario": "Reset a playing runner after drawing a preview. Sync clears the old previews and immediately notifies subscribers with playing still true, although the old graph was disposed and its replacement has never started. A subscriber can see the impossible state or miss the chance to restart because it reads playing as true. The reset run and stopped state should be published together.",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveCore.ts",
+    "packages/diagram/src/effect/audio/liveTransport.ts"
+   ],
+   "size": "function",
+   "cause": "reset publishes the run before settling transport state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A throwing disposal hook prevents a replaced runner's previews from being retired",
+   "where": "packages/diagram/src/effect/audio/useLiveAudioRunner.ts:41 (useLiveAudioRunner)",
+   "severity": "low",
+   "scenario": "Replace the engine on a mounted hook whose old runner has displayed a preview. A custom node throws from dispose during immediate graph teardown, such as after pausing and letting playback settle. The runner retains its displayed bitmaps pending acknowledgment, but the hook skips recording it as retired when dispose throws. Cleanup should still register the old runner for release.",
+   "size": "line",
+   "cause": "retirement bookkeeping follows throwing disposal",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A refused batch can dispose the same processor def twice",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:207 (syncGraph)",
+   "severity": "low",
+   "scenario": "Two custom processor stages with no start hook return the same cached def in one update. Graph validation refuses the duplicated identity, but the rejection cleanup calls dispose twice on the same def even though the def contract calls for one disposal.",
+   "size": "function",
+   "cause": "rejection cleanup walks stage entries without deduplicating defs",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A failed connection can be recorded as live and never retried",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:153 (applyStructure)",
+   "severity": "medium",
+   "scenario": "Add an output wire to an existing source while the edge fader cannot allocate its gain node. The audio graph's connections-that-cannot-be-wired regression test exercises this failure by making createGain throw. The graph drops the edge, but the runner records it as live and publishes no stage error. Sending the same pipeline after allocation recovers emits no connect.",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveSync.ts",
+    "packages/audio/src/graph/createAudioGraph.ts"
+   ],
+   "size": "design",
+   "cause": "apply exceptions are reconciled only for failed starts and missing adds",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A factory reuse error can restore a processor that pruning found unfed",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:127 (buildablePlan)",
+   "severity": "low",
+   "scenario": "A custom processor returns its existing def when edited, and the source that used to feed it is removed or fails to build while another planned feeder is pruned. The processor is pruned as unfed, then the kept map puts it back without its edges. It stays installed and can keep a preview despite the corresponding unfed stage normally being omitted.",
+   "size": "function",
+   "cause": "previously installed nodes are restored after reachability pruning",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A bypassed source can silence a mix that has another live input",
+   "where": "packages/diagram/src/effect/audio/plan.ts:82 (livePlan)",
+   "severity": "medium",
+   "scenario": "Wire one oscillator into Mix input a and a second oscillator into b, wire Mix to Output, then bypass both the first oscillator and Mix. The bypassed oscillator registers an empty origin list. Mix treats a as fed and selects it, then drops itself when that list expands to zero sources. The oscillator at b should pass through as the first input that supplies audio.",
+   "size": "line",
+   "cause": "empty origin lists count as fed inputs",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Bypassing a summing stage can overfill a single-input port without an error",
+   "where": "packages/diagram/src/effect/audio/plan.ts:85 (livePlan)",
+   "severity": "medium",
+   "scenario": "Connect two oscillators to the same input of a bypassed Mix, then connect Mix to a custom stage with a single-wire audio input. The planner counts one wire into the custom stage, then expands it into two graph edges to that input. Both oscillators play through a port whose declared limit the planner otherwise enforces.",
+   "size": "function",
+   "cause": "input cardinality checked before bypass expansion",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": null,
- "lines": 1004
+ "lines": 1004,
+ "reviewAt": "ed9b0f4d71b1452f7eafd4246c31422d4295926c",
+ "fixMoves": [
+  {
+   "run": 491,
+   "after": 5,
+   "from": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "to": "bed90f33a7e03ab9b566a998b1722f29a57b6a59",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bed90f33a7e03ab9b566a998b1722f29a57b6a59",
+   "to": "ed9b0f4d71b1452f7eafd4246c31422d4295926c",
+   "kept": 1,
+   "gained": 4
+  }
+ ]
 }

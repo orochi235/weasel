@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { meshGuides, meshHandlePoints, meshHandles, moveMeshHandle, type MeshHandle } from './handles';
 import { meshFromStops, meshStops, seedMeshPatch, type MeshGradientPaint } from './meshPaint';
-import { evalPatch, type MeshPatch, type MeshPoint } from './surface';
+import { evalPatch, patchPoints, type MeshPatch, type MeshPoint } from './surface';
 
 /** A straight-edged square patch over `[x0, x0+1] × [0, 1]`, controls at the thirds. */
 function square(x0 = 0): MeshPatch {
@@ -18,18 +18,18 @@ function square(x0 = 0): MeshPatch {
       { x: a.x + (2 * (b.x - a.x)) / 3, y: a.y + (2 * (b.y - a.y)) / 3 },
     );
   }
-  return { points, colors: ['#f00', '#0f0', '#00f', '#ff0'] };
+  return { points: patchPoints(points), colors: ['#f00', '#0f0', '#00f', '#ff0'] };
 }
 
 /** The same square as a flat tensor patch, interior in PDF's order. */
 function tensor(): MeshPatch {
   return {
     ...square(),
-    points: [
+    points: patchPoints([
       ...square().points,
       { x: 1 / 3, y: 1 / 3 }, { x: 2 / 3, y: 1 / 3 },
       { x: 2 / 3, y: 2 / 3 }, { x: 1 / 3, y: 2 / 3 },
-    ],
+    ]),
   };
 }
 
@@ -74,7 +74,8 @@ describe('meshHandles', () => {
   });
 
   it('skips a patch that cannot be evaluated', () => {
-    const broken: MeshPatch = { points: square().points.slice(0, 5), colors: square().colors };
+    // A document can hold a patch its type refuses.
+    const broken = { points: square().points.slice(0, 5), colors: square().colors } as unknown as MeshPatch;
     expect(meshHandles(mesh(broken))).toHaveLength(0);
   });
 
@@ -184,7 +185,7 @@ describe('mesh handles along a seam', () => {
     const a = p[edge];
     const b = p[(edge + 3) % 12];
     p[edge + 1] = p[edge + 2] = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    return { ...square(x0), points: p };
+    return { ...square(x0), points: patchPoints(p) };
   }
 
   it('pairs coincident controls of a seam two patches walk in opposite directions end to end', () => {
@@ -202,7 +203,7 @@ describe('mesh handles along a seam', () => {
   });
 
   it('keeps distinct points apart far from the origin', () => {
-    const far = (p: MeshPatch): MeshPatch => ({ ...p, points: p.points.map((q) => ({ x: q.x * 0.5 + 1e9, y: q.y * 0.5 })) });
+    const far = (p: MeshPatch): MeshPatch => ({ ...p, points: patchPoints(p.points.map((q) => ({ x: q.x * 0.5 + 1e9, y: q.y * 0.5 }))) });
     expect(meshHandles(mesh(far(square(0)), far(square(1))))).toHaveLength(meshHandles(mesh(square(0), square(1))).length);
   });
 
@@ -226,7 +227,7 @@ describe('mesh handles along a seam', () => {
 
 it('keeps coincident edge controls separate when the rest of the cubic differs', () => {
   const right = square(1);
-  const paint = mesh(square(), { ...right, points: right.points.map((p, i) => i === 10 ? { ...p, x: 1.1 } : p) });
+  const paint = mesh(square(), { ...right, points: patchPoints(right.points.map((p, i) => i === 10 ? { ...p, x: 1.1 } : p)) });
   const handle = meshHandles(paint).find((h) => h.id === '0:4')!;
   expect(handle.refs).toHaveLength(1);
   expect(moveMeshHandle(paint, handle, { x: 0.9, y: 0.3 }).patches[1]).toEqual(paint.patches[1]);
@@ -238,7 +239,7 @@ it('keeps coincident tensor interiors independently editable', () => {
 
 it('skips a retained corner’s carried points when its patch disappears or becomes invalid', () => {
   const handle = handleAt(meshHandles(mesh(square(), square(3))), 'corner', 3, 0);
-  for (const paint of [mesh(square()), mesh(square(), { ...square(3), points: [] })]) {
+  for (const paint of [mesh(square()), mesh(square(), { ...square(3), points: [] } as unknown as MeshPatch)]) {
     expect(meshHandlePoints(paint, handle)).toEqual(handle.refs);
     expect(moveMeshHandle(paint, handle, { x: 4, y: 1 })).toEqual(paint);
   }
@@ -250,7 +251,7 @@ it('moves welded corner copies without separating coincident seam controls', () 
   const points = [...right.points];
   points[0] = { ...points[0], x: 1 + 5e-10 };
   points[11] = left.points[4];
-  const paint = mesh(left, { ...right, points });
+  const paint = mesh(left, { ...right, points: patchPoints(points) });
   const handle = handleAt(meshHandles(paint), 'corner', 1, 0);
   const moved = moveMeshHandle(paint, handle, { x: 1.5, y: 0.5 });
   expect(moved.patches[0].points[4]).toEqual(moved.patches[1].points[11]);

@@ -3,7 +3,8 @@
 .title {
   position: relative;
   margin: 0;
-  padding: var(--wzl-space-3) 0 var(--wzl-space-2);
+  padding-block: var(--wzl-space-3) var(--wzl-space-2);
+  padding-inline: 0;
   display: flex;
   align-items: center;
   gap: var(--wzl-space-4);
@@ -26,7 +27,7 @@
 .title > hr {
   flex: 1 1 auto;
   border: 0;
-  border-top: 1px solid var(--wzl-tint, var(--_s-border-color));
+  border-block-start: 1px solid var(--wzl-tint, var(--_s-border-color));
   margin: 0;
 }
 

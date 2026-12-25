@@ -99,3 +99,43 @@ describe('a sheet cell drawn at about an eighth of its size', () => {
     expect(px[2]).toBeLessThan(16);
   });
 });
+
+describe('a retained group holding an image drawn at 1.5x', () => {
+  it("matches the same group drawn in place after another draw builds the image's mipmaps", async () => {
+    // 96 texels to 64 pixels, beside a draw of the same bitmap at an eighth that builds its mipmaps under 'auto'.
+    const side = 96, w = 80, h = 64;
+    const data = new Uint8ClampedArray(side * side * 4);
+    for (let y = 0; y < side; y++) {
+      for (let x = 0; x < side; x++) {
+        const i = (y * side + x) * 4;
+        data[i] = data[i + 1] = data[i + 2] = (x + y) % 3 === 0 ? 255 : 0;
+        data[i + 3] = 255;
+      }
+    }
+    const img = await createImageBitmap(new ImageData(data, side, side));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const gl = canvas.getContext('webgl2', { stencil: true })!;
+    const r = renderer = new WeaselRenderer({ gl, width: w, height: h, dpr: 1, imageMinification: 'auto' });
+    const children = [{ kind: 'image' as const, image: img, x: 0, y: 0, width: 64, height: 64 }];
+    const small = { kind: 'image' as const, image: img, x: 68, y: 0, width: 12, height: 12 };
+    const read = (): Uint8Array => {
+      const px = new Uint8Array(w * h * 4);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return px;
+    };
+
+    r.render([{ kind: 'group', retain: 'layer', children }]);
+    r.render([{ kind: 'group', retain: 'layer', children }, small]);
+    r.render([{ kind: 'group', retain: 'layer', children }, small]);
+    expect(r.lastFrameStats().retained).toMatchObject({ redrawn: 0, composited: 1 });
+    const kept = read();
+    r.render([{ kind: 'group', children }, small]);
+    const direct = read();
+
+    let worst = 0;
+    for (let i = 0; i < kept.length; i++) worst = Math.max(worst, Math.abs(kept[i] - direct[i]));
+    expect(worst).toBeLessThanOrEqual(2);
+  });
+});

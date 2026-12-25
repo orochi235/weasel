@@ -3,6 +3,7 @@ import {
   type PrefLeaf,
   prefAutoValue,
   prefCanAuto,
+  prefHoldsValue,
   prefStartsAuto,
 } from '@weasel-js/prefs';
 import { createPart } from '@weasel-js/registry';
@@ -15,6 +16,7 @@ import {
   isConfigPathUnder,
   isRecord,
   ownAt,
+  schemaNodeAt,
   setOwn,
   withConfigValueAt,
 } from './path';
@@ -59,6 +61,11 @@ export function startAutoPathsOf(resolved: ResolvedConfig): string[] {
  * Resolution is demand-driven — a resolver reading another unpinned path
  * forces that one first, whatever order the schema declared them in — so a
  * cycle is a real cycle and not an ordering accident.
+ *
+ * A resolver reads the trial's own config, as the instrument is handed it. Handed a config with the lab's values
+ * of the `over` schema merged in, as a settings panel is, a value of that schema at a path no node of the trial's
+ * own describes reads as absent to a resolver (to a read, `in` and enumeration alike), so the panel resolves what
+ * the instrument does. The returned config keeps those values, for alias rows and conditions.
  */
 export function resolveAutoConfig<TC>(
   resolved: ResolvedConfig,
@@ -82,6 +89,7 @@ export function resolveAutoConfig<TC>(
   let out = config as unknown as Record<string, unknown>;
   for (const path of resolvers.keys()) out = dropAtPath(out, path);
 
+  const overOnly = overOnlyPaths(resolved);
   const inFlight = new Set<string>();
   const done = new Set<string>();
   const readable = new Set<string>();
@@ -106,7 +114,7 @@ export function resolveAutoConfig<TC>(
       // Read `out` only after the resolver has run: it forces its own
       // dependencies, and each of those replaced `out`.
       const computed = resolve?.(
-        demand(() => out, { readable, need, self: path }),
+        demand(() => out, { readable, need, self: path, overOnly }),
         resolved.asker,
       );
       const value = prefAutoValue(leaf, computed);
@@ -128,6 +136,40 @@ interface Demand {
   need: (path: string) => void;
   /** The path whose resolver reads this config: it is left out, as `in` says, never a cycle. */
   self: string;
+  /** Whether a path holds a value of the `over` schema and of no node of the trial's own: it reads as absent.
+   *  Undefined with no `over`. */
+  overOnly: ((path: string) => boolean) | undefined;
+}
+
+/** Which paths belong to the schema `resolved` is drawn over and to no node of its own; none without one. */
+function overOnlyPaths(resolved: ResolvedConfig): ((path: string) => boolean) | undefined {
+  const { over, group } = resolved;
+  if (over === undefined) return undefined;
+  const root = ('children' in over ? over : { children: over.members }) as PrefGroup;
+  // An alias of the trial's own holds no value, so the leaf it shows answers for its path.
+  const ownHolds = (path: string): boolean => {
+    const node = schemaNodeAt(group, path);
+    return node !== undefined && ('children' in node || prefHoldsValue(node));
+  };
+  return (path) => !ownHolds(path) && schemaNodeAt(root, path) !== undefined;
+}
+
+/** `value` held at `at`, without what it holds of the `over` schema alone, copying each record on the way down. */
+function withoutOver(value: unknown, at: string, overOnly: (path: string) => boolean): unknown {
+  if (!isRecord(value)) return value;
+  const out: Record<string, unknown> = {};
+  let changed = false;
+  for (const [key, child] of Object.entries(value)) {
+    const path = configPathJoin(at, key);
+    if (overOnly(path)) {
+      changed = true;
+      continue;
+    }
+    const kept = withoutOver(child, path, overOnly);
+    if (kept !== child) changed = true;
+    setOwn(out, key, kept);
+  }
+  return changed ? out : value;
 }
 
 /**
@@ -179,9 +221,11 @@ function demand(read: () => Record<string, unknown>, d: Demand, at = ''): Record
   for (const key of Object.keys(stored)) {
     const how = autoKeys.get(key);
     if (how !== undefined) define(key, how);
-    else
+    else if (!d.overOnly?.(pathOf(key)))
       Object.defineProperty(out, key, {
-        value: ownAt(stored, key),
+        value: d.overOnly
+          ? withoutOver(ownAt(stored, key), pathOf(key), d.overOnly)
+          : ownAt(stored, key),
         enumerable: true,
         writable: true,
       });
@@ -273,7 +317,11 @@ function seededAt<TC>(
   if (!schema) return config;
   let reads: unknown;
   try {
-    const resolving = { group: schema.group, asker: schema.asker } as ResolvedConfig;
+    const resolving = {
+      group: schema.group,
+      over: schema.over,
+      asker: schema.asker,
+    } as ResolvedConfig;
     reads = configValueAt(resolveAutoConfig(resolving, config, new Set(autoPaths)), at);
   } catch {
     // A cycle among the resolvers: the write still lands, over the raw value.

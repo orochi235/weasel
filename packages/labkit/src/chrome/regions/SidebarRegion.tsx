@@ -8,15 +8,16 @@ import type {
   SidebarSlotContext,
   TrialChromeContext,
 } from '../types';
-import { isDocked } from './docked';
-import { inLayoutOrder, inRegion } from './groupsOf';
+import { canUndock, isDocked } from './docked';
+import { drawnGroups, groupsOf, inRegion } from './groupsOf';
 
 /** Props for `<SidebarRegion>`. */
 export interface SidebarRegionProps<TCtx extends SidebarSlotContext = TrialChromeContext> {
   contributions: readonly RegionContribution<NoInfer<TCtx>>[];
   ctx: TCtx;
-  /** Which region's items to lay out. */
-  region?: string;
+  /** Which region's sections to lay out: a trial's or the lab's `sidebar`, or the lab's `aside`. Only these hold
+   *  sections. */
+  region?: 'sidebar' | 'aside';
 }
 
 /** A section's undock or dock control, for the trailing edge of its bar. */
@@ -102,7 +103,7 @@ export function sectionProps(item: SidebarSection) {
 /** A docked section's undock control, or nothing where the context offers no tear-out. */
 export function undockButton(ctx: SidebarSlotContext, id: string, item: SidebarSection): ReactNode {
   const { undockPanel } = ctx;
-  if (!undockPanel || item.undockable === false) return undefined;
+  if (!undockPanel || !canUndock({ id, item })) return undefined;
   return (
     <DockButton
       title={item.title}
@@ -121,14 +122,14 @@ export function SidebarRegion<TCtx extends SidebarSlotContext = TrialChromeConte
   ctx,
   region = 'sidebar',
 }: SidebarRegionProps<TCtx>) {
-  const mine = inLayoutOrder(inRegion(contributions, region)).filter((c) =>
-    isDocked(c, ctx.undockedPanels),
-  );
+  const mine = drawnGroups(groupsOf(inRegion(contributions, region)), ctx)
+    .flatMap((g) => g.entries)
+    .filter((e) => isDocked(e.contribution, ctx.undockedPanels));
   if (mine.length === 0) return null;
   return (
     <>
-      {mine.map((c) => {
-        if (c.render) return <div key={c.id}>{c.render(ctx)}</div>;
+      {mine.map(({ contribution: c, rendered, body }) => {
+        if (rendered) return <div key={c.id}>{body}</div>;
         const item = c.item as SidebarSection;
         return (
           <Section

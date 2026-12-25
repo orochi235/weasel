@@ -358,7 +358,7 @@ or a section.
 | `prefTabRuns(items, isTab, draws?)`, `PrefTabRun` | `items` with each run of neighboring tabs folded into one step; an item `draws` rejects is left out without ending a run. A run's `first` is its first tab, drawn or not, to key the strip by. |
 | `pairRuns(items, leafOf)`, `PairRun` | `items` as the rows they draw, the leaves a `pair` names joining the row of the leaf naming them where they are neighbors. |
 | `prefFitsHeading(leaf)`, `prefHeadingKey(node)` | Whether a leaf's control fits in a heading (a built-in `boolean` or `enum` that cannot go auto); the key of the first leaf marked `heading` that fits, `undefined` for a node with no name. |
-| `PREF_KIND_TRAITS`, `prefIsCompound(leaf)`, `prefDrawsSeveral(leaf)` | Each built-in kind's `PrefKindTraits`: `compound` (`object`, `list`, `map`, `union`), and `several`, those four plus `action` and `actions`. An app-defined kind is neither. |
+| `PREF_KIND_TRAITS`, `prefIsCompound(leaf)`, `prefDrawsSeveral(leaf)` | Each built-in kind's `PrefKindTraits`: `compound` (`object`, `list`, `map`, `union`), and `several`, those four plus `quantity`, `action`, and `actions`. A registered kind is what it registered; any other app-defined kind is neither. |
 | `namedPrefType(name, leaf)` | `leaf` with `type: name`, which a schema editor prints in place of its literal. |
 | `createAliasTargets(over, judge, { showHidden?, markHidden? }?)` | `PrefAliasTargets`: what a surface's alias rows read of the schema they point into, conditioned by that schema's own conditions on first use. |
 

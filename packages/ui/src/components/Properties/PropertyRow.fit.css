@@ -92,6 +92,11 @@
   max-inline-size: max-content;
 }
 
+/* A unit picker gives up no width, so the pair breaks the line where the number would have to instead. */
+.rowInline > .fieldUnitGroup:has(> .unitPicker) {
+  flex-basis: max-content;
+}
+
 /* These fill what the label leaves, as they did; only where the line breaks moves. */
 .rowInline > .select,
 .rowInline > select,

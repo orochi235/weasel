@@ -159,7 +159,7 @@ describe('CSS animation import', () => {
   });
 
   it('turns about 0 0, as it warns, where one transform-origin component is unreadable', () => {
-    const { parsed, track: t } = track(doc('@keyframes spin { to { transform: rotate(90deg) } } #g { animation: spin 1s linear forwards; transform-origin: 10px center }',
+    const { parsed, track: t } = track(doc('@keyframes spin { to { transform: rotate(90deg) } } #g { animation: spin 1s linear forwards; transform-origin: 10px 2em }',
       '<g id="g"><rect width="10" height="10"/></g>'), 'g.transform.css:r');
     expect(t?.keys.at(-1)?.value).toEqual([0, 0, 90, 1, 0, 0, 1, 0, 0]);
     expect(parsed.warnings.some((w) => w.includes('0 0'))).toBe(true);

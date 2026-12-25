@@ -7,11 +7,13 @@ import { createTextPreset } from '@weasel-js/text-tools';
 import type { Dims, DrawCommand, Effect, LayerGroup, RectPose, RenderLayer, SceneCanvasApi } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
+import { useVisibleRaf } from '@weasel-js/react';
 import { useVisiblePoll } from '../useVisiblePoll';
 import { CAM_SCALE, cameraView, followCamera } from './platformer/camera';
 import { WORLD } from './platformer/worldLevel';
 import { backdropBand, COLORS, drawCallouts, drawEnding, drawSky } from './platformer/skin';
 import { createEnemies, ENEMY_H, ENEMY_W } from './platformer/entities';
+import { createFrameTimer } from './platformer/frameTimer';
 import { createPlayerPose } from './platformer/playerPose';
 import { usePlatformerAudio } from './platformer/usePlatformerAudio';
 import { usePlatformerInput } from './platformer/useInput';
@@ -85,7 +87,12 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
     subscribe: false,
   });
 
-  const [running, setRunning] = useState(false);
+  /** Where the run stands: not yet started, playing, paused by the user, or over (won or lost), after which only
+   *  `restart`, which remounts, starts another. */
+  const [phase, setPhase] = useState<'ready' | 'running' | 'paused' | 'over'>('ready');
+  const running = phase === 'running';
+  /** Whether the tick has seen the run end, so it moves to 'over' once rather than every frame. */
+  const ended = useRef(false);
   const canvas = useRef<SceneCanvasApi | null>(null);
   // The frame loop reads it, so it lives in a ref and a resize costs no render.
   const dims = useRef<Dims>(OPENING);
@@ -133,13 +140,17 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
   const player = useMemo(() => createPlayerPose(animator, scene), [animator, scene]);
   useEffect(() => () => player.dispose(), [player]);
 
+  // The animator's loop stops while the page is hidden and tells its ticks nothing of it, so a loop on the same
+  // gate, never asked for a frame, hears the resume and keeps the time away out of the frame readout.
+  const timer = useRef<ReturnType<typeof createFrameTimer> | null>(null);
+  useVisibleRaf(() => {}, { onResume: () => timer.current?.resumed() });
+
   useEffect(() => {
-    let last = performance.now();
+    const clock = createFrameTimer(performance.now());
+    timer.current = clock;
     return animator.onTick(() => {
-      const now = performance.now();
-      const frame = Math.min((now - last) / 1000, 0.1);
-      last = now;
-      frameMs.current = frame * 1000;
+      const { step: frame, reading } = clock.frame(performance.now());
+      if (reading !== null) frameMs.current = reading;
 
       const g = game.current;
       g.camera = followCamera(g.camera, g.player.body, dims.current, WORLD, frame);
@@ -150,6 +161,10 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
 
       const simulating = frameWorld(g, frame, running, input, hooks.current);
       endFrame(g, simulating);
+      if (g.outcome !== 'playing' && !ended.current) {
+        ended.current = true;
+        setPhase('over');
+      }
 
       // A simulation step is not an edit, so it records nothing: one notify
       // and one repaint per frame, however many nodes moved.
@@ -250,8 +265,9 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
     const base = g.enemies.length;
     const extra = createEnemies(
       WORLD,
+      // Forty distinct spots, half a walker apart: neighbours set off in opposite directions, so no two share a path.
       Array.from({ length: 40 }, (_, i) => ({
-        x: g.player.body.x + (i % 20) * 18 - 180,
+        x: g.player.body.x + i * (ENEMY_W / 2) - 180,
         y: g.player.body.y - 40,
       })),
     );
@@ -265,16 +281,28 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
     });
   };
 
+  // Starting or resuming from the toolbar hands the canvas focus, since the game reads keys only there.
+  const toggleRun = () => {
+    if (phase === 'running') {
+      setPhase('paused');
+      return;
+    }
+    if (phase === 'over') return;
+    setPhase('running');
+    stage.current?.querySelector('canvas')?.focus();
+  };
+
   return (
     <div
       className="ckd-demo"
       onFocus={(e) => {
-        if ((e.target as HTMLElement).tagName === 'CANVAS') setRunning(true);
+        // Focus starts a run that hasn't begun; it never overrides a pause.
+        if ((e.target as HTMLElement).tagName === 'CANVAS' && phase === 'ready') setPhase('running');
       }}
     >
       <div className="ckd-toolbar">
-        <Button variant="ghost" onClick={() => setRunning((r) => !r)}>
-          {running ? 'click to pause' : 'click to start'}
+        <Button variant="ghost" onClick={toggleRun} disabled={phase === 'over'}>
+          {TOGGLE_LABEL[phase]}
         </Button>
         <Button onClick={sound.enableAudio} disabled={sound.audioState === 'running'}>
           {sound.audioState === 'running' ? 'audio on' : 'enable audio'}
@@ -325,13 +353,21 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
       <div className="ckd-hint">
         A platformer built as a load test for the animation timeline, the audio
         engine, and the scene graph: every tile, coin, enemy, and bone is a scene
-        node, and the camera is the canvas view. Move and jump with the arrow keys,
-        or with the keys where WASD sits on a US keyboard (ZQSD on a French one).
-        Space jumps too.
+        node, and the camera is the canvas view. Move with the left and right
+        arrows, or with the keys where A and D sit on a US keyboard (Q and D on a
+        French one). Jump with Space, the up arrow, or the key where W sits (Z on
+        a French one).
       </div>
     </div>
   );
 }
+
+const TOGGLE_LABEL = {
+  ready: 'click to start',
+  running: 'click to pause',
+  paused: 'click to resume',
+  over: 'run over',
+} as const;
 
 function Stat({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
   return (

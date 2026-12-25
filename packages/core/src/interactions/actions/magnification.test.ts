@@ -77,4 +77,13 @@ describe('createUnitFrameLookup', () => {
     const scene = sceneOf([spec('g', { kind: 'group' }), spec('leaf', { parent: asNodeId('g') })]);
     expect(createUnitFrameLookup(scene)({ x: 5, y: 5 })).toBeNull();
   });
+
+  it('skips an unplaced scope-declaring node and still finds the placed ones', () => {
+    const scene = sceneOf([
+      spec('unplaced', { kind: 'group', units: IN, pose: null as never }),
+      spec('placed', { kind: 'group', units: IN }),
+    ]);
+    const lookup = createUnitFrameLookup(scene);
+    expect(lookup({ x: 5, y: 5 })).toBe('placed');
+  });
 });

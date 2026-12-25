@@ -72,6 +72,9 @@ export interface CameraView extends ViewApi {
    *  the view is not this camera's shape. Read off the view rather than the
    *  camera, so chrome rendering beside the trial never sees it a change late. */
   zoomOf(view: unknown): number | null;
+  /** `false` for a camera whose zoom is not a scale of the world, as an orbit's magnification is not, so nothing
+   *  measuring world units on screen, a scale bar among them, reads it. Absent reads as `true`. */
+  zoomIsWorldScale?: boolean;
   /** For a camera that keeps its own view rather than the trial's: called
    *  after each change to it, so chrome reading `zoomOf` reads it again. */
   subscribe?(fn: () => void): () => void;

@@ -13,7 +13,7 @@ import type { TransformFollower, TransformPreviewNode } from 'interactions/actio
 import type { NodeId } from 'core/scene/types';
 import { sceneDependentsOf } from 'core/scene/dependents';
 import { pathEditPathOf, storeEditablePath } from 'domains/paths/editablePath';
-import { drawnNodeOf, nodeFrameOf, nodeFramesOf, shownIn, shownNodeOf } from 'domains/paths/nodeFrame';
+import { documentFramesOf, drawnNodeOf, shownIn, shownNodeOf } from 'domains/paths/nodeFrame';
 import { withoutShapeGenerator } from 'domains/paths/shapeGenerator';
 import {
   withoutGeometryBoundData, type PathEditExtension, type PathEditFinishCtx, type PathEditOther, type PathTransformFinishCtx,
@@ -107,7 +107,8 @@ export function reshapeOps(
 ): Op[] {
   const node = sc.get(id as NodeId);
   if (!node) return [];
-  const frame = nodeFrameOf(sc, node);
+  // The document's frame: the path is in the document's world (`finishCtx`), and the op writes the document.
+  const frame = documentFramesOf(sc)(node);
   if (frame?.inverts === false) return [];
   const next = storeEditablePath(shownIn(frame, drawnNodeOf(sc, node, 'document')), worldPath, extensions, origins);
   if (!next) return [];
@@ -126,7 +127,7 @@ export function reshapeOps(
 function transformOthers(
   sc: AnyScene,
   extensions: readonly PathEditExtension[],
-  after: ReadonlyMap<string, EditableNode>,
+  after: ReadonlyMap<string, EditableNode & { parent?: string | null }>,
 ): Map<string, PathEditOther> | null {
   const others = new Map<string, PathEditOther>();
   const finishing = extensions.filter((e) => e.finishTransform);
@@ -139,7 +140,12 @@ function transformOthers(
     }
   };
   for (const id of after.keys()) addDescendants(id);
-  const frames = nodeFramesOf(sc, new Map([...after].map(([id, node]) => [id, node.pose])));
+  // Each node where the batch leaves it, read as the document holds the rest: a node it reparents, and what is under
+  // that, composes through the new parent's chain.
+  const frames = documentFramesOf(sc, {
+    poses: new Map([...after].map(([id, node]) => [id, node.pose])),
+    parents: new Map([...after].flatMap(([id, node]) => (node.parent === undefined ? [] : [[id, node.parent] as const]))),
+  });
   const nodeAfter = (id: string) => {
     const node = sc.get(id as NodeId);
     if (!node) return null;

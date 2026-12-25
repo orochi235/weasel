@@ -26,3 +26,14 @@ export function watchResize(
   for (const el of isElement(targets) ? [targets] : targets) if (el) observer.observe(el, options);
   return () => observer.disconnect();
 }
+
+/**
+ * The physical width and height of `entry`'s border box. `borderBoxSize` measures in the target's logical axes,
+ * so in a vertical or sideways writing mode its inline size is the height; this turns them back.
+ */
+export function borderBoxOf(entry: ResizeObserverEntry): { width: number; height: number } {
+  const box = entry.borderBoxSize?.[0];
+  if (!box) return { width: entry.contentRect.width, height: entry.contentRect.height };
+  const vertical = /^(vertical|sideways)/.test(getComputedStyle(entry.target).writingMode);
+  return vertical ? { width: box.blockSize, height: box.inlineSize } : { width: box.inlineSize, height: box.blockSize };
+}

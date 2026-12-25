@@ -7,7 +7,7 @@ import { foldChain, stepKey, type Lookup } from './merge.ts';
 import { pinAt, pinToken } from './pinValues.ts';
 import { checkReferences, inferTypes } from './references.ts';
 import { withoutUnsafeNames } from './safeNames.ts';
-import { checkSemantics, deriveSemantics } from './semantics.ts';
+import { checkSemantics, deriveSemantics, type Position } from './semantics.ts';
 import { stepsProblem } from './steps.ts';
 import { createTokenSink, type TokenSink } from './tokenSink.ts';
 import type { DeriveResult, Issue } from './types.ts';
@@ -71,23 +71,33 @@ function seedsAt(seedDefs: ThemeDefinition['seeds'], sel: AxisChoice, issues: Is
   return seeds;
 }
 
-/** Put every ramp's colors; returns each ramp's step names, where they settled. */
-function putRamps(ramps: ThemeDefinition['ramps'], ctx: SettleContext, sink: TokenSink, replaced: ReadonlySet<string>): Record<string, readonly string[]> {
+/** Each ramp's step names, where they settled, and the ramp step behind each token a ramp put. */
+interface PutRamps {
+  readonly rampSteps: Record<string, readonly string[]>;
+  readonly stepAt: Map<string, Position>;
+}
+
+/** Put every ramp's colors. */
+function putRamps(ramps: ThemeDefinition['ramps'], ctx: SettleContext, sink: TokenSink, replaced: ReadonlySet<string>): PutRamps {
   const rampSteps: Record<string, readonly string[]> = {};
+  const stepAt = new Map<string, Position>();
   for (const [name, entry] of Object.entries(ramps ?? {})) {
     const path = `ramps.${name}`;
     const e = settleEntry(entry, path, ctx);
     if (e.steps) setOwn(rampSteps, name, e.steps);
     const colors = e.ok ? rampColors(name, e.r, e.steps, ctx) : undefined;
     if (!e.ok || !colors) {
-      sink.failEntry(name, entry, e.steps);
+      sink.failEntry(name, entry, e.steps, ctx.seeds);
       continue;
     }
-    for (const step of e.steps) {
-      if (!replaced.has(stepKey(name, step))) sink.put(`${name}-${step}`, { type: 'color', value: getOwn(colors, step)!, alpha: undefined, description: describe(e.r, step) }, 'ramps', String(e.r.kind), path);
-    }
+    e.steps.forEach((step, index) => {
+      if (replaced.has(stepKey(name, step))) return;
+      const token = `${name}-${step}`;
+      const put = sink.put(token, { type: 'color', value: getOwn(colors, step)!, alpha: undefined, description: describe(e.r, step) }, 'ramps', String(e.r.kind), path);
+      if (put) stepAt.set(token, { ramp: name, index });
+    });
   }
-  return rampSteps;
+  return { rampSteps, stepAt };
 }
 
 function putScales(scales: ThemeDefinition['scales'], ctx: SettleContext, sink: TokenSink, replaced: ReadonlySet<string>): void {
@@ -96,7 +106,7 @@ function putScales(scales: ThemeDefinition['scales'], ctx: SettleContext, sink: 
     const e = settleEntry(entry, path, ctx);
     const out = e.ok ? scaleValues(name, e.r, e.steps, ctx.issues) : undefined;
     if (!e.ok || !out) {
-      sink.failEntry(name, entry, e.steps);
+      sink.failEntry(name, entry, e.steps, ctx.seeds);
       continue;
     }
     for (const st of e.steps) {
@@ -136,7 +146,7 @@ export function derive(definition: ThemeDefinition, selection: AxisChoice = {}, 
   const sink = createTokenSink(issues);
   const { tokens, failed } = sink;
 
-  const rampSteps = putRamps(def.ramps, ctx, sink, replaced.ramps);
+  const { rampSteps, stepAt } = putRamps(def.ramps, ctx, sink, replaced.ramps);
   putScales(def.scales, ctx, sink, replaced.scales);
 
   const pins = def.pins ?? {};
@@ -146,7 +156,7 @@ export function derive(definition: ThemeDefinition, selection: AxisChoice = {}, 
   const component = (name: string) => (hasOwnKey(components, name) ? pinAt(components[name], ctx) : undefined);
   const known = (name: string) =>
     hasOwnKey(tokens, name) || failed.has(name) || hasOwnKey(semantics, name) || hasOwnKey(components, name) || hasOwnKey(pins, name);
-  const derived = deriveSemantics(semantics, { ...ctx, tokens, ramps: rampSteps, pinned, component, known });
+  const derived = deriveSemantics(semantics, { ...ctx, tokens, ramps: rampSteps, steps: stepAt, pinned, component, known });
   for (const name of Object.keys(semantics)) {
     const d = derived.get(name);
     if (d) sink.put(name, d.token, 'semantics', d.rule, `semantics.${name}`);

@@ -105,6 +105,7 @@ export type { DepName, DepRegistry, DepListing, DepSource } from '@weasel-js/rou
 // Exported from its defining module rather than through depRegistry's
 // re-export, so `DepName = keyof DepSchema` resolves to a documented symbol.
 export type { DepSchema } from '../interactions/actions/depSchema';
+export type { InsertExtrasCommon, InsertStyle } from '../interactions/actions/insertDeps';
 export type { RangeBetween, SelectRangeDep } from '../canvas/selectRange';
 export { topmostOf, type TopmostTree } from '../canvas/topmostOf';
 export { pressTarget, type PressTargetTree } from '../canvas/pressTarget';
@@ -168,7 +169,7 @@ export { useGestureDispatcher, usePageActions } from '@weasel-js/routing/react';
 export type { Dispatcher, DispatcherContext, KeyReach, UiOngoingStart, InputEvent, BindingScope, ScopedBinding, MatchResult, ResolveOnlyResult, ResolvedCandidate, ResolveAllOptions, CancelAllOptions } from '@weasel-js/routing';
 export type {
   DispatchRecord, DispatchRecordInput, RecordCandidate, DroppedCandidate,
-  RankedCandidate, PlacedBy, WalkStep, SpecificityPart,
+  RankedCandidate, RankedPass, WalkSkipped, PlacedBy, WalkStep, SpecificityPart,
   DispatchTrace, TraceLogEntry, ModeSwitchLogEntry, TraceRing,
 } from '@weasel-js/routing';
 export type { UseGestureDispatcherOptions, DispatcherChannels } from '@weasel-js/routing/react';

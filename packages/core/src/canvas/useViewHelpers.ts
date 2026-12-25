@@ -106,6 +106,8 @@ export interface CanvasSurfaceHelpers {
   /** Active debug sink, when `<Canvas debug=...>` is enabled, for layers to
    *  call from their `draw` callback. `null` when debug is off. */
   getDebug(): DebugSink | null;
+  /** The canvas drawing, as `CanvasExtensionApi.canvasKey` names it. */
+  readonly canvasKey: object;
 }
 
 /** Live overlay-aware lookups exposed to custom layers via `helpersRef`, and

@@ -3,7 +3,7 @@
  * selecting one, Delete removing it, and every edit finished so they hold —
  * a whole-node transform too, for the links tying the nodes it moves.
  */
-import { PATH_TOOL_COLORS } from '../chromeColors';
+import { laidOver, PATH_TOOL_COLORS } from '../chromeColors';
 import {
   PATH_Z, fillsOpenSubpaths, pathAnchorPoints, pathContainsPoint, segmentBetween, solvePathConstraints, unsatisfiedPathConstraints, worldCoords,
   type ConstraintPoint, type PathConstraint, type PolygonPath,
@@ -143,9 +143,9 @@ export function createConstraintsExtension(style: Partial<ConstraintGlyphStyle> 
     marks(ctx) {
       const constraints = constraintsOf(ctx.node.data);
       if (constraints.length === 0) return [];
-      const colors = {
-        stroke: ctx.color(PATH_TOOL_COLORS.constraint), conflictStroke: ctx.color(PATH_TOOL_COLORS.constraintConflict), ...style,
-      };
+      const colors = laidOver<ConstraintGlyphStyle>({
+        stroke: ctx.color(PATH_TOOL_COLORS.constraint), conflictStroke: ctx.color(PATH_TOOL_COLORS.constraintConflict),
+      }, style);
       const conflicts = conflictsOf(ctx.path, constraints, constraintAxisOf(ctx.node));
       const { points, shape } = markedOn(ctx, ctx.toScreen);
       return constraintGlyphs(points, constraints, conflicts, colors, ctx.selected, shape);

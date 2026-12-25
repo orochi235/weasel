@@ -4,7 +4,7 @@ import { composeWorldPose } from '../scene/composePose';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
 import type { NodeId } from '../scene/types';
 import { createPageRun, isPaged, onePage, pageNodeOf, pageIdOf, pageRunOf, replacePages } from './pageNodes';
-import { movePage, pageMembers, pagesOf, placedPagesOf, removePage, renamePage, resizePage } from './pageEdits';
+import { movePage, pageMembers, pagesOf, placedPagesOf, removePage, renamePage, resizePage, setPages } from './pageEdits';
 
 type Pose = { x: number; y: number; width: number; height: number };
 
@@ -146,6 +146,22 @@ describe('a page whose id a node already holds', () => {
   });
 });
 
+describe('the page run\'s default layer', () => {
+  it('goes on a locked bottom layer that holds content, so setPages can put that content on the pages', () => {
+    const scene = createScene<{ n: string }, 'art' | 'ink', Pose>({ systemLayers: [{ id: 'art' }, { id: 'ink' }] });
+    const art = scene.add({ kind: 'mark', layer: 'art', pose: { x: 5, y: 5, width: 10, height: 10 }, data: { n: 'art' } });
+    scene.setLayerLocked('art', true);
+    setPages(scene, { pages: [{ id: 'a', width: 100, height: 50 }] });
+    expect(scene.get(pageRunOf(scene)!)!.layer).toBe('art');
+    expect(scene.get(art)!).toMatchObject({ parent: 'a', layer: 'art' });
+  });
+
+  it('skips a locked bottom layer that holds nothing', () => {
+    const scene = createScene<{ n: string }, 'art' | 'ink', Pose>({ systemLayers: [{ id: 'art', locked: true }, { id: 'ink' }] });
+    expect(scene.get(createPageRun(scene, [{ id: 'a', width: 100, height: 50 }]))!.layer).toBe('ink');
+  });
+});
+
 describe('replacePages', () => {
   it('empties the scene, locked content included, and lays out a new run of the pages, in one undo entry', () => {
     const { scene, run, child } = setup();
@@ -156,6 +172,29 @@ describe('replacePages', () => {
     expect(scene.roots).toEqual([next]);
     expect(pagesOf(scene)!.pages).toEqual([{ id: 'page-1', width: 30, height: 40 }]);
     expect(pagesOf(scene)!.layout?.gap).toBe(5);
+    scene.undo();
+    expect(pagesOf(scene)!.pages.map((p) => p.id)).toEqual(['a', 'b']);
+    expect(scene.get(child)).toBeDefined();
+  });
+
+  it('refuses a duplicate page id or a bad gap, leaving the scene and its history as they were', () => {
+    for (const bad of [
+      { pages: [{ id: 'x', width: 10, height: 10 }, { id: 'x', width: 10, height: 10 }] },
+      { pages: [{ id: 'x', width: 10, height: 10 }], layout: { gap: Number.NaN } },
+    ]) {
+      const { scene, run, child } = setup();
+      const depth = scene.historyEntries().length;
+      expect(() => replacePages(scene, bad)).toThrow(/replacePages/);
+      expect(scene.get(run)).toBeDefined();
+      expect(scene.get(child)).toBeDefined();
+      expect(scene.historyEntries().length).toBe(depth);
+    }
+  });
+
+  it('undoes a standalone replacement in one step', () => {
+    const { scene, child } = setup();
+    replacePages(scene, onePage({ width: 30, height: 40 }));
+    expect(scene.get(child)).toBeUndefined();
     scene.undo();
     expect(pagesOf(scene)!.pages.map((p) => p.id)).toEqual(['a', 'b']);
     expect(scene.get(child)).toBeDefined();

@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { DecisionPath } from './DecisionPath';
-import { nothingMatched, predictedHover } from './FallthroughDiagram.fixtures';
+import { broadcastHover, nothingMatched, predictedHover } from './FallthroughDiagram.fixtures';
 
 afterEach(cleanup);
 
@@ -20,4 +20,9 @@ it('says a predicted miss would not handle the input, and a real miss left it un
 it('says a predicted hit would handle the input', () => {
   renderWithIcons(<DecisionPath record={predictedHover} />);
   expect(path()).toMatch(/would handle$/);
+});
+
+it('names the owner and action of every binding a broadcast hover fired', () => {
+  renderWithIcons(<DecisionPath record={broadcastHover} />);
+  expect(path()).toMatch(/^hover\s*snap\s*snap\.guides\s*select\s*hover\.highlight\s*handled$/);
 });

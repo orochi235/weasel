@@ -213,6 +213,33 @@ describe('bend and repeat along a path', () => {
     const xs = partsOf(scene, selected()[0]!).map((p) => boundsOfPath(p.path).x);
     expect(xs).toEqual([0, 90, 180]);
   });
+
+  it('takes an infinite spacing as one copy on an open spine and none round a closed one, made or edited', () => {
+    const { scene, deps, selected } = setup(['a', 'spine']);
+    run(repeatAlongAction, deps, { spacing: Infinity });
+    const open = selected()[0]!;
+    expect(partsOf(scene, open)).toHaveLength(1);
+    scene.add({
+      id: asNodeId('ring'), kind: 'mark', layer: 'default', pose: { x: 0, y: 300, width: 200, height: 200 },
+      data: { path: rectPath(0, 0, 200, 200), stroke: { paint: { color: '#000' }, width: 1 } },
+    });
+    (deps.operands as unknown as { set(ids: string[]): void }).set(['a', 'ring']);
+    run(repeatAlongAction, deps, { count: 4 });
+    const ring = selected()[0]!;
+    expect(partsOf(scene, ring)).toHaveLength(4);
+    (deps.operands as unknown as { set(ids: string[]): void }).set([ring]);
+    run(editPathEffectAction, deps, pathEffectSettingsParams('repeatAlong.spacing', Infinity)!);
+    expect(pathEffectOf(scene.get(ring as NodeId))).toMatchObject({ spacing: Infinity });
+    // Nothing to paint reads as no parts at all.
+    expect(pathEffectParts(scene.get(ring as NodeId)!, [derivedDepOf(scene, 'a' as NodeId)])).toBeNull();
+  });
+
+  it('drops a spacing that is NaN, negative infinity, or not a number, and holds a negative one at 0', () => {
+    for (const spacing of [Number.NaN, Number.NEGATIVE_INFINITY, '10']) expect(effectSettings('repeatAlong', { spacing })).toEqual({});
+    expect(effectSettings('repeatAlong', { spacing: -5 })).toEqual({ spacing: 0 });
+    expect(effectSettings('repeatAlong', { spacing: Infinity })).toEqual({ spacing: Infinity });
+    expect(effectSettings('roughen', { size: Infinity })).toEqual({});
+  });
 });
 
 describe('the Edit Path Effect form', () => {

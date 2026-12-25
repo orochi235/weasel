@@ -81,7 +81,7 @@
     "@weasel-js/paint": "2.1.0",
     "@weasel-js/paint-kinds": "2.1.0",
     "@weasel-js/prefs": "2.1.0",
-    "@weasel-js/prefs-schema": "2.1.0",
+    "@weasel-js/prefs-kernel": "2.1.0",
     "@weasel-js/quantity": "2.1.0",
     "@weasel-js/react": "2.1.0",
     "@weasel-js/registry": "2.1.0",

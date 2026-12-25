@@ -72,6 +72,16 @@ describe('generateTokens', () => {
     expect(result.problems.join('\n')).toMatch(/"path":"axes".*only one axis may carry a color scheme/);
   });
 
+  it('refuses two sibling themes whose axes differ only by case as a problem, not a throw', () => {
+    const axis = { default: 'loose', values: { loose: {}, tight: {} } };
+    const a: ThemeDefinition = { name: 'a', extends: weasel.name, axes: { heft: axis } };
+    const b: ThemeDefinition = { name: 'b', extends: weasel.name, axes: { Heft: axis } };
+    const result = generateTokens([weasel, a, b]);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems.join('\n')).toMatch(/heft.*Heft|Heft.*heft/);
+  });
+
   it('returns a reference cycle or a dangling reference as a problem, with the other themes\' problems', () => {
     const cycle: ThemeDefinition = { name: 'loop', extends: weasel.name, pins: { a: { value: '{b}', type: 'color' }, b: { value: '{a}', type: 'color' } } };
     const dangling: ThemeDefinition = { name: 'lost', extends: weasel.name, pins: { c: { value: '{nope}', type: 'color' } } };

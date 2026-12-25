@@ -21,6 +21,28 @@ When work merges, retire its entry here in the same change.
 
 ---
 
+## Geometry
+
+- **(P3) [agent] `strokeToPath` of a very fine dash whose dashes stay apart takes time that grows with their count
+  squared.** `crossingsOf` and `windingsAtStart` (`packages/geom/src/booleans`) test each edge against every other in its
+  sweep range. Square and round dashes whose caps meet are one ring since 2026-12-24, which leaves butt caps, tapers, and
+  dashes on a tight curve. Measured on the fleet, a straight line under a 50-wide butt stroke: 0.1 s for 2,501 dashes and
+  21–42 s for 45,001, near `MAX_DASH_RUNS`. A round-capped taper took 0.3 s for 1,001, so by the square about 11 min for
+  45,000 (estimated). A butt dash that crosses itself on a curve also returns every crossing: 16.8 million commands for
+  9,122 dashes. Closes when each of the three finishes in under 5 s at `MAX_DASH_RUNS`, or the cap on runs is ruled lower.
+
+---
+
+## Quantity
+
+- **(P3) [agent] The first read of a localized date in a non-Gregorian calendar can take a second or more.** `calendarOf`
+  (`packages/quantity/src/kinds/instantCalendar.ts`) formats 262 sample days to learn the calendar's eras and years, twice each: once
+  through its own numeric formatter and once through the display's reader. Later reads by the same display reuse the samples. A rough
+  local timing put the first read at 1 to 2 s for Korean and it was not measured on the fleet. Closes when the first
+  read in every calendar Intl supports takes under 50 ms on a fleet node.
+
+---
+
 ## Measuring
 
 - **(P3) [maintainer] The GPU timer query misreads some draws under ANGLE's Metal backend.** On teitou

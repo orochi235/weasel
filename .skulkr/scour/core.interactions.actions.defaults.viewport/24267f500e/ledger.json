@@ -22,6 +22,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3168576,
+   "minutes": 1.3520666666666665,
+   "at": "2026-12-24T04:46:51.108Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.29035880000000003,
+   "minutes": 1.2088833333333333,
+   "at": "2026-12-24T04:48:35.988Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2656536,
+   "minutes": 1.0698833333333333,
+   "at": "2026-12-24T04:49:48.656Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.35375219999999996,
+   "minutes": 1.5378,
+   "at": "2026-12-24T04:51:35.533Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.29318690000000003,
+   "minutes": 1.2033833333333332,
+   "at": "2026-12-24T04:53:04.135Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -51,6 +106,271 @@
    "cause": "stale base scale used for velocity conversion",
    "size": "line",
    "confidence": "likely"
+  },
+  {
+   "id": "D2",
+   "claim": "Axis-locked viewport zoom changes the locked axis when its scale is outside the clamp",
+   "where": "packages/core/src/interactions/actions/defaults/viewportZoom.ts:178 (createViewportZoomAction)",
+   "severity": "medium",
+   "scenario": "Open a canvas with scale {x: 1, y: 2} and zoom configured with axis 'x' and max 1.5. Wheel or trackpad zoom clamps y to 1.5 and shifts the y origin around the pointer. The key step at line 193 also clamps y. The option promises to preserve both y values, as the axis-locked fit does.",
+   "size": "function",
+   "cause": "factor one still clamps the locked axis",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/viewport/zoomAt.ts",
+    "packages/core/src/interactions/actions/defaults/touchZoom.ts",
+    "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Axis-locked touch zoom rescales the locked axis during a pinch",
+   "where": "packages/core/src/interactions/actions/defaults/touchZoom.ts:80 (createTouchZoomAction)",
+   "severity": "medium",
+   "scenario": "Set touchZoom to axis 'x' with max 1.5 and start at scale {x: 1, y: 2}. Spread two fingers horizontally with a stationary centroid. The action changes y scale to 1.5 and shifts y around the centroid. Only x should zoom. Centroid motion should still pan both axes.",
+   "size": "function",
+   "cause": "factor one still clamps the locked axis",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/interactions/actions/defaults/viewportZoom.ts",
+    "packages/core/src/interactions/actions/defaults/touchZoom.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Empty Fit Content resets the locked axis",
+   "where": "packages/core/src/interactions/actions/defaults/viewportZoom.ts:211 (createViewportZoomAction)",
+   "severity": "medium",
+   "scenario": "On an x-only zoom canvas, pan vertically, delete the last object, then press Cmd+Alt+0. With no content bounds the action applies the full home view, losing the y pan and any y scaling. Fit Content promises to preserve the locked axis. Cmd+0 is the binding documented to reset both.",
+   "size": "function",
+   "cause": "empty fit shares the unconditional reset path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Configured wheel pan loses its axis lock on imperative invocation",
+   "where": "packages/core/src/interactions/actions/defaults/viewportWheelPan.ts:62 (createViewportWheelPanAction)",
+   "severity": "low",
+   "scenario": "Register the descriptor with axis 'x' and use registry.trigger('viewport.wheelPan', { deltaY: 100 }) from a custom pan control. The vertical delta moves the view, although the factory's axis setting locks pan to x. Dispatching the same delta through the default bare wheel binding leaves y alone.",
+   "size": "function",
+   "cause": "configured axis lives only in default bindings",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Axis-locked Fit Content uses the unrotated extent of a framed line",
+   "where": "packages/core/src/interactions/actions/defaults/viewportZoom.ts:233 (holdFitToAxis)",
+   "severity": "medium",
+   "scenario": "A custom ViewApi returns the framed bounds of a vertical line rotated 90 degrees for Fit Content. With axis 'x', fitViewToBounds computes the fit from the drawn horizontal extent, but holdFitToAxis reads the original width of zero, discards the fitted scale and centers the raw origin. The rotated line should be fitted and centered on x using its drawn bounds.",
+   "fix": [
+    "packages/core/src/core/viewport/fitViewToBounds.ts",
+    "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+   ],
+   "size": "function",
+   "cause": "the fit and the axis projection inspect different bounds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Tool activation reports success when invoked without a tool",
+   "where": "packages/core/src/interactions/actions/defaults/toolActivate.ts:64 (createToolActivateAction)",
+   "severity": "low",
+   "scenario": "Call the typed registry.trigger('tool.activate') with an active-tool dependency. The registry allows omitted params, enabled accepts the call, and run returns ordinary completion without changing the active tool. An invocation with no target should decline so the caller receives false.",
+   "size": "line",
+   "cause": "missing target returns successful completion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Drag pan drops movement reported only on pointer release",
+   "where": "packages/core/src/interactions/actions/defaults/viewportDragPan.ts:142 (viewportDragPanAction onEnd)",
+   "severity": "medium",
+   "scenario": "A hand drag moves 40 CSS pixels at unit scale, then the pointerup arrives at 48 pixels without an intervening pointermove. The dispatcher supplies the release delta through onEnd, but the camera lands at −40 instead of −48. With inertia enabled, velocity also misses the release sample.",
+   "size": "function",
+   "cause": "the commit callback ignores release geometry",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/interactions/actions/defaults/viewportDragPan.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "A zoom trigger with an empty options object reports success without zooming",
+   "where": "packages/core/src/interactions/actions/defaults/viewportZoom.ts:154 (createViewportZoomAction)",
+   "severity": "low",
+   "scenario": "A toolbar calls registry.trigger('viewport.zoom', {}) using a shared options object. The typed call permits the omitted kind, but it falls through the switch and returns success without moving the view. Calling with the options object omitted takes the default zoom-in step.",
+   "size": "line",
+   "cause": "the default checks for an absent object instead of an absent kind",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Axis-locked Fit Content can move the camera while its host is collapsed",
+   "where": "packages/core/src/interactions/actions/defaults/viewportZoom.ts:209 (createViewportZoomAction)",
+   "severity": "low",
+   "scenario": "A canvas hosting a horizontal line has width 400 and temporarily collapses to height 0. Trigger y-only Fit Content while it is collapsed. fitViewToBounds returns the existing view because the host has no area, but holdFitToAxis treats that as a successful fit and shifts y to the line's coordinate. The camera should retain its position until the host can be measured with positive area.",
+   "size": "line",
+   "cause": "the unchanged-view sentinel is passed to degenerate-axis centering",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Dragging back from a camera bound has a dead zone",
+   "where": "packages/core/src/interactions/actions/defaults/viewportDragPan.ts:127 (viewportDragPanAction)",
+   "severity": "medium",
+   "scenario": "On a canvas with fixed viewBounds, drag 50 px past an edge and reverse by 10 px. The view stays pinned until the full 50 px is retraced, even though the reverse movement is allowed by the bounds. The post-write read captures the constrained camera as seen, so the next move keeps using the pre-clamp base.",
+   "size": "function",
+   "cause": "cumulative drag baseline retains rejected motion",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/interactions/actions/defaults/viewportDragPan.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A pinch that starts with coincident contacts jumps to maximum zoom",
+   "where": "packages/core/src/interactions/actions/defaults/touchZoom.ts:56 (createTouchZoomAction)",
+   "severity": "low",
+   "scenario": "Two contacts start at the same reported position, so the measured spread is zero. When the first separated sample arrives at 20 CSS pixels, the action divides by the invented one-pixel baseline and takes a 1× view to the 8× cap. The first positive spread should establish the zoom baseline because the prior geometry has no usable ratio.",
+   "fix": [
+    "packages/core/src/interactions/actions/defaults/touchZoom.ts"
+   ],
+   "size": "function",
+   "cause": "synthetic baseline for zero spread",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -69,8 +389,27 @@
     "at": "2026-11-25T21:14:59.951Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1443
  },
  "lines": 755,
- "firstArea": "core.interactions.actions.defaults_2"
+ "firstArea": "core.interactions.actions.defaults_2",
+ "reviewAt": "507b30b67b15aecadb423eee425c48367f2b945d",
+ "fixMoves": [
+  {
+   "run": 578,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "to": "507b30b67b15aecadb423eee425c48367f2b945d",
+   "kept": 0.985
+  }
+ ]
 }

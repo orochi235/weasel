@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { PluginOption } from 'vite';
+import type { MarkdownBlock } from '../apps/shared/markdown.ts';
 import { blocksOf } from './lib/markdownBlocks.ts';
 
 /** The README sections the site's "Get started" page is made of, in order. */
@@ -30,10 +31,17 @@ export function getStarted(opts: { root?: string } = {}): PluginOption {
     load(id) {
       if (id !== RESOLVED_ID) return null;
       this.addWatchFile(file);
-      const markdown = sliceSections(readFileSync(file, 'utf8'), GET_STARTED_SECTIONS);
-      return `export default ${JSON.stringify(blocksOf(markdown))};`;
+      return `export default ${JSON.stringify(getStartedBlocks(readFileSync(file, 'utf8')))};`;
     },
   };
+}
+
+/**
+ * The page's blocks from the README's text. The page draws its own title as an
+ * h2, so the README's `## ` sections sit a level below it.
+ */
+export function getStartedBlocks(readme: string): MarkdownBlock[] {
+  return blocksOf(sliceSections(readme, GET_STARTED_SECTIONS), 1);
 }
 
 /**

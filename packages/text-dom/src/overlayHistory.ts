@@ -8,16 +8,19 @@ import { deepEqual } from '@weasel-js/registry';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
 import type { TextEditSelection } from './textEditTypes';
 
-/** What one step puts back: the runs less the caret holder, the selection, and the node style the edit holds. */
+/** What one step puts back: the runs less the caret holder, the selection, the node style the edit holds, and whether
+ *  the overlay held a caret holder, which a step alone never makes and putting the step back restores. */
 export interface OverlayState {
   runs: StyledRun[];
   selection: TextEditSelection;
   style: TextStyle | null;
+  holder?: boolean;
 }
 
 /** How a change joins the one before it: typing and deleting each join a run of their own kind that the caret
- *  has not left, one composition joins itself, a drop joins the drag that took its text out wherever it lands, and
- *  anything else is a step alone. A `history` change is an undo or redo of the browser's that could not be canceled. */
+ *  has not left, one composition joins itself, a drop joins the drag that took its text out wherever it lands (the
+ *  overlay seals the history as each drop gesture opens, so only the two halves of one move meet), and anything
+ *  else is a step alone. A `history` change is an undo or redo of the browser's that could not be canceled. */
 export type ChangeKind = 'type' | 'delete' | 'compose' | 'drag' | 'drop' | 'history' | 'other';
 
 /** The kind of change an `InputEvent` of `inputType` makes. A script's plain `beforeinput` `Event` has none. */
@@ -51,8 +54,8 @@ export interface OverlayHistory {
   seal(): void;
   /** An input method's composition opens: the next change starts a step of its own, and the redo steps are held. */
   startCompose(): void;
-  /** The composition ended. One that left the content as it opened takes back its step and gives back the redo steps
-   *  its provisional text cleared. */
+  /** The composition ended. One that left the content as it opened takes back every step it made and gives back the
+   *  undo steps they evicted and the redo steps its provisional text cleared. */
   endCompose(): void;
   /** The selection stands at `at`, or outside the overlay at `null`: once the caret has left where the last step
    *  put it, coming back does not join that step. */
@@ -82,8 +85,9 @@ export function overlayHistory(host: {
   let pending: { kind: ChangeKind; state: OverlayState } | null = null;
   /** The last step's kind and the caret it left, which a change of that kind joins it from. */
   let open: { kind: ChangeKind; caret: TextEditSelection } | null = null;
-  /** The composition under way: the content it opened on, the redo steps it held, and whether it made a step. */
-  let composition: { state: OverlayState; redos: OverlayState[]; stepped: boolean } | null = null;
+  /** The composition under way: the content it opened on, and the undo and redo steps as they stood, which a
+   *  canceled one gives back whole, though its provisional steps evicted the oldest undo or cleared the redos. */
+  let composition: { state: OverlayState; undos: OverlayState[]; redos: OverlayState[] } | null = null;
 
   const step = (from: OverlayState[], to: OverlayState[]): void => {
     // The browser's own undo may have changed the text since.
@@ -109,7 +113,6 @@ export function overlayHistory(host: {
       if (!joins(open, p.kind, p.state.selection)) {
         undos.push(p.state);
         if (undos.length > DEPTH) undos.shift();
-        if (composition) composition.stepped = true;
       }
       redos.length = 0;
       open = { kind: p.kind, caret: now.selection };
@@ -120,14 +123,14 @@ export function overlayHistory(host: {
     startCompose() {
       open = null;
       const state = host.read();
-      composition = state && { state, redos: [...redos], stepped: false };
+      composition = state && { state, undos: [...undos], redos: [...redos] };
     },
     endCompose() {
       const c = composition;
       composition = null;
       const now = c && host.read();
       if (!c || !now || !sameContent(c.state, now)) return;
-      if (c.stepped) undos.pop();
+      undos.splice(0, undos.length, ...c.undos);
       redos.splice(0, redos.length, ...c.redos);
       open = null;
     },

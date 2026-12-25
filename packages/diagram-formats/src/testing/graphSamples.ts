@@ -3,6 +3,7 @@ import {
   DEFAULT_PORTS, LABEL_PLACEMENT, outlineRegistry, type ClusterRow, type DataCluster, type DataContainer, type DataEdge, type DataLane, type DataNode,
   type DiagramRouter, type EdgeStyle, type LayoutDirection, type NodeStyle, type Row,
 } from '@weasel-js/diagram';
+import type { DataContainerFields } from '../graphWrite';
 import { rectPath } from '@weasel-js/geom';
 import type { KitMarkerKey } from '@weasel-js/paint';
 import { membersOf, type Samples } from '@weasel-js/registry/testing/sweepCoverage';
@@ -136,7 +137,7 @@ export const EDGE_STYLE_SAMPLES: Samples<EdgeStyle> = {
 };
 
 const POOL = { role: 'pool', lanes: [BASE_LANE], members: [] } as const;
-export const CONTAINER_SAMPLES: Samples<DataContainer> = {
+export const CONTAINER_SAMPLES: Samples<DataContainerFields> = {
   id: { changes: ['z'] },
   role: { changes: ['pool'] },
   label: { changes: ['Z'] },

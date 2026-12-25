@@ -87,8 +87,8 @@ export function lightnessRamp(p: LightnessParams): Record<string, string> {
 
 /**
  * Step name → hex from the palette generator: an anchor fills the step its name names, and the other swatches fill the
- * remaining steps in palette order. Anchors past the last step are left out. `feasible` is false when no palette met the gates; the colors are then its best
- * unconstrained attempt.
+ * remaining steps in palette order. Anchors past the last step are left out. `feasible` is false when no palette met
+ * the gates; the colors are then the palette that came closest to them.
  */
 export function categoricalRamp(
   steps: readonly string[],

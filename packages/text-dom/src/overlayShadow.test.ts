@@ -9,10 +9,10 @@ import { useTextEdit } from './useTextEdit';
 
 beforeEach(() => { document.body.innerHTML = ''; });
 
-function shadowIn(parent: Node): ShadowRoot {
+function shadowIn(parent: Node, mode: ShadowRootMode = 'open'): ShadowRoot {
   const host = document.createElement('div');
   parent.appendChild(host);
-  return host.attachShadow({ mode: 'open' });
+  return host.attachShadow({ mode });
 }
 
 function overlayIn(parent: Node): HTMLElement {
@@ -52,9 +52,9 @@ it('leaves the focus of an overlay in a shadow root where it is', () => {
   expect(focused).toBe(0);
 });
 
-function editInShadow() {
+function editInShadow(mode: ShadowRootMode = 'open', around: Node = document.body) {
   const h = makeHarness({ a: 'abc' });
-  const root = shadowIn(document.body);
+  const root = shadowIn(around, mode);
   const container = document.createElement('div');
   root.appendChild(container);
   const toolbar = document.createElement('button');
@@ -85,3 +85,33 @@ it('colors the selection of an overlay in a shadow root from inside it', () => {
   act(() => hook.result.current.cancelEdit());
   expect(root.querySelector('style')).toBeNull();
 });
+
+for (const mode of ['open', 'closed'] as const) {
+  it(`keeps an edit in a ${mode} shadow root open through presses on its text and its chrome, nested or not`, () => {
+    for (const around of [document.body, shadowIn(document.body, mode)]) {
+      const { hook, press, overlay, toolbar } = editInShadow(mode, around);
+      press(overlay);
+      press(toolbar);
+      expect(hook.result.current.editingId).toBe('a');
+      press(document.body);
+      expect(hook.result.current.editingId).toBeNull();
+    }
+  });
+
+  it(`ends an edit in a ${mode} shadow root on a press on the host's own box`, () => {
+    const { hook, press, root } = editInShadow(mode);
+    press(root.host);
+    expect(hook.result.current.editingId).toBeNull();
+  });
+
+  it(`ends an edit in a ${mode} shadow root when focus lands outside it, and not on its chrome`, () => {
+    const { hook, toolbar } = editInShadow(mode);
+    act(() => toolbar.focus());
+    expect(hook.result.current.editingId).toBe('a');
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    act(() => field.focus());
+    expect(hook.result.current.editingId).toBeNull();
+    expect(document.activeElement).toBe(field);
+  });
+}

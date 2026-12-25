@@ -26,6 +26,21 @@ action's `params`, a tool's options, a node's properties) depends on this one.
 `@weasel-js/prefs` re-exports all of it beside the store, so an app that opens
 a store imports from there and never needs this package by name.
 
+It is [`@weasel-js/prefs-kernel`](../prefs-kernel/README.md), which depends on
+nothing and knows only plain kinds, with weasel's own added: the kinds `color`,
+`paint`, and `quantity`, unit symbols from the unit catalog, and icons, color
+ramps, and displays typed. An app adds a kind of its own the same way, with
+`registerPrefKind`.
+
+A `number` leaf's `unit` stores one canonical unit and converts what is shown. A
+`quantity` leaf keeps the unit it was given in:
+
+```ts
+import { METRIC_MM } from '@weasel-js/quantity';
+
+const margin = pref.quantity('Margin', { value: 12, unit: 'mm' }, METRIC_MM, { min: 0, max: 100 });
+```
+
 - `@weasel-js/prefs-schema/internal` — not public API. The helpers
   `@weasel-js/prefs` builds its store and edit model on; it changes without
   notice.

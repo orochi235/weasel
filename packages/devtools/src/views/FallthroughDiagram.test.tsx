@@ -30,9 +30,15 @@ describe('FallthroughDiagram', () => {
     const winners = rows.filter((r) => r.hasAttribute('data-winner'));
     expect(winners).toHaveLength(1);
     expect(winners[0]!.textContent).toContain('leavePathEdit');
-    expect(winners[0]!.getAttribute('aria-current')).toBe('true');
     expect(rows[0]!.textContent).toContain('declined: not-applicable');
     expect(rows[2]!.textContent).toContain('not asked');
+  });
+
+  it('marks every row a broadcast hover fired, none of them as the current one', () => {
+    const { container } = renderWithIcons(<FallthroughDiagram record={fixtures.broadcastHover} />);
+    const winners = rankedRows(container).filter((r) => r.hasAttribute('data-winner'));
+    expect(winners.map((r) => r.querySelector('code')?.textContent)).toEqual(['snap.guides', 'hover.highlight']);
+    expect(container.querySelector('[aria-current]')).toBeNull();
   });
 
   it('numbers ranked rows from 1 and prints the specificity tuple', () => {
@@ -41,6 +47,21 @@ describe('FallthroughDiagram', () => {
     expect(cells.map((c) => c[0])).toEqual(['1', '2', '3']);
     expect(cells[0]).toContain('0 0 1 1');
     expect(cells[1]).toContain('mode: path-edit');
+  });
+
+  it('numbers a keymap pass and the fallback pass after it each from 1, under headings of their own', () => {
+    renderWithIcons(<FallthroughDiagram record={fixtures.cascadingKeymap} />);
+    const numbers = (name: string) => within(band(name)).getAllByRole('row').slice(1).map((r) => r.querySelector('td')?.textContent);
+    expect(numbers('Ranked in the keymap')).toEqual(['1']);
+    expect(numbers('Ranked outside the keymap')).toEqual(['1']);
+    expect(within(band('Ranked outside the keymap')).getByText('first')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Ranked' })).toBeNull();
+  });
+
+  it('says the walk was skipped, not that the filters dropped everything, when a gesture in flight took the input', () => {
+    renderWithIcons(<FallthroughDiagram record={fixtures.takenInFlight} />);
+    expect(within(band('Ranked')).getByText('not walked: a gesture in flight took the input')).toBeTruthy();
+    expect(screen.queryByText('nothing survived the filters')).toBeNull();
   });
 
   it('labels each row with the step that placed it', () => {
@@ -112,8 +133,26 @@ describe('FallthroughDiagram', () => {
   it('shows the owning tool or contribution, or "action" for an action binding', () => {
     renderWithIcons(<FallthroughDiagram record={fixtures.bareDragSelect} />);
     const matched = screen.getByRole('region', { name: 'Matched' });
-    const tools = within(matched).getAllByRole('row').slice(1).map((r) => r.querySelectorAll('td')[2]?.textContent);
+    const tools = within(matched).getAllByRole('row').slice(1).map((r) => r.querySelectorAll('td')[1]?.textContent);
     expect(tools).toEqual(['select', 'selection.areaSelect', 'viewport.dragPanBinding']);
+  });
+
+  it('names the owner of each ranked row, so the winning contribution of a shared action shows', () => {
+    const { container } = renderWithIcons(<FallthroughDiagram record={fixtures.bareDragSelect} />);
+    const owners = rankedRows(container).map((r) => [r.querySelectorAll('td')[2]?.textContent, r.getAttribute('data-walk')]);
+    expect(owners).toEqual([['select', 'fired'], ['selection.areaSelect', 'duplicate'], ['viewport.dragPanBinding', 'not-asked']]);
+  });
+
+  it('names the owner of each dropped row', () => {
+    renderWithIcons(<FallthroughDiagram record={fixtures.claimDropped} />);
+    const owners = within(band('Claim')).getAllByRole('row').slice(1).map((r) => r.querySelectorAll('td')[1]?.textContent);
+    expect(owners).toEqual(['select', 'viewport.dragPanBinding']);
+    expect(within(band('Claim')).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Action', 'Owner', 'Route', 'Why']);
+  });
+
+  it('puts every stage in the tab order, so the keyboard can scroll one that overflows', () => {
+    renderWithIcons(<FallthroughDiagram record={fixtures.escapeInPathEdit} />);
+    for (const name of ['Matched', 'Claim', 'Eligibility', 'Ranked']) expect(band(name)).toHaveAttribute('tabindex', '0');
   });
 
   it('draws one line when nothing matched', () => {

@@ -4,11 +4,11 @@ import {
   type DepName,
   type DepSource,
   layerAffordance,
-  mergeContributions,
   type SurfaceContribution,
   useOptionalDepRegistry,
   type ViewApi,
 } from '@weasel-js/core';
+import { mergeContributions } from '@weasel-js/routing';
 import { createContext, type RefObject, useContext, useEffect, useMemo } from 'react';
 import { hostBox } from './hostBox';
 
@@ -44,10 +44,10 @@ function registerAll(registrations: readonly (() => () => void)[]): () => void {
 
 /**
  * Install the input roles of `own` and of {@link CameraContributionsContext}'s contributions on a camera, which may
- * not share an id or a dep name: each one's actions in `registry`, its deps in the dep registry
+ * not share an id, an action id or a dep name, and nothing else is checked: each one's actions in `registry`, its deps in the dep registry
  * in scope, its bindings in the dispatcher's entries, and its layers' `hitTest`s as the affordances those bindings
  * target, the last registered hit first, in the camera's frame-local world. A camera draws nothing, so the layers'
- * painting, `attach`, the frame hooks, overlays, views, markers and menus are left alone.
+ * painting, `attach`, the frame hooks, overlays, views, markers and menus are left alone, their ids unchecked.
  */
 export function useCameraContributions(
   own: readonly SurfaceContribution[] | undefined,
@@ -57,6 +57,8 @@ export function useCameraContributions(
 ): CameraContributionRouting {
   const depRegistry = useOptionalDepRegistry();
   const inherited = useContext(CameraContributionsContext);
+  // Routing's merge, not the surface's: it holds ids and dep names unique and nothing else, so a view or a marker a
+  // contribution carries for the surface it was made for, which the camera ignores, never stops it mounting here.
   const contributions = useMemo(
     () => (own || inherited.length > 0 ? mergeContributions(own ?? NONE, inherited) : undefined),
     [own, inherited],

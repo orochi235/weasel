@@ -5,6 +5,10 @@ import { diagramScene, type DiagramData, type DiagramSceneData } from './fromDat
 import { createItemDropAction, DIAGRAM_ITEM_CARRY, type ItemDrop } from './itemDrop';
 import { sceneParticipants } from './portLayer';
 import { registerDiagramShape } from './shape';
+import { CONTAINER_STENCILS } from './stencils/containers';
+import { FLOWCHART_STENCILS } from './stencils/flowchart';
+import { stencilDropParentAt } from './stencilTool';
+import type { AnyScene } from '@weasel-js/core';
 
 let unregister = () => {};
 beforeAll(() => { unregister = registerDiagramShape(); });
@@ -152,5 +156,45 @@ describe('the item drop', () => {
     const { report, carry, ctxAt } = setup();
     carry(0, 0).onEnd!(ctxAt(240, 160), 'cancel');
     expect(report).not.toHaveBeenCalled();
+  });
+});
+
+describe('the item drop of an item the host places by its own rule', () => {
+  const pool = CONTAINER_STENCILS.find((s) => s.role === 'pool')!;
+  const shape = FLOWCHART_STENCILS[0]!;
+  const landingOf = (stencil: typeof pool | typeof shape) =>
+    (_item: unknown, at: { x: number; y: number }, deps: { scene?: unknown }) => stencilDropParentAt(deps.scene as AnyScene, stencil, at);
+  const over = (stencil: typeof pool | typeof shape, x: number, y: number) => {
+    const { report, carry, ctxAt } = setup({ landing: landingOf(stencil) });
+    const handle = carry(0, 0);
+    handle.onMove!(ctxAt(x, y));
+    const overlays = overlaysOf(handle);
+    handle.onEnd!(ctxAt(x, y), 'commit');
+    const drop = report.mock.calls[0]![0];
+    return { overlays, drop: [drop.target, drop.container, drop.index] };
+  };
+
+  it('outlines nothing for a pool over a container, which it lands beside at the top level', () => {
+    const { overlays, drop } = over(pool, 600, 230);
+    expect(overlays).toEqual([]);
+    expect(drop).toEqual([null, null, null]);
+  });
+
+  it('outlines the container a shape over its body joins', () => {
+    const { overlays, drop } = over(shape, 600, 230);
+    expect(overlays.some((o) => o.kind === 'polyline' && o.role === 'target' && o.points.some((p) => p.x === 440 && p.y === 100))).toBe(true);
+    expect(drop).toEqual(['bag', 'bag', null]);
+  });
+
+  it('outlines nothing for a shape over a shape at the top level, which it lands on and not in', () => {
+    const { overlays, drop } = over(shape, 90, 420);
+    expect(overlays).toEqual([]);
+    expect(drop).toEqual([null, null, null]);
+  });
+
+  it('draws no insertion bar in a container that reorders, since the item lands at the pointer', () => {
+    const { overlays, drop } = over(shape, 240, 160);
+    expect(overlays.some((o) => o.kind === 'polyline' && o.role === 'insert')).toBe(false);
+    expect(drop).toEqual(['row', 'row', null]);
   });
 });

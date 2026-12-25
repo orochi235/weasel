@@ -11,13 +11,19 @@ export function hueName(H: number): string {
 
 /**
  * A distinct name for each hue. A `fixed` name, an anchor's own, is claimed first and the rest are named for their hue;
- * a repeat of either takes the next free `-2`, `-3`.
+ * a repeat of either takes the next free `-2`, `-3`, skipping any name another entry spells out, so a later anchor
+ * named `brand-2` keeps it from an earlier duplicate `brand`.
  */
 export function uniqueNames(hues: readonly number[], fixed: readonly (string | undefined)[] = []): string[] {
+  const reserved = new Set(fixed.filter((n): n is string => n !== undefined));
   const taken = new Set<string>();
   const claim = (base: string) => {
     let name = base;
-    for (let n = 2; taken.has(name); n += 1) name = `${base}-${n}`;
+    if (taken.has(name)) {
+      let n = 2;
+      do name = `${base}-${n++}`;
+      while (taken.has(name) || reserved.has(name));
+    }
     taken.add(name);
     return name;
   };

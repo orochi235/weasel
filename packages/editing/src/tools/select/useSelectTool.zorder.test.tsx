@@ -52,4 +52,24 @@ describe('useSelectTool — default pickEvery z-order', () => {
     h.press(50, 50);
     expect(h.selection()).toEqual([asNodeId('C')]);
   });
+
+  it("takes the topmost in the order pickEvery gives, not the adapter's depth, when a view reorders layers", async () => {
+    const { usePickerSelectTool } = await import('./usePickerSelectTool');
+    const rects = [
+      { id: 'A', x: 0, y: 0, width: 100, height: 100 },
+      { id: 'B', x: 0, y: 0, width: 100, height: 100 },
+    ];
+    const { result } = renderHook(() => {
+      const sel = useSelection({ mode: 'single' });
+      // The adapter's depth puts B on top; the view paints A's layer above B's, so its pick lists A last.
+      const adapter = { ...rectListAdapter(rects), ...sel.adapterMethods, getZIndex: (id: string) => (id === 'B' ? 1 : 0) };
+      return { tool: usePickerSelectTool(adapter as never, { pickEvery: () => ['B', 'A'] }), sel };
+    });
+    const invoker = (result.current.tool as { actions?: readonly Action[] }).actions?.find((a) => a.id === 'select.pick')?.invoker;
+    if (invoker?.timing !== 'immediate') throw new Error('select.pick missing');
+    act(() => {
+      invoker.run({ selection: result.current.sel } as unknown as ActionDeps, { world: { x: 50, y: 50 }, mods: { alt: false, ctrl: false, meta: false, shift: false } });
+    });
+    expect(result.current.sel.current).toEqual([asNodeId('A')]);
+  });
 });

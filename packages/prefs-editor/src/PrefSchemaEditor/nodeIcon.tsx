@@ -18,6 +18,7 @@ const KIND_ICON: Record<PrefKind, IconRef> = {
   enum: icon('ui:chevron'),
   color: icon('editing:eyedropper'),
   paint: icon('paint-kinds:solid'),
+  quantity: icon('core:measure'),
   object: icon('ui:typeBraces'),
   list: icon('ui:layoutRows'),
   map: icon('ui:layoutGrid'),

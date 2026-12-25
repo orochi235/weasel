@@ -12,7 +12,7 @@ import { Switch } from '@weasel-js/ui/components/Switch';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { usePoll } from '../hooks';
 import type { DevtoolsViewProps } from '../tabs';
-import { followTrace } from '../trace';
+import { followTrace, type TraceFollower } from '../trace';
 import { coalesced } from './coalesced';
 import { CoordTable, type CoordEntry } from './CoordTable';
 import { sequenced, type Sequenced } from './sequenced';
@@ -24,6 +24,14 @@ type Outcome = 'handled' | 'unhandled';
 const POLL_MS = 250;
 /** How many records of each outcome the panel keeps, as many as a canvas's own buffer holds. */
 const KEEP = 200;
+
+/** Where the last Clear cut a follower's trace and coord records, and when that boundary arrives from the canvas. */
+interface Cut { follower: TraceFollower; trace: number; coords: number; settled: Promise<void> }
+
+const NO_CUT = { trace: 0, coords: 0, settled: Promise.resolve() } as const;
+
+/** `follower`'s cut: none for a follower the last Clear was not pressed under. */
+const cutoffOf = (cut: Cut, follower: TraceFollower): Omit<Cut, 'follower'> => (cut.follower === follower ? cut : NO_CUT);
 
 export function DispatchView({ client, rootId }: DevtoolsViewProps): ReactElement {
   const follower = useMemo(() => followTrace(client, rootId), [client, rootId]);
@@ -50,24 +58,23 @@ export function DispatchView({ client, rootId }: DevtoolsViewProps): ReactElemen
     setError(null);
   }
   const readNow = useRef<() => void>(() => {});
-  // Counts presses of Clear, so a read in flight across one drops the records it brings back.
-  const clears = useRef(0);
+  // Clear's boundary is a place in the canvas's rings, taken from the canvas when Clear is pressed: every slice, whenever
+  // it was asked for, keeps the records at or past it and drops those before. A slice waits for the boundary of the
+  // last press to arrive. It is the follower's, and a new follower starts with none.
+  const cut = useRef<Cut>({ follower, ...NO_CUT });
 
   useEffect(() => {
     let live = true;
     const once = (): Promise<void> => {
       if (!live) return Promise.resolve();
-      const clearsAtRead = clears.current;
-      return follower.read().then((slice) => {
+      return follower.read().then((slice) => cutoffOf(cut.current, follower).settled.then(() => slice)).then((slice) => {
         if (!live) return;
-        const kept = clears.current === clearsAtRead;
-        if (kept && slice.entries.length) {
-          const read = sequenced(slice.entries as unknown as TraceLogEntry[], slice.cursor);
-          setEntries((prev) => keepEach([...prev, ...read], KEEP));
-        }
-        if (kept && slice.coords?.length) {
-          const read = sequenced(slice.coords as unknown as CoordEntry[], slice.coordCursor!);
-          setCoords((prev) => [...prev, ...read].slice(-KEEP));
+        const { trace, coords: coordsFrom } = cutoffOf(cut.current, follower);
+        const read = sequenced(slice.entries as unknown as TraceLogEntry[], slice.cursor).filter((e) => e.seq >= trace);
+        if (read.length) setEntries((prev) => keepEach([...prev, ...read], KEEP));
+        if (slice.coords?.length) {
+          const coordRead = sequenced(slice.coords as unknown as CoordEntry[], slice.coordCursor!).filter((e) => e.seq >= coordsFrom);
+          if (coordRead.length) setCoords((prev) => [...prev, ...coordRead].slice(-KEEP));
         }
         setLive(slice.live as unknown as DispatchRecord | null);
         setNow(Date.now());
@@ -80,6 +87,21 @@ export function DispatchView({ client, rootId }: DevtoolsViewProps): ReactElemen
     return () => { live = false; readNow.current = () => {}; off(); };
   }, [client, rootId, follower]);
   usePoll(() => readNow.current(), POLL_MS, true);
+
+  const clear = (): void => {
+    setEntries([]);
+    setCoords([]);
+    const prev = cutoffOf(cut.current, follower);
+    const tail = follower.tail().then(
+      ({ cursor, coordCursor }) => {
+        const at = cut.current;
+        if (at.follower !== follower) return;
+        cut.current = { ...at, trace: Math.max(at.trace, cursor), coords: Math.max(at.coords, coordCursor) };
+      },
+      (err: Error) => setError(err.message),
+    );
+    cut.current = { follower, trace: prev.trace, coords: prev.coords, settled: Promise.all([prev.settled, tail]).then(() => {}) };
+  };
 
   const toggleCoords = (on: boolean): void => {
     follower.setCoords(on);
@@ -108,7 +130,7 @@ export function DispatchView({ client, rootId }: DevtoolsViewProps): ReactElemen
           size="sm"
           variant="ghost"
           disabled={entries.length === 0 && coords.length === 0}
-          onClick={() => { clears.current++; setEntries([]); setCoords([]); }}
+          onClick={clear}
         >
           Clear
         </Button>

@@ -114,7 +114,10 @@ function setUniformArray(
 ): void {
   const { type } = arr;
   if (!isUniformType(type)) {
-    if (isDev()) console.warn(`weasel setUniform: array uniform "${name}" has type ${type}, which cannot be written as a whole`);
+    if (isDev()) {
+      console.warn(`weasel setUniform: array uniform "${name}" has type ${type}, which cannot be written as a whole; `
+        + `set each element's members by name instead, as "${name}[0].<member>"`);
+    }
     return;
   }
   const n = UNIFORM_COMPONENTS[type];

@@ -8,7 +8,8 @@
  *
  * A paste or a drop is never the browser's to insert: it would land as
  * whatever markup the clipboard held. It is read into runs and written
- * through them.
+ * through them, from the `paste` or `drop` event's transfer where the
+ * `beforeinput` that follows carries none.
  *
  * A composition, and any input the browser will not let go of, lands in the DOM
  * first and is put through the runs once it has.
@@ -35,11 +36,20 @@ function resplitSmallCaps(overlay: HTMLElement, base: OverlayRunBase, e?: Event)
 const PASTES: ReadonlySet<string> = new Set(['insertFromPaste', 'insertFromDrop']);
 const LINE_BREAKS: ReadonlySet<string> = new Set(['insertLineBreak', 'insertParagraph']);
 
-/** What the browser puts in for `ie`, as far as it says. */
-function insertedText(ie: InputEvent): string {
+/** What a paste or a drop carries, read out while its event is under way: a transfer goes blank once it ends. */
+type Transfer = Pick<DataTransfer, 'getData'>;
+
+/** `data`'s markup and text as they stand now. */
+function heldTransfer(data: DataTransfer): Transfer {
+  const held = new Map(['text/html', 'text/plain'].map((type) => [type, data.getData(type)]));
+  return { getData: (type) => held.get(type) ?? '' };
+}
+
+/** What the browser puts in for `ie`, as far as it says, reading `transfer` where it carries none of its own. */
+function insertedText(ie: InputEvent, transfer: Transfer | null): string {
   if (LINE_BREAKS.has(ie.inputType)) return '\n';
   if (ie.inputType?.startsWith('delete')) return '';
-  return ie.data ?? ie.dataTransfer?.getData('text/plain') ?? '';
+  return ie.data ?? (ie.dataTransfer ?? transfer)?.getData('text/plain') ?? '';
 }
 
 /** What the typing handlers read from, and report to, the edit that owns the overlay. */
@@ -64,8 +74,8 @@ interface Landed {
   readonly runs?: readonly StyledRun[];
 }
 
-/** Writing text into the overlay through its runs. */
-function runWriter(overlay: HTMLElement, host: TypingHost, edited: () => void) {
+/** Writing text into the overlay through its runs, reporting each change through `notify`. */
+function runWriter(overlay: HTMLElement, host: TypingHost, edited: () => void, notify: () => void) {
   /** Put `insert` where `landing` says. */
   const put = ({ at: over, style }: Landing, insert: readonly StyledRun[]): void => {
     const { runs, at } = ownRuns(overlay, host.holder, over);
@@ -73,7 +83,7 @@ function runWriter(overlay: HTMLElement, host: TypingHost, edited: () => void) {
     const caret = { start: after, end: after };
     writeRunsPreservingSelection(overlay, replaceRunRange(runs, at.start, at.end, styledFor(style, insert)), caret, host.base());
     host.onWritten(caret);
-    host.onEdited();
+    notify();
   };
   /** Put what the browser inserted, from `start` to the caret it left, through the runs. */
   const restyle = ({ start, style, runs: insert }: Landed): void => {
@@ -86,23 +96,46 @@ function runWriter(overlay: HTMLElement, host: TypingHost, edited: () => void) {
   return { put, restyle };
 }
 
-/** The overlay's `beforeinput`, `input` and composition listeners. */
+/** The overlay's `beforeinput`, `input`, `paste`, `drop` and composition listeners. */
 export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
   onBeforeInput: (ie: InputEvent) => void;
   onInput: (e: Event) => void;
+  onPaste: (e: ClipboardEvent) => void;
+  onDrop: (e: DragEvent) => void;
   onCompositionStart: () => void;
   onCompositionEnd: () => void;
 } {
+  /** What the history must settle before the edit is told of the next change: nothing reaches the host, which may
+   *  carry the history off, until the history is current. */
+  let settle: (() => void) | null = null;
+  const notify = (): void => {
+    const s = settle;
+    settle = null;
+    s?.();
+    host.onEdited();
+  };
   const edited = (e?: Event): void => {
     // Before the split, which reads whether the text ends in a holder.
     host.holder.edited(overlay);
     resplitSmallCaps(overlay, host.base(), e);
-    host.onEdited();
+    notify();
   };
-  const { put, restyle } = runWriter(overlay, host, edited);
+  const { put, restyle } = runWriter(overlay, host, edited, notify);
 
   /** What to do once the browser has made an input it would not let be canceled. */
   let onLanded: (() => void) | null = null;
+  /** The transfer of the last `paste` or `drop`, for the `beforeinput` of that kind it goes on to make. */
+  let transfer: { inputType: string; data: Transfer } | null = null;
+  /** The transfer the `paste` or `drop` before `ie` held, where `ie` is the input it makes. A script's plain
+   *  `beforeinput` names no input type, and so is none. */
+  const heldFor = (ie: InputEvent): Transfer | null =>
+    transfer !== null && transfer.inputType === ie.inputType ? transfer.data : null;
+  /** The transfer `ie` carries, or the one its `paste` or `drop` did, spent by reading it. */
+  const transferOf = (ie: InputEvent): Transfer | null => {
+    const held = heldFor(ie);
+    if (held) transfer = null;
+    return ie.dataTransfer ?? held;
+  };
   /** Make `ie`'s change with `now` in the browser's place, or with `landed` after it where it cannot be canceled:
    *  a rewrite ahead of the browser's own insertion would be inserted into. */
   const take = (ie: InputEvent, now: () => void, landed: () => void): void => {
@@ -127,10 +160,11 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     }
     host.history.before(changeKind(ie.inputType));
     if (PASTES.has(ie.inputType)) {
-      // An engine that hands the event no data inserts for itself.
-      const over = ie.dataTransfer && replacedOffsets(overlay, ie, host);
-      if (!ie.dataTransfer || !over) return;
-      const styled = clipboardRuns(ie.dataTransfer);
+      // An engine that hands neither the input nor its paste or drop any data inserts for itself.
+      const data = transferOf(ie);
+      const over = data && replacedOffsets(overlay, ie, host);
+      if (!data || !over) return;
+      const styled = clipboardRuns(data);
       const runs = host.plain?.() === true && styled.length > 0 ? [{ text: runsToPlainText(styled) }] : styled;
       const landing = landingAt(overlay, host, over);
       take(ie, () => { if (runs.length > 0) put(landing, runs); }, () => restyle({ start: landing.at.start, style: landing.style, runs }));
@@ -146,10 +180,19 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
 
   const onBeforeInput = (ie: InputEvent): void => {
     onLanded = null;
+    // What a paste or a drop the browser goes on to make itself puts in, read before `intercept` spends it.
+    const held = heldFor(ie);
     intercept(ie);
     if (ie.defaultPrevented) return;
     const at = replacedOffsets(overlay, ie, host);
-    if (at) host.holder.expect(overlay, { ...at, insert: insertedText(ie) });
+    if (at) host.holder.expect(overlay, { ...at, insert: insertedText(ie, held) });
+  };
+
+  const onPaste = (e: ClipboardEvent): void => {
+    transfer = e.clipboardData ? { inputType: 'insertFromPaste', data: heldTransfer(e.clipboardData) } : null;
+  };
+  const onDrop = (e: DragEvent): void => {
+    transfer = e.dataTransfer ? { inputType: 'insertFromDrop', data: heldTransfer(e.dataTransfer) } : null;
   };
 
   const onInput = (e: Event): void => {
@@ -171,13 +214,15 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
 
   // Chrome sends the composition's last `input` while it is still composing,
   // so this is the first point the DOM may be rewritten.
+  // The composition's history is settled once the DOM is final and before the edit hears of it, so a canceled
+  // composition's provisional step never goes out with the draft.
   const onCompositionEnd = (): void => {
     const landed = composing;
     composing = null;
+    settle = () => host.history.endCompose();
     if (landed) restyle(landed);
     else edited();
-    host.history.endCompose();
   };
 
-  return { onBeforeInput, onInput, onCompositionStart, onCompositionEnd };
+  return { onBeforeInput, onInput, onPaste, onDrop, onCompositionStart, onCompositionEnd };
 }

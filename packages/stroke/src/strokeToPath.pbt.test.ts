@@ -4,6 +4,7 @@ import { boundsOfPath, multiply, pathContainsPoint, pathSignedArea, rotate, tran
 import type { Stroke } from '@weasel-js/paint';
 import { strokeToPath } from './strokeToPath';
 import { nearestStrokeEdge } from './strokeEdge';
+import { tessellateStroke } from './tessellate/stroke';
 import { eighth, pathOf, polyline, polylineDistance, runs, tally, timeoutFor, type Pt } from './pbt.fixture';
 
 const RUNS = runs(100);
@@ -74,6 +75,45 @@ describe('strokeToPath, property', () => {
       expect(Math.abs(fb.width - pb.width)).toBeLessThanOrEqual(slack);
     }), RUNS);
   }, timeoutFor(100, 60));
+});
+
+describe('a dashed outline, property', () => {
+  it('inks the points the drawn dashes ink, dashes over one another included', async () => {
+    const inked = tally(), clear = tally();
+    const dash = fc.array(fc.oneof(eighth(8).map(Math.abs), fc.constantFrom(0, 0.05, 0.2, 1)), { minLength: 1, maxLength: 3 })
+      .filter((d) => d.reduce((a, b) => a + b, 0) >= 0.5);
+    const cap = fc.constantFrom('butt', 'square', 'round') as fc.Arbitrary<'butt' | 'square' | 'round'>;
+    const probe = fc.record({ at: fc.nat(1e6), x: fc.double({ min: -1, max: 1, noNaN: true }), y: fc.double({ min: -1, max: 1, noNaN: true }) });
+    await fc.assert(fc.property(shape, width, dash, eighth(8), cap, fc.array(probe, { minLength: 20, maxLength: 20 }), ({ pts, closed: c }, w, d, dashOffset, k, probes) => {
+      const path = pathOf(pts, c);
+      const s: Stroke = { paint: PAINT, width: w, cap: k, join: 'round', dash: d, dashOffset };
+      const { vertices: v, indices } = tessellateStroke(path, s);
+      const drawn = (x: number, y: number): boolean => {
+        for (let i = 0; i < indices.length; i += 3) {
+          const [a, b, e] = [indices[i]! * 2, indices[i + 1]! * 2, indices[i + 2]! * 2];
+          const side = (p: number, q: number) => (v[q]! - v[p]!) * (y - v[p + 1]!) - (v[q + 1]! - v[p + 1]!) * (x - v[p]!);
+          const [r, t, u] = [side(a, b), side(b, e), side(e, a)];
+          if ((r > 0 && t > 0 && u > 0) || (r < 0 && t < 0 && u < 0)) return true;
+        }
+        return false;
+      };
+      const out = strokeToPath(path, s);
+      const spots = along(pts, c);
+      for (const p of probes) {
+        const near = spots[p.at % spots.length]!;
+        const [x, y] = [near.x + p.x * w, near.y + p.y * w];
+        // Clear of any edge, and of any dash or gap too thin to show at the points around.
+        const slack = 0.01 * w;
+        const around = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => drawn(x + slack * Math.cos((q * Math.PI) / 4), y + slack * Math.sin((q * Math.PI) / 4)));
+        const want = drawn(x, y);
+        if (around.some((q) => q !== want)) continue;
+        expect(pathContainsPoint(out, x, y), `${x},${y}`).toBe(want);
+        (want ? inked : clear).hit();
+      }
+    }), RUNS);
+    inked.atLeast(1, RUNS.numRuns);
+    clear.atLeast(1, RUNS.numRuns);
+  }, timeoutFor(100, 200));
 });
 
 describe('nearestStrokeEdge, property', () => {

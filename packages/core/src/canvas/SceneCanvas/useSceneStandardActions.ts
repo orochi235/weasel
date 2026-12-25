@@ -192,8 +192,8 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
     {
       scene,
       // Read through the registry, so a consumer's `drawnBoxes` or `boundsIncludeStroke` reaches snapping as it reaches the actions.
-      boxes: () => drawnBoxes({
-        scene, poseDescriptor, view,
+      boxes: (inView) => drawnBoxes({
+        scene, poseDescriptor, view: inView ?? view,
         boundsIncludeStroke: depRegistry.get('boundsIncludeStroke'), drawnBoxes: depRegistry.get('drawnBoxes'),
       }),
       sources: snap.sources,

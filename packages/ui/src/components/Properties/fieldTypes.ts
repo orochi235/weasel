@@ -140,6 +140,20 @@ export interface PropertyNumberFieldProps extends PropertyFieldBase {
   settleWhenIdle?: boolean;
 }
 
+/** A number held in a unit of its own, with the unit picked beside it. */
+export interface PropertyQuantityFieldProps extends PropertyFieldBase,
+  Pick<PropertyNumberFieldProps, 'onChange' | 'onInput' | 'onCancel' | 'onOffset' | 'min' | 'max' | 'step' | 'accepts' | 'display' | 'placeholder' | 'settleWhenIdle'> {
+  kind: 'quantity';
+  /** The number, in `unit`. Absent reads as an empty field. */
+  value: number | null | undefined;
+  /** The unit the number is in, one of `units`. Absent chooses none, as where a selection's differ. */
+  unit: string | undefined;
+  /** The units offered, by name. With one, it is written after the number and there is nothing to pick. */
+  units: readonly string[];
+  /** A unit was picked. The amount is to stay the same, so `value` comes back as another number. */
+  onUnitChange: (next: string) => void;
+}
+
 /** A text field. */
 export interface PropertyStringFieldProps extends PropertyFieldBase {
   kind: 'string';
@@ -265,6 +279,7 @@ export interface PropertyFontWeightFieldProps extends PropertyFieldBase {
 export type PropertyControlProps<T extends string = string> =
   | PropertyBooleanFieldProps
   | PropertyNumberFieldProps
+  | PropertyQuantityFieldProps
   | PropertyStringFieldProps
   | PropertyEnumFieldProps<T>
   | PropertyColorFieldProps

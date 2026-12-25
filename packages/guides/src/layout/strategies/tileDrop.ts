@@ -1,7 +1,7 @@
 import type { DropTarget, LayoutChild, LayoutContainer, LayoutDrop, LayoutDropMember, LayoutSnap } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
 import { landedFollowers, landingTarget, pickFollowers, wholeDropLandings, type Offer, type OffersFor } from './followers';
-import { nearestFreeCell, tileGridOf, tileIndexOf, tileMetaOf, type TileGrid, type TileMeta, type TileShape } from './tileCells';
+import { cellCountFor, nearestFreeCell, tileGridOf, tileIndexOf, tileMetaOf, type TileGrid, type TileMeta, type TileShape } from './tileCells';
 
 type CellToPose<TPose> = (cell: Rect, dragged: TPose) => TPose;
 
@@ -10,8 +10,8 @@ interface TileDrop<TPose> {
   grid: TileGrid<TPose>;
   /** Who stays in each cell. */
   residentAt: Map<number, LayoutChild<TPose>>;
-  /** The cells the drop may use: the grid's, then, in a grid that overflows, as many past its end as it takes
-   *  to give every child and member one. */
+  /** The cells the drop may use: the grid's, then, in a grid that overflows, every whole line past its end that
+   *  every child and member together reach. */
   slots: number;
   /** Whether members from outside may take a cell: not when the grid refuses overflow and the drop would
    *  overfill it. They may take any of `slots` nobody stays in. */
@@ -31,7 +31,7 @@ function tileDropOf<TPose>(
   }
   // Room is counted in children, not occupied cells: two stacked in one cell still need a cell each.
   const needed = children.length + drop.members.length;
-  const slots = shape.overflow === 'reject' ? grid.cells : Math.max(grid.cells, needed);
+  const slots = cellCountFor(shape, needed);
   return { grid, residentAt, slots, room: needed <= slots };
 }
 
@@ -63,8 +63,8 @@ function tileOffers<TPose>(
 }
 
 /**
- * Where the children the members land on go: into the cells members from inside left, in cell order, and past
- * those into the free cell nearest each. `null` when one finds none.
+ * Where the children the members land on go: into the distinct cells members from inside left and nobody else holds,
+ * in cell order, and past those into the free cell nearest each. `null` when one finds none.
  */
 function displacedBy<TPose>(
   shape: TileShape<TPose>, td: TileDrop<TPose>, members: ReadonlyArray<LayoutDropMember<TPose>>, containerId: string,
@@ -73,10 +73,11 @@ function displacedBy<TPose>(
   const taken = new Set(cells);
   const displaced = cells.filter((i) => td.residentAt.has(i)).sort((a, b) => a - b);
   if (displaced.length === 0) return new Map();
-  const vacated = members
+  // Each cell once, however many members left it, and only one nobody stays in or lands on.
+  const vacated = [...new Set(members
     .filter((m) => m.sourceContainerId === containerId)
     .map((m) => td.grid.indexOf(m.originPose))
-    .filter((i): i is number => i !== null && i < td.grid.cells && !taken.has(i))
+    .filter((i): i is number => i !== null && i < td.grid.cells && !taken.has(i) && !td.residentAt.has(i)))]
     .sort((a, b) => a - b);
   for (const i of td.residentAt.keys()) taken.add(i);
   const out = new Map<string, number>();

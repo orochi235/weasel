@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefGroup, PrefSection } from './groups';
-import type { PrefLeaf, PrefObject } from './schema';
-import { prefLeavesHolding } from './holding';
-import { prefJudge, prefReader } from './judge';
-import { prefStatusAt } from './statusAt';
+import type { PrefGroup, PrefSection } from './index';
+import type { PrefLeaf, PrefObject } from './index';
+import { prefLeavesHolding } from './internal';
+import { prefJudge, prefReader } from './index';
+import { prefStatusAt } from './index';
 
 const num = (name: string, extra: Partial<PrefLeaf> = {}): PrefLeaf =>
   ({ kind: 'number', name, description: '', default: 5, ...extra }) as PrefLeaf;

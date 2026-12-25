@@ -138,6 +138,15 @@ describe('a paint kind loaded on demand', () => {
     error.mockRestore();
   });
 
+  it('warms once the kind is registered directly while its loader still hangs', async () => {
+    registerPaintKindLoader('test-wash', () => new Promise<never>(() => {}));
+    const warming = warmPaintKinds(['test-wash']);
+    await Promise.resolve();
+    registerPaintKind(washEntry());
+    await warming;
+    expect(getPaintKind('test-wash')?.label).toBe('Wash');
+  }, 500);
+
   it('loads its editor half when only its draw half was registered elsewhere', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     registerPaintDrawKind({ id: 'test-wash' });

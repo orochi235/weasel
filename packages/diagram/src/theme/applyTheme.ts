@@ -158,6 +158,18 @@ function textNodesOf(scene: AnyScene, id: string, kind: DiagramStyleState['kind'
   }).map((n) => n.id);
 }
 
+/**
+ * Whether a text `edit` on the shape or connector `id` has something to act on: a connector needs a label for
+ * either, and a shape needs text to size. A shape with no text still takes a text color, which it holds for its
+ * rows to come. `false` when `id` is not a shape or connector.
+ */
+export function diagramTextEditable(scene: AnyScene, id: string, edit: 'color' | 'size'): boolean {
+  const node = scene.get(id as never);
+  const state = node === undefined ? null : diagramStyleOf(node);
+  if (state === null) return false;
+  return (edit === 'color' && state.kind === 'shape') || textNodesOf(scene, id, state.kind).length > 0;
+}
+
 /** The text nodes a `field` color set on `id` reaches: a header row takes the box's fill where
  *  {@link headerFollowsFill}, the other rows and a connector's labels its text
  *  color, and a stroke reaches none. */
@@ -202,7 +214,8 @@ export function diagramFontSizeOf(scene: AnyScene, id: string): number | undefin
  * `ownStyle`, so a theme change leaves it. A fill reaches a header row's text unless its author
  * set that color or the theme names the role a `headerText`, as a shape built with that fill is drawn. A stroke set on one drawn with none
  * takes its role's width and dash. One undo entry. A connector has no
- * fill, and ignores one. A locked one, or locked text of one, is left as it is.
+ * fill, and ignores one; nor does a connector with no label take a text color, having no text to hold it
+ * (see {@link diagramTextEditable}). A locked one, or locked text of one, is left as it is.
  */
 export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: StyleField, color: string, opts: DiagramStyleEditOptions = {}): void {
   const theme = opts.theme ?? diagramThemeOf(scene);
@@ -210,6 +223,7 @@ export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: 
     for (const id of ids) {
       const state = editableStyleOf(scene, id);
       if (state === null || (state.kind === 'connector' && field === 'fill')) continue;
+      if (field === 'text' && !diagramTextEditable(scene, id, 'color')) continue;
       const data = scene.get(id as never)!.data as Data;
       const own = state.own.includes(field) ? state.own : [...state.own, field];
       const reached = colorTextNodesOf(scene, id, state, field, theme);
@@ -231,7 +245,8 @@ export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: 
 /**
  * Sets the text of every shape and connector among `ids` — a shape's rows, a
  * connector's label — to `size`, and records it in their `ownFont`, so a
- * theme's size change leaves it. One undo entry. A locked one, or locked text of one, is left as it is, and so is a
+ * theme's size change leaves it. One undo entry. One with no text to size is left as it is (see
+ * {@link diagramTextEditable}), and so is a locked one, or locked text of one, and a
  * shape that a locked row keeps from being laid out again.
  * Throws a `RangeError` on a size that is not a finite number above 0, as a theme's font size must be.
  */
@@ -244,7 +259,8 @@ export function setDiagramFontSize(
     const theme = diagramThemeOf(scene);
     for (const id of ids) {
       const state = editableStyleOf(scene, id);
-      if (state === null || (state.kind === 'shape' && bodyRelayoutLocked(scene as unknown as RelayoutScene, id))) continue;
+      if (state === null || !diagramTextEditable(scene, id, 'size')) continue;
+      if (state.kind === 'shape' && bodyRelayoutLocked(scene as unknown as RelayoutScene, id)) continue;
       const data = scene.get(id as never)!.data as Data;
       if (!state.ownFont.includes('size')) scene.update(id as never, { data: withTrait(data, { ...data.diagram, ownFont: [...state.ownFont, 'size'] }) });
       const against = state.kind === 'shape' ? theme.font.size : themeLabelStyle(theme).fontSize;

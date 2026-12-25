@@ -1,0 +1,49 @@
+{
+ "run": 1734,
+ "areas": [
+  {
+   "area": "history",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e4facab1a635befc80931f33572a154519a52276",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/historyTypes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 80971494a0 (guided)",
+       "sha": "80971494a0"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour1734-history-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 96.25116666666666,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "e4facab1a635befc80931f33572a154519a52276",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T04:06:56.357Z",
+ "landing": "main merged 80971494a0 by hand",
+ "landedAt": "2026-12-25T04:10:40.000Z"
+}

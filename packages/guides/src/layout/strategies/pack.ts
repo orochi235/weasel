@@ -134,14 +134,19 @@ export function pack<TPose>(opts: PackOptions<TPose> = {}): LayoutStrategy<TPose
       if (place(container, sequence)) return layout.depart!(container, children, departed);
       return { poses: closeShelfGaps(container.bounds, sequence, gap, rectOf, moveTo) };
     },
-    // Measured over the poses the children rest at, which are their own when no shelving fits.
+    // Measured over the poses the children rest at, which are their own when no shelving fits, so a child can
+    // reach past any side. A side moves only for a child past it by more than rounding.
     contentExtent(container, children) {
-      let reach = 0;
+      const b = container.bounds;
+      let [left, top, right, bottom] = [b.x, b.y, b.x + b.width, b.y + b.height];
       for (const pose of layout.childPoses(container, children).values()) {
         const r = rectOf(pose);
-        reach = Math.max(reach, r.y + r.height - container.bounds.y);
+        if (exceeds(-r.x, -left)) left = r.x;
+        if (exceeds(-r.y, -top)) top = r.y;
+        if (exceeds(r.x + r.width, right)) right = r.x + r.width;
+        if (exceeds(r.y + r.height, bottom)) bottom = r.y + r.height;
       }
-      return { ...container.bounds, height: Math.max(container.bounds.height, reach) };
+      return { x: left, y: top, width: right - left, height: bottom - top };
     },
   };
 }

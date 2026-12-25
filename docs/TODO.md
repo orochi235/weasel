@@ -355,6 +355,31 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   a pref resolves through at least three levels in the store, and a form with skulkr's Gates tab's behavior is built
   from `PrefsForm` with no inheritance code of its own.
 
+- **(P1.5) [agent] ui's `Bar` lays its cells out misaligned, a vertical one worst** (2026-12-24). Mike: "go to
+  weaselforge and look at any of the bar examples and they're just really badly misaligned". Seen in forge the same day:
+  - `ui/Bar/BarField` Vertical: the bar is 40px wide, and every field starts at its left padding (7px) instead of
+    centering, at widths from 20 to 40px. The number field ends 7px past the bar's right edge, the opacity slider 4px.
+  - Inside the turned controls (`Untitled`, `Left`, `sans-serif`, `400 Regular`, the paint field's `Solid`), text,
+    chevron, and icon sit off the control's center line, each by its own amount.
+  - `ui/Bar` Groups, vertical: the framed `Save` is wider than the 40px bar and spills over both edges.
+
+  The horizontal stories' cells measured centered on the line, so check those by eye. The layout is `Bar.module.css`
+  and `BarField.tsx` (`packages/ui/src/components/Bar`); that BarField story puts its fields straight in a `.bar` with no
+  cells, so part of it may be the story's. Closes when every `ui/Bar` story's items share one center line within 1px
+  and stay inside the bar, both orientations, held by a browser test.
+
+- **(P1.5) [agent] Hide a field's reset button once its value is back at its default** (2026-12-24). Mike saw it in
+  forge's params for `Bar`, "all of which loaded blank": a prop with no default loads `undefined`, and switching it back
+  leaves `''` or `false`, which `prefIsAtReset` (`packages/prefs/src/autoReset.ts`) compares to `undefined` with
+  `deepEqual` and calls changed. Only a `clearable` number empties to `undefined` (`clearable`, `prefField.tsx`). So a
+  text field emptied where nothing is the default should write nothing. A checkbox turned off is harder: `false` and
+  unset differ for a prop the component defaults to true, so it has to draw the two apart or offer the way back.
+  Other cases, by reading, not run: a leaf that starts auto and is pinned at its default counts as changed, and `CurveField` draws its Reset whenever
+  it has `defaults`, and a `resettable` group's heading keeps its own, disabled. A pinned auto leaf still needs a way
+  back to auto: its label's toggle, where it has one. Closes when editing any field back to its default, by hand or by
+  undo, takes its reset away, in forge's params for `Bar`, `PrefsForm`, labkit's `ControlPanel`, `PropertyPanel` and `CurveField`, with focus
+  landing on the field's control if the button held it, and a test for each.
+
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
   renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
   presumably becomes a new package with no React in it (job record, states, progress, cancel, persistence
@@ -608,9 +633,9 @@ only story runner in the repo.
   Closes when every Stoat caller passes a guard, a refused Open leaves the scene and its history unchanged, and a file
   saved by each step still opens there with its history restored.
 
-- **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
-  `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`
-  (`apps/site/releaseIcons.ts`) has no entry for them, so their chips draw no glyph; the badges are drawn in
+- **(P3) [maintainer] Eleven published packages have no badge on the site's Releases chips:** `export`, `lottie`,
+  `paint-kinds`, `prefs-editor`, `prefs-kernel`, `prefs-schema`, `replay`, `scale`, `text-tools`,
+  `tiles`, and `ui-canvas`. `PACKAGE_ICONS` (`apps/site/releaseIcons.ts`) has no entry for them, so their chips draw no glyph; the badges are drawn in
   `apps/site/icons/packages.mjs` and need the maintainer's sketch first. `releaseIcons.test.ts` holds the list
   and fails on a new package without one. Closes when every one has one.
 
@@ -1048,7 +1073,8 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   drawn stroke but not the pick reach (path and derived painters), a miter tip past the round envelope is unpickable,
   and a large arrowhead's reach is applied along the whole line.** Pick a stroked outline against the ribbon
   strokeToPath builds in the renderer's stroke spaces, cached per framed path as derivedPainter's FRAMED is, with
-  heads at their placements, keeping the envelope only as a broad phase. Closes when each of these picks exactly as
+  heads at their placements, keeping the envelope only as a broad phase. Leave the dash out of that ribbon: a dash
+  gap stays grabbable as part of the line (ruled on scour core.canvas.nodeShapes.outlines D12). Closes when each of these picks exactly as
   painted: a stretched stroke, a miter tip, the side of a thin line far from its arrowhead, a head on the inward side of
   a painted stroke, an absolute-length trim under a stretching pose, a square cap's corner, a narrow stretch of a
   vertexWidths stroke, and a point beside a bar marker (scour core.canvas.nodeShapes.outlines D16, D18-D21).

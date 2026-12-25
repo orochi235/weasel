@@ -20,6 +20,8 @@ export const osc = (frequency = 440): EffectPipeline => ({
 });
 
 export interface FakeGraph extends AudioGraph {
+  /** What each edit sent: a structural batch, which the runner applies a patch at a time after one `check`, as one
+   *  entry, and each write as its own. */
   applies: GraphPatch[][];
   calls: string[];
   failWhen: ((patches: readonly GraphPatch[]) => unknown) | undefined;
@@ -33,12 +35,19 @@ export const fakeGraph = (): FakeGraph => {
     failWhen: undefined as FakeGraph['failWhen'],
     landOnFail: false,
     live: new Set<string>(),
+    batch: undefined as GraphPatch[] | undefined,
     check(patches: readonly GraphPatch[]) {
       const err = g.landOnFail ? undefined : g.failWhen?.(patches);
       if (err !== undefined) throw err;
+      g.batch = [];
+      g.applies.push(g.batch);
     },
     apply(patches: readonly GraphPatch[]) {
-      g.applies.push([...patches]);
+      if (g.batch !== undefined && patches.every((p) => p.kind !== 'set')) g.batch.push(...patches);
+      else {
+        g.batch = undefined;
+        g.applies.push([...patches]);
+      }
       const err = g.failWhen?.(patches);
       if (err === undefined || g.landOnFail) {
         for (const p of patches) {

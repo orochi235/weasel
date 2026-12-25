@@ -64,6 +64,72 @@
    "at": "2026-12-05T22:17:41.506Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.379864,
+   "minutes": 1.4479333333333333,
+   "at": "2026-12-24T06:13:17.788Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.41419720000000004,
+   "minutes": 1.7141666666666666,
+   "at": "2026-12-24T06:15:03.030Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3532911,
+   "minutes": 1.5324666666666666,
+   "at": "2026-12-24T06:16:36.212Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3948299,
+   "minutes": 1.6052333333333333,
+   "at": "2026-12-24T06:18:13.990Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.377105,
+   "minutes": 1.5189166666666667,
+   "at": "2026-12-24T06:19:47.830Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3634463,
+   "minutes": 1.5207333333333333,
+   "at": "2026-12-24T06:21:22.244Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -113,14 +179,16 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -396,6 +464,294 @@
      5
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "Reset buttons disappear from inline groups inside bars",
+   "where": "packages/labkit/src/controls/ControlBar.tsx:123 (ControlBar)",
+   "severity": "medium",
+   "scenario": "Edit a setting in a resettable named section nested under a bar. The section is flattened into a run and its reset control is missing. A resettable bar itself or a nested panel that opens from the bar exposes the reset.",
+   "fix": [
+    "packages/labkit/src/controls/panelNode.tsx",
+    "packages/ui/src/components/PrefsBar/barNodes.tsx",
+    "packages/labkit/src/controls/ControlBar.tsx"
+   ],
+   "size": "design",
+   "cause": "Only the outer bar and opened groups receive reset controls",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A renderer registered for a text-list entry is ignored by the compound dialog",
+   "where": "packages/labkit/src/controls/CompoundRow.tsx:49 (CompoundControl)",
+   "severity": "medium",
+   "scenario": "Pass ControlPanel a text list at tags and a renderer registered under tags.0, then open the list dialog. Its first entry uses the stock text editor. A string-kind renderer makes the same dialog use PrefControl, whose entry renderer lookup supports tags.0.",
+   "fix": [
+    "packages/ui/src/components/Prefs/renderLeaf.tsx",
+    "packages/ui/src/components/Prefs/index.ts"
+   ],
+   "size": "function",
+   "cause": "The fast path checks the string kind and skips entry-path overrides",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Matrix editors cannot shrink to fit narrow viewports",
+   "where": "packages/labkit/src/controls/ControlMatrix.less:317 (.lk-control-matrix__editor)",
+   "severity": "low",
+   "scenario": "Open an editable numeric cell in a matrix embedded in a 220px-wide iframe. The editor remains at least 240px wide, so positioning alone cannot keep the full editor within the viewport. The matrix itself can fit the narrow frame.",
+   "size": "line",
+   "cause": "Fixed editor width without a viewport cap",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "RTL matrix row labels put the column gutter on the wrong side",
+   "where": "packages/labkit/src/controls/ControlMatrix.less:112 (.lk-control-matrix__label)",
+   "severity": "low",
+   "scenario": "Display the matrix with dir=\"rtl\". Labels align to the right and value cells sit to their left, but the label padding is still on the right. The intended gutter between the labels and their adjacent values moves to the outside edge.",
+   "size": "line",
+   "cause": "Physical right padding on a logically aligned header",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Compound dialog conditions read pinned values for auto settings",
+   "where": "packages/labkit/src/controls/CompoundRow.tsx:122 (CompoundRow)",
+   "severity": "medium",
+   "scenario": "An object's detail field uses `showIf` on a sibling setting whose auto resolver produces true while its stored value is false. The panel evaluates conditions against the effective config, but the dialog substitutes its draft into the raw config, so the detail stays hidden. The condition should see the effective sibling alongside the draft.",
+   "fix": [
+    "packages/labkit/src/controls/ControlRow.tsx",
+    "packages/labkit/src/controls/CompoundRow.tsx"
+   ],
+   "size": "function",
+   "cause": "draft overlaid on raw config",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Matrix labels reserve help-icon space even when there is no help icon",
+   "where": "packages/labkit/src/controls/ControlMatrix.less:118 (row label styles)",
+   "severity": "low",
+   "scenario": "In a narrow matrix, a label with no description that fits the label column but needs the last 1.4em is ellipsized while that space stays empty. Labels without a help glyph should be able to use the full available width.",
+   "size": "function",
+   "cause": "unconditional help space reservation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/MatrixRow.tsx"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Matrix switches spill outside their cells in narrow layouts",
+   "where": "packages/labkit/src/controls/ControlMatrix.less:199 (switch track styles)",
+   "severity": "low",
+   "scenario": "Open the seven-column Looks story in a 200px-wide preview. With 30 percent reserved for labels, the value columns are about 20px each. The switch still centers a nonshrinking 20px track inside a button whose usable width is smaller after cell padding, button padding and borders. The track spills into adjacent cells as the preview narrows, instead of staying within its own click target.",
+   "size": "function",
+   "cause": "fixed track width in a shrinking column",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/ControlMatrix.less"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Looks story promises inheritance for pinned cells in the Defaults column",
+   "where": "packages/labkit/src/controls/ControlMatrix.stories.tsx:91 (Looks)",
+   "severity": "low",
+   "scenario": "Follow the story's Option-click instruction on an edited Defaults cell. The setting stays pinned because Defaults is the fallback and ControlMatrix deliberately disallows unpinning that column. The instruction should identify the primitive columns as the ones that can inherit.",
+   "size": "line",
+   "cause": "story instruction omits fallback exception",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An external alias falls back to stale fields when its draft hides the target",
+   "where": "packages/labkit/src/controls/CompoundRow.tsx:94 (externalLeaf)",
+   "severity": "medium",
+   "scenario": "Alias an object in another schema whose own showIf reads a boolean field in the object. Open the alias while that boolean is true and switch it off. The external lookup drops the object and falls back to the leaf captured from committed config, so fields that should disappear or become disabled in the draft can stay editable. The dialog should keep its root visible while continuing to evaluate conditions inside it, as the local compound dialog does.",
+   "fix": [
+    "packages/labkit/src/config/visible.ts"
+   ],
+   "size": "function",
+   "cause": "external target lookup does not hold the dialog root visible",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Disabled matrix cells with a reason still look interactive",
+   "where": "packages/labkit/src/controls/ControlMatrix.less:143 (disabled cell styles)",
+   "severity": "medium",
+   "scenario": "Disable a cell through `enableIf` and give it a disabled reason so keyboard users can focus it and read the explanation. MatrixCell sets `aria-disabled` and keeps the control focusable. The stylesheet leaves it undimmed with a pointer cursor, and hovering a value button or switch still paints the enabled hover treatment. The cell should look disabled while preserving focus and the reason.",
+   "size": "line",
+   "cause": "disabled styles only match native disabled state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/ControlMatrix.less"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Matrix stories still inherit when their inherit prop is turned off",
+   "where": "packages/labkit/src/controls/ControlMatrix.stories.tsx:76 (useLooks)",
+   "severity": "low",
+   "scenario": "Pass inherit={false} to BesideControlPanel through its story args and change the Defaults border. The unpinned Window border still changes with Defaults because useLooks copies the fallback value into its config on every render. The matrix hides inheritance indicators and disables unpinning, while the supposedly independent column continues to inherit.",
+   "fix": [
+    "packages/labkit/src/controls/ControlMatrix.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "story store ignores the forwarded inheritance mode",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Reduced-motion mode still animates the matrix switch track",
+   "where": "packages/labkit/src/controls/ControlMatrix.less:235 (.lk-control-matrix__track)",
+   "severity": "low",
+   "scenario": "Turn on the OS reduced-motion preference and toggle Background in the Looks story. The thumb snaps immediately, while the track still transitions its background and border colors over the normal motion duration.",
+   "size": "line",
+   "cause": "reduced-motion override only targets the thumb",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -414,8 +770,27 @@
     "at": "2026-11-26T05:09:46.372Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 4682
  },
  "lines": 869,
- "firstArea": "labkit.controls_1"
+ "firstArea": "labkit.controls_1",
+ "reviewAt": "c9ef20b763d1231c9e56dcb3f3bbd496cc6587d1",
+ "fixMoves": [
+  {
+   "run": 723,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "fdea032a2b3347c6d3a92845812eb35b0ac41d93",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "fdea032a2b3347c6d3a92845812eb35b0ac41d93",
+   "to": "c9ef20b763d1231c9e56dcb3f3bbd496cc6587d1",
+   "kept": 0.999
+  }
+ ]
 }

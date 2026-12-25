@@ -33,7 +33,8 @@ export {
 export { conditionLeafOf, conditionLeaves, leafKey, type ConditionLeaf } from './edit/conditionLeaves';
 export { conditionGroupAt, conditionProblems, type ConditionMark } from './edit/conditionMarks';
 export {
-  clauseChoices, clausesOf, COMPARISON_LABEL, comparisonsFor, openBound, operatorOf, printOperators, rowAt,
+  clauseChoices, clausesOf, COMPARISON_LABEL, comparesNumber,
+  comparisonsFor, openBound, operatorOf, printOperators, rowAt,
   withBound, withComparison, withoutClause, withValue, type Comparison, type Operator,
 } from './edit/conditionRows';
 export { SWAP, swapOp, type DocumentCodec, type DraftStorage, type OpenedDocument } from './edit/document';

@@ -1,10 +1,10 @@
 import { useLayoutEffect, useMemo, useState, type RefObject } from 'react';
 import type { ShapeInsets } from './types';
 import type { BaseModule, BaseSampler } from './bases/types';
-import { fitInsets, outlinePoints } from './bases/inscribedRect';
+import { fitInsets, outlineSamples } from './bases/inscribedRect';
 import { inwardReach } from './composeOutline';
 import type { BadgeEffectSpec } from './effects';
-import { cssPx, watchResize } from '@weasel-js/react';
+import { borderBoxOf, cssPx, watchResize } from '@weasel-js/react';
 
 const NONE: ShapeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
@@ -59,8 +59,8 @@ function useMeasured(ref: RefObject<HTMLElement | null>, enabled: boolean): Meas
     // The badge is watched for its own padding, which changes its size and not the content's.
     // The observer's size is the layout's own, where a bounding rect is scaled by any transform.
     return watchResize([el, badge], (entries) => {
-      const box = entries.find((entry) => entry.target === el)?.borderBoxSize?.[0];
-      if (box) size = { width: box.inlineSize, height: box.blockSize };
+      const entry = entries.find((e) => e.target === el);
+      if (entry?.borderBoxSize?.[0]) size = borderBoxOf(entry);
       set(size.width, size.height);
     });
   }, [ref, enabled]);
@@ -80,19 +80,45 @@ export interface Moved { effects?: readonly BadgeEffectSpec[]; bloat: number }
 
 const STILL: Moved = { bloat: 0 };
 
+/** Rounds of sampling an outline at the box the last fit made, past which the fit stops where it got to. */
+const MAX_ROUNDS = 8;
+
+const sameInsets = (a: ShapeInsets, b: ShapeInsets) => SIDES.every((side) => Math.abs(a[side] - b[side]) < 1e-6);
+
 /**
- * `fitInsets` for `content` on the base `build` makes, `points` its outline in a 100 by 100
- * box, at the least clearance that keeps the content inside the outline `moved` composes.
- * `floor` itself when that already does.
+ * `fitInsets` for `content` against the outline `build` makes at the box the padding gives it, so an outline sized
+ * in CSS px (a radius, a chamfer, a taper) is read at the size it draws at. A fit changes the box, so the outline is
+ * built again at the new one and fitted again, the padding only growing, until the content clears it.
+ * `floor` itself when it already does.
+ */
+function fitAtBox(
+  build: (boxW: number, boxH: number) => BaseSampler,
+  content: { width: number; height: number },
+  floor: ShapeInsets,
+  clear: number,
+): ShapeInsets {
+  let insets = floor;
+  for (let round = 0; round < MAX_ROUNDS; round++) {
+    const box = { width: content.width + insets.left + insets.right, height: content.height + insets.top + insets.bottom };
+    const { points, margin } = outlineSamples(build(box.width, box.height), box.width, box.height);
+    const next = fitInsets(points, content, insets, clear, margin);
+    if (next === insets || sameInsets(next, insets)) return insets;
+    insets = next;
+  }
+  return insets;
+}
+
+/**
+ * The padding, no side under `floor`, that keeps `content` inside the outline `moved` composes on
+ * the base `build` makes, at the least clearance that does. `floor` itself when that already does.
  */
 export function fitMoved(
   build: (boxW: number, boxH: number) => BaseSampler,
-  points: readonly (readonly [number, number])[],
   content: { width: number; height: number },
   floor: ShapeInsets,
   moved: Moved,
 ): ShapeInsets {
-  let insets = fitInsets(points, content, floor);
+  let insets = fitAtBox(build, content, floor, 0);
   let clear = 0;
   // The clearance only grows, so this ends: nothing asks for more than the furthest move.
   for (;;) {
@@ -103,13 +129,13 @@ export function fitMoved(
     const need = Math.ceil(inwardReach(build(box.width, box.height), moved.effects, moved.bloat, box, held) * 2) / 2;
     if (need <= clear) return insets;
     clear = need;
-    insets = fitInsets(points, content, floor, clear);
+    insets = fitAtBox(build, content, floor, clear);
   }
 }
 
 /**
  * The padding a shape or base adds around the badge's content. A base that `fitsContent` has
- * an outline that dips inside its box by a share of the box, so its declared `insets`
+ * an outline that can dip inside its box, so its declared `insets`
  * stand while they keep the content at `contentRef` clear of the outline, and grow when they do not.
  * `moved` is what the drawn outline adds to the base's own.
  */
@@ -118,23 +144,18 @@ export function useInsets<P>(source: InsetSource<P>, params: P, contentRef: RefO
   const measured = useMeasured(contentRef, fits);
   const key = fits ? JSON.stringify(params) : '';
   const movedKey = fits ? JSON.stringify(moved) : '';
-  const points = useMemo(
-    () => (fits ? outlinePoints(source.build!(params, 100, 100)) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `params` is a fresh object every render; `key` is its value.
-    [fits, source.build, key],
-  );
   const declared = (typeof source.insets === 'function' ? source.insets(params) : source.insets) ?? NONE;
   const { top, right, bottom, left } = declared;
   const fitted = useMemo(() => {
-    if (!points || !measured) return null;
+    if (!fits || !measured) return null;
     // The badge's own padding counts toward clearing the outline, so it is fitted with the insets and taken back out.
     const { pad } = measured;
     const floor = { top: top + pad.top, right: right + pad.right, bottom: bottom + pad.bottom, left: left + pad.left };
-    const all = fitMoved((w, h) => source.build!(params, w, h), points, measured, floor, moved);
+    const all = fitMoved((w, h) => source.build!(params, w, h), measured, floor, moved);
     if (all === floor) return null;
     const less = (a: number, b: number) => Math.round((a - b) * 100) / 100;
     return { top: less(all.top, pad.top), right: less(all.right, pad.right), bottom: less(all.bottom, pad.bottom), left: less(all.left, pad.left) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `params` and `moved` are fresh objects every render; the keys are their values.
-  }, [points, measured, top, right, bottom, left, source.build, key, movedKey]);
+  }, [fits, measured, top, right, bottom, left, source.build, key, movedKey]);
   return fitted ?? declared;
 }

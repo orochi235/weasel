@@ -52,12 +52,25 @@ function ChoiceRow<T extends string | number>({
   );
 }
 
-/** Which settings a capture ran with, so its failure is shown against those and no others. */
-const requestKey = (target: string, opts: CaptureOptions): string =>
-  JSON.stringify([target, opts.format, opts.scale]);
+/** Everything a capture was asked with: the store that ran it, and the settings. Its outcome belongs to that request,
+ *  and to no other the panel holds later. */
+interface CaptureRequest {
+  marks: AnnotationsApi;
+  target: string;
+  format: CaptureOptions['format'];
+  scale: CaptureOptions['scale'];
+}
 
-/** One capture at a time, with what went wrong if the one for the settings held now failed; `onDone` runs after
- *  one succeeds. */
+const sameRequest = (a: CaptureRequest | null, b: CaptureRequest | null): boolean =>
+  a !== null &&
+  b !== null &&
+  a.marks === b.marks &&
+  a.target === b.target &&
+  a.format === b.format &&
+  a.scale === b.scale;
+
+/** One capture at a time, with what went wrong if the one for the request held now failed; `onDone` runs after one
+ *  succeeds while the panel still holds the request it ran. */
 function useCaptureRun(
   marks: AnnotationsApi | null,
   target: string | null,
@@ -65,27 +78,28 @@ function useCaptureRun(
   onDone: () => void,
 ) {
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<{ key: string; message: string } | null>(null);
+  const [failed, setFailed] = useState<{ request: CaptureRequest; message: string } | null>(null);
+  const request: CaptureRequest | null =
+    marks && target !== null ? { marks, target, format: opts.format, scale: opts.scale } : null;
+  // Read at completion: the request the panel holds then, not the one it held at the click.
+  const requestNow = useLatest(request);
   /** Starts the capture inside the click and hands `then` the pending result, so a step the browser
    *  allows only during the click, a clipboard write, can start before the capture finishes. */
   const run = async (then: (r: Promise<CaptureResult>) => void | Promise<void>): Promise<void> => {
-    if (!marks || target === null) return;
-    const key = requestKey(target, opts);
+    if (!request) return;
+    const ran = request;
     setBusy(true);
     setFailed(null);
     try {
-      await then(marks.capture(target, opts));
-      onDone();
+      await then(ran.marks.capture(ran.target, opts));
+      if (sameRequest(ran, requestNow.current)) onDone();
     } catch (err) {
-      setFailed({ key, message: err instanceof Error ? err.message : String(err) });
+      setFailed({ request: ran, message: err instanceof Error ? err.message : String(err) });
     } finally {
       setBusy(false);
     }
   };
-  const error =
-    failed !== null && target !== null && failed.key === requestKey(target, opts)
-      ? failed.message
-      : null;
+  const error = failed !== null && sameRequest(failed.request, request) ? failed.message : null;
   return { busy, error, run };
 }
 

@@ -35,11 +35,11 @@ vi.mock('@weasel-js/ui/components/Slider', async (original) => {
   };
 });
 
-// jsdom lays nothing out: a thumb is 10 px square and every other box is the body's, so the straight zoom runs from x 16 to 184 at y 126, a stop every
-// 28 px from 1× to 64×.
+// jsdom lays nothing out: a thumb, and the hidden box a curved slider measures its thumbs by, is 10 px square and every
+// other box is the body's, so the straight zoom runs from x 16 to 184 at y 126, a stop every 28 px from 1× to 64×.
 const SIZE = { width: 200, height: 150 };
 const sizeOf = (el: Element) =>
-  el.getAttribute('role') === 'slider' ? { width: 10, height: 10 } : SIZE;
+  el.matches('[role="slider"], [data-slider-thumb-probe]') ? { width: 10, height: 10 } : SIZE;
 const real = {
   rect: Element.prototype.getBoundingClientRect,
   width: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth'),

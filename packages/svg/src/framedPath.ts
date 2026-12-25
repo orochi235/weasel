@@ -106,9 +106,11 @@ export function storedFramedOf(node: SvgPathNode): (PathContent & PathFrame) | n
 }
 
 /** The box a text or a group paints, `node`, as `pose` holds it: its content in the frame `pose` draws in where
- *  that skews or scales, else `node` as it is, which carries a turn as its `rotation`. */
+ *  that skews or scales, or turns where `node` does not carry the turn as its own `rotation` (one baked into its
+ *  path, from an ancestor's transform or one a rotation could not hold); else `node` as it is. */
 export function boxContentIn(node: SvgPathNode, pose: SvgDraftPose): PathContent {
-  const frame = poseLinearOf(pose) ? poseFrameOf(pose) : null;
+  const bakedTurn = !!pose.rotation && !node.rotation;
+  const frame = poseLinearOf(pose) || bakedTurn ? poseFrameOf(pose) : null;
   const back = frame && invert(frame);
   return back ? contentThrough(node, back, backScaleOf(frame)) : node;
 }

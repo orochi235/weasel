@@ -1,6 +1,5 @@
 import type { Op } from './types';
 import { createInsertOp } from './create';
-import { registerKitOpFactory } from './registry';
 import { captureSlot, parentOf, slotFromIndex, type CapturedSiblingSlot, type OrderedReader, type SiblingSlot } from './slot';
 
 interface DeleteAdapter<TNode> extends OrderedReader {
@@ -168,5 +167,3 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
   };
   return self;
 }
-
-registerKitOpFactory<DeleteArgs<{ id: string }>>('delete', (args) => createDeleteOp(args));

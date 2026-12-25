@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { PrefNumber, PrefObject, PrefString } from '../schema';
+import type { PrefNumber, PrefObject, PrefString } from '../index';
 import { admits, sameValue, valueOf as valueFor } from './pbt.fixture';
 
 const sample = async (arbitrary: fc.Arbitrary<unknown>) => await fc.sample(arbitrary, { numRuns: 200, seed: 1 });

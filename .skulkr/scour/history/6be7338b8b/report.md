@@ -4,7 +4,7 @@ Repeated blind reviews of the area `history` (20 files, 2087 lines) at the froze
 `6be7338b8b`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
 Not stopped yet. The next defect should cost about $0.25. `skulkr scour report history` rewrites this file from the ledger.
 
 ## Yield by occasion

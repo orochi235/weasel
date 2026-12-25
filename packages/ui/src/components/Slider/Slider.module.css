@@ -315,6 +315,11 @@
   cursor: var(--_held-cursor, var(--rp-track-cursor, crosshair));
 }
 
+/* No ticks drawn: the slop reaches past the band alone, as a drag measures it. */
+.bandSlop.bandSlopUnticked {
+  stroke-width: calc(var(--rp-band) + 2 * var(--wzl-slider-track-slop));
+}
+
 .bandEdge {
   stroke: var(--wzl-border);
   stroke-width: calc(var(--rp-band) + 2px);
@@ -389,6 +394,14 @@
 /* Below the stop labels' line, its near edge `--drop` further: the rows above it, as `ReadoutsAlong` measures them. */
 .readoutsAlong > .readoutAlong {
   transform: var(--on-run) translateY(calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 1lh) + var(--drop, 0px))) translateY(50%) var(--upright);
+}
+
+/* Never seen: as wide as a thumb, so an empty curved slider insets its span by the thumb it will draw. */
+.thumbProbe {
+  position: absolute;
+  visibility: hidden;
+  width: var(--rp-thumb-size, 14px);
+  height: 1px;
 }
 
 /* Never seen: as tall as the readouts' offset off the run, so a change to the track's metrics resizes it, and what

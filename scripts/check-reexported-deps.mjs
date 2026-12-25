@@ -13,6 +13,10 @@ import { SOURCE, reexportedNames, writtenNames } from './lib/imports.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGES = join(ROOT, 'packages');
 
+/** Packages whose import does more than the names it passes on: prefs-schema registers weasel's pref kinds and types the
+ *  fields prefs-kernel leaves open, so taking a name from the kernel instead would lose both. */
+const ADDS_BY_IMPORT = new Set(['@weasel-js/prefs-schema']);
+
 /**
  * Each dependency of a package that it could take from where the names come instead.
  * `uses` maps a sibling's name to every name the package writes against it (`*` for one that
@@ -57,7 +61,7 @@ function main() {
   const reexports = new Map();
   for (const [dir, manifest] of manifests) {
     const entry = join(PACKAGES, dir, 'src', 'index.ts');
-    if (!existsSync(entry)) continue;
+    if (!existsSync(entry) || ADDS_BY_IMPORT.has(manifest.name)) continue;
     const from = reexportedNames(readFileSync(entry, 'utf8'), entry);
     for (const spec of from.keys()) if (!siblings.has(spec)) from.delete(spec);
     if (from.size > 0) reexports.set(manifest.name, from);

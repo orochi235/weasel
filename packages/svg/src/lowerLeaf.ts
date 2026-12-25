@@ -110,16 +110,22 @@ export function shapeGeometry(el: Element, tag: string, onWarn: (msg: string) =>
   const out: Record<string, number | string> = {};
   for (const [name, axis, auto] of getOwn(LENGTHS, tag) ?? []) setOwn(out, name, readLength(el, name, axis, auto ? NaN : 0, onWarn, fontSize));
   if (tag === 'polyline' || tag === 'polygon') out.points = el.getAttribute('points') ?? '';
-  if (tag === 'path') out.d = authoredD(el) ?? geometryAttribute(el, 'd') ?? '';
+  if (tag === 'path') {
+    const drawn = geometryAttribute(el, 'd');
+    out.d = authoredD(el, drawn) ?? drawn ?? '';
+  }
   return out;
 }
 
-/** The path as authored that a shaft the serializer cut back carries, while its `d` is still the cut it wrote.
- *  A file written before the stamp cannot tell, so its `wzl:d` is taken. */
-function authoredD(el: Element): string | null {
+/** The path as authored that a shaft the serializer cut back carries, while `drawn`, the `d` the cascade draws, is
+ *  still the cut it wrote. A file written before the stamp cannot tell, so its `wzl:d` is taken unless CSS replaces
+ *  the `d` attribute. */
+function authoredD(el: Element, drawn: string | null): string | null {
   const authored = weaselAttr(el, 'd');
+  if (authored == null) return null;
   const stamp = weaselAttr(el, 'cut');
-  return authored != null && (stamp == null || stamp === cutStamp(el.getAttribute('d') ?? '')) ? authored : null;
+  if (stamp != null) return drawn != null && stamp === cutStamp(drawn) ? authored : null;
+  return drawn === el.getAttribute('d') ? authored : null;
 }
 
 /** A `<tag>` of geometry `g` lowered through `m`, or null where it draws nothing. */

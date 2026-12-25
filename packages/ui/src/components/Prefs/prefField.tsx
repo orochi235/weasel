@@ -1,7 +1,7 @@
 import { numericWeight } from '@weasel-js/text';
 import { isPaint, type Paint } from '@weasel-js/paint';
 import { clampToBounds, endlessAllows, withInfinity } from '@weasel-js/quantity';
-import { isBuiltinPref, prefDisplayBounds, prefLeafLacks, prefStringHeld, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint } from '@weasel-js/prefs';
+import { isBuiltinPref, prefDisplayBounds, prefLeafLacks, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefStringHeld, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint, type PrefQuantity } from '@weasel-js/prefs';
 import { defaultDisplay } from '../Properties/NumberControls';
 import { resolveIcon } from '../Icon/resolveIcon';
 import { RampSwatch } from '../RampSwatch';
@@ -129,6 +129,33 @@ function numberFieldProps(leaf: PrefNumber, state: PrefFieldState): PropertyCont
     scale: prefNumberScale(leaf.scale),
     onChange: store,
     ...(offset ? { onOffset: offset } : {}),
+  };
+}
+
+/** A quantity leaf as its field, in the unit it is held in. A `+=` over several nodes moves each by that much of its own unit. */
+function quantityFieldProps(leaf: PrefQuantity, state: PrefFieldState): PropertyControlProps {
+  const { value, mixed = false, unset = false, setValue, update } = state;
+  const held = mixed || unset ? undefined : value;
+  const { units, unit, ...shown } = prefQuantityShown(leaf, held);
+  const inUnit = (from: unknown, next: string) =>
+    prefQuantityIn(leaf, prefQuantityWith(leaf, from, prefQuantityShown(leaf, from).value ?? 0, prefQuantityShown(leaf, from).unit), next);
+  const moved = (from: unknown, delta: number) => {
+    const at = prefQuantityShown(leaf, from);
+    return at.value === undefined ? from : prefQuantityWith(leaf, from, at.value + delta, at.unit);
+  };
+  return {
+    kind: 'quantity',
+    ...shown,
+    mixed,
+    unset,
+    units,
+    unit: mixed ? undefined : unit,
+    step: leaf.step,
+    display: (typeof held === 'object' && held !== null ? (held as { display?: PrefQuantity['display'] }).display : undefined) ?? leaf.display,
+    placeholder: leaf.placeholder,
+    onChange: (next) => setValue(prefQuantityWith(leaf, held, next, unit)),
+    onUnitChange: (next) => (mixed && update ? update((prev) => inUnit(prev, next)) : setValue(inUnit(held, next))),
+    ...(update ? { onOffset: (delta: number) => update((prev) => moved(prev, delta)) } : {}),
   };
 }
 
@@ -262,6 +289,8 @@ function enabledFieldProps(leaf: PrefLeaf, state: PrefFieldState): PropertyContr
         alpha: leaf.alpha ? true : undefined,
         onChange: setValue,
       };
+    case 'quantity':
+      return prefLeafLacks(leaf) === undefined ? quantityFieldProps(leaf, state) : null;
     case 'paint':
       return paintFieldProps(leaf, state);
     case 'object':

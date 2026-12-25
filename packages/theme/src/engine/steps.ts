@@ -71,8 +71,17 @@ export function declaredSteps(entry: unknown, scope?: StepScope): string[] {
   return [...new Set(stepLists(entry, scope).flat())];
 }
 
-/** Every string a ramp or scale entry lists in `steps` in any branch, valid or not: the names a failed entry may have meant. */
-export function listedSteps(entry: unknown): string[] {
+const SEED_ITEM = /^\{seeds\.([\w-]+)\}$/;
+
+/**
+ * Every string a ramp or scale entry lists in `steps` in any branch, valid or not: the names a failed entry may have
+ * meant. An item naming a seed reads as that seed's value in `seeds` where it has one.
+ */
+export function listedSteps(entry: unknown, seeds: Readonly<Record<string, number | string>> = {}): string[] {
+  const read = (s: string) => {
+    const m = SEED_ITEM.exec(s.trim());
+    return m && Object.hasOwn(seeds, m[1]) ? String(seeds[m[1]]) : s;
+  };
   const out = new Set<string>();
   const branches = (v: unknown, visit: (x: unknown) => void): void => {
     if (!isByAxis(v)) {
@@ -84,7 +93,7 @@ export function listedSteps(entry: unknown): string[] {
   branches(entry, (e) => {
     if (typeof e !== 'object' || e === null) return;
     branches((e as { steps?: unknown }).steps, (steps) => {
-      if (Array.isArray(steps)) for (const s of steps) if (typeof s === 'string') out.add(s);
+      if (Array.isArray(steps)) for (const s of steps) if (typeof s === 'string') out.add(read(s));
     });
   });
   return [...out];

@@ -4,7 +4,7 @@
  */
 import { addOnPages, insertLayerOf, worldPoses, type InvocationCtx, type RectPose, type AnyScene } from '@weasel-js/core';
 import type { MeasureRowText } from '../body';
-import { diagramThemeOf } from '../theme/resolve';
+import { diagramThemeOf, themeFont } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';
 import { mapSteps, setSequenceText, stepListOf } from './edit';
 import { sequenceLocked } from './layer';
@@ -23,6 +23,19 @@ export interface SequenceDrawOptions {
 /** The world pose `id` stands at. */
 const worldPose = (scene: AnyScene, id: string): RectPose =>
   worldPoses(scene, 'document')(id as never) as RectPose;
+
+/**
+ * The face root `id`'s parts are laid out in: the font the root holds as its own, else `theme`'s, else the scene's
+ * own theme's. `own` says the root holds it, which a rebuild keeps on the root. Everything that lays a root out
+ * (an edit's rebuild, a drag's preview) asks here, so a preview stands where its commit lands.
+ */
+export function sequenceFaceOf(
+  scene: AnyScene, id: string, theme?: DiagramTheme,
+): { font: { fontFamily: string; fontSize: number }; own: boolean } {
+  const node = scene.get(id as never);
+  const held = node === undefined ? undefined : sequenceRootOf(node)?.font;
+  return held !== undefined ? { font: held, own: true } : { font: themeFont(theme ?? diagramThemeOf(scene)), own: false };
+}
 
 type ActivationOpener = SeqStep | string;
 
@@ -49,11 +62,13 @@ function rebuild(scene: AnyScene, id: string, data: SequenceData, opts: Sequence
   const root = scene.get(id as never)!;
   const at = worldPose(scene, id);
   const held = sequenceRootOf(root)!;
-  const font = held.font;
+  const theme = opts.theme ?? diagramThemeOf(scene);
+  const face = sequenceFaceOf(scene, id, theme);
   const [own, ...parts] = sequenceSpecs(data, {
-    id, at, theme: opts.theme ?? diagramThemeOf(scene), layer: root.layer, composition: scene.composition as never,
+    id, at, theme, layer: root.layer, composition: scene.composition as never,
     ...(opts.measure ? { measure: opts.measure } : {}),
-    ...(font ? { font } : {}),
+    // A font of the theme's goes in unnamed, so the root holds none and the next theme moves it.
+    ...(face.own ? { font: face.font } : {}),
   });
   const selected = scene.getSelection();
   const selectedBars = new Map<string, SeqPartTrait>();

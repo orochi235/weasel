@@ -1,10 +1,13 @@
 /** Where an element's styles come from. */
 export type StyleRoot = Document | ShadowRoot;
 
-/** The root `el`'s styles come from: its shadow root, else its document. */
+/**
+ * The root `el`'s styles come from: its shadow root, else its document. Read from the node itself rather than
+ * by `instanceof`: a shadow root adopted into another window keeps the prototype of the realm that made it.
+ */
 export function styleRootOf(el: Element): StyleRoot {
   const root = el.getRootNode();
-  return root instanceof (el.ownerDocument.defaultView?.ShadowRoot ?? ShadowRoot) ? (root as ShadowRoot) : el.ownerDocument;
+  return root.nodeType === 11 && 'host' in root ? (root as ShadowRoot) : el.ownerDocument;
 }
 
 /** A sheet {@link adoptCss} put in a root. */
@@ -15,12 +18,13 @@ export interface AdoptedCss {
   release: () => void;
 }
 
-/**
- * A sheet of its own in `root`, holding `css`: an adopted constructed sheet
- * where the root takes one, else a `<style>`, with `styleId` as its id when
- * one is passed.
- */
-export function adoptCss(root: StyleRoot, css: string, styleId?: string): AdoptedCss {
+/** An {@link AdoptedCss} that says whether its root still holds it: one adopted into another document drops its
+ *  adopted sheets. */
+interface PlacedCss extends AdoptedCss {
+  inPlace: () => boolean;
+}
+
+function placeCss(root: StyleRoot, css: string, styleId?: string): PlacedCss {
   const doc = 'host' in root ? root.ownerDocument : root;
   const Sheet = doc.defaultView?.CSSStyleSheet;
   if (Sheet && 'replaceSync' in Sheet.prototype && Array.isArray(root.adoptedStyleSheets)) {
@@ -33,6 +37,7 @@ export function adoptCss(root: StyleRoot, css: string, styleId?: string): Adopte
       release: () => {
         root.adoptedStyleSheets = root.adoptedStyleSheets.filter((s) => s !== sheet);
       },
+      inPlace: () => root.adoptedStyleSheets.includes(sheet),
     };
   }
   const style = doc.createElement('style');
@@ -44,22 +49,32 @@ export function adoptCss(root: StyleRoot, css: string, styleId?: string): Adopte
       style.textContent = next;
     },
     release: () => style.remove(),
+    inPlace: () => style.getRootNode() === root,
   };
 }
 
-let held = new WeakMap<StyleRoot, Set<string>>();
+/**
+ * A sheet of its own in `root`, holding `css`: an adopted constructed sheet
+ * where the root takes one, else a `<style>`, with `styleId` as its id when
+ * one is passed.
+ */
+export function adoptCss(root: StyleRoot, css: string, styleId?: string): AdoptedCss {
+  return placeCss(root, css, styleId);
+}
+
+let held = new WeakMap<StyleRoot, Map<string, PlacedCss>>();
 
 /**
  * Hold `css` in the root `el`'s styles come from, once per root however many
- * elements ask, and never take it back out: for a component's fixed rules.
+ * elements ask, and never take it back out: for a component's fixed rules. A
+ * root that lost it by moving to another document is given it again.
  */
 export function adoptCssOnce(el: Element, css: string): void {
   const root = styleRootOf(el);
   let rules = held.get(root);
-  if (rules === undefined) held.set(root, (rules = new Set()));
-  if (rules.has(css)) return;
-  rules.add(css);
-  adoptCss(root, css);
+  if (rules === undefined) held.set(root, (rules = new Map()));
+  if (rules.get(css)?.inPlace()) return;
+  rules.set(css, placeCss(root, css));
 }
 
 /** Test seam: forgets which roots hold which rules. */

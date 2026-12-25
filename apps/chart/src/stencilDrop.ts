@@ -1,9 +1,11 @@
-import { MOVE_NODES_REQUIRES, moveNodes, type ActionDeps, type Contribution, type RectPose } from '@weasel-js/core';
-import { createItemDropContribution, stencilKind, type ItemDrop, type ParticipantSource } from '@weasel-js/diagram';
+import { MOVE_NODES_REQUIRES, moveNodes, type ActionDeps, type AnyScene, type Contribution, type RectPose } from '@weasel-js/core';
+import {
+  createItemDropContribution, stencilDropParentAt, stencilKind, type ContainerStencil, type DiagramStencil, type ItemDrop, type ParticipantSource,
+} from '@weasel-js/diagram';
 
 type Point = { x: number; y: number };
 
-const DROP_REQUIRES = ['insert', 'snap', ...MOVE_NODES_REQUIRES] as const;
+const DROP_REQUIRES = ['insert', 'snap', 'canDropInto', ...MOVE_NODES_REQUIRES] as const;
 
 /** How far a move of `id` pressed at `press` snaps it before it has moved. */
 function landingDelta(deps: ActionDeps, id: string, press: Point): { dx: number; dy: number } {
@@ -30,8 +32,15 @@ function dropStencil(drop: ItemDrop, deps: ActionDeps): void {
   });
 }
 
-/** Takes a stencil carried in from the Shapes panel, outlining what it would land in on the way. Its item is the
- *  stencil's id. */
-export function stencilDrop(participants: ParticipantSource<RectPose>): Contribution {
-  return createItemDropContribution({ participants, requires: DROP_REQUIRES, report: dropStencil });
+/** Takes a stencil carried in from the Shapes panel, outlining the container it would become a member of on the way:
+ *  where the `insert` dep's own rule puts it, for its role, as the canvas's `canDropInto` dep allows. Its item is the
+ *  stencil's id, one of `stencils`. The stencil lands at the pointer, so no insertion place is drawn. */
+export function stencilDrop(
+  participants: ParticipantSource<RectPose>, stencils: readonly (DiagramStencil | ContainerStencil)[],
+): Contribution {
+  const landing = (item: unknown, at: Point, deps: ActionDeps): string | null => {
+    const stencil = stencils.find((s) => s.id === item);
+    return stencil === undefined || deps.scene === undefined ? null : stencilDropParentAt(deps.scene as AnyScene, stencil, at, deps.canDropInto);
+  };
+  return createItemDropContribution({ participants, requires: DROP_REQUIRES, report: dropStencil, landing });
 }

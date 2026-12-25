@@ -1,4 +1,5 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { TextStyle } from '@weasel-js/text';
@@ -239,4 +240,62 @@ it('publishes nothing of one edit in the first render of the next', () => {
   expect(seen[0]).toMatchObject({ selection: null, rangeStyle: null, pendingStyle: {}, nodeStyle: null });
   expect(seen[0].effectiveStyle).toMatchObject({ fontSize: 16, bold: false });
   expect(result.current.selection).toEqual({ start: 0, end: 3 });
+});
+
+describe('useTextEdit — a container switched from inside onInput', () => {
+  /** An edit of `ab` whose host moves it to another container, synchronously, from its first `onInput`. */
+  function switching() {
+    const h = makeRichHarness({ a: { text: 'ab', runs: [{ text: 'ab' }] } });
+    const next = document.createElement('div');
+    document.body.appendChild(next);
+    let switched = false;
+    const { result } = renderHook(() => {
+      const [container, setContainer] = useState<HTMLElement>(h.container);
+      return useTextEdit({
+        ...h.opts,
+        container,
+        onInput: () => {
+          if (switched) return;
+          switched = true;
+          flushSync(() => setContainer(next));
+        },
+      });
+    });
+    act(() => result.current.startEdit('a', { caret: 'end' }));
+    const moved = () => getOverlay(next)!;
+    const undo = () => act(() => { pressKey(moved(), 'z', { ctrl: true }); });
+    return { first: getOverlay(h.container)!, moved, undo, edit: () => result.current, done: () => next.remove() };
+  }
+
+  it('carries the step of the keystroke that moved it', () => {
+    const { first, moved, undo, done } = switching();
+    placeCaretAtChar(first, 2);
+    act(() => { dispatchBeforeInput(first, 'c'); });
+    expect(moved().textContent).toBe('abc');
+    undo();
+    expect(domToRuns(moved())).toEqual([{ text: 'ab' }]);
+    done();
+  });
+
+  it('carries the step of the restyle that moved it', () => {
+    const { first, moved, undo, edit, done } = switching();
+    selectChars(first, 0, 1);
+    act(() => edit().toggleStyle('bold'));
+    expect(domToRuns(moved())).toEqual([{ text: 'a', bold: true }, { text: 'b' }]);
+    undo();
+    expect(domToRuns(moved())).toEqual([{ text: 'ab' }]);
+    done();
+  });
+
+  it('carries the step of the paste that moved it', () => {
+    const { first, moved, undo, done } = switching();
+    placeCaretAtChar(first, 2);
+    const ev = new InputEvent('beforeinput', { inputType: 'insertFromPaste', bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'dataTransfer', { value: { getData: (type: string) => (type === 'text/plain' ? 'X' : '') } });
+    act(() => { first.dispatchEvent(ev); });
+    expect(moved().textContent).toBe('abX');
+    undo();
+    expect(domToRuns(moved())).toEqual([{ text: 'ab' }]);
+    done();
+  });
 });

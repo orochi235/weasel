@@ -1,6 +1,5 @@
 import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
-import { registerKitOpFactory } from './registry';
 
 interface ArrangeAdapter {
   getNode?(id: string): { pose: unknown } | undefined;
@@ -70,5 +69,3 @@ export function createArrangeOp(
     },
   };
 }
-
-registerKitOpFactory<ArrangeArgs>('arrange', (args) => createArrangeOp(args));

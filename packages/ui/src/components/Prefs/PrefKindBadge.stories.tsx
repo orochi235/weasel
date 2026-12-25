@@ -16,8 +16,8 @@ export const Default: Story = {};
 
 // A record so a kind added to `PrefKind` cannot be left out.
 const BUILT_IN: Record<PrefKind, true> = {
-  number: true, boolean: true, string: true, enum: true, color: true, paint: true, object: true, list: true, map: true,
-  union: true, field: true, action: true, actions: true, alias: true, label: true, separator: true,
+  number: true, boolean: true, string: true, enum: true, color: true, paint: true, quantity: true, object: true, list: true,
+  map: true, union: true, field: true, action: true, actions: true, alias: true, label: true, separator: true,
 };
 const KINDS = [...Object.keys(BUILT_IN), 'registry-enum', 'group'];
 

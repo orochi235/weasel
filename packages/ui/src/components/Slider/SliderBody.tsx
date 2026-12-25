@@ -11,11 +11,12 @@ import s from './Slider.module.css';
 import { SliderBand } from './SliderBand';
 import { SliderStopLabels, SliderTicks, labeledStopsOf } from './SliderMarks';
 import { SliderThumb } from './SliderThumb';
-import { READOUT } from './stops';
+import { READOUT, type BoundsView } from './stops';
 import { dragSpanOf } from './thumbDrags';
 import { reachOf } from './thumbDragValues';
 import { thumbKey } from './thumbKey';
-import { thumbBoxOf, type SliderProps, type Thumb } from './types';
+import { thumbBoxOf, type SliderProps, type SliderStop, type Thumb } from './types';
+import { nodeText } from '../../nodeText';
 import { useBoxes } from './useBoxes';
 import { trackCtxOf, useSliderGeometry } from './useSliderGeometry';
 import { useScale, useSpan } from './useSpan';
@@ -24,7 +25,14 @@ import { useSliderInput } from './useSliderInput';
 
 const length = (v: number | string) => (typeof v === 'number' ? `${v}px` : v);
 
-/** The custom properties the track and thumb metrics, and the tallest stop label's measured height, set on the root. */
+/** The text of the label of the stop at `value`, from every stop, drawn or not: a label hidden for room still names its
+ *  stop. Undefined between stops, or for a label with no text. */
+function stopTextOf(stopList: readonly SliderStop[], value: number): string | undefined {
+  const label = stopList.find(stop => stop.value === value)?.label;
+  return (label === undefined ? '' : nodeText(label).trim()) || undefined;
+}
+
+/** The custom properties the track and thumb metrics, and the tallest shown stop label's measured height, set on the root. */
 function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' | 'thumbSize'>, stopLabelsH: number | null): CSSProperties | undefined {
   const vars: Record<string, string> = {};
   if (trackHeight !== undefined) vars['--rp-track-height'] = length(trackHeight);
@@ -40,6 +48,8 @@ export function SliderBody<T extends Thumb = Thumb>(
     spokenAt?: (v: number, thumb: T) => string | undefined;
     /** The finite range, where the track runs past it to an endless end's stop. */
     range?: readonly [number, number];
+    /** How a `bounds` function sees the thumbs: as the consumer gave them, an endless end's at ±Infinity. */
+    boundsView?: BoundsView;
   },
 ): ReactElement {
   const { props, hold, refuses, edits } = useSliderEdits<T, typeof given>(given);
@@ -57,9 +67,12 @@ export function SliderBody<T extends Thumb = Thumb>(
   const paintRef = useRef<HTMLDivElement | null>(null);
   const bandRef = useRef<SVGPathElement | null>(null);
   const thumbEls = useRef<(HTMLDivElement | null)[]>([]);
+  // On a curve, a hidden box as wide as `--rp-thumb-size`: the thumb length the span is inset by, with no thumb mounted too.
+  const thumbProbeRef = useRef<HTMLSpanElement | null>(null);
   // The track, the rail and the painted layer, then each thumb, in their own px as the pointers are.
   const boxes = useBoxes(() => [trackRef.current, railRef.current, paintRef.current, ...thumbs.map((_, i) => thumbEls.current[i] ?? null)], { untransformed: true });
-  const thumbLength = useBoxes(() => [thumbEls.current[0] ?? null], { untransformed: true })[0]?.width || 14;
+  // 14 only where nothing is laid out (jsdom), as the stylesheet's own default.
+  const thumbLength = useBoxes(() => [thumbProbeRef.current], { untransformed: true })[0]?.width || 14;
   const shape = useRun().shape;
   const direction = useInlineDirection(trackRef);
   const ticked = (props.showStops ?? true) && stops.length > 0;
@@ -83,7 +96,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   const rootClass = [s.root, props.thumbFit === 'overhang' && s.overhang, labeled.length > 0 && s.withStopLabels, dots && s.dotThumbs, strict && s.strict, curved && s.curved, className].filter(Boolean).join(' ');
   const painted = props.renderTrack?.(trackCtxOf(run, boxes[0], boxes[2], boxes[1], valueToFraction, direction));
 
-  // The tallest stop label's height, for the space below the track and the curved readouts to clear. Held as state, so
+  // The tallest shown stop label's height, for the space below the track and the curved readouts to clear. Held as state, so
   // a label resizing on its own renders the readouts again and they restack where it moved them.
   const [stopLabelsH, reserveStopLabels] = useState<number | null>(null);
   const stopLabelsRef = useRef<HTMLDivElement | null>(null);
@@ -109,6 +122,7 @@ export function SliderBody<T extends Thumb = Thumb>(
           display={display}
           locale={locale}
           spoken={props.spokenAt?.(thumb.value, thumb)}
+          stopText={stopTextOf(stopList, thumb.value)}
           active={dragged === i}
           box={{ width: boxes[i + 3]?.width ?? 0, height: boxes[i + 3]?.height ?? 0 }}
           elRef={(el) => { thumbEls.current[i] = el; }}
@@ -124,7 +138,8 @@ export function SliderBody<T extends Thumb = Thumb>(
   if (curved) {
     return hold.wrap(
       <div className={rootClass} style={rootVarsOf(props, stopLabelsH)} ref={trackRef} data-shape={shape.kind} data-held={hold.held}>
-        <SliderBand shape={shape} faceRef={bandRef} />
+        <SliderBand shape={shape} faceRef={bandRef} ticked={ticked} />
+        <span className={s.thumbProbe} ref={thumbProbeRef} aria-hidden="true" data-slider-thumb-probe="" />
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (

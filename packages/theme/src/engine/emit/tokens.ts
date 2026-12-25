@@ -4,7 +4,7 @@ import { bake } from '../bake.ts';
 import { axisDependencies } from '../deps.ts';
 import { derive } from '../derive.ts';
 import { mergeChain } from '../merge.ts';
-import { emitCss } from './css.ts';
+import { emitCss, emitProblems } from './css.ts';
 import { emitManifest } from './manifest.ts';
 import { emitThemes, missingTokens } from './themes.ts';
 
@@ -49,7 +49,7 @@ export function generateTokens(definitions: readonly ThemeDefinition[]): Generat
     deps: axisDependencies(definition, lookup),
     isDefault: definition === roots[0],
   }));
-  const gaps = missingTokens(themes);
+  const gaps = [...emitProblems(themes), ...missingTokens(themes)];
   if (gaps.length > 0) return { ok: false, problems: gaps };
   return {
     ok: true,

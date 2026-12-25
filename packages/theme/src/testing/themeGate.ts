@@ -1,12 +1,14 @@
 import { enumerateAxisChoices, axisChoiceKey } from '../model/axes.ts';
 import type { ThemeDefinition } from '../model/definition.ts';
-import { hexToRgb } from '../engine/color/oklch.ts';
+import { tryParseColor } from '@weasel-js/paint';
 import { contrastOver, type Rgba } from './computedColor.ts';
 import { derive } from '../engine/derive.ts';
 import type { Lookup } from '../engine/merge.ts';
-import { resolveTheme, themeAxes } from '../model/resolveTheme.ts';
+import { resolveOwnTokens, themeAxes } from '../model/resolveTheme.ts';
 import type { Theme } from '../model/theme.ts';
 import { GRADE_TOKENS, GRADES } from '../values/appearance.ts';
+import { readCssNumber } from '../values/cssNumber.ts';
+import { readCurrentColor } from '../values/currentColor.ts';
 
 /** Text, or a line, that has to read on every ground it is drawn on. Names are tokens, without the prefix. */
 export interface Pairing {
@@ -44,8 +46,7 @@ export const TEXT_PAIRINGS: readonly Pairing[] = [
   { text: 'border-strong', on: ON_SURFACES, min: 3 },
 ];
 
-const HEX = /^#[0-9a-f]{6}$/i;
-const STEP = /^rgb\(from currentColor r g b \/ ([\d.]+)\)$/;
+const RANKS = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl'];
 
 /**
  * Everything wrong with `theme` across every mode and density it resolves at:
@@ -60,10 +61,11 @@ export function gateFailures(theme: Theme, definition: ThemeDefinition, lookup: 
     const at = axisChoiceKey(axes, selection);
     for (const issue of derive(definition, selection, lookup).issues) out.push(`${at}: ${JSON.stringify(issue)}`);
 
-    const tokens = resolveTheme(theme, selection) as Readonly<Record<string, string>>;
-    const solid = (name: string): string | undefined => {
+    const tokens = resolveOwnTokens(theme, selection);
+    const solid = (name: string): Rgba | undefined => {
       const value = tokens[`--wzl-${name}`];
-      if (value !== undefined && HEX.test(value)) return value;
+      const rgba = value === undefined ? null : tryParseColor(value);
+      if (rgba && rgba[3] === 1) return [rgba[0] * 255, rgba[1] * 255, rgba[2] * 255, 1];
       out.push(`${at}: ${name} is ${value}, not a solid color`);
       return undefined;
     };
@@ -74,20 +76,29 @@ export function gateFailures(theme: Theme, definition: ThemeDefinition, lookup: 
         const ground = solid(groundName);
         if (!ground) continue;
         const check = (label: string, alpha: number) => {
-          const ratio = contrastOver([...hexToRgb(ink), alpha] as Rgba, [...hexToRgb(ground), 1] as Rgba);
+          const ratio = contrastOver([ink[0], ink[1], ink[2], alpha], ground);
           if (ratio < min) out.push(`${at}: ${label} on ${groundName} is ${ratio.toFixed(2)}:1, under ${min}:1`);
         };
         check(text, 1);
         for (const step of steps) {
-          const alpha = STEP.exec(tokens[`--wzl-${step}`] ?? '')?.[1];
-          if (alpha === undefined) out.push(`${at}: ${step} is ${tokens[`--wzl-${step}`]}, not an alpha step of the text color`);
-          else check(step, Number(alpha));
+          const value = tokens[`--wzl-${step}`];
+          const read = value === undefined ? null : readCurrentColor(value);
+          if (!read) out.push(`${at}: ${step} is ${value}, not an alpha step of the text color`);
+          else check(step, read.alpha);
         }
       }
     }
 
-    const ranks = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl'].map((r) => tokens[`--wzl-font-size-${r}`]);
-    if (new Set(ranks).size !== ranks.length) out.push(`${at}: the type ramp repeats a size: ${ranks.join(' ')}`);
+    const sizes: number[] = [];
+    for (const rank of RANKS) {
+      const value = tokens[`--wzl-font-size-${rank}`];
+      const read = value === undefined ? undefined : readCssNumber(value);
+      if (read?.unit === 'px') sizes.push(read.value);
+      else out.push(`${at}: font-size-${rank} is ${value}, not a px length`);
+    }
+    if (sizes.length === RANKS.length && new Set(sizes).size !== sizes.length) {
+      out.push(`${at}: the type ramp repeats a size: ${RANKS.map((r) => tokens[`--wzl-font-size-${r}`]).join(' ')}`);
+    }
   }
   return out;
 }

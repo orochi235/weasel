@@ -120,15 +120,22 @@ export function scaleSegmentHandles(
  * The factor {@link scaleSegmentHandles} takes to bring segment
  * `(sub, segIdx)`'s grip as near `to` as scaling can: `to` projected onto the
  * line the grip slides along as both handles grow. 1 when the segment has no
- * poise line ({@link poiseLines}).
+ * poise line ({@link poiseLines}). `scale`, a view's per-axis scale, measures
+ * the projection as that view shows it, so the grip lands nearest `to` on
+ * screen; default 1 on both axes.
  */
-export function poiseFactorToward(set: AnchorSet, sub: number, segIdx: number, to: Point): number {
+export function poiseFactorToward(
+  set: AnchorSet, sub: number, segIdx: number, to: Point, scale: Point = { x: 1, y: 1 },
+): number {
   const handles = segmentHandles(set, sub, segIdx);
   const slide = handles && gripSlide(handles);
   if (!slide) return 1;
   // k = 1 is where the grip is now.
-  const { mid, w } = slide;
-  return Math.max(0, ((to.x - mid.x) * w.x + (to.y - mid.y) * w.y) / (w.x * w.x + w.y * w.y));
+  const { mid } = slide;
+  const w = { x: slide.w.x * scale.x, y: slide.w.y * scale.y };
+  const d = { x: (to.x - mid.x) * scale.x, y: (to.y - mid.y) * scale.y };
+  const ww = w.x * w.x + w.y * w.y;
+  return ww > 0 ? Math.max(0, (d.x * w.x + d.y * w.y) / ww) : 1;
 }
 
 /**

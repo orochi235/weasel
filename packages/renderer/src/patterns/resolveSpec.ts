@@ -33,8 +33,9 @@ const ID_PREFIX = 'pattern:';
 const cache = new Map<string, { handle: TextureHandle; bitmap: ImageBitmap }>();
 
 /** The ids that could not rasterize, oldest first, each `under` the `OffscreenCanvas` it was tried with: one
- *  installed since is tried again. Kept apart from `cache`, so a failure never takes a tile's place. */
-const failed = new Map<string, { retryAt: number; delay: number; under: unknown }>();
+ *  installed since is tried again. Kept apart from `cache`, so a failure never takes a tile's place. A failure
+ *  that may pass (a finite `retryAt`) keeps the `handle` handed out for it, which the tile takes once it builds. */
+const failed = new Map<string, { retryAt: number; delay: number; under: unknown; handle: TextureHandle }>();
 
 function canvasNow(): unknown {
   return (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas;
@@ -76,8 +77,13 @@ export function _resetPatternSpecCacheForTests(): void {
 }
 
 /**
- * Build (or fetch) the texture for a spec. Returns `null` when the tile
- * can't be rasterized — no `OffscreenCanvas`, same as `createTilePattern`.
+ * Build (or fetch) the texture for a spec. Returns `null` when the tile can
+ * never be rasterized: an unknown kind, a size holding no whole pixel, or no
+ * `OffscreenCanvas`, same as `createTilePattern`. A tile refused for now (no
+ * 2D context to be had yet) still gives its handle: the texture registry tries
+ * it again after a backoff, and until then a draw of it paints nothing, as a
+ * picture still loading does, so a command built meanwhile draws the tile once
+ * it can.
  */
 export function resolvePatternSpec(spec: TilePatternSpec): TextureHandle | null {
   // A whole tile paint is a valid argument, and its placement is no part of
@@ -89,7 +95,13 @@ export function resolvePatternSpec(spec: TilePatternSpec): TextureHandle | null 
     markUsed(id);
     return hit.handle;
   }
-  return failedHere(id) ? null : build(id, tile);
+  return failedHere(id) ? retryHandle(id) : build(id, tile);
+}
+
+/** The handle of `id`'s failure if it may pass, else `null`. */
+function retryHandle(id: string): TextureHandle | null {
+  const failure = failed.get(id);
+  return failure !== undefined && Number.isFinite(failure.retryAt) ? failure.handle : null;
 }
 
 /** Whether `id` failed to rasterize under the `OffscreenCanvas` installed now, and is not yet due another try. */
@@ -123,13 +135,14 @@ function build(id: string, spec: TilePatternSpec): TextureHandle | null {
     const under = canvasNow();
     const previous = failed.get(id);
     const delay = Math.min((previous && previous.under === under ? previous.delay : 50) * 2, 2000);
+    const handle = previous?.handle ?? { id };
     failed.delete(id);
-    failed.set(id, { delay, retryAt: bitmap === null ? Infinity : performance.now() + delay, under });
+    failed.set(id, { delay, retryAt: bitmap === null ? Infinity : performance.now() + delay, under, handle });
     if (failed.size > PATTERN_TILE_CACHE_LIMIT) failed.delete(failed.keys().next().value!);
-    return null;
+    return retryHandle(id);
   }
+  const handle: TextureHandle = failed.get(id)?.handle ?? { id };
   failed.delete(id);
-  const handle: TextureHandle = { id };
   // Kept before it is published: a registry subscriber that resolves this spec has to find it.
   cache.set(id, { handle, bitmap });
   registerTextureAs(id, bitmap);
@@ -170,8 +183,9 @@ ownTextureIds(ID_PREFIX, { revive, touched: markUsed, retry: retryFailedTiles })
  * run this alongside `paintToLocalUnits`; a consumer emitting its own draw
  * commands runs it at the same place it runs that one.
  *
- * A tile that can't rasterize drops the fill rather than painting garbage. An
- * image always resolves, and draws nothing until it has decoded.
+ * A tile that can never rasterize drops the fill rather than painting garbage.
+ * One refused for now resolves, and draws nothing until it rasterizes, as an
+ * image always resolves and draws nothing until it has decoded.
  */
 export function resolvePaintPattern(fill: PosedPaint): CommandPaint | null;
 export function resolvePaintPattern(fill: Paint): Paint | null;

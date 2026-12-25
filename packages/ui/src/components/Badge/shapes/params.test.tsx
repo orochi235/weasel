@@ -38,6 +38,23 @@ describe('a house badge', () => {
     expect(peak({ peakHeight: 100 })).toEqual([50, 0]);
     expect(peak({ eaveY: 60, peakHeight: 1000 })).toEqual([50, 0]);
   });
+
+  const verts = (params: Record<string, number>) =>
+    (SHAPES.house.compose!(params).baseParams as { vertices: [number, number][] }).vertices;
+
+  it('retraces no edge with a flat roof, overhang or not', () => {
+    const flat = verts({ peakHeight: 0, roofOverhang: 10 });
+    // An edge retraced runs back along the one before it: their directions are opposite.
+    for (let i = 0; i < flat.length; i++) {
+      const [a, b, c] = [flat[i], flat[(i + 1) % flat.length], flat[(i + 2) % flat.length]];
+      const u = [b[0] - a[0], b[1] - a[1]];
+      const v = [c[0] - b[0], c[1] - b[1]];
+      const cross = u[0] * v[1] - u[1] * v[0];
+      const dot = u[0] * v[0] + u[1] * v[1];
+      expect(cross === 0 && dot < 0).toBe(false);
+    }
+    expect(flat).toEqual(verts({ peakHeight: 0, roofOverhang: 0 }));
+  });
 });
 
 describe('a repeat count', () => {

@@ -1,7 +1,7 @@
 /** The checks every stencil group's test runs on each of its stencils. */
 import { expect, vi } from 'vitest';
 import { RIGID_POSE_COMPOSITION, boundsOfPath, worldPosesOf } from '@weasel-js/core';
-import type { MeasureRowText, Row } from '../body';
+import { headerBandBox, type MeasureRowText, type Row } from '../body';
 import type { ContainerStencil } from '../containers/containerStencils';
 import type { StencilGroup } from '../diagramTypes/types';
 import { contentBox, outlinePath } from '../outline';
@@ -62,12 +62,13 @@ function expectStencilBuilds(stencil: DiagramStencil): void {
   const declared = stencil.rows ?? [{ kind: 'label', text: '' }];
   expect(rows.length, `${stencil.id} builds one node per text row`).toBe(textNodeCount(declared));
   const bounds = body!.pose;
-  const headerHeight = declared[0]?.kind === 'header' ? body!.data.diagram?.header?.height ?? 0 : 0;
-  const header = { ...bounds, height: headerHeight };
-  const content = contentBox(outline, { ...bounds, y: bounds.y + headerHeight, height: bounds.height - headerHeight });
+  const band = declared[0]?.kind === 'header' ? body!.data.diagram?.header : undefined;
+  const content = contentBox(outline, bounds);
   for (const row of rows) {
-    const area = declared[0]?.kind === 'header' && row.data.bodyRow === 0 ? header : content;
-    expect(inside(row.pose, area), `${stencil.id}'s row`).toBe(true);
+    expect(inside(row.pose, content), `${stencil.id}'s row`).toBe(true);
+    if (band !== undefined && row.data.bodyRow === 0) {
+      expect(inside(row.pose, headerBandBox(outline, bounds, band)), `${stencil.id}'s header`).toBe(true);
+    }
     const source = row.data.bodyRow === undefined ? undefined : declared[row.data.bodyRow];
     const style = source !== undefined && 'style' in source ? source.style ?? {} : {};
     expect(measure(row.data.text ?? '', style).width, `${stencil.id}'s row text`).toBeLessThanOrEqual(row.pose.width);

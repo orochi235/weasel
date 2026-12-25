@@ -4,6 +4,69 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Merging weasel by hand (2026-12-25, msb account): fourth batch in its full run, start here
+
+Mike, word for word:
+
+- 2026-12-24 ~22:40 "kill the merge drain for weasel and just do the merges manually, starting with the current worktree"
+- ~22:55 "make sure the ledgers get updated too"
+- 2026-12-25 ~00:06 "y", to pushing `main` once the second batch landed. That is pushed; the yes does not cover the third or later.
+
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 16 before the second batch, 9 after
+it, 8 after the third. Two of those are 1705's old `-b1` and `-b2` branches, which its repair replaced and which never merge.
+
+**On `main`:** the second batch (1730, 1734 to 1738, and 1740; pushed) and the third (1739, 1741, 1743, and 1705's repair; 5cbec00955, **not pushed**), both
+with ledgers recorded and worktrees gone. The third's confirming run went red on one theme test, `tokens.test.ts`, that timed out on a crowded keiei; it takes 0.8 s,
+passed in the full run, and passed alone at the tip, so the batch landed on that.
+
+**Waiting on Mike:** whether to push `main`, asked at ~00:55 and again at ~01:10.
+
+**Fourth batch**: `batch/2026-12-25-hand4`, worktree `.worktrees/batch-2026-12-25-hand4`, closed at 415d483cf3. It holds 1744, 1745, and `reorder-edge-scroll`
+(Mike's direct ask: a reorder drag scrolls its list at an edge). Before the full run, the changed tests (39 jsdom files, 3 browser files), both typechecks, and
+eslint passed on the batch; three of 1745's changesets were corrected. `check:unnameable` has read only `core`, so the post-build run is the first to see the rest.
+The advisory `check:size` flags three files 1745 grew: core's `pathEditState.ts` (a function of 136 lines), path-tools' `editAnchors.ts`
+(155, and 377 lines long before), and routing's `invoker.ts` (404 lines). Not split.
+
+**The runs**, detached at 2026-12-25 01:20, logs and `.exit` files in S = `/private/tmp/claude-501/s/928290618151/scratchpad/`: `hand4-full` and `hand4-postbuild`.
+Post-build passed. The full run finished with 6 failures in three files, none fixed yet:
+
+- `scripts/core-inventory.test.ts` (4): 1745's new core exports are not in `packages/core/exports.inventory.json`. Run
+  `npm run inventory:core -- --update` and read the diff against what 1745 means to add (`edgeAspect`, `TransformPreviewRemoval`, and the rest).
+- `scripts/lib/fleet-triggers.test.ts` (1): `typedoc/sourceLinks.mjs` is loaded by `vitest.config.ts` and no trigger covers it. 1744's site-docs change
+  probably brought it in (it touched `scripts/vite-package-docs.ts`); not traced. Triggers live in `scripts/lib/fleet-triggers.*`.
+- `scripts/ci-checks.gate.ts` (1): `check:engine-boundary` says `packages/core/src/import-shims/engine.ts` is out of date. Run `npm run gen:engine-entry`, on
+  the fleet and not in the worktree (see the traps below). Do this before the inventory, which lists `./engine`'s exports.
+
+**Next:**
+
+1. Fix those three, confirm as below, and when that is green land from the main checkout with `git merge --no-ff batch/2026-12-25-hand4`.
+   To confirm: commit on the batch, and run `npm run test:fleet -- HEAD --since 415d483cf3` from the batch worktree. Say `HEAD`: given a sha, the
+   runner sees no branch and selects every test. `$S/half4.sh <name> <command...>` runs a command there with its log and exit code in S.
+2. Ledgers, from the main checkout: `node $S/record.mjs $S/ledger-bak 1744 1745 --write` (previewed, nothing saved: 23 and 23 defects, all fixed), then
+   `skulkr scour land --hand --dry --tenant weasel`. It should list those two; run it without `--dry` (about 3 minutes, so in the background).
+3. Remove the batch worktree and branch.
+
+**The batch after**: 1742 with its repair (green, `scour1742-group-b1` at 1b1504e2a7; a `minor` react changeset for `observeLaidOut`; one conflict,
+in `packages/react/src/index.ts`: export both `borderBoxOf` and `observeLaidOut`), 1747 (green, `scour1747-group-b1` at
+d286b03835; two `major` changesets; merges clean onto the fourth; its lanes layout does about twice the scene builds, estimated and not measured, so it wants a
+`docs/PERF.md` entry or a benchmark), 1746 (green, `scour1746-group-b1` at 39850d000d; five `major` changesets; conflicts with the fourth: packages/core/src/canvas/deps/pathEditCommits.ts; packages/core/src/interactions/actions/transformFinish.ts; packages/editing/src/actions/resize/frame.ts; it adds core exports, `landedRootOf` and
+`CarriedWorld`, so run `npm run inventory:core -- --update` on the batch: its own run of that was on teitou and is not to be trusted), 1748 (green, `scour1748-group-b1` at 4c87c3669b; a `minor` labkit
+changeset; merges clean onto the fourth; its D15 departs from the ruling, which Mike is to look at: `docs/unruled.md` on the branch), 1750 (green, `scour1750-group-b1` at 677bea1d64; one `major` changeset, in prefs-kernel; merges clean onto the fourth), and whatever else is green by then. Message the guided-drive session for its list: it is holding further tips until asked. The guided-drive session ("Weasel skulkr guided fix rounds") sent these. It commits nothing more to a
+branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
+
+**Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
+fleet job other than vitest can resolve `@weasel-js/*` to the node's own `~/src/weasel`, giving hundreds of false type errors or a missing export: count
+`/src/weasel/packages` in `node_modules/@msb235/alpo/dist/tsconfig.json` first; a vitest start under `CI=1` earlier in the same job clears that one. A
+package's `.d.ts` build can do it too with that count at 0 (`check:unnameable -- --build` on teitou read an old `history`), so leave that check to post-build.
+`npm run gen:engine-entry` run in a worktree reads the main checkout's packages and writes a wrong file; generate it on the fleet. A git command that
+fails on `index.lock` here is usually transient; retry it, check that it went through, and chain nothing after it that assumes it did.
+
+## Before the next release: `@weasel-js/prefs-kernel`'s first npm publish (2026-12-24)
+
+Mike does it, by hand, before the next weasel release: the prefs schema's core is a package of its own now, and 14 packages
+depend on it. The name is a placeholder. It is meant to move to a repository of its own later. Delete this section once
+it is on npm.
+
 ## Prefs options that follow a parent (2026-12-24, pw account, from ~15:55 EST)
 
 Mike, word for word, in order:
@@ -130,34 +193,57 @@ first verify went red on stale node blits; check `skulkr scour drive ls`. Not la
 asked Mike whether this account takes it or leaves it for the pw account.
 **Standing order (Mike, 2026-12-24 evening): "we should be running multiple parallel guided fix rounds and passing the
 baton until the queue is empty", then "keep the fix runs going, 4 at a time. landing doesn't count" and "kill the
-landing drain, we'll land them from here".** The automatic fix drain (was pid 19347) is stopped, and so are its four
-guide-chapter fix runs (Mike: "Stop the fix runs"; their branches are kept). Fixers no longer land: each subagent stops
-green on its branch, and this session runs `skulkr scour drive <N> --land --tenant weasel` (detached, log to
-scratchpad), several at once (they share landing trains). Keep four drives FIXING; landings don't count against that.
-The fixer brief is `/private/tmp/claude-501/s/914385021829/scratchpad/fixer-brief.md` (copy it forward: `env CI=1` on
-fleet test runs, the core-exports inventory trap, no `--land`, plain `git commit` with `Defect:` trailers).
+landing drain, we'll land them from here".** The automatic fix drain is stopped. Fixers don't land: each subagent stops
+green on its branch, and ready branches are merged by hand in batches (below; no `--land` since ~23:30). Keep four drives FIXING (a repair of a red verify counts); landings don't count.
+The fixer brief is `/private/tmp/claude-501/s/825697267327/scratchpad/fixer-brief.md` (copy it forward; it now also
+asks for `check:part-caches`, `check:proto-index`, no hand lerp, a `canvas` on 2D-context stand-ins, and `sh -c` around
+onto's vitest call when the file list arrives as one filter). A repair brief: the brief's machine rules, the failing
+lines from `~/.local/state/weasel-skulkr/scour/fix-<N>/jobs/<area>~b<k>/verify-guided-<sha>/verify.log` (grep
+`^onto: fail` and `FAIL .*ci-checks`), take the drive back up, fix, fleet-run what failed, report the new tip.
 
-State at the baton pass (check `skulkr scour drive ls`; landing logs are `land-<N>.log` in the scratchpad above):
-- Landed from here: 1689, 1692, 1693, 1699, 1700, 1701, 1703, 1706, 1707, 1709. Since 1706 skulkr HOLDS each landing's push,
-  because main carries this session's unpushed 2f04d32cc7 (README untangle) and handoff commits: asked Mike whether to
-  push main; nothing reaches origin until someone does.
-- Landing (detached `--land`, may have finished): 1710, 1713 (second try), 1714 (theme.engine, one `major`), 1715
-  (second try), 1717 (actions.deps+viewport, two `major`), 1718 (labkit controls). A `--land` whose verify goes red: hand
-  the failures to a fresh fixer subagent with the brief, then `--land` again.
-- 1716 (minimap): verify red on one `ci-checks.gate.ts` step; its fixer was finding it at the pass. If that subagent is
-  gone, take the drive back up (`skulkr scour drive minimap.canvas`) and fix.
-- 1719 (devtools registry+dispatch, 21 fixed, one `major`): green on scour1719-group-b1 at c31429f904, land it.
-- Fixing (subagents that die with this session; their committed work survives, take each up with
-  `skulkr scour drive <area>` and a new fixer): labkit.annotations.part1, Along.textRuns.
-- Waiting on Mike: push main?; 1709's unexplained +13-15% on wrapped non-kerning `textLineBounds` (landed); whether this
-  account takes `fix/stroke-tiny-dash`; 1717's asked D4 (rehomedFollowers under landed roots changes seven callers in
-  core and editing; run it as its own drive over core.core.pages plus editing's move/swap/group commits?).
-- skulkr main has ae74c501 (environmental verifies) and 7c6dbe6e (landing holds its push when main holds others'
-  unpushed commits); weasel's config sets `checks.verify.env` CI=1 (ab9546a975).
-Next drives: pick non-guide areas from `skulkr scour fix ls --tenant weasel` that no run holds (`hybrid.mjs --plan`
-offers only guide chapters, still off until `guide-shared` lands), `skulkr scour drive <area>`, one subagent per drive
-(at most two at once), then `drive --land`. A fixer brief: no local vitest/tsc/build/install, one `onto do --kind test`
-call, eslint via `onto do` (gestures, stroke and geom have no `lint` script), no browser, no merge or push.
+**If `--land` is ever resumed, launch it under setsid**, never `nohup … &`: `perl -e 'use POSIX; setsid(); exec @ARGV' skulkr scour drive <N>
+--land --tenant weasel >> <scratchpad>/land-<N>.log 2>&1 < /dev/null &`. A nohup'd landing dies with the shell's session
+or Monitor: 1710, 1713, 1717 and 1718 went `orphaned` when the session before this one closed. After any baton pass,
+`skulkr scour drive ls` and relaunch every `orphaned` drive with `--land`. A verify that "timed out" (GUI nodes are
+scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-timeouts.sh` does that up to 3 times
+per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
+fast-forward at 22:10; removed, relaunched.
+
+State at 2026-12-25 ~01:00 (`skulkr scour drive ls` for live state; a drive stays "fixing" until the hand merger
+records its ledger with `skulkr scour land --hand`, so "fixing" there is not a live fixer):
+- Merging is by hand, by the session "Session resume and 1730 status" (same checkout; ask it via SendMessage). Launch no
+  `--land` and no `fix drain` (Mike: "kill the merge drain for weasel and just do the merges manually"). The first hand
+  batch is on main (061a5f0e0b). The second (1730, 1734-1738, 1740; branch `batch/2026-12-24-hand2b`) was in its
+  confirming run at the pass. Nothing is pushed. 1730 reads `orphaned` only because the session that held its drive
+  closed; its ledger is recorded with the second batch.
+- Green, waiting for the third hand batch (already sent to the merger): 1739 ui.icons+Badge (26e296e807; conflict with
+  main in `measuredBox.ts`), 1741 quantity.catalog (8ae6dc047d; Korean first read 1-2 s, measured locally).
+- 1742 apps.theme-editor palette+paletteLab (scour1742-group-b1, c49e169b3b): 23 handled, NOT green. Its new
+  `PaletteLab.narrow.browser.test.tsx` trips a ResizeObserver loop that main has too (labkit split panes and
+  `watchResize` on a Slider track and a SegmentedBar). The repair brief is written,
+  `/private/tmp/claude-501/s/435093688125/scratchpad/repair-1742-roloop.md`; it takes the NEXT free fixing slot.
+- Fixing (subagents of the passing session; it stays open until they report and forwards each): repair of 1705
+  (Mike: "repair 1705 and keep only what main lacks"; branch `scour1705-35-forge-repair`, worktree
+  `.worktrees/repair-1705`, brief `repair-1705.md` in that scratchpad), 1743 ui.components.Slider (geometry+parts),
+  1744 apps.site.demos_18+Packages, and core.domains.paths.anchors+core.domains.snap.
+- Fixer brief: `/private/tmp/claude-501/s/435093688125/scratchpad/fixer-brief.md` (copy it forward). Since the last pass
+  it also requires the root typecheck, the right vitest project (geom/history/text/bidi are `weasel-ui`), plain-git
+  commits with hand-written `Defect:` trailers (`skulkr scour drive commit` prints only usage), and every new or
+  affected `*.browser.test.*` run on a GUI node (`onto do --gui`) before green (the merger asked: 1738's unrun browser
+  tests hid a real bug).
+- Next pools: `node scripts/audit/guided/hybrid.mjs --plan 20 > file` (slow, past 2 min; never pipe through `timeout`).
+  At the pass it listed 14 non-guide pools of 15-20 open defects: core.interactions (actions.deps, actions.part2,
+  gestures.shared), diagram.effect looks+symbols, forge.shell a11y+info, forge.shell issues+story, labkit.config
+  hooks+nodes, CurveEditor.functions+InlineRange, NumberField_2+PanelCells.cells, ui.components part3+part8_1+part9_2,
+  Properties.list+TokenField, ToolbarDock+transport, animator colors+targets, audio graph+inserts, diagram body+
+  layered.placement+stencils. Skip areas whose open defects are all asks (they refuse with `nothing to fix`).
+- Asked of Mike, waiting in `skulkr scour rule`: D59 routing dispatcher (ongoing action started by a one-shot input),
+  scene.serialization D29/D33/D34 (replay over an untracked edit under the same id), 1715 D14, 1726 D24, 1717 D4.
+- Also for Mike: push main?; 1709's +13-15% on wrapped non-kerning `textLineBounds`; 1724's 5-9 s custom-snap listing;
+  registry's `deepEqual` treats a typed array as equal only to itself (1740 worked around it in chart).
+**Pool every drive (Mike, 2026-12-24 ~23:50: "we're supposed to be batching by default").** skulkr widens a named area only to small siblings in its own family, so a lone area like `history` or `geom.part2_2` opened as a 1-defect round. Hand each fixer several areas and have it open them as ONE group, `skulkr scour drive <a> <b> <c>… --tenant weasel`, pooled to about 16 open defects (at most 10 areas). Never brief one area per fixer, and **never spawn a group under 12 open defects** (Mike, same evening: "make sure we don't spawn any more small batches"): when the free areas can't reach 12, leave the slot empty until a landing frees more. Before pooling, drop areas whose open defects are all asks already waiting in `skulkr scour rule`: the drive refuses those with `nothing to fix`.
+Next drives: non-guide areas with an empty blocking column in `skulkr scour fix ls --tenant weasel` that no run holds
+(guide chapters stay off until `guide-shared` lands). `node scripts/audit/guided/hybrid.mjs --plan 8` lists pooled groups; take the non-guide ones.
 
 **Area splits.** Mike: "can we split text.layout either before or after the current batch lands?" and "theme.dtcg also
 should be split into several pieces, no?". Splitting means moving files into topic directories (skulkr's onboard skill,

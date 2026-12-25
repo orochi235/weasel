@@ -99,4 +99,20 @@ describe('Slider keys during a drag', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0][0][0].value).toBe(70);
   });
+
+  it.each(['altKey', 'ctrlKey', 'metaKey'])('leaves an arrow, Page, Home or End chord with %s to the page, at rest and mid-drag', mod => {
+    const onInput = vi.fn();
+    const { container } = render(<Slider min={0} max={100} step={1} thumbs={[{ value: 50 }]} onInput={onInput} />);
+    const thumb = container.querySelector('[role="slider"]') as HTMLElement;
+    stubRect(thumb.parentElement!, { left: 0, width: 200 });
+    for (const key of ['ArrowRight', 'ArrowLeft', 'PageUp', 'Home', 'End']) {
+      expect(fireEvent.keyDown(thumb, { key, [mod]: true })).toBe(true);
+    }
+    expect(onInput).not.toHaveBeenCalled();
+    fireEvent.pointerDown(thumb, { clientX: 100, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 120, clientY: 12, pointerId: 1 });
+    expect(fireEvent.keyDown(thumb, { key: 'ArrowRight', [mod]: true })).toBe(true);
+    expect(fireEvent.keyDown(thumb, { key: 'ArrowRight' })).toBe(false);
+    fireEvent.pointerUp(document, { clientX: 120, clientY: 12, pointerId: 1 });
+  });
 });

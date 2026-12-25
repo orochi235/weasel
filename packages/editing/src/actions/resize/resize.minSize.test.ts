@@ -170,3 +170,37 @@ describe('resize — a node collapsed flat', () => {
     expectSamePose(scene.get(A)!.pose as RectPose, { x: 50, y: 0, width: 30, height: 100 });
   });
 });
+
+describe('resize — a turned member\'s minimum in a shared box', () => {
+  // A 100 × 50 rect turned 90° draws 50 wide and 100 tall, over x 25..75 and y -25..75; B fills x 100..200.
+  // The shared box is x 25..200 (175) by y -25..100 (125).
+  function turnedScene(minSize: { width: number; height: number }) {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: A, kind: 'mark', layer: 'main', data: { minSize }, pose: { x: 0, y: 0, width: 100, height: 50, rotation: Math.PI / 2 } });
+    scene.add({ id: B, kind: 'mark', layer: 'main', data: {}, pose: { x: 100, y: 0, width: 100, height: 100 } });
+    return scene as unknown as Scene<unknown, string, unknown>;
+  }
+  const own = (scene: Scene<unknown, string, unknown>) => scene.get(A)!.pose as RectPose;
+
+  it('lets a horizontal edge drag shrink what is its own height, its width floor untouched', () => {
+    const scene = turnedScene({ width: 100, height: 0 });
+    drag(scene, [A, B], { x: 'min', y: 'free' }, { x: 200, y: 50 }, { x: 112.5, y: 50 });
+    expect(own(scene).width).toBeCloseTo(100);
+    expect(own(scene).height).toBeCloseTo(25);
+  });
+
+  it('stops a vertical edge drag where its own width reaches the floor', () => {
+    const scene = turnedScene({ width: 80, height: 0 });
+    drag(scene, [A, B], { x: 'free', y: 'min' }, { x: 100, y: 100 }, { x: 100, y: 37.5 });
+    expect(own(scene).width).toBeCloseTo(80);
+    expect(own(scene).height).toBeCloseTo(50);
+  });
+
+  it('stops a free corner where the line toward the asked box first meets the floor', () => {
+    const scene = turnedScene({ width: 80, height: 0 });
+    // Asked at half the box; the member's own width follows the box's height, so it stops at 0.8 on both.
+    drag(scene, [A, B], BOTTOM_RIGHT, { x: 200, y: 100 }, { x: 112.5, y: 37.5 });
+    expect(own(scene).width).toBeCloseTo(80);
+    expect(own(scene).height).toBeCloseTo(40);
+  });
+});

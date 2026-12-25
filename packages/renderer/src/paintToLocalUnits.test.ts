@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { paintToLocalUnits, paintToBoundsUnits } from './paintToLocalUnits';
+import { registerPaintDrawKind } from './paintKinds';
 import type { Paint, GradientPaint, PatternPaint, TilePaint, TilePatternSpec } from '@weasel-js/paint';
 
 const STOPS = [
@@ -171,5 +172,29 @@ describe('patterns', () => {
     const original: TilePaint = { ...SPEC, units: 'bounds', origin: { x: 4, y: -6 } };
     const resolved = paintToLocalUnits(original, BOX);
     expect(paintToBoundsUnits(resolved, BOX)).toEqual(original);
+  });
+});
+
+describe('a registered kind already in the target frame', () => {
+  it('passes through without calling its converter, in both directions', () => {
+    const shift = (fill: Paint, box: { x: number; y: number }, sign: number, units: string): Paint => {
+      const f = fill as unknown as { origin: { x: number; y: number } };
+      return { ...fill, origin: { x: f.origin.x + sign * box.x, y: f.origin.y + sign * box.y }, units } as unknown as Paint;
+    };
+    const release = registerPaintDrawKind({
+      id: 'units-test-wash',
+      toLocalUnits: (fill, box) => shift(fill, box, 1, 'local'),
+      toBoundsUnits: (fill, box) => shift(fill, box, -1, 'bounds'),
+    });
+    try {
+      const box = { x: 10, y: 20, width: 200, height: 40 };
+      const bounds = { kind: 'units-test-wash', origin: { x: 0.5, y: 0.5 }, units: 'bounds' } as unknown as Paint;
+      const local = { kind: 'units-test-wash', origin: { x: 50, y: 60 }, units: 'local' } as unknown as Paint;
+      expect(paintToBoundsUnits(bounds, box)).toBe(bounds);
+      expect(paintToLocalUnits(local, box)).toBe(local);
+      expect(paintToLocalUnits(bounds, box)).toMatchObject({ origin: { x: 10.5, y: 20.5 }, units: 'local' });
+    } finally {
+      release();
+    }
   });
 });

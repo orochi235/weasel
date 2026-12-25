@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { capturePlan, composeCaptureSvg } from './capture';
+import { capturePlan, captureTarget, composeCaptureSvg } from './capture';
+import { fitMarksToContent } from './markContent';
 import { createMarkStore } from './store';
 import type { AnnotationTargetInfo, CaptureSource } from './types';
 
@@ -168,5 +169,68 @@ describe('capturing through the store', () => {
     const result = await store.capture('grows', { format: 'svg', scale: 1 });
     expect([result.width, result.height]).toEqual([100, 300]);
     expect(await result.blob.text()).toContain('viewBox="0 0 100 300"');
+  });
+
+  /** A target whose base waits until `resolve` runs, with what that base will report as its content box. */
+  function pendingBase(content?: { width: number; height: number }) {
+    let resolve: () => void = () => {};
+    const base = () =>
+      new Promise<CaptureSource>((r) => {
+        resolve = () => r({ kind: 'svg', markup: SVG_BASE, ...(content ? { content } : {}) });
+      });
+    return { base, resolve: () => resolve() };
+  }
+  const label = (title: string, x = 0.1, y = 0.1) =>
+    ({ target: 'slow', kind: 'text', title, frac: { x, y, width: 0.2, height: 0.1 } }) as const;
+
+  it('exports the marks there when it was asked for, whatever changes while its base is pending', async () => {
+    const pending = pendingBase();
+    const store = createMarkStore({
+      targets: () => [{ id: 'slow', content: { width: 300, height: 200 }, base: pending.base }],
+    });
+    const kept = store.add(label('kept'));
+    const exported = store.capture('slow', { format: 'svg', scale: 1 });
+    store.add(label('late'));
+    store.update(kept, { title: 'renamed' });
+    pending.resolve();
+    const svg = await (await exported).blob.text();
+    expect(svg).toContain('kept');
+    expect(svg).not.toContain('late');
+    expect(svg).not.toContain('renamed');
+  });
+
+  it('leaves the export in the box it was asked in when the live scene is refitted while its base is pending', async () => {
+    const pending = pendingBase();
+    const store = createMarkStore({
+      targets: () => [{ id: 'slow', content: { width: 300, height: 200 } }],
+    });
+    store.add(label('centre', 0.5, 0.5));
+    const scene = store.openScene('slow');
+    const draw = { content: { width: 300, height: 200 }, config: {} };
+    const exported = captureTarget(
+      { target: 'slow', scene, draw, base: pending.base },
+      { format: 'svg', scale: 1 },
+    );
+    fitMarksToContent(scene, { width: 900, height: 600 });
+    pending.resolve();
+    const svg = await (await exported).blob.text();
+    expect(svg).toMatch(/<text[^>]*\bx="150"/);
+    expect(svg).toMatch(/<text[^>]*\by="100"/);
+  });
+
+  it("keeps each mark at its fraction of a content box the base measured anew, and leaves the live scene's alone", async () => {
+    const pending = pendingBase({ width: 600, height: 400 });
+    const store = createMarkStore({
+      targets: () => [{ id: 'slow', content: { width: 300, height: 200 }, base: pending.base }],
+    });
+    store.add(label('centre', 0.5, 0.5));
+    const exported = store.capture('slow', { format: 'svg', scale: 1 });
+    pending.resolve();
+    const svg = await (await exported).blob.text();
+    expect(svg).toContain('viewBox="0 0 600 400"');
+    expect(svg).toMatch(/<text[^>]*\bx="300"/);
+    expect(svg).toMatch(/<text[^>]*\by="200"/);
+    const live = store.openScene('slow');
+    expect([...live.renderOrderNodes()].map((n) => [n.pose.x, n.pose.y])).toEqual([[150, 100]]);
   });
 });

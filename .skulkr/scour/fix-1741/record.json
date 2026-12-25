@@ -1,0 +1,49 @@
+{
+ "run": 1741,
+ "areas": [
+  {
+   "area": "quantity.catalog",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "061a5f0e0b33c563541f61c75fba64ca1338f60c",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/time.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 91ea6c474a (guided)",
+       "sha": "91ea6c474a"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1741-quantity.catalog-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 97.15975,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "061a5f0e0b33c563541f61c75fba64ca1338f60c",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T04:40:44.874Z",
+ "landing": "main merged 8ae6dc047d by hand",
+ "landedAt": "2026-12-25T05:18:08.000Z"
+}

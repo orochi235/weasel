@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createGLRecorder, recordedPaintTextures } from '@weasel-js/renderer/testing/glRecorder';
 import { getPaintKind, listGradientKinds, listPaintKinds, withPaintKind } from '@weasel-js/paint-kinds';
 import { paintToLocalUnits, paintToBoundsUnits } from '@weasel-js/renderer';
-import { seedMeshPatch, isMeshGradientPaint, meshGradientXml, MESH_GRADIENT_KIND } from '@weasel-js/renderer/mesh';
+import { seedMeshPatch, isMeshGradientPaint, meshGradientXml, patchPoints, MESH_GRADIENT_KIND } from '@weasel-js/renderer/mesh';
 import type { MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import { MESH_BAKE_SIZE } from '@weasel-js/renderer/mesh';
 import '@weasel-js/paint-kinds/mesh';
@@ -122,7 +122,7 @@ describe('the mesh-gradient kind', () => {
 
   it('keeps a mesh far smaller than a millionth of a unit apart from a line', () => {
     const seed = seedMeshPatch('#ff0000ff');
-    const tiny = { ...seed, units: 'local' as const, patches: seed.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x * 4e-7, y: q.y })) })) };
+    const tiny = { ...seed, units: 'local' as const, patches: seed.patches.map((p) => ({ ...p, points: patchPoints(p.points.map((q) => ({ x: q.x * 4e-7, y: q.y }))) })) };
     const xs = /points="([^"]+)"/.exec(meshGradientXml('g', tiny))![1].split(' ').map((pair) => Number(pair.split(',')[0]));
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(3e-7);
   });

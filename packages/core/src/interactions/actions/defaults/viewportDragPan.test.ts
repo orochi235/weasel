@@ -172,8 +172,9 @@ describe('viewportDragPanAction invoker', () => {
     const handle = invoker.start(makeCtx(view));
     handle.onMove!(makeCtx(view, { delta: { x: 10, y: 10 } }));
     const viewAfterMove = { ...view._value };
-    expect(() => handle.onEnd!(makeCtx(view), 'commit')).not.toThrow();
-    expect(view._value).toEqual(viewAfterMove); // onEnd does not change view
+    // Released where the last move left the pointer: nothing more to pan.
+    expect(() => handle.onEnd!(makeCtx(view, { delta: { x: 10, y: 10 } }), 'commit')).not.toThrow();
+    expect(view._value).toEqual(viewAfterMove);
   });
 
   it('is a no-op when view dep is absent', () => {
@@ -326,7 +327,7 @@ describe('viewportDragPanAction inertia', () => {
         handle.onMove!(makeCtx(view, { delta: { x: step, y: step } }));
       }
       now += holdMs;
-      handle.onEnd!(makeCtx(view), reason);
+      handle.onEnd!(makeCtx(view, { delta: { x: 40, y: 40 } }), reason);
     } finally {
       spy.mockRestore();
     }
@@ -429,6 +430,52 @@ describe('viewportDragPanAction inertia', () => {
     expect(calls[0].velocity.vx).toBeLessThan(0);
     // -0 is a fine zero here; Object.is would split it from +0.
     expect(calls[0].velocity.vy).toBeCloseTo(0);
+  });
+});
+
+describe('viewportDragPanAction — movement the release carries', () => {
+  it('pans to where the pointer was released past the last move', () => {
+    const view = makeView({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+    const handle = getOngoingInvoker(viewportDragPanAction).start(makeCtx(view), undefined);
+    handle.onMove!(makeCtx(view, { delta: { x: 40, y: 0 } }));
+    handle.onEnd!(makeCtx(view, { delta: { x: 48, y: 0 } }), 'commit');
+    expect(view._value.x).toBe(-48);
+  });
+
+  it('applies nothing on a cancel, or on an end with no drag', () => {
+    for (const end of ['cancel', 'programmatic'] as const) {
+      const view = makeView({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+      const handle = getOngoingInvoker(viewportDragPanAction).start(makeCtx(view), undefined);
+      handle.onMove!(makeCtx(view, { delta: { x: 40, y: 0 } }));
+      const ctx = makeCtx(view, { delta: { x: 48, y: 0 } });
+      handle.onEnd!(end === 'cancel' ? ctx : { ...ctx, drag: undefined }, end === 'cancel' ? 'cancel' : 'commit');
+      expect(view._value.x).toBe(-40);
+    }
+  });
+
+  it('keeps a camera moved elsewhere when the release adds nothing', () => {
+    const view = makeView({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+    const handle = getOngoingInvoker(viewportDragPanAction).start(makeCtx(view), undefined);
+    handle.onMove!(makeCtx(view, { delta: { x: 40, y: 0 } }));
+    view.set({ x: 5, y: 6, scale: { x: 2, y: 2 } });
+    handle.onEnd!(makeCtx(view, { delta: { x: 40, y: 0 } }), 'commit');
+    expect(view._value).toEqual({ x: 5, y: 6, scale: { x: 2, y: 2 } });
+  });
+
+  it('counts the release in the coast velocity', () => {
+    const { view, calls } = makeDecayView({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+    let now = 1000;
+    const spy = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      const handle = getOngoingInvoker(viewportDragPanAction).start(makeCtx(view), { params: { inertia: {} } });
+      now += 16;
+      handle.onMove!(makeCtx(view, { delta: { x: 0, y: 0 } }));
+      now += 16;
+      handle.onEnd!(makeCtx(view, { delta: { x: 40, y: 0 } }), 'commit');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(calls[0].velocity.vx).toBeLessThan(0);
   });
 });
 

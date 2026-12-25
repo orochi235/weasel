@@ -145,6 +145,14 @@ describe('<TrialSceneCanvas>', () => {
     expect(zoomBar.getByRole('button', { name: /^Zoom 100%/ })).toBeEnabled();
   });
 
+  it("gives the trial's own viewport the zoom controls and a scale bar, with no camera declared", async () => {
+    await mount();
+    const viewport = document.querySelector('.lk-viewport-controls') as HTMLElement | null;
+    if (!viewport) throw new Error('no viewport controls');
+    expect(within(viewport).getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+    expect(document.querySelector('.lk-scale-bar')).toBeInTheDocument();
+  });
+
   it("keeps the trial's tool slot and the canvas's active tool one value", async () => {
     await mount();
     expect(live.tools?.active).toBe('select');

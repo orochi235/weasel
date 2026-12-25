@@ -1,6 +1,7 @@
 import { useRef, type ComponentProps, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import s from './Badge.module.css';
 import { Focusable, Tooltip, TooltipTrigger } from '../Tooltip';
+import type { BadgeFocusAttrs } from './badgeRoles';
 
 /** The × that removes a badge. A sibling of the label, never inside a click target. */
 export function BadgeRemove({ label = 'Remove', onRemove }: { label?: string; onRemove: () => void }) {
@@ -26,7 +27,8 @@ interface BadgeTargetProps {
   element: 'span' | 'button' | 'a';
   href?: string;
   onClick?: () => void;
-  'aria-label'?: string;
+  /** The label's role and name, resolved by `badgeRoles`. */
+  focus: BadgeFocusAttrs;
   tooltip?: ReactNode;
   /** Called with the label as it takes focus, and with `null` as it loses it. */
   onFocusChange: (owner: Element | null) => void;
@@ -40,13 +42,14 @@ interface BadgeTargetProps {
  * if it could: a root `<button>` or `<a>` may not hold the remove button.
  */
 export function BadgeTarget(props: BadgeTargetProps) {
-  const { element, href, onClick, tooltip, onFocusChange, extra, children } = props;
+  const { element, href, onClick, focus, tooltip, onFocusChange, extra, children } = props;
   // Space acts on a release whose press this label saw, as a native button does.
   const spaceDown = useRef(false);
   const shared = {
     ...extra,
     className: [s.target, extra?.className].filter(Boolean).join(' '),
-    'aria-label': props['aria-label'] ?? extra?.['aria-label'],
+    'aria-label': focus['aria-label'],
+    'aria-labelledby': focus['aria-labelledby'],
     onFocus: (e: FocusEvent<HTMLElement>) => { extra?.onFocus?.(e); onFocusChange(e.currentTarget); },
     onBlur: (e: FocusEvent<HTMLElement>) => { spaceDown.current = false; extra?.onBlur?.(e); onFocusChange(null); },
     onClick: (e: MouseEvent<HTMLElement>) => {
@@ -87,7 +90,7 @@ export function BadgeTarget(props: BadgeTargetProps) {
       </span>
     );
   } else {
-    target = <span {...shared} role="img">{children}</span>;
+    target = <span {...shared} role={focus.role ?? 'img'}>{children}</span>;
   }
   if (tooltip == null) return target;
   return (

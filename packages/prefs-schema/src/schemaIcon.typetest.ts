@@ -1,4 +1,4 @@
-import type { PrefBase, PrefEnumBase } from './schema';
+import type { PrefBase, PrefEnumBase } from './index';
 import type { IconRef } from '@weasel-js/icons';
 
 type Leaf = Pick<PrefBase<'x', unknown>, 'icon'>;

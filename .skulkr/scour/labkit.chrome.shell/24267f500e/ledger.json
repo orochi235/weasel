@@ -5,6 +5,7 @@
   "packages/labkit/src/chrome/ChromeRegions.stories.tsx",
   "packages/labkit/src/chrome/LabChrome.tsx",
   "packages/labkit/src/chrome/builtins.tsx",
+  "packages/labkit/src/chrome/headerMenuEntries.ts",
   "packages/labkit/src/chrome/index.ts",
   "packages/labkit/src/chrome/labTypes.ts",
   "packages/labkit/src/chrome/merge.ts"
@@ -65,6 +66,61 @@
    "at": "2026-12-05T15:21:06.256Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3546796,
+   "minutes": 1.4022999999999999,
+   "at": "2026-12-24T06:26:27.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4022688,
+   "minutes": 1.4758833333333332,
+   "at": "2026-12-24T06:27:58.689Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3226874,
+   "minutes": 1.12845,
+   "at": "2026-12-24T06:29:07.644Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3447184,
+   "minutes": 1.2590666666666666,
+   "at": "2026-12-24T06:30:25.921Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3217235,
+   "minutes": 1.0531166666666667,
+   "at": "2026-12-24T06:31:30.093Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -250,6 +306,175 @@
      4
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "A disabled submenu's commands remain runnable from the Lab menu",
+   "where": "packages/labkit/src/chrome/headerMenuEntries.ts:31 (headerMenuRows)",
+   "severity": "medium",
+   "scenario": "A header menu disables its Export submenu while an export is in progress and leaves its PNG row enabled. The header menu blocks entry to Export, but the Lab menu mirrors Export and invokes PNG because the flattened row lost the parent's disabled state.",
+   "size": "function",
+   "cause": "ancestor availability discarded during traversal",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/LabCommands.tsx",
+    "packages/labkit/src/lab/labMenus.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "A menu row with a slash in its key can share a command id with a nested row",
+   "where": "packages/labkit/src/chrome/headerMenuEntries.ts:7 (labMenuEntryCommandId)",
+   "severity": "medium",
+   "scenario": "A header menu has a flat action keyed export/png and an Export submenu keyed export with a child keyed png. Both rows are distinct in the header menu but get the same command ID and React key, so the Lab menu cannot dispatch them independently.",
+   "size": "function",
+   "cause": "unescaped path separator",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/chrome/headerMenuEntries.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A disabled header menu still exposes runnable commands in the Lab menu",
+   "where": "packages/labkit/src/chrome/headerMenuEntries.ts:14 (headerMenuEntries)",
+   "severity": "medium",
+   "scenario": "A lab sets disabled on a header menu while a trial is busy. The toolbar blocks opening that menu, but the Lab menu still copies its enabled rows and runs their handlers because the shared entry reader drops the menu-level availability.",
+   "size": "function",
+   "cause": "menu availability discarded when resolving entries",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/LabCommands.tsx",
+    "packages/labkit/src/lab/labMenus.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Scene-backed trials lose their own viewport zoom controls",
+   "where": "packages/labkit/src/chrome/builtins.tsx:193 (zoomContributions)",
+   "severity": "medium",
+   "scenario": "The TrialSceneCanvas story declares an instrument with a render callback and no canvas, stage, or orbit capability. TrialSceneCanvas publishes its scene camera and the trial context can report its zoom, but the viewport zoom buttons and percentage control are omitted because the chrome checks the instrument declaration as well as the reported zoom.",
+   "size": "line",
+   "cause": "camera detection tied to instrument declaration",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Resizing two lab sidebar panes in one drag can lose one pane's height",
+   "where": "packages/labkit/src/chrome/LabChrome.tsx:155 (LabSections)",
+   "severity": "medium",
+   "scenario": "Drag the seam between two non-filling panes above a third pane that fills the sidebar. Windease can deliver both placement changes before another render. SidebarPanes builds each replacement map from the same previous heights, and LabSections persists each map wholesale, so the second write discards the first pane's new height. Both heights should survive the resize and reload.",
+   "fix": [
+    "packages/labkit/src/chrome/regions/SidebarPanes.tsx"
+   ],
+   "size": "function",
+   "cause": "batched replacements from a stale height map",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The Marks panel disagrees with the overlay on reported Auto values",
+   "where": "packages/labkit/src/chrome/builtins.tsx:333 (builtinContributions)",
+   "severity": "medium",
+   "scenario": "An instrument uses an instrument-resolved Auto scale, reports its current numeric scale, and declares that scale in a target's positionDependsOn. A mark records the reported scale through the overlay's config. The Marks panel resolves the stored config without applying reports, sees the scale as missing, and can flag the just-created mark as stale while the overlay considers it current.",
+   "fix": [
+    "packages/labkit/src/chrome/builtins.tsx"
+   ],
+   "size": "line",
+   "cause": "reported Auto values omitted from staleness input",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "LabHeaderItem's bindings accept gestures the lab dispatcher cannot hear, so such a binding never fires",
+   "where": "packages/labkit/src/chrome/labTypes.ts:40 (LabHeaderItem)",
+   "severity": "low",
+   "scenario": "Set a header command's keys to a valid drag gesture such as { kind: 'drag' }. The command type accepts it and registration installs it on the lab registry, but LabKeys has no pointer surface and the command never fires from that gesture. The header binding type should reject gestures its dispatcher cannot hear.",
+   "size": "design",
+   "cause": "header keys inherit the generic gesture type",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -268,8 +493,28 @@
     "at": "2026-11-26T05:08:56.181Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2483
  },
  "lines": 842,
- "firstArea": "labkit.chrome_1"
+ "firstArea": "labkit.chrome_1",
+ "reviewAt": "3c1bb1e5518022c86238283b52ffa473f501dee0",
+ "fixMoves": [
+  {
+   "run": 502,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "to": "3c1bb1e5518022c86238283b52ffa473f501dee0",
+   "kept": 1,
+   "gained": 1
+  }
+ ]
 }

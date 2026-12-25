@@ -6,7 +6,8 @@
 import { clipper } from './clipper';
 import { multiPolygonToPath, ringsAsDrawn, type Pair } from './adapter';
 import { bridge, type MeshEdge } from './meshOutline';
-import { coverageBoundary } from './coverageBoundary';
+import { coverageBoundary, mergeNear, samePointWithin } from './coverageBoundary';
+import { heldAsFloat32, onEdgeWithin, vertexTree, verticesNear } from './meshJunctions';
 import type { PolygonPath } from '../path';
 
 /**
@@ -18,10 +19,62 @@ import type { PolygonPath } from '../path';
 export function ringsToPath(rings: readonly ArrayLike<number>[]): PolygonPath {
   const edges = ringEdges(rings);
   if (edges.length === 0) return multiPolygonToPath([]);
+  // Edges that run along one another, as the sides of overlapping rectangles in a row do, have a winding that changes
+  // partway without a crossing, so their pieces do not close until each is split where another's end touches it.
+  // So do the sides of a shape too thin to tell apart, until its points are welded and they cancel.
   const loops = coverageBoundary(edges);
   if (loops !== null) return ringsAsDrawn(loops);
-  const closed = rings.filter((ring) => ring.length >= 6).map(pairsOf);
+  const joined = touching(welded(rings));
+  const again = coverageBoundary(ringEdges(joined));
+  if (again !== null) return ringsAsDrawn(again);
+  const closed = joined.filter((ring) => ring.length >= 6).map(pairsOf);
   return multiPolygonToPath(closed.length === 0 ? [] : clipper.union([[bridge(closed)]]));
+}
+
+/** `rings` with the points `coverageBoundary` would take for one made one. */
+function welded(rings: readonly ArrayLike<number>[]): number[][] {
+  const xs: number[] = [], ys: number[] = [];
+  for (const ring of rings) for (let k = 0; k + 1 < ring.length; k += 2) { xs.push(ring[k]!); ys.push(ring[k + 1]!); }
+  const to = mergeNear(xs.map((_, i) => i), (i): Pair => [xs[i]!, ys[i]!], samePointWithin(xs, ys));
+  let next = 0;
+  return rings.map((ring) => {
+    const out: number[] = [];
+    for (let k = 0; k + 1 < ring.length; k += 2) {
+      const i = to.get(next++)!;
+      out.push(xs[i]!, ys[i]!);
+    }
+    return out;
+  });
+}
+
+/** `rings` with every vertex that lies on another edge put into it. */
+function touching(rings: readonly ArrayLike<number>[]): number[][] {
+  const flat: number[] = [];
+  for (const ring of rings) for (let k = 0; k < ring.length; k++) flat.push(ring[k]!);
+  const seen = new Set<string>();
+  const ids: number[] = [];
+  for (let i = 0; i * 2 < flat.length; i++) {
+    const key = `${flat[i * 2]},${flat[i * 2 + 1]}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    ids.push(i);
+  }
+  const tree = vertexTree(flat, ids);
+  const f32 = heldAsFloat32(flat);
+  return rings.map((ring) => {
+    const out: number[] = [];
+    const n = ring.length >> 1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const px = ring[i * 2]!, py = ring[i * 2 + 1]!, dx = ring[j * 2]! - px, dy = ring[j * 2 + 1]! - py;
+      out.push(px, py);
+      const hits: { v: number; t: number }[] = [];
+      verticesNear(tree, flat, px, py, dx, dy, onEdgeWithin(px, py, dx, dy, f32), (v, t) => { hits.push({ v, t }); });
+      hits.sort((a, b) => a.t - b.t);
+      for (const { v } of hits) out.push(flat[v * 2]!, flat[v * 2 + 1]!);
+    }
+    return out;
+  });
 }
 
 /** Every ring's edges, an edge and its reverse canceling, counted with their direction. */
@@ -30,9 +83,15 @@ function ringEdges(rings: readonly ArrayLike<number>[]): MeshEdge[] {
   let points = 0;
   const idOf = (x: number, y: number): number => {
     let column = ids.get(x);
-    if (!column) ids.set(x, column = new Map());
+    if (!column) {
+      column = new Map();
+      ids.set(x, column);
+    }
     let id = column.get(y);
-    if (id === undefined) column.set(y, id = points++);
+    if (id === undefined) {
+      id = points++;
+      column.set(y, id);
+    }
     return id;
   };
   // Keyed by the edge's ends, lower id first; its count is positive running from the lower id.

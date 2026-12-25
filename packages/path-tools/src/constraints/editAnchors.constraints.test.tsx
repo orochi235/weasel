@@ -187,6 +187,21 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     expect(t.points()[2]).toEqual({ x: 100, y: 100 });
   });
 
+  it('holds an anchor on a one-anchor loop through two selected anchors, then removes it', () => {
+    const loop = new PathBuilder().moveTo(0, 0).lineTo(100, 0).moveTo(200, 0).curveTo(260, -60, 260, 60, 200, 0).close()
+      .build() as PolygonPath;
+    const t = setup([], loop);
+    t.select(0, 2);
+    expect(constrainAnchorsAction.enabled!(t.deps(), undefined, undefined, { kind: 'onPath' })).toBe(true);
+    t.run(constrainAnchorsAction, { kind: 'onPath' });
+    expect(t.constraints()).toEqual([{ kind: 'onPath', anchor: 0, segment: [2, 2] }]);
+    expect(constraintConflictsOf(t.scene.get(t.id))).toEqual([]);
+    // Solved, by moving the path: anchor 0 no longer sits where it was, far off the loop.
+    expect(t.points()[0]).not.toEqual({ x: 0, y: 0 });
+    t.run(unconstrainAnchorsAction, {});
+    expect(t.constraints()).toEqual([]);
+  });
+
   it('adds nothing that holds already with its anchors selected in the other order', () => {
     const held: PathConstraint[] = [
       { kind: 'horizontal', segment: [0, 1] },
@@ -333,7 +348,7 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     const [ext] = t.dep().extensions!;
     const markColor = (path: PolygonPath) => {
       const [mark] = ext.marks!({
-        id: t.id, node, path, anchors: pathToAnchors(path) as AnchorSet, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+        id: t.id, node, path, drawnPath: path, anchors: pathToAnchors(path) as AnchorSet, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
         toScreen: (p) => ({ x: p.x - 1e8, y: p.y }), isVisible: () => true, color: (role) => role.fallback, selected: null,
       });
       return (mark as { stroke: { paint: { color: string } } }).stroke.paint.color;

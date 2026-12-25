@@ -294,8 +294,10 @@ which edges stay put; a press without one declines.
 
 A node's `data.minSize` (`MinSize`, `{ width, height }` in world units, read by `minSizeOf`; a side that is not a
 positive number holds nothing) is a floor under every constraint: it applies after them. A lone target is held by its own. A shared box
-is held at the size where the first member reaches its own minimum; a turned member holds both axes by the larger
-of its two ratios, since the box's axes are not its own. Rounding to the output grid can take a size under the
+is held at the size where the first member reaches its own minimum. A member turned by θ has its own width scaled by
+`hypot(sx cos θ, sy sin θ)` and its height by `hypot(sx sin θ, sy cos θ)` when the box scales by `(sx, sy)`, so it holds
+the box by that exact condition: an edge drag stops at its one limit, a free corner where the line from the starting
+box toward the asked one first breaks it. Rounding to the output grid can take a size under the
 minimum, so the box is asked again past the shortfall. `clampMinSize({ minWidth, minHeight })` is the same rule
 as a constraint for the whole box ([§5.8](../05-input/08-behaviors.md#clampminsize)).
 

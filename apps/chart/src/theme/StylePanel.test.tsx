@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createScene, type RectPose } from '@weasel-js/core';
-import { DIAGRAM_THEMES, addThemeRole, diagramScene, setDiagramColor, setDiagramStyle, withDiagramRegistry } from '@weasel-js/diagram';
+import { DIAGRAM_THEMES, addThemeRole, diagramScene, edgeIdOf, setDiagramColor, setDiagramStyle, withDiagramRegistry } from '@weasel-js/diagram';
 import { iconsWrapper } from '@weasel-js/ui/testing/withIcons';
 import type { ChartScene } from '../chartDocument';
 import { StylePanel } from './StylePanel';
@@ -17,7 +17,7 @@ function setup(selected: readonly string[], before?: (scene: ChartScene) => void
     systemLayers: [{ id: 'main' }],
     initial: diagramScene({
       nodes: [{ id: 'a', lines: ['a'] }, { id: 'b', lines: ['b'] }, { id: 'h', rows: [{ kind: 'header', text: 'Title' }, { kind: 'label', text: 'one' }] }],
-      edges: [],
+      edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'a', label: 'back' }],
     }, { theme, layout: 'none' }) as never,
     registry: withDiagramRegistry<RectPose>(),
   }) as unknown as ChartScene;
@@ -83,5 +83,24 @@ describe('StylePanel', () => {
     const row = scene.childrenOf('a' as never)[0]!;
     expect((scene.get(row)!.data as { style: { fontSize: number } }).style.fontSize).toBe(18);
     expect((scene.get('a' as never)!.data as { diagram: { ownFont?: string[] } }).diagram.ownFont).toEqual(['size']);
+  });
+
+  it("checks no role on a connector naming none, which is drawn in the theme's connector style", () => {
+    const bare = edgeIdOf({ from: 'a', to: 'b' });
+    setup([bare]);
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-checked'))).not.toContain('true');
+    cleanup();
+    setup([bare], (scene) => setDiagramStyle(scene, [bare], theme.defaultRole, { theme }));
+    expect(screen.getAllByRole('radio')[0]!.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('offers no text color or size on a connector with no label, and both once one has a label', () => {
+    setup([edgeIdOf({ from: 'a', to: 'b' })]);
+    expect((screen.getByRole('spinbutton', { name: 'Text size' }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Text') as HTMLInputElement).disabled).toBe(true);
+    cleanup();
+    setup([edgeIdOf({ from: 'b', to: 'a', label: 'back' })]);
+    expect((screen.getByRole('spinbutton', { name: 'Text size' }) as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getByLabelText('Text') as HTMLInputElement).disabled).toBe(false);
   });
 });

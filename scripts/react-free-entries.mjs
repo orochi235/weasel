@@ -3,7 +3,8 @@
  * them to it: `check:react-free` walks each one's built module closure, and
  * `check:needs` typechecks its source with no React types and no `lib.dom` —
  * the program a package built on it gets measured by for the README table.
- * An entry promises no DOM either unless it says `dom: true`.
+ * An entry promises no DOM either unless it says `dom: true`, and one that says
+ * `alone: true` promises that its whole package depends on nothing.
  */
 export const REACT_FREE_ENTRIES = [
   {
@@ -68,6 +69,11 @@ export const REACT_FREE_ENTRIES = [
     spec: '@weasel-js/pdf',
     why: 'writing PDFs from draw commands; reading a scene is behind @weasel-js/pdf/export',
     dom: true,
+  },
+  {
+    spec: '@weasel-js/prefs-kernel',
+    why: 'a schema for something that is not weasel, which depends on nothing at all',
+    alone: true,
   },
   {
     spec: '@weasel-js/prefs-schema',

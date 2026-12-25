@@ -17,9 +17,10 @@ export function groupBoxAttrOf(el: Element): { groupBox?: true } {
 
 const CONTENT_KEYS = new Set(['kind', 'children', 'clip', 'fill', 'stroke', 'inherits']);
 
-/** Whether `g` holds nothing of its own but its children and its clip: the paint it parses with is what it
- *  takes from the group around it. */
-const isBareContent = (g: SvgGroupNode): boolean => Object.keys(g).every((k) => CONTENT_KEYS.has(k))
+/** Whether `g` holds nothing of its own but its children and its clip, and the keys `also` names: the paint it
+ *  parses with is what it takes from the group around it. A group this package writes as part of one node is bare. */
+export const isBareContent = (g: SvgGroupNode, also: readonly (keyof SvgGroupNode)[] = []): boolean =>
+  Object.keys(g).every((k) => CONTENT_KEYS.has(k) || (also as readonly string[]).includes(k))
   && (g.fill === undefined || g.inherits?.fill === true) && (g.stroke === undefined || g.inherits?.stroke === true);
 
 /** `g` as the group it was written from, and its box, where it has the shape a painted

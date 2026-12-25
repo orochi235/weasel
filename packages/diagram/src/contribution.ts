@@ -50,9 +50,11 @@ import type {} from './actionParamSchema';
 
 export { CONNECT_ACTION_ID };
 
-/** The connect action's options and the port affordance's, in one bag. */
+/** The connect action's options and the port affordance's, in one bag. No `startFrom`: the entry binds only a drag
+ *  pressed on a port, ambient whatever tool is active, so a connect from a shape's body is the connector tool's
+ *  (`createConnectorTool`, `useConnectorTool`). */
 export interface DiagramContributionOptions<TPose>
-  extends ConnectActionOptions<TPose>, PortAffordanceOptions<TPose> {}
+  extends Omit<ConnectActionOptions<TPose>, 'startFrom'>, PortAffordanceOptions<TPose> {}
 
 /**
  * Connecting by dragging one port onto another, as one entry to pass as
@@ -66,7 +68,7 @@ export function createDiagramPortsContribution<TPose>(opts: DiagramContributionO
     eligibility: { claimed: [PORT_LAYER_ID] },
     // `opts.id` names the connect action; the layer keeps its own id.
     layers: [createPortLayer(opts.participants, { ...opts, id: PORT_LAYER_ID })],
-    actions: [createConnectAction({ ...opts, id: actionId }), createClaimPressAction()],
+    actions: [createConnectAction({ ...opts, id: actionId, startFrom: 'port' }), createClaimPressAction()],
     bindings: [connectBinding(actionId), ...claimPressBindings()],
   };
 }

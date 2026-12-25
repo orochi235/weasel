@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { f } from '../config/builder';
 import { withConfigValueAt } from '../config/path';
 import { resolveConfigSchema } from '../config/resolve';
+import type { LeafRenderer } from '../config/types';
 import { ControlPanel } from './ControlPanel';
 
 function Panel({ schema }: { schema: Parameters<typeof resolveConfigSchema>[0] }) {
@@ -128,5 +129,34 @@ describe('a compound readout row', () => {
     fireEvent.change(entry, { target: { value: 'blue' } });
     done();
     expect(setConfig).not.toHaveBeenCalled();
+  });
+});
+
+describe("a text list's dialog", () => {
+  const draw = (
+    schema: Parameters<typeof resolveConfigSchema>[0],
+    renderers: Record<string, LeafRenderer> = {},
+  ) =>
+    renderWithIcons(
+      <ControlPanel
+        schema={resolveConfigSchema(schema)}
+        config={schema.defaults() as Record<string, unknown>}
+        setConfig={() => {}}
+        renderers={renderers}
+      />,
+    );
+
+  it('draws an entry by a renderer registered at its path', () => {
+    draw(f.schema({ tags: f.list(['a', 'b']) }), {
+      'tags.0': (ctx) => <span>first:{String(ctx.value)}</span>,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Tags' }));
+    expect(screen.getByText('first:a')).toBeInTheDocument();
+  });
+
+  it("shows the list's placeholder in an empty entry", () => {
+    draw(f.schema({ tags: f.list(['']).placeholder('a tag') }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Tags' }));
+    expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', 'a tag');
   });
 });

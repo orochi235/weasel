@@ -1,0 +1,350 @@
+{
+ "area": "labkit.loupe_2",
+ "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+ "files": [
+  "packages/labkit/src/loupe/sourceLens.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2599883,
+   "minutes": 0.7199166666666666,
+   "at": "2026-12-24T08:40:58.247Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2599045,
+   "minutes": 0.7267166666666667,
+   "at": "2026-12-24T08:41:43.147Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2372477,
+   "minutes": 0.5835,
+   "at": "2026-12-24T08:42:19.225Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2352557,
+   "minutes": 0.5244166666666666,
+   "at": "2026-12-24T08:42:51.763Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A connected canvas from another document can be sampled using the wrong bounds.",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:47",
+   "severity": "low",
+   "scenario": "A connected, offset or CSS-scaled canvas in a same-origin iframe can fail the canvas check, causing magnification or sampling to use the host box or backing-store dimensions.",
+   "cause": "The canvas check uses the current realm's HTMLCanvasElement.",
+   "size": "line",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.sources",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A custom source's video frame is cropped using its element dimensions",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:92 (drawSourceLens)",
+   "severity": "low",
+   "scenario": "A custom CanvasSource returns an HTMLVideoElement frame with an intrinsic width of 640 and no width attribute. This is a supported CanvasImageSource, but its width property is zero. The lens calculates a zero-width crop although drawImage reads the 640px intrinsic frame. The pixel capture path makes the same assumption.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/pixelSource.ts"
+   ],
+   "size": "function",
+   "cause": "intrinsic image dimensions assumed to match canvas width and height properties",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.sources",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D16",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A connected canvas with no content area is sampled as if it filled the host",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:53 (sourceBoxIn)",
+   "severity": "medium",
+   "scenario": "A connected canvas with a populated backing buffer is hidden with display:none → its zero-size content box falls through to the whole host, so a lens can display it and the eyedropper can pick its pixels anywhere in the host. The canvas has no visible content to magnify or pick.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/pixelSource.ts"
+   ],
+   "size": "function",
+   "cause": "empty DOM box treated as an unplaced canvas",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.sources",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A canvas inside a same-origin iframe is measured in the wrong viewport",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:59 (sourceBoxIn)",
+   "severity": "medium",
+   "scenario": "Pass a canvas inside a same-origin iframe positioned 300 px from the parent viewport's left edge, with a lens host in the parent document. A canvas at x=20 in the iframe is treated as being at x=20 in the parent viewport. The lens should locate it at x=320 before applying the host offset, even with an unbordered, unscaled iframe.",
+   "size": "function",
+   "cause": "direct subtraction of coordinates from different viewports",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/sourceLens.test.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A flattened lens host produces an invalid source rectangle",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:60 (sourceBoxIn)",
+   "severity": "low",
+   "scenario": "Animate a host with an independently positioned source canvas through scaleX(0). The host has zero horizontal client scale, but the source has positive shown width. Dividing by the host scale gives an infinite width and a non-finite origin, and hasArea can accept the box. The source box should have no drawable area while host coordinates are undefined.",
+   "size": "line",
+   "cause": "unchecked division by host scale",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/sourceLens.test.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A visibility-hidden canvas still supplies pixels to a separate lens",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:59 (sourceBoxIn)",
+   "severity": "medium",
+   "scenario": "Toggle a mounted source canvas to visibility:hidden while keeping the lens host visible. Its content box retains its dimensions, so drawSourceLens still shows its backing pixels. The source box contract says an unshown canvas has no area.",
+   "size": "function",
+   "cause": "layout bounds used as the only visibility check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/sourceLens.test.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Letterboxed canvases map the reticle to the wrong backing pixel",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:59 (sourceBoxIn)",
+   "severity": "medium",
+   "scenario": "Show a 200×100 backing canvas in a 200×200 CSS content box with object-fit:contain and centered object-position. The visible image spans y=50 through y=150, but the lens maps the full 200 px of height to the backing store. At y=60 it reads backing row 30 instead of row 10, and it reports pixels in the letterbox.",
+   "size": "function",
+   "cause": "content box assumed to equal the displayed bitmap bounds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Mirrored canvases show pixels from the opposite side of the reticle",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:61 (sourceBoxIn)",
+   "severity": "medium",
+   "scenario": "Apply scaleX(-1) to a 200 px wide canvas with an untransformed lens host. At 20 px from the visible left edge, the lens reads near backing column 20 instead of near column 180 and renders neighboring pixels in their original order. A bounding rectangle with positive scale loses the reflection.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/pixelSource.ts",
+    "packages/labkit/src/loupe/sources/captureRect.ts"
+   ],
+   "size": "design",
+   "cause": "axis-aligned source box lacks orientation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A rounded-up lens backing store can retain pixels after the frame disappears",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:92 (drawSourceLens)",
+   "severity": "low",
+   "scenario": "At DPR 1.5, a 101 CSS px lens gets a 152 px backing store from attachFrameCell. A previous enlargement can paint through the last column because the source crop is rounded outward. When a captured source reports no frame, drawSourceLens clears only 151.5 backing px and can leave part of that column visibly stale. Clear the entire backing store in device coordinates as clearCell does.",
+   "size": "line",
+   "cause": "clearing the nominal CSS extent instead of the rounded backing extent",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "labkit.loupe",
+ "carried": {
+  "area": "labkit.loupe.sources",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.0104488,
+    "minutes": 0.18391666666666667,
+    "at": "2026-12-05T22:27:04.741Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3784172,
+    "minutes": 2.7041833333333334,
+    "at": "2026-12-05T22:29:48.154Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 18
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2845464,
+    "minutes": 2.177766666666667,
+    "at": "2026-12-05T22:31:59.123Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.256674,
+    "minutes": 1.8445,
+    "at": "2026-12-05T22:33:50.092Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.2815752,
+    "minutes": 2.2003166666666667,
+    "at": "2026-12-05T22:36:02.402Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   }
+  ]
+ },
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.877
+  }
+ ],
+ "lines": 125
+}

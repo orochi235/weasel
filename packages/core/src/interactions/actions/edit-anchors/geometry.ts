@@ -1,4 +1,4 @@
-import { forEachSegment, originOf, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, worldCoords, type PolygonPath } from '@weasel-js/geom';
+import { forEachSegment, isSpelledClosingEdge, originOf, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, worldCoords, type PolygonPath } from '@weasel-js/geom';
 
 /** A single anchor on a `PolygonPath`, with its incoming/outgoing bezier
  *  control points (when present). `coordIndex` points at the anchor's own
@@ -21,9 +21,6 @@ export interface PathAnchor {
   /** Set on the anchor a drawing command opens a subpath at without an `M`:
    *  no command draws it, but `pathToAnchors` counts it, so it is numbered. */
   implicit?: true;
-  /** Set on the first anchor of a closed subpath whose last curve ends
-   *  exactly on it: the index of that curve's end x, the same point again. */
-  closeCoordIndex?: number;
 }
 
 /** Walk a PolygonPath's command stream and yield one `PathAnchor` per
@@ -34,7 +31,8 @@ export interface PathAnchor {
  *  anchor on the closed subpath's opening point. A closing
  *  curve that ends exactly on the subpath's first point is not a second
  *  anchor: its control becomes the first anchor's `controlIn`, the way
- *  `pathToAnchors` reads it, so the two walkers count alike. */
+ *  `pathToAnchors` reads it, so the two walkers count alike; the straight closing edge `writeAnchors`
+ *  spells out that way gives no handle to either end. */
 export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
   const { commands } = path;
   const coords = worldCoords(path);
@@ -95,11 +93,17 @@ export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
   return anchors;
 }
 
+/** Fold a closing curve's end anchor into the subpath's first, as `pathToAnchors` does: one that is the
+ *  straight closing edge `writeAnchors` spells out (`isSpelledClosingEdge`) gives neither anchor a handle. */
 function foldClosingCurve(anchors: PathAnchor[], first: PathAnchor | null, last: PathAnchor | null): void {
   if (!first || !last || first === last) return;
   if (!last.controlIn || last.x !== first.x || last.y !== first.y) return;
   anchors.pop();
-  first.closeCoordIndex = last.coordIndex;
+  const prev = anchors[anchors.length - 1];
+  if (isSpelledClosingEdge(prev, first, prev.controlOut, last.controlIn)) {
+    delete prev.controlOut;
+    return;
+  }
   first.controlIn = last.controlIn;
 }
 
@@ -110,42 +114,5 @@ export function withCoord(path: PolygonPath, coordIndex: number, x: number, y: n
   const o = originOf(path);
   next[coordIndex] = x - o.x;
   next[coordIndex + 1] = y - o.y;
-  return { ...path, coords: next };
-}
-
-/** Translate anchor `anchorIndex` AND its attached control handles
- *  (`controlIn` / `controlOut`) by `(dx, dy)`. Used by `editAnchorsAction`
- *  when the dragged affordance is the anchor itself — moving the anchor
- *  without its handles would shear the surrounding bezier segments. */
-export function translateAnchor(
-  path: PolygonPath,
-  anchorIndex: number,
-  dx: number,
-  dy: number,
-): PolygonPath {
-  const anchors = enumerateAnchors(path);
-  const a = anchors[anchorIndex];
-  if (!a) return path;
-  const next = new Float32Array(path.coords);
-  // Anchor itself.
-  if (a.coordIndex >= 0) {
-    next[a.coordIndex] += dx;
-    next[a.coordIndex + 1] += dy;
-  }
-  if (a.closeCoordIndex !== undefined) {
-    next[a.closeCoordIndex] += dx;
-    next[a.closeCoordIndex + 1] += dy;
-  }
-  // In-handle of THIS anchor — the trailing pair of the incoming C/Q.
-  if (a.controlIn) {
-    next[a.controlIn.coordIndex] += dx;
-    next[a.controlIn.coordIndex + 1] += dy;
-  }
-  // Out-handle: the leading pair of the OUTGOING C/Q. Owned by this
-  // anchor's segment. A one-segment quadratic loop's control is both handles.
-  if (a.controlOut && a.controlOut.coordIndex !== a.controlIn?.coordIndex) {
-    next[a.controlOut.coordIndex] += dx;
-    next[a.controlOut.coordIndex + 1] += dy;
-  }
   return { ...path, coords: next };
 }

@@ -6,7 +6,7 @@ import { createPenPreviewLayer } from '../penPreviewLayer';
 import { kitSettingsHost } from '../../shared/testing/kitSettingsHost';
 import type { PolygonPath, Rect } from '@weasel-js/geom';
 import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
-import { asNodeId, hitTestRect, type CommitSelection, type InsertExtras, type ModifierState, type Op, type SnapSource } from '@weasel-js/core';
+import { asNodeId, hitTestRect, type CommitSelection, type InsertExtras, type ModifierState, type Op, type ParallaxOptions, type SnapSource, type View } from '@weasel-js/core';
 import {
   rootsTreeForTests as rootsTree, sceneOfPathsForTests as sceneOfPaths, snapSessionDepForTests as sessionDep,
 } from '@weasel-js/core/test-seams';
@@ -93,8 +93,8 @@ function pathsOf(scene: AnyScene): Record<string, PolygonPath> {
   });
 }
 
-/** The deps the pen reads and writes existing paths through, over `scene`. */
-function sceneDeps(scene: AnyScene, setSelection: (ids: string[]) => void) {
+/** The deps the pen reads and writes existing paths through, over `scene`, whose layers are `layers`. */
+function sceneDeps(scene: AnyScene, setSelection: (ids: string[]) => void, layers: readonly { id: string; parallax?: ParallaxOptions }[]) {
   const applyEdit = vi.fn((id: string, path: unknown, _label?: string, _origins?: unknown, select?: CommitSelection) => {
     putPath(scene, id, path as PolygonPath);
     if (select) setSelection(select.selectNode ? [id] : []);
@@ -118,7 +118,7 @@ function sceneDeps(scene: AnyScene, setSelection: (ids: string[]) => void) {
     deps: {
       areaSelect: { hitTestArea: (b: Rect) => hitTestRect(scene, b) },
       editAnchors: { getEditablePath: (id: string) => pathIn(scene, id) ?? null, applyEdit, editOps },
-      scene: { get: (id: string) => scene.get(asNodeId(id)) },
+      scene: { get: (id: string) => scene.get(asNodeId(id)), layers },
       applyOps,
     },
   };
@@ -159,8 +159,12 @@ export function setup(over: {
   noMakeNode?: boolean;
   /** Mount the pen under a `KitSettingsProvider` holding these. */
   kitSettings?: KitSettingsOverrides;
+  /** The scene's layers. Every seeded path is on `main`. */
+  layers?: readonly { id: string; parallax?: ParallaxOptions }[];
+  /** The layer the insert dep puts a new node on. Absent, it names none. */
+  insertLayer?: string;
 } = {}) {
-  const { scale = 1, paths = {}, deps: depsOver, noMakeNode, kitSettings, snap, ...toolOpts } = over;
+  const { scale = 1, paths = {}, deps: depsOver, noMakeNode, kitSettings, snap, layers = [{ id: 'main' }], insertLayer, ...toolOpts } = over;
   const scene = seededScene(paths);
   const adapter = makeAdapter((id) => pathIn(scene, id) !== undefined);
   const { result, setKitSettings } = renderPen(toolOpts, kitSettings);
@@ -168,8 +172,11 @@ export function setup(over: {
   // The state this pen's overlay paints from.
   const scratch = previewLayers.mock.lastCall![0].state;
 
-  const { inserted, applyEdit, editOps, applyOps, deps: ofScene } = sceneDeps(scene, adapter.setSelection);
+  const { inserted, applyEdit, editOps, applyOps, deps: ofScene } = sceneDeps(scene, adapter.setSelection, layers);
   const insertion = penDeps(adapter, noMakeNode);
+  if (insertLayer !== undefined) Object.assign(insertion.insert, { layer: () => insertLayer });
+  // The camera, which a test moves in place.
+  const camera: View = { x: 0, y: 0, scale: { x: scale, y: scale } };
   const commit = insertion.insert.commit.getMockImplementation()!;
   insertion.insert.commit.mockImplementation((...args) => {
     const id = commit(...args);
@@ -177,7 +184,7 @@ export function setup(over: {
     return id;
   });
   const deps = {
-    view: { get: () => ({ x: 0, y: 0, scale: { x: scale, y: scale } }), set: () => {} },
+    view: { get: () => ({ ...camera, scale: { ...camera.scale } }), set: () => {} },
     ...ofScene,
     ...insertion,
     ...(snap ? { snap: sessionDep(scene, snap, scale) } : {}),
@@ -210,7 +217,7 @@ export function setup(over: {
   });
 
   return {
-    tool, adapter, scratch, actionOf, deps, scene: pathsOf(scene), applyEdit, editOps, applyOps, inserted, setKitSettings,
+    tool, adapter, scratch, actionOf, deps, scene: pathsOf(scene), applyEdit, editOps, applyOps, inserted, setKitSettings, camera,
 
     /** A plain click — the `pen.placeAnchor` binding. */
     click(x: number, y: number) { fire('pen.placeAnchor', { press: { x, y } }); },

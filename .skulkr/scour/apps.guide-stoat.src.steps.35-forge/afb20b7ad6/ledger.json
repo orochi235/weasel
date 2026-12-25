@@ -1,0 +1,749 @@
+{
+ "area": "apps.guide-stoat.src.steps.35-forge",
+ "commit": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
+ "files": [
+  "apps/guide-stoat/src/steps/35-forge/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/35-forge/CommandDialogs.tsx",
+  "apps/guide-stoat/src/steps/35-forge/DispatchLog.tsx",
+  "apps/guide-stoat/src/steps/35-forge/GridField.tsx",
+  "apps/guide-stoat/src/steps/35-forge/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/35-forge/Inspector.css",
+  "apps/guide-stoat/src/steps/35-forge/Inspector.stories.css",
+  "apps/guide-stoat/src/steps/35-forge/Inspector.stories.tsx",
+  "apps/guide-stoat/src/steps/35-forge/Inspector.tsx",
+  "apps/guide-stoat/src/steps/35-forge/Panels.tsx",
+  "apps/guide-stoat/src/steps/35-forge/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/35-forge/StencilPalette.tsx",
+  "apps/guide-stoat/src/steps/35-forge/Stoat.css",
+  "apps/guide-stoat/src/steps/35-forge/Stoat.tsx",
+  "apps/guide-stoat/src/steps/35-forge/StylePanel.tsx",
+  "apps/guide-stoat/src/steps/35-forge/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/35-forge/arrange.ts",
+  "apps/guide-stoat/src/steps/35-forge/centers.ts",
+  "apps/guide-stoat/src/steps/35-forge/clipboard.ts",
+  "apps/guide-stoat/src/steps/35-forge/commands.ts",
+  "apps/guide-stoat/src/steps/35-forge/connect.ts",
+  "apps/guide-stoat/src/steps/35-forge/cursors.ts",
+  "apps/guide-stoat/src/steps/35-forge/document.ts",
+  "apps/guide-stoat/src/steps/35-forge/drawBox.ts",
+  "apps/guide-stoat/src/steps/35-forge/edits.ts",
+  "apps/guide-stoat/src/steps/35-forge/file.ts",
+  "apps/guide-stoat/src/steps/35-forge/fonts.ts",
+  "apps/guide-stoat/src/steps/35-forge/handle.ts",
+  "apps/guide-stoat/src/steps/35-forge/icons.ts",
+  "apps/guide-stoat/src/steps/35-forge/label.ts",
+  "apps/guide-stoat/src/steps/35-forge/lane.ts",
+  "apps/guide-stoat/src/steps/35-forge/link.ts",
+  "apps/guide-stoat/src/steps/35-forge/menus.ts",
+  "apps/guide-stoat/src/steps/35-forge/paint.ts",
+  "apps/guide-stoat/src/steps/35-forge/prefs.ts",
+  "apps/guide-stoat/src/steps/35-forge/preset.ts",
+  "apps/guide-stoat/src/steps/35-forge/properties.ts",
+  "apps/guide-stoat/src/steps/35-forge/rulers.ts",
+  "apps/guide-stoat/src/steps/35-forge/shell.ts",
+  "apps/guide-stoat/src/steps/35-forge/stencilDrop.ts",
+  "apps/guide-stoat/src/steps/35-forge/stencilHandler.ts",
+  "apps/guide-stoat/src/steps/35-forge/stencils.ts",
+  "apps/guide-stoat/src/steps/35-forge/theme.ts",
+  "apps/guide-stoat/src/steps/35-forge/toolbars.tsx",
+  "apps/guide-stoat/src/steps/35-forge/tools.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.35082530000000006,
+   "minutes": 1.9966166666666667,
+   "at": "2026-12-24T10:01:55.268Z",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5951289,
+   "minutes": 2.4280666666666666,
+   "at": "2026-12-24T10:04:25.173Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6640383999999999,
+   "minutes": 3.0152166666666664,
+   "at": "2026-12-24T10:07:29.212Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4751835,
+   "minutes": 1.7456999999999998,
+   "at": "2026-12-24T10:09:15.399Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.621389,
+   "minutes": 2.786366666666667,
+   "at": "2026-12-24T10:12:03.798Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The Start color slider shows blue for fills outside its palette",
+   "where": "apps/guide-stoat/src/steps/35-forge/toolbars.tsx:90 (HistoryBar)",
+   "severity": "low",
+   "scenario": "Recolor gives Start Later's fill, then another Recolor gives it Done's gradient. For the gradient the slider reports the first palette color even though Start has a gradient. Deleting Start likewise leaves an enabled slider that silently ignores edits.",
+   "size": "function",
+   "cause": "missing and unmatched colors are mapped to the first palette entry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The overview allows resizes below Stoat's minimum size",
+   "where": "apps/guide-stoat/src/steps/35-forge/Stoat.tsx:285 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Resize a box in the main workspace and its drag clamps to 60 by 40. Resize the same box through the interactive overview and its select tool does not receive that clamp.",
+   "size": "line",
+   "cause": "resize behavior passed to only one canvas",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Add box is enabled for a locked lane",
+   "where": "apps/guide-stoat/src/steps/35-forge/edits.ts:32 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Lock the opening lane in Paint order while it has space. B and the Add box button still pass their enabled check, then scene.add refuses insertion under the locked lane. The action should refuse before attempting the edit.",
+   "size": "function",
+   "cause": "capacity check omits effective lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Recolor attempts to write locked boxes",
+   "where": "apps/guide-stoat/src/steps/35-forge/edits.ts:59 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order, then invoke Recolor. The batch includes a data update for Work and the scene refuses that write, so the rotation across the remaining editable boxes cannot complete. The command should account for the lock before submitting writes.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/commands.ts"
+   ],
+   "size": "function",
+   "cause": "recolor gathers every box without checking locks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Start's color slider tries to edit a locked Start",
+   "where": "apps/guide-stoat/src/steps/35-forge/toolbars.tsx:95 (HistoryBar)",
+   "severity": "medium",
+   "scenario": "Lock Start using Paint order, then move its color slider. The control is still enabled and its direct scene.update attempts a forbidden write.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/edits.ts"
+   ],
+   "size": "function",
+   "cause": "slider and setter do not check the target lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Canceling the color slider leaves its document edit in history",
+   "where": "apps/guide-stoat/src/steps/35-forge/toolbars.tsx:99 (HistoryBar)",
+   "severity": "medium",
+   "scenario": "Drag Start's color thumb to a different swatch and press Escape. Slider reports cancellation, but Stoat already wrote the preview through setBoxColor and supplies only a commit callback. The change survives cancellation and the coalescing key remains open, so a later drag can join the canceled drag's entry.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/edits.ts"
+   ],
+   "size": "design",
+   "cause": "slider previews are tracked writes without a cancellation path",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Links reverse direction between partially overlapping boxes",
+   "where": "apps/guide-stoat/src/steps/35-forge/link.ts:29 (endsOf)",
+   "severity": "medium",
+   "scenario": "Put two 120-wide boxes at the same Y with their centers 90 units apart. Neither center lies in the other box, yet their edge intersections are 60 and 30 units from the source center. The link runs backward with its arrowhead pointing toward the source. A link should have no visible segment when the edges leave no gap along the line of centers.",
+   "size": "function",
+   "cause": "edge intersections are checked independently without checking their order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A pending Open can replace a document created by a later New",
+   "where": "apps/guide-stoat/src/steps/35-forge/commands.ts:41 (useCommands)",
+   "severity": "medium",
+   "scenario": "Choose a large saved Stoat file, then run New while the file is being read. New installs a fresh document, but the older Open continues and replaces it with the file's scene and history. An older read should no longer be allowed to replace the current document once a later replacement command has run.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/file.ts",
+    "apps/guide-stoat/src/steps/35-forge/commands.ts"
+   ],
+   "size": "function",
+   "cause": "asynchronous load commits without checking for a newer document command",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The 100% command jumps away from the current page",
+   "where": "apps/guide-stoat/src/steps/35-forge/commands.ts:56 (useCommands)",
+   "severity": "medium",
+   "scenario": "Go to page two with the page strip and choose 100%. HOME_VIEW sets translation to zero as well as setting scale to one, jumping back to page one. Changing the zoom to actual size should keep the current workspace location in view.",
+   "size": "line",
+   "cause": "home view replaces both zoom and pan",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The box tool previews insertion into an entered group but commits to the page",
+   "where": "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx:31 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Enter the opening group and draw a box. The stock insert session resolves its preview parent through insertInto, but the custom commit resolves a fresh site using only the press point. The box and its label land beside the group, so moving the group leaves the drawn box behind.",
+   "size": "function",
+   "cause": "custom insert does not read the active insertion container",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Canceling a stencil carry can still activate the stencil row",
+   "where": "apps/guide-stoat/src/steps/35-forge/StencilPalette.tsx:101 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Drag a stencil horizontally within its own row past the threshold, press Escape, and release on the row. Cancel closes the carry and releases capture, but only the normal end callback suppresses a click. With press and release on the same row the resulting click can insert a stencil even though the carry was canceled.",
+   "size": "function",
+   "cause": "click suppression only runs on normal carry end",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Other insertion tools advance the Add box sequence",
+   "where": "apps/guide-stoat/src/steps/35-forge/edits.ts:22 (addedBoxesOf)",
+   "severity": "low",
+   "scenario": "Draw a box on page two or click the Note stencil in a fresh document, then press B. The first box made by Add box is labeled Box 2 and uses the second palette color. The helper promises to count boxes made by Add box but counts every non-opening box.",
+   "size": "design",
+   "cause": "creation source inferred from exclusion of opening IDs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The last history step survives a document replacement",
+   "where": "apps/guide-stoat/src/steps/35-forge/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Undo an edit and choose New. The scene is loaded in place and the history list starts over, but the readout still describes the undo in the previous document until another history step arrives.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/Panels.tsx",
+    "apps/guide-stoat/src/steps/35-forge/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "readout lifetime follows scene identity across document loads",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Unlocking the backdrop can put dropped images on the backdrop layer",
+   "where": "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx:24 (BoxInsert)",
+   "severity": "low",
+   "scenario": "Unlock the backdrop layer in Paint order, then drop an image onto the pasteboard. The image commit delegates to the kit insert, which picks the first unlocked visible layer for a root node. It lands in backdrop rather than boxes, although the override advertises boxes as its insertion layer. The image is absent from the Boxes list, and the next move onto a page has to cross the page’s layer.",
+   "size": "function",
+   "cause": "the layer accessor and delegated commit resolve different insertion layers",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The canvas and sidebar overflow narrow workspaces",
+   "where": "apps/guide-stoat/src/steps/35-forge/Stoat.css:65 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open Stoat in a 700 px wide frame. The main column retains the 560 px canvas, the sidebar cannot shrink below its configured 200 px minimum, and the seam and outer padding require more width. The sidebar extends past the frame instead of remaining within the workspace.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed canvas and nonshrinking sidebar share an unwrapped row",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "New retains the selection from the previous document",
+   "where": "apps/guide-stoat/src/steps/35-forge/document.ts:116 (loadFirstDocument)",
+   "severity": "low",
+   "scenario": "Select Work, then invoke New. The new starter document has its own Work with the same ID, and loadState keeps selection IDs that are still legal. The inspector and selection chrome remain on the new Work even though the selection belonged to the previous document.",
+   "size": "line",
+   "cause": "load-in-place retains legal selection IDs across document replacement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Connection drags can snap to a hidden box",
+   "where": "apps/guide-stoat/src/steps/35-forge/centers.ts:17 (BOX_CENTERS.collect)",
+   "severity": "medium",
+   "scenario": "Hide Work in Paint order, then drag the handle from Start past Work's old center with snapping on. The source still offers the hidden center because render order includes the node and drawnBox reads its pose without testing visibility. The overlay can snap to empty space, where the release picker cannot find a box.",
+   "size": "function",
+   "cause": "the center source omits the visibility gate used by picking",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/connect.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A modified click on a connection handle has no matching action",
+   "where": "apps/guide-stoat/src/steps/35-forge/connect.ts:120 (connectContribution)",
+   "severity": "low",
+   "scenario": "Hold Shift or Ctrl and press and release a connection handle without crossing the drag threshold. The exclusive handle claims the press, but its grab binding only matches an unmodified click. The click goes unhandled and can produce the development warning the grab action exists to absorb.",
+   "size": "line",
+   "cause": "grab-click modifiers do not cover the handle's claimed presses",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Saving during a paint preview can save a change with no undo entry",
+   "where": "apps/guide-stoat/src/steps/35-forge/file.ts:18 (saveToFile)",
+   "severity": "medium",
+   "scenario": "Drag the inspector's paint control and press the Save shortcut while the preview journal is still open. Save serializes the current scene and committed history without checking the active journal. The resulting document can contain the preview without an undo entry for it, even if the user subsequently cancels the edit in the editor. The earlier save chapter guards this condition with canSave.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/commands.ts"
+   ],
+   "size": "function",
+   "cause": "Save ignores an active preview journal",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Connecting an overlapping pair of boxes can create a link with no visible line or selectable path",
+   "where": "apps/guide-stoat/src/steps/35-forge/connect.ts:88 (connectAction)",
+   "severity": "medium",
+   "scenario": "Move two boxes so one center is inside the other's bounds while one edge remains exposed. Drag a handle and release over the other box's exposed area. Connect writes a history entry and link node, but linkPath and linkPose return null for this pair. The drop should decline or produce visible geometry.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/link.ts"
+   ],
+   "size": "function",
+   "cause": "drop acceptance ignores whether link geometry exists",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The Start color slider remains editable after Start is deleted",
+   "where": "apps/guide-stoat/src/steps/35-forge/toolbars.tsx:90 (HistoryBar)",
+   "severity": "low",
+   "scenario": "Delete Start or its page, then use the Start's color slider. It still presents the blue stop and accepts input even though setBoxColor returns without making any edit. It should indicate that its target is absent.",
+   "size": "function",
+   "cause": "absent target collapsed into first color stop",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Toggling rulers off also turns off existing guide targets",
+   "where": "apps/guide-stoat/src/steps/35-forge/Stoat.tsx:180 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Show rulers, drag out a guide, leave Snap enabled, then use Show rulers again. This removes the entire preset, making the guide disappear and cease snapping until the rulers are shown again. The preference describes ruler visibility, and the guide store still holds the guide.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/rulers.ts"
+   ],
+   "size": "function",
+   "cause": "ruler visibility gates the guide layer and snap source",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Resizing a box leaves its label laid out at the original size",
+   "where": "apps/guide-stoat/src/steps/35-forge/document.ts:47 (label)",
+   "severity": "medium",
+   "scenario": "Widen Start with its resize handle. The resize writes the box pose, while its label is a separate mark whose own 120-by-80 text layout stays fixed. Its text remains near the old center instead of staying centered and wrapping in the resized box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx",
+    "apps/guide-stoat/src/steps/35-forge/edits.ts"
+   ],
+   "size": "design",
+   "cause": "label pose copies the initial dimensions once",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "File Open accepts another application's scene as a Stoat document",
+   "where": "apps/guide-stoat/src/steps/35-forge/file.ts:35 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose an engine scene document whose box-tagged data lacks Stoat's fill or stroke records. The generic decoder verifies the envelope and scene shape, then the type assertion accepts the data as StoatData. Stoat reports success and the inspector dereferences missing records when the user selects the box. Open should reject incompatible scene data before replacing the current document.",
+   "size": "design",
+   "cause": "generic persistence decoding does not validate application data",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Connection drops can pick a non-box in place of a visible box",
+   "where": "apps/guide-stoat/src/steps/35-forge/connect.ts:62 (boxAt)",
+   "severity": "medium",
+   "scenario": "Partially overlap a target box with a pasted picture, leaving part of the box visible but covering its center. Drag a connection over the exposed part near the center. The center snap moves the endpoint onto the picture, the picker returns the picture, and release makes no link despite snapping to the box.",
+   "size": "function",
+   "cause": "snap targets boxes while the drop pick considers all content except links and the source",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Two simultaneous stencil carries overwrite and clear one another's ghost",
+   "where": "apps/guide-stoat/src/steps/35-forge/StencilPalette.tsx:87 (press)",
+   "severity": "low",
+   "scenario": "On a touchscreen, drag a stencil with each of two fingers. Both pointer sessions share one ghost slot. Movement changes which stencil the ghost represents and lifting either finger clears the ghost even while the other drag continues.",
+   "size": "function",
+   "cause": "multiple live carries share an unowned ghost state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The standalone inspector story exposes paint controls with no actions to run",
+   "where": "apps/guide-stoat/src/steps/35-forge/Inspector.stories.tsx:43 (InspectorStory)",
+   "severity": "low",
+   "scenario": "Open the OneBox story and choose a new fill using the Style panel. The story passes feature metadata for property rendering, but does not mount the canvas that registers setFill and setStroke. The Style field looks editable while its action hook has nothing to invoke.",
+   "size": "function",
+   "cause": "feature metadata supplies schemas without registering the corresponding actions",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Deleting a lane box can make the next addition reuse a surviving box's label",
+   "where": "apps/guide-stoat/src/steps/35-forge/edits.ts:43 (addBox)",
+   "severity": "low",
+   "scenario": "Add three boxes to the lane, then delete Box 2 and add another. Two non-opening boxes remain, so the new label is Box 3 even though Box 3 is still in the lane. A new addition should get a distinct generated label.",
+   "size": "function",
+   "cause": "live box count is used as an identifier sequence",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 2937,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
+   "to": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
+   "changed": false
+  }
+ ]
+}

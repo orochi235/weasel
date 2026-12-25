@@ -49,7 +49,7 @@ export function useGroupEntryContribution(opts: EnterGroupOptions & LeaveGroupOp
       getParent: (id) => live.current.tree.getParent(id),
       getNode: (id) => live.current.tree.getNode(id),
     },
-    boxOf: (id) => live.current.boxOf(id),
+    boxOf: (id, viewId) => (viewId == null ? live.current.boxOf(id) : live.current.boxOf(id, viewId)),
   }), [live]);
 }
 

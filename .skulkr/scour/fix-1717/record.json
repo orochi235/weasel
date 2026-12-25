@@ -1,0 +1,287 @@
+{
+ "run": 1717,
+ "areas": [
+  {
+   "area": "core.interactions.actions.deps",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 7,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2f04d32cc79fca96e79469315e30b1d610659f49",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pagePlacement.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/admitsChild.test.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/edit-anchors/geometry.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/edit-anchors/geometry.test.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/insertDeps.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/magnification.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/moveNodes.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "question",
+       "line": "[D4] (scour): question (Bigger than this batch, so left for its own arc: rehomedFollowers walking under landed roots changes what every caller of it receives (followerMoves/followerOpsFor in core; landingPlan, landingPlanOps, capture's followerOps, layoutDrop, snapToContainer, swapOps, group and booleanGroupAction in editing). Each must take the nested follower out of the landing root's cascade and translate ops, and followerMove must place it at the world spot the landing carries it to rather than where it is, which needs each caller's per-root delta (and a pose descriptor to translate by). Doing the core half alone would make those seven callers write nested followers twice or at stale places. OK to run this as a separate drive over core.core.pages plus editing's move/swap/group commits, with the five tests the ruling lists per caller?)",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 9b8d3eb3e7 (guided)",
+       "sha": "9b8d3eb3e7"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 311e794c24 (guided)",
+       "sha": "311e794c24"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 584b648dee (guided)",
+       "sha": "584b648dee"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed b425d8260b (guided)",
+       "sha": "b425d8260b"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed d34d2dfebb (guided)",
+       "sha": "d34d2dfebb"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 9af315c35e (guided)",
+       "sha": "9af315c35e"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1717-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 4.312731675000002,
+     "minutes": 174.37068333333335,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.interactions.actions.defaults.viewport",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2f04d32cc79fca96e79469315e30b1d610659f49",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/touchZoom.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/viewportZoom.ts",
+        "packages/core/src/interactions/actions/defaults/touchZoom.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/viewport/zoomAt.ts",
+        "packages/core/src/interactions/actions/defaults/touchZoom.ts",
+        "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/fitViewToBounds.ts",
+        "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/toolActivate.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/viewportDragPan.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/viewportWheelPan.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 8cd9a58c87 (guided)",
+       "sha": "8cd9a58c87"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 7cb05c54c4 (guided)",
+       "sha": "7cb05c54c4"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 7cb05c54c4 (guided)",
+       "sha": "7cb05c54c4"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 7cb05c54c4 (guided)",
+       "sha": "7cb05c54c4"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed d7233ff154 (guided)",
+       "sha": "d7233ff154"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed e36c070b88 (guided)",
+       "sha": "e36c070b88"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed e36c070b88 (guided)",
+       "sha": "e36c070b88"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 2e2c0c2bde (guided)",
+       "sha": "2e2c0c2bde"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 6ee65b318f (guided)",
+       "sha": "6ee65b318f"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed ccd881afc9 (guided)",
+       "sha": "ccd881afc9"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1717-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 7.187886125000004,
+     "minutes": 174.41496666666666,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "2f04d32cc79fca96e79469315e30b1d610659f49",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T00:45:33.450Z",
+ "verifyRefused": "2026-12-25T03:25:13.396Z",
+ "relanded": "2026-12-25T03:45:35.294Z",
+ "finished": "2026-12-25T04:15:53.940Z",
+ "stopped": true,
+ "landing": "main merged 6afdd6fad6 by hand",
+ "landedAt": "2026-12-25T03:36:29.000Z"
+}

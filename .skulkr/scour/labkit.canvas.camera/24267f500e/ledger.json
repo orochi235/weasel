@@ -5,17 +5,22 @@
   "packages/labkit/src/canvas/Stage.less",
   "packages/labkit/src/canvas/Stage.tsx",
   "packages/labkit/src/canvas/camera.ts",
+  "packages/labkit/src/canvas/cameraActions.ts",
   "packages/labkit/src/canvas/cameraContributions.ts",
   "packages/labkit/src/canvas/cameraGestures.ts",
+  "packages/labkit/src/canvas/cameraPointerDemand.ts",
   "packages/labkit/src/canvas/cameraRegistry.ts",
   "packages/labkit/src/canvas/cameraScope.tsx",
   "packages/labkit/src/canvas/cameraTouch.less",
+  "packages/labkit/src/canvas/cameraTouchClaims.ts",
   "packages/labkit/src/canvas/cameraView.ts",
   "packages/labkit/src/canvas/cameraZoom.ts",
   "packages/labkit/src/canvas/canvasCoords.ts",
   "packages/labkit/src/canvas/hostBox.ts",
   "packages/labkit/src/canvas/index.ts",
+  "packages/labkit/src/canvas/measuredBox.ts",
   "packages/labkit/src/canvas/orbitZoom.ts",
+  "packages/labkit/src/canvas/transformChanges.ts",
   "packages/labkit/src/canvas/useLayerScheduler.ts",
   "packages/labkit/src/canvas/useThemeColors.ts",
   "packages/labkit/src/canvas/worldSpec.ts"
@@ -76,6 +81,61 @@
    "at": "2026-12-06T04:38:45.059Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.30326770000000003,
+   "minutes": 1.1068500000000001,
+   "at": "2026-12-24T02:36:27.427Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3897391,
+   "minutes": 1.6746,
+   "at": "2026-12-24T02:38:10.946Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3523976,
+   "minutes": 1.3698,
+   "at": "2026-12-24T02:39:35.735Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3586066,
+   "minutes": 1.3918166666666667,
+   "at": "2026-12-24T02:41:00.419Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.36900560000000004,
+   "minutes": 1.4603166666666667,
+   "at": "2026-12-24T02:42:29.991Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -607,6 +667,378 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Touch pinch suppression crosses overlay and camera boundaries",
+   "where": "packages/labkit/src/canvas/cameraTouchClaims.ts:29 (useTouchClaims)",
+   "severity": "medium",
+   "scenario": "Set `drag: false, pinch: 'touch'` on a Stage with an overlay. Keep one finger on the overlay or elsewhere on the page and put a second on the stage. The host cancels the second touch because the document has two contacts, even when the camera cannot form a pinch from them. Two touches on the overlay can also cancel its native handling. Only contacts belonging to the camera's input surface should count.",
+   "fix": [
+    "packages/labkit/src/canvas/CameraInput.tsx",
+    "packages/labkit/src/canvas/Orbit.tsx",
+    "packages/labkit/src/canvas/Stage.tsx",
+    "packages/labkit/src/canvas/CanvasStack.tsx",
+    "packages/labkit/src/canvas/cameraTouchClaims.ts"
+   ],
+   "size": "design",
+   "cause": "document-wide touch count on a shared ancestor",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Enabling one-finger camera drag disables native pinch even when touch pinch is off",
+   "where": "packages/labkit/src/canvas/cameraGestures.ts:66 (touchMode)",
+   "severity": "medium",
+   "scenario": "Set `gestures={{ drag: true, pinch: false }}` on a Stage embedded in a page. Its content receives `touch-action: none`, so the browser cannot pinch-zoom there and the camera has no touch pinch binding. The disabled gesture should reach the page.",
+   "fix": [
+    "packages/labkit/src/canvas/cameraTouch.less"
+   ],
+   "size": "function",
+   "cause": "drag policy overrides independent pinch setting",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Opposing frame and stage scales overallocate the canvas backing store",
+   "where": "packages/labkit/src/canvas/measuredBox.ts:62 (useMeasuredBox)",
+   "severity": "low",
+   "scenario": "A frame is stretched 2× horizontally and its embedded page stretches a stack 2× vertically. The stack appears 2× larger on both axes. Multiplying the stage's largest axis by the embedding's largest axis asks for 4× density and up to four times the necessary pixels before the cap. Compose each axis through the frame chain before choosing a density.",
+   "fix": [
+    "packages/labkit/src/canvas/hostBox.ts"
+   ],
+   "size": "function",
+   "cause": "independent axis maxima multiplied",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Vertical writing mode swaps the measured canvas dimensions",
+   "where": "packages/labkit/src/canvas/measuredBox.ts:53 (useMeasuredBox)",
+   "severity": "medium",
+   "scenario": "Place a 600×400 stack under `writing-mode: vertical-rl`. The initial rect is 600×400, but the observer reports inline 400 and block 600. The hook interprets that as a physical 400×600 box and a transform, giving the renderer, frame origin and resize callback the wrong dimensions. The observer's logical sizes need to be mapped to physical axes.",
+   "size": "function",
+   "cause": "logical sizes treated as physical sizes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/canvas/measuredBox.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Base DPR can exceed the documented backing pixel cap",
+   "where": "packages/labkit/src/canvas/measuredBox.ts:19 (backingDensity)",
+   "severity": "low",
+   "scenario": "A 2560×1800 CSS-pixel stack on a 2× display asks for 18,432,000 pixels per layer at scale 1, exceeding the documented 16,777,216 maximum. The DPR floor wins over the cap. Larger ordinary high-density workspaces amplify the excess across all layers.",
+   "size": "design",
+   "cause": "DPR floor overrides absolute pixel budget",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A thrown layer render can leave a clip and saved state behind",
+   "where": "packages/labkit/src/canvas/useLayerScheduler.ts:52 (paintLayer)",
+   "severity": "medium",
+   "scenario": "A layer clips to a plot area, calls `ctx.save()` inside that clip and then throws while drawing. The scheduler's single restore pops the layer's save and leaves the clip and the scheduler's saved state in place. The next paint's clear is clipped, so stale pixels survive outside it. Repeated failures can also accumulate saved states.",
+   "size": "design",
+   "cause": "single restore assumes balanced renderer saves",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/canvas/useLayerScheduler.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Control-wheel trackpad pinches still zoom with trackpad pinch disabled on Windows and Linux",
+   "where": "packages/labkit/src/canvas/cameraActions.ts:77 (useCameraActions)",
+   "severity": "medium",
+   "scenario": "Configure a 2D camera with wheel 'mod' and pinch 'touch'. A trackpad pinch delivered as Ctrl+wheel still zooms the camera on platforms where Ctrl is Mod, because removing the dedicated trackpad binding leaves an equivalent wheel binding live. The published options promise that this pinch is left to the page.",
+   "fix": [
+    "packages/labkit/src/canvas/cameraGestures.ts",
+    "packages/labkit/src/canvas/cameraActions.ts"
+   ],
+   "size": "design",
+   "cause": "indistinguishable wheel inputs exposed as independent settings",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A context-menu-only camera skips the recognizer that opens menus on long press",
+   "where": "packages/labkit/src/canvas/cameraPointerDemand.ts:21 (needsPress)",
+   "severity": "medium",
+   "scenario": "Mount a camera in a Lab with a context menu and turn off drag and touch pinch, with no tap or home callback. The camera registers the contextMenu binding but leaves the pointer channel off. Holding a pen or finger cannot arm the core recognizer's long-press timer or reach its synthetic contextMenu fallback, even though a right click can still open the menu.",
+   "size": "function",
+   "cause": "contextMenu omitted from press demand despite its recognizer fallback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/canvas/CameraInput.tsx"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "Changing the stage content size can leave positioned tiles at stale surface coordinates",
+   "where": "packages/labkit/src/canvas/Stage.tsx:127 (Stage)",
+   "severity": "medium",
+   "scenario": "Render a fixed-size surface tile positioned against the right edge of Stage content, then change size.width with the viewport and camera fixed. The tile moves without resizing and the viewport observer sees no change. The surface keeps its cached position until another invalidation, while the DOM position updates immediately.",
+   "size": "line",
+   "cause": "content dimensions omitted from surface invalidation dependencies",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Fractional borders shift the camera's pointer origin away from the canvas origin",
+   "where": "packages/labkit/src/canvas/hostBox.ts:20 (bordersOf)",
+   "severity": "low",
+   "scenario": "Style a CanvasStack or Stage with a 1.5 CSS-pixel left border on a 2× display. The child starts at the fractional inner edge, but hostBox adds integer clientLeft to the client origin and the measured canvas size subtracts integer border totals. The resulting input origin and pixel extent can disagree with the actual inner box and the error grows on screen inside a magnified Stage.",
+   "size": "function",
+   "cause": "integer CSSOM geometry used for fractional border edges",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/canvas/measuredBox.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Unused contribution views and markers can prevent a camera from mounting",
+   "where": "packages/labkit/src/canvas/cameraContributions.ts:61 (useCameraContributions)",
+   "severity": "medium",
+   "scenario": "Pass two contributions with distinct entry IDs and input roles, each with a marker of the same ID for use on its original surface. The camera ignores both markers, but the full surface merge throws on their IDs before either contribution can install its input roles. Duplicate IDs on unused views cause the same failure.",
+   "size": "line",
+   "cause": "full surface validation on input-only contributions",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The resize fallback mistakes a content box for a border box",
+   "where": "packages/labkit/src/canvas/measuredBox.ts:54 (useMeasuredBox)",
+   "severity": "low",
+   "scenario": "On a host 300 by 200 px with 2 px borders and 8 px padding on each edge, an observer report without borderBoxSize provides a 280-by-180 content rect. The code treats the difference from the client rect as magnification and then subtracts the border again, reporting 276 by 176 instead of the 296-by-196 padding box the canvases fill.",
+   "size": "function",
+   "cause": "contentRect stored without accounting for padding and borders",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Fractional backing dimensions can retain pixels at the canvas edge",
+   "where": "packages/labkit/src/canvas/useLayerScheduler.ts:45 (paintLayer)",
+   "severity": "low",
+   "scenario": "A 101 CSS px canvas at density 1.5 gets a 152-pixel backing width from CanvasStack. A layer that draws past the viewport can fill the final column, but the next paint clears only 151.5 pixels on that axis. The backing edge can retain old color while the layer stops drawing there.",
+   "size": "line",
+   "cause": "clear bounds use unrounded layout dimensions",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Stage misses viewport resizes caused only by a padding change",
+   "where": "packages/labkit/src/canvas/Stage.tsx:119 (Stage)",
+   "severity": "low",
+   "scenario": "A consumer styles a Stage with a fixed 400px content-box width and toggles 20px of padding on either side. The padding-box viewport draws 40px wider, but watchResize observes only the content box, so onResize and surface rect invalidation do not run.",
+   "size": "function",
+   "cause": "observed box differs from measured viewport",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Orbit zoom can also change the viewing angle",
+   "where": "packages/labkit/src/canvas/orbitZoom.ts:46 (orbitZoomView)",
+   "severity": "low",
+   "scenario": "A controlled standalone Orbit keeps its current pitch at 0.6 radians while its maxPitch prop is lowered to 0.4. Orbit reads the supplied view directly. The next Lab zoom step goes through orbitZoomView.set and clamps pitch as well as distance, so the image tilts even though the zoom adapter promises to move only distance.",
+   "fix": [
+    "packages/labkit/src/canvas/Orbit.tsx"
+   ],
+   "size": "function",
+   "cause": "distance-only update applies whole-camera clamp",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A nested camera still runs gestures it explicitly disables, because it inherits them from the enclosing scope",
+   "where": "packages/labkit/src/canvas/cameraScope.tsx:70 (CameraScope)",
+   "severity": "medium",
+   "scenario": "Put a Stage with drag and touch pinch disabled inside a default Stage. The inner input scope still has the outer registry as a parent. Its dispatcher uses scope-wide action lookup, which falls back to the outer drag and touch zoom descriptors when the inner camera omits them. The inner dispatcher can therefore handle gestures its props say to leave alone.",
+   "fix": [
+    "packages/labkit/src/canvas/cameraScope.tsx",
+    "packages/labkit/src/canvas/CameraInput.tsx",
+    "packages/labkit/src/canvas/cameraPointerDemand.ts"
+   ],
+   "size": "design",
+   "cause": "inherited defaults survive local opt-outs",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -625,8 +1057,28 @@
     "at": "2026-11-26T05:08:38.018Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2114
  },
  "lines": 994,
- "firstArea": "labkit.canvas_2"
+ "firstArea": "labkit.canvas_2",
+ "reviewAt": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
+ "fixMoves": [
+  {
+   "run": 352,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "f3347154ffa77c6b21eacb6baa26b9b9057133c4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "f3347154ffa77c6b21eacb6baa26b9b9057133c4",
+   "to": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
+   "kept": 0.943,
+   "gained": 5
+  }
+ ]
 }

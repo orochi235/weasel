@@ -1,7 +1,7 @@
 import { AUTO, type PrefGroup, type PrefLeaf, sourceIsAtReset } from '@weasel-js/prefs';
 import { describe, expect, it, vi } from 'vitest';
 import type { ResolvedConfig } from '../config/types';
-import { createLabConfigSource, labRowContext } from './labSource';
+import { createLabConfigSource, labRowContext, resetCloses } from './labSource';
 
 const resolvedOf = (children: Record<string, unknown>): ResolvedConfig =>
   ({
@@ -83,6 +83,220 @@ describe('createLabConfigSource', () => {
     expect(sourceIsAtReset(source, 'grid')).toBe(false);
     source.reset(['grid']);
     expect(setConfig).toHaveBeenCalledWith('grid', true);
+  });
+});
+
+describe('createLabConfigSource over the resolved schema', () => {
+  const over = {
+    name: '',
+    children: {
+      view: {
+        name: 'View',
+        children: { spacing: { kind: 'number', name: 'Spacing', default: 8, auto: {} } },
+      },
+    },
+  } as unknown as PrefGroup;
+  const withOver = { ...resolvedOf({}), over } as ResolvedConfig;
+  const input = (setConfig = vi.fn(), auto = new Set<string>()) => ({
+    resolved: withOver,
+    config: { view: { spacing: 3 } },
+    shown: { view: { spacing: 3 } },
+    setConfig,
+    auto,
+    setRowAuto: () => {},
+  });
+
+  it("reads, resets and asks about a leaf in the resolved schema's own over when none is passed", () => {
+    const setConfig = vi.fn();
+    const source = createLabConfigSource(input(setConfig));
+    expect(source.over).toBe(over);
+    expect(source.valueAt('view.spacing').value).toBe(3);
+    expect(source.autoAt('view.spacing')).toBe(false);
+    expect(sourceIsAtReset(source, 'view.spacing')).toBe(false);
+    source.reset(['view.spacing']);
+    expect(setConfig).toHaveBeenCalledWith('view.spacing', 8);
+    expect(resetCloses(input(), ['view.spacing'])).toBe(false);
+  });
+
+  it('lets an over that is passed win', () => {
+    const other = {
+      name: '',
+      children: { view: { name: 'View', children: { spacing: { kind: 'number', default: 1 } } } },
+    } as unknown as PrefGroup;
+    const setConfig = vi.fn();
+    const source = createLabConfigSource({ ...input(setConfig), over: other });
+    expect(source.autoAt('view.spacing')).toBeUndefined();
+    source.reset(['view.spacing']);
+    expect(setConfig).toHaveBeenCalledWith('view.spacing', 1);
+  });
+});
+
+describe('createLabConfigSource pinning', () => {
+  const italic = {
+    kind: 'boolean',
+    name: 'Italic',
+    default: false,
+    auto: {},
+    encoding: {
+      read: (stored: unknown) => stored === 'italic',
+      write: (on: boolean) => (on ? 'italic' : 'normal'),
+    },
+  };
+  const resolved = resolvedOf({ type: { name: 'Type', children: { italic } } });
+
+  it("pins an encoded auto leaf at its value in effect in stored form, as the row's own toggle does", () => {
+    const setRowAuto = vi.fn();
+    const source = createLabConfigSource({
+      resolved,
+      config: { type: { italic: AUTO } },
+      shown: { type: { italic: 'italic' } },
+      setConfig: () => {},
+      auto: new Set(['type.italic']),
+      setRowAuto,
+    });
+    expect(source.valueAt('type.italic').value).toBe(true);
+    source.setAuto?.('type.italic', false);
+    expect(setRowAuto).toHaveBeenCalledWith('type.italic', false, 'italic');
+  });
+
+  it('pins one whose auto value is absent at nothing', () => {
+    const setRowAuto = vi.fn();
+    createLabConfigSource({
+      resolved,
+      config: { type: { italic: AUTO } },
+      shown: { type: {} },
+      setConfig: () => {},
+      auto: new Set(['type.italic']),
+      setRowAuto,
+    }).setAuto?.('type.italic', false);
+    expect(setRowAuto).toHaveBeenCalledWith('type.italic', false, undefined);
+  });
+
+  it('unpins a pinned encoded leaf handing its stored value', () => {
+    const setRowAuto = vi.fn();
+    createLabConfigSource({
+      resolved,
+      config: { type: { italic: 'italic' } },
+      shown: { type: { italic: 'italic' } },
+      setConfig: () => {},
+      auto: new Set(),
+      setRowAuto,
+    }).setAuto?.('type.italic', true);
+    expect(setRowAuto).toHaveBeenCalledWith('type.italic', true, 'italic');
+  });
+});
+
+describe('createLabConfigSource resetting a group that holds aliases', () => {
+  const num = (d: number, extra: Record<string, unknown> = {}) => ({
+    kind: 'number',
+    name: 'N',
+    default: d,
+    ...extra,
+  });
+  const alias = (of: string, extra: Record<string, unknown> = {}) => ({
+    kind: 'alias',
+    name: '',
+    default: undefined,
+    of,
+    ...extra,
+  });
+  const reset = (
+    children: Record<string, unknown>,
+    config: Record<string, unknown>,
+    paths: string[],
+    extra: Record<string, unknown> = {},
+  ) => {
+    const setConfig = vi.fn();
+    const source = createLabConfigSource({
+      resolved: resolvedOf(children),
+      config,
+      shown: config,
+      setConfig,
+      ...extra,
+    });
+    const atReset = paths.every((p) => sourceIsAtReset(source, p));
+    source.reset(paths);
+    return { calls: setConfig.mock.calls, atReset };
+  };
+
+  it("resets the target of an alias into another group by a write of the target's own", () => {
+    const { calls, atReset } = reset(
+      {
+        g: { name: 'G', children: { own: num(1), show: alias('other.x') } },
+        other: { name: 'O', children: { x: num(5) } },
+      },
+      { g: { own: 2 }, other: { x: 9 } },
+      ['g'],
+    );
+    expect(atReset).toBe(false);
+    expect(calls).toEqual([
+      ['g', { own: 1 }],
+      ['other.x', 5],
+    ]);
+  });
+
+  it('resets the targets of a group holding only aliases, each once', () => {
+    const { calls, atReset } = reset(
+      {
+        g: { name: 'G', children: { a: alias('other.x'), b: alias('other.x') } },
+        other: { name: 'O', children: { x: num(5) } },
+      },
+      { other: { x: 9 } },
+      ['g'],
+    );
+    expect(atReset).toBe(false);
+    expect(calls).toEqual([['other.x', 5]]);
+  });
+
+  it("writes a target under another reset path only in that path's write", () => {
+    const { calls } = reset(
+      {
+        g: { name: 'G', children: { a: alias('other.x') } },
+        other: { name: 'O', children: { x: num(5) } },
+      },
+      { other: { x: 9 } },
+      ['g', 'other'],
+    );
+    expect(calls).toEqual([['other', { x: 5 }]]);
+  });
+
+  it('resets a target in over', () => {
+    const over = { name: '', children: { look: { name: 'L', children: { tint: num(1) } } } };
+    const { calls } = reset(
+      { g: { name: 'G', children: { tint: alias('look.tint') } } },
+      { look: { tint: 4 } },
+      ['g'],
+      { over },
+    );
+    expect(calls).toEqual([['look.tint', 1]]);
+  });
+
+  it('leaves the target of a disabled alias alone', () => {
+    const { calls, atReset } = reset(
+      {
+        on: { kind: 'boolean', name: 'On', default: false },
+        g: { name: 'G', children: { a: alias('other.x', { enableIf: { path: 'on' } }) } },
+        other: { name: 'O', children: { x: num(5) } },
+      },
+      { on: false, other: { x: 9 } },
+      ['g'],
+      {},
+    );
+    expect(atReset).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  it('unpins a target that starts auto', () => {
+    const { calls } = reset(
+      {
+        g: { name: 'G', children: { a: alias('other.x') } },
+        other: { name: 'O', children: { x: num(5, { auto: { on: true } }) } },
+      },
+      { other: { x: 9 } },
+      ['g'],
+      { auto: new Set(), setRowAuto: () => {} },
+    );
+    expect(calls).toEqual([['other.x', AUTO]]);
   });
 });
 

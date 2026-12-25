@@ -34,7 +34,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       33 |       47.4 |   14.4 |    24.4% |       – |
 | all sources    | Chao2     |        12 |       46 |       11.0 |  169.0 |    78.6% |       – |
 | codex × claude | Chapman   |         – |       45 |      215.0 |  170.0 |        – |       1 |
 
@@ -99,3 +98,6 @@ Each source's column counts the occasions that found the defect.
 | D53 | Join can discard the second path's variable widths when the first has no stroke record                                                                                  | packages/path-tools/src/pathCommands/joinAnchorData.ts:84 (joinedAnchorData)                                                     |    11 |     1 |      0 | low      |
 | D54 | Release Compound misaligns anchor data after an implicit opening segment                                                                                                | packages/path-tools/src/pathCommands/releaseCompound.ts:29 (subpathOrigins)                                                      |    11 |     1 |      0 | low      |
 | D55 | Outline retry can convert nodes newly locked during font loading                                                                                                        | packages/path-tools/src/outlines/createOutlinesAction.tsx:35 (withOutlines)                                                      |    11 |     1 |      0 | low      |
+| D56 | The package entry example overstates what the combined preset enables                                                                                                   | packages/path-tools/src/index.ts:4 (package documentation)                                                                       |     – |     0 |      0 | low      |
+| D57 | The package reference points readers to a draw preset that core does not export.                                                                                        | packages/path-tools/src/index.ts:3 (package documentation)                                                                       |     – |     0 |      0 | low      |
+| D58 | The package overview points Drape users to a subpath that does not export the Drape factory                                                                             | packages/path-tools/src/index.ts:4 (package documentation)                                                                       |     – |     0 |      0 | low      |

@@ -10,9 +10,11 @@
   "packages/diagram/src/body.ts",
   "packages/diagram/src/bodyFit.ts",
   "packages/diagram/src/bodyFollower.ts",
+  "packages/diagram/src/bodyMeasure.ts",
   "packages/diagram/src/bodyNode.ts",
   "packages/diagram/src/bodyRelayout.ts",
   "packages/diagram/src/bodyRules.ts",
+  "packages/diagram/src/bodyStack.ts",
   "packages/diagram/src/buildBody.ts",
   "packages/diagram/src/chain.ts"
  ],
@@ -930,13 +932,20 @@
  },
  "lines": 1464,
  "firstArea": "diagram.part1_1",
- "reviewAt": "671217a8a2611329f43e8d181176dd0a5e37132a",
+ "reviewAt": "febf3febbdc1a26c2e747de854ab61e18483048a",
  "fixMoves": [
   {
    "run": 604,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "changed": true
+  },
+  {
+   "run": 1350,
+   "after": 6,
+   "from": "671217a8a2611329f43e8d181176dd0a5e37132a",
+   "to": "febf3febbdc1a26c2e747de854ab61e18483048a",
    "changed": true
   }
  ],
@@ -947,6 +956,53 @@
    "to": "671217a8a2611329f43e8d181176dd0a5e37132a",
    "kept": 0.909,
    "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "to": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "to": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "to": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "to": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "changed": false
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "to": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "changed": false
   }
  ]
 }

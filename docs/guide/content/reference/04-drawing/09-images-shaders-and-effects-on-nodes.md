@@ -173,6 +173,7 @@ the first time it draws one.
 | Tuple of 2, 3, or 4 numbers | `vec2`, `vec3`, `vec4`. |
 | `number` | `float`. |
 | Flat array keyed by an array uniform's bare name | Fills the array from slot 0. Partial elements throw in development. Extra elements are dropped with a development warning at the linked active length on WebGL or the declared length on WebGPU. |
+| Any of the above keyed by a member path (`lights[1].pos`, `params.scale`, `ripples[0].weights[2]`) | That member of a struct, or of one element of an array of structs, each value in the member's own type. A final index writes from that slot to the array's end. Both backends answer to the same paths, as GL names an active uniform. An array of multi-member structs cannot be written as a whole under its bare name: that warns in development, naming the per-member form. |
 
 - **A name the program does not declare warns once** per program and name. A uniform the shader never reads is
   removed by the driver and so warns too.

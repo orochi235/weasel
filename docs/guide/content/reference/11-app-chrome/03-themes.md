@@ -241,7 +241,9 @@ defaults to `{ ramp: 'swatch' }`.
   flex parent and its child breaks percentage heights.
 - **The record is keyed on the selection's content**, so a fresh selection object each render resolves nothing
   again.
-- **`ThemeContext` provided as `null`** hides an outer theme from a subtree.
+- **`ThemeContext` provided as `null`** hides an outer theme from a subtree's context readers only. CSS below
+  still inherits the outer theme's custom properties, so a boundary whose DOM and canvas must agree wraps its
+  children in a `<ThemeProvider>` of the theme it wants.
 
 | Hook | Returns |
 |---|---|
@@ -382,7 +384,7 @@ A `ScaleDef` has `steps`, `base`, and exactly one of `step` (`base + step × i`)
 |---|---|
 | `{ ramp, step }` | That step. |
 | `{ from, offset, dir }` | `offset` steps from where `from` lands on its ramp; `dir` is `lighter`, `darker`, or `away` (toward the farther end). |
-| `{ ramp, contrast: { min, against } }` | The step nearest the surfaces that clears WCAG `min` against every token in `against`. Failing that, the best step and a `contrast-unmet` issue. |
+| `{ ramp, contrast: { min, against } }` | The first step clearing WCAG `min` against every token in `against`, walking away from the surfaces toward the ramp end farther from them in lightness, then toward the other end, then the best step between them. Failing that, the best step and a `contrast-unmet` issue. |
 | `{ ref, alpha? }` | An alias, optionally at an alpha. |
 | `{ value }` | A fixed value. |
 

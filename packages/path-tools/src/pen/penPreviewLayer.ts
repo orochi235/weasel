@@ -16,6 +16,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from '@weasel-js/core';
 import type { KitSettingsStore } from '@weasel-js/react';
 import type { PenScratch, PenDraftAnchor, PenSubpath } from './usePenTool';
+import { planeViewIn } from './penTargets';
 import { PATH_C, PATH_L, PATH_M, type PolygonPath, anchorsToPath, circlePath, transformPath, viewWorldToScreen } from '@weasel-js/geom';
 
 /** Appearance of the pen tool's in-progress path. */
@@ -59,8 +60,11 @@ export const CLOSE_HINT_RADIUS_PX = 8;
 /** How near the pen's first anchor, in screen px, a click closes the subpath. */
 export const PEN_CLOSE_HIT_PX = 8;
 
+/** The radius, in screen px, the pen draws an anchor's dot at under `kit`. */
+export const penAnchorRadiusPx = (kit: KitSettingsStore | undefined): number => kit?.get('targets.penAnchorRadiusPx') ?? ANCHOR_RADIUS_PX;
+
 const radiiOf = (kit: KitSettingsStore | undefined) => ({
-  anchor: kit?.get('targets.penAnchorRadiusPx') ?? ANCHOR_RADIUS_PX,
+  anchor: penAnchorRadiusPx(kit),
   handleDot: kit?.get('targets.penHandleDotRadiusPx') ?? HANDLE_DOT_RADIUS_PX,
   closeHint: kit?.get('targets.penCloseHintRadiusPx') ?? CLOSE_HINT_RADIUS_PX,
 });
@@ -71,11 +75,12 @@ type Style = Required<PenPreviewStyle>;
 type Radii = ReturnType<typeof radiiOf>;
 
 /** A pen subpath as a screen-space `PolygonPath`: the path the pen commits,
- *  corners included, mapped through `view`. */
+ *  corners included, mapped through `view`. A view scaling its axes apart
+ *  maps the corners' resolved curves, as the committed path draws. */
 function subpathToPath(sp: PenSubpath, view: View): PolygonPath | null {
   if (sp.anchors.length === 0) return null;
   const { x: sx, y: sy } = view.scale;
-  return transformPath(anchorsToPath([sp.anchors], [sp.closed]), [sx, 0, 0, sy, -view.x * sx, -view.y * sy]) as PolygonPath;
+  return transformPath(anchorsToPath([sp.anchors], [sp.closed]), [sx, 0, 0, sy, -view.x * sx, -view.y * sy], { expandCorners: true }) as PolygonPath;
 }
 
 function segmentPath(ax: number, ay: number, bx: number, by: number): PolygonPath {
@@ -159,13 +164,15 @@ function penPreviewCommands(s: PenScratch, view: View, r: Radii, style: Style): 
   }
   const cur = s.current;
   if (!cur) return out;
-  const outline = subpathOutline(s.closingDrag ? { ...cur, closed: true } : cur, view, style.rubberBandStroke);
+  // A press now would close: outline it closed, through the first anchor's in-handle, as the commit builds it.
+  const closeHinted = s.closeHintActive && cur.anchors.length >= 3;
+  const outline = subpathOutline(s.closingDrag || closeHinted ? { ...cur, closed: true } : cur, view, style.rubberBandStroke);
   if (outline) out.push(outline);
-  if (cur.anchors.length > 0 && s.cursor && s.draggingHandleAt === null) {
+  if (!closeHinted && cur.anchors.length > 0 && s.cursor && s.draggingHandleAt === null) {
     out.push(rubberBand(cur.anchors[cur.anchors.length - 1], s.cursor, view, style.rubberBandStroke));
   }
   out.push(...anchorMarks(cur.anchors, s.draggingHandleAt ?? cur.anchors.length - 1, view, r, style));
-  if (s.closeHintActive && cur.anchors.length >= 3) {
+  if (closeHinted) {
     out.push(closeHint(cur.anchors[0], view, r.closeHint, style.closeHintFill));
   }
   return out;
@@ -181,6 +188,9 @@ export function createPenPreviewLayer(
     id: 'penPreview',
     label: 'Pen preview',
     space: 'screen',
-    draw: (data, view) => penPreviewCommands(opts.state, view, radiiOf(opts.kitSettings?.()), styleIn(data, opts.style)),
+    // The draft is held in its plane's world, drawn through that plane's view.
+    draw: (data, view) => penPreviewCommands(
+      opts.state, planeViewIn(view, opts.state.plane), radiiOf(opts.kitSettings?.()), styleIn(data, opts.style),
+    ),
   };
 }

@@ -11,6 +11,7 @@ import type { ViewAnimationApi } from 'core/viewport/useViewAnimation';
 import type { DecayLoopOptions } from 'core/viewport/useDecayLoop';
 import type { View } from 'core/viewport/view';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
+import { HOME_VIEW } from 'core/viewport/homeView';
 
 interface Wiring {
   currentViewRef: React.RefObject<View>;
@@ -49,7 +50,10 @@ export function useViewDepSource(
 
   // An unwired optional member must read falsy — `viewportZoomAction` branches
   // on `view.recenter`, and a forwarder is truthy — so the identity-stable API
-  // is rebuilt whenever that presence set changes.
+  // is rebuilt whenever that presence set changes. An API kept from before the
+  // host dropped a member still has its forwarder: that one answers as the
+  // member's absence does (`resetView`'s home, `set` for `animate`, no coasting,
+  // every layer painted, nothing measured) rather than calling what is gone.
   const hasRecenter = !!recenter;
   const hasHostSize = !!hostSize;
   const hasAnimation = !!animation;
@@ -57,34 +61,40 @@ export function useViewDepSource(
   const hasLayerIsPainted = !!layerIsPainted;
   const hasContentBounds = !!contentBounds;
   const hasLayerRanks = !!layerRanks;
-  return useMemo((): ViewApi => ({
-    get: () => wiring.current.currentViewRef.current,
-    // Not the canvas's only cancel feed (`onViewChange` is), but a `view` dep
-    // wired to something other than a `<SceneCanvas>` has only this one.
-    set: (v: View) => {
+  return useMemo((): ViewApi => {
+    const set = (v: View) => {
       wiring.current.animation?.stopIfExternal();
       wiring.current.onViewChange(v);
-    },
-    ...(hasRecenter ? { recenter: () => wiring.current.recenter!() } : {}),
-    ...(hasHostSize ? { hostSize: () => wiring.current.hostSize!() } : {}),
-    ...(hasAnimation
-      ? {
-          animate: (to: View, opts?: Parameters<ViewAnimationApi['animate']>[1]) =>
-            wiring.current.animation!.animate(to, opts),
-          stopAnimation: () => wiring.current.animation!.stop(),
-          animationTarget: () => wiring.current.animation!.target(),
-        }
-      : {}),
-    ...(hasDecay
-      ? {
-          decay: (config: DecayLoopOptions) => wiring.current.decay!.start(config),
-          stopDecay: () => wiring.current.decay!.cancel(),
-        }
-      : {}),
-    ...(hasLayerIsPainted
-      ? { layerIsPainted: (layerId: string) => wiring.current.layerIsPainted!(layerId) }
-      : {}),
-    ...(hasContentBounds ? { contentBounds: () => wiring.current.contentBounds!() } : {}),
-    ...(hasLayerRanks ? { layerRanks: () => wiring.current.layerRanks!() } : {}),
-  }), [wiring, hasRecenter, hasHostSize, hasAnimation, hasDecay, hasLayerIsPainted, hasContentBounds, hasLayerRanks]);
+    };
+    return {
+      get: () => wiring.current.currentViewRef.current,
+      // Not the canvas's only cancel feed (`onViewChange` is), but a `view` dep
+      // wired to something other than a `<SceneCanvas>` has only this one.
+      set,
+      ...(hasRecenter ? { recenter: () => (wiring.current.recenter ? wiring.current.recenter() : HOME_VIEW) } : {}),
+      ...(hasHostSize ? { hostSize: () => wiring.current.hostSize?.() ?? null } : {}),
+      ...(hasAnimation
+        ? {
+            animate: (to: View, opts?: Parameters<ViewAnimationApi['animate']>[1]) => {
+              const animation = wiring.current.animation;
+              if (animation) animation.animate(to, opts);
+              else set(to);
+            },
+            stopAnimation: () => wiring.current.animation?.stop(),
+            animationTarget: () => wiring.current.animation?.target() ?? null,
+          }
+        : {}),
+      ...(hasDecay
+        ? {
+            decay: (config: DecayLoopOptions) => wiring.current.decay?.start(config),
+            stopDecay: () => wiring.current.decay?.cancel(),
+          }
+        : {}),
+      ...(hasLayerIsPainted
+        ? { layerIsPainted: (layerId: string) => wiring.current.layerIsPainted?.(layerId) ?? true }
+        : {}),
+      ...(hasContentBounds ? { contentBounds: () => wiring.current.contentBounds?.() ?? null } : {}),
+      ...(hasLayerRanks ? { layerRanks: () => wiring.current.layerRanks?.() ?? null } : {}),
+    };
+  }, [wiring, hasRecenter, hasHostSize, hasAnimation, hasDecay, hasLayerIsPainted, hasContentBounds, hasLayerRanks]);
 }

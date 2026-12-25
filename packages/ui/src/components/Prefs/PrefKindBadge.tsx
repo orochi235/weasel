@@ -9,6 +9,7 @@ const KIND_CLASS: Record<PrefKind, string | undefined> = {
   enum: s.enum,
   color: s.color,
   paint: s.paint,
+  quantity: s.number,
   object: s.object,
   list: s.list,
   map: s.map,

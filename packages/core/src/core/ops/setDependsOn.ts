@@ -1,7 +1,6 @@
 import type { Op } from './types';
 import { sameDependsOn } from '../scene/dependents';
 import { priorFor } from './alreadyHolds';
-import { registerKitOpFactory } from './registry';
 
 type DependsOn = SetDependsOnArgs['from'];
 type Sources = Parameters<typeof sameDependsOn>[0];
@@ -42,5 +41,3 @@ export function createSetDependsOnOp(args: SetDependsOnArgs): Op {
     },
   };
 }
-
-registerKitOpFactory<SetDependsOnArgs>('setDependsOn', (args) => createSetDependsOnOp(args));

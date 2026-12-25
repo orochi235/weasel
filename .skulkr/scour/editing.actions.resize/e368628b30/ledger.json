@@ -14,6 +14,7 @@
   "packages/editing/src/actions/resize/index.ts",
   "packages/editing/src/actions/resize/landed.ts",
   "packages/editing/src/actions/resize/minimum.ts",
+  "packages/editing/src/actions/resize/poseInInk.ts",
   "packages/editing/src/actions/resize/replay.ts",
   "packages/editing/src/actions/resize/session.ts"
  ],
@@ -1512,9 +1513,45 @@
    "from": "8a9b655ac1958d72df21b226e974ca644732edad",
    "to": "fa9e54bc3a84dda221c40b046bfd792a0e2f11f3",
    "changed": true
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+   "to": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+   "changed": false
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+   "to": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+   "changed": false
+  },
+  {
+   "id": "D38",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+   "to": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+   "changed": false
+  },
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+   "to": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+   "changed": false
   }
  ],
- "reviewAt": "aaed60377d3209e5be4865f9101b9891dbbfadba",
+ "reviewAt": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
  "fixMoves": [
   {
    "run": 277,
@@ -1528,6 +1565,13 @@
    "after": 17,
    "from": "3c597d2cad1cc600437634b0ce34a95a686c564a",
    "to": "aaed60377d3209e5be4865f9101b9891dbbfadba",
+   "changed": true
+  },
+  {
+   "run": 1108,
+   "after": 17,
+   "from": "aaed60377d3209e5be4865f9101b9891dbbfadba",
+   "to": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
    "changed": true
   }
  ],

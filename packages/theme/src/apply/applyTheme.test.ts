@@ -105,7 +105,9 @@ describe('applyTheme', () => {
       applyTheme(document.createElement('div'), defineTheme({ name, pins: { 'font-ui': value, 'accent-base': '#ff0000' } }), { mode: 'dark' });
     }
     applyTheme(document.createElement('div'), defineTheme({ name: 'plain', pins: { 'accent-base': '#0000ff' } }), { mode: 'dark' });
-    const rules = [...document.adoptedStyleSheets, ...document.styleSheets].flatMap((s) => [...s.cssRules]) as CSSStyleRule[];
+    // The token rules: a theme styling scrollbars also holds `:where()` rules putting them to work.
+    const rules = ([...document.adoptedStyleSheets, ...document.styleSheets].flatMap((s) => [...s.cssRules]) as CSSStyleRule[])
+      .filter((r) => !r.selectorText.startsWith(':where('));
     expect(rules.map((r) => /data-wzl-theme=['"]?(\w+)/.exec(r.selectorText)?.[1]).sort()).toEqual(['bracket', 'bracket2', 'comment', 'crossed', 'escape', 'newline', 'paren', 'paren2', 'plain', 'url']);
     for (const rule of rules) {
       if (!rule.selectorText.includes('plain')) expect(rule.style.getPropertyValue('--wzl-font-ui')).toBe('');
@@ -141,7 +143,7 @@ describe('applyTheme', () => {
     applyTheme(document.createElement('div'), weaselTheme, { mode: 'light' });
     applyTheme(document.createElement('div'), weaselTheme, { mode: 'light' });
     applyTheme(document.createElement('div'), weaselTheme, { mode: 'light' });
-    const hits = readSheetText().match(/data-wzl-theme="?'?weasel/g) ?? [];
+    const hits = readSheetText().match(/(^|\n)\[data-wzl-theme="?'?weasel/g) ?? [];
     expect(hits).toHaveLength(1);
   });
 

@@ -158,4 +158,60 @@ describe('createPathEditHost', () => {
     host.setEditingId('curve');
     expect(host.editingId()).toBe('curve');
   });
+  it('drops the anchor selection when the machine moves to another path without the host', () => {
+    const modes = createModeRegistry({ initial: 'normal' });
+    let on: string | null = null;
+    const target = { get: () => on, open: (id: string) => { on = id; modes.setMode('path-edit'); }, close: () => { on = null; modes.setMode('normal'); } };
+    const host = createPathEditHost({ modes, target });
+    host.setEditingId('a');
+    host.setSelectedAnchors(new Set([2]));
+    // The machine switches on its own, as enterModeOn on it does.
+    on = 'b';
+    expect(host.editingId()).toBe('b');
+    expect([...host.selectedAnchors()]).toEqual([]);
+    host.setSelectedAnchors(new Set([1]));
+    expect([...host.selectedAnchors()]).toEqual([1]);
+  });
+
+  it('keeps the selection and the open path when the target refuses to move', () => {
+    const modes = createModeRegistry({ initial: 'normal' });
+    let on: string | null = null;
+    let strict = false;
+    const target = {
+      get: () => on,
+      open: (id: string) => { if (strict) return; on = id; modes.setMode('path-edit'); },
+      close: () => { on = null; modes.setMode('normal'); },
+    };
+    const host = createPathEditHost({ modes, target });
+    host.setEditingId('a');
+    host.setSelectedAnchors(new Set([2]));
+    strict = true;
+    host.setEditingId('b');
+    expect(host.editingId()).toBe('a');
+    expect([...host.selectedAnchors()]).toEqual([2]);
+    // The selection still belongs to a: opening it again once allowed keeps it.
+    strict = false;
+    host.setEditingId('a');
+    expect([...host.selectedAnchors()]).toEqual([2]);
+  });
+
+  it('reads no target outside the mode, constructing included', () => {
+    const modes = createModeRegistry({ initial: 'normal' });
+    const target = {
+      get: () => { if (modes.current().id !== 'path-edit') throw new Error('read outside the mode'); return 'a'; },
+      open: () => { modes.setMode('path-edit'); },
+      close: () => { modes.setMode('normal'); },
+    };
+    const host = createPathEditHost({ modes, target, anchors: [1] });
+    expect(host.editingId()).toBeNull();
+    expect([...host.selectedAnchors()]).toEqual([1]);
+  });
+  it('takes no exit mode or starting id beside a target, which decides both', () => {
+    const target = { get: () => null, open: () => {}, close: () => {} };
+    // @ts-expect-error -- the target, not the host, decides where closing leaves the machine.
+    createPathEditHost({ target, exitMode: 'inspect' });
+    // @ts-expect-error -- the target holds the open path.
+    createPathEditHost({ target, id: 'a' });
+    expect(createPathEditHost({ target, exitMode: undefined }).editingId()).toBeNull();
+  });
 });

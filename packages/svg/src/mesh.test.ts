@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
-import { seedMeshPatch } from '@weasel-js/core/mesh';
+import { patchPoints, seedMeshPatch } from '@weasel-js/core/mesh';
 import { poseFrameOf, registerNodeShape } from '@weasel-js/core';
 import { boundsOfPath, rotateAboutPoint, type Path } from '@weasel-js/geom';
 import { COLOR_SPACES } from '@weasel-js/paint';
@@ -43,7 +43,7 @@ describe('a mesh gradient under a transform', () => {
   const TRANSFORMS = ['translate(100 0)', 'rotate(30)', 'rotate(90)', 'skewX(20)', 'scale(-1 1)', 'scale(3 0.5)'];
   /** Where each point of the seed mesh, on the 10-unit square, lands. */
   const landed = (transform: string): Point[] => pointsOf({ paint: MESH }).map((p) => applyMatrix(parseTransform(transform), p.x * 10, p.y * 10));
-  const inWorld = { ...MESH, units: 'world' as const, patches: MESH.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x * 10, y: q.y * 10 })) })) };
+  const inWorld = { ...MESH, units: 'world' as const, patches: MESH.patches.map((p) => ({ ...p, points: patchPoints(p.points.map((q) => ({ x: q.x * 10, y: q.y * 10 }))) })) };
 
   it.each(TRANSFORMS)('in user space, moves with the shape it fills under %s', (transform) => {
     const svg = serializeSvg(meshSquare(inWorld)).replace('<path ', `<path transform="${transform}" `);

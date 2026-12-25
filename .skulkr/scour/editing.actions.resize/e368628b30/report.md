@@ -1,11 +1,11 @@
 # editing.actions.resize: saturation
 
-Repeated blind reviews of the area `editing.actions.resize` (14 files, 1088 lines) at the frozen commit
+Repeated blind reviews of the area `editing.actions.resize` (15 files, 1088 lines) at the frozen commit
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D36 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.19. `skulkr scour report editing.actions.resize` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.19. `skulkr scour report editing.actions.resize` rewrites this file from the ledger.
 
 ## Yield by occasion
 

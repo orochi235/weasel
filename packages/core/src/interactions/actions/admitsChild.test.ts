@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ON_PAGE, PAGE_A, PAGE_B, pagedScene } from 'core/pages/pagedFixture';
-import { asNodeId, type NodeId } from 'core/scene/types';
+import { asNodeId, type NodeId, type RectPose } from 'core/scene/types';
+import { createScene } from 'core/scene/scene';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
 import { childVerdict } from './admitsChild';
 import { insertParent } from '../../canvas/deps/insertParent';
 
@@ -81,5 +83,16 @@ describe('childVerdict on a hidden container', () => {
     expect(insertParent(scene, inner, undefined)).toBeNull();
     scene.setHidden(outer, false);
     expect(insertParent(scene, inner, undefined)).toBe(inner);
+  });
+});
+
+describe('childVerdict on a removed container', () => {
+  it('declines a parent no longer in a composing scene, whatever canDropInto says, rather than throwing', () => {
+    const scene = createScene<null, 'l', RectPose>({ systemLayers: [{ id: 'l' }], composition: RIGID_POSE_COMPOSITION });
+    const g = scene.add({ kind: 'group', layer: 'l', pose: { x: 0, y: 0, width: 10, height: 10 }, data: null });
+    const m = scene.add({ kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 5, height: 5 }, data: null });
+    scene.remove(g);
+    expect(childVerdict(scene, g, [m], undefined)).toBe(false);
+    expect(childVerdict(scene, g, [m], () => true)).toBe(false);
   });
 });

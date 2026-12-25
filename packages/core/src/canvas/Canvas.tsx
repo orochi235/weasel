@@ -12,7 +12,7 @@
  * @internal Not a consumer surface; consumers mount `<SceneCanvas>`.
  */
 
-import { forwardRef, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useRef } from 'react';
+import { forwardRef, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useRef, useState } from 'react';
 import type React from 'react';
 import type { CanvasExtensionApi } from './canvasExtension';
 import { useMountedCanvas } from './mountedCanvases';
@@ -61,6 +61,7 @@ function CanvasInner<TPose>(
   } = props;
 
   const { sink: debugSink, overlay: debugOverlay, frameStats, getDebug } = useDebugSink(props.debug);
+  const [canvasKey] = useState<object>(() => ({}));
   const elements = useCanvasElements(paintInto, inputElement);
   const { canvasRef, ownCanvasRef, detached } = elements;
   const { width, height } = useSurfaceSize(props, ownCanvasRef);
@@ -120,7 +121,7 @@ function CanvasInner<TPose>(
     drawnNow: props.drawnNow && (() => props.drawnNow!(null)),
     chromeColor: chrome.color,
   });
-  const helpersForLayers: CanvasHelpers<TPose> = { ...viewHelpers, getDebug: () => debugSink, viewId: null };
+  const helpersForLayers: CanvasHelpers<TPose> = { ...viewHelpers, getDebug: () => debugSink, canvasKey, viewId: null };
 
   useViewRegistrySurface(viewRegistry, layers, frame, {
     requestRedraw, hitTestExtrasIn, painted, paintedExtras, clientToWorld: toWorld, setView: viewState.setViewFromInput,
@@ -135,7 +136,7 @@ function CanvasInner<TPose>(
   const readIdsRef = useCanvasHandle(ref, { ...elements, inputElement, paintCanvas: paintInto?.canvas }, frame, {
     hitTestExtrasIn, clientToWorld: toWorld, requestRedraw, subscribeFrame, subscribeBeforePaint,
     subscribeResume, registerLayer, getView, setView, subscribeView,
-    getPaintedVersion, paintedCursor, cursorSink, getDebug,
+    getPaintedVersion, paintedCursor, cursorSink, getDebug, canvasKey,
   }, handleWorker);
 
   // Everything the paint, hit-testing and the view registry read that a React

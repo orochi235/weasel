@@ -23,6 +23,7 @@ export const NODE_COVERAGE: CoverageByKind<SvgNode> = {
   text: {
     x: 'kept', y: 'kept', width: 'kept', height: 'kept', text: 'kept', runs: 'kept', style: 'kept', verticalAlign: 'kept', fit: 'kept', fill: 'kept',
     stroke: 'kept', inherits: 'kept', opacity: 'kept', rotation: 'kept', transform: 'kept', hidden: 'kept', id: 'kept', meta: 'kept', animatedFrom: ANIMATED,
+    runsAnimatedFrom: ANIMATED,
   },
   image: {
     href: 'kept', x: 'kept', y: 'kept', width: 'kept', height: 'kept', source: 'kept', flipX: 'kept', flipY: 'kept', opacity: 'kept', rotation: 'kept',

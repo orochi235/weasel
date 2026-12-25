@@ -74,12 +74,14 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
     scratch.closeHint = p !== null && nearFirst(p.x, p.y, view) && !keysMatch(keys, FINISH_CLICK_MODS);
     host.repaint();
   };
+  // An insert refused, by an absent `insert` dep or one answering null, keeps the points to finish again.
   const commit = (deps: ActionDeps, closed: boolean): void => {
     const { points } = s();
     if (points.length >= 2) {
       const { path, representation } = spiroNodeData([{ points, closed }]);
       const select = host.options().autoSelect ? commitSelectionFrom(deps.operands) : undefined;
-      deps.insert?.commit(boundsOfPath(path), { kind: 'path', path, closed, data: { representation } }, undefined, select);
+      const id = deps.insert?.commit(boundsOfPath(path), { kind: 'path', path, closed, data: { representation } }, undefined, select);
+      if (id === null || id === undefined) { track(); return; }
     }
     host.reset();
     track();

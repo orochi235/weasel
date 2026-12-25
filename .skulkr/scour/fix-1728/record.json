@@ -1,0 +1,80 @@
+{
+ "run": 1728,
+ "areas": [
+  {
+   "area": "select",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "54604eab5547159125fe1e5928492756ac25e4d2",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/select/src/select.test.ts",
+        "packages/select/README.md"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/select/src/tree.test.ts",
+        "packages/select/src/index.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/select/src/tree.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 34958a225b (guided)",
+       "sha": "34958a225b"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 34958a225b (guided)",
+       "sha": "34958a225b"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed fb0ac67e0b (guided)",
+       "sha": "fb0ac67e0b"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1728-select-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 2.2300824,
+     "minutes": 67.908,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "54604eab5547159125fe1e5928492756ac25e4d2",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T02:21:44.798Z",
+ "relanded": "2026-12-25T03:30:58.360Z",
+ "finished": "2026-12-25T04:15:49.312Z",
+ "stopped": true,
+ "landing": "main merged 34958a225b by hand",
+ "landedAt": "2026-12-25T02:31:23.000Z"
+}

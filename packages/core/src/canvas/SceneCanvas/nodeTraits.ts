@@ -87,7 +87,8 @@ export function createNodeKindPreset(spec: NodeKindPresetSpec): FeaturePreset {
     ...rest,
     routing: [{ name: kind, matches }],
     ...(shape ? { shapes: [shape] } : {}),
-    ...(insert ? { insertNodeFactories: { [kind]: insert } } : {}),
+    // A computed key types as a string index; the spec's union already paired `insert` with its `kind`.
+    ...(insert ? { insertNodeFactories: { [kind]: insert } as InsertNodeFactories } : {}),
     ...(properties ? { properties: [{ ...properties, name: kind }] } : {}),
   };
 }

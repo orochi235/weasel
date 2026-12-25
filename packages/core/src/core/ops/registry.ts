@@ -7,6 +7,21 @@
 
 import { createExtensionRegistry, type ExtensionRegisterOptions, type ExtensionRegistry } from '@weasel-js/registry';
 import type { Op } from './types';
+import { createArrangeOp, type ArrangeArgs } from './arrange';
+import { createInsertOp, type InsertArgs } from './create';
+import { createDeleteOp, type DeleteArgs } from './delete';
+import { createSetHiddenOp, createSetLockedOp, type NodeFlagArgs } from './nodeFlags';
+import { createMoveToIndexOp, createReorderOp, type MoveToIndexArgs, type ReorderArgs } from './reorder';
+import { createSetChildOrderOp, type SetChildOrderArgs } from './reorder/setChildOrder';
+import { createReparentOp, type ReparentArgs } from './reparent';
+import { createSetSelectionOp, type SetSelectionArgs } from './select';
+import { createSetDataOp, type SetDataArgs } from './setData';
+import { createSetDependsOnOp, type SetDependsOnArgs } from './setDependsOn';
+import { createSetLayerOp, type SetLayerArgs } from './setLayer';
+import { createSetLayoutOp, type SetLayoutArgs } from './setLayout';
+import { createSetPathOp, type SetPathArgs } from './setPath';
+import { createSetPoseOp, type SetPoseArgs } from './setPose';
+import { createSetTextOp, type SetTextArgs } from './setText';
 
 /** Rebuilds an op from its serialized `args`. */
 export type OpFactory = (args: unknown) => Op;
@@ -33,8 +48,32 @@ function wrap(base: ExtensionRegistry<OpFactory>): OpRegistry {
   });
 }
 
+/** Every op factory the kit ships, by the `name` its ops stamp. Held here by value, rather than
+ *  registered by each op's module as it loads, so a host reaching the registry by any entry (the
+ *  engine's, a worker's) rebuilds every kit op, and a bundler cannot drop one as unused. */
+const KIT_FACTORIES: Readonly<Record<string, OpFactory>> = {
+  insert: (args) => createInsertOp(args as InsertArgs<{ id: string }>),
+  delete: (args) => createDeleteOp(args as DeleteArgs<{ id: string }>),
+  transform: (args) => createSetPoseOp(args as SetPoseArgs<unknown>),
+  setSelection: (args) => createSetSelectionOp(args as SetSelectionArgs),
+  setData: (args) => createSetDataOp(args as SetDataArgs<unknown>),
+  setText: (args) => createSetTextOp(args as SetTextArgs),
+  setPath: (args) => createSetPathOp(args as SetPathArgs),
+  setLayer: (args) => createSetLayerOp(args as SetLayerArgs),
+  setLayout: (args) => createSetLayoutOp(args as SetLayoutArgs),
+  setDependsOn: (args) => createSetDependsOnOp(args as SetDependsOnArgs),
+  setHidden: (args) => createSetHiddenOp(args as NodeFlagArgs),
+  setLocked: (args) => createSetLockedOp(args as NodeFlagArgs),
+  reparent: (args) => createReparentOp(args as ReparentArgs),
+  reorder: (args) => createReorderOp(args as ReorderArgs),
+  moveToIndex: (args) => createMoveToIndexOp(args as MoveToIndexArgs),
+  setChildOrder: (args) => createSetChildOrderOp(args as SetChildOrderArgs),
+  arrange: (args) => createArrangeOp(args as ArrangeArgs),
+};
+
 /** The kit's own factories, which every registry falls back to unless made with `parent: null`. */
 const KIT = wrap(createExtensionRegistry<OpFactory>({ kind: 'op factory' }));
+for (const [name, build] of Object.entries(KIT_FACTORIES)) KIT.register(name, build, { source: 'kit' });
 
 /** A registry of op factories: one per host that should not see another's, or one held by every
  *  host that should share them. */
@@ -52,10 +91,4 @@ export const defaultOpRegistry: OpRegistry = createOpRegistry();
  *  call site. A different builder under a name already taken throws unless `replace` is passed. */
 export function registerOpFactory<A>(name: string, build: (args: A) => Op, options?: ExtensionRegisterOptions): () => void {
   return defaultOpRegistry.register(name, build as OpFactory, options);
-}
-
-/** Register one of the kit's own factories. Not exported from the kit barrel. Replaces, since a
- *  second run of the module registering it is a newer copy of the same factory (hot reload). */
-export function registerKitOpFactory<A>(name: string, build: (args: A) => Op): void {
-  KIT.register(name, build as OpFactory, { source: 'kit', replace: true });
 }

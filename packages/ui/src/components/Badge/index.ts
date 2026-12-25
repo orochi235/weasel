@@ -1,5 +1,5 @@
 export { Badge } from './Badge';
-export type { BadgeDomProps, BadgeOwnProps, BadgeProps } from './Badge';
+export type { BadgeBaseProps, BadgeDomProps, BadgeOwnProps, BadgeProps, BadgeShapeProps } from './Badge';
 export type { BadgeCorner, BadgeShape, BadgeVariant, BadgeSize } from './types';
 export { BADGE_VARIANT_ICONS } from './variantIcons';
 export {

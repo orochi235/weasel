@@ -75,6 +75,15 @@ describe('poiseFactorToward', () => {
     expect(poiseFactorToward(set, 0, 0, { x: 30, y: 60 })).toBeCloseTo(2, 12);
     expect(poiseFactorToward(set, 0, 0, { x: 60, y: -30 })).toBe(0);
   });
+
+  it('projects as a view with unequal axis scales shows the slide', () => {
+    const set = lopsided();
+    // At scale (2, 1) the slide (-10, 30) shows as (-20, 30); (30, 20) on screen is across it, (15, 20) in world.
+    expect(poiseFactorToward(set, 0, 0, { x: 55, y: 50 }, { x: 2, y: 1 })).toBeCloseTo(1, 12);
+    expect(poiseFactorToward(set, 0, 0, { x: 55, y: 50 })).toBeCloseTo(1.45, 12);
+    // An equal scale changes nothing.
+    expect(poiseFactorToward(set, 0, 0, { x: 30, y: 60 }, { x: 3, y: 3 })).toBeCloseTo(2, 12);
+  });
 });
 
 describe('equalizeSegmentHandles', () => {

@@ -12,6 +12,10 @@
   "packages/editing/src/tools/lasso/useLassoTool.ts",
   "packages/editing/src/tools/line/index.ts",
   "packages/editing/src/tools/line/useLineTool.tsx",
+  "packages/editing/src/tools/opacityScrub/index.ts",
+  "packages/editing/src/tools/opacityScrub/scrubPaints.ts",
+  "packages/editing/src/tools/opacityScrub/scrubbedPaints.ts",
+  "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts",
   "packages/editing/src/tools/polygon/index.ts",
   "packages/editing/src/tools/polygon/usePolygonTool.tsx",
   "packages/editing/src/tools/rect/index.ts",
@@ -115,6 +119,61 @@
    "at": "2026-12-05T19:41:05.288Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4392314,
+   "minutes": 1.9551833333333333,
+   "at": "2026-12-24T03:06:42.170Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3779109,
+   "minutes": 1.4171666666666667,
+   "at": "2026-12-24T03:08:09.274Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3681441,
+   "minutes": 1.38475,
+   "at": "2026-12-24T03:09:33.820Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4247107,
+   "minutes": 1.7299,
+   "at": "2026-12-24T03:11:21.878Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.38764390000000004,
+   "minutes": 1.4108166666666666,
+   "at": "2026-12-24T03:12:48.732Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -656,7 +715,478 @@
      7
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "Each wheel event steps opacity a fixed 5% whatever its delta, so a trackpad swipe drives it to 0 or 100",
+   "where": "apps/draw/src/opacityScrub/useOpacityScrub.ts:140 (nudge run)",
+   "severity": "medium",
+   "scenario": "on a macOS trackpad (pixel-mode wheel events, dozens per swipe with small deltaY) holding O and swiping lightly fires one nudge per event, each `Math.sign(delta) * 0.05`, so a short swipe moves 20 steps and lands on 0% or 100%. Shift (\"finer\") still moves 1% per event. The step should scale with, or accumulate, the delta (and respect `deltaMode`) so one mouse notch is one step.",
+   "fix": [
+    "apps/draw/src/opacityScrub/useOpacityScrub.ts"
+   ],
+   "size": "function",
+   "cause": "delta reduced to its sign",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D3",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Opacity scrub does nothing on a selected group, because only nodes with their own fill or stroke get snapshotted",
+   "where": "apps/draw/src/opacityScrub/useOpacityScrub.ts:66 (readSnapshot / snapshotsOf)",
+   "severity": "medium",
+   "scenario": "select a Cmd+G group of filled rects, hold O and turn the wheel → `readSnapshot` returns null for the group (it has no fill or stroke of its own), no session opens, and the wheel pans the viewport instead. The hook's doc says it scrubs \"the selection's opacity\"; a group is an ordinary selection, and its painted descendants should be scrubbed together (they share one `base`, so ratios are kept).",
+   "size": "function",
+   "cause": "snapshot ids are the selection's ids, not their painted descendants",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D7",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A stroke with only markers counts as fully opaque, so the scrub starts from the wrong base and the selection can't be brightened",
+   "where": "apps/draw/src/opacityScrub/computeScrubbedPaints.ts:15 (brightestAlphaOf)",
+   "severity": "low",
+   "scenario": "`resolveStroke` returns a stroke with no `paint` when it carries a marker, and `paintAlpha(undefined)` is 1. Select a line with arrowheads and no stroke paint, plus a shape filled at 40%, then hold O. The base is 1, so the HUD opens at 100%. Scrolling up can't take the fill past `0.4 * 1 / 1`, so it stays at 40%. A marker-only node selected alone gives a base of 1 and a HUD that moves while nothing changes. It should count only strokes that have a paint (`stroke?.paint ? paintAlpha(stroke.paint) : 0`), which is what the docstring promises (\"0 when neither paints\").",
+   "fix": [
+    "apps/draw/src/opacityScrub/computeScrubbedPaints.ts",
+    "apps/draw/src/opacityScrub/useOpacityScrub.ts"
+   ],
+   "size": "line",
+   "cause": "resolveStroke's marker case treated as painted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D9",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A node locked or hidden partway through an opacity scrub stays in the write set and keeps getting edited",
+   "where": "packages/editing/src/tools/opacityScrub/scrubPaints.ts:38 (applyLive)",
+   "severity": "medium",
+   "scenario": "Hold O on a painted selection and turn the wheel, then hide one of its nodes through a layer panel before the next turn. Its fill and stroke are still the same references, so rebaseIfRepainted does not refresh the snapshot. The next turn changes the hidden node's paint and still includes it in the readout's base. Locking a node mid-hold also leaves it in the write set.",
+   "fix": [
+    "packages/editing/src/tools/opacityScrub/scrubPaints.ts"
+   ],
+   "size": "function",
+   "cause": "write set invalidates on paint changes only",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "After the scene is replaced, the opacity readout stays active until the next input arrives",
+   "where": "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts:82 (useOpacityScrubTool)",
+   "severity": "medium",
+   "scenario": "Start a hold at 100% then switch documents without releasing O. The returned percent still reads 100 for the new document until a wheel turn or deactivation. The first subsequent wheel turn is routed to the stale session by enabled, then discarded in run instead of falling through.",
+   "fix": [
+    "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts"
+   ],
+   "size": "function",
+   "cause": "scene change checked only inside the wheel invoker",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Two separate opacity holds can merge into one session when the tool remounts",
+   "where": "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts:64 (startSession)",
+   "severity": "medium",
+   "scenario": "A host keeps the scene and its undo history above a canvas component. Scrub once, remount the canvas, and scrub again without an intervening edit. Both instances start their count at zero and write opacityScrub:1. The history recorder can fold the second hold into the first, making a single Undo revert both holds.",
+   "fix": [
+    "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts"
+   ],
+   "size": "line",
+   "cause": "coalescing key counter resets per hook instance",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "When the last eligible paint is removed, an empty opacity scrub stays active and keeps consuming wheel events",
+   "where": "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts:89 (useOpacityScrubTool)",
+   "severity": "medium",
+   "scenario": "Start a hold on one filled rectangle, then delete it or remove its fill using another editing surface. The next wheel event rebases to an empty snapshot map. The tool continues consuming wheel turns and reports a changing percentage with no paint to adjust. The empty session should end and let the viewport receive the wheel again.",
+   "fix": [
+    "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts",
+    "packages/editing/src/tools/opacityScrub/scrubPaints.ts"
+   ],
+   "size": "function",
+   "cause": "session stays active when rebasing drops every target",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The default selection can override the view's layer order when it chooses among overlapping hits",
+   "where": "packages/editing/src/tools/select/usePickerSelectTool.ts:221 (pickHit)",
+   "severity": "medium",
+   "scenario": "Use the default adapter picker with two overlapping root rectangles on distinct layers. The adapter's compareZ or getZIndex reflects scene order, while layerRanks puts those layers in the opposite order for the view. adapterPickEvery returns the hits in view paint order, then topmostOf ranks them again by adapter depth, so pressing the visible rectangle selects the one behind it.",
+   "fix": [
+    "packages/editing/src/tools/select/useSelectTool.ts",
+    "packages/editing/src/tools/select/usePickerSelectTool.ts"
+   ],
+   "size": "function",
+   "cause": "view paint order discarded by a second depth comparison",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Bare-adapter silhouette picks lose their world-unit grab slop on scaled-down shapes",
+   "where": "packages/editing/src/tools/select/adapterPointQuery.ts:33 (adapterPointQuery)",
+   "severity": "medium",
+   "scenario": "Use silhouette picking with pickTolerance 4 on an outlined rectangle whose pose transform scales it by 0.5. Press 3 world units outside its transformed edge. The prefilter maps the press back to 6 local units out but still pads by 4, plus the local stroke outset, and rejects a point that the world-space outline test would accept for a thin stroke.",
+   "fix": [
+    "packages/editing/src/tools/select/adapterPointQuery.ts"
+   ],
+   "size": "function",
+   "cause": "world tolerance applied to local coordinates",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Opacity scrub skips selected SVG leaf nodes whose fill is inherited rather than set on the node, so they are not scrubbed",
+   "where": "packages/editing/src/tools/opacityScrub/scrubbedPaints.ts:13 (paintsOf)",
+   "severity": "medium",
+   "scenario": "Import an SVG with a red fill on a group and a child that inherits it, as exercised by packages/svg/src/groupPaint.test.ts. Select that child alone and hold the scrub key. The visible red fill is treated as absent, so scrolling pans the viewport instead of adjusting the child.",
+   "fix": [
+    "packages/editing/src/tools/opacityScrub/scrubPaints.ts"
+   ],
+   "size": "design",
+   "cause": "snapshot paint resolution omits inherited paint",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Arrow keys stop adjusting polygon/star side counts while drawing from the center",
+   "where": "packages/editing/src/tools/polygon/usePolygonTool.tsx:120 (createPolygonTool)",
+   "severity": "low",
+   "scenario": "Hold Alt while dragging a polygon or star from its center and press ArrowUp or ArrowDown. The count does not change because these bindings match only unmodified keys. The wheel bindings already admit Alt during the same drag.",
+   "fix": [
+    "packages/editing/src/tools/star/useStarTool.tsx"
+   ],
+   "size": "line",
+   "cause": "count key bindings omit optional Alt",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An eyedropper sample that arrives late is passed to an onPick callback the host has since replaced",
+   "where": "packages/editing/src/tools/eyedropper/useEyedropperTool.ts:97 (useEyedropperTool)",
+   "severity": "medium",
+   "scenario": "Click a host with asynchronous colorAt, then switch the inspector from fill to stroke while the sample is pending. The hook stays mounted and onPick changes. When the sample resolves, the old callback still edits the previous target, despite the documented guard against a retargeted callback.",
+   "size": "line",
+   "cause": "async completion checks press generation but omits callback identity",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "When zoomed out, the bare adapter picker misses strokes that are drawn at a fixed screen width but are still visible",
+   "where": "packages/editing/src/tools/select/adapterPointQuery.ts:33 (adapterPointQuery)",
+   "severity": "medium",
+   "scenario": "Use silhouette picking with getView at 0.25 zoom and a line with a four-screen-pixel stroke. A pointer one screen pixel from the centerline is four world units away. The broad test treats the two-pixel outset as two world units, rejecting the pointer before silhouette refinement can test the visible stroke.",
+   "fix": [
+    "packages/editing/src/tools/select/useSelectTool.ts"
+   ],
+   "size": "function",
+   "cause": "view scale omitted from screen-space stroke picking",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The bare adapter picker hit-tests groups without applying the group's pose frame",
+   "where": "packages/editing/src/tools/select/adapterPointQuery.ts:47 (adapterPointQuery)",
+   "severity": "medium",
+   "scenario": "Use the bare adapter picker with a fixed-pose group translated via its pose transform. Press the visibly transformed group's blank interior where no child covers the point. The group check compares the world point with the original untransformed box and misses. A press on the old box can also hit an unclipped group that has moved away.",
+   "size": "line",
+   "cause": "the group branch bypasses the pose inverse used for leaves",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Turning the opacity wheel past its limit records a paint edit even though the opacity does not change",
+   "where": "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts:95 (useOpacityScrubTool)",
+   "severity": "low",
+   "scenario": "Start a hold on an opaque fill and turn the wheel toward higher opacity. Clamping preserves the target at 100 percent, but applyLive still constructs a new paint with explicit opacity 1 and records a setData op. Undo then encounters an entry even though the scrub changed no visible opacity.",
+   "size": "line",
+   "cause": "unchanged clamped target still writes paint",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The bare-adapter picker misses rectangles with a mirrored (negative-scale) pose",
+   "where": "packages/editing/src/tools/select/adapterPointQuery.ts:34 (adapterPointQuery)",
+   "severity": "medium",
+   "scenario": "Use the default adapter picker with a rectangle whose pose is x=100, y=0, width=-100, height=50, as exercised by the flipped-shape painter tests. The rectangle paints across x=0–100, but a press at (50,25) fails the AABB test at zero tolerance because it uses x=100 as the lower edge and x=0 as the upper edge.",
+   "size": "function",
+   "cause": "signed pose dimensions are used as ordered bounds",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Each wheel event steps the polygon side / star point count whatever its delta, so a short trackpad scroll drives it to the maximum",
+   "where": "packages/editing/src/tools/shared/countOption.ts:14 (stepCountOption)",
+   "severity": "medium",
+   "scenario": "While dragging a six-sided polygon, a trackpad burst of thirty same-direction 2px wheel events increases the count to 32. The discrete adjustment treats every tiny delivered sample as an independent notch, so the result varies with event frequency for the same travel. The routing wheel-step helper groups such a burst into two steps.",
+   "fix": [
+    "packages/editing/src/tools/polygon/usePolygonTool.tsx",
+    "packages/editing/src/tools/star/useStarTool.tsx"
+   ],
+   "size": "function",
+   "cause": "count adjustments use the sign of each wheel event without accumulating travel",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Rebasing an opacity hold after a repaint can add a newly inserted descendant to the hold, so a node that was not in the hold at its start gets scrubbed",
+   "where": "packages/editing/src/tools/opacityScrub/scrubPaints.ts:84 (rebaseIfRepainted)",
+   "severity": "low",
+   "scenario": "Start scrubbing a painted container. Insert a painted child in it mid-hold and change an existing target's fill. The next wheel event rewalks descendants of the painted container and writes to the new child, although the hold's targets were captured at activation. Without the intervening fill edit that same new child is untouched.",
+   "fix": [
+    "packages/editing/src/tools/opacityScrub/scrubPaints.ts"
+   ],
+   "size": "function",
+   "cause": "rebase expands descendants a second time",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
- "lines": 1857
+ "lines": 1857,
+ "reviewAt": "addc51fcd92d118d77669fb44f1e2d693589eb85",
+ "fixMoves": [
+  {
+   "run": 350,
+   "after": 7,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "aa1fba759d5eae92dc820e2c55767f05569fcd1c",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "aa1fba759d5eae92dc820e2c55767f05569fcd1c",
+   "to": "75357a9c37a0c5ecf6967d73382b693684520710",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "75357a9c37a0c5ecf6967d73382b693684520710",
+   "to": "75357a9c37a0c5ecf6967d73382b693684520710",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "75357a9c37a0c5ecf6967d73382b693684520710",
+   "to": "addc51fcd92d118d77669fb44f1e2d693589eb85",
+   "kept": 0.971,
+   "gained": 4
+  }
+ ]
 }

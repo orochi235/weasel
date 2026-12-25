@@ -1,0 +1,350 @@
+{
+ "run": 1718,
+ "areas": [
+  {
+   "area": "labkit.controls.fields",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2f04d32cc79fca96e79469315e30b1d610659f49",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/inDialog.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/inDialog.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/inDialog.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/labSource.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/labSource.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ResetGroup.tsx",
+        "packages/labkit/src/controls/labSource.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/MatrixRow.tsx",
+        "packages/labkit/src/controls/MatrixSlot.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed d252ba12d8 (guided)",
+       "sha": "d252ba12d8"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed d252ba12d8 (guided)",
+       "sha": "d252ba12d8"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed d252ba12d8 (guided)",
+       "sha": "d252ba12d8"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed ae2ed2e0fe (guided)",
+       "sha": "ae2ed2e0fe"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed c1f6b94d3f (guided)",
+       "sha": "c1f6b94d3f"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 84a64cf82f (guided)",
+       "sha": "84a64cf82f"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed f50bfe48b0 (guided)",
+       "sha": "f50bfe48b0"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 5e195ab60c (guided)",
+       "sha": "5e195ab60c"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1718-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 652,
+       "total": 652
+      },
+      "gui": true,
+      "tip": "97065b6728ace86ba1fe8700f0d19f35d3cf6ad3",
+      "round": 2
+     },
+     "repairs": 0,
+     "costUsd": 4.603225199999998,
+     "minutes": 129.50715,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "labkit.controls.controlBar",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2f04d32cc79fca96e79469315e30b1d610659f49",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.less"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.less"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.less"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.less"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.less"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.stories.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlMatrix.stories.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Prefs/renderLeaf.tsx",
+        "packages/ui/src/components/Prefs/index.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/config/visible.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/controls/ControlRow.tsx",
+        "packages/labkit/src/controls/CompoundRow.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/controls/panelNode.tsx",
+        "packages/ui/src/components/PrefsBar/barNodes.tsx",
+        "packages/labkit/src/controls/ControlBar.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/MatrixRow.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 0239743810 (guided)",
+       "sha": "0239743810"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed d4a074bf9e (guided)",
+       "sha": "d4a074bf9e"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 4a5dc69543 (guided)",
+       "sha": "4a5dc69543"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 9c0f5ddccd (guided)",
+       "sha": "9c0f5ddccd"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 7d1b737275 (guided)",
+       "sha": "7d1b737275"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed c6f0f6d734 (guided)",
+       "sha": "c6f0f6d734"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed b63c4d43ff (guided)",
+       "sha": "b63c4d43ff"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 2ec357ccd8 (guided)",
+       "sha": "2ec357ccd8"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 84e1181eca (guided)",
+       "sha": "84e1181eca"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 721c0831f8 (guided)",
+       "sha": "721c0831f8"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 2e674bd1ba (guided)",
+       "sha": "2e674bd1ba"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 716eb3668f (guided)",
+       "sha": "716eb3668f"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1718-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 652,
+       "total": 652
+      },
+      "gui": true,
+      "tip": "97065b6728ace86ba1fe8700f0d19f35d3cf6ad3",
+      "round": 2
+     },
+     "repairs": 0,
+     "costUsd": 6.9048377999999975,
+     "minutes": 129.63466666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "2f04d32cc79fca96e79469315e30b1d610659f49",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T00:46:44.401Z",
+ "verifyRefused": "2026-12-25T02:15:34.059Z",
+ "relanded": "2026-12-25T01:27:51.082Z",
+ "finished": "2026-12-25T04:15:49.896Z",
+ "stopped": true,
+ "landing": "main merged 97065b6728 by hand",
+ "landedAt": "2026-12-25T01:24:51.000Z"
+}

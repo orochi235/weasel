@@ -37,15 +37,17 @@ export interface LiveCore {
   disposed: boolean;
   /** Taken by every play and dropped by pause and reset, so a play whose unlock a later one overtook starts nothing. */
   readonly transport: Latest;
-  readonly listeners: Emitter;
+  /** Replaced by an empty one on dispose, which drops every subscriber. */
+  listeners: Emitter;
   readonly previews: LivePreviews;
   /** The port each stage's preview goes under: the first its look shows. */
   previewPort(id: string): string | undefined;
   /** Publishes `next` over the state, notifying subscribers when it changed. */
   set(next: Partial<LiveAudioRunnerState>): void;
   /** Brings the graph from `from` to the plan `pipeline` and `sources` now give, carrying the previews shown
-   *  unless `fresh`, as after a reset, when the graph they were drawn from is gone. */
-  sync(from: LivePlan, fresh?: boolean): void;
+   *  unless `fresh`, as after a reset, when the graph they were drawn from is gone. Publishes the run it makes
+   *  together with `playing`, when given, in one notification. */
+  sync(from: LivePlan, opts?: { fresh?: boolean; playing?: boolean }): void;
 }
 
 /** The core of a runner over `opts.pipeline`, holding a fresh graph on `opts.engine` synced to it. */
@@ -56,7 +58,7 @@ export function createLiveCore(opts: LiveAudioRunnerOptions): LiveCore {
   if (opts.previewSize !== undefined) previews.setSize(opts.previewSize);
   let previewPorts = new Map<string, string>();
   const book: GraphBook = {
-    graph: engine.graph(opts.bus), ports: new Map(), broken: new Map(), startFailed: new Set(), starts: new Map(), owned: new WeakSet(),
+    graph: engine.graph(opts.bus), ports: new Map(), broken: new Map(), startFailed: new Set(), starts: new Map(), hooks: new Set(), owned: new WeakSet(),
   };
 
   const core: LiveCore = {
@@ -81,7 +83,7 @@ export function createLiveCore(opts: LiveAudioRunnerOptions): LiveCore {
       core.state = merged;
       core.listeners.emit();
     },
-    sync(from, fresh = false) {
+    sync(from, { fresh = false, playing } = {}) {
       const planned = withBuiltCapacities(from, livePlan(core.pipeline, nodes, core.sources), nodes);
       previewPorts = new Map(uniqueStages(core.pipeline).flatMap((st) => {
         const port = shownPorts(st)[0]?.id;
@@ -93,7 +95,7 @@ export function createLiveCore(opts: LiveAudioRunnerOptions): LiveCore {
       previews.follow(book.graph, synced.removed, Object.keys(core.plan.nodes));
       core.errors = synced.errors;
       const run = previews.carry(synced.errors, fresh ? undefined : core.state.run, core.previewPort);
-      if (!sameShown(run, core.state.run)) core.set({ run });
+      core.set({ ...(sameShown(run, core.state.run) ? {} : { run }), ...(playing === undefined ? {} : { playing }) });
     },
   };
   core.sync(EMPTY_PLAN);

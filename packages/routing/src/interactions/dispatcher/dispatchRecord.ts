@@ -18,14 +18,31 @@ export interface DispatchRecord {
    *  those a filter then dropped. */
   matched: readonly RecordCandidate[];
   dropped: readonly DroppedCandidate[];
-  /** The candidates that survived both filters, best first. */
+  /** The candidates that survived both filters, best first within each pass, the passes in the order they were
+   *  walked. Each candidate's `pass` says which ranking it belongs to, and each pass ranks from `first`. */
   ranked: readonly RankedCandidate[];
+  /** Why no candidate was walked, when none was: {@link WalkSkipped}. Absent when a walk ran, though it may have
+   *  found nothing to walk because the filters dropped every candidate. */
+  skipped?: WalkSkipped;
   /** True when nothing was invoked: the record answers "what would happen". */
   predicted: boolean;
   /** Action id of the candidate that fired (or would), else `null`: the first, where a hover fires several. */
   fired: string | null;
   outcome: 'handled' | 'unhandled';
 }
+
+/**
+ * Why an input's candidates went unwalked: `'in-flight'`, a gesture in flight took the input before any binding was
+ * asked; `'keymap'`, an open keymap settled it (Escape closing it, a key it swallows) without walking a binding.
+ */
+export type WalkSkipped = 'in-flight' | 'keymap';
+
+/**
+ * The ranking a candidate was walked in. `'all'`: every binding, with no keymap open. With one open, `'keymap'` is the
+ * pass over the innermost keymap's own bindings, and `'outside'` the fresh pass over the rest that follows when the
+ * keymap passes the input on.
+ */
+export type RankedPass = 'all' | 'keymap' | 'outside';
 
 /** The input a {@link DispatchRecord} describes, reduced to plain data. */
 export interface DispatchRecordInput {
@@ -110,6 +127,8 @@ export type WalkStep =
  *  what the walk did with it. */
 export interface RankedCandidate {
   candidate: RecordCandidate;
+  /** Which pass ranked it. A candidate's `placedBy` compares it with the one before it in the same pass. */
+  pass: RankedPass;
   placedBy: PlacedBy;
   walk: WalkStep;
 }

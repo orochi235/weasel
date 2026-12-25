@@ -51,6 +51,7 @@
     "@weasel-js/animator": "2.1.0",
     "@weasel-js/cursor": "2.1.0",
     "@weasel-js/icons": "2.1.0",
+    "@weasel-js/prefs-kernel": "2.1.0",
     "@weasel-js/prefs-schema": "2.1.0",
     "@weasel-js/react": "2.1.0",
     "@weasel-js/registry": "2.1.0",

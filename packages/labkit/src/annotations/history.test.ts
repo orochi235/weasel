@@ -3,7 +3,9 @@
  * scene owns its own undo stack — so "take back the last thing I did" is an
  * ordering question labkit has to answer, not something a single scene knows.
  */
+import { createScene } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
+import { asHistoryScene, type HistoryScene, MarkHistory } from './history';
 import { createMarkStore } from './store';
 import type { AnnotationInit, AnnotationTargetInfo } from './types';
 
@@ -173,5 +175,106 @@ describe('undo across targets', () => {
     s.undo();
     s.add({ ...MARK, target: 'left' });
     expect(s.canRedo()).toBe(false);
+  });
+});
+
+describe('the ordering over scenes whose history moves more than one step at a time', () => {
+  /** Two scenes followed by one ordering, as a store wires them, `a` with the options given. */
+  function pair(aLimit?: number) {
+    const history = new MarkHistory();
+    const make = (limit?: number) =>
+      createScene<{ n: number }, 'marks'>({
+        systemLayers: [{ id: 'marks' }],
+        ...(limit !== undefined ? { historyLimit: limit } : {}),
+      });
+    const scenes = { a: make(aLimit), b: make() };
+    for (const [target, scene] of Object.entries(scenes)) {
+      history.track(target, asHistoryScene(scene));
+      scene.subscribe(() => history.observe(target, asHistoryScene(scene)));
+    }
+    const at = (t: string): HistoryScene | undefined =>
+      t === 'a' || t === 'b' ? asHistoryScene(scenes[t]) : undefined;
+    let n = 0;
+    const add = (t: 'a' | 'b') =>
+      scenes[t].add({
+        kind: 'mark',
+        layer: 'marks',
+        pose: { x: 0, y: 0, width: 1, height: 1 },
+        data: { n: n++ },
+      });
+    const count = (t: 'a' | 'b') => scenes[t].renderOrderNodes().length;
+    return { history, scenes, at, add, count };
+  }
+
+  it('takes back the newest edit first on a scene at its history limit', () => {
+    const { history, at, add, count } = pair(1);
+    add('a');
+    add('b');
+    add('a');
+    expect(history.undo(at)).toBe(true);
+    expect([count('a'), count('b')]).toEqual([1, 1]);
+    expect(history.undo(at)).toBe(true);
+    expect([count('a'), count('b')]).toEqual([1, 0]);
+    expect(history.canUndo(at)).toBe(false);
+  });
+
+  it('redoes every entry a jump back crossed', () => {
+    const { history, scenes, at, add, count } = pair();
+    add('b');
+    add('a');
+    add('a');
+    add('a');
+    scenes.a.jumpToHistoryIndex(0);
+    expect(count('a')).toBe(0);
+    for (let i = 1; i <= 3; i++) {
+      expect(history.redo(at)).toBe(true);
+      expect(count('a')).toBe(i);
+    }
+    expect(history.canRedo(at)).toBe(false);
+    // The order is whole again: undo walks back through a's edits, then b's.
+    for (let i = 0; i < 3; i++) history.undo(at);
+    expect([count('a'), count('b')]).toEqual([0, 1]);
+    history.undo(at);
+    expect(count('b')).toBe(0);
+  });
+
+  it('reads a prune as edits gone, not undone: nothing comes back to redo', () => {
+    const { history, scenes, at, add, count } = pair();
+    add('a');
+    add('b');
+    add('a');
+    scenes.a.history.prune(Number.POSITIVE_INFINITY);
+    expect(count('a')).toBe(2);
+    expect(history.canRedo(at)).toBe(false);
+    expect(history.toJSON().undoable.map((s) => s.target)).toEqual(['b']);
+    expect(history.undo(at)).toBe(true);
+    expect(count('b')).toBe(0);
+    expect(history.toJSON().redoable.map((s) => s.target)).toEqual(['b']);
+  });
+
+  it('leaves the order alone on a notification that changes no entry', () => {
+    const { history, scenes, at, add } = pair();
+    const node = add('a');
+    add('b');
+    const before = history.toJSON();
+    scenes.a.setSelection([node]);
+    expect(history.toJSON()).toEqual(before);
+    expect(history.canUndo(at)).toBe(true);
+  });
+});
+
+describe('a direct scene undo between two keyed writes', () => {
+  it('closes the group, so the later write is a step of its own', () => {
+    const s = store();
+    const left = s.add({ ...MARK, target: 'left' });
+    const right = s.add({ ...MARK, target: 'right' });
+    s.update(left, { width: 3 }, { coalesceKey: 'k' });
+    s.update(right, { width: 3 }, { coalesceKey: 'k' });
+    s.openScene('right').undo();
+    s.update(left, { width: 5 }, { coalesceKey: 'k' });
+
+    s.undo();
+    expect(s.get(left)?.width).toBe(3);
+    expect(s.get(right)?.width).toBeUndefined();
   });
 });

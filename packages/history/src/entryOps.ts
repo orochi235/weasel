@@ -98,7 +98,7 @@ export function anyCaused(ops: readonly Op[]): boolean {
 /** Both halves of `entries` run end to end, as one entry would hold them: one
  *  list when nothing coalesced, and otherwise the runs each entry was recorded in.
  *  `coalesceKey` is the key every entry was recorded under, when they share one. */
-export function appliedHalves(entries: readonly Entry[]): Halves & { coalesceKey?: string } {
+export function appliedHalves(entries: readonly (Halves & { coalesceKey?: string })[]): Halves & { coalesceKey?: string } {
   const forwardOps = entries.flatMap((e) => e.forwardOps);
   const key = entries[0]?.coalesceKey;
   const coalesceKey = key !== undefined && entries.every((e) => e.coalesceKey === key) ? { coalesceKey: key } : {};

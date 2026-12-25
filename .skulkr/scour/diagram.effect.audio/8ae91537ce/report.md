@@ -1,11 +1,11 @@
 # diagram.effect.audio: saturation
 
-Repeated blind reviews of the area `diagram.effect.audio` (10 files, 1004 lines) at the frozen commit
+Repeated blind reviews of the area `diagram.effect.audio` (14 files, 1004 lines) at the frozen commit
 `8ae91537ce`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (11.4%). The next defect should cost about $0.23. `skulkr scour report diagram.effect.audio` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D35 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.19. `skulkr scour report diagram.effect.audio` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       12 |   6 |       20 |  13 |   7 |       28.0 |    8.0 |    31.3% | $0.47 |    $0.06 |     1.8 |
 |   4 | codex  |       17 |   6 |       26 |  12 |  10 |       31.4 |    5.4 |    17.5% | $0.53 |    $0.06 |     2.4 |
 |   5 | codex  |       13 |   0 |       26 |   9 |   7 |       30.6 |    4.6 |    11.4% | $0.47 |    $0.08 |     1.9 |
+|   6 | codex  |        8 |   8 |       34 |  17 |   7 |       51.2 |   17.2 |    22.5% | $0.32 |    $0.07 |     1.2 |
+|   7 | codex  |        8 |   4 |       38 |  16 |  12 |       47.1 |    9.1 |    17.3% | $0.32 |    $0.07 |     1.1 |
+|   8 | codex  |       11 |   3 |       41 |  16 |  10 |       52.2 |   11.2 |    16.0% | $0.35 |    $0.08 |     1.4 |
+|   9 | codex  |        6 |   1 |       42 |  17 |   9 |       56.3 |   14.3 |    16.5% | $0.32 |    $0.08 |     1.1 |
+|  10 | codex  |        8 |   1 |       43 |  17 |  10 |       56.0 |   13.0 |    15.2% | $0.31 |    $0.09 |     1.2 |
 
 ## Estimates
 
@@ -28,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       26 |       30.6 |    4.6 |    11.4% |       – |
-| all sources | Chao2     |         5 |       26 |        5.0 |    4.6 |    11.4% |       – |
+| codex       | Chao2     |         5 |       17 |       25.5 |    8.5 |    16.0% |       – |
+| all sources | Chao2     |        10 |       43 |       10.0 |   13.0 |    15.2% |       – |
 
 ## Defects
 
@@ -71,3 +76,20 @@ Each source's column counts the occasions that found the defect.
 | D32 | Live audio runner draws every scope and spectrum at the default 48-unit size, ignoring the look's previewSize                           | packages/diagram/src/effect/audio/livePreviews.ts:74 (createLivePreviews → draw)               |     – |     0 | low      |
 | D33 | A structural batch the graph refuses blocks every param write in that sync and every later sync until the structure changes             | packages/diagram/src/effect/audio/liveRunner.ts:237 (createLiveAudioRunner → sync)             |     – |     0 | low      |
 | D34 | A delay node's maximum delay time is fixed when it is built, so a time later raised as a level past that maximum is not honored         | packages/diagram/src/effect/audio/nodes.ts:87 ('audio.delay')                                  |     – |     0 | low      |
+| D35 | A build discarded by pruning never gets disposed                                                                                        | packages/diagram/src/effect/audio/liveSync.ts:126 (buildablePlan)                              |     6 |     5 | medium   |
+| D36 | Two stages can install wrappers around the same source def                                                                              | packages/diagram/src/effect/audio/liveSync.ts:103 (buildablePlan)                              |     6 |     5 | medium   |
+| D37 | A subscriber reset can publish a stopped state after a newer transport action                                                           | packages/diagram/src/effect/audio/liveTransport.ts:57 (reset)                                  |     6 |     1 | low      |
+| D38 | A muted source still blocks another wire into a single-wire input                                                                       | packages/diagram/src/effect/audio/plan.ts:94 (livePlan)                                        |     6 |     2 | medium   |
+| D39 | Bypass ignores a fed fallback input when a same-type input is silent                                                                    | packages/diagram/src/effect/audio/plan.ts:52 (throughPort)                                     |     6 |     5 | medium   |
+| D40 | Drawing after detaching a consumer accumulates its offscreen frames                                                                     | packages/diagram/src/effect/audio/livePreviews.ts:132 (createLivePreviews)                     |     6 |     5 | medium   |
+| D41 | A disposed runner continues retaining subscribers                                                                                       | packages/diagram/src/effect/audio/liveRunner.ts:74 (createLiveAudioRunner)                     |     6 |     4 | low      |
+| D42 | A source that throws undefined makes play resolve successfully                                                                          | packages/diagram/src/effect/audio/liveTransport.ts:27 (play)                                   |     6 |     1 | low      |
+| D43 | A disposed runner still reports that it is playing                                                                                      | packages/diagram/src/effect/audio/liveRunner.ts:75 (dispose)                                   |     7 |     1 | low      |
+| D44 | Bypass can substitute an unrelated source into a differently typed output                                                               | packages/diagram/src/effect/audio/plan.ts:83 (livePlan)                                        |     7 |     2 | medium   |
+| D45 | Reset first publishes a fresh graph as playing                                                                                          | packages/diagram/src/effect/audio/liveTransport.ts:57 (reset)                                  |     7 |     4 | medium   |
+| D46 | A throwing disposal hook prevents a replaced runner's previews from being retired                                                       | packages/diagram/src/effect/audio/useLiveAudioRunner.ts:41 (useLiveAudioRunner)                |     7 |     2 | low      |
+| D47 | A refused batch can dispose the same processor def twice                                                                                | packages/diagram/src/effect/audio/liveSync.ts:207 (syncGraph)                                  |     8 |     1 | low      |
+| D48 | A failed connection can be recorded as live and never retried                                                                           | packages/diagram/src/effect/audio/liveSync.ts:153 (applyStructure)                             |     8 |     1 | medium   |
+| D49 | A factory reuse error can restore a processor that pruning found unfed                                                                  | packages/diagram/src/effect/audio/liveSync.ts:127 (buildablePlan)                              |     8 |     1 | low      |
+| D50 | A bypassed source can silence a mix that has another live input                                                                         | packages/diagram/src/effect/audio/plan.ts:82 (livePlan)                                        |     9 |     1 | medium   |
+| D51 | Bypassing a summing stage can overfill a single-input port without an error                                                             | packages/diagram/src/effect/audio/plan.ts:85 (livePlan)                                        |    10 |     1 | medium   |

@@ -164,7 +164,7 @@ export { pathMapFor, isPathMove } from './paths/pathMap';
 export { circlePath, squarePath, rectMarkerPath, roundRectPath } from './paths/markers';
 export {
   countPathAnchors, pathToAnchors, anchorsToPath, isAnchorSmooth, segmentEnds, isStraightSegment,
-  nearestSegmentT, type PenAnchor,
+  nearestSegmentT, isSpelledClosingEdge, type PenAnchor,
 } from './paths/anchors';
 export { mat3, type GlMat3 } from './glMat3';
 export { viewToMat3 } from './viewToMat3';

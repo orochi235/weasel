@@ -8,7 +8,8 @@ import {
 // shared their anchor reading and outline sweep, by running that commit's compileSpline/evalCompiled,
 // compileNurbs/evalNurbsAtS and build() in a throwaway script; octant-spline's weighted values since, when its
 // weights stopped tilting its flat ends (2026-11-15); octant-bspline's since it moved to a uniform knot vector, which
-// its mirrored phantoms make flat at both ends (2026-11-20).
+// its mirrored phantoms make flat at both ends (2026-11-20); octant-spline's weighted values since its weights moved
+// into the solve, so a weighted anchor keeps one slope (2026-12-24).
 
 const SETS: Record<string, BadgeSplineAnchor[]> = {
   bent: [{ s: 0, r: 48, w: 1 }, { s: 0.5, r: 20, w: 1 }, { s: 1, r: 40, w: 1 }],
@@ -28,24 +29,13 @@ const BEFORE: Record<string, { spline: number[]; bspline: number[] }> = {
     bspline: [42.00000000000001, 39.717333333373034, 31.709952000005106, 32.66666666668849, 38.89819733330698, 43.33333333333333],
   },
   weighted: {
-    spline: [40, 48.86548913043478, 78.00125679347826, 53.38994565217391, 30.991171875, 35],
+    spline: [40, 46.75, 51.89706250000001, 35.3125, 23.824875, 35],
     bspline: [51.36363636363636, 51.94477397533249, 51.586461024641345, 47.30211151232448, 40.56067428329481, 34.966777408637874],
   },
 };
 
 const PARAMS = { count: 4, s1: 0.3, r1: 22, w1: 2, s2: 0.7, r2: 44, w2: 0, r3: 30, rotation: 10, samples: 48 };
 const PICKED = [0, 5, 17, 30, 47];
-const OUTLINES = {
-  spline: [
-    [97.27856525936087, 50], [66.48859654005402, 62.65214511907996], [37.347854880920075, 66.48859654005398],
-    [43.14466970303012, 43.14466970303012], [95.63025114724059, 43.992663470925635],
-  ],
-  bspline: [
-    [72.83999046642992, 50], [72.33734731583485, 67.14004943529946], [32.85995056470053, 72.33734731583485],
-    [29.157670252423028, 29.157670252423035], [75.14662288633562, 46.68938429112554],
-  ],
-};
-
 describe('the spline radius profiles', () => {
   for (const [name, anchors] of Object.entries(SETS)) {
     it(`draw ${name} as the bases did before they shared their code`, () => {
@@ -60,29 +50,70 @@ describe('the spline radius profiles', () => {
 });
 
 describe('the spline outlines', () => {
-  const outline = (mode: 'octant' | 'quadrant', radius: (anchors: BadgeSplineAnchor[]) => (s: number) => number, minWeight = 0) => {
-    const cfg = { ...OCTANT_SPLINE_DEFAULTS, ...PARAMS, mode };
-    return splineVertices(cfg, radius(extractAnchorPairs(cfg, minWeight)));
+  const cfgOf = (mode: 'octant' | 'quadrant') => ({ ...OCTANT_SPLINE_DEFAULTS, ...PARAMS, mode });
+  /** Where vertex `i` of `n` sits: `radius` read at its share of the sector, swept from the rotated axis. */
+  const expected = (mode: 'octant' | 'quadrant', radius: (s: number) => number, i: number, n: number) => {
+    const rot = PARAMS.rotation * Math.PI / 180;
+    const rel = (i / n) * 2 * Math.PI;
+    const θ = rot + rel;
+    const quarter = Math.PI / 2;
+    const s = mode === 'quadrant' ? (rel % quarter) / quarter : Math.abs(Math.sin(2 * rel));
+    const r = radius(s);
+    return [50 + r * Math.cos(θ), 50 + r * Math.sin(θ)];
   };
 
-  it('sweep octant-spline in quadrant mode as before', () => {
-    const verts = outline('quadrant', octantSplineRadius);
-    PICKED.forEach((at, i) => {
-      expect(verts[at]![0]).toBeCloseTo(OUTLINES.spline[i]![0]!, 10);
-      expect(verts[at]![1]).toBeCloseTo(OUTLINES.spline[i]![1]!, 10);
+  it('sweep octant-spline in quadrant mode', () => {
+    const cfg = cfgOf('quadrant');
+    const radius = octantSplineRadius(extractAnchorPairs(cfg));
+    const verts = splineVertices(cfg, radius);
+    PICKED.forEach((at) => {
+      const [x, y] = expected('quadrant', radius, at, verts.length);
+      expect(verts[at]![0]).toBeCloseTo(x!, 10);
+      expect(verts[at]![1]).toBeCloseTo(y!, 10);
     });
   });
 
   it('sweep octant-bspline in octant mode', () => {
-    const verts = outline('octant', octantBSplineRadius, OCTANT_BSPLINE_MIN_WEIGHT);
-    PICKED.forEach((at, i) => {
-      expect(verts[at]![0]).toBeCloseTo(OUTLINES.bspline[i]![0]!, 10);
-      expect(verts[at]![1]).toBeCloseTo(OUTLINES.bspline[i]![1]!, 10);
+    const cfg = cfgOf('octant');
+    const radius = octantBSplineRadius(extractAnchorPairs(cfg, OCTANT_BSPLINE_MIN_WEIGHT));
+    const verts = splineVertices(cfg, radius);
+    PICKED.forEach((at) => {
+      const [x, y] = expected('octant', radius, at, verts.length);
+      expect(verts[at]![0]).toBeCloseTo(x!, 10);
+      expect(verts[at]![1]).toBeCloseTo(y!, 10);
     });
   });
 });
 
 describe('the octant-spline curve', () => {
+  it('leaves every interior anchor with the slope it arrived with, whatever its weight', () => {
+    for (const w of [0, 0.4, 1, 2.5, 3]) {
+      const anchors: BadgeSplineAnchor[] = [
+        { s: 0, r: 40, w: 1 }, { s: 0.3, r: 20, w }, { s: 0.5, r: 30, w }, { s: 0.8, r: 44, w }, { s: 1, r: 26, w: 1 },
+      ];
+      const radius = octantSplineRadius(anchors);
+      const e = 1e-6;
+      for (const a of anchors.slice(1, -1)) {
+        const left = (radius(a.s) - radius(a.s - e)) / e;
+        const right = (radius(a.s + e) - radius(a.s)) / e;
+        expect(right).toBeCloseTo(left, 2);
+        expect(radius(a.s)).toBeCloseTo(a.r, 10);
+      }
+    }
+  });
+
+  it('never goes below 0 between nonnegative anchors', () => {
+    const radius = octantSplineRadius([{ s: 0, r: 50, w: 1 }, { s: 0.5, r: 0, w: 1 }, { s: 1, r: 0, w: 1 }]);
+    for (let i = 0; i <= 200; i++) expect(radius(i / 200)).toBeGreaterThanOrEqual(0);
+    expect(radius(0.75)).toBe(0);
+  });
+
+  it('kinks nowhere for the weighted anchors of the issue (count 3, w1 2)', () => {
+    const radius = octantSplineRadius([{ s: 0, r: 40, w: 1 }, { s: 0.5, r: 20, w: 2 }, { s: 1, r: 30, w: 1 }]);
+    const e = 1e-6;
+    expect((radius(0.5 + e) - radius(0.5)) / e).toBeCloseTo((radius(0.5) - radius(0.5 - e)) / e, 2);
+  });
+
   it('stays flat at both ends whatever the weights next to them', () => {
     for (const w of [3, 0.2]) {
       const anchors = OCTANT_SPLINE_DEFAULTS;
@@ -130,6 +161,29 @@ describe('octant-spline anchors that share an s', () => {
   });
 });
 
+describe('a spline outline swept with any sample count', () => {
+  it('samples every symmetry sector alike, so each axis of the rotated outline is a vertex', () => {
+    for (const [mode, sectors] of [['octant', 8], ['quadrant', 4]] as const) {
+      for (const samples of [49, 50, 61]) {
+        const cfg = { ...OCTANT_SPLINE_DEFAULTS, mode, rotation: 10, samples };
+        const radius = octantSplineRadius(extractAnchorPairs(cfg));
+        const verts = splineVertices(cfg, radius);
+        expect(verts.length % sectors).toBe(0);
+        expect(verts.length).toBeGreaterThanOrEqual(samples);
+        const rot = 10 * Math.PI / 180;
+        for (let k = 0; k < sectors; k++) {
+          const v = verts[(k * verts.length) / sectors]!;
+          const θ = rot + (k / sectors) * 2 * Math.PI;
+          // A quadrant starts each sector at s = 0; an octant alternates cardinals (s = 0) and diagonals (s = 1).
+          const r = radius(mode === 'octant' && k % 2 === 1 ? 1 : 0);
+          expect(v[0]).toBeCloseTo(50 + r * Math.cos(θ), 9);
+          expect(v[1]).toBeCloseTo(50 + r * Math.sin(θ), 9);
+        }
+      }
+    }
+  });
+});
+
 describe('the octant-bspline curve, swept round the badge', () => {
   it('mirrors itself at both ends in octant mode, so it has no corner at a cardinal or a diagonal', () => {
     for (const anchors of Object.values(SETS)) {
@@ -147,6 +201,14 @@ describe('the octant-bspline curve, swept round the badge', () => {
       const e = 1e-5;
       expect(radius(1)).toBeCloseTo(radius(0), 6);
       expect((radius(1) - radius(1 - e)) / e).toBeCloseTo((radius(e) - radius(0)) / e, 1);
+    }
+  });
+
+  it('repeats with period 1 in quadrant mode, past its first period and before it', () => {
+    const radius = octantBSplineRadius(extractAnchorPairs({ mode: 'quadrant' }, OCTANT_BSPLINE_MIN_WEIGHT), 'quadrant');
+    for (const s of [0.1, 0.5, 0.83]) {
+      expect(radius(s + 1)).toBeCloseTo(radius(s), 9);
+      expect(radius(s - 1)).toBeCloseTo(radius(s), 9);
     }
   });
 });

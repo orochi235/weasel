@@ -150,7 +150,10 @@ export function pathToMultiPolygonAbout(
   return ringsToMultiPolygon(rings, path.fillRule);
 }
 
-export function ringsToMultiPolygon(rings: readonly Ring[], fillRule: PolygonPath['fillRule']): MultiPolygon {
+/** `rings`' fill under `fillRule` as `polygon-clipping` polygons; a contour that bounds no area contributes none. */
+export function ringsToMultiPolygon(given: readonly Ring[], fillRule: PolygonPath['fillRule']): MultiPolygon {
+  // A ring whose points all coincide has no edge for the cut to see, so nothing else would drop it.
+  const rings = given.filter((ring) => ring.some(([x, y]) => x !== ring[0][0] || y !== ring[0][1]));
   if (rings.length === 0) return [];
   const resolved = resolveRingFill(rings, fillRule);
   return resolved ? groupRings(resolved, 'nonzero') : groupRings(rings, fillRule);

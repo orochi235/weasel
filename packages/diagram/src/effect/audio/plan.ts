@@ -43,15 +43,6 @@ function levelsOf(entry: AudioStageNode, params: Readonly<Record<string, unknown
   return out;
 }
 
-/** The input a bypassed stage carries on: its first fed one of the type its first output sends, else, with none of
- *  that type, its first fed one. */
-function throughPort(stage: EffectStage, fed: (port: string) => boolean): string | undefined {
-  const inputs = stage.inputs ?? [];
-  const sent = stage.outputs?.[0]?.type;
-  const typed = inputs.filter((i) => i.type === sent);
-  return (typed.length > 0 ? typed : inputs).find((i) => fed(i.id))?.id;
-}
-
 /** Compiles the audio stages of `pipeline`; stages of other types are ignored. */
 export function livePlan(pipeline: EffectPipeline, nodes: AudioStageNodes, sources: AudioSources): LivePlan {
   const stages = new Map<string, EffectStage>();
@@ -70,8 +61,9 @@ export function livePlan(pipeline: EffectPipeline, nodes: AudioStageNodes, sourc
   const errors: Record<string, string> = {};
   for (const id of cyclic) if (stages.has(id)) setOwn(errors, id, 'on a feedback loop');
 
-  /** The planned nodes whose sound leaves each stage: itself, or what a bypassed stage carries on. */
-  const origins = new Map<string, readonly string[]>();
+  /** The planned nodes whose sound leaves each output of each stage: the stage's own node, or what a bypassed stage
+   *  carries on. An output that carries nothing has no entry. */
+  const origins = new Map<string, Map<string, readonly string[]>>();
   const edges = new Map<string, PlanEdge>();
 
   for (const id of order) {
@@ -79,19 +71,34 @@ export function livePlan(pipeline: EffectPipeline, nodes: AudioStageNodes, sourc
     if (stage === undefined) continue;
     const isOutput = stage.type === OUTPUT_TYPE;
     const bypassed = stage.bypassed === true && !isOutput;
-    const into = played.filter((w) => w.to.stage === id && origins.has(w.from.stage));
-    const through = bypassed ? throughPort(stage, (port) => into.some((w) => w.to.port === port)) : undefined;
-    const wires = bypassed ? into.filter((w) => w.to.port === through) : into;
-    const crowded = (stage.inputs ?? []).find((p) => p.many !== true && wires.filter((w) => w.to.port === p.id).length > 1);
+    // Every decision below is made from the nodes that sound into each input, not from the wires that reach it.
+    const heard = new Map<string, string[]>();
+    for (const w of played) {
+      if (w.to.stage !== id) continue;
+      const from = origins.get(w.from.stage)?.get(w.from.port);
+      if (from === undefined) continue;
+      const list = heard.get(w.to.port) ?? [];
+      for (const n of from) if (!list.includes(n)) list.push(n);
+      heard.set(w.to.port, list);
+    }
+    const inputs = stage.inputs ?? [];
+    // A bypassed stage sends out of each output its first input of that output's type that sounds.
+    const through = bypassed
+      ? (stage.outputs ?? []).flatMap((o) => {
+          const port = inputs.find((i) => i.type === o.type && heard.has(i.id));
+          return port === undefined ? [] : [[o.id, port] as const];
+        })
+      : [];
+    const taken = bypassed ? through.map(([, port]) => port) : inputs.filter((i) => heard.has(i.id));
+    const crowded = taken.find((p) => p.many !== true && heard.get(p.id)!.length > 1);
     if (crowded !== undefined) {
       setOwn(errors, id, `input "${crowded.id}" takes one wire, and more play into it`);
       continue;
     }
-    const fed = wires.flatMap((w) => origins.get(w.from.stage)!.map((from) => ({ from, port: w.to.port })));
-    if ((stage.inputs?.length ?? 0) > 0 && fed.length === 0) continue;
+    if (inputs.length > 0 && taken.length === 0) continue;
 
     if (bypassed) {
-      origins.set(id, [...new Set(fed.map((f) => f.from))]);
+      origins.set(id, new Map(through.map(([out, port]) => [out, heard.get(port.id)!])));
       continue;
     }
     if (!isOutput) {
@@ -103,11 +110,13 @@ export function livePlan(pipeline: EffectPipeline, nodes: AudioStageNodes, sourc
         setOwn(errors, id, err instanceof Error ? err.message : String(err));
         continue;
       }
-      origins.set(id, [id]);
+      origins.set(id, new Map((stage.outputs ?? []).map((o) => [o.id, [id]])));
     }
-    for (const f of fed) {
-      const edge: PlanEdge = { from: f.from, to: isOutput ? { output: true } : { node: id, port: f.port } };
-      edges.set(edgeKey(edge), edge);
+    for (const port of taken) {
+      for (const from of heard.get(port.id)!) {
+        const edge: PlanEdge = { from, to: isOutput ? { output: true } : { node: id, port: port.id } };
+        edges.set(edgeKey(edge), edge);
+      }
     }
   }
   return {

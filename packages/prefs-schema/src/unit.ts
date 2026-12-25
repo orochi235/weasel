@@ -1,199 +1,37 @@
-// A number leaf's display unit: the stored value stays canonical (radians, millimeters), and a UI converts
-// at its edge. A unit is data where the conversion is linear, and a pair of functions where it is not.
+// Pref units written by weasel's unit catalog.
 
-import { setOwn } from '@weasel-js/registry';
-import { decimal, decimalPlaces, formatUnit, unitScale, unitSymbol, type Display, type Unit, type UnitEntry, type UnitScale, type UnitSystem, type UnitTable } from '@weasel-js/quantity';
-
-/** What both forms of a unit say about the text around the number. */
-export interface PrefUnitText {
-  /** The unit shown after the input, as the unit catalog writes it: `'deg'` and `'°'` both show `°`,
-   *  and text the catalog does not know shows as given. */
-  suffix?: string;
-  /** Show the unit's compact form, where it has one: `″` for `in`. */
-  compact?: boolean;
-  /** Suffixes a person may type, each mapped to the scale that turns a
-   *  number in that unit into a display number: `{ mm: 0.1, cm: 1 }` for a
-   *  field showing centimeters. A unit that disagrees with the display unit
-   *  about zero carries an `offset` as well. */
-  accepts?: Readonly<Record<string, UnitEntry>>;
-}
-
-/**
- * A display unit as data, for a conversion that is linear: `stored = display * scale + offset`, the direction a
- * `UnitEntry` runs toward its base, so `scale` is what one display unit is worth in stored units. Degrees shown
- * over radians stored is `{ suffix: '°', scale: Math.PI / 180 }`, and `{ scale: 1 }` changes nothing. Being data,
- * it is written to JSON, printed in a schema literal, and edited in `PrefSchemaEditor` like any other attribute.
- */
-export interface PrefLinearUnit extends PrefUnitText {
-  /** Stored units per display unit. Never 0. */
-  scale: number;
-  /** The stored value a display of 0 stands for. Absent is 0. */
-  offset?: number;
-  /** Decimal places the shown value is rounded and padded to, so `1.5` at 2 shows `1.50`, read as a whole number from
-   *  0 to 100. Absent, the value
-   *  shows unrounded and formats to two places, trailing zeros trimmed.
-   *  What is typed is stored unrounded either way: a decimal typed at a decimal `scale` is stored as the
-   *  decimal the two multiply to, without the dust of multiplying them in binary. */
-  places?: number;
-}
-
-/** A display unit as code, for a conversion that is not linear. It cannot be written to JSON or edited as data. */
-export interface PrefFunctionUnit extends PrefUnitText {
-  toDisplay: (stored: number) => number;
-  fromDisplay: (display: number) => number;
-  /** The stored value as display text, suffix included. */
-  format?: (stored: number) => string;
-}
-
-/** Display-unit conversion for number leaves whose stored value uses a
- *  canonical unit the user shouldn't see (e.g. radians stored, degrees
- *  shown). Read one through {@link resolvePrefUnit}, which answers for both forms. */
-export type PrefNumberUnit = PrefLinearUnit | PrefFunctionUnit;
+import {
+  isPrefLinearUnit, prefUnit as kernelPrefUnit, resolvePrefUnit as kernelResolvePrefUnit, type PrefLinearUnit, type PrefNumberUnit,
+  type ResolvedPrefUnit as KernelResolvedPrefUnit,
+} from '@weasel-js/prefs-kernel';
+import { decimal, unitScale, unitSymbol, type Display, type Unit, type UnitSystem } from '@weasel-js/quantity';
 
 /** A unit of either form as the functions that convert and format with it. Its `suffix` is the text a field
- *  shows, the catalog's form of the one written. */
-export interface ResolvedPrefUnit extends PrefFunctionUnit {
-  format: (stored: number) => string;
+ *  shows, the catalog's form of the one written: `'deg'` and `'°'` both show `°`, and text the catalog does not know
+ *  shows as given. */
+export interface ResolvedPrefUnit extends KernelResolvedPrefUnit {
   /** How a field shows the display number, where the unit fixes its places. */
   display?: Display;
-  /** The decimal places `toDisplay` rounds to, where the unit fixes them. */
-  places?: number;
-  /** `toDisplay` before any rounding to `places`. */
-  toDisplayExact: (stored: number) => number;
-}
-
-/** What a unit leaf's field reads as typed text: its `accepts` table, and its
- *  `suffix` as the display unit itself, over any entry of `accepts` by that name. */
-export function prefUnitAccepts(unit: PrefNumberUnit): Readonly<UnitTable> {
-  return unit.suffix === undefined ? { ...unit.accepts } : { ...unit.accepts, [unit.suffix]: 1 };
-}
-
-/** Whether `unit` is the data form, and so can be written out and edited. */
-export function isPrefLinearUnit(unit: PrefNumberUnit): unit is PrefLinearUnit {
-  return typeof (unit as PrefFunctionUnit).toDisplay !== 'function';
-}
-
-/** The name `formatUnit` is asked for a linear unit's one unit by. */
-const SHOWN = 'shown';
-
-/** The most places a number is shown to: what `toFixed` and `formatUnit` take. */
-const MOST_PLACES = 100;
-
-/** Beyond this many places a number is not a decimal someone wrote, and the product is left as computed. */
-const DECIMAL_PLACES = 12;
-
-/**
- * `shown * scale + offset` as the decimal it is, where all three are short decimals: 33.3 at a scale of 0.01
- * is 0.333, where the product computed in binary is 0.33299999999999996. Nothing is rounded away: the places
- * kept are every place the exact answer has.
- */
-function storedOf(shown: number, scale: number, offset: number): number {
-  const raw = shown * scale + offset;
-  if (!Number.isFinite(raw)) return raw;
-  const places = Math.max(decimalPlaces(shown) + decimalPlaces(scale), decimalPlaces(offset));
-  if (places > DECIMAL_PLACES) return raw;
-  // Worked in integers, since the binary product can lose the answer's places to the offset's cancellation.
-  const [s, sAt] = wholeOf(shown);
-  const [k, kAt] = wholeOf(scale);
-  const [o, oAt] = wholeOf(offset);
-  const at = Math.max(sAt + kAt, oAt);
-  const sum = s * k * 10n ** BigInt(at - sAt - kAt) + o * 10n ** BigInt(at - oAt);
-  return Number(`${sum}e-${at}`);
-}
-
-/** A finite `n` as the whole number it is over a power of ten, by the shortest text that reads as it: 1.25 is
- *  `[125n, 2]`. */
-function wholeOf(n: number): [whole: bigint, places: number] {
-  const text = String(n);
-  const e = text.indexOf('e');
-  const mantissa = e < 0 ? text : text.slice(0, e);
-  const dot = mantissa.indexOf('.');
-  const places = (dot < 0 ? 0 : mantissa.length - dot - 1) - (e < 0 ? 0 : Number(text.slice(e + 1)));
-  const whole = BigInt(dot < 0 ? mantissa : mantissa.slice(0, dot) + mantissa.slice(dot + 1));
-  return places < 0 ? [whole * 10n ** BigInt(-places), 0] : [whole, places];
-}
-
-/** `fn`, a function of `unit` read as `name`, called on `unit` where it is not its own property: a method of a class the unit is. */
-function methodOf<F extends (n: number) => unknown>(unit: PrefFunctionUnit, name: string, fn: F): F {
-  return Object.hasOwn(unit, name) ? fn : (fn.bind(unit) as F);
 }
 
 /** How to convert and format with `unit`, whichever form it was written in. */
 export function resolvePrefUnit(unit: PrefNumberUnit): ResolvedPrefUnit {
-  const suffix = unit.suffix === undefined ? undefined : unitSymbol(unit.suffix, { compact: unit.compact }).text;
-  if (!isPrefLinearUnit(unit)) {
-    const toDisplay = methodOf(unit, 'toDisplay', unit.toDisplay);
-    const format = unit.format === undefined ? undefined : methodOf(unit, 'format', unit.format);
-    return {
-      ...unit,
-      ...(suffix === undefined ? {} : { suffix }),
-      ...(unit.compact === undefined ? {} : { compact: unit.compact }),
-      ...(unit.accepts === undefined ? {} : { accepts: unit.accepts }),
-      toDisplay,
-      fromDisplay: methodOf(unit, 'fromDisplay', unit.fromDisplay),
-      toDisplayExact: toDisplay,
-      format: format ?? ((stored) => `${toDisplay(stored)}${suffix ?? ''}`),
-    };
-  }
-  const { scale, offset = 0, accepts } = unit;
-  const places = unit.places === undefined ? undefined : Math.min(MOST_PLACES, Math.max(0, Math.trunc(unit.places)));
-  const system: UnitSystem = { base: 'stored', units: { [SHOWN]: { factor: scale, offset } } };
-  const toDisplayExact = (stored: number): number => (stored - offset) / scale;
-  return {
-    toDisplay: (stored) => {
-      const shown = toDisplayExact(stored);
-      return places === undefined ? shown : Number(shown.toFixed(places));
-    },
-    toDisplayExact,
-    fromDisplay: (shown) => storedOf(shown, scale, offset),
-    format: (stored) =>
-      `${formatUnit(stored, SHOWN, system, { places: places ?? 2, suffix: false, pad: places !== undefined })}${suffix ?? ''}`,
-    ...(places === undefined ? {} : { places, display: decimal({ places, grouping: false }) }),
-    ...(suffix === undefined ? {} : { suffix }),
-    ...(accepts === undefined ? {} : { accepts }),
-  };
+  const resolved = kernelResolvePrefUnit(unit, (suffix, compact) => unitSymbol(suffix, { compact }).text);
+  if (!isPrefLinearUnit(unit) || resolved.places === undefined) return resolved;
+  return { ...resolved, display: decimal({ places: resolved.places, grouping: false }) };
 }
 
 /**
- * A display unit built from a {@link UnitSystem}: values are stored in the
+ * A display unit built from a `UnitSystem`: values are stored in the
  * system's base and shown in `display`, rounded to `places` decimal places when
- * given, and every unit in the system is accepted as typed text. `suffix`
- * defaults to the unit's name and is accepted too, as the display unit even where a unit of the system has that name. Every unit of a system is
- * linear, so what comes back is data.
+ * given, and every unit in the system is accepted as typed text. `display` may be any spelling the catalog knows of a
+ * unit the system carries. `suffix` defaults to the unit's name and is accepted too, as the display unit even where a
+ * unit of the system has that name. Every unit of a system is linear, so what comes back is data.
  */
 export function prefUnit(
   system: UnitSystem,
   display: Unit,
   opts?: { places?: number; suffix?: string; compact?: boolean },
 ): PrefLinearUnit {
-  let self: Required<UnitScale>;
-  try {
-    self = unitScale(system, display);
-  } catch (e) {
-    throw new Error(`prefUnit: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  const suffix = opts?.suffix ?? display;
-  const accepts: Record<string, UnitEntry> = { [suffix]: 1 };
-  for (const name of Object.keys(system.units)) {
-    // The suffix names the display unit itself, whatever the system calls by that name.
-    if (name === suffix) continue;
-    const other = unitScale(system, name);
-    // A number typed in `name` reaches display units through base:
-    // `(n * factor + offset - self.offset) / self.factor`.
-    const factor = other.factor / self.factor;
-    const offset = (other.offset - self.offset) / self.factor;
-    setOwn(accepts, name, offset === 0 ? factor : { factor, offset });
-  }
-  return {
-    suffix,
-    scale: self.factor,
-    ...(self.offset === 0 ? {} : { offset: self.offset }),
-    accepts,
-    ...(opts?.places === undefined ? {} : { places: opts.places }),
-    ...(opts?.compact ? { compact: true } : {}),
-  };
+  return kernelPrefUnit(system, display, opts, unitScale);
 }
-
-/** A length stored and shown in CSS pixels: what a leaf keyed `…Px` carries, a brush radius or a click's reach
- *  measured on screen rather than in world units. */
-export const PX_UNIT: PrefLinearUnit = { scale: 1, suffix: 'px' };

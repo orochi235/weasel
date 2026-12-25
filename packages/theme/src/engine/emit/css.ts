@@ -7,7 +7,7 @@ import type { RawToken } from '../../model/dtcg/types.ts';
 import type { BakedTheme } from '../bake.ts';
 import { VAR_REF, type AxisDependency } from '../deps.ts';
 import { scrollbarRules, stylesScrollbars } from '../../apply/scrollbars.ts';
-import { chainDecls, toggleDecls, type Context, type Stamp } from './contexts.ts';
+import { chainDecls, gatedDecls, schemeHelper, toggleDecls, type Context, type Stamp } from './contexts.ts';
 
 /** One theme to write as CSS: its baked tokens and the axes each token depends on. */
 export interface EmitInput {
@@ -39,15 +39,36 @@ function combinations(axes: AxisDefs, set: readonly string[]): AxisChoice[] {
   return out;
 }
 
-function checkSchemes({ name, axes }: BakedTheme): void {
+/** Why a theme's axis values or schemes cannot be written as CSS. */
+function schemeProblems({ name, axes }: BakedTheme): string[] {
+  const out: string[] = [];
   for (const [axis, def] of Object.entries(axes)) {
     for (const [value, entry] of Object.entries(def.values)) {
       const problem = axisValueProblem(value, entry);
-      if (problem) throw new Error(`Theme "${name}": axis "${axis}": ${problem}`);
+      if (problem) out.push(`Theme "${name}": axis "${axis}": ${problem}`);
     }
   }
   const schemes = schemeAxesProblem(axes);
-  if (schemes) throw new Error(`Theme "${name}": ${schemes}`);
+  if (schemes) out.push(`Theme "${name}": ${schemes}`);
+  return out;
+}
+
+/**
+ * Every reason {@link emitCss} cannot write `themes`, which it throws on: not exactly one default, an axis value or
+ * scheme CSS cannot hold, axis names that collide as attributes across all the themes, or a parent not among them.
+ */
+export function emitProblems(themes: readonly EmitInput[]): string[] {
+  const defaults = themes.filter((t) => t.isDefault).length;
+  const out = defaults === 1 ? [] : [`emitCss needs exactly one default theme, got ${defaults}`];
+  out.push(...themes.flatMap((t) => schemeProblems(t.baked)));
+  // Every theme's axes at once: the default theme's blocks match an element of any of them.
+  const names = axisNamesProblem(Object.assign({}, ...themes.map((t) => t.baked.axes)) as AxisDefs);
+  if (names) out.push(`emitCss: ${names}`);
+  const emitted = new Set(themes.map((t) => t.baked.name));
+  for (const { baked } of themes) {
+    if (baked.extends && !emitted.has(baked.extends)) out.push(`Theme "${baked.name}" extends "${baked.extends}", which is not being emitted`);
+  }
+  return out;
 }
 
 /** The theme's axes followed by any the default has and it lacks; a shared axis gets both themes' values. */
@@ -188,23 +209,62 @@ function contextsOf(plan: Plan, name: string, combo: AxisChoice, themed: boolean
   return out.every((x) => x.value === out[0]?.value) && out.length > 0 ? [{ when: theme, value: out[0].value }] : out;
 }
 
+/** Every plan's axes, the first plan's first and in its order, each axis with every plan's values. */
+function unionAxes(plans: readonly Plan[]): AxisDefs {
+  const out: Record<string, AxisDefs[string]> = {};
+  for (const p of plans) {
+    for (const [name, def] of Object.entries(p.axes)) {
+      const have = getOwn(out, name);
+      if (!have) {
+        setOwn(out, name, def);
+        continue;
+      }
+      const values = { ...have.values };
+      for (const [v, entry] of Object.entries(def.values)) if (!Object.hasOwn(values, v)) setOwn(values, v, entry);
+      setOwn(out, name, { ...have, values });
+    }
+  }
+  return out;
+}
+
+/** Whether `plan` declares every value `combo` stamps. */
+const knows = (plan: Plan, combo: AxisChoice) =>
+  Object.entries(combo).every(([a, v]) => Object.hasOwn(getOwn(plan.axes, a)?.values ?? {}, v));
+
+/**
+ * `color-scheme` at one value of `axis`: each `outer` theme's, gated on its theme, then `plan`'s own, which reads at
+ * its default where it lacks the value. With none of its own, an element outside every outer theme inherits it.
+ */
+function schemeDecls(plan: Plan, outer: readonly Plan[], axis: string, value: string): string[] {
+  const themed = outer.flatMap((p): Context[] => {
+    const scheme = axisScheme(p.schemes, axis, value);
+    return scheme ? [{ when: [['theme', p.theme]], value: scheme }] : [];
+  });
+  return gatedDecls('color-scheme', schemeHelper, themed, axisScheme(plan.schemes, axis, value));
+}
+
 /**
  * `plan`'s axis blocks. `outer` are the themes whose values the blocks also carry, gated on their theme, for an element
  * stamping an axis inside one of them: the default theme's unscoped blocks are the only ones such an element matches.
+ * So the blocks run over every axis and value any of them declares; where `plan` lacks one it reads at its default,
+ * and a combination no theme declares is left out.
  */
 function blocks(lines: string[], plan: Plan, selector: (attrs: string) => string[], outer: readonly Plan[] = []): void {
-  const { axes, names } = plan;
+  const { names } = plan;
+  const axes = unionAxes([plan, ...outer]);
   const covers = (p: Plan, n: string, set: readonly string[]) => p.all(n).length > 0 && set.every((a) => p.all(n).includes(a));
   for (const set of axisSets(axes)) {
-    // A token joins every set inside its own; what it is at the axes left out comes from the element's ancestors.
-    const members = names.filter((n) => covers(plan, n, set) || outer.some((p) => p.names.includes(n) && covers(p, n, set)));
-    const hasOwn = (n: string) => plan.own(n).length > 0;
-    const ownFirst = [...members.filter(hasOwn), ...members.filter((n) => !hasOwn(n))];
     const schemeAxis = set.length === 1 ? set[0] : undefined;
 
     for (const combo of combinations(axes, set)) {
-      const scheme = schemeAxis ? axisScheme(plan.schemes, schemeAxis, getOwn(combo, schemeAxis)!) : undefined;
-      if (ownFirst.length === 0 && !scheme) continue;
+      const varying = knows(plan, combo) ? [plan, ...outer] : outer.filter((p) => knows(p, combo));
+      if (varying.length === 0) continue;
+      // A token joins every set inside its own; what it is at the axes left out comes from the element's ancestors.
+      const members = names.filter((n) => varying.some((p) => p.names.includes(n) && covers(p, n, set)));
+      const hasOwn = (n: string) => plan.own(n).length > 0;
+      const ownFirst = [...members.filter(hasOwn), ...members.filter((n) => !hasOwn(n))];
+      const scheme = schemeAxis ? schemeDecls(plan, outer, schemeAxis, getOwn(combo, schemeAxis)!) : [];
+      if (ownFirst.length === 0 && scheme.length === 0) continue;
       const attrs = set.map((a) => wzlAttr(a, getOwn(combo, a)!)).join('');
       const decls = ownFirst.flatMap((name) => {
         const own = contextsOf(plan, name, combo, false);
@@ -212,7 +272,7 @@ function blocks(lines: string[], plan: Plan, selector: (attrs: string) => string
         const themed = outer.filter((p) => p.names.includes(name)).flatMap((p) => contextsOf(p, name, combo, true));
         return chainDecls(name, [...themed, ...own]);
       });
-      lines.push(...selector(attrs), ...(scheme ? [`  color-scheme: ${scheme};`] : []), ...decls, '}', '');
+      lines.push(...selector(attrs), ...scheme, ...decls, '}', '');
     }
   }
 }
@@ -222,12 +282,9 @@ function blocks(lines: string[], plan: Plan, selector: (attrs: string) => string
  * scoped to `[data-wzl-theme]`. Throws unless exactly one theme is the default.
  */
 export function emitCss(themes: readonly EmitInput[]): string {
+  const problems = emitProblems(themes);
+  if (problems.length > 0) throw new Error(problems.join('\n'));
   const defaults = themes.filter((t) => t.isDefault);
-  if (defaults.length !== 1) throw new Error(`emitCss needs exactly one default theme, got ${defaults.length}`);
-  for (const t of themes) checkSchemes(t.baked);
-  // Every theme's axes at once: the default theme's blocks match an element of any of them.
-  const names = axisNamesProblem(Object.assign({}, ...themes.map((t) => t.baked.axes)) as AxisDefs);
-  if (names) throw new Error(`emitCss: ${names}`);
 
   const byName = new Map(themes.map((t) => [t.baked.name, t.baked]));
   const def = defaults[0];

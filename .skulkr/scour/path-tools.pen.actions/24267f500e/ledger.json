@@ -66,6 +66,50 @@
    "at": "2026-12-06T04:46:51.905Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3440649,
+   "minutes": 1.4753,
+   "at": "2026-12-24T02:20:11.312Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2764627,
+   "minutes": 1.0468166666666667,
+   "at": "2026-12-24T02:21:21.131Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.31463529999999995,
+   "minutes": 1.2811833333333333,
+   "at": "2026-12-24T02:22:39.500Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.36316420000000005,
+   "minutes": 1.3053,
+   "at": "2026-12-24T02:24:02.447Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -533,6 +577,259 @@
      5
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "Double-click finishing drops a distinct nearby endpoint",
+   "where": "packages/path-tools/src/pen/penActions.ts:149 (takeBackDoubleClick)",
+   "severity": "medium",
+   "scenario": "At 1× zoom with snapping off, click (0,0), click (100,0), then double-click (105,0). After dropping the second click, the action also drops (105,0) because it is within the default 8 px close radius of (100,0). The finished path should retain the distinct endpoint placed by the first click.",
+   "size": "function",
+   "cause": "Close hit radius doubles as the duplicate-anchor test.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/pen/penActions.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Rebasing a continuation can undo a close the user just drew",
+   "where": "packages/path-tools/src/pen/penContinuation.ts:52 (refreshContinuation)",
+   "severity": "medium",
+   "scenario": "Pick up an open path, draw several new anchors, then externally move the picked endpoint before closing the draft. The continuation detaches as intended, but the detached subpath is forced open, so the explicit close disappears. The detached drawing has enough anchors to preserve a closed contour.",
+   "size": "function",
+   "cause": "Detachment clears the closed flag unconditionally.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Continuing a path can overwrite concurrent corner edits",
+   "where": "packages/path-tools/src/pen/penContinuation.ts:36 (refreshContinuation)",
+   "severity": "medium",
+   "scenario": "Pick up one end of a polyline, change the radius of an interior corner through the anchor editor, then add an anchor and finish. The corner edit leaves commands and coordinates unchanged, so the continuation writes back from the old path and restores its former corner geometry. The extension and corner edit should both survive.",
+   "size": "function",
+   "cause": "The stale-path check compares commands and coordinates only.",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/pen/penContinuation.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Drag-joining after a target endpoint moves distorts the target segment",
+   "where": "packages/path-tools/src/pen/penJoin.ts:55 (commitJoin)",
+   "severity": "medium",
+   "scenario": "Start a handle drag on another path's first endpoint at (100,0), move that endpoint to (100,40) through a concurrent scene edit, and release. The join keeps the press-time joint at (100,0), drops the moved endpoint from the refreshed target, and deletes the target node. The join should preserve the moved endpoint or decline and leave the target intact.",
+   "size": "function",
+   "cause": "Release validates the subpath but only uses press-time coordinates for the joint.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/pen/penJoin.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Rebasing a close drag drops the handles the user pulled",
+   "where": "packages/path-tools/src/pen/penContinuation.ts:46 (refreshContinuation)",
+   "severity": "medium",
+   "scenario": "Pick up a multi-anchor open path, extend it, and drag on its far end to close it. Move an interior anchor through a concurrent edit while the close drag is active, leaving the picked endpoint in place. The rebase keeps the interior move but copies the far end from the scene, discarding the close drag's handles and changing the curve shown in the preview.",
+   "fix": [
+    "packages/path-tools/src/pen/penActions.ts"
+   ],
+   "size": "function",
+   "cause": "The rebase carries draft edits at the picked endpoint only.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Panning during a continuation shifts the committed extension away from the placement",
+   "where": "packages/path-tools/src/pen/penContinuation.ts:72 (commitContinuation)",
+   "severity": "medium",
+   "scenario": "Pick up an endpoint on a parallax layer, pan the camera, then place and finish an anchor. The new anchor is recorded in the current view's world plane but converted back into the layer using the pickup camera's map. It renders away from the point where it was placed, and the old draft segment no longer overlays its source after the pan.",
+   "fix": [
+    "packages/path-tools/src/pen/penActions.ts",
+    "packages/path-tools/src/pen/penTrail.ts",
+    "packages/path-tools/src/pen/penPreviewLayer.ts",
+    "packages/path-tools/src/pen/penJoin.ts"
+   ],
+   "size": "design",
+   "cause": "Scene geometry and new pointer points share a draft coordinate space tied to two different camera states.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Continued rounded corners change shape in the preview under nonuniform zoom",
+   "where": "packages/path-tools/src/pen/penPreviewLayer.ts:83 (subpathToPath)",
+   "severity": "medium",
+   "scenario": "Pick up a path with a rounded interior corner at view scale (4,1). The preview transforms the anchor coordinates and scales the corner radius by the geometric mean, then draws a newly rounded corner in screen space. The source corner is stretched along X, so the preview diverges from the source and from the unchanged corner in the eventual commit.",
+   "size": "line",
+   "cause": "The screen transform keeps editable corner radii instead of expanding the corner curves.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The closing preview ignores the first anchor's incoming handle",
+   "where": "packages/path-tools/src/pen/penPreviewLayer.ts:170 (penPreviewCommands)",
+   "severity": "medium",
+   "scenario": "Drag the first anchor to create mirrored handles, add two corner anchors, and hover over the first anchor. The band shows a straight segment into the close target because the last anchor has no out-handle. Clicking closes with a cubic through the first anchor's in-handle, so the closing segment jumps to a different shape.",
+   "size": "function",
+   "cause": "The close-hint path uses the same one-handle rubber band as an ordinary placement.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/pen/penPreviewLayer.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "A refused insertion clears the finished pen draft",
+   "where": "packages/path-tools/src/pen/penCommit.ts:37 (commitPen)",
+   "severity": "medium",
+   "scenario": "Supply a custom path node factory through SceneCanvas and have it decline an insertion. The insert dep returns null. Pressing Enter after drawing several anchors clears the draft anyway, leaving no node and no draft to finish again. The join route already preserves the draft when its insertion is refused.",
+   "fix": [
+    "packages/path-tools/src/pen/penActions.ts",
+    "packages/path-tools/src/pen/penCommit.ts",
+    "packages/path-tools/src/pen/penJoin.ts"
+   ],
+   "size": "function",
+   "cause": "insertion result ignored",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A stale continuation can consume a different subpath at the same index",
+   "where": "packages/path-tools/src/pen/penContinuation.ts:39 (refreshContinuation)",
+   "severity": "low",
+   "scenario": "Pick up subpath zero of a compound path with two open subpaths ending at the same point. Before finishing the extension, remove only the picked subpath with anchor editing. The remaining subpath shifts into index zero and passes the endpoint coordinate check. Finishing replaces it with the continued geometry plus the new anchors. Since the original subpath was removed, the pen should keep the newly drawn extension separate.",
+   "fix": [
+    "packages/path-tools/src/pen/penContinuation.ts",
+    "packages/path-tools/src/pen/usePenTool.ts"
+   ],
+   "size": "design",
+   "cause": "subpath index and shared endpoint used as identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -551,8 +848,38 @@
     "at": "2026-11-26T05:17:15.793Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1262
  },
  "lines": 700,
- "firstArea": "path-tools.pen_1"
+ "firstArea": "path-tools.pen_1",
+ "reviewAt": "acac2d7c4d38a1d5dd0d7b56ee9c6f94897bf939",
+ "fixMoves": [
+  {
+   "run": 510,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "9f381576f42929abe9b67a3c96bfe34d5ca883f8",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "9f381576f42929abe9b67a3c96bfe34d5ca883f8",
+   "to": "9de46eac1134704f1d18c957e76589ff7968689b",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "9de46eac1134704f1d18c957e76589ff7968689b",
+   "to": "acac2d7c4d38a1d5dd0d7b56ee9c6f94897bf939",
+   "kept": 0.969
+  }
+ ]
 }

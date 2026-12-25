@@ -76,14 +76,16 @@ export function tessellateStroke(
  * The outline of the ribbon {@link tessellateStroke} builds, as rings of flat
  * x, y pairs in the path's own offsets, whose nonzero fill is the region the
  * ribbon covers: a union of the rings (`ringsToPath`) resolves its overlaps
- * without one of its triangles.
+ * without one of its triangles. Dashes whose caps fill the gap between them
+ * are one ring: a union's cost is the square of what overlaps, and a fine
+ * dash under a wide stroke is thousands of dashes over one another.
  */
 export function strokeOutlineRings(path: Path, stroke: Stroke, opts: StrokeOptions = {}): number[][] {
   const style = ribbonStyle(stroke);
   if (!widthHasInk(style.width)) return [];
   const rings: number[][] = [];
   const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [], rings };
-  for (const sub of ribbonRuns(path, stroke, style, opts)) {
+  for (const sub of ribbonRuns(path, stroke, style, opts, style)) {
     // A run's rings read only the vertices it emitted.
     for (const list of [out.verts, out.idx, out.anchorA, out.anchorB, out.anchorT]) list.length = 0;
     expandPolyline(sub, style, out);
@@ -93,8 +95,9 @@ export function strokeOutlineRings(path: Path, stroke: Stroke, opts: StrokeOptio
 }
 
 /** The pieces of `path` a ribbon drawn in `style` is drawn along: flattened, trimmed, inset, and dashed. Which joins
- *  bevel for their taper is read on each whole line first, so a cut that shortens a segment keeps its joins' shape. */
-function ribbonRuns(path: Path, stroke: Stroke, style: RibbonStyle, opts: StrokeOptions): RibbonPolyline[] {
+ *  bevel for their taper is read on each whole line first, so a cut that shortens a segment keeps its joins' shape.
+ *  Dashes `caps` close up are one piece (`dashPolylines`). */
+function ribbonRuns(path: Path, stroke: Stroke, style: RibbonStyle, opts: StrokeOptions, caps?: RibbonStyle): RibbonPolyline[] {
   const metric = opts.metric;
   const { polylines, rectInMetric } = strokePolylines(path, stroke, style.width, opts.flattenTolerance, metric);
   for (const pl of polylines) {
@@ -119,7 +122,7 @@ function ribbonRuns(path: Path, stroke: Stroke, style: RibbonStyle, opts: Stroke
   } else {
     runs = polylines.flatMap((pl) => trimInSpace(pl, from, ribbonSpace, opts.startInset, opts.endInset) ?? []);
   }
-  return dashPolylines(runs, stroke.dash, phases, dashLength, stroke.dashOffset);
+  return dashPolylines(runs, stroke.dash, phases, dashLength, stroke.dashOffset, caps);
 }
 
 /** How `stroke` draws its ribbon, its `{ px }` width read at scale 1. */

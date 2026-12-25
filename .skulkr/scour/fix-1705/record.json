@@ -1,0 +1,328 @@
+{
+ "run": 1705,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.35-forge",
+   "ledgerCommit": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ee53543b5d95e0dd5a7158e3d526ffabc828cd90",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/edits.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/edits.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/toolbars.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/toolbars.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/edits.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/edits.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/connect.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/connect.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/connect.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/link.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/link.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/file.ts",
+        "apps/guide-stoat/src/steps/35-forge/commands.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] Other insertion tools advance the Add box sequence (scour): fixed 5cbcfe5517",
+       "sha": "5cbcfe5517"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] Deleting a lane box lets the next addition reuse a surviving box's label (scour): fixed 5cbcfe5517",
+       "sha": "5cbcfe5517"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "- [D1] The Start color slider shows blue for fills outside its palette (scour): fixed fd079c075f",
+       "sha": "fd079c075f"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] The Start color slider stays editable after Start is deleted (scour): fixed fd079c075f",
+       "sha": "fd079c075f"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] The color slider tries to edit a locked Start (scour): fixed fd079c075f",
+       "sha": "fd079c075f"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] Canceling the color slider leaves its edit in history (scour): fixed fd079c075f",
+       "sha": "fd079c075f"
+      },
+      {
+       "id": "D17",
+       "verdict": "not a defect",
+       "line": "- [D17] Connection drags can snap to a hidden box (scour): not a defect (no longer applies). 5018b9743c already gates `BOX_CENTERS.collect` in this step through `nodeGates`, for both hidden and locked boxes, including flags inherited from a group or layer.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Connection drops can pick a non-box over a visible box (scour): fixed cd19a9c0ed",
+       "sha": "cd19a9c0ed"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] A modified click on a connection handle has no matching action (scour): fixed b3dad3205f. Its test is a browser test and has not been run.",
+       "sha": "b3dad3205f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] Unlocking the backdrop can put dropped images on the backdrop layer (scour): fixed 9f873b57ca. The ruling says a drawn box declines when the boxes layer is locked, but it threw. Every insert kind now declines there.",
+       "sha": "9f873b57ca"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] The box tool previews into an entered group but commits to the page (scour): fixed 502a8fcead",
+       "sha": "502a8fcead"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] Connecting overlapping boxes can create a link with no visible line (scour): fixed e1935d73a8. The drop is declined, and the commit message records that choice.",
+       "sha": "e1935d73a8"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] Links reverse direction between partially overlapping boxes (scour): fixed 22530a0e3b",
+       "sha": "22530a0e3b"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] Two simultaneous stencil carries overwrite each other's ghost (scour): fixed 6f51f6279f",
+       "sha": "6f51f6279f"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] Canceling a stencil carry can still activate the stencil row (scour): fixed 40c2693102",
+       "sha": "40c2693102"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] A pending Open can replace a document created by a later New (scour): fixed 9a105dd992",
+       "sha": "9a105dd992"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1705-35-forge-repair",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 16,
+       "total": 16
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.0575482000000003,
+     "minutes": 20.541066666666666
+    },
+    {
+     "n": 2,
+     "on": "d64e193a18b7b0a5d314f39309844b13e4a90000",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/document.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/35-forge/rulers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] Canvas and sidebar overflow narrow frames (scour): fixed 8cd03a8d2b. Reproduced at 700px, where the old sidebar ended at 832px. This is Chapter 30's version of step 16's layout, using the measured canvas size. The stored width is left alone, and a resize does not refit a moved view.",
+       "sha": "8cd03a8d2b"
+      },
+      {
+       "id": "D2",
+       "verdict": "not a defect",
+       "line": "- [D2] Overview allows resizes below 60 by 40 (scour): not a defect (no longer applies). c5cb8879ae already passes `selectTool={DRAG_OPTIONS}` to this step's overview. I confirmed that by blame and added no test for it here.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] New keeps the previous document's selection (scour): fixed d34e26c7d6. New and a loaded Open both clear the selection; a failed Open keeps it. The two replacement tests failed before the fix.",
+       "sha": "d34e26c7d6"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Hiding the rulers also removes the guides (scour): fixed 9460fab90a. The guides layer and its snap source are now a preset that is always on. The rulers' preset is on only while they are shown. The browser test failed before the fix.",
+       "sha": "9460fab90a"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1705-35-forge-repair",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 16,
+       "total": 16
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.9797898000000005,
+     "minutes": 14.653216666666667
+    }
+   ]
+  }
+ ],
+ "commit": "ee53543b5d95e0dd5a7158e3d526ffabc828cd90",
+ "on": "main",
+ "started": "2026-12-24T23:24:13.419Z",
+ "finished": "2026-12-25T00:29:30.970Z",
+ "stopped": true,
+ "landing": "main merged f6569c8094 by hand",
+ "landedAt": "2026-12-25T05:40:37.000Z"
+}

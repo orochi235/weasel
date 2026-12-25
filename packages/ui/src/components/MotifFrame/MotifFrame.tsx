@@ -1,6 +1,7 @@
-import { createContext, type ReactNode, useContext, useId } from 'react';
+import { createContext, type ReactNode, useContext, useId, useLayoutEffect, useRef } from 'react';
 import { useAppearance } from '../appearance';
 import { Disabled } from '../Disabled';
+import { CarriedFocus } from './carryFocus';
 import s from './MotifFrame.module.css';
 import { divider } from './motifs/divider';
 import { rule } from './motifs/rule';
@@ -92,6 +93,13 @@ export function MotifFrame({
   const appearance = useAppearance({ stance, grade, emphasis, tint });
   const inherited = useContext(MotifContext);
   const named = useContext(NamedMotifContext);
+  // A twisty moved to the heading's other end is a new element in every motif; this carries focus across the move.
+  const carryRef = useRef(false);
+  const twistyShown = !hidden && drawn(twisty);
+  // A twisty that went away for good leaves nothing to carry focus to, so a later one does not take it.
+  useLayoutEffect(() => {
+    if (!twistyShown) carryRef.current = false;
+  });
   if (hidden) return null;
   const asked = typeof motif === 'string' ? getOwn(named, motif) : motif;
   const chosen = asked ?? inherited[kind] ?? fallback ?? BUILT_IN[kind];
@@ -107,5 +115,7 @@ export function MotifFrame({
   const shownTitle = disabled && drawn(title) ? <span className={s.titleDisabled}>{title}</span> : title;
   // A scope, not `inert` on the root, so the heading's controls stay live: one of them may turn the frame back on.
   const body = <Disabled when={disabled === true}>{children}</Disabled>;
-  return chosen.render({ heading: { title: shownTitle, titleId, inline, note, level, twisty, twistyAt, leading, actions }, body, root });
+  // An undrawn twisty stays undrawn, so a motif's `headed()` answers as before.
+  const carried = twistyShown ? <CarriedFocus carryRef={carryRef}>{twisty}</CarriedFocus> : twisty;
+  return chosen.render({ heading: { title: shownTitle, titleId, inline, note, level, twisty: carried, twistyAt, leading, actions }, body, root });
 }

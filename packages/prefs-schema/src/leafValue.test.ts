@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { prefValueOrDefault, prefValueAbsent } from './leafValue';
-import type { PrefLeaf } from './schema';
+import { prefValueOrDefault, prefValueAbsent } from './index';
+import type { PrefLeaf } from './index';
 
 const number = { kind: 'number', name: 'Gap', description: '', default: 4 } as PrefLeaf;
 const clearable = { kind: 'number', name: 'Gap', description: '', default: 4, clearable: true } as PrefLeaf;

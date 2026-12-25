@@ -6,7 +6,21 @@
   border-radius: var(--_s-radius);
   padding: var(--_s-pad);
   box-shadow: var(--wzl-bevel-raised, none);
-  /* With no blur set this is none: any other filter makes the sheet a containing block for fixed descendants. */
+  /* Neither makes a containing block for fixed descendants; they keep the blur below under the sheet's content. */
+  position: relative;
+  isolation: isolate;
+}
+
+/* The blur is drawn on a layer of its own, over the whole border box: any backdrop filter, a zero-radius blur
+   included, makes its element a containing block for fixed descendants, and this layer has none. With no blur
+   set it is none. */
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--_s-border-width, 0px));
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
   --_s-backdrop: blur(var(--_s-blur));
   backdrop-filter: var(--_s-backdrop, none);
   -webkit-backdrop-filter: var(--_s-backdrop, none);
@@ -22,7 +36,8 @@
   text-transform: var(--_s-title-case);
   color: var(--_s-title-color);
   padding: var(--_s-title-inset, 0);
-  margin: 0 0 var(--wzl-prop-panel-title-gap, 8px);
+  margin: 0;
+  margin-block-end: var(--wzl-prop-panel-title-gap, 8px);
 }
 
 .head {
@@ -30,7 +45,8 @@
   display: flex;
   align-items: center;
   gap: var(--wzl-space-4);
-  margin: 0 0 var(--wzl-prop-panel-title-gap, 8px);
+  margin: 0;
+  margin-block-end: var(--wzl-prop-panel-title-gap, 8px);
 }
 
 .head > .title {
@@ -40,9 +56,9 @@
   align-self: var(--wzl-prop-panel-actions-align, center);
 }
 
-/* A folded frame is its heading alone, so the gap under the title goes too. */
-.sheet[data-collapsed] > .head {
-  margin-bottom: 0;
+/* A folded frame is its heading alone, so the gap under the title goes too, unless a note stays drawn under it. */
+.sheet[data-collapsed] > .head:not(:has(~ :not([hidden]))) {
+  margin-block-end: 0;
 }
 
 /* The basis is a hook for content that has to line up with the sheet's body:

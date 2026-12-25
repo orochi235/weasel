@@ -297,7 +297,7 @@ describe('insertDep wired in SceneCanvas', () => {
 
     let result: string | null = 'sentinel';
     act(() => {
-      result = capturedCommit!({ x: 0, y: 0, width: 10, height: 10 }, { kind: 'unknown-kind' });
+      result = capturedCommit!({ x: 0, y: 0, width: 10, height: 10 }, { kind: 'unknown-kind' } as never);
     });
 
     expect(result).toBeNull();
