@@ -8991,3 +8991,11 @@ Calls the lanes made without a ruling:
   a record of what each level wrote. The ruling described an older writer whose drops were a page-wide set keyed by
   object identity and filled at two sites; 06e7e09232 (2026-12-24) had already keyed them by place and recorded every
   skip that leaves a command or part of one out, so each symptom is met, and tests pin each (pdf.fonts D21, D23, D26).
+
+- 2026-12-25 (the ruling's direction, scour fix 1795): an export waits for what it draws and reports exactly what the
+  written file lacks. `warmRender` plans the render again after a wait that loaded something and loads what that plan
+  asks for and was not waited for yet (faces, paint kinds, pictures, an SVG's raster at the size drawn), until a plan
+  asks for nothing new, waiting for each at most once (a picture twice: its load, then a raster or a reload); it
+  reports only what its last plan draws without. `reportCommandLosses` counts a picture still loading when drawn as a
+  loss, so a strict export refuses a placeholder and a best-effort one says so. A loss reported by the warm's last
+  plan still stands when a registration lands between that plan and the export's read.

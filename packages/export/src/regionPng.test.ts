@@ -4,6 +4,7 @@
  * read back.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getImageBitmap } from '@weasel-js/renderer';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import { createRasterSession, rasterToPng, type RasterSession } from '@weasel-js/core';
 import { plainScene } from './testing/plainScene';
@@ -27,7 +28,14 @@ function heldLoads() {
   return { release: (src: string) => waiting.get(src)?.() };
 }
 
-beforeEach(() => _resetImageCacheForTests());
+beforeEach(() => {
+  _resetImageCacheForTests();
+  vi.mocked(createRasterSession).mockReturnValue({
+    renderPlan: () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4) }),
+    dispose: () => {},
+  } as unknown as RasterSession);
+  vi.mocked(rasterToPng).mockImplementation(async () => new Blob([], { type: 'image/png' }));
+});
 afterEach(() => _resetImageCacheForTests());
 
 describe('exportRegionPng', () => {
@@ -53,5 +61,24 @@ describe('exportRegionPng', () => {
     vi.mocked(rasterToPng).mockImplementation(async () => { events.push('encode'); return new Blob([], { type: 'image/png' }); });
     await exportRegionPng(scene, pageRegion(pages[0]!), { scale: 1 });
     expect(events).toEqual(['read back', 'dispose', 'encode']);
+  });
+
+  it('is not held up by a picture loading elsewhere on the page that the region does not draw', async () => {
+    const { scene, pages } = plainScene();
+    __setImageLoaderForTests((src) => (src === 'stalled.png' ? new Promise<ImageBitmap>(() => {}) : Promise.resolve(bitmap(src))));
+    getImageBitmap('stalled.png');
+    await expect(exportRegionPng(scene, pageRegion(pages[0]!), { scale: 1, strict: true })).resolves.toBeInstanceOf(Blob);
+  });
+
+  it('writes a strict export whose pictures loaded while it waited, reporting nothing', async () => {
+    const { scene, pages } = plainScene();
+    const loads = heldLoads();
+    scene.add({ id: 'i', kind: 'mark', layer: 'main', parent: null, pose: { x: 150, y: 10, width: 20, height: 20 }, data: { image: { src: 'slow' } } } as never);
+    const heard: unknown[] = [];
+    const blob = exportRegionPng(scene, pageRegion(pages[0]!), { scale: 1, strict: true, onDiagnostic: (d) => heard.push(d) });
+    await tick();
+    loads.release('slow');
+    await expect(blob).resolves.toBeInstanceOf(Blob);
+    expect(heard).toEqual([]);
   });
 });
