@@ -2,7 +2,7 @@ import {
   asNodeId, isPageStructure, pageIdOf, worldPoseOf, type PlacedPage, type RectPose, type Scene,
 } from '@weasel-js/core';
 import {
-  applyLayout, buildGraph, layered, planOf, routesOf, sceneParticipants, type GraphSource,
+  applyLayout, buildGraph, layered, planOf, routesOf, sceneParticipants, type Graph, type GraphSource,
 } from '@weasel-js/diagram';
 import { rectContainsPoint, rectsOverlap, type Rect } from '@weasel-js/geom';
 import type { StoatData, StoatLayer } from './model';
@@ -16,6 +16,17 @@ const OPTIONS = { direction: 'right', rankGap: 60 } as const;
 const liesIn = (page: Rect) => (box: Rect) => (
   rectContainsPoint(page, box.x, box.y) && rectContainsPoint(page, box.x + box.width, box.y + box.height)
 );
+
+/** `graph` with the boxes in `locked` free to move, unless their own trait pins them. */
+function unlockedIn(scene: Scene<unknown, string, RectPose>, graph: Graph, locked: ReadonlySet<string>): Graph {
+  const pinnedByTrait = (id: string) => (
+    (scene.get(asNodeId(id))?.data as { diagram?: { pinned?: boolean } } | undefined)?.diagram?.pinned === true
+  );
+  const nodes = graph.nodes.map((node) => (
+    locked.has(node.id) && !pinnedByTrait(node.id) ? { ...node, pinned: false } : node
+  ));
+  return { ...graph, nodes };
+}
 
 /** What Auto layout did: how many boxes it moved, or why it moved none. */
 export type LaidOut = { moved: number } | { refused: string };
@@ -33,15 +44,17 @@ export function autoLayout(scene: Scene<StoatData, StoatLayer>, page: PlacedPage
   const source: GraphSource<RectPose> = () => [...everything()].filter(({ node }) => (
     onPage(node.id) && !placesChildren(diagram.get(asNodeId(node.id))?.parent)
   ));
+  // The graph pins every box a lock holds, its own or a group's, page's, or layer's above it, so the plan places the
+  // rest around them and holds only moves that will be written.
   const graph = buildGraph(source);
-  // The boxes a lock holds, their own or a group's, page's, or layer's above them, are pins: the plan places the
-  // rest around them, so it holds only moves that will be written.
   const locked = new Set(graph.nodes.filter((node) => diagram.isLocked(asNodeId(node.id))).map((node) => node.id));
-  // The plan first, written nowhere: each moved box's new corner, anchored on the first locked box, or else where
+  // The plan first, written nowhere: each moved box's new corner, anchored on the first pinned box, or else where
   // the boxes' bounds start now.
-  const plan = planOf(layered, graph, { ...OPTIONS, pin: locked });
-  // Nothing to move: the page is laid out, unless the locks are what keep the boxes where they are.
-  if (plan.moves.size === 0 && locked.size > 0 && planOf(layered, graph, OPTIONS).moves.size > 0) {
+  const plan = planOf(layered, graph, OPTIONS);
+  // Nothing to move: the page is laid out, unless the locks are what keep the boxes where they are, which a plan
+  // with the locked boxes free says.
+  const blocked = () => planOf(layered, unlockedIn(diagram, graph, locked), OPTIONS).moves.size > 0;
+  if (plan.moves.size === 0 && locked.size > 0 && blocked()) {
     return { refused: 'Auto layout would move locked boxes' };
   }
   const moved = graph.nodes.flatMap((node): Rect[] => {
