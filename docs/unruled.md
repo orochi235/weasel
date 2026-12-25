@@ -5499,6 +5499,12 @@ Calls the lanes made without a ruling:
   representation, such as a spiro, which rebuilds its curve from the anchors and keeps no handle the bridge adds; at
   0 it joins with a straight segment as before. Carrying the tension into the representation's own form was the
   alternative.
+## Audit scour fix 1710 (2026-12-24): path-tools' pen and constraints
+
+- 2026-12-24 (the ruling's direction, scour fix 1710): `EditPathEffectParams` is a union discriminated by `kind`: a
+  call naming a kind takes that kind's settings only, so `{ kind: 'repeatAlong', steps: 8 }` no longer typechecks; a
+  call naming none keeps every kind's settings together, for a mixed selection. Keeping one intersection with an
+  independent `kind` was the alternative (`path-tools.constraints` D25).
 ## Audit scour fix 347 (2026-12-07): symmetry
 
 - 2026-12-07 (the fixer's call): where a wallpaper's row handle sits on its step handle, a press takes the row, and

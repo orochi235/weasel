@@ -17,7 +17,7 @@ export {
   createPathStructurePreset, createPoisePreset,
 } from './featurePresets';
 export type {
-  ActionParamSchema, EditPathEffectParams, OffsetPathParams, PathEffectParams, SetFilletsParams, TweenParams,
+  ActionParamSchema, EditPathEffectParams, OffsetPathParams, PathEffectKindParams, PathEffectParams, SetFilletsParams, TweenParams,
 } from './actionParamSchema';
 export { pathToolsKitSettingsSchema, type PathToolsKitTargetSettings } from './kitSettings';
 
