@@ -57,13 +57,15 @@ export interface Starter {
   /**
    * For a voice whose samples are made off the main thread: hand it over at
    * the call rather than when the scheduler fires, so a stall between the two
-   * cannot delay it. Returns the voice's output in place of a node chain, and
-   * what cancels it if it is torn down before it starts.
+   * cannot delay it. Does all that can fail (the bus's processor, the event) and
+   * posts nothing; `commit` posts it, and returns the voice's output in place of
+   * a node chain and what cancels it if it is torn down before it starts. A slot
+   * is claimed between the two, so a booking that throws has stolen no one.
    */
-  book?(voice: LiveVoice, at: { bus: string; when: number; level: number; pan: number }): Booking;
+  book?(voice: LiveVoice, at: { bus: string; when: number; level: number; pan: number }): { commit(): Booking };
 }
 
-/** What `Starter.book` returns. */
+/** What a committed `Starter.book` returns. */
 export interface Booking {
   out: VoiceOut;
   cancel(): void;

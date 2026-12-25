@@ -271,8 +271,9 @@ function newVoice(id: number, slots: Slots, common: VoiceOptions, remote: boolea
   };
 }
 
-/** Post a worklet voice to its processor. One due at `dueAt` takes its slot first, so the steal is posted ahead of it
- *  and the processor starts it with the room made. */
+/** Post a worklet voice to its processor. One due at `dueAt` takes its slot between preparing and posting: after
+ *  what can fail, so a booking that throws has stolen no one, and before the post, so the steal reaches the
+ *  processor ahead of the voice and it starts with the room made. */
 function bookVoice(
   voice: LiveVoice,
   book: NonNullable<Starter['book']>,
@@ -282,9 +283,10 @@ function bookVoice(
   teardown: VoiceOps['teardown'],
 ): void {
   voice.spatialGain = spatial.gain;
+  const prepared = book(voice, { bus, when: voice.when, level: voice.baseGain * spatial.gain, pan: spatial.pan });
   if (dueAt !== null) claimSlot(voice, dueAt, teardown);
   try {
-    const booking = book(voice, { bus, when: voice.when, level: voice.baseGain * spatial.gain, pan: spatial.pan });
+    const booking = prepared.commit();
     voice.out = booking.out;
     voice.unbook = booking.cancel;
   } catch (err) {

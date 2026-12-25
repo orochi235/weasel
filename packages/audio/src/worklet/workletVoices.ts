@@ -115,8 +115,16 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
           entry.source.end();
         }
       };
-      node.connect(deps.busInput(name));
-      watchSlots(slots, (event) => { node.port.postMessage(event); });
+      try {
+        node.connect(deps.busInput(name));
+        watchSlots(slots, (event) => { node.port.postMessage(event); });
+      } catch (err) {
+        // No half-made bus: the next voice tries afresh, and the slots tell nothing to a node that is gone.
+        slots.watch = undefined;
+        node.port.onmessage = null;
+        node.disconnect();
+        throw err;
+      }
       bus = { node, booked };
       buses.set(name, bus);
     }
@@ -132,21 +140,26 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
     let post: (e: ToProcessor) => void = () => {};
     return {
       ready: () => true,
-      book(voice, at): Booking {
+      book(voice, at) {
+        // Everything that can throw, before the engine claims a slot and posts a steal.
         const bus = ensureBus(at.bus);
-        post = (e) => { bus.node.port.postMessage(e); };
-        post(event(voice, at.when / 1000, at.level, at.pan));
-        source = workletSource(post, voice.id);
-        bus.booked.set(voice.id, { voice, source });
-        voice.retune = () => { post({ kind: 'retune', id: voice.id, rate: voice.rate, detune: voice.detune }); };
-        return {
-          out: workletOut(ctx, post, voice.id),
-          cancel: () => {
-            post({ kind: 'stop', id: voice.id, at: 0 });
-            // Nothing waits on the `ended` of a voice that never started, and a suspended context may not send it.
-            bus.booked.delete(voice.id);
-          },
+        const first = event(voice, at.when / 1000, at.level, at.pan);
+        const commit = (): Booking => {
+          post = (e) => { bus.node.port.postMessage(e); };
+          post(first);
+          source = workletSource(post, voice.id);
+          bus.booked.set(voice.id, { voice, source });
+          voice.retune = () => { post({ kind: 'retune', id: voice.id, rate: voice.rate, detune: voice.detune }); };
+          return {
+            out: workletOut(ctx, post, voice.id),
+            cancel: () => {
+              post({ kind: 'stop', id: voice.id, at: 0 });
+              // Nothing waits on the `ended` of a voice that never started, and a suspended context may not send it.
+              bus.booked.delete(voice.id);
+            },
+          };
         };
+        return { commit };
       },
       start(voice) {
         voice.release = () => { post({ kind: 'release', id: voice.id }); };
