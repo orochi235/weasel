@@ -95,7 +95,7 @@ export const title = (stage: EffectStage, options: BranchOptions | undefined, ga
     : { text: stage.title, at: { u: 0.5, v: 1 }, self: { u: 0.5, v: 0 }, offset: { x: 0, y: gap } });
 
 /** The point `s` edges along the diamond's left half, from its top vertex (0) through its left one (1) to its bottom one (2). */
-const onDiamondLeft = (s: number): PortAnchor => (s <= 1 ? { u: 0.5 - s / 2, v: s / 2 } : { u: (s - 1) / 2, v: (s + 1) / 2 });
+const onDiamondLeft = (s: number): PortAnchor => (s <= 1 ? { u: 0.5 - s / 2, v: s / 2 } : { u: (s - 1) / 2, v: s / 2 });
 
 /**
  * Inputs on a diamond whose control comes from below, as points on its drawn outline. Signals are centered on the

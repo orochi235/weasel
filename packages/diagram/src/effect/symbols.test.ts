@@ -185,6 +185,10 @@ describe('branch symbols', () => {
             outputs: [{ id: 'yes', type: 'image' }, { id: 'no', type: 'image' }],
           };
           const node = branchNode(stage, P, 'diamond', { direction, controlSide: direction === 'down' ? 'right' : 'bottom' });
+          for (const input of stage.inputs!) {
+            const at = node.ports!.find((p) => p.id === input.id)!.at;
+            expect(Math.abs(at.u - 0.5) + Math.abs(at.v - 0.5), `${input.id} on the drawn diamond`).toBeCloseTo(0.5, 9);
+          }
           const placed = portsOnOutline(node.ports!.map((p) => ({
             id: p.id, nodeId: 'd', normal: null, point: { x: p.at.u * bounds.width, y: p.at.v * bounds.height },
           })), node.outline!, bounds);
