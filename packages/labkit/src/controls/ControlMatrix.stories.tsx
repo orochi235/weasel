@@ -96,7 +96,8 @@ function useLooks(inherit = true) {
 }
 
 /** Six primitives and their Defaults in a 360px sidebar. Click a cell to edit
- *  it, Option-click a pinned one to hand it back to Defaults. */
+ *  it, Option-click a primitive's pinned cell to hand it back to Defaults. The
+ *  Defaults column is the fallback, so its cells stay pinned. */
 export const Looks: Story = {
   render: function Render(args) {
     const { schema, shown, autoPaths, setConfig } = useLooks(args.inherit !== false);
