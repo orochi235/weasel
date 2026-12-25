@@ -31,6 +31,12 @@ describe('isPathLike', () => {
     expect(isPathLike({ kind: 'rect', x: 0, y: 0, width: 1, height: 1 })).toBe(true);
   });
 
+  it('rejects a pose of its own that borrows the polygon discriminator without the packed path', () => {
+    const custom = { kind: 'polygon', x: 4, y: 6, width: 10, height: 10, vertices: [{ x: 4, y: 6 }] };
+    expect(isPathLike(custom)).toBe(false);
+    expect(AUTO_POSE_DESCRIPTOR.getBounds(custom)).toEqual({ x: 4, y: 6, width: 10, height: 10 });
+  });
+
   it('rejects plain rect poses without a `kind` field', () => {
     expect(isPathLike({ x: 0, y: 0, width: 1, height: 1 })).toBe(false);
   });
