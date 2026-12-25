@@ -31,7 +31,7 @@ import { PAGE_SIZE, MAX_PAGES, _resetPagesForTests } from './dynamicPages';
 import { dropBakes, onPagesEmptied, _resetBakeQueueForTests } from './bakeQueue';
 import { familyKeys, watchFontLoads } from './fontLoads';
 import { canvasWeight, createCanvasRasterizer, BAKE_SIZE, type GlyphRasterizer } from './glyphRasterizer';
-import { collectGlyphs, forgetGlyphs, makeFace, type Face } from './dynamicFace';
+import { collectGlyphs, forgetGlyphs, makeFace, type DynamicFace, type Face } from './dynamicFace';
 
 export { PAGE_SIZE, MAX_PAGES };
 export {

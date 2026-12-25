@@ -37,7 +37,7 @@ import { normalizeVariant, type FontStyle, type FontVariant } from '../fontStyle
 import { cssString } from '../cssFamily';
 import { createOpenTypeParser, openTypeParser } from './opentypeParser';
 import { closeContours } from './closeContours';
-import { isArrayBuffer, readShared, readSource, type OutlineSource } from './readOutlineSource';
+import { isArrayBuffer, readShared, type OutlineSource } from './readOutlineSource';
 import { emitOutlineBytes, emitOutlineRemoved, type OutlineCssSource } from './outlineDom';
 
 export type { OutlineSource } from './readOutlineSource';
