@@ -61,6 +61,19 @@ describe('satisfiesRange', () => {
     expect(satisfiesRange('1.8.0', '*.2')).toBeNull();
     expect(satisfiesRange('1.8.0', '1.x.x')).toBe(true);
   });
+
+  it('reads a prerelease or build tail only as semver writes one', () => {
+    for (const range of ['^1.2.3-rc..1', '1.2.3-.rc', '1.2.3-rc.', '1.2.3-', '1.2.3-01', '1.2.3+b..1', '1.2.3+']) {
+      expect(satisfiesRange('1.2.3', range), range).toBeNull();
+    }
+    for (const version of ['1.2.3-rc..1', '1.2.3-01', '1.2.3+']) {
+      expect(satisfiesRange(version, '*'), version).toBeNull();
+    }
+    expect(satisfiesRange('1.2.3', '^1.2.3-rc.1')).toBe(true);
+    expect(satisfiesRange('1.2.3-0', '>=1.2.3-0')).toBe(true);
+    expect(satisfiesRange('1.2.3-1a', '>=1.2.3-0')).toBe(true);
+    expect(satisfiesRange('1.2.3+b.01', '1.2.3')).toBe(true);
+  });
 });
 
 describe('checkRequirements', () => {
@@ -77,6 +90,12 @@ describe('checkRequirements', () => {
   it('reports a range it cannot read', () => {
     expect(checkRequirements({ core: 'latest' }, { core: '1.8.2' })).toEqual([
       { package: 'core', range: 'latest', running: '1.8.2', reason: 'invalid-range' },
+    ]);
+  });
+
+  it('reports a malformed prerelease as a range it cannot read', () => {
+    expect(checkRequirements({ core: '^1.2.3-rc..1' }, { core: '1.2.3' })).toEqual([
+      { package: 'core', range: '^1.2.3-rc..1', running: '1.2.3', reason: 'invalid-range' },
     ]);
   });
 

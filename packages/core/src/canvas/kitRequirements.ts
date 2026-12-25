@@ -40,8 +40,13 @@ interface Version { triple: Triple; pre: readonly (string | number)[] }
 interface Comparator { op: '>=' | '<' | '>' | '<='; v: Version }
 
 const UNKNOWN_SUFFIX = '-unknown';
-const VERSION_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
-const PARTIAL_RE = /^v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+// semver's tail, for versions and ranges alike: dot-separated identifiers, none empty, and a numeric prerelease
+// identifier without a leading zero.
+const PRE_ID = '(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)';
+const BUILD_ID = '[0-9A-Za-z-]+';
+const TAIL = `(?:-(${PRE_ID}(?:\\.${PRE_ID})*))?(?:\\+${BUILD_ID}(?:\\.${BUILD_ID})*)?$`;
+const VERSION_RE = new RegExp(`^v?(\\d+)\\.(\\d+)\\.(\\d+)${TAIL}`);
+const PARTIAL_RE = new RegExp(`^v?(\\d+|[xX*])(?:\\.(\\d+|[xX*]))?(?:\\.(\\d+|[xX*]))?${TAIL}`);
 
 function preOf(s: string | undefined): (string | number)[] {
   return s ? s.split('.').map((id) => (/^\d+$/.test(id) ? Number(id) : id)) : [];
