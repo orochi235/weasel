@@ -48,9 +48,6 @@ export type ButtonBase = ButtonDomProps & {
    *  announces no pressed state at all, which is what an action button wants. */
   pressed?: boolean;
   loading?: boolean;
-  leadingIcon?: ReactNode;
-  trailingIcon?: ReactNode;
-  fullWidth?: boolean;
   /** Default `'button'`. */
   type?: 'button' | 'submit' | 'reset';
   children?: ReactNode;
@@ -60,12 +57,20 @@ export type ButtonBase = ButtonDomProps & {
 export type ButtonRegular = ButtonBase & {
   iconOnly?: false;
   'aria-label'?: string;
+  leadingIcon?: ReactNode;
+  trailingIcon?: ReactNode;
+  /** Draws the button across all the width it is offered. */
+  fullWidth?: boolean;
 };
 
-/** A button showing only its icon, which `aria-label` has to name. */
+/** A button showing only its icon, its `children`, which `aria-label` has to name. It stays square with that one
+ *  icon, so the options only a labeled button has are refused. */
 export type ButtonIconOnly = ButtonBase & {
   iconOnly: true;
   'aria-label': string;
+  leadingIcon?: never;
+  trailingIcon?: never;
+  fullWidth?: never;
 };
 
 /**

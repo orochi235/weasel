@@ -3,6 +3,7 @@ import { describe, it, expect, expectTypeOf, vi } from 'vitest';
 import { act, render, fireEvent, screen } from '@testing-library/react';
 import { Button, type ButtonProps } from './Button';
 import { Disabled } from '../Disabled';
+import type { CycleButtonProps } from '../CycleButton/CycleButton';
 import { RovingToolbar } from './Button.native.stories';
 
 describe('Button forwards the native <button> contract', () => {
@@ -180,6 +181,20 @@ describe('Button forwards the native <button> contract', () => {
     void (<Button href="/x">x</Button>);
     // Its parts are its content, so raw HTML has nowhere to go.
     expectTypeOf<ButtonProps>().not.toHaveProperty('dangerouslySetInnerHTML');
+  });
+
+  it('refuses on an icon-only button the options only a labeled one has', () => {
+    // An icon-only button draws one icon, its children, in a square box.
+    // @ts-expect-error no leading icon beside it
+    void (<Button iconOnly aria-label="Add" leadingIcon={<i />}>+</Button>);
+    // @ts-expect-error no trailing icon beside it
+    void (<Button iconOnly aria-label="Add" trailingIcon={<i />}>+</Button>);
+    // @ts-expect-error it stays square, so it does not fill its width
+    void (<Button iconOnly aria-label="Add" fullWidth>+</Button>);
+    void (<Button leadingIcon={<i />} trailingIcon={<i />} fullWidth>Add</Button>);
+    // A CycleButton is always icon-only.
+    expectTypeOf<CycleButtonProps>().not.toHaveProperty('fullWidth');
+    expectTypeOf<CycleButtonProps>().not.toHaveProperty('leadingIcon');
   });
 });
 

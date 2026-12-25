@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1780 (2026-12-25): Button
+
+- 2026-12-25 (the ruling's direction, scour fix 1780): `leadingIcon`, `trailingIcon` and `fullWidth` moved off
+  `ButtonBase` onto `ButtonRegular`, and are `?: never` on `ButtonIconOnly`, so an icon-only button given them no
+  longer types; it stays square with its one icon. `CycleButtonProps`, always icon-only, stops offering `fullWidth`.
+  Drawing them on an icon-only button was the alternative; the square one-icon face is deliberate.
+
 ## Audit scour fix 1774 (2026-12-25): labkit lens routing
 
 - 2026-12-25 (the ruling's direction, scour fix 1774): a routed lens source no longer guesses the document a slotless
