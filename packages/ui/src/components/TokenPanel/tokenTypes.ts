@@ -75,10 +75,18 @@ export function generatedAmounts(scale: TokenScale): (number | undefined)[] {
 export function standingAmounts(scale: TokenScale, tokens: readonly TokenEntry[]): number[] {
   const made = generatedAmounts(scale);
   const held = scale.tokens.map((name) => splitUnit(tokens.find((t) => t.name === name)?.value ?? ''));
-  const sized = held.map((h) => (h && !(h.amount === 0 && h.unit === '') ? h : null));
+  const sized = held.map((h) => (h && !isBareZero(h) ? h : null));
   const ruled = sized.find((h, i) => h && made[i] !== undefined && shownAlike(h.amount, made[i]));
   const unit = (ruled ?? sized.find((h) => h !== null))?.unit.toLowerCase();
-  return held.map((h, i) => (h && (sized[i] === null || h.unit.toLowerCase() === unit) ? h.amount : (made[i] ?? scale.base)));
+  return held.map((h, i) => (h && standsIn(h, unit) ? h.amount : (made[i] ?? scale.base)));
+}
+
+const isBareZero = ({ amount, unit }: { amount: number; unit: string }) => amount === 0 && unit === '';
+
+/** Whether an amount split from its unit stands in `unit`, lowercased: written in it, in any case, or a bare zero, which
+ *  is in every unit. */
+export function standsIn(held: { amount: number; unit: string }, unit: string | undefined): boolean {
+  return isBareZero(held) || held.unit.toLowerCase() === unit;
 }
 
 /** Rounds to `places` decimals as a number field does, from the shortest decimal that reads back as the number, so

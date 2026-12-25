@@ -12,6 +12,7 @@ import {
   roundFit,
   shownAlike,
   splitUnit,
+  standsIn,
   type TokenEntry,
   type TokenScale,
 } from './tokenTypes';
@@ -102,7 +103,7 @@ function isGenerated(rule: TokenScale, tokens: readonly TokenEntry[], unit: stri
     const token = tokens.find((t) => t.name === rule.tokens[i]);
     if (!token) return true;
     const held = splitUnit(token.value);
-    return made !== undefined && held !== null && held.unit.toLowerCase() === unit && shownAlike(held.amount, made);
+    return made !== undefined && held !== null && standsIn(held, unit) && shownAlike(held.amount, made);
   });
 }
 

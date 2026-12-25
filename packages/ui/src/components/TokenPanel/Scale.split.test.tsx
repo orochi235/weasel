@@ -34,6 +34,23 @@ describe('a scale split across sections', () => {
     }
   });
 
+  it('edits a factor while another section holds a generated zero, bare or with its unit', () => {
+    const zeroed: TokenScale = { tokens: ['--space-0', ...NAMES], base: 8, rule: { kind: 'factors', factors: [0, 1, 2] } };
+    const calls = ['0', '0px'].map((zero) => {
+      const [onChange, onScaleChange] = [vi.fn(), vi.fn()];
+      const tokens = [token('--space-0', zero), token('--space-sm', '8px'), token('--space-lg', '16px')];
+      const { unmount } = renderWithIcons(
+        <TokenPanel tokens={tokens} categorize={(t) => (t.name === '--space-0' ? 'other' : 'size')} scales={{ space: zeroed }} onChange={onChange} onScaleChange={onScaleChange} />,
+      );
+      fireEvent.keyDown(section('Size').getByRole('slider', { name: '--space-sm' }), { key: 'ArrowRight' });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onScaleChange).toHaveBeenCalledTimes(1);
+      unmount();
+      return onScaleChange.mock.calls;
+    });
+    expect(calls[0]).toEqual(calls[1]);
+  });
+
   it('resets the overrides of every section from either, in one call', () => {
     const onChange = vi.fn();
     renderWithIcons(<TokenPanel tokens={[token('--space-sm', '5px', true), token('--space-lg', '20px', true)]} categorize={apart} scales={{ space: scale }} onChange={onChange} />);
