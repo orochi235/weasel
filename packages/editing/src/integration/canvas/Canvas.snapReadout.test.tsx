@@ -72,14 +72,14 @@ async function mountWith(snap?: SceneCanvasSnap): Promise<SnapReadoutDep> {
 describe('<SceneCanvas> snap readout', () => {
   it('draws the marks in the store its snapReadout dep exposes', async () => {
     const { store } = await mountWith();
-    act(() => { store.set([{ kind: 'line', from: { x: 0, y: 0 }, to: { x: 5, y: 5 }, color: MARK_COLOR }]); });
+    act(() => { store.writer().write([{ kind: 'line', from: { x: 0, y: 0 }, to: { x: 5, y: 5 }, color: MARK_COLOR }], false); });
     await nextFrame();
     expect(strokeColors()).toContain(MARK_COLOR);
   });
 
   it('mounts no readout layer with readout: false', async () => {
     const { store } = await mountWith({ readout: false });
-    act(() => { store.set([{ kind: 'line', from: { x: 0, y: 0 }, to: { x: 5, y: 5 }, color: MARK_COLOR }]); });
+    act(() => { store.writer().write([{ kind: 'line', from: { x: 0, y: 0 }, to: { x: 5, y: 5 }, color: MARK_COLOR }], false); });
     await nextFrame();
     expect(strokeColors()).not.toContain(MARK_COLOR);
   });

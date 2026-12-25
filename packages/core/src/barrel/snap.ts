@@ -9,7 +9,7 @@ export type {
 export { createSnapReach2d, type SnapExtent, type SnapReach } from '../domains/snap/reach';
 export { SNAP_ANGLE_STEP, SNAP_AXIS_STEP, SNAP_ROLE_MODS, SNAP_ROLES, snapMods } from '../domains/snap/roles';
 export { createSpanSnap, type SpanSnap } from '../domains/snap/spanSnap';
-export { createSnapOutcomeStore, type SnapOutcomeStore } from '../domains/snap/outcomeStore';
+export { createSnapOutcomeStore, type SnapOutcomeStore, type SnapOutcomeWriter } from '../domains/snap/outcomeStore';
 export {
   assertSnapSourceIds, gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor,
   type GatherSnapOptions, type GatheredCandidate, type SnapCandidateMark,

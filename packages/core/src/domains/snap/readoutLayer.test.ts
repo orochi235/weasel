@@ -9,7 +9,7 @@ const DIMS = { width: 400, height: 400, dpr: 1 } as never;
 
 function drawn(marks: readonly SnapMark[], style: SnapReadoutStyle = {}) {
   const store = createSnapOutcomeStore();
-  store.set(marks);
+  store.writer().write(marks, false);
   return createSnapReadoutLayer(store, style).draw(undefined, VIEW, DIMS);
 }
 
@@ -57,10 +57,11 @@ describe('createSnapReadoutLayer', () => {
     const store = createSnapOutcomeStore();
     const repaint = vi.fn();
     const off = createSnapReadoutLayer(store).subscribe!(repaint);
-    store.set([{ kind: 'line', from: { x: 0, y: 0 }, to: { x: 1, y: 1 } }]);
+    const w = store.writer();
+    w.write([{ kind: 'line', from: { x: 0, y: 0 }, to: { x: 1, y: 1 } }], false);
     expect(repaint).toHaveBeenCalledTimes(1);
     off();
-    store.set([]);
+    w.write([], false);
     expect(repaint).toHaveBeenCalledTimes(1);
   });
 
@@ -77,7 +78,7 @@ describe('createSnapReadoutLayer', () => {
 
   it('takes its defaults from the style', () => {
     const store = createSnapOutcomeStore();
-    store.set([{ kind: 'line', from: { x: 0, y: 0 }, to: { x: 1, y: 0 } }]);
+    store.writer().write([{ kind: 'line', from: { x: 0, y: 0 }, to: { x: 1, y: 0 } }], false);
     const [c] = createSnapReadoutLayer(store, { color: '#abcdef' }).draw(undefined, VIEW, DIMS);
     expect((c as unknown as { stroke: { paint: { color: string } } }).stroke.paint.color).toBe('#abcdef');
   });

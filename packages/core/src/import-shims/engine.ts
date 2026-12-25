@@ -182,7 +182,7 @@ export { createEnteredGroupScope } from '../domains/selection/enteredGroupScope'
 export { assertSnapSourceIds, gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor } from '../domains/snap/gather';
 export type { GatherSnapOptions, GatheredCandidate, SnapCandidateMark } from '../domains/snap/gather';
 export { createSnapOutcomeStore } from '../domains/snap/outcomeStore';
-export type { SnapOutcomeStore } from '../domains/snap/outcomeStore';
+export type { SnapOutcomeStore, SnapOutcomeWriter } from '../domains/snap/outcomeStore';
 export { createSnapReach2d } from '../domains/snap/reach';
 export type { SnapExtent, SnapReach } from '../domains/snap/reach';
 export type { SnapReadoutDep } from '../domains/snap/readoutDep';

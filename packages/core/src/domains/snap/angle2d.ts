@@ -8,6 +8,7 @@ import { screenOf } from './screen';
 import { snapDetail } from './detail';
 import { stepAngles } from './stepAngles';
 import type { Session2dInputs } from './session2d';
+import type { SnapOutcomeWriter } from './outcomeStore';
 import type { AngleCollect, SnapMark, SnapMarks, SnapSource } from './types';
 
 const TURN = Math.PI * 2;
@@ -16,19 +17,18 @@ const PROBE = 'angle';
  *  further than this. */
 const MAX_REACH_RAD = Math.PI / 6;
 
-/** Where `theta` lands, and what it met. Writes the marks to the store. */
+/** Where `theta` lands, and what it met. Writes the outcome through `out`. */
 export function snapAngle(
-  inputs: Session2dInputs, sources: readonly SnapSource[], theta: number, mods: SnapMods, radius?: number,
+  inputs: Session2dInputs, sources: readonly SnapSource[], theta: number, mods: SnapMods, out: SnapOutcomeWriter, radius?: number,
 ): { theta: number; marks: readonly SnapMark[] } {
-  const { req, store } = inputs;
+  const { req } = inputs;
   // Screen px per radian, or 1 when the gesture gives its reach in radians.
   const scale = req.reachRad !== undefined ? 1 : pressRadiusPx(inputs);
   const reachOf = (s: SnapSource) => req.reachRad
     ?? Math.min(s.reachPx ?? inputs.reachPx, MAX_REACH_RAD * scale);
   const candidates = collectAngles(inputs, sources, theta, mods, reachOf, radius);
   if (candidates.length === 0) {
-    store.set([]);
-    store.setHeld(false);
+    out.write([], false);
     return { theta, marks: [] };
   }
   const res = resolveSnap({
@@ -39,16 +39,15 @@ export function snapAngle(
     // No radius, no reach: only a required angle can win.
     toScreen: ([t]) => [scale > 0 ? t * scale : NaN],
   });
-  const out = res.delta[0];
+  const landed = res.delta[0];
   const marks = distinct(res.satisfied.flatMap((c) => {
-    const m = c.mark ?? rayMarks(inputs, out);
+    const m = c.mark ?? rayMarks(inputs, landed);
     return 'kind' in m ? [m] : m;
   }));
   const plane = req.plane?.() ?? null;
-  store.set(plane ? marks.map((m) => markFromPlane(m, plane)) : marks);
   // A held angle stays put; it is no snap.
-  store.setHeld(res.members.length > 0 && !mods.hold);
-  return { theta: out, marks };
+  out.write(plane ? marks.map((m) => markFromPlane(m, plane)) : marks, res.members.length > 0 && !mods.hold);
+  return { theta: landed, marks };
 }
 
 function collectAngles(

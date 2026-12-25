@@ -60,6 +60,7 @@ export function createSession2d(given: Session2dInputs): SnapSession {
   const inputs = { ...given, exclude: given.exclude ?? req.exclude ?? req.ids ?? [] };
   const sources = snapSourcesFor(inputs.sources, req.gesture);
   const fixed = collectAtPress(inputs);
+  const out = store.writer();
   return {
     at(p, mods) {
       const delta0 = { x: p.x - req.press.x, y: p.y - req.press.y };
@@ -73,8 +74,7 @@ export function createSession2d(given: Session2dInputs): SnapSession {
       // Where the input holds the gesture with nothing to snap to; the resolver measures reach from there.
       const h = resolve([]).delta;
       if (mods.suspend) {
-        store.set([]);
-        store.setHeld(false);
+        out.write([], false);
         inputs.debug?.clearSnap();
         return outcome(req.press, h, false, []);
       }
@@ -86,14 +86,12 @@ export function createSession2d(given: Session2dInputs): SnapSession {
       const delta = { x: res.delta[0], y: res.delta[1] };
       const marks = resolvedSnapMarks(res.satisfied, delta);
       const taken = res.members.length > 0;
-      store.set(plane ? marks.map((m) => markFromPlane(m, plane)) : marks);
-      store.setHeld(taken);
+      out.write(plane ? marks.map((m) => markFromPlane(m, plane)) : marks, taken);
       return outcome(req.press, res.delta, taken, marks);
     },
-    angle: (theta, mods, radius) => snapAngle(inputs, sources, theta, mods, radius),
+    angle: (theta, mods, radius) => snapAngle(inputs, sources, theta, mods, out, radius),
     end() {
-      store.set([]);
-      store.setHeld(false);
+      out.end();
       inputs.debug?.clearSnap();
     },
   };

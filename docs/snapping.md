@@ -240,9 +240,11 @@ Every `<SceneCanvas>` mounts one screen-space readout layer that draws the marks
 flight: point glyphs with labels, alignment lines, equal-gap marks, and distances. Sessions write
 them to the canvas's outcome store, which the `snapReadout` dep also exposes, so the Alt-hover
 `createDistanceReadoutContribution` writes its distances into the same store. A mark's `color` overrides the
-readout's; `snap={{ readout: false }}` hides the layer and `readoutStyle` sets its defaults. The store's
-`held()` says whether a snap holds the gesture, set only by the session, so a subscriber hears a snap take
-hold and let go, a grid line's included, apart from marks other writers draw.
+readout's; `snap={{ readout: false }}` hides the layer and `readoutStyle` sets its defaults. Each writer holds
+a place of its own in the store (`store.writer()`), writes its marks and `held` together in one change, and
+leaves at its end, uncovering the writer beneath: a point placed while a cursor's trail is live leaves the
+trail's marks and `held` in place. The store shows the newest writer's outcome. Its `held()` says whether a
+snap holds the gesture, a grid line's included; the distance readout writes it false.
 
 The debug overlay's `snap` feature (`?debug=snap`) draws every candidate the resolver weighed in
 the last frame, filled where the result met it.
