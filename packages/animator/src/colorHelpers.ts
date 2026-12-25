@@ -192,8 +192,13 @@ export function staggerVertexColors(
   const maxDistance = Math.max(originIndex, n - 1 - originIndex);
   const totalMs = maxDistance * perAnchorDelay + anchorMs;
 
+  // A caller's interpolator is promised the complete arrays, so it is called with them once per
+  // distinct progress in a frame and each anchor takes its own four numbers from the answer. The
+  // built-in lerp is per anchor by construction and blends slices.
+  const whole = opts.interpolate !== undefined;
   const colorsAt = (elapsedMs: number): number[] => {
     const out = new Array<number>(from.length);
+    const atProgress = whole ? new Map<number, number[]>() : undefined;
     for (let i = 0; i < n; i++) {
       const distance = Math.abs(i - originIndex);
       const startMs = distance * perAnchorDelay;
@@ -206,13 +211,16 @@ export function staggerVertexColors(
       // An anchor given no time of its own steps to its end as it starts.
       const localT = anchorMs === 0 ? 1 : Math.min(1, (elapsedMs - startMs) / anchorMs);
       const eased = easing(localT);
-      const fSlice = [from[k], from[k + 1], from[k + 2], from[k + 3]];
-      const tSlice = [to[k], to[k + 1], to[k + 2], to[k + 3]];
+      if (atProgress) {
+        let blended = atProgress.get(eased);
+        if (!blended) atProgress.set(eased, blended = interp(from, to, eased));
+        for (let c = 0; c < 4; c++) out[k + c] = blended[k + c]!;
+        continue;
+      }
+      const fSlice = [from[k]!, from[k + 1]!, from[k + 2]!, from[k + 3]!];
+      const tSlice = [to[k]!, to[k + 1]!, to[k + 2]!, to[k + 3]!];
       const blended = interp(fSlice, tSlice, eased);
-      out[k] = blended[0];
-      out[k + 1] = blended[1];
-      out[k + 2] = blended[2];
-      out[k + 3] = blended[3];
+      for (let c = 0; c < 4; c++) out[k + c] = blended[c]!;
     }
     return out;
   };

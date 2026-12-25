@@ -8330,3 +8330,8 @@ Calls the lanes made without a ruling:
   `staggerVertexColors` or `cycleVertexColors` is called with its progress clamped to 0..1, as its type promises,
   so an overshooting easing holds at either end for it. The built-in lerp still takes the overshoot. Passing the
   easing's raw answer to custom interpolators too was the alternative; it breaks the documented contract.
+- 2026-12-25 (the ruling's direction, scour fix 1756): a custom `ColorInterpolate` always receives complete color
+  arrays. `staggerVertexColors` calls it with the whole `from` and `to` once per distinct anchor progress in a frame
+  and takes each anchor's four numbers from the answer; `cycleVertexColors` calls it once with the two rotated
+  arrays. Four-number slices per anchor, as before, was the alternative; it hid each anchor's index from the
+  interpolator and broke the type's documented shape.

@@ -15,8 +15,9 @@ export interface CycleVertexColorsOptions {
   direction?: 1 | -1;
   easing?: KeyEasing;
   interpolation?: ColorSpace;
-  /** Custom interpolator. Receives two RGBA arrays in 0..1 floats and a
-   *  progress `t` in 0..1; returns the blended array in 0..1 floats. */
+  /** Custom interpolator, as `ColorInterpolate` describes: called with the whole base array
+   *  rotated to the current phase and the same rotated one anchor further, and the progress
+   *  between them; returns the blended array, as long as `base`, in 0..1 floats. */
   interpolate?: ColorInterpolate;
 }
 
@@ -61,20 +62,18 @@ export function cycleVertexColors(
     const phaseInt = Math.floor(phase);
     const phaseFrac = phase - phaseInt;
 
-    const out = new Array<number>(base.length);
+    // Every anchor shares one phase, so the interpolator blends the two rotated arrays once.
+    const a = new Array<number>(base.length);
+    const b = new Array<number>(base.length);
     for (let i = 0; i < n; i++) {
       const aIdx = ((i + phaseInt) % n) * 4;
       const bIdx = ((i + phaseInt + 1) % n) * 4;
-      const a = [base[aIdx], base[aIdx + 1], base[aIdx + 2], base[aIdx + 3]];
-      const b = [base[bIdx], base[bIdx + 1], base[bIdx + 2], base[bIdx + 3]];
-      const blended = interp(a, b, phaseFrac);
-      const k = i * 4;
-      out[k] = blended[0];
-      out[k + 1] = blended[1];
-      out[k + 2] = blended[2];
-      out[k + 3] = blended[3];
+      for (let c = 0; c < 4; c++) {
+        a[i * 4 + c] = base[aIdx + c]!;
+        b[i * 4 + c] = base[bIdx + c]!;
+      }
     }
-    return out;
+    return interp(a, b, phaseFrac);
   };
 
   // Cycle's "value" is a function of the painter's time, not a tween-style
