@@ -95,7 +95,11 @@ export function useClockLoop(
       let live = false;
       let skipped = false;
       let failed: { error: unknown } | null = null;
-      for (const entry of entries.current) {
+      const listed = entries.current;
+      for (const was of listed) {
+        // A sync's subscribers can release a registration further down the list: that clock is no longer the loop's.
+        const entry = entries.current === listed ? was : entries.current.find((e) => e.handle === was.handle);
+        if (!entry) continue;
         const { clock } = entry.handle;
         if (outOfSight(entry, seen.current)) {
           clock.rebase();
@@ -106,9 +110,9 @@ export function useClockLoop(
         try {
           clock.sync(timestamp);
         } catch (error) {
-          // Thrown once every other clock has synced and the loop is kept running for them.
+          // Thrown once every other clock has synced. A clock that still needs frames asks for one, whether or not
+          // its own sync threw, so one bad frame does not strand it.
           failed ??= { error };
-          continue;
         }
         if (!clock.inert) live = true;
       }

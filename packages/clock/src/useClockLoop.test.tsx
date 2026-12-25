@@ -298,6 +298,42 @@ describe('useClockLoop and a clock whose sync throws', () => {
   });
 });
 
+describe('useClockLoop and the only playing clock given a frame it refuses', () => {
+  it('still asks for the next frame, and plays on from the valid ones', () => {
+    const frames = makeFrames();
+    const registry = createClockRegistry();
+    const handle = createClock({ rate: 1 });
+    registry.register('only', handle);
+    mount(registry, frames);
+    frames.flushAt(0);
+    expect(() => frames.flushAt(Number.NaN)).toThrow(RangeError);
+    frames.flushAt(16);
+    frames.flushAt(32);
+    expect(handle.clock.elapsed).toBe(32);
+  });
+});
+
+describe('useClockLoop and a registration released during another clock\'s frame', () => {
+  it('does not advance the released clock in that frame', () => {
+    const frames = makeFrames();
+    const registry = createClockRegistry();
+    const a = createClock({ rate: 1 });
+    const b = createClock({ rate: 1 });
+    registry.register('a', a);
+    const releaseB = registry.register('b', b);
+    mount(registry, frames);
+    frames.flushAt(0);
+    frames.flushAt(16);
+    expect(b.clock.elapsed).toBe(16);
+    const off = a.onFrame(() => { off(); releaseB(); });
+    frames.flushAt(32);
+    expect(a.clock.elapsed).toBe(32);
+    expect(b.clock.elapsed).toBe(16);
+    frames.flushAt(48);
+    expect(b.clock.elapsed).toBe(16);
+  });
+});
+
 describe('useClockLoop and a target replaced while the loop sleeps', () => {
   it('finds the new element and runs the clock again once it is in view', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
