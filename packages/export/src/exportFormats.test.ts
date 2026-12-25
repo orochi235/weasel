@@ -73,7 +73,9 @@ describe('exportRegions', () => {
     const regions = [pages[0]!, { x: -10, y: -10, width: 500, height: 130, name: 'Everything' }];
     const blob = await exportRegions(scene, regions, 'many', { background: '#fff', extra: 3 });
     expect(blob.type).toBe('test/many');
-    expect(calls).toEqual([{ id: 'many', regions, opts: { background: '#fff', extra: 3 } }]);
+    // Each region as its declared fields: a page's id and index are not part of a region.
+    const declared = [{ x: 0, y: 0, width: 200, height: 100 }, regions[1]];
+    expect(calls).toEqual([{ id: 'many', regions: declared, opts: { background: '#fff', extra: 3 } }]);
   });
 
   it('exports the region a view shows, which is no page', async () => {
