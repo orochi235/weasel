@@ -64,9 +64,10 @@ export function createVariants(
       if (inFlight) return inFlight;
       const current = () => pending.get(name) === run;
       const run: Promise<void> = Promise.resolve()
-        .then(loader)
+        // A variant dropped before its turn never runs the loader: a discarded import is not fetched.
+        .then(() => (current() ? loader() : undefined))
         .then((mod) => {
-          if (!current()) return;
+          if (!current() || !mod) return;
           const release = addTables(mod.default);
           // A listener of the add's notice may have dropped the variant; then nothing will release these later.
           if (current()) releases.set(name, release);

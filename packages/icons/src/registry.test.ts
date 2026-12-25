@@ -348,6 +348,17 @@ describe('variants', () => {
     expect(r.get('core:redo')).toBeUndefined();
   });
 
+  it('never runs the loader of a variant dropped before its load began', async () => {
+    const r = createIconRegistry();
+    const loader = vi.fn(async () => ({ default: [core({ redo: 'r' })] }));
+    r.provideVariants({ all: loader });
+    const run = r.loadVariant('all');
+    r.provideVariants({}, { replace: true });
+    await run;
+    expect(loader).not.toHaveBeenCalled();
+    expect(r.variantState('all')).toBe('unknown');
+  });
+
   it('lets a listener load a variant the replacement supplied once the old one leaves', async () => {
     const r = createIconRegistry();
     r.provideVariants({ a: async () => ({ default: [core({ undo: 'u' })] }) });
