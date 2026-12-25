@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { View } from 'core/viewport/view';
 import { viewportWorldRect } from 'core/viewport/viewportWorldRect';
-import { aimRectOf, aimSpace2d, isRectAim, rectAim, viewForAim } from './aim';
+import { aimRectOf, aimSpace2d, isRectAim, rectAim, toAimRect, viewForAim } from './aim';
 
 const CAM: View = { x: 0, y: 0, scale: { x: 0.25, y: 0.25 } };
 const PIP = { width: 140, height: 105 };
@@ -96,3 +96,33 @@ describe('viewForAim', () => {
     }
   });
 });
+
+describe('a turned rect as an aim', () => {
+  // 100×50 turned a quarter about its center (50, 25): drawn in the box x 25..75, y -25..75.
+  const turned = { x: 0, y: 0, width: 100, height: 50, rotation: Math.PI / 2 };
+  const near = (r: { x: number; y: number; width: number; height: number }, want: typeof r) => {
+    for (const k of ['x', 'y', 'width', 'height'] as const) expect(r[k]).toBeCloseTo(want[k], 9);
+  };
+  const BOX = { x: 25, y: -25, width: 50, height: 100 };
+
+  it('is held as the axis-aligned box it is drawn in, keeping its flip', () => {
+    near(toAimRect(turned), BOX);
+    expect(toAimRect({ ...turned, flip: { y: true } }).flip).toEqual({ y: true });
+    expect('rotation' in toAimRect(turned)).toBe(false);
+  });
+
+  it('outlines, fits, and pans the one box', () => {
+    const aim = rectAim(null, turned);
+    near(aim.extent, BOX);
+    const space = aimSpace2d(null, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 200, height: 200 });
+    const outline = aim.outlineIn(space)!;
+    const xs = outline.map((p) => p.x);
+    const ys = outline.map((p) => p.y);
+    near({ x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }, BOX);
+    const size = { width: 100, height: 200 };
+    near(viewportWorldRect(viewForAim(turned, size, 'exact'), size), BOX);
+    near(viewportWorldRect(viewForAim(turned, size, 'contain'), size), BOX);
+    near(aim.pannedIn(space, { x: 0, y: 0 }, { x: 10, y: 5 })!.extent, { ...BOX, x: 35, y: -20 });
+  });
+});
+

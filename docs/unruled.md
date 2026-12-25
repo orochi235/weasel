@@ -8694,3 +8694,9 @@ Calls the lanes made without a ruling:
   `createViewportLayer<Outer, Inner>` without a mapper no longer types. A breaking type change; the runtime is as it
   was. A call that names no outer type and draws typed layers infers the outer data as `unknown` and now needs `data`
   or an outer type (core.domains.viewports D9).
+- 2026-12-25 (the ruling's direction, scour fix 1776): a rect aim is the axis-aligned box a 2D view shows. `AimRect`
+  is now a plain `Rect` plus `flip`, and a rect handed in with a `rotation` or `transform` (`AimRectInput`, taken by
+  `rectAim`, `viewForAim` and an aim-held `<CanvasView>`'s `aim`) is boxed once by `toAimRect`, so the marker's
+  outline, the exact and contain cameras, a marker pan and a carried camera move all measure that box. Drawing the
+  turned corners in the outline was the alternative; it would outline something the view does not show
+  (core.domains.viewports D13).

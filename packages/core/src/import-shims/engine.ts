@@ -190,8 +190,8 @@ export { SNAP_ANGLE_STEP, SNAP_AXIS_STEP, SNAP_ROLES, SNAP_ROLE_MODS, snapMods }
 export { DEFAULT_SNAP_PX, createBareSnapSession } from '../domains/snap/session2d';
 export { stepAngles } from '../domains/snap/stepAngles';
 export type { AngleCandidate, AngleCollect, Locus, SceneCanvasSnap, SnapAnchors, SnapCollect, SnapDetail, SnapFrame, SnapGesture, SnapMark, SnapMarks, SnapProbeAt, SnapReadoutStyle, SnapSide, SnapSource, SourceCandidate } from '../domains/snap/types';
-export { aimRectOf, aimSpace2d, isRectAim, rectAim, viewForAim } from '../domains/viewports/aim';
-export type { AimOutline, AimPoint, AimRect, AimSpace, RectAim, ViewAim } from '../domains/viewports/aim';
+export { aimRectOf, aimSpace2d, isRectAim, rectAim, toAimRect, viewForAim } from '../domains/viewports/aim';
+export type { AimOutline, AimPoint, AimRect, AimRectInput, AimSpace, RectAim, ViewAim } from '../domains/viewports/aim';
 export type { CoreIconName } from '../icons.gen';
 export { childVerdict } from '../interactions/actions/admitsChild';
 export type { ChildReader } from '../interactions/actions/admitsChild';
