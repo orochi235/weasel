@@ -5,6 +5,8 @@ export interface CurvePreset {
   label: string;
   description: string;
   anchors: SharedAnchor[];
+  /** The last anchor is the first's seam: it stands on it, and the first's one handle moves both. */
+  closed?: boolean;
 }
 
 export const CURVE_PRESETS: readonly CurvePreset[] = [
@@ -44,6 +46,7 @@ export const CURVE_PRESETS: readonly CurvePreset[] = [
   {
     id: 'closed-loop',
     label: 'Closed loop (heart-ish)',
+    closed: true,
     description: 'The last anchor stands on the first, so each representation runs back into its start along its own last segment, with a corner at the seam. Dragging the seam moves both.',
     anchors: [
       { x: 200, y: 80 },

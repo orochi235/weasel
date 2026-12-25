@@ -51,15 +51,22 @@ export function curveSceneOptions(): UseSceneOptions<CurveData, CurveKind, Curve
   };
 }
 
-/** Whether `anchors` close on a seam: a last anchor standing on the first, which moves with it. */
-export const closesOnSeam = (anchors: readonly SharedAnchor[]): boolean => {
-  const first = anchors[0], last = anchors[anchors.length - 1];
-  return anchors.length > 2 && first!.x === last!.x && first!.y === last!.y;
-};
+/**
+ * Whether the scene's anchors close on a seam, a last anchor that is the first's and moves with it. Read
+ * from the preset the document names, never from where the anchors stand: an open curve whose ends are
+ * dragged together stays open. Undo restores the preset with the anchors, so the two agree.
+ */
+export const closesOnSeam = (scene: CurveScene): boolean =>
+  CURVE_PRESETS.find((preset) => preset.id === presetIdOf(scene))?.closed === true;
 
 /** `anchors` with anchor `index` moved to `at`; on a seam, the first and last move together. */
-export function withAnchorAt(anchors: readonly SharedAnchor[], index: number, at: { x: number; y: number }): SharedAnchor[] {
-  const seam = closesOnSeam(anchors) && (index === 0 || index === anchors.length - 1);
+export function withAnchorAt(
+  anchors: readonly SharedAnchor[],
+  index: number,
+  at: { x: number; y: number },
+  closed: boolean,
+): SharedAnchor[] {
+  const seam = closed && anchors.length > 2 && (index === 0 || index === anchors.length - 1);
   return anchors.map((a, i) => (i === index || (seam && (i === 0 || i === anchors.length - 1)) ? { ...a, ...at } : a));
 }
 
