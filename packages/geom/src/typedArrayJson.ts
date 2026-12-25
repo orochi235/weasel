@@ -141,7 +141,8 @@ function tagAt(value: unknown, key: string, context: TagContext): unknown {
     return tagged;
   }
   if (value === null || typeof value !== 'object') return value;
-  // A boxed primitive as `JSON.stringify` writes it: as its value.
+  // As `JSON.stringify` writes it: raw JSON as its text, a boxed primitive as its value.
+  if (isRawJSON?.(value)) return value;
   switch (boxedKind(value)) {
     case 'String': return String(value);
     case 'Number': return Number(value);
@@ -163,6 +164,9 @@ function tagAt(value: unknown, key: string, context: TagContext): unknown {
   }
   return copy;
 }
+
+// ES2022's lib has no `JSON.isRawJSON`; Node 24 and current browsers do.
+const isRawJSON = (JSON as { isRawJSON?: (value: unknown) => boolean }).isRawJSON;
 
 const BOXES = [
   ['String', String, String.prototype.valueOf],

@@ -131,3 +131,11 @@ describe('an object with a primitive type as its own string tag', () => {
     expect(() => tagTypedArrays({ n: Object(1n) })).toThrow(TypeError);
   });
 });
+
+const rawJSON = (JSON as { rawJSON?: (text: string) => object }).rawJSON;
+
+it.skipIf(!rawJSON)('writes a JSON.rawJSON value as its raw text', () => {
+  const value = { id: rawJSON!('12345678901234567890'), list: [rawJSON!('1e400')] };
+  expect(JSON.stringify(value, typedArrayReplacer)).toBe(JSON.stringify(value));
+  expect(JSON.stringify(tagTypedArrays(value))).toBe('{"id":12345678901234567890,"list":[1e400]}');
+});
