@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HistoryStep, SerializedOp } from '@weasel-js/history';
+import type { Op } from 'core/ops/types';
+import { createOpRegistry } from 'core/ops/registry';
 import { createScene } from './scene';
 import { asNodeId } from './types';
 import type { RectPose } from '../geometry/unionBounds';
@@ -123,6 +125,20 @@ describe('Scene.replay', () => {
     const before = b.toJSON();
     expect(() => b.replay(wire(steps[0]!))).toThrow(/taken/);
     expect(b.toJSON()).toEqual(before);
+  });
+
+  it('takes back an op that wrote outside the scene when a later op throws, so a retry applies it once', () => {
+    const counter = { at: 0 };
+    const opRegistry = createOpRegistry();
+    const inc = (by: number): Op => ({ name: 'app:inc', args: by, apply: () => { counter.at += by; }, invert: () => inc(-by) });
+    opRegistry.register('app:inc', (by) => inc(by as number));
+    opRegistry.register('app:boom', () => ({ name: 'app:boom', args: null, apply: () => { throw new Error('boom'); }, invert: () => { throw new Error('no'); } }));
+    const b = createScene<Data, 'main' | 'top', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'top' }], opRegistry });
+    b.setHistoryAdapter(() => ({}));
+    expect(() => b.replay([{ name: 'app:inc', args: 1 }, { name: 'app:boom', args: null }])).toThrow(/boom/);
+    expect(counter.at).toBe(0);
+    b.replay([{ name: 'app:inc', args: 1 }]);
+    expect(counter.at).toBe(1);
   });
 
   it('leaves the scene as it was when a kit op names a parent or node the peer does not hold', () => {
