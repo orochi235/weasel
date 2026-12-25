@@ -192,3 +192,13 @@ it('includes the entire autonumber badge in the message grip', () => {
   expect(grip.y).toBeLessThanOrEqual(badge.y);
   expect(grip.y + grip.height).toBeGreaterThanOrEqual(badge.y + badge.height);
 });
+
+it('starts a fragment\'s first activation inside its border, not at the message before it', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [msg('m0', 'a', 'b'), { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [{ kind: 'activate', participant: 'b' }, msg('m1', 'a', 'b')] }] }],
+  });
+  const bar = l.activations.find((a) => a.participant === 'b')!;
+  expect(bar.box.y).toBeGreaterThan(l.fragments[0]!.box.y);
+  expect(bar.box.y).toBeGreaterThan(l.messages.find((q) => q.id === 'm0')!.y);
+});

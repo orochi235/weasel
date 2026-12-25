@@ -206,6 +206,8 @@ class RowWalk {
         sections.push({ y: this.y, height: 0 });
         this.y += (labels[k]?.height ?? 0) + 4;
       } else sections.push({ y: top, height: 0 });
+      // A mark never anchors to a message across the fragment's border, in or out.
+      this.last = null;
       this.steps(sec.steps, { fragment: s.id, section: k });
       this.last = null;
     });
