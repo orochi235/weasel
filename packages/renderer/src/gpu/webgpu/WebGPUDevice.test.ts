@@ -678,18 +678,60 @@ describe('a WebGPU resource deleted', () => {
     expect(color.destroyed).toBe(true);
   });
 
-  it('keeps the texture mipmap generation copied from until the copy is submitted', () => {
+  it('keeps the texture mipmap generation copied from until the copy is submitted, and submits it with no frame after', () => {
     const fake = fakeGpuDevice();
     fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const before = fake.textures.length;
     const texture = gpu.createTexture('rgba8', sampling, { width: 4, height: 4, data: null });
     const first = fake.textures[before]!;
+    const atSubmit: boolean[] = [];
+    const submit = fake.device.queue.submit.bind(fake.device.queue);
+    fake.device.queue.submit = (buffers) => { atSubmit.push(first.destroyed); submit(buffers); };
     gpu.generateMipmaps(texture);
     expect(fake.textures.length).toBeGreaterThan(before + 1);
-    expect(first.destroyed).toBe(false);
-    void gpu.readCanvas({ x: 0, y: 0, width: 1, height: 1 });
+    expect(atSubmit).toEqual([false]);
     expect(first.destroyed).toBe(true);
+  });
+
+  it('frees a multisampled stencil scratch resolved outside a pass and deleted, with no draw after', () => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const into = gpu.createTarget({ width: 4, height: 4 });
+    const before = fake.textures.length;
+    const scratch = gpu.createTarget({ width: 4, height: 4, samples: 4, stencil: true });
+    gpu.beginPass({ target: scratch, viewport: { x: 0, y: 0, width: 4, height: 4 } });
+    gpu.endPass();
+    gpu.resolve(scratch, into, 4, 4, 0, 0);
+    gpu.deleteTarget(scratch);
+    expect(fake.textures.slice(before).filter((t) => !t.destroyed)).toEqual([]);
+  });
+
+  it("frees an idle canvas's backing textures on a resize after a submitted pass", () => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
+    gpu.endPass();
+    gpu.canvasResized();
+    expect(fake.textures.filter((t) => t.label === 'canvas color').map((t) => t.destroyed)).toEqual([true]);
+  });
+
+  it('still waits for the pass to end before freeing what a deletion during it retires', () => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const before = fake.textures.length;
+    const texture = gpu.createTexture('rgba8', sampling, { width: 2, height: 2, data: null });
+    const made = fake.textures[before]!;
+    gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
+    gpu.canvasResized();
+    gpu.deleteTexture(texture);
+    expect(fake.textures.filter((t) => t.label === 'canvas color').map((t) => t.destroyed)).toEqual([false]);
+    gpu.endPass();
+    expect(fake.textures.filter((t) => t.label === 'canvas color').every((t) => t.destroyed)).toBe(true);
+    expect(made.destroyed).toBe(true);
   });
 });
 

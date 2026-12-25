@@ -77,6 +77,9 @@ export class Frame implements ResourceHost {
   pass: OpenPass | null = null;
   private encoder: GPUCommandEncoder | null = null;
   private retired: { destroy(): void }[] = [];
+  /** Nonzero while an `outsidePass` callback runs or a pass is being closed: the encoder is mid-use, so nothing
+   *  retired then may flush it. */
+  private encoding = 0;
 
   constructor(readonly device: GPUDevice, readonly ring: UniformRing, private readonly utility: UtilityDraws) {}
 
@@ -89,9 +92,29 @@ export class Frame implements ResourceHost {
     if (resource.usedIn === this.serial) this.flush();
   }
 
+  /** Destroy `object` once no unsubmitted command can use it. One last used in an earlier serial, or retired with
+   *  nothing encoded, goes at once. One the open encoder may hold waits for it to submit: while a pass is open,
+   *  until `end()` flushes; while an `outsidePass` callback encodes, until it returns; otherwise the encoder is
+   *  flushed now, since nothing else promises a later submit. */
   retire(object: { destroy(): void }, usedIn = this.serial): void {
-    if (usedIn === this.serial) this.retired.push(object);
-    else object.destroy();
+    if (usedIn !== this.serial) {
+      object.destroy();
+      return;
+    }
+    this.retired.push(object);
+    this.settleRetired();
+  }
+
+  /** Destroy what was retired, flushing first if the encoder may hold it, unless a pass or an encoding is open. */
+  private settleRetired(): void {
+    if (this.retired.length === 0 || this.pass || this.encoding > 0) return;
+    if (this.encoder) {
+      this.flush();
+      return;
+    }
+    const retired = this.retired;
+    this.retired = [];
+    for (const object of retired) object.destroy();
   }
 
   /** Submit everything encoded so far, the open pass resuming after. */
@@ -115,11 +138,14 @@ export class Frame implements ResourceHost {
   outsidePass(encode: (encoder: GPUCommandEncoder) => void): void {
     const open = this.pass;
     if (open) this.close(open);
+    this.encoding++;
     try {
       encode(this.commands());
     } finally {
+      this.encoding--;
       if (open) this.resume(open);
     }
+    this.settleRetired();
   }
 
   begin(desc: GpuPassDesc, target: PassAttachments): void {
@@ -152,7 +178,12 @@ export class Frame implements ResourceHost {
 
   private close(pass: OpenPass): void {
     pass.encoder.end();
-    pass.target.finish?.(this.commands());
+    this.encoding++;
+    try {
+      pass.target.finish?.(this.commands());
+    } finally {
+      this.encoding--;
+    }
   }
 
   private resume(pass: OpenPass): void {
