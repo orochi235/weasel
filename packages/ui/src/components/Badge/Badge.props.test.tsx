@@ -77,6 +77,15 @@ describe('Badge labelProps', () => {
     fireEvent.click(getByRole('button', { name: 'tag' }));
     expect(act).not.toHaveBeenCalled();
   });
+
+  for (const [when, extra] of [['without a tooltip', {}], ['with a tooltip', { tooltip: 't' }]] as const) {
+    it(`keeps labelProps' tabIndex on a removable action label, ${when}`, () => {
+      const { getByRole } = render(
+        <Badge onClick={() => {}} onRemove={() => {}} labelProps={{ tabIndex: -1 }} {...extra}>tag</Badge>,
+      );
+      expect(getByRole('button', { name: 'tag' }).tabIndex).toBe(-1);
+    });
+  }
 });
 
 describe('Badge registry keys', () => {
