@@ -162,8 +162,8 @@ describe('CharacterOptions — a script preset over mixed faces', () => {
     renderWithIcons(
       <CharacterOptions value={{ script: 'super', fontFamily: 'Inter', fontWeight: MIXED, baselineShift: 0.25, fontScale: 0.5 }} onChange={vi.fn()} />,
     );
-    expect(field('Baseline shift')).toHaveValue('25');
-    expect(field('Scale')).toHaveValue('50');
+    expect(Number((field('Baseline shift') as HTMLInputElement).value)).toBe(25);
+    expect(Number((field('Scale') as HTMLInputElement).value)).toBe(50);
   });
 
   it('shows the kit preset for one face with no family named', () => {
