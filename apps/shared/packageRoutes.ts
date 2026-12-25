@@ -9,6 +9,10 @@
  *   pkg/<package>/reference             its API reference
  *   pkg/<package>/reference/<path>      a module of it, or one export
  *   pkg/<package>/demos                 the demos that import it
+ *
+ * Each segment after the tab is percent-encoded, so a guide named `Getting started` or an export named
+ * `$el` survives the browser, which serializes the hash that way. An unencoded hand-written link still
+ * reads as itself.
  */
 
 /** The hash of the page that lists every package. */
@@ -32,8 +36,19 @@ export function parsePackageRoute(id: string): PackageRoute | null {
   if (!id.startsWith(PREFIX)) return null;
   const [name, tab = 'overview', ...rest] = id.slice(PREFIX.length).replace(/\/+$/, '').split('/');
   if (!name || !isTab(tab) || (!hasChildPath(tab) && rest.length > 0)) return null;
-  return { package: name, tab, rest: rest.join('/') };
+  return { package: name, tab, rest: rest.map(decodeSegment).join('/') };
 }
+
+/** A segment as written before it was encoded. A malformed escape, `%E0`, is kept as it stands. */
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 
 function hasChildPath(tab: PackageTab): boolean {
   return tab === 'guides' || tab === 'reference';
@@ -46,7 +61,7 @@ function isTab(tab: string): tab is PackageTab {
 /** The hash of one of a package's tabs. The overview is the package's own address. */
 export function packageRoute(name: string, tab: PackageTab = 'overview', rest = ''): string {
   if (tab === 'overview') return PREFIX + name;
-  return `${PREFIX}${name}/${tab}${rest && hasChildPath(tab) ? `/${rest}` : ''}`;
+  return `${PREFIX}${name}/${tab}${rest && hasChildPath(tab) ? `/${encodePath(rest)}` : ''}`;
 }
 
 /**

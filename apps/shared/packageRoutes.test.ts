@@ -42,6 +42,32 @@ describe('packageRoute', () => {
   });
 });
 
+describe('the encoding of a path', () => {
+  it('round-trips a slug or an export name the browser would escape', () => {
+    for (const rest of ['Getting started', 'Über', '100% done', '$el', 'booleans/$union']) {
+      for (const tab of ['guides', 'reference'] as const) {
+        const id = packageRoute('geom', tab, rest);
+        expect(parsePackageRoute(id)).toEqual({ package: 'geom', tab, rest });
+      }
+    }
+  });
+
+  it('reads the hash as the browser serializes it', () => {
+    expect(parsePackageRoute('pkg/geom/guides/Getting%20started')?.rest).toBe('Getting started');
+    expect(parsePackageRoute('pkg/geom/guides/%C3%9Cber')?.rest).toBe('Über');
+  });
+
+  it('keeps reading an unencoded hand-written link, and a malformed escape as written', () => {
+    expect(parsePackageRoute('pkg/geom/reference/Box')?.rest).toBe('Box');
+    expect(parsePackageRoute('pkg/geom/reference/$el')?.rest).toBe('$el');
+    expect(parsePackageRoute('pkg/geom/guides/%E0')?.rest).toBe('%E0');
+  });
+
+  it('keeps the slash between a module and its export', () => {
+    expect(symbolRoute('ui', 'components/Badge', '$x')).toBe('pkg/ui/reference/components/Badge/%24x');
+  });
+});
+
 describe('symbolRoute', () => {
   it('puts a subpath export under its module and a root export under the package', () => {
     expect(symbolRoute('geom', '', 'Box')).toBe('pkg/geom/reference/Box');
