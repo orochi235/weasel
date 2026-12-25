@@ -250,17 +250,19 @@ export function bidiClassOf(cp: number): BidiClass {
 
 /**
  * The \`Bidi_Paired_Bracket\` of a code point, for BD16 and rule N0, or \`null\`
- * where the code point is not one half of a pair.
+ * where the code point is not one half of a pair. The record is shared and
+ * frozen.
  */
 export function pairedBracket(cp: number): PairedBracket | null {
   if (brackets === null) {
     brackets = new Map();
     for (const record of BRACKETS.split(',')) {
       const at = record.search(/[oc]/);
-      brackets.set(parseInt(record.slice(0, at), 36), {
+      // Frozen: every lookup and rule N0 share these records.
+      brackets.set(parseInt(record.slice(0, at), 36), Object.freeze({
         pair: parseInt(record.slice(at + 1), 36),
         kind: record[at] === 'o' ? 'open' : 'close',
-      });
+      }));
     }
   }
   return brackets.get(cp) ?? null;
