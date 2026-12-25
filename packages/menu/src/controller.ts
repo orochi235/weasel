@@ -1,7 +1,7 @@
 import { createEmitter } from '@weasel-js/registry';
 import { createNumberValues } from './numberValues';
 import { createHeldValues } from './heldValues';
-import { entriesAt, isRow, type MenuColorEntry, type MenuEntry, type MenuNumberEntry, type MenuTextEntry } from './entries';
+import { entriesAt, isChoosable, isRow, type MenuColorEntry, type MenuEntry, type MenuNumberEntry, type MenuTextEntry } from './entries';
 import { firstRow, type KeyEffect, type MenuStack } from './keys';
 import { EMPTY_TYPEAHEAD, timerScheduler, type Scheduler, type TypeaheadBuffer } from '@weasel-js/ui-input';
 import { planKey } from './keyPlan';
@@ -25,8 +25,8 @@ export interface MenuControllerOptions {
   beforeClose?(): void;
   /** An arrow key ran off the menu: back from the first level (-1), or forward from a row with no submenu (1). */
   onEdge?(dir: -1 | 1): void;
-  /** Enter or Space on an enabled value row of `level`, with no typeahead search taking the key: open its field or
-   *  picker. */
+  /** Enter or Space on an enabled value row of `level` (a color row only with a `set`), with no typeahead search
+   *  taking the key: open its field or picker. */
   onEdit?(level: number, index: number): void;
   /** The entries are being redrawn, heard before any subscriber: `carried` maps each old row still in the menu to the
    *  row it is now, as {@link MenuController.setEntries} pairs them, submenus' rows included. What a host keeps about
@@ -185,9 +185,15 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     },
     press(level, index) {
       if (closed || closing || level >= stack.length || !isRowAt(level, index)) return;
-      if (stack[level] === index && stack.length > level + 1) return;
+      // Any press ends pending pointer work, a held-back hover's switch to a sibling included, even one that acts on
+      // nothing.
       cancel();
-      if (entryAt(level, index)?.kind === 'item') choose(level, index);
+      const e = entryAt(level, index)!;
+      // A row a click does not act on neither takes the highlight nor closes the open child, as a disabled item's
+      // press does nothing.
+      if (!isChoosable(e)) return;
+      if (stack[level] === index && stack.length > level + 1) return;
+      if (e.kind === 'item') choose(level, index);
       else openAt(level, index);
     },
     collapse(level) {

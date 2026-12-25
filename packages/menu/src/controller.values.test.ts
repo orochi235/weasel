@@ -269,6 +269,23 @@ describe("a value row's access letter", () => {
   });
 });
 
+describe('Enter and Space on a color row', () => {
+  it('ask to edit it only when it has a set', () => {
+    const onEdit = vi.fn();
+    const entries: MenuEntry[] = [
+      { kind: 'color', key: 'ro', label: 'Read-only', value: '#000000' },
+      { kind: 'color', key: 'rw', label: 'Ink', value: '#000000', set: () => {} },
+    ];
+    const c = createMenuController({ entries, onClose: () => {}, onEdit, highlightFirst: true });
+    expect(c.key('Enter')).toBe(true);
+    expect(c.key(' ')).toBe(true);
+    expect(onEdit).not.toHaveBeenCalled();
+    c.key('ArrowDown');
+    c.key('Enter');
+    expect(onEdit).toHaveBeenCalledWith(0, 1);
+  });
+});
+
 describe('beforeClose', () => {
   it('runs before a chosen item, while a value row still takes a write', () => {
     const calls: string[] = [];
