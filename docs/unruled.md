@@ -4178,6 +4178,10 @@ Calls the lanes made without a ruling:
   step that does, rather than every tick of the last step. Skipping bad steps was the alternative.
 ## Audit round sixty (2026-11-20): badge bases
 
+- 2026-12-24 (the ruling's direction, scour fix 1721): a `rounded-rect` badge's `pinch` squeezes only the straight
+  part of each end, `50 - ry` of a point's height, rather than the whole height times `1 - erosion`. A pinch of 1
+  now collapses the ends to the centerline at any erosion, so eroded, pinched badges (the default erosion included)
+  look pinched harder than before; a full pill still ignores it.
 - 2026-11-20 (the fixer's call): A `ribbon` end other than `inward`, `outward`, or `flat`, or a `puzzle` edge other than
   `flat`, `out`, or `in`, throws a `RangeError` naming it. A ribbon had thrown a bare `TypeError`, and a puzzle drew
   it as a socket; reading it as the default was the alternative.

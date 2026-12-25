@@ -13,7 +13,8 @@ export interface BadgeRoundedRectBaseParams {
    *  native aspect; >1 wider corner arcs; <1 taller corner arcs. */
   eccentricity?: number;
   /** 0..1 vertical squeeze applied to the left and right ends, linearly tapering toward
-   *  the middle. 1 = ends fully collapsed to the centerline (lemon/lens silhouette). */
+   *  the middle. 1 = ends fully collapsed to the centerline (lemon/lens silhouette). It squeezes
+   *  the straight part of each end, so rounded corners keep their shape and a full pill ignores it. */
   pinch?: number;
 }
 
@@ -153,14 +154,25 @@ function roundedRectOutline({ rx, ry, sx, sy }: Corners): Outline {
 
 /**
  * `outline` squeezed toward the centerline by `pinch` (0..1), more the farther a point sits from
- * x=50 and fully at the ends when 1: its path sampled densely, walked by the squeezed outline's
- * own CSS length, with normals from the warped tangent.
+ * x=50: its path sampled densely, walked by the squeezed outline's own CSS length, with normals
+ * from the warped tangent. The squeeze acts on the straight part of each end, the `50 - ry` of a
+ * point's height above or below the centerline that the corners leave, so a pinch of 1 collapses
+ * the end edges to the centerline at any rounding and a full pill (ry = 50) does not move.
+ * The squeeze is sharpest at x=50, so the top and bottom centers are corners of the outline.
  */
-function pinchedSampler({ perimeterAt, totalCss, breaks }: Outline, pinch: number, { sx, sy }: Corners): BaseSampler {
+function pinchedSampler(
+  { perimeterAt, totalCss, breaks: edgeBreaks }: Outline, pinch: number, { rx, ry, sx, sy }: Corners,
+): BaseSampler {
+  const straight = 50 - ry;
   const pinchY = (x: number, y: number): number => {
     const d = Math.abs(x - 50) / 50;
-    return lerp(50, y, 1 - d * pinch);
+    const v = Math.abs(y - 50);
+    const squeezed = v - pinch * d * Math.min(v, straight);
+    return y < 50 ? 50 - squeezed : 50 + squeezed;
   };
+  // The top center sits (50 - rx) / sx along the top edge; the bottom center half the perimeter on.
+  const topCenter = (50 - rx) / sx;
+  const breaks = sortedBreaks([...edgeBreaks, topCenter, topCenter + totalCss / 2], totalCss);
   const warped = (s: number): { x: number; y: number } => {
     const pt = perimeterAt(s);
     return { x: pt.x, y: pinchY(pt.x, pt.y) };
@@ -219,9 +231,9 @@ const RoundedRect: BaseModule<BadgeRoundedRectBaseParams> = {
     const erosion = clampParam(byRadius ? cfg.radius! / half : cfg.erosion, 0, 1, DEFAULTS.erosion);
     const corners = cornersFor(erosion, cfg.eccentricity, boxW, boxH);
     const outline = roundedRectOutline(corners);
-    // Erosion supersedes pinch: a fully rounded end already tapers to the centerline, so a full pill ignores it.
-    const pinch = clampParam(cfg.pinch, 0, 1, DEFAULTS.pinch) * (1 - erosion);
-    if (pinch !== 0) return pinchedSampler(outline, pinch, corners);
+    // The squeeze acts on the straight sides only, so a full pill, which has none, ignores it.
+    const pinch = clampParam(cfg.pinch, 0, 1, DEFAULTS.pinch);
+    if (pinch !== 0 && corners.ry < 50) return pinchedSampler(outline, pinch, corners);
     const sampler: BaseSampler = { bodyPath: roundedRectPath(corners), ...outline };
     return sampler;
   },
