@@ -21,6 +21,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   destination's onto the destination's layer before moving it, and of its descendants only those that would then sit
   below their parent, as a paste does. That covers a run given an explicit higher `layer`. Leaving such a root off
   every page was the alternative; it breaks what a closed pasteboard means.
+- 2026-12-24 (the ruling's direction, scour fix 1727): a `setPageRun` that changes direction, gap or align writes the
+  page nodes' and the run's new poses in its own batch, as `setPages` does, so closing the pasteboard in the same call
+  places artwork by the new layout at its world place. Placing against the old poses and letting the layout pass
+  carry the artwork with the pages was the behavior replaced.
 
 ## Renderer (2026-12-22)
 

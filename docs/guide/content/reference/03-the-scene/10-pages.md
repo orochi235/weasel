@@ -166,8 +166,10 @@ top of the tree. With it off, content placed in the gap or beyond the pages goes
 | `keepOnPage(pageRect, bounds)` | `{ dx, dy }`, the smallest shift that leaves at least 1 world unit of `bounds` on `pageRect`, or all of it when `bounds` is thinner than that. `{ dx: 0, dy: 0 }` for a box already on the page. |
 | `groupingSite(scene, ids, bounds)` | `{ parent, shift }`, where a new group of `ids` goes. Their lowest common ancestor, unless that is the run; else, in a paged scene, the page `bounds` falls on, shifted by `keepOnPage` with the pasteboard off; else the top of the tree, which is also where the group goes with the pasteboard on and `bounds` off every page. The one rule for Group and the boolean group. |
 
-Turning the pasteboard off through `scene.setPageRun` also puts whatever sits at the top of the tree onto the
-pages (`placeOnPages`), in the same undo entry.
+A `scene.setPageRun` that changes the direction, gap or align writes each page's new place itself, in the same
+undo entry, so the pages are in place while a caller's batch is still open. Turning the pasteboard off through it
+also puts whatever sits at the top of the tree onto the pages (`placeOnPages`), in the same undo entry, against the
+new layout when one call changes both.
 
 ## Page edits
 

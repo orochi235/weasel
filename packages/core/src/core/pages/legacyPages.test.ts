@@ -5,7 +5,7 @@ import { adoptLegacyPages } from './legacyPages';
 import { addPage } from './pageEdits';
 import { placeOnPages } from './placeOnPages';
 import { PAGES_DOC_KEY, type PagesDoc } from './pageEdits';
-import { createPageRun, pageNodeOf, pageIdOf, pageRunOf } from './pageNodes';
+import { createPageRun, pageNodeOf, pageIdOf, pageRunOf, placedPagesOf } from './pageNodes';
 
 type Pose = { x: number; y: number; width: number; height: number };
 
@@ -213,6 +213,35 @@ describe('turning the pasteboard off', () => {
     scene.undo();
     expect(scene.get('far' as NodeId)!).toMatchObject({ parent: null, pose: { x: 400 } });
     expect(scene.get(run)!.pageRun!.pasteboard).toBe(true);
+  });
+});
+
+describe('closing the pasteboard while changing the layout', () => {
+  it('places by the new layout, keeping the world place, in one undo entry', () => {
+    for (const layout of [{ direction: 'column' as const, gap: 10 }, { direction: 'column' as const, gap: 20 }]) {
+      const scene = createScene<{ n: string }, 'l', Pose>({ systemLayers: [{ id: 'l' }] });
+      const run = createPageRun(scene, TWO.pages, { ...TWO.layout, pasteboard: true });
+      // Below page a, off both pages side by side; inside b once the pages stack with `layout`.
+      const art = scene.add({ ...rect('art', 5), pose: { x: 5, y: 50 + layout.gap + 5, width: 10, height: 10 } });
+      const depth = scene.historyEntries().length;
+      scene.setPageRun(run, { ...layout, pasteboard: false });
+      expect(scene.get(art)!.parent).toBe('b');
+      expect(scene.get(art)!.pose).toMatchObject({ x: 5, y: 5 });
+      expect(placedPagesOf(scene).find((p) => p.id === 'b')).toMatchObject({ x: 0, y: 50 + layout.gap });
+      expect(scene.historyEntries().length).toBe(depth + 1);
+      scene.undo();
+      expect(scene.get(art)!).toMatchObject({ parent: null, pose: { x: 5, y: 50 + layout.gap + 5 } });
+      expect(placedPagesOf(scene).find((p) => p.id === 'b')).toMatchObject({ x: 110, y: 0 });
+    }
+  });
+
+  it('puts the pages in their new places while a caller\'s batch is still open', () => {
+    const scene = createScene<{ n: string }, 'l', Pose>({ systemLayers: [{ id: 'l' }] });
+    const run = createPageRun(scene, TWO.pages, TWO.layout);
+    scene.batch('Relayout', () => {
+      scene.setPageRun(run, { direction: 'column', gap: 10 });
+      expect(placedPagesOf(scene).find((p) => p.id === 'b')).toMatchObject({ x: 0, y: 60 });
+    });
   });
 });
 

@@ -4,9 +4,9 @@ import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
 import { composeWorldPose, rebaseLocalPose } from '../scene/composePose';
 import { sameValue } from '../scene/sameValue';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
-import type { AddNodeSpec, NodeId, Scene } from '../scene/types';
+import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
 import { treePreorder } from '../scene/treeOrder';
-import { pageNodeOf, pageRunOf, placedPagesOf, type PageRunInfo } from './pageNodes';
+import { pageNodeOf, pageRunOf, pagesOf, placedPagesOf, writeRunPlaces, type PageRunInfo } from './pageNodes';
 import {
   asFollower, followerLandings, keepOnPage, pageForBounds, pasteboardOn, type FollowerOf,
 } from './pagePlacement';
@@ -109,22 +109,37 @@ export function placeOnPages<TData, TLayer extends string, TPose>(
   s.unlocked(() => moveIn(s, destinations(s, content, descriptor, options.pageOf), run, descriptor));
 }
 
-/** `methods`, a scene's edits, with a `setPageRun` that, when it turns the run's pasteboard off, also puts
- *  what sits at the top of the tree on the pages (`placeOnPages`), in the same batch. */
+/** Whether `info` lays pages out differently from `was`: another direction, gap or align. */
+function relaysOut(was: PageRunInfo | undefined, info: PageRunInfo): boolean {
+  return was?.direction !== info.direction || was?.gap !== info.gap || was?.align !== info.align;
+}
+
+/** `methods`, a scene's edits, with a `setPageRun` that, when it changes how the pages are laid out, writes each
+ *  page's new place in the same batch, so what reads the pages before the layout pass reads the new layout; and
+ *  when it turns the run's pasteboard off, then puts what sits at the top of the tree on the pages
+ *  (`placeOnPages`), against those new places. One undo entry either way. */
 export function placingOnPageRunWrite<TData, TLayer extends string, TPose, M extends {
   setPageRun(id: NodeId, info: PageRunInfo | null): void;
 }>(sceneOf: () => Scene<TData, TLayer, TPose>, methods: M): M {
   const write = methods.setPageRun;
   const setPageRun = (id: NodeId, info: PageRunInfo | null): void => {
     const scene = sceneOf();
-    const closes = scene.get(id)?.pageRun?.pasteboard === true && info !== null && info.pasteboard !== true;
-    if (!closes) {
+    const s = scene as unknown as AnyScene;
+    const was = scene.get(id)?.pageRun;
+    const closes = was?.pasteboard === true && info !== null && info.pasteboard !== true;
+    const moves = was !== undefined && info !== null && relaysOut(was, info);
+    if (!closes && !moves) {
       write(id, info);
       return;
     }
     scene.batch('Set page run', () => {
       write(id, info);
-      placeOnPages(scene, scene.roots.filter((root) => root !== id));
+      if (moves) {
+        const { x, y } = s.get(id)!.pose as RectPose;
+        const { pasteboard: _pasteboard, ...layout } = info!;
+        writeRunPlaces(s, id, pagesOf(s)?.pages ?? [], { ...layout, origin: { x, y } });
+      }
+      if (closes) placeOnPages(scene, scene.roots.filter((root) => root !== id));
     });
   };
   return { ...methods, setPageRun };

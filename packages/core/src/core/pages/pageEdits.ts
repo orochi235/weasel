@@ -8,12 +8,12 @@ import { freshId } from '@weasel-js/registry';
 import type { PoseDescriptor } from '../geometry/poseDescriptor';
 import { sameValue } from '../scene/sameValue';
 import { heldIndex } from '../scene/stackIndex';
-import type { NodeId, RectPose, Scene } from '../scene/types';
+import type { NodeId, Scene } from '../scene/types';
 import type { Page, PlacedPage } from './pages';
 import { placeOnPages } from './placeOnPages';
 import {
   addPageNode, createPageRun, pageIdsOf, pageInfo, pageNodeOf, pageIdOf, pagePoses, pageRunOf, pagesOf, placedPagesOf,
-  requireValidPages, runInfo, runPose, type PagesDoc,
+  requireValidPages, runInfo, writeRunPlaces, type PagesDoc,
 } from './pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -64,13 +64,10 @@ function orderPages(scene: AnyScene, run: NodeId, order: readonly NodeId[]): voi
   slots.forEach((at) => scene.reorder(target[at]!, at));
 }
 
-/** Bring page node `id` to `pose`, and to `page`'s name and meta. */
-function writePage(scene: AnyScene, id: NodeId, page: Page, pose: RectPose): void {
-  const node = scene.get(id)!;
-  const to = { ...(node.pose as RectPose), ...pose };
-  if (!sameValue(node.pose, to)) scene.setPose(id, to);
+/** Bring page node `id` to `page`'s name and meta. */
+function writePageInfo(scene: AnyScene, id: NodeId, page: Page): void {
   const info = pageInfo(page, id);
-  if (!sameValue(node.page, info)) scene.setPage(id, info);
+  if (!sameValue(scene.get(id)!.page, info)) scene.setPage(id, info);
 }
 
 /**
@@ -113,11 +110,10 @@ export function setPages<TData, TLayer extends string, TPose>(
     for (const page of next.pages) {
       const id = pageNodeOf(s, page.id);
       if (id === null) addPageNode(s, run, page, poses.get(page.id)!);
-      else writePage(s, id, page, poses.get(page.id)!);
+      else writePageInfo(s, id, page);
     }
     orderPages(s, run, next.pages.map((p) => pageNodeOf(s, p.id)!));
-    const pose = runPose(next.pages, next.layout);
-    if (!sameValue(s.get(run)!.pose, pose)) s.setPose(run, pose);
+    writeRunPlaces(s, run, next.pages, next.layout);
     // A run with no page had nowhere to put what was added meanwhile: it goes on the pages, as a new run's does.
     if (had.length === 0) placeOnPages(s, s.roots.filter((id) => id !== run), place);
   });

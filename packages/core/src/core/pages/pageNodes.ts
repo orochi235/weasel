@@ -4,6 +4,7 @@
  */
 import { maxOf } from '@weasel-js/geom';
 import { composeWorldPose } from '../scene/composePose';
+import { sameValue } from '../scene/sameValue';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
 import { insertLayerOf, lowestLayerOf } from '../scene/insertLayer';
 import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
@@ -177,6 +178,22 @@ export function runPose(pages: readonly Page[], layout: PageLayoutOptions = {}):
 export function pagePoses(pages: readonly Page[], layout: PageLayoutOptions = {}): Map<string, RectPose> {
   return new Map(layoutPages(pages, { ...layout, origin: { x: 0, y: 0 } })
     .map((p) => [p.id, { x: p.x, y: p.y, width: p.width, height: p.height }]));
+}
+
+/** Bring `run`'s page nodes and the run itself to where `layout` places `pages` (`pagePoses`, `runPose`), so the
+ *  pages are in place while the edit is still open. A page with no node under `run` is skipped; writes only what
+ *  differs. */
+export function writeRunPlaces(scene: AnyScene, run: NodeId, pages: readonly Page[], layout: PageLayoutOptions = {}): void {
+  const poses = pagePoses(pages, layout);
+  for (const page of pages) {
+    const id = pageNodeOf(scene, page.id);
+    if (id === null) continue;
+    const pose = scene.get(id)!.pose as RectPose;
+    const to = { ...pose, ...poses.get(page.id)! };
+    if (!sameValue(pose, to)) scene.setPose(id, to);
+  }
+  const pose = runPose(pages, layout);
+  if (!sameValue(scene.get(run)!.pose, pose)) scene.setPose(run, pose);
 }
 
 /** The `pageRun` field for `layout` and `pasteboard`: every stated setting but `origin`. */
