@@ -1,4 +1,5 @@
 import { createEmitter, type Emitter } from '@weasel-js/registry';
+import { cloneEqualNow } from '@weasel-js/storage';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import type { LabStore } from './store';
 import { onTrialRestart } from './trialRestarts';
@@ -44,6 +45,35 @@ function stepKey(source: TrialHistorySource): string {
   return `${source.canUndo()}:${source.canRedo()}:${source.undoStamp?.()}:${source.redoStamp?.()}`;
 }
 
+/** Tells, at each notification, whether `source` stepped since the last. A source with stamps steps when they or
+ *  what it can do change, which is cheap enough for a notification on every frame of a drag. One without stamps
+ *  that can be saved has only its saved form to tell a second step from the first, so it is serialized and compared
+ *  with a copy of the last. */
+function stepWatch(source: TrialHistorySource): () => boolean {
+  const byForm = () =>
+    source.serialize !== undefined &&
+    source.undoStamp === undefined &&
+    source.redoStamp === undefined;
+  const formOf = (): unknown => {
+    try {
+      return structuredClone(source.serialize?.());
+    } catch {
+      // A form it cannot give is never the one before.
+      return Symbol('unsaved');
+    }
+  };
+  let key = stepKey(source);
+  let form = byForm() ? formOf() : undefined;
+  return () => {
+    const nextKey = stepKey(source);
+    const nextForm = byForm() ? formOf() : undefined;
+    const stepped = nextKey !== key || !cloneEqualNow(nextForm, form);
+    key = nextKey;
+    form = nextForm;
+    return stepped;
+  };
+}
+
 /**
  * Holds `source` as the history trial `trialId` of `store` saves for its
  * instrument, and tells `onOwnUndoStep`'s listeners each time it steps.
@@ -66,7 +96,7 @@ export function holdOwnUndo(
   if (adopt && parked && parked.from !== source && parked.data !== undefined) {
     restoringOwnUndo(() => adopt(parked.data));
   }
-  let key = stepKey(source);
+  const stepped = stepWatch(source);
   // A load moved the history, and nothing has restored it since.
   let owed = false;
   const off = source.subscribe(() => {
@@ -75,10 +105,8 @@ export function holdOwnUndo(
       // What was restored or cleared into it is saved already, and holds no step of a replaced state.
       if (h.withheld.get(trialId) === source) h.withheld.delete(trialId);
     }
-    const next = stepKey(source);
-    if (next === key) return;
-    key = next;
-    if (restoring > 0) return;
+    // Under a restore the baseline still moves, so the step after it is told from what was restored.
+    if (!stepped() || restoring > 0) return;
     if (loading === 0) {
       h.steps.emit(trialId);
       return;

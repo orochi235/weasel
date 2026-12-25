@@ -218,6 +218,36 @@ describe('a restart whose new state cannot be made', () => {
   });
 });
 
+describe('a history without stamps', () => {
+  it('is heard at every step though it could undo all along, and not at a notification that changes nothing', () => {
+    const store = storeWithTrial();
+    let notify = () => {};
+    let steps = 1;
+    holdOwnUndo(store, 't', {
+      ...source,
+      serialize: () => ({ steps }),
+      subscribe: (fn) => {
+        notify = fn;
+        return () => {};
+      },
+    });
+    const heard = vi.fn();
+    onOwnUndoStep(store, heard);
+    steps = 2;
+    notify();
+    steps = 3;
+    notify();
+    notify();
+    expect(heard).toHaveBeenCalledTimes(2);
+    restoringOwnUndo(() => {
+      steps = 7;
+      notify();
+    });
+    notify();
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('onOwnUndoStep', () => {
   it('keeps a listener that throws from stopping the rest, or reaching the history that stepped', () => {
     const store = storeWithTrial();

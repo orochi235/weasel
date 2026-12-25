@@ -47,7 +47,9 @@ export interface TrialHistorySource {
    *  the trial saves none of this history until a saved one is restored into
    *  it, so it starts empty on the next load. */
   clear?(): void;
-  /** Called whenever `canUndo` or `canRedo` may have changed. */
+  /** Called whenever `canUndo` or `canRedo` may have changed. A history with
+   *  `serialize` must also call it on each step, a second one that changes
+   *  neither included, or the trial does not save that step. */
   subscribe(listener: () => void): () => void;
   /** Take an entry the trial records itself — a settings change — onto this
    *  stack, already applied, so one undo order covers both. */
