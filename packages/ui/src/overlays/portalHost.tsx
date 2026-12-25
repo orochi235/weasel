@@ -3,6 +3,8 @@ import { UNSAFE_PortalProvider, useUNSAFE_PortalContext } from 'react-aria';
 import { nearestPortalHost, subscribePortalHosts } from '@weasel-js/gestures';
 
 export { nearestPortalHost };
+export { isOwnedOverlay, OverlayOwner, useOverlayMark } from './overlayOwner';
+export type { OverlayMark, OverlayOwnerProps } from './overlayOwner';
 
 interface Assigned {
   container: Element | null;

@@ -172,8 +172,10 @@ is armed for the next character typed is the caller's.
 
 Wire it to `useTextEdit`: `value` takes `effectiveStyle`, `onChange` takes `applyStyleToSelection`, and
 `isCharacterChrome` goes in as `isEditorChrome`, so using the bar does not end the edit it styles.
-`isCharacterChrome(el)` is true for an element inside a `wzl-character-options` bar or inside a kit popover
-(`[data-weasel-overlay]`), which renders in a portal outside the bar.
+`isCharacterChrome(el)` is true for an element inside a `wzl-character-options` bar or inside a kit popover one
+of its controls or its `children` opened, which renders in a portal outside the bar and carries the bar's
+`OverlayOwner` mark. An unrelated menu or dialog is not the bar's; a host that keeps the edit open through one adds
+its own condition to `isEditorChrome`.
 
 `CHARACTER_OPTIONS` is a `PrefGroup` named `Text`, keyed by `StyledRun` field so a host maps nothing:
 

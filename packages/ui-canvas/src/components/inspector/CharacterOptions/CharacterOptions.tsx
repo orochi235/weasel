@@ -15,6 +15,7 @@ import { numericWeight, SCRIPT_METRICS, scriptMetricsFor } from '@weasel-js/text
 import { CHARACTER_OPTIONS } from './characterSchema';
 import type { RangeStyle, RunStylePatch, StyledRun } from '@weasel-js/text';
 import { ToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
+import { isOwnedOverlay, OverlayOwner } from '@weasel-js/ui/portal-host';
 import type { ReactNode } from 'react';
 
 /** Props for {@link CharacterOptions}. */
@@ -30,15 +31,19 @@ export interface CharacterOptionsProps {
 }
 
 const CHROME_CLASS = 'wzl-character-options';
+/** The owner the bar's overlays carry (`OverlayOwner`), so its portaled popovers are told from unrelated ones. */
+const OVERLAY_OWNER = 'wzl-character-options';
 
 /**
  * Is `el` part of a `CharacterOptions` bar, or of a kit popover one of its
- * controls opened? Pass it as `useTextEdit`'s `isEditorChrome`, so using the
- * bar does not end the edit it styles.
+ * controls or its `children` opened? Pass it as `useTextEdit`'s `isEditorChrome`,
+ * so using the bar does not end the edit it styles. Any other menu or dialog
+ * is not the bar's; a host that keeps the edit open through one adds its own
+ * condition to `isEditorChrome`.
  */
 export function isCharacterChrome(el: Element): boolean {
-  // A popover renders in a portal under <body>, outside the bar's subtree.
-  return el.closest(`.${CHROME_CLASS}, [data-weasel-overlay]`) !== null;
+  // A popover renders in a portal under <body>, outside the bar's subtree, and carries the bar's owner mark.
+  return el.closest(`.${CHROME_CLASS}`) !== null || isOwnedOverlay(el, OVERLAY_OWNER);
 }
 
 /** The keys the schema draws, in the order it declares them. */
@@ -53,16 +58,18 @@ type StyleKey = keyof typeof CHARACTER_OPTIONS.children;
 export function CharacterOptions({ value, onChange, children, className }: CharacterOptionsProps) {
   const editing = value != null;
   return (
-    <ToolOptionsBar
-      className={className ? `${CHROME_CLASS} ${className}` : CHROME_CLASS}
-      label={editing ? 'Text' : undefined}
-      schema={editing ? CHARACTER_OPTIONS : undefined}
-      values={editing ? characterValues(value) : undefined}
-      mixed={editing ? characterMixed(value) : undefined}
-      onChange={(path, next) => onChange(characterPatch(path, next, value))}
-    >
-      {children}
-    </ToolOptionsBar>
+    <OverlayOwner owner={OVERLAY_OWNER}>
+      <ToolOptionsBar
+        className={className ? `${CHROME_CLASS} ${className}` : CHROME_CLASS}
+        label={editing ? 'Text' : undefined}
+        schema={editing ? CHARACTER_OPTIONS : undefined}
+        values={editing ? characterValues(value) : undefined}
+        mixed={editing ? characterMixed(value) : undefined}
+        onChange={(path, next) => onChange(characterPatch(path, next, value))}
+      >
+        {children}
+      </ToolOptionsBar>
+    </OverlayOwner>
   );
 }
 

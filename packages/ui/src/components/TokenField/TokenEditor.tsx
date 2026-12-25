@@ -3,6 +3,7 @@ import { useOverlayPortal } from '../../overlays/portalHost';
 import { Input } from '../Input';
 import { Popover, PopoverDialog } from '../Popover';
 import s from './TokenField.module.css';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 interface TokenEditorProps {
   /** The chip the popover opens against. */
@@ -15,6 +16,7 @@ interface TokenEditorProps {
 
 /** The popover that edits one token, open while it is rendered. */
 export function TokenEditor({ anchor, title, onClose, children }: TokenEditorProps) {
+  const overlayMark = useOverlayMark();
   const { anchor: portalAnchor, provide, ready } = useOverlayPortal();
   const trigger: RefObject<HTMLElement | null> = { current: anchor };
   return (
@@ -28,7 +30,7 @@ export function TokenEditor({ anchor, title, onClose, children }: TokenEditorPro
           placement="bottom start"
           offset={4}
           className={s.popover}
-          data-weasel-overlay=""
+          {...overlayMark}
         >
           <PopoverDialog aria-label={title} className={s.editor}>
             {children}

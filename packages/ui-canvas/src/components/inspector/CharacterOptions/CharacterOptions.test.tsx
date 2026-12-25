@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
+import { createPortal } from 'react-dom';
+import { OverlayOwner, useOverlayMark } from '@weasel-js/ui/portal-host';
 import { MIXED } from '@weasel-js/registry';
 import { CharacterOptions, isCharacterChrome } from './CharacterOptions';
 import { renderWithIcons } from '../../../testing/withIcons';
@@ -328,16 +330,35 @@ describe('CharacterOptions — idle', () => {
 });
 
 describe('isCharacterChrome', () => {
-  it('claims a control in the bar and a kit popover, and nothing else', () => {
+  /** A kit overlay, portaled to the body as every kit popover is. */
+  function Overlay({ id }: { id: string }) {
+    return createPortal(<div {...useOverlayMark()}><span data-testid={id} /></div>, document.body);
+  }
+
+  it('claims a control in the bar and an overlay opened from it, and no unrelated kit overlay', () => {
     renderWithIcons(
       <>
-        <CharacterOptions value={{ bold: false }} onChange={vi.fn()} />
-        <div data-weasel-overlay=""><span data-testid="option" /></div>
+        <CharacterOptions value={{ bold: false }} onChange={vi.fn()}><Overlay id="owned" /></CharacterOptions>
+        <Overlay id="unrelated" />
         <span data-testid="elsewhere" />
       </>,
     );
     expect(isCharacterChrome(toggle('Bold'))).toBe(true);
-    expect(isCharacterChrome(screen.getByTestId('option'))).toBe(true);
+    expect(isCharacterChrome(screen.getByTestId('owned'))).toBe(true);
+    expect(isCharacterChrome(screen.getByTestId('unrelated'))).toBe(false);
     expect(isCharacterChrome(screen.getByTestId('elsewhere'))).toBe(false);
+  });
+
+  it('claims an overlay nested inside one the bar opened, and none under another owner alone', () => {
+    renderWithIcons(
+      <>
+        <CharacterOptions value={{ bold: false }} onChange={vi.fn()}>
+          <OverlayOwner owner="inner"><Overlay id="nested" /></OverlayOwner>
+        </CharacterOptions>
+        <OverlayOwner owner="other"><Overlay id="other" /></OverlayOwner>
+      </>,
+    );
+    expect(isCharacterChrome(screen.getByTestId('nested'))).toBe(true);
+    expect(isCharacterChrome(screen.getByTestId('other'))).toBe(false);
   });
 });

@@ -27,6 +27,7 @@ import { InlineMarkdown } from '../InlineMarkdown';
 import type { Rect } from '@weasel-js/geom';
 import { createWarnOnce } from '@weasel-js/registry';
 import s from './Tooltip.module.css';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 const warnOnce = createWarnOnce();
 
@@ -207,6 +208,7 @@ function TooltipBody({ state, tooltipRef, holdFrame, frame, ...props }: OverlayP
   /** The overlay frame it is portaled into inside a positioned container, else null. */
   frame: HTMLElement | null;
 }) {
+  const overlayMark = useOverlayMark();
   const arrowRef = useRef<HTMLDivElement>(null);
   const refs = useMemo(() => mergeRefs<HTMLDivElement>(tooltipRef, holdFrame), [tooltipRef, holdFrame]);
   const getTargetRect = useCallback(
@@ -250,7 +252,7 @@ function TooltipBody({ state, tooltipRef, holdFrame, frame, ...props }: OverlayP
       {...mergeProps(filterDOMProps(merged, { global: true }), renderProps, tooltipProps)}
       ref={refs}
       style={style}
-      data-weasel-overlay=""
+      {...overlayMark}
       data-placement={placement ?? undefined}
       data-entering={isEntering || undefined}
       data-exiting={props.isExiting || undefined}

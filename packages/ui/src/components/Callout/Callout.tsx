@@ -16,6 +16,7 @@ import { useOpenState } from '../Dialog/useOpenState';
 import { shows } from '../Field/fieldSemantics';
 import s from './Callout.module.css';
 import type { Rect } from '@weasel-js/geom';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /**
  * Composition wrapper for press-to-open callouts:
@@ -83,6 +84,7 @@ export type CalloutProps = Omit<
  * dismissal, and focus behavior come from the underlying primitives.
  */
 export function Callout(props: CalloutProps) {
+  const overlayMark = useOverlayMark();
   const {
     children,
     className,
@@ -152,7 +154,7 @@ export function Callout(props: CalloutProps) {
             className={[s.popover, className].filter(Boolean).join(' ')}
             {...appearance}
             style={appearance.style ? composeRenderProps(rest.style, (own) => ({ ...appearance.style, ...own })) : rest.style}
-            data-weasel-overlay=""
+            {...overlayMark}
           >
             <OverlayArrow className={s.arrow}>
               <span className={s.tip} aria-hidden="true" />
