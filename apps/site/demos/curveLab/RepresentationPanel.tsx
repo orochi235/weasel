@@ -132,7 +132,8 @@ export function RepresentationPanel({
     ...(overlays.anchors ? { anchorsOverlay: { layer: anchorsLayer, after: 'scene' as const } } : {}),
     ...(overlays.comb ? { combOverlay: { layer: combLayer, after: 'scene' as const } } : {}),
     ...(overlays.inflections ? { inflectionsOverlay: { layer: inflectionsLayer, after: 'scene' as const } } : {}),
-    anchorHandles: { layer: handlesLayer },
+    // The handles go with the anchors they grab: a hidden anchor takes no press.
+    ...(overlays.anchors ? { anchorHandles: { layer: handlesLayer } } : {}),
   };
 
   const actions = useMemo<ActionsProp>(() => ({
