@@ -8,12 +8,20 @@
  *   channel     = '&' | '*' | toolId                   -- '&' = the binding's own tool
  *   phaseValue  = 'initial' | 'engaged' | '*'
  *   argSlot     = '(' argValue ')'                     -- whitespace inside parens is significant;
- *                                                      -- the slot closes at the first ')' that a target, a sigil or the end follows
+ *                                                      -- the slot closes at the first unescaped ')' that a target, a sigil or the end follows
  *   targetSlot  = '=>' WS targetValue                  -- omitted slot defaults to '*' for hasTarget
+ *   escape      = '\\' char                            -- the char is the value's own, not a delimiter
  *   modSlot     = modAtom (WS modAtom)*
  *   modAtom     = sigil (modName | 'held')
  *   sigil       = '+' | '?'                            -- ! @ # $ % ^ & * reserved as id-prefix
  *   modName     = 'mod' | 'shift' | 'alt' | 'ctrl' | 'meta'
+ *
+ * A backslash escapes a delimiter inside a value (`routeEscape.ts`): `\)` and
+ * `\\` in an arg, also `\|` and `\"` in a drop, carry, or paste arg, whose
+ * balanced double-quoted runs are opaque to `)` and `|`; whitespace, a sigil,
+ * or `\\` in a target. Before any other character a backslash is itself, so
+ * `keyDown(\)` is still the backslash key. `formatRoute` writes the escape only
+ * where the raw text would not read back.
  *
  * `held` is a pressed button, read as a modifier is: `?held` a button may be
  * held, `+held` one must be, absent none may. Only `hover` takes it.
@@ -29,8 +37,9 @@
  *   [*] click => empty                         -- self, any phase
  *   [*:*] drag(middle)                         -- a middle-button drag, any tool, any phase
  */
-import { getGestureDescriptor, isKeyGesture, isKnownGestureName, type GestureName } from './gestures';
+import { getGestureDescriptor, isKeyGesture, isKnownGestureName, isMimeGesture, type GestureName } from './gestures';
 import { keyArgRoute } from './keyRouteGrammar';
+import { decodeArg, decodeMimeList, encodeMimeList, escapeArg, escapeMimeArg, escapeTarget, readArgSlot, readTarget } from './routeEscape';
 import { MOD_NAME_SET, VALID_MOD_NAMES, type ModifierKey } from './modifierNames';
 import type { RoutePhase } from '../ui/phase';
 
@@ -88,6 +97,9 @@ export interface ParsedRoute {
   gesture: GestureName;
   /** Resolved arg. For arg-bearing gestures, the descriptor's default
    *  fills in when the slot is omitted (e.g. `wheel` → `arg: '*'`).
+   *  Escapes are resolved, except in a drop, carry, or paste arg: that is
+   *  one string holding its `|` list, written as `encodeMimeList` writes it,
+   *  so `decodeMimeList` splits it.
    *  Undefined for gestures whose descriptor has no `arg`. */
   arg: string | undefined;
   /** For hasTarget gestures: target string with `'*'` as the wildcard
@@ -131,16 +143,17 @@ export function parseRoute(input: string): ParsedRoute {
   // 3) Optional argSlot: `(...)`. Whitespace inside parens is significant.
   let arg: string | undefined;
   if (rest.startsWith('(')) {
-    const closeArg = argClose(rest);
-    if (closeArg < 0) throw new Error(`invalid route (unbalanced arg parens): ${input}`);
-    const argRaw = rest.slice(1, closeArg);   // no trim — whitespace significant
+    const mime = isMimeGesture(gestureName);
+    const slot = readArgSlot(rest, mime);
+    if (!slot) throw new Error(`invalid route (unbalanced arg parens): ${input}`);
     if (!desc.arg) throw new Error(`invalid route (${gestureName} has no arg): ${input}`);
-    if (argRaw === '') throw new Error(`invalid route (empty arg; omit the parens): ${input}`);
+    if (slot.text === '') throw new Error(`invalid route (empty arg; omit the parens): ${input}`);
+    const argRaw = argValue(slot.text, slot.literal, mime);   // no trim — whitespace significant
     if (argRaw !== '*' && desc.arg.values !== 'free' && !desc.arg.values.includes(argRaw)) {
       throw new Error(`invalid route ("${argRaw}" not in ${desc.arg.values.join('|')}): ${input}`);
     }
     arg = argRaw;
-    rest = rest.slice(closeArg + 1).trimStart();
+    rest = rest.slice(slot.end + 1).trimStart();
   } else if (desc.arg) {
     arg = desc.arg.default ?? '*';
   }
@@ -150,13 +163,14 @@ export function parseRoute(input: string): ParsedRoute {
   if (rest.startsWith('=>')) {
     if (!desc.hasTarget) throw new Error(`invalid route (${gestureName} has no target): ${input}`);
     rest = rest.slice(2).trimStart();
-    const tgtMatch = /^([^\s+?!@#$%^&]+)/.exec(rest);
-    if (!tgtMatch) throw new Error(`invalid route (missing target after "=>"): ${input}`);
-    target = tgtMatch[1]!;
-    if (target !== '*' && RESERVED_ID_PREFIXES.has(target[0]!)) {
+    const tgt = readTarget(rest);
+    if (tgt.end === 0) throw new Error(`invalid route (missing target after "=>"): ${input}`);
+    target = tgt.value;
+    // An escaped sigil (`\!`) is the target's own character, not the reserved prefix.
+    if (target !== '*' && RESERVED_ID_PREFIXES.has(rest[0]!)) {
       throw new Error(`invalid route (target "${target}" starts with reserved sigil "${target[0]}"): ${input}`);
     }
-    rest = rest.slice(tgtMatch[0].length).trimStart();
+    rest = rest.slice(tgt.end).trimStart();
   } else if (desc.hasTarget) {
     target = '*';
   }
@@ -200,20 +214,11 @@ export function parseRoute(input: string): ParsedRoute {
   return { phases, gesture: gestureName, arg, target, modifiers, ...(held ? { held } : {}) };
 }
 
-/** The index of the `)` closing the arg slot that opens `rest`: the first one
- *  the route could go on from, its next word a target, a modifier, or the end,
- *  so a `)` inside the slot is the arg's own: `carry(A (B) C)` is the type
- *  `A (B) C`. An empty slot is never valid, so a `)` straight after the `(`
- *  closes it only when no later one could: `keyDown()?shift)` is the `)` key,
- *  optional Shift. */
-function argClose(rest: string): number {
-  let first = -1;
-  for (let i = rest.indexOf(')'); i >= 0; i = rest.indexOf(')', i + 1)) {
-    if (!/^\s*(?:[+?=]|$)/.test(rest.slice(i + 1))) continue;
-    if (i > 1) return i;
-    first = i;
-  }
-  return first;
+/** An arg slot's value from its source text. A drop, carry, or paste arg is held as its MIME list rewritten in the
+ *  canonical escaped form ({@link encodeMimeList}), so two spellings of one list parse alike. */
+function argValue(text: string, literal: boolean, mime: boolean): string {
+  if (mime) return encodeMimeList(literal ? text.split('|') : decodeMimeList(text));
+  return literal ? text : decodeArg(text);
 }
 
 /** The modSlot atom for a pressed button. */
@@ -281,20 +286,26 @@ export function formatRoute(r: ParsedRoute): string {
   // shorthand per atom (`&:engaged` → `engaged`, etc.).
   const phaseStr = `[${r.phases.map(formatPhaseAtom).join(',')}]`;
 
-  let out = `${phaseStr} ${r.gesture}`;
+  // Target slot — elide "*" (wildcard default for hasTarget gestures).
+  let tail = '';
+  if (desc.hasTarget && r.target !== undefined && r.target !== '*') {
+    tail += ` => ${targetSource(r.target, modsSource(r))}`;
+  }
+  tail += modsSource(r);
 
   // Arg slot — elide the value an omitted slot would parse back to. A
   // descriptor with no declared default takes '*', same as the target slot.
+  let argStr = '';
   if (desc.arg && r.arg !== undefined && r.arg !== (desc.arg.default ?? '*')) {
-    out += `(${r.arg})`;
+    argStr = `(${argSource(r.arg, isMimeGesture(r.gesture), tail)})`;
   }
 
-  // Target slot — elide "*" (wildcard default for hasTarget gestures).
-  if (desc.hasTarget && r.target !== undefined && r.target !== '*') {
-    out += ` => ${r.target}`;
-  }
+  return `${phaseStr} ${r.gesture}${argStr}${tail}`;
+}
 
-  // Mod atoms in canonical order, space-separated.
+/** The modSlot a route writes: modifiers in canonical order, then `held`. */
+function modsSource(r: ParsedRoute): string {
+  let out = '';
   for (const name of MOD_ORDER) {
     const req = r.modifiers[name];
     if (req === 'required') out += ` +${name}`;
@@ -302,6 +313,18 @@ export function formatRoute(r: ParsedRoute): string {
   }
   if (r.held === 'required') out += ` +${HELD}`;
   else if (r.held === 'optional') out += ` ?${HELD}`;
-
   return out;
+}
+
+/** A target as a route writes it before `after`: raw where that reads back, escaped where it would not. */
+function targetSource(target: string, after: string): string {
+  const back = readTarget(target + after);
+  return back.end === target.length && back.value === target ? target : escapeTarget(target);
+}
+
+/** An arg as a route writes it before `after`: raw where that reads back, escaped where it would not. */
+function argSource(arg: string, mime: boolean, after: string): string {
+  const slot = readArgSlot(`(${arg})${after}`, mime);
+  if (slot && slot.end === arg.length + 1 && argValue(slot.text, slot.literal, mime) === arg) return arg;
+  return mime ? escapeMimeArg(arg) : escapeArg(arg);
 }

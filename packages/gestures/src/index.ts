@@ -43,6 +43,7 @@ export type {
   ChannelRef,
 } from './grammar/routeGrammar';
 
+export { decodeMimeList, encodeMimeList } from './grammar/routeEscape';
 export { modifierOfKey } from './grammar/modifierNames';
 export { collapseShiftPairs } from './grammar/collapseShiftPairs';
 

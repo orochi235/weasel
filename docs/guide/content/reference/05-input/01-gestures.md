@@ -224,8 +224,14 @@ modAtom    = ('+' | '?') ('mod' | 'shift' | 'alt' | 'ctrl' | 'meta' | 'held')
 - **Reserved characters.** `!`, `@`, `#`, `$`, `%`, `^`, and `&` are reserved as sigils (`RESERVED_SIGILS`) and
   rejected; `+` and `?` are the active ones (`ACTIVE_SIGILS`). No tool id, channel, target, or arg may start with any
   of `RESERVED_ID_PREFIXES` (those and `*`), and no tool may be named `initial` or `engaged` (`RESERVED_ID_NAMES`).
-- **The arg slot closes at the first `)` followed by a target, a modifier, or the end**, so `carry(A (B) C)` is the
-  type `A (B) C`. Whitespace inside it is kept.
+- **The arg slot closes at the first unescaped `)` followed by a target, a modifier, or the end**, so
+  `carry(A (B) C)` is the type `A (B) C`. Whitespace inside it is kept.
+- **A backslash escapes a delimiter inside a value.** In an arg, `\)` and `\\`; in a `drop`, `carry`, or `paste`
+  arg also `\|` and `\"`, and a balanced double-quoted run (a MIME parameter, `name="draft (1)|notes.txt"`) is opaque
+  to both the closing paren and the `|` split. In a target, whitespace, a sigil, or `\\`:
+  `click => affordance:layer:search\+replace`. Before any other character a backslash is itself, so `keyDown(\)` is
+  still the backslash key. `formatRoute` writes the escape only where the raw text would not read back, and
+  `encodeMimeList` / `decodeMimeList` write and split a MIME list arg.
 
 ### `GESTURE_DESCRIPTORS`
 

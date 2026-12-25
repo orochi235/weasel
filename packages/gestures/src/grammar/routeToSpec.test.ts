@@ -113,6 +113,11 @@ describe('routeToSpec', () => {
     expect(spec('[*:*] paste')).toEqual({ kind: 'paste' });
   });
 
+  it('splits a MIME list only at a "|" that is neither escaped nor inside a quoted parameter', () => {
+    expect(spec('[*:*] paste(text/plain; name="draft|notes.txt")')).toEqual({ kind: 'paste', types: ['text/plain; name="draft|notes.txt"'] });
+    expect(spec(String.raw`[*:*] drop(a\|b|image/*)`)).toEqual({ kind: 'drop', types: ['a|b', 'image/*'] });
+  });
+
   it('rejects a key route that names a modifier the mod slot names too', () => {
     expect(() => spec('[*:*] keyDown(z?shift) +shift')).toThrow(/shift/);
     expect(() => spec('[*:*] keyDown(z?shift) ?shift')).toThrow(/shift/);

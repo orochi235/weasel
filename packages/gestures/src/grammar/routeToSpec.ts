@@ -3,6 +3,7 @@ import { parseTargetSpec } from '../ui/match';
 import { formatRoute, type ParsedRoute } from './routeGrammar';
 import { keyArgRoute, keyRouteToSpec } from './keyRouteGrammar';
 import { specKindForRouteGesture } from './specKinds';
+import { decodeMimeList } from './routeEscape';
 
 /**
  * Build the `GestureSpec` a parsed route describes, so a route string can
@@ -12,7 +13,8 @@ import { specKindForRouteGesture } from './specKinds';
  * `[*:*]` phase slot. `[*]` is `[&:*]`, which an ambient binding never
  * matches, so it stays a phase atom. A `keyDown` / `keyHeld` arg is read as a
  * key route, so `keyDown(z?shift)` yields `mods.shift: 'optional'`; a drop, carry, or
- * paste arg is a `|`-separated MIME list. A `drag` arg is the button, and its
+ * paste arg is a `|`-separated MIME list, split by `decodeMimeList` (an escaped
+ * `\|`, or one inside a quoted MIME parameter, is the glob's own). A `drag` arg is the button, and its
  * `*` takes either button rather than being dropped.
  *
  * Throws on a route no spec can express: `keyUp`, a key, finger-count or
@@ -96,7 +98,7 @@ export function routeToSpec(parsed: ParsedRoute): GestureSpec {
 
 function mimeTypes(arg: string | undefined, fail: (why: string) => never): { types?: string[] } {
   if (arg === undefined) return {};
-  const types = arg.split('|');
+  const types = decodeMimeList(arg);
   if (types.includes('')) fail('a MIME list has an empty glob');
   return { types };
 }
