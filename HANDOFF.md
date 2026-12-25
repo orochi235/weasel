@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the eighth batch landed, the ninth is open, start here
+## Merging weasel by hand (2026-12-25, msb account): the ninth batch landed, the tenth is open, start here
 
 Mike, word for word:
 
@@ -13,33 +13,35 @@ Mike, word for word:
 - 2026-12-25 ~00:06 "y", to pushing `main` once the second batch landed. That is pushed; the yes does not cover the third or later.
 - ~00:35 "keep things flowing"
 
-**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 7 after the eighth
-(1772 to 1775 are new). Two of the 7 are 1705's old `-b1` and `-b2`, which never merge.
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 8 after the ninth
+(1776 to 1778 are new). Two of the 8 are 1705's old `-b1` and `-b2`, which never merge.
 
 **On `main`, not pushed:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
-1768), and the eighth (aa48514a83: 1769, 1770, and 1771), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
+1768), the eighth (aa48514a83: 1769, 1770, and 1771), and the ninth (e44b553343: 1772 and 1774), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
 
 **Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
 draw them, or stay silent as DOT and Mermaid do), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
 1759 D4 and D20, and 1762's two.
 
-**Ninth batch:** `batch/2026-12-25-hand9`, in `.worktrees/batch-2026-12-25-hand9`. It holds 1772 at 9bea4a30d8; its preflight went out at ~05:40.
-1763, 1773, 1774, and 1775 are still being fixed. "Weasel skulkr guided fix rounds [00f45b]" sends each call, and whichever arrive before the preflight is green go in.
-1763's fixer merges `main` in first: 1770 changed Mermaid's gantt and timeline code.
+**Tenth batch:** `batch/2026-12-25-hand10`, in `.worktrees/batch-2026-12-25-hand10`. It holds 1776 at ed8a43b910; its preflight went out at ~06:35.
+1773 was called at 968401db1f and conflicts with 1771 in seven labkit files, so its fixer was asked to merge `main` in and call it again. 1763, 1775, 1777, and 1778 aren't called yet.
+"Weasel skulkr guided fix drives" sends each call, and whichever arrive before the preflight is green go in.
 
 S9 = `/private/tmp/claude-501/s/335352829493/scratchpad/`; S0 = `/private/tmp/claude-501/s/928290618151/scratchpad/`.
-`$S9/mergeall9.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S9/half9.sh <name> <command...>` runs a command there with `$S9/<name>.log` and `.exit`;
-`$S9/pre9.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `$S9/r9.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures;
-`$S9/start-halves9.sh` starts both halves detached; `$S9/watch.sh $S9 half9.sh hand9-full hand9-postbuild`, under a Monitor, prints each new failure and then the exits. For the
-next batch, copy them with `sed s/hand9/hand10/g`. `checks:gate` goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own.
-A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r9.sh`, but not while a run of the batch is going, since it ships the working tree.
+`$S9/mergeall10.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S9/half10.sh <name> <command...>` runs a command there with `$S9/<name>.log` and `.exit`;
+`$S9/pre10.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `$S9/r10.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures;
+`$S9/start-halves10.sh` starts both halves detached; `$S9/watch.sh $S9 half10.sh hand10-full hand10-postbuild`, under a Monitor, prints each new failure and then the exits. For the
+next batch, copy them with `sed s/hand10/hand11/g`. `checks:gate` goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own.
+A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r10.sh`, but not while a run of the batch is going, since it ships the working tree.
 
 **For the report to Mike, the breaking changes a release would carry:** `LodSkips.rungOf` names every rung but full (1767, on `main`); `ViewMarkerHost.canSetAim` is required
 (1764), and `TimeScale.tickUnit` is required, a backward or fractional packet field throws, and a gantt date-format change that would lose information is refused (1768), both on `main`
 since the seventh; three from 1770, each refusing input that used to import: sequence metadata that isn't `key: value` pairs, text after `sequenceDiagram` that isn't a
 statement, and an xychart list that leaves a quote open; two from 1769: `SCORE_CUES` and
 `SCORE_MODES` are frozen, and `engine.stream` throws on a `crossOrigin` given with a media element; and one from 1771: `panelKey` answers differently for ids holding `:`, with no migration of
-stored panels. 1772, in the ninth, adds one: a number typed past an `endless` end stays finite, and readouts commit once typing pauses. Their changesets say major. The release level is his call.
+stored panels; one from 1772: a number typed past an `endless` end stays finite, and readouts commit once typing pauses; and two from 1774: a lens sample names the document its point is in, and
+`LensRegionProps` takes `render` or `sceneView`, never both. 1776, in the tenth, adds five: `ViewportData` is required, `AimRect` is axis-aligned, the surface publishing a shared pointer no longer
+follows listener order, `pageShown` answers the fitted page first, and `dropRegion` gets a turned container's upright bounds. Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 
