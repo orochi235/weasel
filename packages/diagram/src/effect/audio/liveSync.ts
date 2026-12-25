@@ -78,14 +78,14 @@ function prune(plan: LivePlan, drop: ReadonlySet<string>, cut: ReadonlySet<strin
   };
 }
 
-const HELD = 'the stage\'s factory returned a node already in the graph';
+const HELD = 'the stage\'s factory returned a node already in the graph or given to another stage';
 
 /**
- * `planned` less what cannot go in the graph: a node whose `build` throws, and an edge into a port
- * its node lacks, by the defs built here or, for a node kept, by `ports`. Each is put in `errors`
- * under its stage, and the defs built are returned for the patches to use, with what `build` returned
- * for each. A build that returns a def the graph was handed before is an error too, and the node
- * stays as `from` has it.
+ * `planned` less what cannot go in the graph: a node whose `build` throws, an edge into a port its node lacks, by
+ * the defs built here or, for a node kept, by `ports`, and what only those fed. Each is put in `errors` under its
+ * stage, and the defs built for the nodes left are returned for the patches to use, with what `build` returned for
+ * each; a def built for a node left out is disposed. A build that returns a def the graph was handed before, or
+ * one this batch already gave another stage, is an error too, and the node stays as `from` has it.
  */
 function buildablePlan(
   from: LivePlan, planned: LivePlan, build: (node: PlanNode) => GraphNodeDef,
@@ -94,17 +94,20 @@ function buildablePlan(
   const { ports } = book;
   const defs = new Map<string, GraphNodeDef>();
   const raws = new Map<string, GraphNodeDef>();
+  const claimed = new Set<GraphNodeDef>();
   const failed = new Set<string>();
   const kept = new Map<string, PlanNode>();
   diffPlans(from, planned, (id, n) => {
     try {
       const raw = build(n);
       const was = getOwn(from.nodes, id);
-      if (book.owned.has(raw)) {
+      // A def another stage holds is never wrapped or disposed here: that stage owns it.
+      if (book.owned.has(raw) || claimed.has(raw)) {
         setOwn(errors, id, HELD);
         if (was?.type === n.type) kept.set(id, was);
         else failed.add(id);
       } else {
+        claimed.add(raw);
         raws.set(id, raw);
         defs.set(id, withStartSink(id, raw, book.starts));
       }
@@ -123,8 +126,16 @@ function buildablePlan(
     cut.add(edgeKey(e));
     setOwn(errors, e.to.node, `no input port "${e.to.port}"`);
   }
-  const next = failed.size > 0 || cut.size > 0 ? prune(planned, failed, cut, true) : planned;
-  return { next: kept.size === 0 ? next : { ...next, nodes: { ...next.nodes, ...Object.fromEntries(kept) } }, defs, raws };
+  // A kept node is pruned as any other once nothing feeds it.
+  const whole = kept.size === 0 ? planned : { ...planned, nodes: { ...planned.nodes, ...Object.fromEntries(kept) } };
+  const next = failed.size > 0 || cut.size > 0 ? prune(whole, failed, cut, true) : whole;
+  const dropped = [...defs.keys()].filter((id) => !Object.hasOwn(next.nodes, id));
+  releaseDefs(dropped.map((id) => defs.get(id)!));
+  for (const id of dropped) {
+    defs.delete(id);
+    raws.delete(id);
+  }
+  return { next, defs, raws };
 }
 
 /**
