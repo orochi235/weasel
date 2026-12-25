@@ -1,7 +1,7 @@
 import { breadcrumb } from '../breadcrumb';
 import { useAnswersVersion, useLabContext } from '@weasel-js/labkit';
 import { Dialog } from '@weasel-js/ui/components/Dialog';
-import { useContext, useEffect, useMemo } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { LibrariesContext } from '../../story/library';
 import type { IndexEntry } from '../../story/types';
 import { storyDossier } from './dossier';
@@ -35,12 +35,20 @@ export function StoryInfoDialog({ index, isReady, open, onOpenChange }: StoryInf
   const config = trial?.config;
   const auto = trial?.auto;
   const trialId = trial?.id;
-  const version = useAnswersVersion(instrument?.answers, trialId ?? null);
+  // Closed, it neither subscribes to the trial's answers nor resolves the schema: no one reads the result.
+  const version = useAnswersVersion(open ? instrument?.answers : undefined, open ? (trialId ?? null) : null);
   // Held beside the dossier, so the trial's answers moving under the same config makes a new one.
-  const { dossier } = useMemo(
-    () => ({ version, dossier: entry && storyDossier({ entry, libraries, instrument, config, trialId, auto, ready }) }),
-    [entry, libraries, instrument, config, trialId, version, auto, ready],
+  const { dossier: live } = useMemo(
+    () => ({
+      version,
+      dossier: open && entry ? storyDossier({ entry, libraries, instrument, config, trialId, auto, ready }) : undefined,
+    }),
+    [open, entry, libraries, instrument, config, trialId, version, auto, ready],
   );
+  // The last one shown stays while the dialog animates out.
+  const [last, setLast] = useState(live);
+  if (live && live !== last) setLast(live);
+  const dossier = live ?? (open ? undefined : last);
   if (!dossier) return null;
   return (
     <Dialog
