@@ -60,13 +60,25 @@ function usePageShell(el: HTMLElement | null, on: boolean): boolean {
     const win = el.ownerDocument.defaultView;
     const measure = () => setPage(fillsPage(el));
     measure();
-    const observer = win?.ResizeObserver ? new win.ResizeObserver(measure) : null;
+    // Becoming the page moves the body's margin, which resizes everything under it: judged inside the observer's
+    // delivery, that resize would land in the same delivery and leave its notifications undelivered. So a resize is
+    // judged in a task of its own, after the delivery ends.
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    const later = () => {
+      if (pending === undefined)
+        pending = setTimeout(() => {
+          pending = undefined;
+          measure();
+        }, 0);
+    };
+    const observer = win?.ResizeObserver ? new win.ResizeObserver(later) : null;
     observer?.observe(el);
     observer?.observe(el.ownerDocument.body);
-    win?.addEventListener('resize', measure);
+    win?.addEventListener('resize', later);
     return () => {
       observer?.disconnect();
-      win?.removeEventListener('resize', measure);
+      win?.removeEventListener('resize', later);
+      clearTimeout(pending);
     };
   }, [el, on]);
   return on && page;
