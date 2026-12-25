@@ -61,6 +61,16 @@ describe('tokensReadAt in a browser', () => {
     expect(readsWith(css, '<div class="pane"><div class="card"><button class="btn" id="t">b</button></div></div>')).toEqual(['fg']);
   });
 
+  it('makes a nested branch opening on a combinator relative to its parent though it also names &', () => {
+    const css = `.item { + & { margin-top: var(--wzl-space-2); } }`;
+    expect(readsWith(css, '<div class="pane"><div class="item"></div><div class="item" id="t">b</div></div>')).toEqual(['space-2']);
+  });
+
+  it('leaves an & inside an attribute value as written', () => {
+    const css = `.nav { a[href*="a&b"] { color: var(--wzl-accent); } } [title*="x&y"] { border-color: var(--wzl-border); }`;
+    expect(readsWith(css, '<div class="pane"><nav class="nav"><a href="/a&b" title="x&y" id="t">b</a></nav></div>')).toEqual(['accent', 'border']);
+  });
+
   it('never matches a top-level & against the clicked element itself', () => {
     expect(readsWith(`& { color: var(--wzl-danger); }`, '<div class="pane"><button id="t">b</button></div>')).toEqual([]);
   });
