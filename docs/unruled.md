@@ -8343,3 +8343,8 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, scour fix 1751): a `'pinned-x'` endpoint of a function layer keeps its own x
   when dragged or nudged and moves only in y; `xClamp` no longer pulls it to the bound. Snapping it to the bound
   clamped to the plot was the alternative; it let a y-only drag write x and cross the neighbor on a panned plot.
+- 2026-12-25 (the ruling's direction, scour fix 1751): a curve layer's `onContextMenu` may return `false` to decline
+  a hit that is no menu target, and the editor then offers a pointer menu to the next layer down claiming the point;
+  the function layer declines a hit on its curve. Any other return keeps the claim, so a locked or pinned anchor still
+  shields one beneath it. Inferring a decline from an unprevented event was the alternative; it would let menus through
+  keyframe marks.
