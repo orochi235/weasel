@@ -1,6 +1,6 @@
 import type { History, SerializedHistory } from '@weasel-js/core';
 import { withoutSessionSteps } from '../state/savedUndo';
-import { restoringStamps, stampEdits, stampOf } from '../undo/historyStamps';
+import { entryIdOf, restoringStamps, stampEdits, stampOf } from '../undo/historyStamps';
 import type { TrialHistorySource } from './trialHistory';
 
 /** What `trialHistoryOf` saves: the history, and the stamps kept for its entries. */
@@ -23,6 +23,8 @@ export function trialHistoryOf(history: History): TrialHistorySource {
     redo: () => history.redo(),
     undoStamp: () => stampOf(history, stamps, 'undo'),
     redoStamp: () => stampOf(history, stamps, 'redo'),
+    undoId: () => entryIdOf(history, 'undo'),
+    redoId: () => entryIdOf(history, 'redo'),
     dropRedo: () => history.dropRedo(),
     clear: () => history.clear(),
     subscribe: (listener) => {

@@ -36,6 +36,12 @@ export interface TrialHistorySource {
   undoStamp?(): number | undefined;
   /** When the step `redo` would make again was first recorded. */
   redoStamp?(): number | undefined;
+  /** What names the step `undo` would take back, apart from when it was recorded: an entry id. A step folded into
+   *  keeps its name. With this and `redoId`, the trial tells a new step from an undo or a redo by name; without,
+   *  by stamp alone, so two of its steps recorded in one millisecond cannot be told apart. */
+  undoId?(): string | number | undefined;
+  /** What names the step `redo` would make again. */
+  redoId?(): string | number | undefined;
   /** Drop every step `redo` could make again, keeping the undo steps: the
    *  trial calls it when a change lands on its marks. Without it, and without
    *  `undoStamp`, a new change on either side leaves the other's redo in
@@ -118,6 +124,12 @@ export function useTrialHistory(source: TrialHistorySource | null): void {
     },
     get redoStamp() {
       return latest.current?.redoStamp?.bind(latest.current);
+    },
+    get undoId() {
+      return latest.current?.undoId?.bind(latest.current);
+    },
+    get redoId() {
+      return latest.current?.redoId?.bind(latest.current);
     },
     get dropRedo() {
       return latest.current?.dropRedo?.bind(latest.current);

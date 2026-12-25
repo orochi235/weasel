@@ -32,6 +32,15 @@ export function stampEdits(history: Stamped, stamps: Map<number, number>): () =>
   });
 }
 
+/** The id of the entry the step `side` would take, which names that step apart from when it was recorded. */
+export function entryIdOf(
+  history: Pick<History, 'entries'>,
+  side: 'undo' | 'redo',
+): number | undefined {
+  const { undo, redo } = history.entries();
+  return (side === 'undo' ? undo[undo.length - 1] : redo[0])?.id;
+}
+
 /** When the step `side` would take was recorded: its stamp from `stamps`, else the history's own timestamp. */
 export function stampOf(
   history: Pick<History, 'entries'>,

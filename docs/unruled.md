@@ -8639,3 +8639,11 @@ Calls the lanes made without a ruling:
   point's reach nearer its `at`. So a gantt bar however narrow on screen moves from its left side and resizes from its
   right, where the end's reach used to cover the whole bar; a point handle of another mark still wins over a box
   (plot.gantt D40).
+
+## Audit scour fix 1773 (2026-12-25): labkit trial hooks
+
+- 2026-12-25 (the ruling's direction, scour fix 1773): `TrialHistorySource` and the trial's `Steps` gain optional
+  `undoId` / `redoId`, naming the step on top of each stack apart from its stamp. Snapshots, `sceneTrialHistory` and
+  `trialHistoryOf` answer them with entry ids; the trial tells a new step from an undo or a redo by name where a
+  source gives one, and by stamp where it does not, so two steps of a source without them in one millisecond still
+  cannot be told apart.

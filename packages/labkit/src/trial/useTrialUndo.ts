@@ -36,18 +36,32 @@ export function useTrialUndo(args: {
 
 type Marks = Pick<AnnotationsApi, 'subscribe' | 'undoStamp' | 'redoStamp' | 'dropRedo'>;
 
-/** The stamps a history last showed on top of its undo and its redo stacks. */
+/** The stamps a history last showed on top of its undo and its redo stacks, and the names of those steps where it
+ *  gives them. */
 interface Tops {
   undo: number | undefined;
   redo: number | undefined;
+  undoId?: string | number | undefined;
+  redoId?: string | number | undefined;
 }
 
 const NO_TOPS: Tops = { undo: undefined, redo: undefined };
 
 /** Whether a history moving from `was` to `now` made a new change, rather than an undo, a redo, or a restore of
- *  steps no later than `restored`. */
+ *  steps no later than `restored`: by the steps' names where the history gives them, else by their stamps. */
 function isNewChange(was: Tops, now: Tops, restored: number): boolean {
-  if (now.undo === undefined || now.undo === was.undo || now.undo <= restored) return false;
+  if (now.undo === undefined || now.undo <= restored) return false;
+  if (now.undoId === undefined) return isNewByStamp(was, now);
+  // The same step on top is new only where an edit folded into it, which restamps it.
+  if (now.undoId === was.undoId) return now.undo !== was.undo;
+  // A redo brings the step it showed on its redo stack back on top.
+  if (now.undoId === was.redoId) return false;
+  // An undo moves its old top onto redo.
+  return !(was.undoId !== undefined && now.redoId === was.undoId);
+}
+
+function isNewByStamp(was: Tops, now: Tops): boolean {
+  if (now.undo === undefined || now.undo === was.undo) return false;
   // A redo brings the step it showed on its redo stack back on top.
   if (now.undo === was.redo) return false;
   // An undo moves its old top onto redo, leaving an older step on top.
@@ -72,7 +86,10 @@ function useCrossRedo(marks: Marks | null, steps: Steps | undefined): void {
     if (!marks || !steps) return;
     const check = (): void => {
       const restored = restoredEditStamp();
-      const tops = (h: Marks | Steps): Tops => ({ undo: h.undoStamp(), redo: h.redoStamp() });
+      const tops = (h: Marks | Steps): Tops =>
+        'undoId' in h
+          ? { undo: h.undoStamp(), redo: h.redoStamp(), undoId: h.undoId(), redoId: h.redoId() }
+          : { undo: h.undoStamp(), redo: h.redoStamp() };
       const mark = tops(marks);
       const step = tops(steps);
       const newMark = isNewChange(seen.current.get(marks) ?? NO_TOPS, mark, restored);

@@ -2,7 +2,7 @@ import type { Journal, Op, Scene, SerializedSceneHistory } from '@weasel-js/core
 import { createPart } from '@weasel-js/registry';
 import { TRIAL_EDIT_OP } from '../trial/trialEditOp';
 import type { TrialHistorySource } from '../trial/trialHistory';
-import { restoringStamps, stampEdits, stampOf } from '../undo/historyStamps';
+import { entryIdOf, restoringStamps, stampEdits, stampOf } from '../undo/historyStamps';
 import { sceneArrivalsOf } from './sceneArrivals';
 
 type AnyScene = Pick<Scene<unknown, string, unknown>, 'history' | 'subscribe'>;
@@ -77,6 +77,8 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
       ? stampOf(journal, journalStampsOf(journal), side)
       : stampOf(scene.history, stamps, side);
   };
+  const idOn = (side: 'undo' | 'redo'): number | undefined =>
+    entryIdOf(scene.history.activeJournal?.() ?? scene.history, side);
   const clear = (): void => {
     arrivals.dropRestore();
     scene.history.clear();
@@ -89,6 +91,8 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
     redo: () => scene.redo(),
     undoStamp: () => stampOn('undo'),
     redoStamp: () => stampOn('redo'),
+    undoId: () => idOn('undo'),
+    redoId: () => idOn('redo'),
     dropRedo: () => {
       // The scene's own redo comes back once a journal over it is canceled, so both go.
       for (const journal of scene.history.openJournals())
