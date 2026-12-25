@@ -83,7 +83,7 @@ export function useResolvedPadding(
     // The badge's own style write changes no read, so the guard ends the round it starts.
     setResolved((was) => (sameRead(was, next) ? was : next));
   });
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- an ancestor can change the property with no prop here, so every commit rereads it
+  // An ancestor can change the property with no prop here, so every commit rereads it.
   useLayoutEffect(() => read.current());
   // Only while there is something to read, on the root as it is now, so a replaced root is followed.
   useListenOn(root, refs.length > 0 || readMode ? (el) => {

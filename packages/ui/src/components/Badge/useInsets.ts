@@ -74,6 +74,7 @@ function useMeasured(content: HTMLElement | null, enabled: boolean): Measured | 
     const badge = enabled ? content?.parentElement : null;
     if (!badge) return;
     const pad = ownPadding(badge);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the badge's padding is only readable from a committed layout
     setMeasured((was) => (was && !SIDES.every((side) => was.pad[side] === pad[side]) ? { ...was, pad } : was));
   });
   return enabled ? measured : null;
