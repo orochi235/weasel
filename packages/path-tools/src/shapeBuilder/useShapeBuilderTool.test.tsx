@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { boundsOfPath, type Path } from '@weasel-js/geom';
 import type { PathDrawCommand } from '@weasel-js/renderer';
-import { reportRouteConflicts, type Action, type ActionDeps, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
+import { matchModifiers, reportRouteConflicts, type Action, type ActionDeps, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
 import type { NodeId, RenderLayer } from '@weasel-js/core';
 import { rootsTreeForTests as rootsTree } from '@weasel-js/core/test-seams';
 import { useShapeBuilderTool } from './useShapeBuilderTool';
@@ -164,6 +164,17 @@ describe('useShapeBuilderTool', () => {
     expect(s.enabled('shapeBuilder')).not.toBe(true);
     expect(s.enabled('shapeBuilder.takeFace')).not.toBe(true);
     expect(s.tool().bindings!.map((b) => b.actionId)).toContain('areaSelect');
+  });
+
+  it('marquee-selects on an Alt-drag with fewer than two selected', () => {
+    const s = setup(['a']);
+    expect(s.enabled('shapeBuilder')).not.toBe(true);
+    const alt = { altKey: true, ctrlKey: false, metaKey: false, shiftKey: false };
+    const marquee = s.tool().bindings!.find((b) => b.actionId === 'areaSelect')!;
+    expect(marquee.spec.kind).toBe('drag');
+    const { mods } = marquee.spec as { mods?: Parameters<typeof matchModifiers>[1] };
+    expect(matchModifiers(alt, mods)).toBe(true);
+    expect(matchModifiers({ ...alt, shiftKey: true }, mods)).toBe(true);
   });
 
   it('clears what it shows when the tool is put down', () => {

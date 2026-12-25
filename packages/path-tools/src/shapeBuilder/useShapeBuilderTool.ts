@@ -55,7 +55,7 @@ export function useShapeBuilderTool(options: UseShapeBuilderToolOptions = {}): T
       { spec: { kind: 'click', mods: { alt: 'optional' } }, actionId: 'shapeBuilder.takeFace', opts: { id: 'shapeBuilder.click' } },
       // Alt is read live, so it can be pressed or let go mid-drag.
       { spec: { kind: 'drag', mods: { alt: 'optional' } }, actionId: 'shapeBuilder', opts: { id: 'shapeBuilder.drag', yields: true } },
-      { spec: { kind: 'drag', mods: { shift: 'optional' } }, actionId: 'areaSelect', opts: { id: 'shapeBuilder.marquee' } },
+      { spec: { kind: 'drag', mods: { shift: 'optional', alt: 'optional' } }, actionId: 'areaSelect', opts: { id: 'shapeBuilder.marquee' } },
     ],
   }), [built, overlay, keybinding]);
 }
