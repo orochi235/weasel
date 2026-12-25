@@ -20,8 +20,10 @@ describe('selectToolsOfferedPreset', () => {
       toolOptions: {},
     } as unknown as BuildCtx;
     const tool = selectToolsOfferedPreset.build!(ctx).tools!.select!;
-    // Nothing but the tool's own actions is registered: the select preset's group entry is not installed.
-    expect(toolGaps(tool, () => false)).toEqual([]);
+    // Nothing but the tool's own actions and the preset's `toolActions` is registered: the select preset's group
+    // entry is not installed.
+    const offered = new Set((selectToolsOfferedPreset.toolActions ?? []).map((a) => a.id));
+    expect(toolGaps(tool, (id) => offered.has(id))).toEqual([]);
 
     const leave = tool.actions!.find((a) => a.id === 'group.leave')!;
     const entered = createEnteredGroup(scene);
