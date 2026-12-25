@@ -92,6 +92,6 @@ it('a clip, its tracks and their keys', () => {
   }, (t) => write([asPath(line)], playing(t)));
   sweep<ClipKey>(CLIP_KEY, { t: 500, value: 0.5 }, {
     t: { changes: [300, 2000] }, value: { changes: [0.2, 'x', [1]] }, easing: { changes: ['easeInQuad', { steps: 1 }, { bezier: [0.4, 0, 0.2, 1] }, { linear: [0, 0.8, 1] }] },
-    handles: { changes: [{ in: [1] }, { out: [1] }], same: [{}] }, back: { changes: [true] },
+    handles: { changes: [{ in: [1] }, { out: [1] }], same: [{}] }, back: { changes: [true] }, id: { changes: ['k'] },
   }, (key) => write([asPath(line)], playing({ ...track, keys: [keys[0]!, key, keys[1]!] })));
 });

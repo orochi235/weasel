@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useState, type ReactElement } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as geom from '@weasel-js/geom';
 import {
   applyKeyframeDrag,
@@ -175,6 +175,56 @@ describe('createKeyframeLayer — key drag', () => {
     expect((onChange.mock.calls.at(-1)![0] as KeyframeLayerState).keys).toBe(KEYS);
   });
 
+  describe('an axis the pointer has not traveled on', () => {
+    // The middle key, at t 480, sits at plot (96, 50), 4 px from the snap time 500.
+    const keys = [{ t: 0, value: 0 }, { t: 480, value: 5 }, { t: 1000, value: 5 }];
+
+    it('leaves a key dragged away and back unsnapped', () => {
+      const onCommit = vi.fn();
+      const onChange = vi.fn();
+      render(<Harness initial={{ keys, selectedKey: 1 }} config={{ snapX: [500] }} onCommit={onCommit} onChange={onChange} />);
+      down(96, 50);
+      move(150, 20);
+      move(96, 50);
+      up(96, 50);
+      expect(onCommit).not.toHaveBeenCalled();
+      expect((onChange.mock.lastCall![0] as KeyframeLayerState).keys).toBe(keys);
+    });
+
+    it('keeps the time of a key dragged straight up, snap or not', () => {
+      const onCommit = vi.fn();
+      render(<Harness initial={{ keys, selectedKey: 1 }} config={{ snapX: [500] }} onCommit={onCommit} />);
+      down(96, 50);
+      move(96, 30);
+      up(96, 30);
+      expect((onCommit.mock.lastCall![0] as KeyframeLayerState).keys[1]).toMatchObject({ t: 480, value: 7 });
+    });
+
+    it('leaves a key that starts outside xClamp where it is', () => {
+      const onCommit = vi.fn();
+      const onChange = vi.fn();
+      render(<Harness initial={{ keys, selectedKey: 1 }} config={{ xClamp: [600, 1000] }} onCommit={onCommit} onChange={onChange} />);
+      down(96, 50);
+      move(150, 20);
+      move(96, 50);
+      up(96, 50);
+      expect(onCommit).not.toHaveBeenCalled();
+      down(96, 50);
+      move(96, 30);
+      up(96, 30);
+      expect((onCommit.mock.lastCall![0] as KeyframeLayerState).keys[1]).toMatchObject({ t: 480, value: 7 });
+    });
+
+    it('still snaps once the pointer travels sideways', () => {
+      const onCommit = vi.fn();
+      render(<Harness initial={{ keys, selectedKey: 1 }} config={{ snapX: [500] }} onCommit={onCommit} />);
+      down(96, 50);
+      move(97, 50);
+      up(97, 50);
+      expect((onCommit.mock.lastCall![0] as KeyframeLayerState).keys[1]).toMatchObject({ t: 500, value: 5 });
+    });
+  });
+
   it('snaps a dragged key to a nearby snap time', () => {
     const onCommit = vi.fn();
     render(<Harness config={{ snapX: [600] }} onCommit={onCommit} />);
@@ -265,6 +315,42 @@ describe('createKeyframeLayer — segments', () => {
     expect(next.drag).toBeNull();
   });
 
+  it('keeps the offset of a handle grabbed off center, so a sideways move leaves its y alone', () => {
+    const onChange = vi.fn();
+    render(<Harness initial={{ selectedSegment: 1 }} onChange={onChange} />);
+    // Handle 1 sits at plot (40, 100); grab it 3 px above and move 1 px right: 5 ms of travel, none in value.
+    down(40, 97);
+    move(41, 97);
+    const drag = (onChange.mock.lastCall![0] as KeyframeLayerState).drag!;
+    expect(drag.kind).toBe('handle');
+    const bezier = (drag as { bezier: readonly number[] }).bezier;
+    expect(bezier[0]).toBeCloseTo(0.41);
+    expect(bezier.slice(1)).toEqual([0, 0.2, 1]);
+  });
+
+  it('previews a handle dragged away and back on the segment\'s key after a key lands ahead of it', () => {
+    const onChange = vi.fn();
+    let setKeys: (f: (s: KeyframeLayerState) => KeyframeLayerState) => void = () => {};
+    function Live(): ReactElement {
+      const [state, setState] = useState<KeyframeLayerState>(() => ({ ...keyframeLayerState(KEYS), selectedSegment: 1 }));
+      setKeys = setState;
+      return (
+        <LayeredCurveEditor width={200} height={100} xRange={[-200, 1000]} yRange={[0, 10]} history={false}>
+          <KeyframeLayer label="x" state={state} onInput={(next) => { setState(next); onChange(next); }} />
+        </LayeredCurveEditor>
+      );
+    }
+    render(<Live />);
+    // Over t -200..1000 a pixel is 6 ms: handle 1, at t 200 and value 0, sits at plot (400 / 6, 100).
+    const hx = 400 / 6;
+    down(hx, 100);
+    act(() => setKeys((s) => ({ ...s, keys: [{ t: -100, value: 0 }, ...s.keys] })));
+    move(hx + 10, 80);
+    expect((onChange.mock.lastCall![0] as KeyframeLayerState).drag).toMatchObject({ kind: 'handle', segment: 2 });
+    move(hx, 100);
+    expect((onChange.mock.lastCall![0] as KeyframeLayerState).drag).toEqual({ kind: 'handle', segment: 2, bezier: [0.4, 0, 0.2, 1] });
+  });
+
   it('commits nothing for a handle pressed and released without moving', () => {
     const onCommit = vi.fn();
     render(<Harness initial={{ selectedSegment: 1 }} onCommit={onCommit} />);
@@ -293,7 +379,7 @@ describe('createKeyframeLayer — segments', () => {
       selectedSegment: 1,
       drag: { kind: 'handle' as const, segment: 1, bezier: [0.2, 0.9, 0.3, 1] as const },
     };
-    const next = withHandleAt(state, 1, 0, { x: 500, y: 7 }, { xMin: 0, xMax: 1000, yMin: 0, yMax: 10 });
+    const next = withHandleAt(state, 1, 0, state.drag.bezier, { x: 300, y: 2 }, { xMin: 0, xMax: 1000, yMin: 0, yMax: 10 });
     expect(next.drag).toEqual({ kind: 'handle', segment: 1, bezier: [0.5, 0.9, 0.3, 1] });
   });
 

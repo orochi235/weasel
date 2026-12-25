@@ -8392,3 +8392,36 @@ Calls the lanes made without a ruling:
   group. The follower lands where the edit carries it (the drag, a swap, a layout drop, a snap into a container, a group's shift), written
   once: the move commit takes it out of its root's cascade, and swap out of its translate and reframe
   (core.interactions.actions.deps D4).
+
+## Audit scour fix 1751 (2026-12-25): CurveEditor layers
+
+- 2026-12-25 (the ruling's direction, scour fix 1751): a keyframe key drag decides each axis apart: an axis on which
+  the pointer has not traveled from the press keeps the key's starting time or value, with no snap and no clamp, so a
+  purely vertical drag never retimes a key and a drop at the press leaves it untouched. Skipping snap and clamp only
+  when both axes are back at the press was the alternative; it lets a vertical drag snap a key's time.
+
+## Audit scour fix 1751 (2026-12-25): InlineRange
+
+- 2026-12-25 (the ruling's direction, scour fix 1751): an `InlineRange` press is decided at pointerdown and keeps
+  that answer to its release. A hold makes any press dead to its release, one with no edit callbacks included, so the
+  caller's native `onInput` and `onChange` stay muted after the hold lifts (commit 391e1eee93, 2026-12-23, said such a
+  press is never made dead; that stays true of Escape and blur, which have nothing to cancel). Edit callbacks that
+  arrive mid-press open no edit for a press that began without them. The pressed mark is a press whose button is known
+  to be down on a range not held now, so it comes back when a hold lifts mid-press. Letting a press pick up the range's
+  current props was the alternative (ui.components.InlineRange D29, D31, D35).
+- 2026-12-25 (the ruling's direction, scour fix 1751): a `'pinned-x'` endpoint of a function layer keeps its own x
+  when dragged or nudged and moves only in y; `xClamp` no longer pulls it to the bound. Snapping it to the bound
+  clamped to the plot was the alternative; it let a y-only drag write x and cross the neighbor on a panned plot.
+- 2026-12-25 (the ruling's direction, scour fix 1751): a curve layer's `onContextMenu` may return `false` to decline
+  a hit that is no menu target, and the editor then offers a pointer menu to the next layer down claiming the point;
+  the function layer declines a hit on its curve. Any other return keeps the claim, so a locked or pinned anchor still
+  shields one beneath it. Inferring a decline from an unprevented event was the alternative; it would let menus through
+  keyframe marks.
+- 2026-12-25 (the ruling's direction, scour fix 1751): an `InlineRange`'s fill and marks follow its native thumb in
+  every direction and writing mode, a vertical one included, and keep following when CSS alone changes either.
+  `useRangeFlow` resolves the range's axis and start side from the computed `direction` and `writing-mode` and is the
+  only writer of the sides the paint reads; it resamples after each render and on a `transitionrun` of the physical
+  border-color longhands, which the skin's logical border colors (currentColor to within a thousandth of alpha, on a
+  border with no width) flip with the flow. Chromium runs no transition on `scroll-margin`, the first candidate. A
+  consumer that sets the range's `transition`, or every border color, drops that signal. Drawing the fill and marks in logically positioned boxes, which needs no
+  sampling, was the alternative (ui.components.InlineRange D33, D34).

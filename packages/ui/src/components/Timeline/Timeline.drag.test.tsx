@@ -344,6 +344,17 @@ describe('Timeline key drags on a key its owner changes or shares', () => {
     expect([keyTimes(out), keyTimes(out, 1)]).toEqual([[0, 500, 900], [0, 700, 900]]);
   });
 
+  it('writes nothing for a key with an id the owner replaced at its place', () => {
+    const track = lane([{ t: 0, value: 0, id: 'a' }, { t: 500, value: 1, id: 'b' }, { t: 900, value: 2, id: 'c' }] as Keys, { label: 'x' });
+    const keys = (track as SampledTrack<number>).keys;
+    const replaced = { ...track, keys: [keys[0]!, { t: 500, value: 1, id: 'd' }, keys[2]!] } as Track;
+    const part = keyPart([track], { trackPath: [0], keyIndex: 1 }, ['t', 'value']);
+    expect(part.read([replaced])).toBeUndefined();
+    expect(part.write([replaced], { t: 600, value: 3 })).toEqual([replaced]);
+    const copied = { ...track, keys: keys.map((k) => ({ ...k })) } as Track;
+    expect((part.write([copied], { t: 600, value: 3 })[0] as SampledTrack<number>).keys[1]).toEqual({ t: 600, value: 3, id: 'b' });
+  });
+
   it('leaves keys at one time in the order the owner put them in while an easing or value is dragged', () => {
     const [p, q] = [{ t: 500, value: 1, easing: { bezier: [0.4, 0, 0.2, 1] } }, { t: 500, value: 2 }] as Keys;
     const track = lane([{ t: 0, value: 0 }, p!, q!], { label: 'x' });

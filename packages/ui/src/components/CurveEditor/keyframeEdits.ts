@@ -157,20 +157,22 @@ export function nudgedBezier(
 }
 
 /**
- * The handle drag in `state` with handle `handle` of `segment` moved to `model`, as fractions of the segment's span;
- * a handle's x stays within its segment. `range` is the plot's. The state as it was when it holds no handle drag.
+ * The handle drag in `state` with handle `handle` of `segment` moved from where it sat in `from`, the bezier at the
+ * press, by the pointer's `travel` since the press, in model units: each fraction moves by the travel over the
+ * segment's span on that axis, so the grab's offset holds and no travel gives `from` exactly. A handle's x stays within
+ * its segment once it moves; an axis with no span, in the segment or in `range`, the plot's, keeps its fraction. The
+ * state as it was when it holds no handle drag.
  */
 export function withHandleAt(
-  state: KeyframeLayerState, segment: number, handle: 0 | 1, model: { x: number; y: number }, range: ModelRange,
+  state: KeyframeLayerState, segment: number, handle: 0 | 1, from: Bezier, travel: { x: number; y: number }, range: ModelRange,
 ): KeyframeLayerState {
   const a = state.keys[segment - 1];
   const b = state.keys[segment];
-  const d = state.drag;
-  if (!a || !b || d?.kind !== 'handle') return state;
-  const bezier = [...d.bezier] as [number, number, number, number];
-  // On a segment or a plot with no span in time or value the pointer says nothing about that axis, so the handle keeps it.
-  if (b.t !== a.t && range.xMax !== range.xMin) bezier[handle * 2] = Math.min(1, Math.max(0, (model.x - a.t) / (b.t - a.t)));
-  if (b.value !== a.value && range.yMax !== range.yMin) bezier[handle * 2 + 1] = (model.y - a.value) / (b.value - a.value);
+  if (!a || !b || state.drag?.kind !== 'handle') return state;
+  const bezier = [...from] as [number, number, number, number];
+  const xi = handle * 2;
+  if (travel.x !== 0 && b.t !== a.t && range.xMax !== range.xMin) bezier[xi] = clamp(from[xi] + travel.x / (b.t - a.t), 0, 1);
+  if (travel.y !== 0 && b.value !== a.value && range.yMax !== range.yMin) bezier[xi + 1] = from[xi + 1] + travel.y / (b.value - a.value);
   return { ...state, drag: { kind: 'handle', segment, bezier } };
 }
 

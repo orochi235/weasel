@@ -1,10 +1,15 @@
 import type { ModelPoint } from './layerTypes';
 
 /**
- * Where `item`, last seen at `index` in a list of `count`, sits in `items` now: found by identity, else at `index`
- * while the list keeps its length (a consumer that copies its items), else null, when it can no longer be told apart.
+ * Where `item`, last seen at `index` in a list of `count`, sits in `items` now: found by its `id` where it has one, and
+ * null where none has it; else by identity, else at `index` while the list keeps its length (a consumer that copies its
+ * items), else null, when it can no longer be told apart.
  */
-export function trackedIndex<T>(items: readonly T[], item: T, index: number, count: number): number | null {
+export function trackedIndex<T extends { readonly id?: string }>(items: readonly T[], item: T, index: number, count: number): number | null {
+  if (item.id !== undefined) {
+    const at = items.findIndex((other) => other.id === item.id);
+    return at === -1 ? null : at;
+  }
   const at = items.indexOf(item);
   if (at !== -1) return at;
   return items.length === count && index < count ? index : null;

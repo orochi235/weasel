@@ -231,3 +231,37 @@ it('routes keyboard menus on anchors in an iframe portal', () => {
     frame.remove();
   }
 });
+
+describe('a pointer menu on a lower layer\'s anchor', () => {
+  const lowerState = functionLayerState(THREE);
+
+  it('reaches it through an upper curve that claims the point only to insert there', () => {
+    const lower = vi.fn();
+    const upper = vi.fn();
+    render(
+      <LayeredCurveEditor width={200} height={100}>
+        <FunctionLayer id="lower" state={lowerState} onChange={lower} />
+        <FunctionLayer id="upper" state={functionLayerState([{ x: 0, y: 1 }, { x: 1, y: 0 }])} onChange={upper} />
+      </LayeredCurveEditor>,
+    );
+    fireEvent.contextMenu(svg(), { clientX: 100, clientY: 50 });
+    expect(upper).not.toHaveBeenCalled();
+    expect(lower).toHaveBeenCalledTimes(1);
+    expect(lower.mock.calls[0][0].points).toEqual([{ x: 0, y: 0 }, { x: 1, y: 1 }]);
+  });
+
+  it('stops at an upper locked anchor over it, which it does not delete', () => {
+    const lower = vi.fn();
+    const upper = vi.fn();
+    const locked = functionLayerState([{ x: 0, y: 1 }, { x: 0.5, y: 0.5, locked: true }, { x: 1, y: 0 }]);
+    render(
+      <LayeredCurveEditor width={200} height={100}>
+        <FunctionLayer id="lower" state={lowerState} onChange={lower} />
+        <FunctionLayer id="upper" state={locked} onChange={upper} />
+      </LayeredCurveEditor>,
+    );
+    fireEvent.contextMenu(svg(), { clientX: 100, clientY: 50 });
+    expect(upper).not.toHaveBeenCalled();
+    expect(lower).not.toHaveBeenCalled();
+  });
+});

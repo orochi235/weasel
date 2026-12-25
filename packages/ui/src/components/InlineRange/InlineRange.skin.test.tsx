@@ -28,7 +28,7 @@ describe('shared range skin', () => {
     const { container } = render(<InlineRange value={40} marks={[0.25, 0.5]} onChange={() => {}} />);
     const input = container.querySelector('input[type="range"]') as HTMLInputElement;
     expect(input.className.split(' ')).toEqual(expect.arrayContaining([shared.filled, shared.marks]));
-    expect(input.style.getPropertyValue('--wzl-range-stop-size')).toBe('1px 75%, 1px 75%');
+    expect(input.style.getPropertyValue('--wzl-range-stop-size')).toBe('var(--wzl-range-mark-size, 1px 75%), var(--wzl-range-mark-size, 1px 75%)');
   });
 
   it('fill={false} keeps the skin and drops the filled paint', () => {

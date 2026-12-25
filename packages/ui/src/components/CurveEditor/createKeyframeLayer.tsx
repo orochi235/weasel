@@ -7,7 +7,7 @@
  * its anchors. Here the keys are exact and the easing approximates between
  * them, so the two do not share curve maths.
  */
-import type { ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
 import { snapRadiusPx as kitSnapRadiusPx } from '../../snap';
@@ -96,23 +96,48 @@ function modelMove(e: KeyboardEvent, ctx: LayerCtx): { dx: number; dy: number } 
 
 const keyPoint = (k: { t: number; value: number }) => ({ x: k.t, y: k.value });
 
+/** Where focus goes once a nudge re-sorts a key: from `keyEl` to the mark at `index`, when the plot draws the key there,
+ *  at `at`. */
+interface FocusTarget {
+  keyEl: Element;
+  index: number;
+  at: { x: number; y: number };
+}
+
 /**
- * After a nudge re-sorts a key to `index`, move focus from `keyEl` to the mark at `index` once the plot draws the key
- * there, at `at`. Marks are keyed by index; a controlled consumer that declines the edit leaves focus where it is.
+ * Settles `target` against the marks as drawn now, reporting whether it is done with: focus moves to the mark at its
+ * index once that mark is drawn where the nudge put the key, and only while the old mark still has focus. Marks are
+ * keyed by index, so a controlled consumer that declines the edit draws nothing there and focus stays.
  */
-function followFocus(keyEl: Element, index: number, at: { x: number; y: number }): void {
-  requestAnimationFrame(() => {
-    if (keyEl.ownerDocument.activeElement !== keyEl) return;
-    const el = keyEl.parentNode?.querySelector<SVGElement>(`[data-keyframe-index="${index}"]`);
-    if (!el) return;
-    const cx = Number(el.getAttribute('x')) + Number(el.getAttribute('width')) / 2;
-    const cy = Number(el.getAttribute('y')) + Number(el.getAttribute('height')) / 2;
-    if (Math.abs(cx - at.x) < 1e-6 && Math.abs(cy - at.y) < 1e-6) el.focus();
+function settleFocus({ keyEl, index, at }: FocusTarget): boolean {
+  if (keyEl.ownerDocument.activeElement !== keyEl) return true;
+  const el = keyEl.parentNode?.querySelector<SVGElement>(`[data-keyframe-index="${index}"]`);
+  if (!el) return false;
+  const cx = Number(el.getAttribute('x')) + Number(el.getAttribute('width')) / 2;
+  const cy = Number(el.getAttribute('y')) + Number(el.getAttribute('height')) / 2;
+  if (Math.abs(cx - at.x) >= 1e-6 || Math.abs(cy - at.y) >= 1e-6) return false;
+  el.focus();
+  return true;
+}
+
+/**
+ * Where focus goes once the move a nudge committed is drawn. One slot serves every layer: only one mark has focus, and
+ * a layer rebuilt by that commit, given a fresh `step` object say, must still settle it.
+ */
+let pendingFocus: FocusTarget | null = null;
+
+/** Settles {@link pendingFocus} in the commit that draws a keyframe layer's marks, before any later event can reach the
+ *  old mark; drops it once settled or once focus has left. */
+function FocusFollow(): null {
+  useLayoutEffect(() => {
+    if (pendingFocus && settleFocus(pendingFocus)) pendingFocus = null;
   });
+  return null;
 }
 
 function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1, press: ModelPoint): LayerGesture<KeyframeLayerState> {
   const track = keyTracker(pressed, segment);
+  const from = (pressed.drag as Extract<KeyframeDrag, { kind: 'handle' }>).bezier;
   const at = (state: KeyframeLayerState) => {
     const i = track(state);
     return i !== null && i >= 1 ? i : null;
@@ -121,9 +146,7 @@ function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 |
     onMove(state, model, _, ctx) {
       const i = at(state);
       if (i === null) return dropped(state);
-      // Back at the press is back at the start, which mapping the point to the segment's fractions can miss.
-      if (model.x === press.x && model.y === press.y) return { ...state, drag: pressed.drag };
-      return withHandleAt(state, i, handle, model, ctx.modelRange);
+      return withHandleAt(state, i, handle, from, { x: model.x - press.x, y: model.y - press.y }, ctx.modelRange);
     },
     onCommit(state) { return settleDrag(state, at(state)); },
   };
@@ -152,15 +175,21 @@ function keyGesture(
       const model = draggedTo(start, press, pointer);
       const { xMin, xMax, yMin, yMax } = ctx.modelRange;
       const { xClamp, yClamp, snapX, snapRadiusPx: radius } = live();
-      let t = clampTo(model.x, xClamp);
-      if (snapX && !e.altKey) {
-        const perPx = (xMax - xMin) / ctx.plotSize.width;
-        t = snappedTime(model.x, snapX, Math.abs(perPx) * (radius ?? kitSnapRadiusPx(ctx.kitSettings)), xClamp);
+      // An axis the pointer has not traveled on since the press keeps the key's starting place, unsnapped and
+      // unclamped, so a vertical drag never retimes a key and a drop at the press leaves it untouched.
+      let t = start.x;
+      if (pointer.x !== press.x) {
+        t = clampTo(model.x, xClamp);
+        if (snapX && !e.altKey) {
+          const perPx = (xMax - xMin) / ctx.plotSize.width;
+          t = snappedTime(model.x, snapX, Math.abs(perPx) * (radius ?? kitSnapRadiusPx(ctx.kitSettings)), xClamp);
+        }
       }
+      let value = pointer.y === press.y ? start.y : clampTo(model.y, yClamp);
       // Along an axis with no span the pointer says nothing, so the key stays where the drag last had it.
       const held = state.drag?.kind === 'key' ? state.drag : { t: start.x, value: start.y };
       if (xMax === xMin) t = held.t;
-      const value = yMax === yMin ? held.value : clampTo(model.y, yClamp);
+      if (yMax === yMin) value = held.value;
       return { ...state, drag: { kind: 'key', index: i, t, value } };
     },
     onCommit(state) { return settleDrag(state, track(state)); },
@@ -181,7 +210,7 @@ export function buildKeyframeLayer(
   };
 
   function render(state: KeyframeLayerState, ctx: LayerRenderCtx): ReactNode {
-    return keyframeMarks(state, ctx, looks);
+    return <>{keyframeMarks(state, ctx, looks)}<FocusFollow /></>;
   }
 
   function onPointerDown(
@@ -231,8 +260,11 @@ export function buildKeyframeLayer(
     e.preventDefault();
     const moved = nudgedKey(state, index, move, ctx.modelRange, cfg);
     if (!moved) return;
+    // Set before the commit, which may draw the move at once.
+    pendingFocus = moved.selectedKey === index
+      ? null
+      : { keyEl, index: moved.selectedKey, at: ctx.toPlot(keyPoint(moved.keys[moved.selectedKey])) };
     extra.commit({ ...state, ...moved, drag: null });
-    if (moved.selectedKey !== index) followFocus(keyEl, moved.selectedKey, ctx.toPlot(keyPoint(moved.keys[moved.selectedKey])));
   }
 
   function onKeyDown(

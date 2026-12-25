@@ -49,10 +49,23 @@ function layerXBounds(range: ModelRange, rules: AnchorRules): [number, number] {
   return [Number.isFinite(lo) ? lo : plotLo, Number.isFinite(hi) ? hi : plotHi];
 }
 
-/** The x range an anchor may be put in, low to high: the layer's, inside the plot's. */
-function xRoom(range: ModelRange, rules: AnchorRules): [number, number] {
+/**
+ * The x range an anchor may be put in, low to high: the layer's, inside the plot's. Null where the two do not meet, a
+ * plot panned clear of the layer's `xClamp`, which leaves an anchor no x it may be put at.
+ */
+function xRoom(range: ModelRange, rules: AnchorRules): [number, number] | null {
   const [lo, hi] = layerXBounds(range, rules);
-  return [Math.max(lo, Math.min(range.xMin, range.xMax)), Math.min(hi, Math.max(range.xMin, range.xMax))];
+  const roomLo = Math.max(lo, Math.min(range.xMin, range.xMax));
+  const roomHi = Math.min(hi, Math.max(range.xMin, range.xMax));
+  return roomLo > roomHi ? null : [roomLo, roomHi];
+}
+
+/**
+ * Whether a new anchor at `x` would crowd one at `anchorX`: closer than `gap`, or at its very x, which a gap of none
+ * still rules out. An anchor exactly a gap away does not crowd it.
+ */
+function crowds(x: number, anchorX: number, gap: number): boolean {
+  return x === anchorX || Math.abs(x - anchorX) < gap;
 }
 
 /** The sliver of x a strict layer keeps between neighboring anchors, a thousandth of its x range; none otherwise. */
@@ -62,11 +75,9 @@ function anchorGap(range: ModelRange, rules: AnchorRules): number {
   return (xHi - xLo) / 1000;
 }
 
-/** Where an anchor added at `model` goes: inside the plot, and inside the layer's x range. */
-function insertPoint(model: ModelPoint, range: ModelRange, rules: AnchorRules): ModelPoint {
-  const p = clampToModelRange(model, range);
-  const [xLo, xHi] = layerXBounds(range, rules);
-  return { x: Math.max(xLo, Math.min(xHi, p.x)), y: p.y };
+/** Where an anchor added at `model` goes: inside `room`, the x the layer and plot allow, and inside the plot's y. */
+function insertPoint(model: ModelPoint, range: ModelRange, room: readonly [number, number]): ModelPoint {
+  return { x: Math.max(room[0], Math.min(room[1], model.x)), y: clampToModelRange(model, range).y };
 }
 
 /**
@@ -74,8 +85,10 @@ function insertPoint(model: ModelPoint, range: ModelRange, rules: AnchorRules): 
  * the layer and plot give it; where a neighbor outside that room leaves none, it keeps its x, so its order holds.
  */
 function orderedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules): number {
+  const room = xRoom(range, rules);
+  if (!room) return points[index].x;
+  const [roomLo, roomHi] = room;
   const [xLo, xHi] = layerXBounds(range, rules);
-  const [roomLo, roomHi] = xRoom(range, rules);
   const last = points.length - 1;
   const lo = index > 0 ? points[index - 1].x : xLo;
   const hi = index < last ? points[index + 1].x : xHi;
@@ -84,6 +97,17 @@ function orderedX(points: readonly ControlPoint[], index: number, x: number, ran
   const min = Math.max(roomLo, index > 0 ? lo + epsilon : lo);
   const max = Math.min(roomHi, index < last ? hi - epsilon : hi);
   return min > max ? points[index].x : Math.max(min, Math.min(max, x));
+}
+
+/**
+ * Where anchor `index` goes in x, dragged toward `x`. A `'pinned-x'` endpoint keeps its own, as does any anchor where
+ * no x is allowed by both the layer and plot.
+ */
+function movedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules): number {
+  const room = xRoom(range, rules);
+  if (!room || (rules.endpoints === 'pinned-x' && (index === 0 || index === points.length - 1))) return points[index].x;
+  if (rules.ordered) return orderedX(points, index, x, range, rules);
+  return Math.max(room[0], Math.min(room[1], x));
 }
 
 /**
@@ -99,18 +123,7 @@ export function withAnchorMoved(
 ): FunctionLayerState {
   const points = state.points;
   if (index < 0 || index >= points.length || !canAnchorMove(points, index, rules.endpoints)) return state;
-  // Anchors sit in ascending x whichever way the axis runs, so the bounds are taken low to high.
-  const [xLo, xHi] = layerXBounds(range, rules);
-  const [roomLo, roomHi] = xRoom(range, rules);
-  const isEndpoint = index === 0 || index === points.length - 1;
-  let nx = Math.max(roomLo, Math.min(roomHi, model.x));
-
-  if (rules.endpoints === 'pinned-x' && isEndpoint) {
-    nx = Math.max(roomLo, Math.min(roomHi, index === 0 ? xLo : xHi));
-  } else if (rules.ordered) {
-    nx = orderedX(points, index, model.x, range, rules);
-  }
-
+  const nx = movedX(points, index, model.x, range, rules);
   const y = Math.max(Math.min(range.yMin, range.yMax), Math.min(Math.max(range.yMin, range.yMax), model.y));
   const next = points.slice();
   next[index] = { ...points[index], x: nx, y };
@@ -140,8 +153,8 @@ function crowdedNeighbor(
   const epsilon = anchorGap(range, rules);
   const left = insertIndex > 0 ? points[insertIndex - 1] : null;
   const right = insertIndex < points.length ? points[insertIndex] : null;
-  if (left && Math.abs(x - left.x) < epsilon) return insertIndex - 1;
-  if (right && Math.abs(x - right.x) < epsilon) return insertIndex;
+  if (left && crowds(x, left.x, epsilon)) return insertIndex - 1;
+  if (right && crowds(x, right.x, epsilon)) return insertIndex;
   return null;
 }
 
@@ -163,14 +176,16 @@ function withPointAt(points: readonly ControlPoint[], index: number, p: ControlP
 /**
  * A press on the curve between anchors `segIdx` and `segIdx + 1`: the state with a new anchor at `model` and that
  * anchor active, or with the neighbor it would crowd active instead, and which anchor the press then drags. Null
- * where that neighbor may not move, or where an ordered segment holds no x the layer and plot allow.
+ * where that neighbor may not move, or where the segment, or the layer and plot, hold no x both allow.
  */
 export function pressOnCurve(
   state: FunctionLayerState, segIdx: number, model: ModelPoint, range: ModelRange, rules: AnchorRules,
 ): { next: FunctionLayerState; index: number } | null {
   const insertIndex = segIdx + 1;
-  const at = insertPoint(model, range, rules);
-  let [lo, hi] = xRoom(range, rules);
+  const room = xRoom(range, rules);
+  if (!room) return null;
+  const at = insertPoint(model, range, room);
+  let [lo, hi] = room;
   // A press beside a steep segment, or on a spline overshooting its anchors, lies outside the segment's x span.
   if (rules.ordered) {
     lo = Math.max(lo, state.points[segIdx].x);
@@ -184,19 +199,24 @@ export function pressOnCurve(
   return { next: { ...state, points: withPointAt(state.points, insertIndex, p), activeIndex: insertIndex }, index: insertIndex };
 }
 
-/** The state with an anchor added at `model` by a click in empty space, or null where pinned endpoints forbid it. */
+/** The state with an anchor added at `model` by a click in empty space, or null where pinned endpoints forbid it or
+ *  the layer and plot share no x. */
 export function withEmptyInsert(
   state: FunctionLayerState, model: ModelPoint, range: ModelRange, rules: AnchorRules,
 ): FunctionLayerState | null {
-  const at = insertPoint(model, range, rules);
+  const room = xRoom(range, rules);
+  if (!room) return null;
+  const at = insertPoint(model, range, room);
   const index = emptyInsertIndex(state.points, at.x, rules);
   if (index === null) return null;
+  if (!rules.strict) return { ...state, points: withPointAt(state.points, index, at), activeIndex: null };
   const gap = anchorGap(range, rules);
   const left = state.points[index - 1];
-  // On a strict layer a click on an anchor's x adds its point just right of it, and none where there is no room.
-  const p = gap > 0 && left && at.x < left.x + gap ? { ...at, x: left.x + gap } : at;
   const right = state.points[index];
-  if (gap > 0 && (p.x > xRoom(range, rules)[1] || (right && p.x > right.x - gap))) return null;
+  // On a strict layer a click on an anchor's x adds its point a gap right of it, and none where there is no room: past
+  // the room, crowding the anchor to its right, or, with a room too narrow for any gap, still on its left one's x.
+  const p = left && crowds(at.x, left.x, gap) ? { ...at, x: left.x + gap } : at;
+  if (p.x > room[1] || (left && p.x <= left.x) || (right && (p.x > right.x || crowds(p.x, right.x, gap)))) return null;
   return { ...state, points: withPointAt(state.points, index, p), activeIndex: null };
 }
 

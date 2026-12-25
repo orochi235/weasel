@@ -31,7 +31,11 @@ function offer<R>(edit: Edit<unknown>, handler: (commit: (next: unknown) => void
   }
 }
 
-/** Offer a menu to the focused layer for a key, or the topmost hit layer for a pointer. */
+/**
+ * Offer a menu to the focused layer for a key, or the topmost hit layer for a pointer. A pointer menu a layer declines,
+ * its `onContextMenu` returning false, goes on to the next layer down that claims the point; whatever the declining
+ * layer committed first is taken back.
+ */
 export function dispatchContextMenu(
   layers: readonly LayerEntry[],
   at: LayerPoint,
@@ -48,7 +52,12 @@ export function dispatchContextMenu(
     if (!hit) continue;
     const edit = open(entry);
     if (!edit) return;
-    offer(edit, (commit) => layer.onContextMenu?.(state, hit, e, ctx, { ...at, commit }));
+    const { answer, made } = offer(edit, (commit) => layer.onContextMenu?.(state, hit, e, ctx, { ...at, commit }));
+    if (answer === false) {
+      if (made) edit.cancel();
+      else edit.commit();
+      continue;
+    }
     edit.commit();
     return;
   }
