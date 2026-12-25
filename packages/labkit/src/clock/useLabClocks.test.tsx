@@ -1,3 +1,4 @@
+import { kit, mix as makeMix, type Transport } from '@msb235/blits';
 import { act, renderHook } from '@testing-library/react';
 import type { RecordCache } from '@weasel-js/storage';
 import { StrictMode } from 'react';
@@ -97,7 +98,7 @@ describe('useLabClocks', () => {
   });
 
   it('calls its mix factory once under StrictMode', () => {
-    const mix = vi.fn(() => ({ sync() {}, seek() {}, now: 0 }));
+    const mix = vi.fn((transport: Transport) => makeMix(kit({}), { transport }));
     renderHook(() => useLabClocks({ duration: 1000, mix }, memoryRecords()), {
       wrapper: StrictMode,
     });

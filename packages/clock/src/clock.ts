@@ -1,4 +1,4 @@
-import { transport as createTransport, type Mix } from '@msb235/blits';
+import { transport as createTransport, type Transport } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { createEmitter } from '@weasel-js/registry';
 import { passesOf } from './place';
@@ -20,7 +20,7 @@ import {
   setDuration,
 } from './run';
 import { runForward, syncTo } from './sync';
-import type { Clock, ClockHandle, ClockPosition, ClockSpec } from './types';
+import type { Clock, ClockedMix, ClockHandle, ClockPosition, ClockSpec } from './types';
 import { checkDuration, checkLoop, checkOrigin, checkRampTime, checkKeep, checkKeepEvery, checkRate, checkSpeed, speedsOf } from './validate';
 
 export { declaredSpeed } from './run';
@@ -170,6 +170,16 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
   return clock;
 }
 
+/** Whether `mix` moves with `t`, which stands at 0 with history reaching back `keep` ms: a mix on a fresh transport
+ *  of its own stands at 0 too, so `t` is moved a step inside what it keeps, read, and put back. A `ClockedMix` need
+ *  not be a blits `Mix` itself, only follow one, so its time is what is asked rather than the transport's members. */
+function follows(t: Transport, mix: ClockedMix, keep: number): boolean {
+  t.seek(Math.min(1, keep / 2));
+  const moved = t.now > 0 && Object.is(mix.now, t.now);
+  t.seek(0);
+  return moved && Object.is(mix.now, t.now);
+}
+
 /** The transport `spec`'s clock runs on, standing at 0, and the mix it makes there. */
 function openTransport(spec: ClockSpec, keep: number) {
   // A transport with no mix seeks and runs back as a clock alone. One with a mix seeks it by restoring, which needs
@@ -181,9 +191,7 @@ function openTransport(spec: ClockSpec, keep: number) {
   // Nothing seeks to before the first sync: the run's 0 is that sync's time.
   t.sync(0);
   t.rebase();
-  // Asked of the transport, not read off the times: a mix on a fresh transport of its own also stands at 0.
-  if (mix && !t.has(mix as unknown as Mix<unknown, unknown, unknown>))
-    throw new Error('ClockSpec.mix makes its mix on the transport it is given');
+  if (mix && !follows(t, mix, keep)) throw new Error('ClockSpec.mix makes its mix on the transport it is given');
   return { t, mix };
 }
 

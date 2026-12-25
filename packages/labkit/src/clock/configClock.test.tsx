@@ -1,3 +1,4 @@
+import { kit, mix as makeMix, type Transport } from '@msb235/blits';
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { ClockHandle, ClockRegistry } from '@weasel-js/clock';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
@@ -219,7 +220,7 @@ describe('a clock declared from config, in the trial', () => {
 
 describe('a clock declared from config, under StrictMode', () => {
   it('makes one clock, and calls its mix factory once', async () => {
-    const mix = vi.fn(() => ({ sync() {}, seek() {}, now: 0 }));
+    const mix = vi.fn((transport: Transport) => makeMix(kit({}), { transport }));
     await renderSettled(
       <StrictMode>
         <Lab title="T" instruments={[make((s) => ({ duration: s * 1000, mix }))]} />

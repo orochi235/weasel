@@ -301,6 +301,39 @@ describe('ClockSpec.mix and the transport it is given', () => {
     expect(() => createClock({ duration: 1000, mix: () => mix<string, Pose>(K) })).toThrow('on the transport it is given');
   });
 
+  it('takes a mix that follows one on the transport it is given, which a blits mix need not be', () => {
+    let inner: Mix<string, Pose> | undefined;
+    const handle = createClock({
+      duration: 1000,
+      mix: (transport) => {
+        inner = mix<string, Pose>(K, { transport });
+        return {
+          get now() {
+            return inner!.now;
+          },
+        };
+      },
+    });
+    handle.clock.seek(300);
+    expect(handle.mix?.now).toBe(300);
+  });
+
+  it('opens at 0, or where it starts, with history kept too short for the step it checks the mix by', () => {
+    for (const keep of [1e-6, 1e-300]) {
+      for (const start of [0, 500]) {
+        let made: Mix<string, Pose> | undefined;
+        const handle = createClock({
+          duration: 1000,
+          keep,
+          start,
+          mix: (transport) => (made = mix<string, Pose>(K, { transport })),
+        });
+        expect(handle.clock.elapsed).toBe(start);
+        expect(made!.now).toBe(start);
+      }
+    }
+  });
+
   it('takes a mix on the transport it is given, and plays a cue made as it is made', () => {
     let made: Mix<string, Pose> | undefined;
     const handle = createClock({
