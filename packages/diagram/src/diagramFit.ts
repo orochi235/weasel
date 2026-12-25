@@ -176,11 +176,15 @@ export function useDiagramFit(args: {
     const canvas = canvasRef.current;
     const was = fitted.current;
     if (canvas === null || target === undefined || was === target) return;
-    // A view the user has panned or zoomed off its fit is theirs to keep.
-    if (!sameView(canvas.getView(), was ?? IDENTITY)) return;
+    // A view the user has panned or zoomed off its fit is theirs to keep. The canvas may have moved the fit itself,
+    // into the bounds or box that changed with this target.
+    const last = was ?? IDENTITY;
+    const { fit: { bounds }, size: box } = opts.current;
+    const shown = canvas.getView();
+    if (!sameView(shown, last) && !(bounds !== undefined && sameView(shown, clampView(last, bounds, box)))) return;
     fitted.current = target;
     canvas.setView(target);
-  }, [canvasRef, target]);
+  }, [canvasRef, target, opts]);
 
   const first = useRef(true);
   useEffect(() => {
