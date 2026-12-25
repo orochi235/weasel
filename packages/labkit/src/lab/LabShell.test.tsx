@@ -22,6 +22,27 @@ describe('LabShell', () => {
     expect(screen.getByRole('button', { name: 'action' })).toBeInTheDocument();
   });
 
+  test('draws a footer or header action of 0 inside its own region, and none for false or empty', () => {
+    const { container, rerender } = render(
+      <LabShell title="t" footer={0} header={0}>
+        body
+      </LabShell>,
+    );
+    expect(container.querySelector('.lk-shell-footer')?.textContent).toBe('0');
+    expect(container.querySelector('.lk-shell-header-actions')?.textContent).toBe('0');
+    expect(container.querySelector('.lk-shell-body')?.nextSibling).toBe(
+      container.querySelector('.lk-shell-footer'),
+    );
+    rerender(
+      <LabShell title="t" footer={false} header="">
+        body
+      </LabShell>,
+    );
+    expect(container.querySelector('.lk-shell-footer')).toBeNull();
+    expect(container.querySelector('.lk-shell-header-actions')).toBeNull();
+    expect(container.querySelector('.lk-shell')?.textContent).toBe('tbody');
+  });
+
   test('renders no header bar when bar is false', () => {
     render(
       <LabShell title="My Lab" bar={false} header={<button type="button">action</button>}>

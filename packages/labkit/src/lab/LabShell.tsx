@@ -33,6 +33,10 @@ export interface LabShellProps {
   documentTitle?: string;
 }
 
+/** Whether React draws anything for `node`: `0` is content, while `null`, `undefined`, a boolean and `''` are not. */
+const drawn = (node: ReactNode): boolean =>
+  node !== null && node !== undefined && typeof node !== 'boolean' && node !== '';
+
 const px = (value: string): number => Number.parseFloat(value) || 0;
 
 /** Whether `el` is its document's page: as tall as its window and as wide as the body's content box. */
@@ -104,12 +108,12 @@ export function LabShell({
           ) : (
             <h1 className="lk-shell-title">{title}</h1>
           )}
-          {menuBar && <div className="lk-shell-menubar">{menuBar}</div>}
-          {header && <div className="lk-shell-header-actions">{header}</div>}
+          {drawn(menuBar) && <div className="lk-shell-menubar">{menuBar}</div>}
+          {drawn(header) && <div className="lk-shell-header-actions">{header}</div>}
         </header>
       )}
       <main className="lk-shell-body">{children}</main>
-      {footer && <footer className="lk-shell-footer">{footer}</footer>}
+      {drawn(footer) && <footer className="lk-shell-footer">{footer}</footer>}
     </LabRoot>
   );
 }
