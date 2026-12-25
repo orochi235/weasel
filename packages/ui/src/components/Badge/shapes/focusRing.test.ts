@@ -32,21 +32,39 @@ function insidePoly(p: Pt, poly: readonly Pt[]): boolean {
   return inside;
 }
 
-/** The least distance, in CSS px, from the focus ring round `body` to it, along the whole ring. */
-function leastGap(body: BaseSampler, w: number, h: number): { gap: number; inside: number } {
+/**
+ * The least distance, in CSS px, from the focus ring round `body` to it: at the ring's own points, and
+ * along the straight pieces between them.
+ */
+function leastGap(body: BaseSampler, w: number, h: number): { atPoints: number; between: number; inside: number; where: string } {
   const outline = pointsOf(body.bodyPath, w, h);
   const ring = pointsOf(offsetOutline(body, 2, { width: w, height: h }), w, h);
-  let gap = Infinity;
+  let atPoints = Infinity;
+  let between = Infinity;
   let inside = 0;
+  let where = '';
   ring.forEach((a, i) => {
     const b = ring[(i + 1) % ring.length];
+    atPoints = Math.min(atPoints, distanceToSegments(a, outline));
     for (let k = 0; k < 4; k++) {
       const p = { x: a.x + ((b.x - a.x) * k) / 4, y: a.y + ((b.y - a.y) * k) / 4 };
-      gap = Math.min(gap, distanceToSegments(p, outline));
+      const d = distanceToSegments(p, outline);
+      if (d < between) [between, where] = [d, `at (${p.x.toFixed(2)}, ${p.y.toFixed(2)})`];
       if (insidePoly(p, outline)) inside++;
     }
   });
-  return { gap, inside };
+  return { atPoints, between, inside, where };
+}
+
+/** What the ring's path rounds its points to, 0.001 of the viewBox, can cost at 200 px across. */
+const ROUNDING = 2e-3;
+/** How much nearer the middle of a straight piece of the ring may come: offsetOutline halves any piece that comes nearer. */
+const PIECE_SLACK = 5e-3;
+
+function expectClear({ atPoints, between, inside, where }: ReturnType<typeof leastGap>, label: string) {
+  expect(inside, label).toBe(0);
+  expect(atPoints, label).toBeGreaterThanOrEqual(2 - ROUNDING);
+  expect(between, `${label} ${where}`).toBeGreaterThanOrEqual(2 - PIECE_SLACK - ROUNDING);
 }
 
 const OWN = (Object.keys(SHAPES) as (keyof typeof SHAPES)[]).filter((name) => SHAPES[name].build && SHAPES[name].Component);
@@ -60,19 +78,18 @@ describe('the focus ring of a shape that draws its own outline', () => {
     for (const [w, h] of [[60, 24], [120, 24], [60, 32], [200, 32]] as const) {
       it(`${name} keeps a full 2 px from the body at ${w} by ${h}, concave corners too`, () => {
         const m = SHAPES[name];
-        const { gap, inside } = leastGap(m.build!(m.defaults ?? {}, w, h), w, h);
-        expect(inside).toBe(0);
-        expect(gap).toBeGreaterThanOrEqual(2 - 1e-3);
+        expectClear(leastGap(m.build!(m.defaults ?? {}, w, h), w, h), `${name} ${w}x${h}`);
       });
     }
   }
 
-  it('keeps its 2 px round a rounded starburst and a spiky sparkler', () => {
-    for (const [name, params] of [['starburst', { erosion: 0.6 }], ['sparkler', { points: 6, innerR: 20 }], ['starburst', { points: 24 }]] as const) {
+  it('keeps its 2 px round a rounded starburst, a spiky sparkler, and a receipt with teeth narrower than the ring', () => {
+    const cases = [
+      ['starburst', { erosion: 0.6 }], ['sparkler', { points: 6, innerR: 20 }], ['starburst', { points: 24 }], ['receipt', { tearDepth: 12, teeth: 20 }],
+    ] as const;
+    for (const [name, params] of cases) {
       for (const h of [24, 32]) {
-        const { gap, inside } = leastGap(SHAPES[name].build!(params, 80, h), 80, h);
-        expect(inside, `${name} ${h}`).toBe(0);
-        expect(gap, `${name} ${h}`).toBeGreaterThanOrEqual(2 - 1e-3);
+        expectClear(leastGap(SHAPES[name].build!(params, 80, h), 80, h), `${name} ${h}`);
       }
     }
   });
