@@ -291,7 +291,7 @@ describe('a clock with a mix whose span shrinks past the history it keeps', () =
 describe('ClockSpec.mix and the transport it is given', () => {
   it('throws for a mix on a transport of its own, though both stand at 0', () => {
     const foreign = (): Mix<string, Pose> => {
-      const own = createTransport({ history: { ms: 1000 }, seek: 'jump' });
+      const own = createTransport({});
       const m = mix<string, Pose>(K, { transport: own });
       own.sync(0);
       own.rebase();
