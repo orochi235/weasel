@@ -859,6 +859,7 @@
     "PathGestureFamily": "type",
     "PathHitTestOptions": "type",
     "PathInWorldPose": "type",
+    "PathInsertion": "type",
     "PathMeasure": "type",
     "PathMotion": "type",
     "PathMotionOptions": "type",

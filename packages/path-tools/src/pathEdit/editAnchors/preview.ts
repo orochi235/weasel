@@ -2,7 +2,7 @@ import type { OngoingHandle } from '@weasel-js/routing';
 import type { EditAnchorsDep, FinishedEditFrame } from '@weasel-js/core';
 import { samePolygon, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { storeEditablePath, type EditableShape } from '@weasel-js/core';
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 
 /** Where the edited polygon lives on its node: the pose itself, or `data.path`
  *  under a rect pose. */
@@ -61,8 +61,8 @@ export function finishedChange(
   if (!done) return null;
   const node = dep.getNodeShape(id);
   if (!node || done.others.length > 0) return done;
-  const data = node.data as Record<string, unknown> | null | undefined;
-  if (done.data && Object.entries(done.data).some(([k, v]) => !sameValue(v, data?.[k]))) return done;
+  const data = (node.data ?? {}) as Record<string, unknown>;
+  if (done.data && Object.entries(done.data).some(([k, v]) => !sameValue(v, getOwn(data, k)))) return done;
   const stored = storeEditablePath(node, done.path as PolygonPath, dep.extensions, origins);
   if (!stored) return null;
   return sameShape(stored, node) ? null : done;
@@ -74,7 +74,7 @@ function sameShape(a: EditableShape, b: EditableShape): boolean {
   if (a.data === b.data) return true;
   const da = (a.data ?? {}) as Record<string, unknown>, db = (b.data ?? {}) as Record<string, unknown>;
   const keys = new Set([...Object.keys(da), ...Object.keys(db)]);
-  for (const k of keys) if (!sameValue(da[k], db[k])) return false;
+  for (const k of keys) if (!sameValue(getOwn(da, k), getOwn(db, k))) return false;
   return true;
 }
 

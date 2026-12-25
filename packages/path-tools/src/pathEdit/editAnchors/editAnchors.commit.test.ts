@@ -131,7 +131,7 @@ describe('editAnchors commit', () => {
       const d = drag(dep);
       d.to(10, 10);
       // An inspector writes the path, or an undo puts back an earlier one.
-      doc = change === 'write' ? translatePath(pressed, 3, 0) : { ...pressed, coords: new Float32Array([0, 0, 10, 0, 5, 20]) };
+      doc = change === 'write' ? translatePath(pressed, 3, 0) as PolygonPath : { ...pressed, coords: new Float32Array([0, 0, 10, 0, 5, 20]) };
       d.to(20, 20);
       d.end();
       expect(applied).toEqual([]);

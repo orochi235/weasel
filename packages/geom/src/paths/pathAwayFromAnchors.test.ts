@@ -6,6 +6,7 @@ import { pathAwayFromAnchors } from './pathAwayFromAnchors';
 import { cubicPointAt } from './cubicMath';
 import { nearestSegmentT, pathToAnchors, type PenAnchor } from './anchors';
 import { resolveCorners } from './corners';
+import type { CornerSpec } from './cornerSpec';
 
 const coords = (p: PolygonPath) => Array.from(p.coords);
 /** The point at `t` on the span from `a` to `b`, a straight one parameterized along its length as `nearestSegmentT`
@@ -36,7 +37,7 @@ describe('pathAwayFromAnchors', () => {
   describe('beside a corner', () => {
     const round = { shape: 'round', radius: 20 } as const;
     // A(0,0) B(100,0) C(100,100) D(200,100), open.
-    const zig = (corners: (typeof round | null)[]) => ({ ...pathFromD('M0 0 H100 V100 H200'), corners });
+    const zig = (corners: (CornerSpec | null)[]) => ({ ...pathFromD('M0 0 H100 V100 H200'), corners });
 
     it('drops the edge a corner beside a moving anchor trims, and keeps the edges no corner change reaches', () => {
       const r = pathAwayFromAnchors(zig([null, round, null, null]), [0]);
@@ -60,7 +61,7 @@ describe('pathAwayFromAnchors', () => {
 
     it('keeps only runs the drawn path holds before and after the move', () => {
       const big = { shape: 'round', radius: 60 } as const;
-      const cases: { corners: (typeof round | null)[]; moved: [number, number] }[] = [
+      const cases: { corners: (CornerSpec | null)[]; moved: [number, number] }[] = [
         { corners: [null, round, null, null], moved: [0, -80] },
         { corners: [null, round, round, null], moved: [-50, 40] },
         { corners: [null, big, big, null], moved: [60, -10] },
