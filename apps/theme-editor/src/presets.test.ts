@@ -38,6 +38,7 @@ describe('restoring the live state', () => {
   it('refuses a value that is not a state, so loading keeps it aside', () => {
     expect(() => liveOf('{not json')).toThrow();
     expect(() => liveOf(42)).toThrow();
+    expect(() => liveOf([])).toThrow();
   });
 
   it('keeps only the anchors the generator can read', () => {
@@ -119,6 +120,15 @@ describe('the stored presets and live state', () => {
     expect(JSON.parse(localStorage.getItem(`${key}:unreadable`)!)).toBe('{"c":');
     expect(loadLive()).toEqual(INITIAL);
   });
+
+  it('keeps a list stored as the live state aside rather than reading it as defaults', async () => {
+    const key = 'weasel.theme-editor.live';
+    localStorage.setItem(key, '[]');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(loadLive()).toBeNull();
+    expect(await persistLive(INITIAL)).toBe(true);
+    expect(JSON.parse(localStorage.getItem(`${key}:unreadable`)!)).toEqual([]);
+  });
 });
 
 describe('the live history', () => {
@@ -173,5 +183,37 @@ describe('the live history', () => {
     });
     expect(liveHistory.load()).toEqual(saved);
     expect(items.has('weasel.theme-editor.live.history')).toBe(true);
+  });
+
+  it('saves to the legacy key while the browser refuses the move, and moves on the first save it takes', () => {
+    const LEGACY = 'weasel.theme-editor.live.history';
+    const NEW = 'weasel.theme-editor.palette-history';
+    const history = (steps: number) => ({ version: 1, undoStack: Array.from({ length: steps }, (_, i) => ({ id: i })), redoStack: [] });
+    const old = { state: INITIAL, history: history(1) };
+    const items = new Map([[LEGACY, JSON.stringify(old)]]);
+    let refuseNew = true;
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return items.size;
+      },
+      key: (i: number) => [...items.keys()][i] ?? null,
+      getItem: (k: string) => items.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (k === NEW && refuseNew) throw new DOMException('full', 'QuotaExceededError');
+        items.set(k, v);
+      },
+      removeItem: (k: string) => void items.delete(k),
+    });
+    expect(liveHistory.load()).toEqual(old);
+    const next = { state: INITIAL, history: history(2) } as never;
+    liveHistory.save(next);
+    expect(items.has(NEW)).toBe(false);
+    expect(liveHistory.load()).toEqual(next);
+
+    refuseNew = false;
+    const later = { state: INITIAL, history: history(3) } as never;
+    liveHistory.save(later);
+    expect(items.has(LEGACY)).toBe(false);
+    expect(liveHistory.load()).toEqual(later);
   });
 });
