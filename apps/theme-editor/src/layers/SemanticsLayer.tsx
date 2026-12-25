@@ -7,7 +7,7 @@ import styles from '../ThemeEditor.module.css';
 import { deriveDraft, draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
 import { issuesAt, ratioText } from '../theme/issues';
 import { removePin, setSemantic } from '../theme/model';
-import { NO_TARGETS, rampStepsWhere, ruleTargets, semanticRows, type RuleTargets, type SemanticRowView } from '../theme/semantics';
+import { NO_TARGETS, rampStepsFor, ruleTargets, semanticRows, type RuleTargets, type SemanticRowView } from '../theme/semantics';
 import { SemanticDrawer } from './SemanticDrawer';
 
 export interface SemanticsLayerProps {
@@ -28,7 +28,8 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
   const rows = useMemo(() => semanticRows(draft, derived.merged, derived.views), [draft, derived]);
   // The drawer edits the draft itself, which may not derive yet; `derived` can be an older version.
   const chain = useMemo(() => draftChain(draft, lookup, derived), [draft, lookup, derived]);
-  const ramps = useMemo(() => (where: Readonly<Record<string, string>>) => rampStepsWhere(chain, where), [chain]);
+  // The steps a rule for `name` can land on, less those that read it.
+  const ramps = useMemo(() => (name: string) => (where: Readonly<Record<string, string>>) => rampStepsFor(chain, name, where), [chain]);
   const [selected, setSelected] = useState<string | null>(null);
   // What the open rule can point at, judged at the selections where the branch being edited applies. A branch of an
   // axis the workbench is not showing is derived at that value on its own.
@@ -145,7 +146,7 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
           rule={getOwn(chain.semantics ?? {}, open.name) ?? getOwn(derived.merged.semantics ?? {}, open.name)!}
           row={open}
           axes={chain.axes ?? {}}
-          ramps={ramps}
+          ramps={ramps(open.name)}
           semantics={rows.map((r) => r.name)}
           targets={targets(open.name)}
           issues={issuesOf(open.name)}

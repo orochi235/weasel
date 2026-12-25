@@ -93,6 +93,14 @@ function reaches(chain: ThemeDefinition, from: string, target: string): boolean 
   return false;
 }
 
+/** {@link rampStepsWhere} for a rule of `name`: each ramp's steps there, less those that read `name`, as a step pinned to
+ *  it does, since a rule landing on one would close a cycle. A ramp left with no step stays, empty. */
+export function rampStepsFor(chain: ThemeDefinition, name: string, where: Readonly<Record<string, string>>): Ramps {
+  return Object.fromEntries(
+    Object.entries(rampStepsWhere(chain, where)).map(([ramp, steps]) => [ramp, steps.filter((step) => !reaches(chain, `${ramp}-${step}`, name))]),
+  );
+}
+
 /**
  * What a rule for `name` can point at, judged in `views`: the derivations at the selections where the rule applies. A
  * semantic that reads `name` is left out of every list, since naming it would make derive throw a cycle.

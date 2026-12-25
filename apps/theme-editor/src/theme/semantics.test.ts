@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deriveDraft, type ModeView } from './draft';
 import { lookupOf, weasel } from './fixtures';
 import { setPin, setSemantic } from './model';
-import { NO_TARGETS, defaultRule, rampStepsWhere, ruleKind, ruleKindOptions, ruleKindProblem, ruleTargets, semanticRows, type RuleTargets } from './semantics';
+import { NO_TARGETS, defaultRule, rampStepsFor, rampStepsWhere, ruleKind, ruleKindOptions, ruleKindProblem, ruleTargets, semanticRows, type RuleTargets } from './semantics';
 import type { ThemeDefinition } from '@weasel-js/theme';
 
 const rowsOf = (def: ThemeDefinition) => {
@@ -206,5 +206,20 @@ describe('rampStepsWhere', () => {
     expect(rampStepsWhere(chain, { mode: 'light' })).toEqual({ gray: ['500', '700'] });
     expect(rampStepsWhere(chain, { mode: 'dark' })).toEqual({ gray: ['500', '300'] });
     expect(rampStepsWhere(chain, {})).toEqual({ gray: ['500'] });
+  });
+});
+
+describe('rampStepsFor', () => {
+  it('leaves out a step pinned to the edited semantic, so a new Step or Reference rule does not start on it', () => {
+    const def = {
+      name: 'paper',
+      ramps: { gray: { kind: 'lightness', steps: ['50', '500'], hue: 0, lightness: [0.95, 0.15] } },
+      semantics: { paper: { value: '#ffffff', type: 'color' } },
+      pins: { 'gray-50': { value: '{paper}', type: 'color' } },
+    } as unknown as ThemeDefinition;
+    const ramps = rampStepsFor(def, 'paper', {});
+    expect(ramps).toEqual({ gray: ['500'] });
+    expect(defaultRule('step', { value: '#ffffff', type: 'color' }, ramps, NO_TARGETS)).toMatchObject({ ramp: 'gray', step: '500' });
+    expect(defaultRule('ref', { value: '#ffffff', type: 'color' }, ramps, NO_TARGETS)).toMatchObject({ ref: 'gray-500' });
   });
 });
