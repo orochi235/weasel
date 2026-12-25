@@ -11,11 +11,15 @@ export function themeNameProblem(name: string, existing: readonly string[]): str
   return null;
 }
 
-/** A new theme: three seeds, and a gray and an accent generated from them over weasel. */
-export function starterDefinition(name: string): ThemeDefinition {
+/** The theme a new one extends: weasel where it is among `existing` and is not the new theme itself, else none. */
+export const starterParent = (name: string, existing: readonly string[]): string | null =>
+  name !== 'weasel' && existing.includes('weasel') ? 'weasel' : null;
+
+/** A new theme: three seeds, and a gray and an accent generated from them, over `parent` or, with none, as a root theme. */
+export function starterDefinition(name: string, parent: string | null = 'weasel'): ThemeDefinition {
   return {
     name,
-    extends: 'weasel',
+    ...(parent === null ? {} : { extends: parent }),
     seeds: { brand: '#0b6e8a', neutralHue: 220, neutralChroma: 0.012 },
     ramps: {
       gray: {
