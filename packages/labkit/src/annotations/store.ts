@@ -2,7 +2,7 @@ import { createEmitter } from '@weasel-js/registry';
 import { isRecord, setOwn } from '../config/path';
 import { FRAC_SLACK, fracContains, fracEncloses } from './frac';
 import { MarkHistory, markHistoryOf, markUndo } from './history';
-import { fitMarksToContent } from './markContent';
+import { fitMarksToContent, sceneBoxOf } from './markContent';
 import { splitMarkId } from './markId';
 import { createMarkPictures } from './markPictures';
 import { createMarkReads } from './markReads';
@@ -126,10 +126,13 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
   });
   history.fromJSON(opts.history);
   const reads = createMarkReads({ scenes, targets, contentOf });
-  /** A target's content box, with its scene's marks fitted to it first: a write lands in the units it reads. */
+  /** A target's content box, with its scene's marks fitted to it first: a write lands in the units it reads. A target
+   *  with no box of its own (undeclared since a restore, or not measured yet) writes in the box its scene recorded,
+   *  as its reads do. */
   const fitted = (target: string): { width: number; height: number } => {
-    const content = contentOf(target);
     const scene = scenes.get(target);
+    const own = contentOf(target);
+    const content = own.width > 0 && own.height > 0 ? own : ((scene && sceneBoxOf(scene)) ?? own);
     if (scene) fitMarksToContent(scene, content);
     return content;
   };

@@ -772,3 +772,21 @@ describe('reads and spatial tests on exact geometry', () => {
     expect(store.hitTest('t', { x: 0.8, y: 0.4 })).toHaveLength(1);
   });
 });
+
+describe('a mark restored onto a target the instrument no longer declares', () => {
+  it('moves in the content box its scene recorded, as it reads', () => {
+    const store = createMarkStore({ targets: () => [{ id: 'gone', content: { width: 200, height: 100 } }] });
+    const id = store.add({ target: 'gone', kind: 'rect', frac: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 } });
+    const revived = loadAnnotations(JSON.parse(JSON.stringify(store.toJSON())), () => []);
+    expect(revived.get(id)?.frac).toEqual({ x: 0.1, y: 0.1, width: 0.2, height: 0.2 });
+    revived.update(id, { frac: { x: 0.5, y: 0.5, width: 0.2, height: 0.2 } });
+    expect(revived.get(id)?.frac).toEqual({ x: 0.5, y: 0.5, width: 0.2, height: 0.2 });
+  });
+
+  it('still refuses a new mark on a target with neither a content box nor a recorded one', () => {
+    const revived = loadAnnotations(null, () => []);
+    expect(() =>
+      revived.add({ target: 'nowhere', kind: 'rect', frac: { x: 0, y: 0, width: 0.1, height: 0.1 } }),
+    ).toThrow(/content box/);
+  });
+});
