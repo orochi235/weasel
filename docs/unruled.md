@@ -8353,3 +8353,8 @@ Calls the lanes made without a ruling:
   `dateFormat` (`2027d` under `YYYY[d]`) is written in a spelling that does not, the same amount with a decimal point
   (`2027.0d`) or a leading zero, by the End column and the Mermaid writer alike, since text that reads in the format is
   a date first. A format that reads every spelling as a date (`X[d]`) keeps the plain text (plot.gantt D39).
+- 2026-12-25 (the ruling's direction, scour fix 1768): where a plot mark's own point and box handles both take a
+  press, the one whose `at` is nearer it in the plot's coordinates does, and the box also takes the part of the
+  point's reach nearer its `at`. So a gantt bar however narrow on screen moves from its left side and resizes from its
+  right, where the end's reach used to cover the whole bar; a point handle of another mark still wins over a box
+  (plot.gantt D40).
