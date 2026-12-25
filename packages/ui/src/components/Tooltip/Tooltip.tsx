@@ -65,20 +65,20 @@ export function TooltipTrigger(props: TooltipTriggerProps) {
   return (
     <RACTooltipTrigger delay={delay} closeDelay={closeDelay} {...rest} {...(controlled !== undefined ? { isOpen: controlled } : {})} onOpenChange={changed}>
       <CloseWhenDisabled disabled={rest.isDisabled ?? false} />
-      <TriggerProbe into={trigger} />
+      <TriggerProbe intoRef={trigger} />
       {rest.children}
     </RACTooltipTrigger>
   );
 }
 
-/** Keeps `into` on the ref React Aria's trigger hands its tooltip, the trigger's own element, read from the context
+/** Keeps `intoRef` on the ref React Aria's trigger hands its tooltip, the trigger's own element, read from the context
  *  directly: a `Tooltip`'s merged props carry its `anchorRect` anchor there instead. */
-function TriggerProbe({ into }: { into: { current: RefObject<Element | null> | null } }) {
+function TriggerProbe({ intoRef }: { intoRef: { current: RefObject<Element | null> | null } }) {
   const context = useContext(TooltipContext) as { triggerRef?: RefObject<Element | null> } | null;
   const triggerRef = context?.triggerRef ?? null;
   useEffect(() => {
-    into.current = triggerRef;
-  }, [into, triggerRef]);
+    intoRef.current = triggerRef;
+  }, [intoRef, triggerRef]);
   return null;
 }
 
