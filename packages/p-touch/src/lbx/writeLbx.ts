@@ -100,17 +100,16 @@ function placed(cmd: DrawCommand, state: DrawState, clips: readonly Clip[]): Dra
 
 const CLIP_EPS = 1e-6;
 
-/** Whether every object, in the page's frame, lies inside every clip, each an axis-aligned rect. */
-function insideClips(objects: readonly LabelObject[], clips: readonly Clip[]): boolean {
+/** Whether `object`, in the page's frame, lies inside every clip, each an axis-aligned rect. */
+function insideClips(object: LabelObject, clips: readonly Clip[]): boolean {
+  if (clips.length === 0) return true;
+  const ink = inkBox(object);
   return clips.every(({ path, transform }) => {
     if (path.kind !== 'rect' || !keepsAxes(transform)) return false;
     const [ax, ay] = mat3.transformPoint(transform, path.x, path.y);
     const [bx, by] = mat3.transformPoint(transform, path.x + path.width, path.y + path.height);
     const x0 = Math.min(ax, bx), y0 = Math.min(ay, by), x1 = Math.max(ax, bx), y1 = Math.max(ay, by);
-    return objects.every((object) => {
-      const ink = inkBox(object);
-      return ink.x0 >= x0 - CLIP_EPS && ink.y0 >= y0 - CLIP_EPS && ink.x1 <= x1 + CLIP_EPS && ink.y1 <= y1 + CLIP_EPS;
-    });
+    return ink.x0 >= x0 - CLIP_EPS && ink.y0 >= y0 - CLIP_EPS && ink.x1 <= x1 + CLIP_EPS && ink.y1 <= y1 + CLIP_EPS;
   });
 }
 
@@ -126,6 +125,14 @@ function withinLength(object: LabelObject, end: number | undefined): boolean {
   if (end === undefined) return true;
   const { x0, x1 } = inkBox(object);
   return x0 >= -CLIP_EPS && x1 <= end + CLIP_EPS;
+}
+
+/** Why a carried object, placed in the page's frame, cannot go in the file, or undefined when it can. */
+function carriedSkip(object: LabelObject, end: number | undefined, clips: readonly Clip[]): string | undefined {
+  if (!finiteObject(object)) return 'lbxObjectsCommand placed at a position no number can say';
+  if (!withinLength(object, end)) return 'lbxObjectsCommand reaching past the end of an auto-length label';
+  if (!insideClips(object, clips)) return 'lbxObjectsCommand not wholly inside an axis-aligned rect clip';
+  return undefined;
 }
 
 /** `end`: under auto length, the label's length, past which P-touch would grow the label for an object; undefined at a fixed length. */
@@ -148,13 +155,12 @@ function collect(
       if (!mat3.invert(state.transform)) continue;
       const placed = placeCarried(carried, state);
       if (typeof placed === 'string') skipped.push({ kind: 'group', detail: placed });
-      else if (!placed.every(finiteObject)) skipped.push({ kind: 'group', detail: 'lbxObjectsCommand placed at a position no number can say' });
-      else if (!placed.every((o) => withinLength(o, end))) {
-        skipped.push({ kind: 'group', detail: 'lbxObjectsCommand reaching past the end of an auto-length label' });
+      // Each object goes in or is skipped on its own: one that cannot be written takes none of the others with it.
+      else for (const object of placed) {
+        const unwritable = carriedSkip(object, end, clips);
+        if (unwritable) skipped.push({ kind: 'group', detail: unwritable });
+        else out.push({ object });
       }
-      else if (placed.length > 0 && !insideClips(placed, clips)) {
-        skipped.push({ kind: 'group', detail: 'lbxObjectsCommand not wholly inside an axis-aligned rect clip' });
-      } else for (const object of placed) out.push({ object });
       continue;
     }
     if (cmd.kind === 'group' && rasterWhole(cmd)) {

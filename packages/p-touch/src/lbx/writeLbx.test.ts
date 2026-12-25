@@ -177,6 +177,16 @@ describe('lbxObjectsCommand', () => {
     expect((await lbxConfig(page([lbxObjectsCommand([{ ...barcode, position: { ...barcode.position, x: 150 } }])]))).config.objects).toHaveLength(1);
   });
 
+  it('judges each carried object on its own, so one that cannot go in leaves the others', async () => {
+    const past = { ...barcode, position: { ...barcode.position, x: 120 } };
+    const auto = await lbxConfig({ ...page([lbxObjectsCommand([barcode, past, barcode])]), autoLength: true });
+    expect(auto.config.objects).toEqual([barcode, barcode]);
+    expect(auto.skipped).toEqual([{ kind: 'group', detail: 'lbxObjectsCommand reaching past the end of an auto-length label' }]);
+    const cut = await lbxConfig(page([frame({ kind: 'rect', x: 0, y: 0, width: 60, height: 20 }, [lbxObjectsCommand([past, barcode])])]));
+    expect(cut.config.objects).toEqual([{ ...barcode, position: { x: 12, y: 4, width: 40, height: 10 } }]);
+    expect(cut.skipped).toEqual([{ kind: 'group', detail: 'lbxObjectsCommand not wholly inside an axis-aligned rect clip' }]);
+  });
+
   it('puts carried objects in the file through the transforms above them, in paint order', async () => {
     const { config, skipped } = await lbxConfig(page([
       rect(0, 0, 5, 5, { fill: { paint: { color: '#000' } } }),
