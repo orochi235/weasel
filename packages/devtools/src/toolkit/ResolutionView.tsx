@@ -27,7 +27,7 @@ import { isApplePlatform, type InputEvent } from '@weasel-js/gestures';
 import { type ReactElement, useLayoutEffect, useMemo, useState } from 'react';
 import { panelClassFor, SPECIFICITY_HEADER, withUniqueIds } from './gridCells';
 import { ResolutionControls, type ResolutionPicks } from './ResolutionControls';
-import { isPredicateTarget, keyNamesOf, synthesizeInput, targetOptionsFor } from './resolutionInput';
+import { fingerCountsOf, ingestTypesOf, isPredicateTarget, keyNamesOf, synthesizeInput, targetOptionsFor } from './resolutionInput';
 import s from './tables.module.css';
 import own from './ResolutionView.module.css';
 
@@ -61,7 +61,9 @@ const STUB_DEP_REGISTRY: DepRegistry = {
 const NO_OVERRIDES: ResolvedBindingOverrides = new Map();
 const NO_HELD: readonly string[] = [];
 const DEFAULT_TARGET = 'selected-body';
-const FIRST_PICKS: ResolutionPicks = { gesture: 'drag', target: DEFAULT_TARGET, mods: {}, direction: 'down', button: 'primary' };
+const FIRST_PICKS: ResolutionPicks = {
+  gesture: 'drag', target: DEFAULT_TARGET, mods: {}, direction: 'down', pinch: 'out', motion: 'move', held: false, button: 'primary',
+};
 
 /** A debug panel: pick an input, and see every binding it matches in dispatch order, the winner marked and each loser's reason. */
 export function ResolutionView({
@@ -84,17 +86,34 @@ export function ResolutionView({
   ], [tools, actions, bindingOverrides]);
 
   // A key event matches only bindings naming its key, and the targets offered are the ones something
-  // binds against, so neither picker offers a choice nothing listens for.
-  const keyNames = useMemo(() => keyNamesOf(contributions.flatMap((c) => c.bindings.map((b) => b.spec))), [contributions]);
+  // binds against, so no picker offers a choice nothing listens for.
+  const specs = useMemo(() => contributions.flatMap((c) => c.bindings.map((b) => b.spec)), [contributions]);
+  const { gesture } = picked;
+  const offers = useMemo(() => ({
+    keys: keyNamesOf(specs, gesture === 'keyHeld' ? 'keyHeld' : 'key'),
+    fingers: fingerCountsOf(specs, gesture === 'multiTouchTap' ? 'multiTouchTap' : 'multiTouch'),
+    types: ingestTypesOf(specs, gesture === 'drop' || gesture === 'paste' ? gesture : 'carry'),
+  }), [specs, gesture]);
   const targetOptions = useMemo(() => targetOptionsFor(contributions), [contributions]);
-  const key = picked.key !== undefined && keyNames.includes(picked.key) ? picked.key : keyNames[0];
+  const key = offered(picked.key, offers.keys);
+  const fingers = offered(picked.fingers, offers.fingers);
+  const type = offered(picked.type, offers.types);
   const target = targetOptions.some((o) => o.value === picked.target) ? picked.target : DEFAULT_TARGET;
-  const picks: ResolutionPicks = { ...picked, target, ...(key !== undefined ? { key } : {}) };
-  const { gesture, mods, direction, button } = picks;
+  const picks: ResolutionPicks = {
+    ...picked,
+    target,
+    ...(key !== undefined ? { key } : {}),
+    ...(fingers !== undefined ? { fingers } : {}),
+    ...(type !== undefined ? { type } : {}),
+  };
+  const { mods, direction, pinch, motion, held, button } = picks;
 
-  const input = useMemo(() =>
-    synthesizeInput({ gesture, target, mods, direction, button, ...(key !== undefined ? { key } : {}) }),
-  [gesture, target, mods, direction, button, key]);
+  const input = useMemo(() => synthesizeInput({
+    gesture, target, mods, direction, pinch, motion, held, button,
+    ...(key !== undefined ? { key } : {}),
+    ...(fingers !== undefined ? { fingers } : {}),
+    ...(type !== undefined ? { type } : {}),
+  }), [gesture, target, mods, direction, pinch, motion, held, button, key, fingers, type]);
   const [liveCandidates, setLiveCandidates] = useState<ResolvedCandidate[]>([]);
   useLayoutEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- The canvas publishes its context at commit.
@@ -125,7 +144,7 @@ export function ResolutionView({
     <PropertyPanel stance="debug" className={panelClassFor(className)} title={`Resolution · ${candidates.length}`}>
       <ResolutionControls
         picks={picks}
-        keyNames={keyNames}
+        offers={offers}
         targetOptions={targetOptions}
         onChange={(next) => setPicked((prev) => ({ ...prev, ...next }))}
       />
@@ -147,6 +166,11 @@ export function ResolutionView({
       </div>
     </PropertyPanel>
   );
+}
+
+/** The picked value while the bindings still offer it, else the first they offer. */
+function offered<T>(picked: T | undefined, offers: readonly T[]): T | undefined {
+  return picked !== undefined && offers.includes(picked) ? picked : offers[0];
 }
 
 interface ResolutionRow { id: string; rank: number; live: boolean; candidate: ResolvedCandidate }

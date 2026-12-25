@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { matchSpec, type GestureSpec } from '@weasel-js/gestures';
-import { synthesizeInput, isPredicateTarget, keyNamesOf, RESOLUTION_GESTURES, RESOLUTION_BODY_TARGETS } from './resolutionInput';
+import {
+  fingerCountsOf, gestureCarriesTarget, ingestTypesOf, isPredicateTarget, keyNamesOf, synthesizeInput,
+  RESOLUTION_BODY_TARGETS, RESOLUTION_GESTURES, type ResolutionGesture, type ResolutionInput,
+} from './resolutionInput';
 import { hitPredicate } from '@weasel-js/core';
 
 describe('synthesizeInput', () => {
@@ -123,7 +126,81 @@ describe('isPredicateTarget', () => {
   });
 });
 
+describe('every gesture kind', () => {
+  // One spec per kind and the input that should reach it: a kind the picker can't synthesize fails here.
+  const CASES: Record<ResolutionGesture, { spec: GestureSpec; input: Partial<ResolutionInput> }> = {
+    click: { spec: { kind: 'click', target: 'empty' }, input: { target: 'empty' } },
+    doubleClick: { spec: { kind: 'doubleClick', target: 'empty' }, input: { target: 'empty' } },
+    pointerDown: { spec: { kind: 'pointerDown', target: 'empty' }, input: { target: 'empty' } },
+    drag: { spec: { kind: 'drag', target: 'empty' }, input: { target: 'empty' } },
+    longPress: { spec: { kind: 'longPress', target: 'affordance:anchor' }, input: { target: 'affordance:anchor' } },
+    contextMenu: { spec: { kind: 'contextMenu', target: 'empty' }, input: { target: 'empty' } },
+    hover: { spec: { kind: 'hover', target: 'affordance:anchor' }, input: { target: 'affordance:anchor' } },
+    wheel: { spec: { kind: 'wheel', direction: 'up' }, input: { direction: 'up' } },
+    pinch: { spec: { kind: 'pinch', direction: 'in' }, input: { pinch: 'in' } },
+    carry: { spec: { kind: 'carry', types: ['image/*'], target: 'empty' }, input: { type: 'image/*', target: 'empty' } },
+    key: { spec: { kind: 'key', key: 'k' }, input: { key: 'k' } },
+    keyHeld: { spec: { kind: 'keyHeld', key: ' ' }, input: { key: ' ' } },
+    multiTouch: { spec: { kind: 'multiTouch', fingers: 3 }, input: { fingers: 3 } },
+    multiTouchTap: { spec: { kind: 'multiTouchTap', fingers: 2 }, input: { fingers: 2 } },
+    drop: { spec: { kind: 'drop', types: ['text/uri-list'] }, input: { type: 'text/uri-list' } },
+    paste: { spec: { kind: 'paste', types: ['image/png'] }, input: { type: 'image/png' } },
+  };
+
+  it('offers every spec kind', () => {
+    expect([...RESOLUTION_GESTURES].sort()).toEqual(Object.keys(CASES).sort());
+  });
+
+  it.each(Object.entries(CASES))('synthesizes a %s the matcher takes', (gesture, { spec, input }) => {
+    const e = synthesizeInput({ gesture: gesture as ResolutionGesture, target: 'empty', mods: {}, ...input });
+    expect(matchSpec(e, spec, false)).toBe(true);
+  });
+
+  it('a hover leave comes off the picked target and is not a move over it', () => {
+    const leave = synthesizeInput({ gesture: 'hover', target: 'affordance:anchor', mods: {}, motion: 'leave' });
+    expect(matchSpec(leave, { kind: 'hover', motion: 'leave', target: 'affordance:anchor' }, false)).toBe(true);
+    expect(matchSpec(leave, { kind: 'hover', target: 'affordance:anchor' }, false)).toBe(false);
+  });
+
+  it('a hover with a button held reaches only a binding that allows one', () => {
+    const held = synthesizeInput({ gesture: 'hover', target: 'empty', mods: {}, held: true });
+    expect(matchSpec(held, { kind: 'hover' }, false)).toBe(false);
+    expect(matchSpec(held, { kind: 'hover', held: true }, false)).toBe(true);
+    expect(matchSpec(held, { kind: 'hover', held: 'optional' }, false)).toBe(true);
+  });
+
+  it('a pinch scales the picked way', () => {
+    const out = synthesizeInput({ gesture: 'pinch', target: 'empty', mods: {}, pinch: 'out' });
+    expect(matchSpec(out, { kind: 'pinch', direction: 'out' }, false)).toBe(true);
+    expect(matchSpec(out, { kind: 'pinch', direction: 'in' }, false)).toBe(false);
+  });
+
+  it('a touch with another finger count misses', () => {
+    const e = synthesizeInput({ gesture: 'multiTouch', target: 'empty', mods: {}, fingers: 2 });
+    expect(matchSpec(e, { kind: 'multiTouch', fingers: 3 }, false)).toBe(false);
+  });
+
+  it('applies the target picker only to gestures whose event carries a target', () => {
+    for (const g of ['key', 'keyHeld', 'multiTouch', 'multiTouchTap', 'drop', 'paste'] as const) expect(gestureCarriesTarget(g)).toBe(false);
+    for (const g of ['hover', 'longPress', 'pinch', 'carry', 'drag'] as const) expect(gestureCarriesTarget(g)).toBe(true);
+  });
+
+  it('offers the finger counts and types the bindings name', () => {
+    const specs: GestureSpec[] = [{ kind: 'multiTouch', fingers: 3 }, { kind: 'multiTouchTap', fingers: 4 }, { kind: 'drop', types: ['image/*', 'text/plain'] }];
+    expect(fingerCountsOf(specs, 'multiTouch')).toEqual([3]);
+    expect(fingerCountsOf(specs, 'multiTouchTap')).toEqual([4]);
+    expect(ingestTypesOf(specs, 'drop')).toEqual(['image/*', 'text/plain']);
+    expect(ingestTypesOf(specs, 'paste')).toEqual(['text/plain']);
+  });
+});
+
 describe('keyNamesOf', () => {
+  it('offers only the keys of the gesture asked for', () => {
+    const specs: GestureSpec[] = [{ kind: 'key', key: 'a' }, { kind: 'keyHeld', key: 'h' }];
+    expect(keyNamesOf(specs, 'key')).toEqual(['a']);
+    expect(keyNamesOf(specs, 'keyHeld')).toEqual(['h']);
+  });
+
   it('lists case variants of one key once, as the matcher folds case', () => {
     expect(keyNamesOf([{ kind: 'key', key: 'z' }, { kind: 'key', key: 'Z' }, { kind: 'key', key: 'a' }] as GestureSpec[])).toEqual(['a', 'z']);
   });

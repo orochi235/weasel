@@ -153,6 +153,21 @@ describe('ResolutionView', () => {
     expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
   });
 
+  it('resolves held-key and hover bindings, each hover that matches firing', () => {
+    const tools: Tool[] = [
+      { id: 'hand', eligibility: { always: true }, bindings: [{ spec: { kind: 'keyHeld', key: 'h' }, actionId: 'hand.hold' }] },
+      { id: 'preview', eligibility: { always: true }, bindings: [{ spec: { kind: 'hover' }, actionId: 'preview.show' }] },
+      { id: 'guide', eligibility: { always: true }, bindings: [{ spec: { kind: 'hover' }, actionId: 'guide.show' }] },
+    ];
+    const actions = ['hand.hold', 'preview.show', 'guide.show'].map((id) => ({ id, label: id, invoker: { timing: 'immediate' as const, run: () => {} } }));
+    render(<ResolutionView tools={tools} actions={actions} activeToolId="" apple={false} />);
+    choose('gesture', 'keyHeld');
+    expect(screen.getByRole('row', { name: /hand\.hold/ }).textContent).toContain('fires');
+    choose('gesture', 'hover');
+    expect(screen.getByRole('row', { name: /preview\.show/ }).textContent).toContain('fires');
+    expect(screen.getByRole('row', { name: /guide\.show/ }).textContent).toContain('fires');
+  });
+
   it('resolves a directional wheel binding for the direction picked', () => {
     renderView();
     choose('gesture', 'wheel');

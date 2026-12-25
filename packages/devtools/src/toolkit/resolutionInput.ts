@@ -15,16 +15,51 @@
  *    matches a `pointerdown` event whose `stage` is NOT `'press'`.
  *  - A `pointerDown` spec matches the OTHER dispatch of the same physical
  *    press: `kind: 'pointerdown'` with `stage: 'press'`.
+ *  - A `keyHeld` spec matches only the `phase: 'down'` event.
  *  - Every targeted spec runs its `kindOf` predicate against `event.affordance`.
  */
 import { buildRouteRegistry } from '@weasel-js/core/routing';
-import { parseTargetSpec, type InputEvent, type BodyTarget, type EventModifiers, type GestureSpec, type PointerButton, type TargetSpec } from '@weasel-js/gestures';
+import {
+  parseTargetSpec,
+  type InputEvent,
+  type BodyTarget,
+  type EventModifiers,
+  type GestureSpec,
+  type PointerButton,
+  type TargetSpec,
+} from '@weasel-js/gestures';
 
-/** Gesture kinds the picker offers. */
-export const RESOLUTION_GESTURES = [
-  'click', 'doubleClick', 'pointerDown', 'drag', 'wheel', 'key', 'contextMenu',
-] as const;
-export type ResolutionGesture = (typeof RESOLUTION_GESTURES)[number];
+/** A gesture kind the picker offers: every kind a `GestureSpec` can name. */
+export type ResolutionGesture = GestureSpec['kind'];
+
+/** Whether each gesture's event carries a target for the matcher to read. Keyed by every spec kind, so a new kind is
+ *  a compile error here until the picker knows it. */
+const CARRIES_TARGET: Readonly<Record<ResolutionGesture, boolean>> = {
+  click: true,
+  doubleClick: true,
+  pointerDown: true,
+  drag: true,
+  longPress: true,
+  contextMenu: true,
+  hover: true,
+  wheel: true,
+  pinch: true,
+  carry: true,
+  key: false,
+  keyHeld: false,
+  multiTouch: false,
+  multiTouchTap: false,
+  drop: false,
+  paste: false,
+};
+
+/** Gesture kinds the picker offers, in its order. */
+export const RESOLUTION_GESTURES = Object.keys(CARRIES_TARGET) as readonly ResolutionGesture[];
+
+/** Does an event of this gesture carry a target, so the target picker applies to it? */
+export function gestureCarriesTarget(gesture: ResolutionGesture): boolean {
+  return CARRIES_TARGET[gesture];
+}
 
 export const RESOLUTION_BODY_TARGETS = ['empty', 'selected-body', 'unselected-body'] as const;
 export type ResolutionBodyTarget = (typeof RESOLUTION_BODY_TARGETS)[number];
@@ -39,8 +74,19 @@ export const KIND_PREFIX = 'kind:';
 export const RESOLUTION_WHEEL_DIRECTIONS = ['up', 'down'] as const;
 export type ResolutionWheelDirection = (typeof RESOLUTION_WHEEL_DIRECTIONS)[number];
 
+/** Pinch directions the picker offers: a real pinch always scales one way. */
+export const RESOLUTION_PINCH_DIRECTIONS = ['in', 'out'] as const;
+export type ResolutionPinchDirection = (typeof RESOLUTION_PINCH_DIRECTIONS)[number];
+
+/** Hover motions the picker offers. */
+export const RESOLUTION_HOVER_MOTIONS = ['move', 'leave'] as const;
+export type ResolutionHoverMotion = (typeof RESOLUTION_HOVER_MOTIONS)[number];
+
 /** Buttons the picker offers for a press. */
 export const RESOLUTION_BUTTONS = ['primary', 'middle', 'secondary'] as const satisfies readonly PointerButton[];
+
+/** The type a drop, paste or carry offers when no binding names one. */
+const PLAIN_TYPE = 'text/plain';
 
 export interface ResolutionMods {
   shift?: boolean;
@@ -49,16 +95,29 @@ export interface ResolutionMods {
   ctrl?: boolean;
 }
 
+/** The input {@link ResolutionView} resolves, one field per thing a matcher reads. Fields a gesture does not read
+ *  are ignored for it. */
 export interface ResolutionInput {
   gesture: ResolutionGesture;
-  /** A body target, or `affordance:<kind>` for chrome. */
+  /** A body target, `kind:<k>[:selected]` for a node, or `affordance:<kind>` for chrome. */
   target: string;
   mods: ResolutionMods;
-  /** For `key` gestures. Ignored otherwise. */
+  /** For `key` and `keyHeld` gestures: the `KeyboardEvent.key` pressed. */
   key?: string;
-  /** For `wheel` gestures; absent is `'down'`. Ignored otherwise. */
+  /** For `wheel` gestures; absent is `'down'`. */
   direction?: ResolutionWheelDirection;
-  /** For `drag` and `pointerDown` gestures; absent is `'primary'`. Ignored otherwise. */
+  /** For `pinch` gestures; absent is `'out'`. */
+  pinch?: ResolutionPinchDirection;
+  /** For `hover` gestures; absent is `'move'`. A `leave` comes off the picked target. */
+  motion?: ResolutionHoverMotion;
+  /** For `hover` gestures: whether a button is held as the pointer moves. */
+  held?: boolean;
+  /** For `multiTouch` and `multiTouchTap` gestures; absent is 2. */
+  fingers?: number;
+  /** For `drop`, `paste` and `carry` gestures: the MIME or carry type offered; absent is `text/plain`. */
+  type?: string;
+  /** For `drag` gestures; absent is `'primary'`. Ignored otherwise: a `pointerDown` binding matches only the eager
+   *  dispatch of a press, which only a primary press makes, so its input is always primary. */
   button?: PointerButton;
 }
 
@@ -66,12 +125,12 @@ export interface ResolutionInput {
  *  `{ kind }` hit (chrome) or a body classification, never both. */
 function resolveTarget(
   target: string,
-): { hit?: { kind: string }; bodyTarget?: BodyTarget; bodyKind?: string } {
+): { affordance?: { kind: string }; bodyTarget?: BodyTarget; bodyKind?: string } {
   // Parsed as the matcher parses it, so the two read every target form alike.
   const parsed = parseTargetSpec(target as TargetSpec);
   switch (parsed?.form) {
     case 'affordance':
-      return { hit: { kind: parsed.kind } };
+      return { affordance: { kind: parsed.kind } };
     case 'kind':
       // Without `:selected` the pick is selection-agnostic, and 'unselected-body'
       // is the reading that keeps a `kind:<k>:selected` binding from matching it.
@@ -93,47 +152,69 @@ function modifiers(mods: ResolutionMods): EventModifiers {
 
 export function synthesizeInput(input: ResolutionInput): InputEvent {
   const mods = modifiers(input.mods);
-  const button = input.button !== undefined && input.button !== 'primary' ? { pointerButton: input.button } : {};
+  const at = { x: 0, y: 0, clientX: 0, clientY: 0 };
+  const type = input.type ?? PLAIN_TYPE;
+  const fingers = input.fingers ?? 2;
 
   switch (input.gesture) {
-    case 'key': {
+    case 'key':
       return { kind: 'key', ...mods, key: input.key ?? '' };
-    }
 
-    case 'wheel': {
+    case 'keyHeld':
+      return { kind: 'keyHeld', ...mods, key: input.key ?? '', phase: 'down' };
+
+    case 'wheel':
       // `up` is a negative deltaY, as the matcher reads it.
-      const deltaY = input.direction === 'up' ? -1 : 1;
-      const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'wheel', ...mods, deltaX: 0, deltaY, clientX: 0, clientY: 0, affordance: hit, bodyTarget, bodyKind };
-    }
+      return { kind: 'wheel', ...mods, deltaX: 0, deltaY: input.direction === 'up' ? -1 : 1, clientX: 0, clientY: 0, ...resolveTarget(input.target) };
 
-    case 'click': {
-      const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'click', ...mods, affordance: hit, bodyTarget, bodyKind };
-    }
+    case 'pinch':
+      return { kind: 'pinch', ...mods, scale: input.pinch === 'in' ? 0.5 : 2, rotation: 0, clientX: 0, clientY: 0, ...resolveTarget(input.target) };
 
-    case 'doubleClick': {
-      const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'doubleclick', ...mods, affordance: hit, bodyTarget, bodyKind };
-    }
+    case 'click':
+      return { kind: 'click', ...mods, ...resolveTarget(input.target) };
 
-    case 'contextMenu': {
-      const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'contextmenu', ...mods, affordance: hit, bodyTarget, bodyKind };
-    }
+    case 'doubleClick':
+      return { kind: 'doubleclick', ...mods, ...resolveTarget(input.target) };
+
+    case 'contextMenu':
+      return { kind: 'contextmenu', ...mods, ...resolveTarget(input.target) };
+
+    case 'longPress':
+      return { kind: 'longpress', ...mods, ...resolveTarget(input.target) };
 
     case 'drag': {
       // A `drag` spec matches the pointerdown dispatch with `stage` unset.
-      const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'pointerdown', ...mods, ...button, affordance: hit, bodyTarget, bodyKind };
+      const button = input.button !== undefined && input.button !== 'primary' ? { pointerButton: input.button } : {};
+      return { kind: 'pointerdown', ...mods, ...button, ...resolveTarget(input.target) };
     }
 
-    case 'pointerDown': {
+    case 'pointerDown':
       // The eager, `stage: 'press'` dispatch of the same physical press, which
       // only a primary press makes.
-      const { hit, bodyTarget, bodyKind } = resolveTarget(input.target);
-      return { kind: 'pointerdown', ...mods, stage: 'press', affordance: hit, bodyTarget, bodyKind };
+      return { kind: 'pointerdown', ...mods, stage: 'press', ...resolveTarget(input.target) };
+
+    case 'hover': {
+      const held = input.held === true ? { held: true } : {};
+      // A leave is the pointer coming off the picked target onto nothing.
+      if (input.motion === 'leave') return { kind: 'hover', ...mods, ...at, ...held, off: true, from: resolveTarget(input.target) };
+      return { kind: 'hover', ...mods, ...at, ...held, ...resolveTarget(input.target) };
     }
+
+    case 'multiTouch':
+      return { kind: 'multitouch', ...mods, fingers };
+
+    case 'multiTouchTap':
+      return { kind: 'multitouchtap', ...mods, fingers };
+
+    case 'drop':
+      return { kind: 'drop', ...mods, items: [{ pending: 'string', mime: type }] };
+
+    case 'paste':
+      return { kind: 'paste', ...mods, items: [{ kind: 'string', mime: type, text: '' }] };
+
+    case 'carry':
+      // `enter` is the stage both a targeted and an untargeted carry binding take.
+      return { kind: 'carry', ...mods, ...at, stage: 'enter', type, value: undefined, ...resolveTarget(input.target) };
   }
 }
 
@@ -144,17 +225,30 @@ export function isPredicateTarget(spec: unknown): boolean {
   return typeof t === 'object' && t !== null && 'kindOf' in t;
 }
 
-/** Every key a `key` spec among `specs` names, sorted and once each: what the
- *  picker offers for the `key` gesture, since an event with no key matches
- *  no binding. */
-export function keyNamesOf(specs: Iterable<GestureSpec>): string[] {
+/** Every key a `gesture` spec (`key` or `keyHeld`) among `specs` names, sorted and once each: what the
+ *  picker offers for that gesture, since an event with no key matches no binding. */
+export function keyNamesOf(specs: Iterable<GestureSpec>, gesture: 'key' | 'keyHeld' = 'key'): string[] {
   // Keyed by lower case: the matcher compares keys case-insensitively.
   const keys = new Map<string, string>();
   for (const spec of specs) {
-    if (spec.kind !== 'key') continue;
-    for (const k of Array.isArray(spec.key) ? spec.key : [spec.key]) if (!keys.has(k.toLowerCase())) keys.set(k.toLowerCase(), k);
+    if (spec.kind !== gesture) continue;
+    for (const k of [spec.key].flat()) if (!keys.has(k.toLowerCase())) keys.set(k.toLowerCase(), k);
   }
   return [...keys.values()].sort();
+}
+
+/** Every finger count a `gesture` spec among `specs` names, ascending; `[2]` when none does. */
+export function fingerCountsOf(specs: Iterable<GestureSpec>, gesture: 'multiTouch' | 'multiTouchTap'): number[] {
+  const counts = new Set<number>();
+  for (const spec of specs) if (spec.kind === gesture) counts.add(spec.fingers);
+  return counts.size === 0 ? [2] : [...counts].sort((a, b) => a - b);
+}
+
+/** Every MIME or carry type a `gesture` spec among `specs` names, sorted; `text/plain` when none does. */
+export function ingestTypesOf(specs: Iterable<GestureSpec>, gesture: 'drop' | 'paste' | 'carry'): string[] {
+  const types = new Set<string>();
+  for (const spec of specs) if (spec.kind === gesture) for (const t of spec.types ?? []) types.add(t);
+  return types.size === 0 ? [PLAIN_TYPE] : [...types].sort();
 }
 
 /** The targets the target picker offers: the body targets, then each chrome and node kind a binding among
