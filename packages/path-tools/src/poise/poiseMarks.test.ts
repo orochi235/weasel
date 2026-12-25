@@ -57,4 +57,13 @@ describe('path-edit overlay poise lines', () => {
     const parts = extension.parts!({ id: 'p', node: { pose: PATH, data: {} }, path: PATH, anchors });
     expect(parts).toEqual([{ x: 40, y: 30, hitKind: 'poise:0', chromeId: 'path-edit.poise' }]);
   });
+
+  it('presses a grip given the default radius as it presses one left at the default, and a large one to its rim', () => {
+    const anchors = pathToAnchors(PATH) as AnchorSet;
+    const target = { id: 'p', node: { pose: PATH, data: {} }, path: PATH, anchors, scale: VIEW.scale, anchorHitPx: 8 };
+    const reach = (style?: { gripRadiusPx: number }) => createPoiseExtension(style).parts!(target)[0]!.hitRadiusPx;
+    expect(reach()).toBe(8);
+    expect(reach({ gripRadiusPx: 4 })).toBe(8);
+    expect(reach({ gripRadiusPx: 20 })).toBe(20);
+  });
 });
