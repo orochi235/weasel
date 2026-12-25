@@ -48,6 +48,9 @@ export function createFieldEdits<TData, TLayer extends string, TPose>(
     update(id, patch) {
       const node = requireNode(id);
       refuse(id, 'update');
+      // A patch is the whole new data: one without it (a pose, say, which `setPose` writes) would replace the data with
+      // nothing.
+      if (!Object.hasOwn(patch, 'data')) throw new TypeError(`Scene.update: the patch for "${id}" carries no data; a pose is written with setPose`);
       if (sameValue(node.data, patch.data)) return;
       record('kit:setData', { id, from: node.data, to: patch.data }, 'update');
     },
