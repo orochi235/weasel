@@ -126,6 +126,30 @@ function revertByValue<V>(was: ReadonlyMap<V, boolean>, now: { values: readonly 
   if (changes.size > 0) now.model.edit().apply(changes);
 }
 
+/** `model`, whose edits call `note` with each index they set and what they set it to. */
+function noting(model: SelectionModel, note: (index: number, on: boolean) => void): SelectionModel {
+  return {
+    get mode() { return model.mode; },
+    get followsFocus() { return model.followsFocus; },
+    stateOf: (i) => model.stateOf(i),
+    press: (i) => model.press(i),
+    edit: (from) => {
+      const edit = model.edit(from);
+      return {
+        set: (i, on) => {
+          note(i, on);
+          edit.set(i, on);
+        },
+        apply: (changes) => {
+          changes.forEach((on, i) => note(i, on));
+          edit.apply(changes);
+        },
+        revert: () => edit.revert(),
+      };
+    },
+  };
+}
+
 /** The pointers now down, and the one that last pressed in `root`, which is the one a sweep starting there runs on.
  *  Releases are heard from mount on, ahead of the pointer session a press opens, so a cancel that session reports for a
  *  lifted pointer finds it already gone, and another finger's press or release never stands for the sweep's own. */
@@ -170,20 +194,24 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
       const p = latest.current;
       const state = p.model.stateOf(key);
       if (typeof p.sweep === 'function' && !p.sweep({ value: p.values[key]!, state, modifiers: ctx.modifiers })) return null;
+      // The run counts segments by their place at the press. Once the bar's values move, it reaches no more, even
+      // after they move back, and a cancel puts back by its value each segment the run changed, and no other.
+      const pressed = p.values;
+      const was = new Map(pressed.map((v, i) => [v, p.model.stateOf(i) === 'on']));
+      const changed = new Set<V>();
       // Each step reports through the bar's latest model, and renders before the next, so its handler sees the
       // value it now holds even when one move reaches several segments.
-      const model = createLiveSelectionModel(() => latest.current.model, () => latest.current.values.length);
+      const model = noting(createLiveSelectionModel(() => latest.current.model, () => latest.current.values.length), (index, on) => {
+        const value = pressed[index];
+        if (value !== undefined && was.get(value) !== on) changed.add(value);
+      });
       const sweepable = (index: number): boolean => latest.current.sweepable(index);
       const run = ctx.modifiers.alt
         ? soloSweepFrom(model, key, p.values.length, sweepable)
         : sweepFrom(model, key);
-      // The run counts segments by their place at the press. Once the bar's values move, it reaches no more, even
-      // after they move back, and a cancel puts each segment back by its value.
-      const pressed = p.values;
-      const was = new Map(pressed.map((v, i) => [v, p.model.stateOf(i) === 'on']));
       let left = false;
       const moved = (): boolean => (left ||= !sameValues(latest.current.values, pressed));
-      const undo = (): void => (moved() ? revertByValue(was, latest.current) : run.revert());
+      const undo = (): void => (moved() ? revertByValue(new Map([...was].filter(([v]) => changed.has(v))), latest.current) : run.revert());
       const by = pointer.current.last;
       // The consumer's edit, begun at the sweep's first step, since a press that never travels opens no sweep and
       // ends none, and ended by the same one however the bar re-renders meanwhile.
