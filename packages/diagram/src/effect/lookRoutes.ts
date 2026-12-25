@@ -6,8 +6,10 @@ import type { Vec2 } from '@weasel-js/core/math';
 import { getOwn } from '@weasel-js/registry';
 import { diagramScene, edgeIdOf } from '../fromData';
 import { type DiagramSpec } from '../dataTypes';
-import { EDGE_DERIVE_PATH } from '../edge';
 import { diagramEdgeOf } from '../edgeTrait';
+import type { Rect } from '@weasel-js/geom';
+import { placeLaneLabels } from './lanesRoutes';
+import { specPath } from './specPath';
 import type { EditorLook, EditorScene } from './editorMapping';
 import type { EffectDoc, LookRoute, LookRoutes } from './types';
 
@@ -56,19 +58,9 @@ export function pruneLookRoutes(doc: EffectDoc, rewired: Iterable<string> = []):
 export function wireEnds(specs: readonly DiagramSpec[], edge: string): [Vec2, Vec2] | undefined {
   const spec = specs.find((s) => s.id === edge);
   const trait = spec === undefined ? null : diagramEdgeOf(spec);
-  const [from, to] = (spec?.dependsOn ?? []) as readonly string[];
   if (spec === undefined || trait === null || trait.from.port === undefined || trait.to.port === undefined) return undefined;
   const world = worldPosesOf(specs, RIGID_POSE_COMPOSITION);
-  const dep = (id: string | undefined) => {
-    const n = id === undefined ? undefined : specs.find((s) => s.id === id);
-    const pose = id === undefined ? undefined : world.get(id);
-    return n === undefined || pose === undefined ? undefined : { node: { id: id!, kind: n.kind ?? 'mark', data: n.data }, pose };
-  };
-  const a = dep(from);
-  const b = dep(to);
-  if (a === undefined || b === undefined) return undefined;
-  const derive = (spec.derivePath as typeof EDGE_DERIVE_PATH | undefined) ?? EDGE_DERIVE_PATH;
-  const path = derive(spec as never, [a, b] as never);
+  const path = specPath(new Map(specs.map((s) => [s.id as string, s])), spec, (id) => world.get(id) as Rect | undefined);
   const start = path === null ? undefined : pointAlongPath(path, 0)?.point;
   const end = path === null ? undefined : pointAlongPath(path, 1)?.point;
   return start === undefined || end === undefined ? undefined : [copy(start), copy(end)];
@@ -78,7 +70,8 @@ export function wireEnds(specs: readonly DiagramSpec[], edge: string): [Vec2, Ve
  *  drawn through its waypoints where its ends (`wireEnds`, read from `specs`)
  *  are still where they were. An
  *  edge's own waypoints win over the route a look worked out (`routed`), as
- *  for any `DataEdge`. `specs` itself when no route holds. */
+ *  for any `DataEdge`; under `lanes`, every label the look placed is placed
+ *  again for the routes now drawn. `specs` itself when no route holds. */
 export function applyLookRoutes(
   specs: readonly DiagramSpec[], doc: EffectDoc, look: EditorLook, built: EditorScene,
 ): readonly DiagramSpec[] {
@@ -94,5 +87,10 @@ export function applyLookRoutes(
     held = true;
     return { ...e, waypoints: route.waypoints };
   });
-  return held ? diagramScene({ ...built.data, edges }, built.scene) : specs;
+  if (!held) return specs;
+  // Lanes placed its labels for the routes it worked out; a wire that now runs
+  // elsewhere keeps none of those places, so they are found again on the
+  // scene as it is drawn now.
+  const data = { ...built.data, edges };
+  return diagramScene(look === 'lanes' ? { ...data, edges: placeLaneLabels(data, built.scene).edges } : data, built.scene);
 }

@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import type { DataContainer } from '../dataTypes';
 import { edgeIdOf } from '../fromData';
-import { drawableWires, wireEdgeId, type EffectLookResult } from './draw';
+import { drawableWires, exitLabel, wireEdgeId, type EffectLookResult } from './draw';
 import { ensureWireIds } from './edit';
 import { lanes, type LanesOptions } from './lanes';
 import { nodeGraph, type NodeGraphOptions } from './nodeGraph';
@@ -52,7 +52,8 @@ export function editorScene<L extends EditorLook = 'nodeGraph'>(
   // an edge it made in place of several carries an id of its own, so the
   // mapping goes by id and never guesses from an edge's ends.
   const ids = ensureWireIds(doc).pipeline.wires.map((w) => w.id!);
-  const wires = new Map(drawableWires(doc.pipeline).map((d) => [wireEdgeId(d), ids[d.index]!]));
+  const drawable = new Map(drawableWires(doc.pipeline).map((d) => [wireEdgeId(d), d]));
+  const wires = new Map([...drawable].map(([edge, d]) => [edge, ids[d.index]!]));
   // Only `nodeGraph` draws hand-set routes; `rack` and `lanes` route their own wires.
   const routes = look === 'nodeGraph' ? doc.routes : undefined;
   const { labels } = doc;
@@ -60,8 +61,11 @@ export function editorScene<L extends EditorLook = 'nodeGraph'>(
     const id = wires.get(edgeIdOf(e));
     const route = id === undefined || routes === undefined ? undefined : getOwn(routes, id);
     const label = id === undefined || labels === undefined ? undefined : getOwn(labels, id);
+    // A look leaves off a label it found no clear place for; one its author placed is drawn where they put it.
+    const text = label !== undefined && e.label === undefined ? exitLabel(drawable.get(edgeIdOf(e))!) : undefined;
     return {
       ...e,
+      ...(text !== undefined ? { label: text } : {}),
       ...(route !== undefined ? { waypoints: route } : {}),
       ...(label !== undefined ? { labelPlacement: label } : {}),
     };

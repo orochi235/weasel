@@ -1,9 +1,11 @@
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
+import { edgeLabelIdOf } from '../edgeLabel';
+import { edgeIdOf, LABEL_PLACEMENT } from '../fromData';
 import { assertNoReservedIds } from './check';
 import type { MeasureRowText } from '../body';
 import { insetOf } from '../cluster';
 import { clusterLabelIdOf } from '../dataClusters';
-import type { DataNode, DiagramRouter } from '../dataTypes';
+import type { DataEdge, DataNode, DiagramData, DiagramRouter } from '../dataTypes';
 import { nestClusters } from '../clusterTree';
 import { diagramNodeOf } from '../trait';
 import type { PortSpec } from '../types';
@@ -12,7 +14,7 @@ import {
   wireEdges, type EffectLook, type LookThemeOptions, type RunRowOptions, type TypeColor,
 } from './draw';
 import { columnLefts, laneColumns, type LaneBlock, type Span } from './laneColumns';
-import { inkOf, routeWires, TRACK_GAP, worldSpecs } from './lanesRoutes';
+import { inkOf, placeLaneLabels, routeWires, TRACK_GAP, worldSpecs, type LaneScene } from './lanesRoutes';
 import { mainChain } from './mainChain';
 import { branchNode, type BranchChoice } from './symbols';
 import type { EffectCluster, EffectPipeline, EffectPort, EffectStage } from './types';
@@ -108,8 +110,8 @@ type Overhang = { left: number; top: number; right: number; bottom: number };
  *  far its marks reach past it: a decision's title and cut values, and the
  *  insets of the cluster boxes around it, a title's included. And the width
  *  of each labeled cluster's title. */
-function sizesOf(nodes: readonly DataNode[], clusters: readonly EffectCluster[], measure: MeasureRowText | undefined) {
-  const specs = worldSpecs({ nodes, edges: [], clusters: clusters }, { layout: 'none', ...(measure !== undefined ? { measure } : {}) });
+function sizesOf(nodes: readonly DataNode[], clusters: readonly EffectCluster[], scene: LaneScene) {
+  const specs = worldSpecs({ nodes, edges: [], clusters: clusters }, scene);
   const pose = new Map(specs.map((s) => [s.id as string, s.pose as Rect]));
   const spec = new Map(specs.map((s) => [s.id as string, s]));
   const nested = nestClusters(clusters, (id) => nodes.some((n) => n.id === id))
@@ -173,7 +175,7 @@ interface Plan {
 /** The lanes cut to fit, and each stage stood across its lanes in its column,
  *  inside `insets` of the lane edges above and below it, with what it draws
  *  outside its box kept inside its lanes and its column too. */
-function place(plan: Plan, insets: readonly number[]) {
+function place(plan: Plan, insets: readonly number[], extra: readonly number[]) {
   const { stages, size, spans, column } = plan;
   const inkHeight = (id: string) => size.get(id)!.box.height + size.get(id)!.over.top + size.get(id)!.over.bottom;
   const heights = laneHeights(plan.rows, plan.least, stages.map((s) => ({ span: spans.get(s.id)!, height: inkHeight(s.id) })), insets);
@@ -197,7 +199,7 @@ function place(plan: Plan, insets: readonly number[]) {
   for (const s of stages) widths[column.get(s.id)!] = Math.max(widths[column.get(s.id)!] ?? 0, inkWidth(s.id));
   const offset = (id: string) => (widths[column.get(id)!]! - inkWidth(id)) / 2 + stood.get(id)!.over.left;
   const extent = (id: string) => ({ lo: offset(id), hi: offset(id) + stood.get(id)!.width });
-  const { lefts, end } = columnLefts(widths, column, plan.blocks, plan.gap, plan.start, extent);
+  const { lefts, end } = columnLefts(widths, column, plan.blocks, plan.gap, plan.start, extent, extra);
 
   const nodes = stages.map((stage, k): DataNode => {
     const c = column.get(stage.id)!;
@@ -214,6 +216,24 @@ function place(plan: Plan, insets: readonly number[]) {
   const columns = Array.from(widths, (wd, c) => [lefts[c]!, lefts[c]! + (wd ?? 0)] as const);
   const edges = [...tops, tops.length === 0 ? 0 : tops[tops.length - 1]! + heights[heights.length - 1]!];
   return { nodes, tops, heights, columns, edges, end };
+}
+
+/** The room to add so each of `failed`'s labels finds a clear place: its
+ *  width and the label offset either side, before the column after its wire
+ *  leaves and before the column it arrives in, where its wire runs across a
+ *  gap the label can stand in. */
+function labelRoom(failed: readonly DataEdge[], column: ReadonlyMap<string, number>, data: DiagramData, scene: LaneScene) {
+  if (failed.length === 0) return [];
+  const specs = worldSpecs({ ...data, edges: [...failed] }, scene);
+  const offset = Math.abs((scene.labelPlacement ?? LABEL_PLACEMENT).offset ?? 0);
+  return failed.flatMap((e) => {
+    const box = specs.find((s) => s.id === edgeLabelIdOf(edgeIdOf(e)))?.pose as Rect | undefined;
+    const width = (box?.width ?? 0) + 2 * offset;
+    const from = column.get(e.from);
+    const to = column.get(e.to);
+    if (from === undefined || to === undefined || width === 0) return [];
+    return [...new Set([from + 1, Math.max(to, 1)])].map((before) => ({ before, width }));
+  });
 }
 
 /** The lanes look: a horizontal lane per value type, and each stage standing
@@ -236,7 +256,21 @@ export const lanes: EffectLook<LanesOptions> = (pipeline, options = {}) => {
     : boxNode(stage, { showParams: options.showParams !== false, rowPorts: false, ports: [], run: options })));
   const labels = rows.map((t): DataNode => ({ id: laneId(t), lines: [t] }));
   const clusters = uniqueClusters(pipeline);
-  const { size, titles } = sizesOf([...drawn, ...labels], clusters, options.measure);
+  const router = options.router ?? 'bezier';
+  const wires = wireEdges(pipeline, color);
+  const styles = sceneStyles(stages, wires, theme);
+  const bodies = theme.lane.bodies;
+  const laneStyle = new Map(rows.map((t, i) => [laneId(t), bodies[i % bodies.length]!]));
+  // Every measurement is taken under the scene the look hands back, so what
+  // it measures is what is drawn.
+  const scene: LaneScene = {
+    layout: 'none',
+    router,
+    ...(options.measure !== undefined ? { measure: options.measure } : {}),
+    ...styles,
+    nodeStyle: (n) => laneStyle.get(n.id) ?? styles.nodeStyle(n),
+  };
+  const { size, titles } = sizesOf([...drawn, ...labels], clusters, scene);
   const { column, blocks } = laneColumns(stages, drawableWires(pipeline), spans, clusters, titles);
   const plan: Plan = {
     stages, drawn, size, spans, column, blocks, lane, rows: rows.length,
@@ -244,40 +278,43 @@ export const lanes: EffectLook<LanesOptions> = (pipeline, options = {}) => {
     gap: options.rankGap ?? 40,
     start: 2 * MARGIN + Math.max(0, maxOf(labels, (l) => size.get(l.id)!.box.width)),
   };
-  const router = options.router ?? 'bezier';
-  const wires = wireEdges(pipeline, color);
+  const chart = (laid: ReturnType<typeof place>, edges: readonly DataEdge[]): DiagramData => {
+    const right = laid.columns.length === 0 ? plan.start : laid.end + MARGIN;
+    const laneNodes = rows.map((t, i) => laneNode(t, { x: 0, y: laid.tops[i]!, width: right, height: laid.heights[i]! }, color));
+    return { nodes: [...laneNodes, ...laid.nodes], edges: [...edges], clusters };
+  };
+  const draw = (insets: readonly number[], extra: readonly number[]) => {
+    const laid = place(plan, insets, extra);
+    const routed = routeWires(wires, laid.nodes, { grid: laid, column, scene, clusters });
+    const data = chart(laid, routed.edges.map((e) => e.edge));
+    return { laid, tracks: routed.tracks, data, labels: placeLaneLabels(data, scene) };
+  };
 
   // Wires choose their corridors by lane, so widening one moves no wire onto
-  // another; a few rounds settle each corridor's tracks.
+  // another; a few rounds settle each corridor's tracks, and widen the gaps
+  // beside any label that found no clear place.
   let insets = insetsFor(rows.length + 1, new Map());
-  let laid = place(plan, insets);
-  const route = (at: typeof laid) => routeWires(wires, at.nodes, { grid: at, column, router, measure: options.measure, clusters: clusters });
-  let routed = route(laid);
+  let extra: number[] = [];
+  let now = draw(insets, extra);
   for (let round = 0; round < 4; round++) {
-    const need = insetsFor(rows.length + 1, routed.tracks);
-    if (need.every((n, k) => n <= insets[k]!)) break;
+    const need = insetsFor(rows.length + 1, now.tracks);
+    const room = labelRoom(now.labels.failed.map((w) => now.data.edges[w]!), column, now.data, scene);
+    if (need.every((n, k) => n <= insets[k]!) && room.length === 0) break;
     insets = need.map((n, k) => Math.max(n, insets[k]!));
-    laid = place(plan, insets);
-    routed = route(laid);
+    extra = room.reduce((acc, { before, width }) => {
+      acc[before] = (acc[before] ?? 0) + width;
+      return acc;
+    }, [...extra]);
+    now = draw(insets, extra);
   }
 
-  const { columns, tops, heights } = laid;
-  const right = columns.length === 0 ? plan.start : laid.end + MARGIN;
-  const laneNodes = rows.map((t, i) => laneNode(t, { x: 0, y: tops[i]!, width: right, height: heights[i]! }, color));
-  const edges = routed.edges;
-  const styles = sceneStyles(stages, edges, theme);
-  const bodies = theme.lane.bodies;
-  const laneStyle = new Map(rows.map((t, i) => [laneId(t), bodies[i % bodies.length]!]));
+  const { laid } = now;
+  const { tops, heights } = laid;
+  const data = { ...now.data, edges: now.labels.edges };
 
   return {
-    data: { nodes: [...laneNodes, ...laid.nodes], edges: edges.map((e) => e.edge), clusters: clusters },
-    scene: {
-      layout: 'none',
-      router,
-      ...(options.measure !== undefined ? { measure: options.measure } : {}),
-      ...styles,
-      nodeStyle: (n) => laneStyle.get(n.id) ?? styles.nodeStyle(n),
-    },
+    data,
+    scene,
     color,
     order: { axis: 'x', items: mainChain(pipeline).map((id) => ({ id })) },
     ...(types.length > 0 ? {
