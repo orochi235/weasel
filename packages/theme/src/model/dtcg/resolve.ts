@@ -1,6 +1,6 @@
 import { setOwn, getOwn } from '@weasel-js/registry';
 import { withAlpha } from './color.ts';
-import type { FlatTokens, ResolvedTokenMap, TokenValue } from './types.ts';
+import type { FlatTokens, ResolvedTokenMap } from './types.ts';
 import { serializeTokenValue } from './value.ts';
 import { refTarget } from './ref.ts';
 
