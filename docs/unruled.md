@@ -8686,3 +8686,11 @@ Calls the lanes made without a ruling:
   point's reach nearer its `at`. So a gantt bar however narrow on screen moves from its left side and resizes from its
   right, where the end's reach used to cover the whole bar; a point handle of another mark still wins over a box
   (plot.gantt D40).
+
+## Audit scour fix 1776 (2026-12-25): viewports
+
+- 2026-12-25 (the ruling's direction, scour fix 1776): `CreateViewportLayerOptions` became a type alias that requires
+  `data` unless the outer data type is assignable to the source layers' (`[TData] extends [TSource]`), so
+  `createViewportLayer<Outer, Inner>` without a mapper no longer types. A breaking type change; the runtime is as it
+  was. A call that names no outer type and draws typed layers infers the outer data as `unknown` and now needs `data`
+  or an outer type (core.domains.viewports D9).

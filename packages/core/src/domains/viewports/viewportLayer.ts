@@ -25,8 +25,16 @@ import { viewContains, type ResolvableView, type ViewRect } from './viewResolver
  * **Screen-space source layers** (e.g., debug overlays, selection chrome)
  * draw in the viewport's own CSS-pixel space: their coords are relative to
  * the rect's top-left, and they clip to it, rather than to the outer canvas.
+ *
+ * **`data` is required unless the outer data is already the source layers'.**
+ * When `TData` is not assignable to `TSource`, there is no `data` to fall back
+ * on, so the options name the mapper.
  */
-export interface CreateViewportLayerOptions<TData, TSource = TData> {
+export type CreateViewportLayerOptions<TData, TSource = TData> = ViewportLayerFields<TData, TSource>
+  & ([TData] extends [TSource] ? unknown : { data: (outer: TData) => TSource });
+
+/** Every field of {@link CreateViewportLayerOptions}, `data` optional. */
+interface ViewportLayerFields<TData, TSource> {
   id: string;
   label: string;
   /** Layers re-rendered through `view`. Each receives `(data, view, dims)`
@@ -38,7 +46,8 @@ export interface CreateViewportLayerOptions<TData, TSource = TData> {
   source: readonly RenderLayer<TSource>[] | (() => readonly RenderLayer<TSource>[]);
   /**
    * The `data` the source layers receive, derived from what the outer canvas
-   * passed down. Omit and they get the outer canvas's own. A viewport showing
+   * passed down. Omit and they get the outer canvas's own, which the types
+   * allow only where that is a `TSource` already. A viewport showing
    * the same scene through a second camera wants its own per-view helpers
    * here — selection, chrome state and gesture previews.
    */
@@ -111,8 +120,7 @@ export function createViewportLayer<TData, TSource = TData>(
     layers: sourceAt(),
     layerVisibility: typeof layerVisibility === 'function' ? layerVisibility() : layerVisibility,
     layerOrder,
-    // The cast holds up because `TSource` defaults to `TData`: without a
-    // thunk the two are the same type by construction.
+    // Sound because the options require `data` unless `TData` is assignable to `TSource`.
     data: sourceData ? sourceData(data) : (data as unknown as TSource),
     view: viewAt(outer, dims),
     size: { width: b.width, height: b.height },
