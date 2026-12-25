@@ -6,6 +6,8 @@ import { linePath } from '@weasel-js/geom';
 import { sceneToAdapter } from './sceneAdapter';
 import { wireSceneSlotToScene } from './sceneSlotWiring';
 import { createNodeShapes } from './nodeShapeRegistry';
+import { createDebugSink } from '../debug/createDebugSink';
+import { drawOneLayer } from 'core/layers/render';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const DIMS = { width: 100, height: 100, dpr: 1 };
@@ -215,5 +217,50 @@ describe('buildSceneLayers with a tiled layer', () => {
       adapter, undefined, () => null,
     );
     expect(layer.tiles?.bounds?.()).toEqual({ x: 0, y: 0, width: 64, height: 64 });
+  });
+});
+
+describe('a tiled scene layer under a debug sink', () => {
+  const adapter = new ClassAdapter();
+  const tiled = () => buildSceneLayers<N, Pose>(
+    { drawOne: () => [], tiles: { main: {} } } as never, adapter, () => ({ x: 0, y: 0, width: 10, height: 10 }), () => null,
+  )[0]!.layer;
+  /** A tile host that counts its frames and draws nothing from tiles. */
+  const host = () => {
+    const frames: number[] = [];
+    return { frames, tiles: { layerFrame: () => { frames.push(1); return []; } } };
+  };
+
+  it('draws live on each of two unchanged paints while bounds are on, recording its nodes each time', () => {
+    const sink = createDebugSink({ bounds: true });
+    const layer = tiled();
+    const { frames, tiles } = host();
+    for (let i = 0; i < 2; i++) {
+      sink.beginFrame();
+      drawOneLayer(layer, { getDebug: () => sink }, VIEW, DIMS, undefined, undefined, tiles);
+      expect(sink.snapshot().bounds.map((b) => b.id)).toContain('child');
+      sink.endFrame!();
+    }
+    expect(frames).toHaveLength(0);
+  });
+
+  it('draws live with only a highlight on, and from its tiles with only fps on or no sink', () => {
+    const layer = tiled();
+    const highlight = createDebugSink({ highlight: ['child'] });
+    expect(layer.tiles!.live!({ getDebug: () => highlight })).toBe(true);
+    const fps = createDebugSink({ fps: true, layers: true, viewport: true });
+    expect(layer.tiles!.live!({ getDebug: () => fps })).toBe(false);
+    expect(layer.tiles!.live!({ getDebug: () => null })).toBe(false);
+    const { frames, tiles } = host();
+    drawOneLayer(layer, { getDebug: () => fps }, VIEW, DIMS, undefined, undefined, tiles);
+    expect(frames).toHaveLength(1);
+  });
+
+  it('records nothing from a tile bake', () => {
+    const sink = createDebugSink({ bounds: true, origins: true });
+    sink.beginFrame();
+    tiled().draw({ getDebug: () => sink }, VIEW, { ...DIMS, bake: true });
+    expect(sink.snapshot().bounds).toHaveLength(0);
+    expect(sink.snapshot().origins).toHaveLength(0);
   });
 });

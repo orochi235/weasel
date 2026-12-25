@@ -125,6 +125,9 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
     endFrame() {
       painting = false;
     },
+    wantsNodeRecords() {
+      return config.bounds === true || config.ids === true || config.origins === true || (config.highlight?.length ?? 0) > 0;
+    },
     clearSnap() {
       snap.snap.length = 0;
     },

@@ -48,6 +48,10 @@ export interface TileOptions {
    *  Null, or a view no transform holds, draws the layer live under `view`, as a layer with no tiles is.
    *  Absent, the layer is in the canvas's world. */
   plane?: (view: View) => View | null;
+  /** Whether this frame draws the layer live in place of its tiles, as a layer with no tiles is drawn, for a
+   *  frame that needs what only a live draw gives. `data` is what the layer's `draw` is handed. Absent, never.
+   *  A canvas's scene layer answers true while a debug sink records each node it paints. */
+  live?: (data: unknown) => boolean;
 }
 
 /** What a tiled layer draws through: see `TileHost.layerFrame`. */
@@ -72,6 +76,7 @@ export interface WorkerTileOptions extends Pick<TileOptions, 'tilePx' | 'maxLeve
   damage?: undefined;
   over?: undefined;
   plane?: undefined;
+  live?: undefined;
 }
 
 /** What a canvas's tiled layers share: the frame budget and the GPU bound. */

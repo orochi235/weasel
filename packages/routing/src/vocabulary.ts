@@ -127,6 +127,12 @@ export interface DebugSink {
   beginFrame(): void;
   /** Clears the snap array. Called at gesture end. */
   clearSnap(): void;
+  /**
+   * Whether a node painted now would be recorded: its bounds (for bounds, ids or a highlight) or its origin. A
+   * painter that would skip drawing nodes, as a tiled layer drawing from kept tiles does, draws them live while
+   * this answers true. A sink without it is taken to want them.
+   */
+  wantsNodeRecords?(): boolean;
 }
 
 /**

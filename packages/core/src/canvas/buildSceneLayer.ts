@@ -13,7 +13,7 @@ import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCull
 import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from './proposedBoxes';
 import type { Rect } from '@weasel-js/geom';
-import { debugSinkFrom, slotViewFacts, viewKeyAt } from './drawEnvelope';
+import { debugRecordsNodes, debugSinkFrom, slotViewFacts, viewKeyAt } from './drawEnvelope';
 import { prefersReducedMotion } from '@weasel-js/react';
 import type { DebugSink } from '../debug/types';
 import type { NodePaintCtx } from './NodeShape';
@@ -185,7 +185,8 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   ): DrawCommand[] => {
     const viewKey = viewKeyAt(factsFor(data, dims), rung);
     const cmds = walk.paint(obj, pose, v, { dpr: dims.dpr, rung, viewKey });
-    if (debugSink) recordDebug(debugSink, obj.id, pose, boundsOfFn ? boundsOfFn(obj.id) : null);
+    // A tile bake paints nodes of a tile, not of the view, so it records none: the frame draws them live instead.
+    if (debugSink && !dims.bake) recordDebug(debugSink, obj.id, pose, boundsOfFn ? boundsOfFn(obj.id) : null);
     return cmds;
   };
   const stampOf = cfg.stampOf;
@@ -278,6 +279,8 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
         ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
         ...(opts.damage ?? source ? { damage: opts.damage ?? source!.damage } : {}),
         ...(opts.over ?? cfg.proposed ? { over: opts.over ?? ((view, dims) => proposedBoxes(cfg, walk, id, hideIds(), view, dims)) } : {}),
+        // While a debug sink records each node as it is painted, which kept tiles would skip, the frame draws it live.
+        live: (data) => opts.live?.(data) === true || debugRecordsNodes(data),
         plane: opts.plane ?? ((view) => {
           const camera = cfg.cameraFor ? cfg.cameraFor(view) : view;
           const shown = adapter!.getLayers();

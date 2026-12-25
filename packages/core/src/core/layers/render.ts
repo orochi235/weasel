@@ -179,7 +179,7 @@ function drawTiledLayer<TData>(
       threw = true;
       onLayerError({ layerId: layer.id, error });
     });
-    if (effects || threw || inner === null || (plane && !viewToMat3(inner).every(Number.isFinite))) {
+    if (effects || threw || inner === null || (plane && !viewToMat3(inner).every(Number.isFinite)) || options.live?.call(options, data)) {
       return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false, { effects });
     }
     const at: LayerDims = plane ? { ...dims, inPlane: true } : dims;
