@@ -242,6 +242,28 @@ it.each([
   expect(bakeCursor(PENCIL, { fallback })).toContain(fallback);
 });
 
+describe('a comment the end of a fallback leaves open', () => {
+  it.each([
+    ['crosshair /* x', 'crosshair /* x*/'],
+    ['crosshair /* x *', 'crosshair /* x **/'],
+    ['crosshair /*/', 'crosshair /*/*/'],
+    ['url(a.png), crosshair/*', 'url(a.png), crosshair/**/'],
+    ['crosshair /* closed */', 'crosshair /* closed */'],
+  ])('ends there as CSS reads it, and is closed in the value baked from %j', (fallback, baked) => {
+    expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${baked}`)).toBe(true);
+  });
+
+  it('is blank alone, and leaves no keyword after an image', () => {
+    expect(bakeCursor(PENCIL, { fallback: '/*' })).toMatch(/, default$/);
+    expect(bakeCursor(PENCIL, { fallback: '/* crosshair' })).toMatch(/, default$/);
+    expect(() => bakeCursor(PENCIL, { fallback: 'url(a.png), /* crosshair' })).toThrow(RangeError);
+  });
+
+  it('does not open inside a string', () => {
+    expect(bakeCursor(PENCIL, { fallback: 'url("a/*b.png"), crosshair' }).endsWith(', url("a/*b.png"), crosshair')).toBe(true);
+  });
+});
+
 it.each([
   '\\70\r\nointer',
   'url(icon\\2E png), pointer',

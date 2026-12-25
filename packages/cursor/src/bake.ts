@@ -1,3 +1,4 @@
+import { closeCssComment } from './cssTokens';
 import { fallbackKeyword } from './fallback';
 import { drawnCursorPath, readCursorPath } from './path';
 import { chromeLineWidthScale, cursorPaintOps } from './paint';
@@ -48,8 +49,8 @@ const CURSOR_KEYWORDS = new Set([
 ]);
 
 /** The baked image's fallback cursor. Accepts a cursor keyword, optionally following URL images or
- *  URL-based image sets with hotspots. CSS comments may separate tokens. Blank values use 'default',
- *  and invalid lists throw a RangeError. */
+ *  URL-based image sets with hotspots. CSS comments may separate tokens, and one the end leaves open is closed.
+ *  Blank values use 'default', and invalid lists throw a RangeError. */
 export function bakeFallback(fallback: string | undefined): string {
   // Blank as CSS reads it, not as `trim` does: a nonbreaking space is an identifier, and no keyword.
   if (fallback === undefined) return 'default';
@@ -58,7 +59,8 @@ export function bakeFallback(fallback: string | undefined): string {
   if (keyword === undefined || !CURSOR_KEYWORDS.has(keyword)) {
     throw new RangeError(`cursor fallback ${JSON.stringify(fallback)} is not a cursor value`);
   }
-  return fallback;
+  // Closed, or a comment the fallback leaves open swallows whatever is written after the cursor value.
+  return closeCssComment(fallback);
 }
 
 /**

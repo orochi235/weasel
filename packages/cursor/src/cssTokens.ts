@@ -20,7 +20,8 @@ const IDENT = String.raw`(?:--|-?(?:[_a-z]|[^\x00-\x7f]|${ESCAPE}))(?:[-_a-z0-9]
 const STRING = String.raw`"(?:[^"\\\n]|${ESCAPE}|\\\n)*"|'(?:[^'\\\n]|${ESCAPE}|\\\n)*'`;
 const NUMBER = String.raw`[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?`;
 const URL = String.raw`[\t\n ]*(?:[^\x00-\x20\x7f"'()\\]|${ESCAPE})*[\t\n ]*\)`;
-const SPACE = String.raw`[\t\n ]+|/\*[\s\S]*?\*/`;
+// A comment the end of input leaves open ends there, as CSS reads it.
+const SPACE = String.raw`[\t\n ]+|/\*[\s\S]*?(?:\*/|$)`;
 
 /** CSS source as its tokenizer reads it: every newline one `\n`, a null the replacement character. */
 const normalized = (css: string): string => css.replace(/\r\n?|\f/g, '\n').replace(/\0/g, '\ufffd');
@@ -35,7 +36,10 @@ function identifier(value: string): string {
   }).toLowerCase();
 }
 
-function* scan(css: string): Generator<CssToken> {
+/** A comment is open when the end of input closes it: `/*/` included, whose star is the opener's. */
+const openComment = (space: string): boolean => space.startsWith('/*') && (space.length < 4 || !space.endsWith('*/'));
+
+function* scan(css: string, end: { open: boolean } = { open: false }): Generator<CssToken> {
   const token = new RegExp(
     String.raw`(?<space>${SPACE})|(?<string>${STRING})|(?<number>${NUMBER})(?<unit>${IDENT}|%)?|(?<ident>${IDENT})(?<open>\()?|(?<punct>[\s\S])`,
     'iy',
@@ -47,6 +51,7 @@ function* scan(css: string): Generator<CssToken> {
     const { space, string, number, unit, ident, open, punct } = match.groups!;
     if (space) {
       spaced ||= !space.startsWith('/*');
+      end.open = openComment(space);
       continue;
     }
     if (string) yield { kind: 'string', value: string, spaced };
@@ -81,4 +86,12 @@ export function cssTokens(css: string): CssTokens {
       return true;
     },
   };
+}
+
+/** `css` with a comment the end of input leaves open closed, so text written after it is not swallowed. */
+export function closeCssComment(css: string): string {
+  const end = { open: false };
+  // Read to the end: only the last space says whether a comment is open.
+  Array.from(scan(normalized(css), end));
+  return end.open ? `${css}*/` : css;
 }
