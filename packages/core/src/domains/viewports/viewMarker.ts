@@ -1,5 +1,5 @@
 import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
-import { polygonContainsPoint, pointSegmentDistance2, polygonFromPoints } from '@weasel-js/geom';
+import { lerp, polygonContainsPoint, pointSegmentDistance2, polygonFromPoints } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { liveSources, type RenderLayer } from 'core/layers/render';
 import { aimSpace2d, type AimOutline, type AimSpace, type ViewAim } from './aim';
@@ -154,7 +154,8 @@ export function grabViewMarker(
   const startAim = markerSourceAim(source, host);
   const outline = startAim?.outlineIn(space);
   if (!startAim || !outline) return null;
-  const interior = polygonArea(outline) <= INTERIOR_MAX_COVER * space.size.width * space.size.height;
+  const { width: fw, height: fh } = space.size;
+  const interior = polygonArea(clipToFrame(outline, fw, fh)) <= INTERIOR_MAX_COVER * fw * fh;
   if (!outlineHolds(outline, at, VIEW_MARKER_HIT_SLOP_PX, interior)) return null;
   return {
     markerId: id,
@@ -170,6 +171,32 @@ export function grabViewMarker(
       if (next) write(next);
     },
   };
+}
+
+/** The part of `outline` inside the frame `[0, w] × [0, h]`, clipped edge by edge (Sutherland–Hodgman): how much
+ *  of the frame a marker covers, whatever of it lies off the frame. */
+function clipToFrame(outline: AimOutline, w: number, h: number): AimOutline {
+  type Pt = { x: number; y: number };
+  // Each edge's signed distance inside the frame.
+  const edges: ReadonlyArray<(p: Pt) => number> = [(p) => p.x, (p) => w - p.x, (p) => p.y, (p) => h - p.y];
+  let poly: readonly Pt[] = outline;
+  for (const inside of edges) {
+    const out: Pt[] = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i]!;
+      const b = poly[(i + 1) % poly.length]!;
+      const da = inside(a);
+      const db = inside(b);
+      if (da >= 0) out.push(a);
+      if ((da >= 0) !== (db >= 0)) {
+        const t = da / (da - db);
+        out.push({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
+      }
+    }
+    poly = out;
+    if (poly.length === 0) break;
+  }
+  return poly;
 }
 
 function polygonArea(outline: AimOutline): number {
