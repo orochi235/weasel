@@ -139,6 +139,30 @@ describe('usePenTool', () => {
       expect(p.adapter.addNode).not.toHaveBeenCalled();
     });
 
+    it('lets the node go when the picked subpath is deleted, though another ends at the same point', () => {
+      const p = setup({ paths: { n1: poly('M 0 0 L 100 0 M 100 50 L 100 0') } });
+      p.click(100, 0);
+      const picked = p.scratch.continuing!.sub;
+      const other = picked === 0 ? poly('M 100 50 L 100 0') : poly('M 0 0 L 100 0');
+      p.click(200, 0);
+      p.scene.n1 = other;
+      p.enter();
+      expect(pointsOf(p.scene.n1)).toEqual(pointsOf(other));
+      expect(p.applyEdit).not.toHaveBeenCalled();
+      expect(pointsOf(p.adapter.added[0].path)).toEqual([[[100, 0], [200, 0]]]);
+    });
+
+    it('follows the picked subpath to its new index when an earlier one is deleted', () => {
+      const p = setup({ paths: { n1: poly('M 0 50 L 50 50 M 0 0 L 100 0') } });
+      p.click(100, 0);
+      expect(p.scratch.continuing!.sub).toBe(1);
+      p.click(200, 0);
+      p.scene.n1 = poly('M 0 0 L 100 0');
+      p.enter();
+      expect(pointsOf(p.scene.n1)).toEqual([[[0, 0], [100, 0], [200, 0]]]);
+      expect(p.adapter.addNode).not.toHaveBeenCalled();
+    });
+
     it('keeps an interior corner radius edited between pickup and commit', () => {
       const p = setup({ paths: { n1: { ...poly('M 0 0 L 100 0 L 100 100'), corners: [null, { shape: 'round', radius: 10 }] } } });
       p.click(100, 100);

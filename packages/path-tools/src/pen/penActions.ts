@@ -2,7 +2,7 @@
 import { snapMods, type ModifierState, type PointSnap } from '@weasel-js/core';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
-import type { PathAnchorHit } from '@weasel-js/geom';
+import type { PathAnchorHit, PolygonPath } from '@weasel-js/geom';
 import { commitPen, type PenCommitSettings } from './penCommit';
 import { pickUpEndpoint } from './penContinuation';
 import { PEN_HANDLE_ROLES, pullHandle } from './penHandle';
@@ -178,6 +178,8 @@ function createDragHandleAction(env: PenActionEnv): Action {
         // Dragging on another open path's endpoint joins onto it once
         // the handle is set.
         let joinHit: PathAnchorHit | null = null;
+        // The target's path as the press found it, which the release finds the subpath in again.
+        let joinPath: PolygonPath | null = null;
         // Dragging on the first anchor closes onto it, pulling its handles;
         // cancel puts them back.
         let closing: Pick<PenDraftAnchor, 'inHandle' | 'outHandle' | 'altBroken'> | null = null;
@@ -187,7 +189,10 @@ function createDragHandleAction(env: PenActionEnv): Action {
             const { inHandle, outHandle, altBroken } = scratch.current!.anchors[0];
             closing = { inHandle, outHandle, altBroken };
           } else {
-            if (joinable(scratch, ctx.deps, hit)) joinHit = hit;
+            if (joinable(scratch, ctx.deps, hit)) {
+              joinHit = hit;
+              joinPath = ctx.deps.editAnchors?.getEditablePath(hit.id) as PolygonPath | null ?? null;
+            }
             scratch.current ??= startSubpath(scratch);
             scratch.current.anchors.push({ x: ax, y: ay });
           }
@@ -226,7 +231,7 @@ function createDragHandleAction(env: PenActionEnv): Action {
               handle.to(endCtx);
               scratch.draggingHandleAt = null;
               if (closing && scratch.current) closeCurrent(env, ctx.deps);
-              else if (joinHit && scratch.current) commitJoin(scratch, ctx.deps, joinHit, env.settings());
+              else if (joinHit && scratch.current) commitJoin(scratch, ctx.deps, joinHit, env.settings(), joinPath);
             } finally {
               handle.end();
               trail.refresh();

@@ -3,6 +3,7 @@ import { commitSelectionFrom } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
 import { anchorsToPath, editAnchorSetTracked, pathToAnchors, reverseAnchors, samePolygon, type PolygonPath } from '@weasel-js/geom';
 import { buildPath } from './penScratch';
+import { subpathNow } from './penSubpath';
 import { draftToInsertPlane, layerOfNode, openEndNear, penPlaneOf } from './penTargets';
 import type { PenContinuation, PenDraftAnchor, PenScratch, PenSubpath } from './usePenTool';
 
@@ -25,9 +26,9 @@ export function pickUpEndpoint(s: PenScratch, deps: ActionDeps, wx: number, wy: 
 
 /** Bring a continuation up to date with its node before it commits. When the
  *  node changed since pickup, the continued subpath is rebuilt on the node's
- *  current one if that is still open with the picked end where it was;
- *  otherwise the pen lets the node go and keeps what it drew past the picked
- *  end as a new drawing. Either way neither edit is lost. */
+ *  current one if that can still be told apart (`subpathNow`), following it
+ *  to a new index; otherwise the pen lets the node go and keeps what it drew
+ *  past the picked end as a new drawing. Either way neither edit is lost. */
 export function refreshContinuation(s: PenScratch, deps: ActionDeps): void {
   const cont = s.continuing;
   // A pickup happens only from idle, so the continued subpath is the first one drawn.
@@ -37,15 +38,16 @@ export function refreshContinuation(s: PenScratch, deps: ActionDeps): void {
   if (now && samePolygon(now, cont.original)) return;
   const picked = orientedSub(cont.original, cont);
   const pen = sub.anchors.slice(picked.length - 1);
-  const onto = now && !pathToAnchors(now).closed[cont.sub] ? orientedSub(now, cont) : [];
-  const end = onto.at(-1), pickedEnd = picked.at(-1);
-  if (now && end && pickedEnd && end.x === pickedEnd.x && end.y === pickedEnd.y) {
+  const at = now && subpathNow(cont.original, cont.sub, cont.reversed ? 'first' : 'last', now);
+  if (now && at !== null) {
+    const moved = { ...cont, sub: at, original: now };
+    const onto = orientedSub(now, moved);
     // The picked end keeps the node's in-handle and takes the out-handle the pen pulled.
-    const joint: PenDraftAnchor = { ...end };
+    const joint: PenDraftAnchor = { ...onto.at(-1)! };
     delete joint.outHandle;
     if (pen[0]?.outHandle) joint.outHandle = pen[0].outHandle;
     sub.anchors = [...onto.slice(0, -1), joint, ...pen.slice(1)];
-    s.continuing = { ...cont, original: now };
+    s.continuing = moved;
     return;
   }
   s.continuing = null;
