@@ -103,4 +103,18 @@ describe('a SidebarPanel with easeFold', () => {
     expect(none).toHaveBeenCalledTimes(2);
     expect(screen.queryByText('body')).toBeNull();
   });
+
+  it('folds at once when the reversal starts no animation, though the one it reverses is still running', async () => {
+    const { animator, step } = animatorOn();
+    const root = draw({ defaultCollapsed: true, easeFold: (fold) => { if (fold.to === 1) animator.tween({ ...fold, ms: 100, easing: 'linear' }); } });
+    press();
+    await step(0);
+    await step(50);
+    expect(openness(root)).toBeCloseTo(0.5, 6);
+    press();
+    expect(screen.queryByText('body')).toBeNull();
+    expect(root).not.toHaveAttribute('data-folding');
+    await step(100);
+    expect(screen.queryByText('body')).toBeNull();
+  });
 });
