@@ -2,6 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
 import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
+import { reloadOnStaleChunks } from '@shared/chunkReload';
 import { registerDefaultFont } from '@shared/defaultFont';
 import { Select } from '@weasel-js/ui/components/Select';
 import { STEPS } from './steps';
@@ -47,6 +48,8 @@ function StepPicker() {
   );
 }
 
+// A chapter's chunk gone after a deploy reloads the page once; an embedded chapter has no picker to leave it by.
+reloadOnStaleChunks();
 registerDefaultFont('Stoat');
 
 const container = document.getElementById('root');
