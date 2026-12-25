@@ -167,22 +167,7 @@ export function ControlMatrix({
     <div className={className ? `lk-control-matrix ${className}` : 'lk-control-matrix'}>
       {anchor}
       <table className="lk-control-matrix__table">
-        {/* A lifted header row stays, drawn at no height: it still sizes the
-            columns and names them for a screen reader. */}
-        <thead className={lifted ? 'is-lifted' : undefined}>
-          <tr>
-            <td className="lk-control-matrix__corner" />
-            {columns.map((column, i) => (
-              <th key={column.key} scope="col" className={headClassFor(i, inherit)}>
-                {lifted ? (
-                  columnNameOf(column)
-                ) : (
-                  <ColumnHeader column={column} onClick={onColumnClick} />
-                )}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        <MatrixHead columns={columns} inherit={inherit} lifted={lifted} onClick={onColumnClick} />
         <tbody>
           {specs.map((spec) => (
             <MatrixRow key={spec.row.key} spec={spec} scope={scope} />
@@ -221,6 +206,33 @@ export function ControlMatrix({
         {table}
       </MatrixFrame>
     </FieldChoicesContext.Provider>
+  );
+}
+
+/** The table's header row. A lifted one stays, drawn at no height: it still sizes the columns and names them for a
+ *  screen reader. */
+function MatrixHead({
+  columns,
+  inherit,
+  lifted,
+  onClick,
+}: {
+  columns: readonly ControlMatrixColumn[];
+  inherit: boolean;
+  lifted: boolean;
+  onClick: ((column: ControlMatrixColumn) => void) | undefined;
+}): ReactElement {
+  return (
+    <thead className={lifted ? 'is-lifted' : undefined}>
+      <tr>
+        <td className="lk-control-matrix__corner" />
+        {columns.map((column, i) => (
+          <th key={column.key} scope="col" className={headClassFor(i, inherit)}>
+            {lifted ? columnNameOf(column) : <ColumnHeader column={column} onClick={onClick} />}
+          </th>
+        ))}
+      </tr>
+    </thead>
   );
 }
 
