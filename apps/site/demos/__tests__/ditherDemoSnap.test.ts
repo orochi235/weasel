@@ -69,4 +69,32 @@ describe('the dither demo on the output grid', () => {
       expect(n.pose.height).toBeCloseTo(at180.get(n.id)!.height, 9);
     }
   });
+
+  const poses = (scene: ReturnType<typeof onDots>) => new Map(marks(scene).map((n) => [n.id, n.pose]));
+
+  it('snaps every mark from the size it was given, whichever grid it was on before', () => {
+    const scene = onDots(180);
+    const at180 = poses(scene);
+    scene.doc.set(OUTPUT_GRID_KEY, outputGrid(300));
+    expect(poses(scene)).toEqual(poses(onDots(300)));
+    const rule = marks(scene).find((n) => n.id === 'rule-b')!;
+    expect(rule.pose.height / outputGrid(300).pitch).toBeCloseTo(1, 9);
+    scene.doc.set(OUTPUT_GRID_KEY, outputGrid(180));
+    expect(poses(scene)).toEqual(at180);
+  });
+
+  it('takes a resize after a grid change as the size given, and one undo puts back the pose and what it was given', () => {
+    const scene = onDots(180);
+    scene.doc.set(OUTPUT_GRID_KEY, outputGrid(300));
+    const id = marks(scene).find((n) => n.id === 'rule-a')!.id;
+    const before = { pose: scene.get(id)!.pose, data: scene.get(id)!.data };
+    scene.setPose(id, { ...before.pose, height: 1.3 });
+    const resized = scene.get(id)!;
+    expect(resized.pose.height).toBeCloseTo(1.2, 9);
+    scene.doc.set(OUTPUT_GRID_KEY, outputGrid(180));
+    expect(scene.get(id)!.pose.height).toBeCloseTo(1.2, 9);
+    scene.undo();
+    scene.undo();
+    expect({ pose: scene.get(id)!.pose, data: scene.get(id)!.data }).toEqual(before);
+  });
 });
