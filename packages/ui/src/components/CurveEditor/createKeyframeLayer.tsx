@@ -138,6 +138,7 @@ function FocusFollow(): null {
 function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1, press: ModelPoint): LayerGesture<KeyframeLayerState> {
   const track = keyTracker(pressed, segment);
   const from = (pressed.drag as Extract<KeyframeDrag, { kind: 'handle' }>).bezier;
+  const target = { pressed: pressed.keys[segment] };
   const at = (state: KeyframeLayerState) => {
     const i = track(state);
     return i !== null && i >= 1 ? i : null;
@@ -146,7 +147,8 @@ function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 |
     onMove(state, model, _, ctx) {
       const i = at(state);
       if (i === null) return dropped(state);
-      return withHandleAt(state, i, handle, from, { x: model.x - press.x, y: model.y - press.y }, ctx.modelRange);
+      // An owner's refresh may have replaced the drag the last move placed; the gesture carries on and places it again.
+      return withHandleAt(state, i, handle, from, { x: model.x - press.x, y: model.y - press.y }, ctx.modelRange, target);
     },
     onCommit(state) { return settleDrag(state, at(state)); },
   };
@@ -167,7 +169,8 @@ function keyGesture(
   pressed: KeyframeLayerState, index: number, press: ModelPoint, live: () => KeyframeLayerOptions,
 ): LayerGesture<KeyframeLayerState> {
   const track = keyTracker(pressed, index);
-  const start = keyPoint(pressed.keys[index]);
+  const pressedKey = pressed.keys[index];
+  const start = keyPoint(pressedKey);
   return {
     onMove(state, pointer, _, ctx) {
       const i = track(state);
@@ -190,7 +193,7 @@ function keyGesture(
       const held = state.drag?.kind === 'key' ? state.drag : { t: start.x, value: start.y };
       if (xMax === xMin) t = held.t;
       if (yMax === yMin) value = held.value;
-      return { ...state, drag: { kind: 'key', index: i, t, value } };
+      return { ...state, selectedKey: i, drag: { kind: 'key', index: i, t, value, pressed: pressedKey, count: state.keys.length } };
     },
     onCommit(state) { return settleDrag(state, track(state)); },
   };
@@ -226,14 +229,16 @@ export function buildKeyframeLayer(
       const segment = state.selectedSegment;
       if (!bezier || segment === null) return;
       const { handle } = hit.payload as { handle: 0 | 1 };
-      const next = { ...state, drag: { kind: 'handle' as const, segment, bezier } };
+      const next = { ...state, drag: { kind: 'handle' as const, segment, bezier, pressed: state.keys[segment], count: state.keys.length } };
       extra.commit(next);
       return handleGesture(next, segment, handle, extra.model);
     }
     if (hit.kind === 'key') {
       const { index } = hit.payload as { index: number };
       const k = state.keys[index];
-      const next = { ...state, selectedKey: index, drag: { kind: 'key' as const, index, t: k.t, value: k.value } };
+      const next = {
+        ...state, selectedKey: index, drag: { kind: 'key' as const, index, t: k.t, value: k.value, pressed: k, count: state.keys.length },
+      };
       extra.commit(next);
       return keyGesture(next, index, extra.model, live);
     }

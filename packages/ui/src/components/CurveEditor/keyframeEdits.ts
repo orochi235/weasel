@@ -2,13 +2,23 @@ import { isBlitsEasing, type Keyframe } from '@weasel-js/animator';
 import { clamp, easingBezier } from '@weasel-js/geom';
 import { attract } from '@weasel-js/ui-input';
 import type { ModelRange } from '../Plot2D/geometry';
+import { trackedIndex } from './gestureTarget';
 
 export type Bezier = readonly [number, number, number, number];
 
+/**
+ * What a drag in flight follows past the owner's edits to the keys: the key it pressed (for a handle, the key its
+ * segment runs into), and how many keys there were when it was last placed. Absent, the drag means its index.
+ */
+export interface KeyframeDragTarget {
+  pressed?: Keyframe<number>;
+  count?: number;
+}
+
 /** A gesture in flight. The committed keys hold still underneath it. */
 export type KeyframeDrag =
-  | { kind: 'key'; index: number; t: number; value: number }
-  | { kind: 'handle'; segment: number; bezier: readonly [number, number, number, number] };
+  | ({ kind: 'key'; index: number; t: number; value: number } & KeyframeDragTarget)
+  | ({ kind: 'handle'; segment: number; bezier: readonly [number, number, number, number] } & KeyframeDragTarget);
 
 /**
  * The state a keyframe layer owns, held by the consumer and round-tripped
@@ -40,6 +50,25 @@ export function keyframeLayerState(keys: readonly Keyframe<number>[]): KeyframeL
 export function bezierOf(key: Keyframe<number> | undefined): Bezier | null {
   const e = key?.easing;
   return e === undefined || isBlitsEasing(e) ? null : easingBezier(e);
+}
+
+/**
+ * `state` with its drag aimed at where its target sits in the keys now, and the selected key or segment with it; with
+ * no drag once the target is gone. A drag that names no pressed key means its index, as it is.
+ */
+export function resolvedDrag(state: KeyframeLayerState): KeyframeLayerState {
+  const d = state.drag;
+  if (!d || d.pressed === undefined) return state;
+  const index = d.kind === 'key' ? d.index : d.segment;
+  const at = trackedIndex(state.keys, d.pressed, index, d.count ?? state.keys.length);
+  if (at === null || (d.kind === 'handle' && at < 1)) return { ...state, drag: null };
+  const count = state.keys.length;
+  if (d.kind === 'key') {
+    if (at === d.index && state.selectedKey === at && d.count === count) return state;
+    return { ...state, selectedKey: at, drag: { ...d, index: at, count } };
+  }
+  if (at === d.segment && state.selectedSegment === at && d.count === count) return state;
+  return { ...state, selectedSegment: at, drag: { ...d, segment: at, count } };
 }
 
 /** Where the key at `index` sits after the key at `from` moved to `to`. */
@@ -82,7 +111,8 @@ export function moveKeyTo(
  * points written onto the key its segment runs into. `selectedKey` follows a moved key to its new index, and
  * `selectedSegment` follows the key it runs into; a key or handle dropped where it started returns the same `keys`.
  */
-export function applyKeyframeDrag(state: KeyframeLayerState): KeyframeDragResult {
+export function applyKeyframeDrag(given: KeyframeLayerState): KeyframeDragResult {
+  const state = resolvedDrag(given);
   const { drag, keys, selectedSegment } = state;
   const unchanged = { keys, selectedKey: state.selectedKey, selectedSegment };
   if (!drag) return unchanged;
@@ -175,21 +205,26 @@ export function nudgedBezier(
  * The handle drag in `state` with handle `handle` of `segment` moved from where it sat in `from`, the bezier at the
  * press, by the pointer's `travel` since the press, in model units: each fraction moves by the travel over the
  * segment's span on that axis, so the grab's offset holds and no travel gives `from` exactly. A handle's x stays within
- * its segment once it moves; an axis that draws nowhere ({@link handleAxes}) keeps its fraction. The state as it was
- * when it holds no handle drag.
+ * its segment once it moves; an axis that draws nowhere ({@link handleAxes}) keeps its fraction. The segment is
+ * selected with it. A state holding no handle drag, one an owner's refresh replaced, is left as it was unless
+ * `rebuild` says the gesture carries on, when the drag is made again, following `target`.
  */
 export function withHandleAt(
   state: KeyframeLayerState, segment: number, handle: 0 | 1, from: Bezier, travel: { x: number; y: number }, range: ModelRange,
+  rebuild?: KeyframeDragTarget,
 ): KeyframeLayerState {
   const a = state.keys[segment - 1];
   const b = state.keys[segment];
-  if (!a || !b || state.drag?.kind !== 'handle') return state;
+  const held = state.drag?.kind === 'handle' ? state.drag : null;
+  if (!a || !b || (!held && !rebuild)) return state;
+  const target: KeyframeDragTarget = held ? { pressed: held.pressed, count: held.count } : rebuild!;
   const bezier = [...from] as [number, number, number, number];
   const xi = handle * 2;
   const axes = handleAxes(a, b, range);
   if (travel.x !== 0 && axes.x) bezier[xi] = clamp(from[xi] + travel.x / (b.t - a.t), 0, 1);
   if (travel.y !== 0 && axes.y) bezier[xi + 1] = from[xi + 1] + travel.y / (b.value - a.value);
-  return { ...state, drag: { kind: 'handle', segment, bezier } };
+  const followed = target.pressed === undefined ? {} : { pressed: target.pressed, count: state.keys.length };
+  return { ...state, selectedSegment: segment, drag: { kind: 'handle', segment, bezier, ...followed } };
 }
 
 /** The bezier of the selected segment, live under a handle drag; null with no selected segment or no bezier easing. */

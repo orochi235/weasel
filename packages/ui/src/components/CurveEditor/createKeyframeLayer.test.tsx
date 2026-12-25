@@ -348,7 +348,7 @@ describe('createKeyframeLayer — segments', () => {
     move(hx + 10, 80);
     expect((onChange.mock.lastCall![0] as KeyframeLayerState).drag).toMatchObject({ kind: 'handle', segment: 2 });
     move(hx, 100);
-    expect((onChange.mock.lastCall![0] as KeyframeLayerState).drag).toEqual({ kind: 'handle', segment: 2, bezier: [0.4, 0, 0.2, 1] });
+    expect((onChange.mock.lastCall![0] as KeyframeLayerState).drag).toMatchObject({ kind: 'handle', segment: 2, bezier: [0.4, 0, 0.2, 1] });
   });
 
   it('commits nothing for a handle pressed and released without moving', () => {

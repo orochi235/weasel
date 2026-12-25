@@ -3,7 +3,7 @@ import { curve } from '@msb235/blits';
 import { clamp, lerp } from '@weasel-js/geom';
 import { hitTestAnchor, hitTestCurve } from './hitTest';
 import type { LayerCtx, LayerHit, PlotPoint } from './layerTypes';
-import { activeBezier, type Bezier, type KeyframeLayerState } from './keyframeEdits';
+import { activeBezier, resolvedDrag, type Bezier, type KeyframeLayerState } from './keyframeEdits';
 
 const SAMPLES_PER_SEGMENT = 16;
 
@@ -116,8 +116,9 @@ const NOWHERE: PlotPoint = { x: Number.POSITIVE_INFINITY, y: Number.POSITIVE_INF
 /** What a press at `plot` lands on: a handle of the selected segment, else a key, else a segment. With `clip`, no key
  *  or handle the plot cuts away takes one, and a segment is pressed only on the part of it drawn. */
 export function keyframeHitAt(
-  state: KeyframeLayerState, plot: PlotPoint, ctx: Pick<LayerCtx, 'toPlot' | 'kitSettings' | 'modelRange' | 'plotSize'>, clip = false,
+  given: KeyframeLayerState, plot: PlotPoint, ctx: Pick<LayerCtx, 'toPlot' | 'kitSettings' | 'modelRange' | 'plotSize'>, clip = false,
 ): LayerHit | null {
+  const state = resolvedDrag(given);
   const reach = (p: PlotPoint): PlotPoint => (drawnAtX(p.x, clip, ctx) ? p : NOWHERE);
   const bezier = activeBezier(state);
   if (bezier) {

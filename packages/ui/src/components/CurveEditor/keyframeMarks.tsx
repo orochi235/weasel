@@ -6,7 +6,7 @@ import { Diamond } from './Diamond';
 import s from './CurveEditor.module.css';
 import { pathThrough } from './layerMarks';
 import type { LayerRenderCtx, PlotPoint } from './layerTypes';
-import { activeBezier, applyKeyframeDrag, type Bezier, type KeyframeLayerState } from './keyframeEdits';
+import { activeBezier, applyKeyframeDrag, resolvedDrag, type Bezier, type KeyframeLayerState } from './keyframeEdits';
 import { drawnAtX, handlePoints, keyframeSegments, spanDrawn } from './keyframeCurve';
 
 /** How a keyframe layer names and draws its marks, fixed when the layer is built. */
@@ -176,7 +176,9 @@ function keyGhost(drag: { t: number; value: number }, ctx: LayerRenderCtx): Reac
  * Everything a keyframe layer draws: the curve through the keys as a key drag would leave them, the selected
  * segment's band and handles, a target per segment, a diamond per key, and the ghost of a key in flight.
  */
-export function keyframeMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, looks: KeyframeLooks): ReactNode {
+export function keyframeMarks(given: KeyframeLayerState, ctx: LayerRenderCtx, looks: KeyframeLooks): ReactNode {
+  // A drag drawn where its key sits now, though the owner moved the keys since the last move placed it.
+  const state = resolvedDrag(given);
   const preview = state.drag?.kind === 'key' ? { ...state, ...applyKeyframeDrag(state) } : state;
   const shown = preview.keys;
   const segments = keyframeSegments(state.drag, shown, ctx);
