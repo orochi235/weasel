@@ -18,9 +18,9 @@ void _merged;
 /** The `scene` dep erases the scene's types; an action that knows its app's data casts it back. */
 type PaintedScene = Scene<StoatData, string, unknown>;
 
-/** The boxes among `ids`: what Paint fills. */
+/** The unlocked boxes among `ids`: what Paint fills. A lock on a box, its group, or its layer counts. */
 function boxesIn(scene: PaintedScene, ids: readonly NodeId[]): NodeId[] {
-  return ids.filter((id) => scene.get(id)?.data?.role === 'box');
+  return ids.filter((id) => scene.get(id)?.data?.role === 'box' && !scene.isLocked(id));
 }
 
 /** Fills the boxes among the operands with the app's current color, as one undo entry. It holds no state of its
@@ -46,6 +46,7 @@ export const paintAction = defineAction({
         const data = scene.get(id)!.data;
         return data?.role === 'box' ? [ops.setData({ id, from: data, to: { ...data, fill: { paint: { color } } } })] : [];
       });
+      if (changes.length === 0) return;
       scene.applyBatch(changes, 'Paint', defaultCommitAdapter(scene));
     },
   },
