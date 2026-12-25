@@ -1,7 +1,7 @@
 ---
 '@weasel-js/routing': minor
-'@weasel-js/core': patch
-'@weasel-js/ui': patch
+'@weasel-js/core': major
+'@weasel-js/ui': major
 ---
 
 A context menu raised in an iframe or popout, drawn by a host in another window, opens at the pointer and closes on a press in that frame.

@@ -1,7 +1,7 @@
 ---
-'@weasel-js/menu': minor
-'@weasel-js/ui': patch
-'@weasel-js/hud': patch
+'@weasel-js/menu': major
+'@weasel-js/ui': major
+'@weasel-js/hud': major
 ---
 
 Holding Enter to open a menu no longer runs its first item: a menu ignores the auto-repeat of Enter and Space, in the DOM menu and the HUD.

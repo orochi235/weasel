@@ -1,6 +1,6 @@
 ---
 '@weasel-js/menu': minor
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 Moving the pointer diagonally to a menu color row's picker no longer closes it on the rows it crosses, as a submenu is held open.

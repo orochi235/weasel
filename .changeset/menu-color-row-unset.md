@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A menu color row holding no color opens its picker unset: the opacity slider waits for a pick, and picking black writes black.

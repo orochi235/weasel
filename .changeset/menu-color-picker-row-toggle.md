@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 Pressing a menu color row whose picker is open closes the picker, rather than closing and reopening it.
