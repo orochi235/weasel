@@ -183,6 +183,18 @@ describe('GradientEditor stops', () => {
       expect(stopsOf(commits)).toEqual([THREE.stops[0], THREE.stops[1]]);
     });
 
+    it('leaves Delete and Backspace chords with Alt, Control or Meta to the page', () => {
+      const commits = vi.fn();
+      renderWithIcons(<Live initial={THREE} commits={commits} />);
+      for (const mod of ['altKey', 'ctrlKey', 'metaKey']) {
+        for (const key of ['Delete', 'Backspace']) {
+          expect(fireEvent.keyDown(handle(2), { key, [mod]: true })).toBe(true);
+        }
+      }
+      expect(commits).not.toHaveBeenCalled();
+      expect(handles()).toHaveLength(3);
+    });
+
     it('removes the selected stop from the editor', () => {
       const commits = vi.fn();
       renderWithIcons(<Live initial={THREE} commits={commits} />);

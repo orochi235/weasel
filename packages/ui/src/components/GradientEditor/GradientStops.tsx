@@ -215,6 +215,8 @@ function GradientStopTrack({
       ref={trackRef}
       onKeyDown={(event) => {
         if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+        // A chord with Alt, Control or Meta is the page's shortcut, as it is to the slider's own keys.
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
         const index = trackHandles(trackRef.current).indexOf(event.target as HTMLElement);
         if (index < 0) return;
         event.preventDefault();
