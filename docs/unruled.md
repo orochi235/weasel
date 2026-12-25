@@ -8715,3 +8715,7 @@ Calls the lanes made without a ruling:
   object step by its label. Keying objects by identity was not taken, since a sweep built inline makes new objects
   every render and would remount every cell (14e29961df). `valuesSweep` takes it as a third argument, and
   `sweepUntil` passes the inner sweep's through (ui.components.part7 D105).
+- 2026-12-25 (the fixer's call, scour fix 1778): under forced colors an invalid checkbox, checked or not, draws a 2px
+  CanvasText border, since no system color means error and the unchecked box's danger color is remapped too. Its
+  focus outline moves 2px out to stay apart from it. The property rows share the sheet and look the same
+  (ui.components.part1_2 D34, D40).

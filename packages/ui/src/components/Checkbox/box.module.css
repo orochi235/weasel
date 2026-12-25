@@ -13,7 +13,10 @@
   /* Not the UA's fieldtext: the hover edge is --wzl-fg-muted, a step down from the text beside it. */
   color: inherit;
   background: var(--wzl-surface-sunken);
-  border: 1px solid var(--wzl-border-strong);
+  /* Each state writes --_edge; an invalid box writes --_invalid-edge, which no other rule does, so the error edge wins
+     over rest, hover, checked and indeterminate whatever their selectors' weight. */
+  --_edge: var(--wzl-border-strong);
+  border: 1px solid var(--_invalid-edge, var(--_edge));
   border-radius: var(--wzl-radius-sm);
   box-shadow: var(--wzl-bevel-sunken, none);
   cursor: pointer;
@@ -21,7 +24,7 @@
 }
 
 .checkbox:hover:not(:disabled, [aria-disabled='true']) {
-  border-color: var(--wzl-fg-muted);
+  --_edge: var(--wzl-fg-muted);
 }
 
 .checkbox:focus-visible {
@@ -33,11 +36,11 @@
 .checkbox:checked,
 .checkbox:indeterminate {
   background: var(--wzl-accent-strong);
-  border-color: var(--wzl-accent-strong);
+  --_edge: var(--wzl-accent-strong);
 }
 
 .checkbox[aria-invalid='true'] {
-  border-color: var(--wzl-danger);
+  --_invalid-edge: var(--wzl-danger);
 }
 
 /* The mark is a mask filled with the on-accent color, so it follows the theme. */
@@ -72,7 +75,18 @@
   .checkbox:indeterminate {
     forced-color-adjust: none;
     background: Highlight;
-    border-color: Highlight;
+    --_edge: Highlight;
+  }
+
+  /* No system color means error, so an invalid box says it by shape: a 2px edge, checked or not. The box is
+     border-box, so it keeps its size; its focus outline moves 2px out to stay apart from the edge. */
+  .checkbox[aria-invalid='true'] {
+    border-width: 2px;
+    --_invalid-edge: CanvasText;
+  }
+
+  .checkbox[aria-invalid='true']:focus-visible {
+    outline-offset: 2px;
   }
 
   /* The opt-out above keeps the transparent outline and the theme's ring, which can match the page. */
