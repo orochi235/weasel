@@ -64,7 +64,8 @@ union of its members.
 Every flag is optional and off when absent.
 
 - **The rate is the canvas's repaint rate.** The frame panel counts the paints the sink saw open
-  (`beginFrame`), at most 60 of them. An id read that replays a frame is no paint and is not counted. A
+  (`beginFrame`) in the last second, at most 60 of them, and always the latest two, so a canvas repainting
+  slower than once a second still shows its rate. An id read that replays a frame is no paint and is not counted. A
   canvas that is not repainting shows its last numbers, not zero.
 - **Paint cost is one paint behind.** The overlay draws before the paint it belongs to is dispatched, so the
   panel shows the previous paint's `FrameStats`. `paintMs` is CPU time for building and dispatching commands;

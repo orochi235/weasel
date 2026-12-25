@@ -21,9 +21,9 @@ export interface DebugFlags {
   ids?: boolean;
   /** Frame panel in the top-left corner: repaint rate and interval, the
    *  CPU cost and GL draw-call count of the last paint, and both again per
-   *  render layer. The rate tracks the overlay's own draw callback, so it is
-   *  the canvas's repaint rate — a canvas that is not repainting shows the
-   *  last numbers, not zero. */
+   *  render layer. The rate counts the paints the sink saw open, so it is
+   *  the canvas's repaint rate, however slow — a canvas that is not
+   *  repainting shows the last numbers, not zero. */
   fps?: boolean;
   /** The last viewport change a pan or zoom made: the viewport it started
    *  from, outlined in the current view, and the world point it held fixed. */

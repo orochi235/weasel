@@ -238,6 +238,17 @@ describe('the frame-rate readout', () => {
     expect(fpsLine(cmds)).toMatch(/fps\s+62\.50/);
   });
 
+  it('shows the rate and interval of a canvas repainting once every two seconds', () => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const paint = painted();
+    let cmds: DrawCommand[] = [];
+    for (let i = 0; i < 4; i++) { now = i * 2000; cmds = paint(); }
+    const lines = texts(cmds);
+    expect(lines[0]).toMatch(/^fps +0\.50/);
+    expect(lines[1]).toMatch(/^frame +2000\.00 ms/);
+  });
+
   it('counts paints the sink saw open, not draws of the layer outside one', () => {
     let now = 0;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
