@@ -72,6 +72,12 @@ interface Face extends DynamicFace {
   /** Clusters the platform draws no color glyph for, oldest asked first; at most {@link MAX_MISSED_CLUSTERS}. */
   missedClusters: Set<string>;
   shaped: Map<string, BmFontChar | null>;
+  /**
+   * Set once the face has left `faces` (`'evicted'` by the cap, `'unregistered'` with its family) while layout may
+   * still hold it. Its glyphs were forgotten as it left, and its next request puts it back before measuring, so it
+   * never holds a record a later emptying of the pages skips.
+   */
+  retired: false | 'evicted' | 'unregistered';
 }
 
 /** How many clusters with no color glyph a face remembers. A miss takes no atlas room, so emptying the pages never
@@ -94,6 +100,9 @@ const autoEnrolledFamilies = new Set<string>();
 /** The calls holding each explicitly registered family, one token per call. */
 const canvasHolds = new Map<string, Set<object>>();
 let faces = new Map<string, Face>();
+/** Faces retired from `faces`, by key, while something may still hold them, so asking for that face again revives
+ *  the one held rather than making a second. Weak, or retiring would not bound memory. */
+let retiredFaces = new Map<string, WeakRef<Face>>();
 /** How many faces the tier keeps measured. Past it the oldest is dropped, as
  *  `unregisterCanvasFont` drops one, so a weight tween or a font field typed
  *  into cannot grow the map, and the remeasure on every font load, without end. */
@@ -211,14 +220,43 @@ export function unregisterCanvasFont(family: string): void {
   if (!canvasFamilies.has(family)) return;
   canvasFamilies.delete(family);
   autoEnrolledFamilies.delete(family);
-  const dropped = new Set<BmFontChar>();
-  for (const [key, face] of [...faces]) {
-    if (face.family !== family) continue;
-    collectGlyphs(face, dropped);
-    faces.delete(key);
-  }
-  dropBakes(dropped);
+  for (const [key, face] of [...faces]) if (face.family === family) retireFace(key, face, 'unregistered');
   notifyGlyphReady();
+}
+
+const faceKey = (family: string, weight: number, style: FontStyle): string => `${family}|${weight}|${style}`;
+
+/** Take `face` out of `faces`, its bakes abandoned and its glyphs forgotten, for a holder to bring back. */
+function retireFace(key: string, face: Face, why: 'evicted' | 'unregistered'): void {
+  faces.delete(key);
+  const dropped = new Set<BmFontChar>();
+  collectGlyphs(face, dropped);
+  dropBakes(dropped);
+  forgetGlyphs(face);
+  face.retired = why;
+  if (typeof WeakRef === 'undefined') return;
+  retiredFaces.set(key, new WeakRef(face));
+  if (retiredFaces.size > 2 * MAX_DYNAMIC_FACES) {
+    for (const [k, ref] of retiredFaces) if (!ref.deref()) retiredFaces.delete(k);
+  }
+}
+
+/**
+ * Put a retired face back in `faces`, measured afresh, before it measures a glyph: under the cap, as a new face
+ * enters, and for one retired with its family only while that family is a canvas font again. False where it cannot
+ * come back.
+ */
+function reenterFace(face: Face): boolean {
+  if (face.retired === 'unregistered' && !canvasFamilies.has(face.family)) return false;
+  const key = faceKey(face.family, face.weight, face.style);
+  const holder = faces.get(key);
+  if (holder) retireFace(key, holder, 'evicted');
+  else if (faces.size >= MAX_DYNAMIC_FACES) dropOldestFace();
+  retiredFaces.delete(key);
+  face.retired = false;
+  measureFace(face);
+  faces.set(key, face);
+  return true;
 }
 
 /** Every record `face` has handed out, its sharper color bakes included, into `into`. */
@@ -255,7 +293,7 @@ export function getDynamicFace(
   family: string, requested: number, style: FontStyle,
 ): DynamicFace {
   const weight = canvasWeight(family, requested);
-  const key = `${family}|${weight}|${style}`;
+  const key = faceKey(family, weight, style);
   const existing = faces.get(key);
   if (existing) {
     // Kept in order of use, so the cap drops the face used longest ago.
@@ -263,6 +301,8 @@ export function getDynamicFace(
     faces.set(key, existing);
     return existing;
   }
+  const retired = retiredFaces.get(key)?.deref();
+  if (retired && reenterFace(retired)) return retired;
 
   const r = getRasterizer();
   const font: BmFont = {
@@ -286,9 +326,14 @@ export function getDynamicFace(
   const missedClusters = new Set<string>();
   const shaped = new Map<string, BmFontChar | null>();
 
+  /** Whether the face is in `faces`, brought back if it was retired: a retired face that cannot come back measures
+   *  what it is asked for and keeps nothing. */
+  const live = (): boolean => !face.retired || reenterFace(face);
+
   const face: Face = {
-    family, weight, style, font, clusters, missedClusters, shaped,
+    family, weight, style, font, clusters, missedClusters, shaped, retired: false,
     requestGlyph(cp: number): BmFontChar {
+      if (!live()) return record(cp, r.rasterize(family, weight, style, cp));
       const cached = font.charMap.get(cp);
       if (cached) {
         noteRequest('field');
@@ -303,6 +348,7 @@ export function getDynamicFace(
       return char;
     },
     requestCluster(text: string): BmFontChar | null {
+      if (!live()) return null;
       const cached = clusters.get(text);
       if (cached) {
         noteRequest('color');
@@ -326,6 +372,7 @@ export function getDynamicFace(
       return char;
     },
     requestShaped(key: string, d: string): BmFontChar | null {
+      if (!live()) return null;
       const cached = shaped.get(key);
       if (cached !== undefined) {
         if (cached) noteRequest('field');
@@ -346,14 +393,10 @@ export function getDynamicFace(
   return face;
 }
 
+/** Retire the face used longest ago. Text still holding it keeps a face that works, so nothing lays out again. */
 function dropOldestFace(): void {
   const [key, oldest] = faces.entries().next().value!;
-  faces.delete(key);
-  const dropped = new Set<BmFontChar>();
-  collectGlyphs(oldest, dropped);
-  dropBakes(dropped);
-  // Text still holding the face lays out again, and asks for one afresh.
-  notifyGlyphReadySoon();
+  retireFace(key, oldest, 'evicted');
 }
 
 /** Read `face`'s metrics off the canvas, and forget the glyphs measured before. */
@@ -409,6 +452,7 @@ export function _resetDynamicFontsForTests(): void {
   canvasHolds.clear();
   autoEnrolledFamilies.clear();
   faces = new Map();
+  retiredFaces = new Map();
   _resetPagesForTests();
   _resetBakeQueueForTests();
   stopWatchingLoads?.();
