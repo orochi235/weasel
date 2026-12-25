@@ -88,13 +88,32 @@ function leftClause(target: string | undefined): string {
   return `off ${targetNoun(target)}`;
 }
 
-/** What a hover route asks of the buttons. A pointer leaving the surface matches whatever is held, so the rule binds
- *  only a leave onto another target, and a leave with no target, which only the surface's own exit matches, has none. */
-function heldClause(held: ParsedRoute['held'], leave: boolean, target: string | undefined): string {
-  if (held === undefined) return '';
-  if (held === 'optional') return leave && (target === undefined || target === '*') ? '' : ' whether or not a button is held';
-  if (!leave) return ' with a button held';
-  return target === undefined || target === '*' ? '' : ', with a button held unless it leaves the surface';
+/**
+ * What a hover route asks of the buttons, as matchSpec's hover arm reads it. A move is never off a view, so its rule
+ * always binds: absent `held` no button may be held, `?held` either, `+held` one must be. A leave off a concrete target
+ * matches whatever is held once the pointer leaves the view (an `off` event, which skips the rule; one crossing into
+ * another view of the surface is one too), so the rule binds only a leave within the view. A leave with no target,
+ * which only the surface's own exit matches, has no button clause.
+ */
+function moveHeldClause(held: ParsedRoute['held']): string {
+  if (held === 'optional') return ' whether or not a button is held';
+  return held === 'required' ? ' with a button held' : ' with no button held';
+}
+
+function leaveHeldClause(held: ParsedRoute['held'], target: string | undefined): string {
+  if (target === undefined || target === '*') return '';
+  if (held === 'optional') return ' whether or not a button is held';
+  return held === 'required' ? ', with a button held unless it leaves the view' : ', with no button held unless it leaves the view';
+}
+
+/** A hover route's verb phrase over each motion: moving on its target, moving off it, or `*`, both. */
+function hoverClause(parsed: ParsedRoute, target: string): string {
+  const off = `moves the pointer ${leftClause(parsed.target)}${leaveHeldClause(parsed.held, parsed.target)}`;
+  if (parsed.arg === 'leave') return off;
+  const on = `moves the pointer${target}${moveHeldClause(parsed.held)}`;
+  if (parsed.arg !== '*') return on;
+  if (parsed.target === undefined || parsed.target === '*') return `${on}, or ${leftClause(parsed.target)}`;
+  return `moves the pointer onto or off ${targetNoun(parsed.target)}${leaveHeldClause(parsed.held, parsed.target)}`;
 }
 
 function phaseAtomParts({ channel, phase }: PhaseAtom): RouteDescriptionPart[] {
@@ -181,10 +200,8 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
       return userDoes(required, `clicks${target}`);
     case 'pointerDown':
       return userDoes(required, `presses${target}`);
-    case 'hover': {
-      const where = arg === 'leave' ? ` ${leftClause(parsed.target)}` : target;
-      return userDoes(required, `moves the pointer${where}${heldClause(parsed.held, arg === 'leave', parsed.target)}`);
-    }
+    case 'hover':
+      return userDoes(required, hoverClause(parsed, target));
     case 'doubleClick':
       return userDoes(required, `double-clicks${target}`);
     case 'drag': {

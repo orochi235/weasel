@@ -129,17 +129,31 @@ describe('describeRoute — hover', () => {
     expect(describeRoute(parseRoute('[initial] hover +held'))).toContain('moves the pointer anywhere with a button held, while');
   });
 
-  it('holds a leave to its button rule only where the pointer stays on the surface, as the matcher does', () => {
-    expect(describeRoute(parseRoute('[*:*] hover(leave) +held'))).toBe('Fires when the user moves the pointer off the surface.');
-    expect(describeRoute(parseRoute('[*:*] hover(leave) => kind:rect +held'))).toBe(
-      'Fires when the user moves the pointer off a rect, with a button held unless it leaves the surface.',
-    );
-    expect(describeRoute(parseRoute('[*:*] hover(leave) => kind:rect ?held'))).toBe(
-      'Fires when the user moves the pointer off a rect whether or not a button is held.',
-    );
+  it('reads every cell of motion, held, and target as the matcher does', () => {
+    const d = (r: string): string => describeRoute(parseRoute(`[*:*] ${r}`));
+    // Move: the button rule always binds.
+    expect(d('hover')).toBe('Fires when the user moves the pointer anywhere with no button held.');
+    expect(d('hover ?held')).toBe('Fires when the user moves the pointer anywhere whether or not a button is held.');
+    expect(d('hover +held')).toBe('Fires when the user moves the pointer anywhere with a button held.');
+    expect(d('hover => selected-body')).toBe('Fires when the user moves the pointer on a selected node with no button held.');
+    expect(d('hover => kind:rect ?held')).toBe('Fires when the user moves the pointer on a rect whether or not a button is held.');
+    expect(d('hover => kind:rect +held')).toBe('Fires when the user moves the pointer on a rect with a button held.');
+    // Leave off a target: the rule binds only within the view, since an `off` event, a crossing included, skips it.
+    expect(d('hover(leave) => kind:rect')).toBe('Fires when the user moves the pointer off a rect, with no button held unless it leaves the view.');
+    expect(d('hover(leave) => kind:rect ?held')).toBe('Fires when the user moves the pointer off a rect whether or not a button is held.');
+    expect(d('hover(leave) => kind:rect +held')).toBe('Fires when the user moves the pointer off a rect, with a button held unless it leaves the view.');
+    // Leave with no target: only the surface's own exit, so no button clause.
+    expect(d('hover(leave)')).toBe('Fires when the user moves the pointer off the surface.');
+    expect(d('hover(leave) ?held')).toBe('Fires when the user moves the pointer off the surface.');
+    expect(d('hover(leave) +held')).toBe('Fires when the user moves the pointer off the surface.');
+    // The wildcard names both motions, unlike the bare hover, whose omitted arg is a move.
+    expect(d('hover(*)')).toBe('Fires when the user moves the pointer anywhere with no button held, or off the surface.');
+    expect(d('hover(*) +held')).toBe('Fires when the user moves the pointer anywhere with a button held, or off the surface.');
+    expect(d('hover(*) => kind:rect')).toBe('Fires when the user moves the pointer onto or off a rect, with no button held unless it leaves the view.');
+    expect(d('hover(*) => kind:rect ?held')).toBe('Fires when the user moves the pointer onto or off a rect whether or not a button is held.');
+    expect(d('hover(*)')).not.toBe(d('hover'));
   });
 });
-
 
 describe('describeRoute — target forms', () => {
   it('reads each target form as a noun phrase, not as grammar source', () => {

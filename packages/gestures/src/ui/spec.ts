@@ -221,8 +221,9 @@ export interface HoverSpec {
   motion?: 'move' | 'leave';
   /** Whether a pressed button may (`'optional'`) or must (`true`) be held, as
    *  `mods` says of a modifier; omitted, a held pointer's moves are not hovers.
-   *  Such a binding still claims nothing, so the drag keeps its moves. Leaving
-   *  the surface is a leave whether or not a button is held. */
+   *  Such a binding still claims nothing, so the drag keeps its moves. A leave
+   *  out of the view, off the surface or into another of its views, matches
+   *  whether or not a button is held; one within the view keeps the rule. */
   held?: true | 'optional';
   target?: TargetSpec;
   mods?: ModSpec;
