@@ -241,8 +241,10 @@ describe('writing what the format cannot carry', () => {
       cell('boundary', 'shape=mxgraph.bpmn.event;outline=boundInt;symbol=timer;')}${
       cell('complex', 'shape=mxgraph.bpmn.gateway2;gwType=complex;')}${
       cell('task', 'shape=mxgraph.bpmn.task;taskMarker=user;rounded=1;')}</root></mxGraphModel></diagram></mxfile>`;
-    const back = (await DIAGRAM_DRAW_XML.read!(text)).document.pages.map(asGraph)[0]!.data;
+    const { document, warnings } = await DIAGRAM_DRAW_XML.read!(text);
+    const back = document.pages.map(asGraph)[0]!.data;
     expect(back.nodes.map((n) => [n.id, n.outline])).toEqual([['boundary', 'event'], ['complex', 'diamond'], ['task', 'roundRect']]);
+    expect(warnings).toContain('Markers inside BPMN tasks were left out.');
   });
 
   it('round-trips the labels at an edge\'s ends as labels at its source and target', async () => {

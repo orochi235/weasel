@@ -87,7 +87,8 @@ export const VERTEX_KEYS = cellVocabulary({
   image: lost('Images on cells were left out.'),
   ...inert('places an image, which is reported', 'imageWidth', 'imageHeight', 'imageAlign', 'imageVerticalAlign', 'imageAspect', 'imageBackground', 'imageBorder', 'imageFlipH', 'imageFlipV'),
   ...inert('a detail of the figure its shape names, which a diagram draws its own way',
-    'fixedSize', 'boundedLbl', 'backgroundOutline', 'darkOpacity', 'darkOpacity2', 'tabPosition', 'tabWidth', 'tabHeight', 'base', 'taskMarker', 'bpmnShapeType', 'lid'),
+    'fixedSize', 'boundedLbl', 'backgroundOutline', 'darkOpacity', 'darkOpacity2', 'tabPosition', 'tabWidth', 'tabHeight', 'base', 'bpmnShapeType', 'lid'),
+  taskMarker: lost('Markers inside BPMN tasks were left out.', 'abstract'),
   ...inert('names the icon in a shape that is itself reported', 'resIcon', 'grIcon', 'prIcon'),
 });
 
