@@ -259,3 +259,31 @@ test('a line shape is laid where its coordinates say, and a press on it lands on
   await frame();
   expect(thumb.getAttribute('aria-valuenow')).toBe('16');
 });
+
+/** Where a press at `at` of the way along the band adds a thumb, on an arc slider with `thumbs`. */
+async function addedAt(at: number, thumbs: Thumb[], thumbSize?: number | string): Promise<number> {
+  const added: number[] = [];
+  const view = render(
+    <div style={{ position: 'relative', width: 240, height: 240, margin: 40 }}>
+      <Along arc={{ start: 240, end: 120, direction: 'ccw', inset: 16 }}>
+        <Slider min={0} max={100} thumbs={thumbs} thumbSize={thumbSize} onInput={() => {}} onAddThumb={(v) => { added.push(v); return null; }} />
+      </Along>
+    </div>,
+  );
+  await document.fonts.ready;
+  await frame();
+  await frame();
+  const path = view.container.querySelector<SVGPathElement>('[data-slider-band]')!;
+  const p = path.getPointAtLength(path.getTotalLength() * at).matrixTransform(path.getScreenCTM()!);
+  hit(p.x, p.y)!.dispatchEvent(new PointerEvent('pointerdown', opts(p.x, p.y)));
+  document.dispatchEvent(new PointerEvent('pointerup', opts(p.x, p.y)));
+  view.unmount();
+  expect(added).toHaveLength(1);
+  return added[0]!;
+}
+
+test.each([40, '2.5rem'])('an empty arc insets its span by thumbSize %s, so adding the first thumb moves no value', async (size) => {
+  const empty = await addedAt(0.2, [], size);
+  expect(await addedAt(0.2, [{ value: 95 }], size)).toBeCloseTo(empty, 6);
+  expect(Math.abs(empty - await addedAt(0.2, []))).toBeGreaterThan(1);
+});

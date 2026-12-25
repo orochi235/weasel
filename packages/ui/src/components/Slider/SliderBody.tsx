@@ -59,9 +59,12 @@ export function SliderBody<T extends Thumb = Thumb>(
   const paintRef = useRef<HTMLDivElement | null>(null);
   const bandRef = useRef<SVGPathElement | null>(null);
   const thumbEls = useRef<(HTMLDivElement | null)[]>([]);
+  // On a curve, a hidden box as wide as `--rp-thumb-size`: the thumb length the span is inset by, with no thumb mounted too.
+  const thumbProbeRef = useRef<HTMLSpanElement | null>(null);
   // The track, the rail and the painted layer, then each thumb, in their own px as the pointers are.
   const boxes = useBoxes(() => [trackRef.current, railRef.current, paintRef.current, ...thumbs.map((_, i) => thumbEls.current[i] ?? null)], { untransformed: true });
-  const thumbLength = useBoxes(() => [thumbEls.current[0] ?? null], { untransformed: true })[0]?.width || 14;
+  // 14 only where nothing is laid out (jsdom), as the stylesheet's own default.
+  const thumbLength = useBoxes(() => [thumbProbeRef.current], { untransformed: true })[0]?.width || 14;
   const shape = useRun().shape;
   const direction = useInlineDirection(trackRef);
   const ticked = (props.showStops ?? true) && stops.length > 0;
@@ -127,6 +130,7 @@ export function SliderBody<T extends Thumb = Thumb>(
     return hold.wrap(
       <div className={rootClass} style={rootVarsOf(props, stopLabelsH)} ref={trackRef} data-shape={shape.kind} data-held={hold.held}>
         <SliderBand shape={shape} faceRef={bandRef} ticked={ticked} />
+        <span className={s.thumbProbe} ref={thumbProbeRef} aria-hidden="true" />
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (
