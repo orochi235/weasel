@@ -239,7 +239,7 @@ describe('the bars a drag passes over', () => {
     setup(start([['file', 'view', 'shape']]), counted);
     press(handle('File'), [50, 15], [[60, 15]]);
     const lifted = { ...calls };
-    for (const p of [[100, 15], [190, 15], [260, 15], [150, 45]] as const) fireEvent.pointerMove(document, pt(...p));
+    for (const [x, y] of [[100, 15], [190, 15], [260, 15], [150, 45]]) fireEvent.pointerMove(document, pt(x!, y!));
     expect(calls).toEqual(lifted);
     release([150, 45]);
   });
