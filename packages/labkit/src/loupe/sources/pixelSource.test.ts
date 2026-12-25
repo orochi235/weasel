@@ -102,7 +102,7 @@ describe('createPixelSource', () => {
       aim: { x: 30, y: 20 },
       factor: { x: 4, y: 4 },
       source,
-      box: { x: 0, y: 0, width: 200, height: 100 },
+      placement: { box: { x: 0, y: 0, width: 200, height: 100 } },
     });
     expect(pixels.label(request)).toBe('Pixels 2×');
   });

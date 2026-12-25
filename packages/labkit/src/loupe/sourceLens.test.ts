@@ -1,5 +1,6 @@
 import { createCanvasSource } from '@weasel-js/loupe';
 import { describe, expect, it, vi } from 'vitest';
+import { uprightPlacement } from './placement';
 import { drawSourceLens, resolveLoupeSource, sourceBoxIn } from './sourceLens';
 
 function canvas(width = 200, height = 100): HTMLCanvasElement {
@@ -148,7 +149,7 @@ describe('drawSourceLens', () => {
       diameter: 40,
       dpr: 1,
       source,
-      box: { x: 0, y: 0, width: 100, height: 50 },
+      placement: uprightPlacement({ x: 0, y: 0, width: 100, height: 50 }, { width: 200, height: 100 }),
     });
     // 40 CSS px at 4× is 10 CSS px of the box, which the 100-px frame holds at one device px each.
     expect(drawImage).toHaveBeenCalledWith(frame, 45, 20, 10, 10, 0, 0, 40, 40);
@@ -175,7 +176,7 @@ describe('drawSourceLens', () => {
       diameter: 40,
       dpr: 1,
       source,
-      box: { x: 0, y: 0, width: 320, height: 160 },
+      placement: uprightPlacement({ x: 0, y: 0, width: 320, height: 160 }, { width: 0, height: 0 }),
     });
     // 10 CSS px around the aim, at 2 intrinsic px per CSS px.
     expect(drawImage).toHaveBeenCalledWith(frame, 310, 150, 20, 20, 0, 0, 40, 40);
@@ -202,7 +203,7 @@ describe('drawSourceLens', () => {
       diameter: 40,
       dpr: 1,
       source,
-      box: { x: 10, y: 10, width: 0, height: 0 },
+      placement: uprightPlacement({ x: 10, y: 10, width: 0, height: 0 }, { width: 200, height: 100 }),
     });
     expect(clearRect).toHaveBeenCalled();
     expect(drawImage).not.toHaveBeenCalled();

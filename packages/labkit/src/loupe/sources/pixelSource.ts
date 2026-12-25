@@ -1,20 +1,30 @@
-import type { Rect } from '@weasel-js/geom';
 import {
   type CanvasSource,
-  canvasPixelSource,
   createSampler,
   imageSizeOf,
+  type LoupePoint,
+  type PixelSource,
   sourceRegion,
 } from '@weasel-js/loupe';
+import { applyAffine, type SourcePlacement } from '../placement';
 import {
   drawSourceLens,
   hasArea,
   type LoupeSource,
   resolveLoupeSource,
-  sourceBoxIn,
+  shownIn,
+  showsAll,
+  sourcePlacementIn,
+  toFrame,
 } from '../sourceLens';
 import { createCanvasHold } from './canvasHold';
-import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
+import {
+  captureRect,
+  captureTurned,
+  createCaptureSides,
+  sideOf,
+  wholePixels,
+} from './captureRect';
 import { attachFrameCell, clearCell, screenDensity } from './frameCell';
 import { aimIn, lensAimIn, patchSize } from './lensAim';
 import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
@@ -38,15 +48,52 @@ export const NO_FRAME = 'the canvas has no frame yet';
 
 export { CAPTURE_HOLD_MS } from './canvasHold';
 
-/** Backing px per CSS px of `src` over `box`. */
-const densityOf = (src: CanvasSource, box: Rect) =>
-  box.width > 0 ? imageSizeOf(src.frame() ?? src.canvas).width / box.width : 1;
+/** Backing px per host px of `src` as `placement` lays it, along the host's x axis. */
+function densityOf(src: CanvasSource, placement: SourcePlacement): number {
+  const backing = imageSizeOf(src.frame() ?? src.canvas);
+  if (placement.upright) return placement.upright.width > 0 ? backing.width / placement.upright.width : 1;
+  const m = toFrame(placement, backing);
+  return Math.hypot(m.a, m.b);
+}
 
-/** The lens's patch of `src`'s frame, as a `LensCapture`, or why there is none. */
+/** `src` as one layer of a sampled picture: a host point lands on the pixel of its frame `placement` puts there, and
+ *  on none outside the part it shows. It does not hold `src`: a captured one answers only while something has it
+ *  retained. */
+function placedPixelSource(
+  src: CanvasSource,
+  placement: () => SourcePlacement,
+): PixelSource {
+  return {
+    pixel(p: LoupePoint) {
+      const placed = placement();
+      if (!hasArea(placed.box)) return null;
+      // The frame's own size: a capture taken before the canvas was resized still covers the box.
+      const frame = src.frame();
+      if (!frame) return null;
+      const backing = imageSizeOf(frame);
+      if (!(backing.width > 0 && backing.height > 0)) return null;
+      const b = placed.upright;
+      if (b && showsAll(placed)) {
+        return src.pixel({
+          x: ((p.x - b.x) * backing.width) / b.width,
+          y: ((p.y - b.y) * backing.height) / b.height,
+        });
+      }
+      const at = applyAffine(toFrame(placed, backing), p);
+      const shown = shownIn(placed, backing);
+      const inside =
+        at.x >= shown.sx && at.y >= shown.sy && at.x < shown.sx + shown.sw && at.y < shown.sy + shown.sh;
+      return inside ? src.pixel(at) : null;
+    },
+  };
+}
+
+/** The lens's patch of `src`'s frame, as a `LensCapture` in the orientation the page shows it, or why there is
+ *  none. */
 async function capturePixels<C>(
   src: CanvasSource,
   el: HTMLElement | null,
-  box: Rect,
+  placement: SourcePlacement,
   request: LensSourceRequest<C>,
   sides: ReturnType<typeof createCaptureSides>,
 ): Promise<LensCapture | { reason: string }> {
@@ -55,9 +102,25 @@ async function capturePixels<C>(
   const { aim, factor } = lensAimIn(el, request);
   // Read now: the canvas can be resized while the bitmap is made, and the crop is taken at this size.
   const backing = imageSizeOf(frame);
-  const rect = wholePixels(sourceRegion(aim, 1, patchSize(request.size, factor), box, backing));
+  const span = patchSize(request.size, factor);
+  const box = placement.upright;
+  if (!box) {
+    const shown = shownIn(placement, backing);
+    const got = await captureTurned(el?.ownerDocument, frame, toFrame(placement, backing), shown, aim, span);
+    if (!got) return { reason: NO_FRAME };
+    sides.keep(sideOf(request), got.bitmap);
+    return {
+      bitmap: got.bitmap,
+      dpr: got.k.x,
+      box: { width: got.bitmap.width / got.k.x, height: got.bitmap.height / got.k.y },
+      at: { x: aim.x - got.origin.x, y: aim.y - got.origin.y },
+      drawn: factor,
+    };
+  }
+  const rect = wholePixels(sourceRegion(aim, 1, span, box, backing));
   const { sx, sy, sw, sh } = rect;
-  const bitmap = await captureRect(el?.ownerDocument, [frame], rect);
+  const clip = showsAll(placement) ? undefined : shownIn(placement, backing);
+  const bitmap = await captureRect(el?.ownerDocument, [frame], rect, clip);
   if (!bitmap) return { reason: NO_FRAME };
   sides.keep(sideOf(request), bitmap);
   const kx = box.width > 0 ? backing.width / box.width : 1;
@@ -83,24 +146,24 @@ export function createPixelSource<C>({
 }: PixelSourceOptions): LensSource<C> {
   const ready = (
     src: CanvasSource | null,
-  ): { src: CanvasSource; el: HTMLElement | null; box: Rect } | { reason: string } => {
+  ): { src: CanvasSource; el: HTMLElement | null; placement: SourcePlacement } | { reason: string } => {
     if (!src) return { reason: NO_CANVAS };
     const el = host();
-    const box = sourceBoxIn(src, el);
-    return hasArea(box) ? { src, el, box } : { reason: NOT_SHOWN };
+    const placement = sourcePlacementIn(src, el);
+    return hasArea(placement.box) ? { src, el, placement } : { reason: NOT_SHOWN };
   };
   const reading = createCanvasHold(source, (src) => !('reason' in ready(src)));
   const sides = createCaptureSides();
   const sampler = createSampler(() => {
     const src = resolveLoupeSource(source);
-    return src ? [canvasPixelSource(src, () => sourceBoxIn(src, host()))] : [];
+    return src ? [placedPixelSource(src, () => sourcePlacementIn(src, host()))] : [];
   });
   return {
     kind: 'pixels',
     produces: 'pixels',
     label: () => {
       const src = resolveLoupeSource(source);
-      const k = src ? densityOf(src, sourceBoxIn(src, host())) : 1;
+      const k = src ? densityOf(src, sourcePlacementIn(src, host())) : 1;
       return `Pixels ${Math.round(k * 100) / 100}×`;
     },
     status: () => {
@@ -126,13 +189,13 @@ export function createPixelSource<C>({
         (ctx, r, dpr) => {
           const current = ready(reading.resolve());
           if ('reason' in current) return clearCell(ctx);
-          const { src, el, box } = current;
+          const { src, el, placement } = current;
           drawSourceLens(ctx, {
             ...lensAimIn(el, r),
             diameter: r.size,
             dpr,
             source: src,
-            box,
+            placement,
           });
         },
         () => true,
@@ -143,7 +206,7 @@ export function createPixelSource<C>({
     async capture(request): Promise<LensCapture | { reason: string }> {
       const current = ready(reading.holdAwhile());
       if ('reason' in current) return current;
-      return capturePixels(current.src, current.el, current.box, request, sides);
+      return capturePixels(current.src, current.el, current.placement, request, sides);
     },
   };
 }

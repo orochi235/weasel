@@ -12,8 +12,12 @@ import {
 } from '@weasel-js/loupe';
 import { createPart } from '@weasel-js/registry';
 import { contentBoxOf } from '@weasel-js/routing';
-import { drawEnlarged } from './sources/captureRect';
+import { type Affine, composeAffine, placementOf, type SourcePlacement, uprightPlacement } from './placement';
+import { drawEnlarged, drawTurned, type PixelRect } from './sources/captureRect';
 import { type PerAxis, patchSize } from './sources/lensAim';
+
+/** A width and a height, in px. */
+type Extent = { width: number; height: number };
 
 /** Anything a lens can be pointed at for its pixels: a `CanvasSource`, a
  *  canvas, or a context on one. */
@@ -43,64 +47,103 @@ export function resolveLoupeSource(source: LoupeSource | undefined): CanvasSourc
 const isCanvasElement = (c: SourceCanvas): c is HTMLCanvasElement => 'getBoundingClientRect' in c;
 
 /**
- * Where a source canvas sits over the lens's host, in the host's CSS px: its
- * own `box` if it has one, else the canvas's content box measured against the
- * host, which has no area while the canvas is not shown, else — for an
- * offscreen canvas, or one not on the page — the whole host.
+ * Where a source's bitmap is shown over the lens's host: its own `box` if it has one, stretched upright with all of
+ * it shown; else, for a canvas on the page, {@link placementOf}, which follows it through frames, transforms and
+ * `object-fit`; else — for an offscreen canvas, or one not on the page — the whole host.
  */
-export function sourceBoxIn(source: CanvasSource, host: HTMLElement | null): Rect {
+export function sourcePlacementIn(source: CanvasSource, host: HTMLElement | null): SourcePlacement {
+  const c = source.canvas;
+  const natural = { width: c.width, height: c.height };
   const own = source.box?.();
-  if (own) return own;
+  if (own) return uprightPlacement(own, natural);
+  if (isCanvasElement(c) && c.isConnected) return placementOf(c, host);
   // Client px over the host's own scale: a zoomed stage or a scaled ancestor shows it larger than it lays out.
   const box = host ? contentBoxOf(host) : null;
-  const c = source.canvas;
-  if (isCanvasElement(c) && c.isConnected) {
-    // Its content box, which its buffer is stretched across: a border or padding on the canvas draws no pixels.
-    const r = contentBoxOf(c);
-    const scale = box?.scale ?? { x: 1, y: 1 };
-    return {
-      x: (r.left - (box?.left ?? 0)) / scale.x,
-      y: (r.top - (box?.top ?? 0)) / scale.y,
-      width: (r.width * r.scale.x) / scale.x,
-      height: (r.height * r.scale.y) / scale.y,
-    };
-  }
-  return { x: 0, y: 0, width: box?.width ?? c.width, height: box?.height ?? c.height };
+  return uprightPlacement(
+    { x: 0, y: 0, width: box?.width ?? c.width, height: box?.height ?? c.height },
+    natural,
+  );
+}
+
+/**
+ * Where a source canvas sits over the lens's host, in the host's CSS px, as an upright rect: its own `box` if it has
+ * one, else the bounds of the part of its bitmap the page shows, measured against the host, which have no area while
+ * the canvas is not shown, else — for an offscreen canvas, or one not on the page — the whole host. A mirrored or
+ * turned canvas has the same bounds as an upright one; {@link sourcePlacementIn} says how its pixels lie in them.
+ */
+export function sourceBoxIn(source: CanvasSource, host: HTMLElement | null): Rect {
+  return sourcePlacementIn(source, host).box;
 }
 
 /** Whether `box` covers any area: a canvas that is not shown has none, and nothing to read. */
-export const hasArea = (box: Rect): boolean => box.width > 0 && box.height > 0;
+export const hasArea = (box: Rect): boolean =>
+  box.width > 0 && box.height > 0 && Number.isFinite(box.width) && Number.isFinite(box.height);
 
-/** Enlarge the pixels of `source` around `aim` into a lens' own canvas, with
- *  smoothing off. Leaves the lens clear while the source has no frame, or `box` no area. */
+/** Whether `placement` shows all of its bitmap. */
+export const showsAll = ({ shown, natural }: SourcePlacement): boolean =>
+  shown.x <= 0 &&
+  shown.y <= 0 &&
+  shown.x + shown.width >= natural.width &&
+  shown.y + shown.height >= natural.height;
+
+/** `placement`'s shown part in the px of a frame `backing` px in size. */
+export function shownIn(placement: SourcePlacement, backing: Extent): PixelRect {
+  const kx = placement.natural.width > 0 ? backing.width / placement.natural.width : 1;
+  const ky = placement.natural.height > 0 ? backing.height / placement.natural.height : 1;
+  const { x, y, width, height } = placement.shown;
+  return { sx: x * kx, sy: y * ky, sw: width * kx, sh: height * ky };
+}
+
+/** `placement.toBitmap` answering in the px of a frame `backing` px in size. */
+export function toFrame(placement: SourcePlacement, backing: Extent): Affine {
+  const kx = placement.natural.width > 0 ? backing.width / placement.natural.width : 1;
+  const ky = placement.natural.height > 0 ? backing.height / placement.natural.height : 1;
+  return composeAffine({ a: kx, b: 0, c: 0, d: ky, e: 0, f: 0 }, placement.toBitmap);
+}
+
+/** Enlarge the pixels of `source` around `aim` into a lens' own canvas, with smoothing off, in the orientation the page
+ *  shows them, reading nothing outside the part `placement` shows. Leaves the lens clear while the source has no
+ *  frame, or `placement` no area. */
 export function drawSourceLens(
   ctx: CanvasRenderingContext2D,
   opts: {
     aim: LoupePoint;
-    /** Lens px per px of `box`'s, for both axes or each. */
+    /** Lens px per host px, for both axes or each. */
     factor: PerAxis;
     diameter: LoupeSize;
     dpr: number;
     source: CanvasSource;
-    box: Rect;
+    placement: SourcePlacement;
   },
 ): void {
-  const { aim, factor, diameter, dpr, source, box } = opts;
+  const { aim, factor, diameter, dpr, source, placement } = opts;
   const { width, height } = loupeExtent(diameter);
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  const frame = hasArea(box) ? source.frame() : null;
+  const frame = hasArea(placement.box) ? source.frame() : null;
   if (frame) {
     // The frame's own size: a capture taken before the canvas was resized still covers the box.
     const backing = imageSizeOf(frame);
-    drawEnlarged(
-      ctx,
-      frame,
-      sourceRegion(aim, 1, patchSize({ width, height }, factor), box, backing),
-      { x: backing.width / box.width, y: backing.height / box.height },
-      { aim: { x: aim.x - box.x, y: aim.y - box.y }, factor, size: { width, height }, dpr },
-    );
+    const size = { width, height };
+    const box = placement.upright;
+    if (box) {
+      drawEnlarged(
+        ctx,
+        frame,
+        sourceRegion(aim, 1, patchSize(size, factor), box, backing),
+        { x: backing.width / box.width, y: backing.height / box.height },
+        { aim: { x: aim.x - box.x, y: aim.y - box.y }, factor, size, dpr },
+        showsAll(placement) ? undefined : shownIn(placement, backing),
+      );
+    } else {
+      drawTurned(ctx, frame, toFrame(placement, backing), shownIn(placement, backing), {
+        aim,
+        factor,
+        size,
+        dpr,
+      });
+    }
   }
   ctx.restore();
 }
