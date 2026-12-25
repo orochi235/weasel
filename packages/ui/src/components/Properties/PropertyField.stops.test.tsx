@@ -53,6 +53,30 @@ describe('a slider with stops', () => {
     expect(onInput).toHaveBeenLastCalledWith(60);
   });
 
+  it('keeps the first pointer\'s drag in charge through a second pointer\'s press and release', () => {
+    const onInput = vi.fn();
+    render(<Detents onInput={onInput} />);
+    const el = track();
+    fireEvent.pointerDown(el, { pointerId: 1, pointerType: 'touch', button: 0 });
+    fireEvent.pointerDown(el, { pointerId: 2, pointerType: 'touch', button: 0 });
+    fireEvent.pointerUp(el, { pointerId: 2, pointerType: 'touch', button: 0 });
+    // 47 crosses no stop from 40, so only the drag's pull lands it on 50.
+    fireEvent.input(el, { target: { value: '47' } });
+    expect(onInput).toHaveBeenLastCalledWith(50);
+    fireEvent.pointerMove(el, { pointerId: 1, pointerType: 'touch', altKey: true });
+    fireEvent.input(el, { target: { value: '46' } });
+    expect(onInput).toHaveBeenLastCalledWith(46);
+  });
+
+  it('ignores a press that opens the context menu', () => {
+    const onInput = vi.fn();
+    render(<Detents onInput={onInput} />);
+    const el = track();
+    fireEvent.pointerDown(el, { pointerId: 1, button: 2 });
+    fireEvent.input(el, { target: { value: '47' } });
+    expect(onInput).toHaveBeenLastCalledWith(47);
+  });
+
   it('lets a drag with alt held pass a stop by', () => {
     const onInput = vi.fn();
     render(<Detents onInput={onInput} />);

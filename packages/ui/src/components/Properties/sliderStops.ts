@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { isContextPress, isPrimaryPress } from '@weasel-js/gestures';
 import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import { attract, usableStops } from '@weasel-js/ui-input';
 import { cssPx, useKitSetting } from '@weasel-js/react';
@@ -28,6 +29,7 @@ function runPx(el: HTMLInputElement): number {
 }
 
 interface Held {
+  pointerId: number;
   free: boolean;
   session?: PointerSession;
 }
@@ -71,8 +73,12 @@ export function useTrackStops(
       return attract(to, at, snapPx / run, fraction);
     },
     onPointerDown: (e) => {
+      // As the range's own session: a press that opens the context menu drags nothing, and a second pointer leaves
+      // the first in charge. A new press of the same pointer replaces its session, whose release was missed.
+      if (!isPrimaryPress(e) || isContextPress(e)) return;
+      if (gesture.current && gesture.current.pointerId !== e.pointerId) return;
       gesture.current?.session?.cancel();
-      const held: Held = { free: e.altKey };
+      const held: Held = { pointerId: e.pointerId, free: e.altKey };
       const done = () => {
         if (gesture.current === held) gesture.current = null;
       };
