@@ -42,6 +42,9 @@ export function ruleProblem(r: Readonly<Record<string, unknown>>): string | unde
     if (!isString(r.ref)) return 'ref must name a token';
     return r.alpha === undefined || isAlpha(r.alpha) ? undefined : 'alpha must be a number from 0 to 1';
   }
+  // A step, offset or contrast rule lands on a ramp step, which is a color.
+  const onRamp = 'step' in r || 'from' in r || 'contrast' in r;
+  if (onRamp && r.type !== undefined && r.type !== 'color') return 'a step, offset or contrast rule lands on a ramp step, so its type can only be color';
   if ('step' in r) return isString(r.ramp) && everyLeaf(r.step, isString) ? undefined : 'a step rule needs a ramp name and a step name';
   if ('from' in r) {
     if (!isString(r.from) || !Number.isInteger(r.offset) || !DIRS.includes(r.dir as string)) return `an offset rule needs a name from, a whole-number offset, and a dir of ${DIRS.join(', ')}`;

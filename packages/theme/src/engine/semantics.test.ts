@@ -470,3 +470,29 @@ describe('one walk to where a name ends', () => {
     });
   });
 });
+
+describe('a rule landing on a ramp step', () => {
+  const ramps = { blue: { kind: 'lightness', steps: ['400', '500'], lightness: [0.8, 0.3], hue: 260 } } as const;
+  const message = 'a step, offset or contrast rule lands on a ramp step, so its type can only be color';
+
+  it('refuses a type other than color, for a step, an offset and a contrast rule', () => {
+    const { tokens, issues } = derive({
+      name: 'typed',
+      ramps,
+      pins: { bg: { value: '#ffffff', type: 'color' } },
+      semantics: {
+        s: { ramp: 'blue', step: '400', type: 'accentColor' },
+        o: { from: 'blue-400', offset: 1, dir: 'away', type: 'dimension' },
+        c: { ramp: 'blue', contrast: { min: 3, against: ['bg'] }, type: 'dimension' },
+      },
+    } as unknown as ThemeDefinition);
+    expect(issues).toEqual(['s', 'o', 'c'].map((n) => ({ kind: 'invalid', path: `semantics.${n}`, message })));
+    expect([tokens.s, tokens.o, tokens.c]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('takes a type of color', () => {
+    const { tokens, issues } = derive({ name: 'typed', ramps, semantics: { s: { ramp: 'blue', step: '400', type: 'color' } } });
+    expect(issues).toEqual([]);
+    expect(tokens.s.value).toBe('{blue-400}');
+  });
+});
