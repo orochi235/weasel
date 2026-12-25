@@ -198,3 +198,53 @@ describe('applyBatch with an op that names what it caused', () => {
     expect(replays).toBe(1);
   });
 });
+
+describe('applyBatch tells the scene subscribers of an entry of adapter ops alone', () => {
+  const cellOps = () => {
+    const cell = { x: 0 };
+    const mk = (from: number, to: number): Op => ({ apply: () => { cell.x = to; }, invert: () => mk(to, from) });
+    return { cell, mk };
+  };
+
+  it('notifies once, with canUndo already true, on its own and on an open journal', () => {
+    for (const journaled of [false, true]) {
+      const s = makeScene();
+      if (journaled) s.history.beginJournal({ label: 'session' });
+      const { mk } = cellOps();
+      const heard: boolean[] = [];
+      s.subscribe(() => heard.push(s.canUndo()));
+      s.applyBatch([mk(0, 5)], 'set x', null);
+      expect(heard).toEqual([true]);
+    }
+  });
+
+  it('notifies once for a batch whose entry holds only joined adapter ops', () => {
+    const s = makeScene();
+    const { mk } = cellOps();
+    const heard: boolean[] = [];
+    s.subscribe(() => heard.push(s.canUndo()));
+    s.batch('Edit', () => { s.applyBatch([mk(0, 5)], 'set x', null); });
+    expect(heard).toEqual([true]);
+  });
+
+  it('still notifies once when it also wrote the scene', () => {
+    const s = makeScene();
+    const id = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'a' } });
+    const { mk } = cellOps();
+    const write: Op = { apply: () => { s.setPose(id, { ...POSE, x: 3 }); }, invert: () => write };
+    let notified = 0;
+    s.subscribe(() => { notified++; });
+    s.applyBatch([mk(0, 5), write], 'both', null);
+    expect(notified).toBe(1);
+  });
+
+  it('stays silent for an all-noop batch, alone or inside scene.batch', () => {
+    const s = makeScene();
+    const op: Op = { apply: () => 'noop' as const, invert: () => op };
+    let notified = 0;
+    s.subscribe(() => { notified++; });
+    s.applyBatch([op], 'nothing', null);
+    s.batch('Edit', () => { s.applyBatch([op], 'nothing', null); });
+    expect(notified).toBe(0);
+  });
+});

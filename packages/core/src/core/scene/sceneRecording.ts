@@ -101,7 +101,13 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     recorder: () => recorder,
     // Deferred rather than muted, so a throwing op cannot strand subscribers
     // after earlier ops in the batch already mutated state.
-    driving: (step) => notifier.deferred(() => mode.during('engine', () => atomically(step, () => true))),
+    driving(step, stack) {
+      const version = notifier.version();
+      const stackVersion = stack.getVersion();
+      notifier.deferred(() => mode.during('engine', () => atomically(step, () => true)));
+      // An entry of adapter ops alone wrote nothing that notified, but `canUndo` answers differently now.
+      if (notifier.version() === version && stack.getVersion() !== stackVersion) notify();
+    },
     getActiveJournal: config.getActiveJournal ?? null, openJournal: () => openJournal(),
   });
 

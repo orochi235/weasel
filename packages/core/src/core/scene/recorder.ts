@@ -203,6 +203,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
     const settled = ownsArrivals ? [] as ArrangedPose[] : null;
     const ownsPasses = outermost && passes.open();
     let landed = false;
+    const versionAtOpen = notifier.version();
     return env.labeled(label, 'call', () => notifier.deferred(() => mode.during('batch', () => {
       if (!outermost) return fn();
       try {
@@ -236,6 +237,8 @@ export function createRecorder(env: RecorderEnv): Recorder {
       // listener reads the entry, and an edit it makes is one of its own. One report per settle, oldest first.
       if (settled !== null) reports.push(settled);
       for (const moves of reports) arrivals.emitReflow(moves);
+      // An entry of joined adapter ops alone wrote nothing that notified, but `canUndo` answers differently now.
+      if (finished.ops.length > 0 && notifier.version() === versionAtOpen) notifier.notify();
     }));
   }
 

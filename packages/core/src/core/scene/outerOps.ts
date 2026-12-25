@@ -21,8 +21,9 @@ export interface OuterOpsEnv {
   /** The scene's recorder, built after this is. */
   recorder(): Pick<Recorder, 'capturing' | 'joins' | 'join'>;
   /** Run a step that applies ops through a history engine: all-or-nothing,
-   *  unrecorded by the scene, with subscribers called once after. */
-  driving(step: () => void): void;
+   *  unrecorded by the scene, with subscribers called once after, and called
+   *  even when no scene write was made if the step changed `stack`. */
+  driving(step: () => void, stack: Pick<History, 'getVersion'>): void;
   /** Where `applyBatch` looks for an open journal until an accessor is set. */
   getActiveJournal: (() => Journal | null) | null;
   /** The innermost journal opened through `scene.history`, which edits go to
@@ -104,7 +105,7 @@ export function createOuterOps(env: OuterOpsEnv): OuterOps {
         const bound = ops.map((op) => causing(op, bindOpToAdapter(op, adapter)));
         if (journal) journal.applyOps(bound, label);
         else engine.applyOps(bound, label);
-      });
+      }, journal ?? engine);
     },
     setHistoryAdapter(fn) {
       historyAdapter = fn;
