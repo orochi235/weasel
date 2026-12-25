@@ -246,7 +246,7 @@ it('steps dependent stages in order when both steps are requested together', asy
   pass.dispose();
 });
 
-it('releases values made by an evaluator that settles after disposal', async () => {
+it('releases values made by an evaluator that settles after disposal, the abandoned step rejecting', async () => {
   const dispose = vi.fn();
   const pass = createPass({ stages: [stage('source', 'two')], wires: [] }, {
     evaluators: EVAL, kinds: { number: { dispose } },
@@ -254,7 +254,7 @@ it('releases values made by an evaluator that settles after disposal', async () 
   const step = pass.step();
   await Promise.resolve();
   pass.dispose();
-  await step;
+  await expect(step).rejects.toThrow(expect.objectContaining({ name: 'AbortError' }));
   expect(dispose).toHaveBeenCalledExactlyOnceWith(2);
   expect(await pass.step()).toBeUndefined();
 });
