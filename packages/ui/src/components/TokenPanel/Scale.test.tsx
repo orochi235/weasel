@@ -321,15 +321,15 @@ describe('Scale slider on a generated scale', () => {
 
   it('commits the end of its track when a factor drag ends there, not an amount past it', () => {
     const onScaleChange = vi.fn();
-    const scale: TokenScale = { tokens: ['--x-0', '--x-1', '--x-2'], base: 1000, rule: { kind: 'factors', factors: [0.0001, 0.0001, 0.0001] } };
-    renderWithIcons(<TokenPanel tokens={px('x', [0.1, 0.1, 0.1])} onChange={() => {}} scales={{ x: scale }} onScaleChange={onScaleChange} />);
+    const scale: TokenScale = { tokens: ['--x-0', '--x-1', '--x-2'], base: 1000, rule: { kind: 'factors', factors: [0.00005, 0.00008, 0.0001] } };
+    renderWithIcons(<TokenPanel tokens={px('x', [0.05, 0.08, 0.1])} onChange={() => {}} scales={{ x: scale }} onScaleChange={onScaleChange} />);
     expect(bound(slider('x', '--x-2'), 'max')).toBe(Math.log2(0.15));
-    const at = rail(slider('x', '--x-2'), 0.06, 0.15);
+    const at = rail(slider('x', '--x-2'), 0.03, 0.15);
     fireEvent.pointerDown(slider('x', '--x-2'), { ...at(0.1), button: 0 });
     fireEvent.pointerMove(document, at(0.15));
     expect(slider('x', '--x-2')).toHaveAttribute('aria-valuetext', '0.15px');
     fireEvent.pointerUp(document, at(0.15));
-    expect(onScaleChange.mock.calls).toEqual([['x', { ...scale, rule: { kind: 'factors', factors: [0.0001, 0.0001, 0.15 / 1000] } }]]);
+    expect(onScaleChange.mock.calls).toEqual([['x', { ...scale, rule: { kind: 'factors', factors: [0.00005, 0.00008, 0.15 / 1000] } }]]);
   });
 
   it('draws an unpreviewed factor drag as the rule it commits generates it', () => {
