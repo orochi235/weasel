@@ -229,8 +229,9 @@ fixers report and forwards each report; the successor checks levels and calls.
   what was fixed, what was asked. Nineteenth closed (1790, 1796, 1795, 1798), in its last full half; twentieth open with
   1797, 1801. All six frozen until it says landed; then `git worktree remove` clean worktrees, keep branches. Eighteenth
   (1793, 1794, 1792) on main d1af4b5903.
-- **In flight (this session's subagents):** 1799 p-touch+gestures.grammar(+routing), 1800 prefs-schema.status+
-  ui.components.Prefs.leaves+prefs.edit.assets. Plus one fork subagent of unknown purpose (started ~10:13); let it report.
+- **In flight (this session's subagents):** 1800 prefs-schema.status+ui.components.Prefs.leaves+prefs.edit.assets (50
+  defects). Plus one fork subagent of unknown purpose (started ~10:13); let it report. 1799 (p-touch+gestures.grammar) is
+  green and called (5aecb3c2a2) for the twentieth or twenty-first; nineteenth landed on main dfefe74bdf.
 - **Queue is down to strays.** Outside those drives only 1-3-defect areas remain (`awk` over `skulkr scour fix ls`), mostly
   asks or held by stale drives: renderer.paints 1735, diagram.body 1758, diagram.effect.looks 1747, ui.components.Segmented
   1779 (all landed long ago; holders never released: look at why). New strays from 1795: core.canvas.nodeShapes.painters
