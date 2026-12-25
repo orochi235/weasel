@@ -50,7 +50,8 @@ describe('live audio runner in a real engine', () => {
     const kept = tail(await renderEdit());
     const replaced = tail(await renderEdit(mixAsSetting));
     expect(kept).toBeGreaterThan(0.01);
-    // A fresh delay still echoes the few milliseconds of signal it was fed while the gain ramped to 0.
-    expect(replaced).toBeLessThan(kept / 10);
+    // A fresh delay still echoes the signal it was fed while the gain ramped to 0. A replace fades each def once, at
+    // its output, so the new delay hears that whole 15 ms ramp at full level: about a sixth of the kept tail.
+    expect(replaced).toBeLessThan(kept / 4);
   });
 });
