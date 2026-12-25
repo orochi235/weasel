@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { composeWorldPose, contentRoots, createPageRun, createScene, scenePoseAdapter, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
+import { composeWorldPose, contentRoots, createPageRun, createScene, placedPagesOf, scenePoseAdapter, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
 import { DIAGRAM_THEMES, DIAGRAM_THEME_KEY, diagramScene, offPageOps, sequenceRootOf, setDiagramColor, withDiagramRegistry, type DataEdge, type DataNode, type Row, type SequenceData } from '@weasel-js/diagram';
 import { plotRootOf } from '@weasel-js/plot';
 import { documentFromScene } from './fromScene';
+import { PAGE_TEMPLATES } from './templates/catalog';
+import { addTemplatePage } from './templates/templateScene';
 import { documentSpecs } from './toScene';
 import { DOC_DATA, MEASURE, THEME, docScene, drawnScene, pagedDocScene, type DocScene } from './testing/docScene';
 import type { DiagramDocument } from './document';
@@ -54,6 +56,22 @@ describe('documentFromScene', () => {
     const page = asGraph(documentFromScene(scene).pages[0]!);
     expect({ width: page.width, height: page.height }).toEqual({ width: 360, height: 30 });
     expect(page.data.nodes.map((n) => n.at)).toEqual([{ x: 0, y: 0 }, { x: 300, y: 0 }]);
+  });
+
+  it('reads a scene with no pages as one page around a turned shape as it is drawn, and its upright box', () => {
+    const turned = () => {
+      const scene = createScene<unknown, string, RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+      for (const spec of diagramScene({ nodes: [{ id: 'a', at: { x: 500, y: 400 }, width: 200, height: 20 }], edges: [] }, { layout: 'none' })) scene.add(spec as never);
+      scene.update('a' as never, { pose: { ...(scene.get('a' as never)!.pose as RectPose), rotation: Math.PI / 2 } });
+      return scene;
+    };
+    const page = asGraph(documentFromScene(turned()).pages[0]!);
+    expect(page.width).toBeCloseTo(200);
+    expect(page.height).toBeCloseTo(200);
+    const scene = turned();
+    addTemplatePage(scene, PAGE_TEMPLATES.flowchart!, { theme: THEME });
+    const held = placedPagesOf(scene)[0]!;
+    expect([held.x, held.y, held.width, held.height].map((n) => Math.round(n))).toEqual([500, 310, 200, 200]);
   });
 
   it('measures a page around its shapes only, leaving out an empty page run', () => {

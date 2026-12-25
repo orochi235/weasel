@@ -1,6 +1,6 @@
 /** A diagram scene as a {@link DiagramDocument}: what every format writes from. */
 import {
-  contentRoots, isPageStructure, pageIdOf, placedPagesOf, worldPoses,
+  contentRoots, isPageStructure, pageIdOf, placedPagesOf, rectCorners, rotatedRectCorners, worldPoses,
   type NodeId, type PlacedPage, type RectPose, type Scene,
 } from '@weasel-js/core';
 import {
@@ -36,15 +36,19 @@ interface PageBucket {
   sequence?: SequenceData;
 }
 
-/** One page around everything, for a scene with no page list. A connector is left out: it is stored as an empty box
- *  at the origin, and draws between what it joins. So is page structure, such as a run with no pages left. */
+/** One page around everything, for a scene with no page list: around each root as it is drawn, turned and through its
+ *  `transform`, and around its upright box too, which the document writes. A connector is left out: it is stored as
+ *  an empty box at the origin, and draws between what it joins. So is page structure, such as a run with no pages left. */
 function contentPage(scene: AnyScene): PlacedPage {
-  const boxes = scene.roots.map((id) => scene.get(id as never)!)
-    .filter((n) => kindOf(n) !== 'edge' && !isPageStructure(n as never)).map((n) => n.pose);
-  const x = boxes.length === 0 ? 0 : boxes.reduce((m, b) => Math.min(m, b.x), Infinity);
-  const y = boxes.length === 0 ? 0 : boxes.reduce((m, b) => Math.min(m, b.y), Infinity);
-  const width = boxes.length === 0 ? 0 : boxes.reduce((m, b) => Math.max(m, b.x + b.width), -Infinity) - x;
-  const height = boxes.length === 0 ? 0 : boxes.reduce((m, b) => Math.max(m, b.y + b.height), -Infinity) - y;
+  const points = scene.roots.map((id) => scene.get(id as never)!)
+    .filter((n) => kindOf(n) !== 'edge' && !isPageStructure(n as never))
+    // An upright root adds no corners of its own, so an unturned scene's page is exactly its boxes' union.
+    .flatMap(({ pose }) => [...rectCorners(pose), ...(pose.rotation || pose.transform ? rotatedRectCorners({ ...pose, rotation: pose.rotation ?? 0 }) : [])]);
+  if (points.length === 0) return { id: 'page-1', x: 0, y: 0, width: 0, height: 0, index: 0 };
+  const x = points.reduce((m, p) => Math.min(m, p.x), Infinity);
+  const y = points.reduce((m, p) => Math.min(m, p.y), Infinity);
+  const width = points.reduce((m, p) => Math.max(m, p.x), -Infinity) - x;
+  const height = points.reduce((m, p) => Math.max(m, p.y), -Infinity) - y;
   return { id: 'page-1', x, y, width, height, index: 0 };
 }
 
