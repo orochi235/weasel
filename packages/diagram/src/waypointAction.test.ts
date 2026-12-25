@@ -8,7 +8,7 @@ import type { Vec2 } from '@weasel-js/core/math';
 import type { GraphNodeLike } from './graph';
 import { WAYPOINT_AFFORDANCE_KIND } from './waypointLayer';
 import { createRemoveWaypointAction } from './routeCommands';
-import { createRouteEditAction, type RouteEdit, type RouteEditOptions } from './waypointAction';
+import { createRouteEditAction, routedData, type RouteEdit, type RouteEditOptions } from './waypointAction';
 import { pinSegment, type RouteHandle } from './waypoints';
 
 interface Rect { x: number; y: number; width: number; height: number }
@@ -157,6 +157,13 @@ describe('createRouteEditAction', () => {
     const { handle, at } = open({ commit }, 'ab', { kind: 'insert', leg: 0, at: { x: 200, y: 20 } });
     handle.onEnd!(at(200, 20), 'commit');
     expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('drops the route the obstacle router stored for the old waypoints with any route edit', () => {
+    const trait = { from: { port: 'e' }, to: { port: 'w' }, router: 'avoid', waypoints: [{ x: 150, y: -100 }], route: [{ x: 150, y: 20 }, { x: 150, y: -100 }] };
+    expect(routedData({ diagram: trait }, trait as never, [])).toEqual({ diagram: { from: { port: 'e' }, to: { port: 'w' }, router: 'avoid' } });
+    const moved = routedData({ diagram: trait }, trait as never, [{ x: 160, y: -100 }]);
+    expect((moved as { diagram: { route?: unknown } }).diagram.route).toBeUndefined();
   });
 
   it('slides an orthogonal segment and writes every bend of the new route', () => {

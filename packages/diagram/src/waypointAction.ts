@@ -45,9 +45,11 @@ const DEFAULT_SNAP_PX = 6;
 const ROUTE_SNAP_ID = 'diagram-route';
 
 /** `data` with its edge trait routed through `waypoints`: owned by the author
- *  from now on, so layout's mark is dropped, and no waypoints at all when there are none. */
+ *  from now on, so layout's mark is dropped, and no waypoints at all when there are none.
+ *  The route the obstacle router stored is dropped too: it was found for the old waypoints, and
+ *  one that still passes the new ones, as any does an empty list, would draw its old detour. */
 export function routedData(data: unknown, trait: DiagramEdge, waypoints: readonly Vec2[]): Record<string, unknown> {
-  const { waypoints: _w, laidOut: _l, ...rest } = trait;
+  const { waypoints: _w, laidOut: _l, route: _r, ...rest } = trait;
   return { ...(data as Record<string, unknown>), diagram: waypoints.length > 0 ? { ...rest, waypoints } : rest };
 }
 
