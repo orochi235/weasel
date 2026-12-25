@@ -125,6 +125,28 @@ describe('reopening a stored lab while its last close is still writing', () => {
   });
 });
 
+describe('a stored lab whose seed cannot open', () => {
+  it('lets go of its records', async () => {
+    const memory = createMemoryAdapter();
+    let listening = 0;
+    const storage: StorageAdapter = {
+      ...memory,
+      subscribe: (prefix, on) => {
+        listening += 1;
+        const off = memory.subscribe?.(prefix, on);
+        return () => {
+          listening -= 1;
+          off?.();
+        };
+      },
+    };
+    await expect(openStoredLab(base, 'lab', storage, { instrument: 'Gone' })).rejects.toThrow(
+      /Gone/,
+    );
+    expect(listening).toBe(0);
+  });
+});
+
 describe('opening an unstored lab', () => {
   // <Lab> opens one during render, so a render React throws away must leave nothing behind to remove.
   it('adds no listener to the page', () => {

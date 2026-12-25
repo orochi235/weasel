@@ -117,8 +117,14 @@ export async function openStoredLab(
     initialMode: mode ?? 'auto',
     instruments,
   });
-  if (seed) seedPresentedTrial(opened.store, opened.records, options, seed);
-  else seedDefaultTrials(opened.store, options);
+  try {
+    if (seed) seedPresentedTrial(opened.store, opened.records, options, seed);
+    else seedDefaultTrials(opened.store, options);
+  } catch (error) {
+    // Nobody is handed the close of a lab whose open failed.
+    await opened.close();
+    throw error;
+  }
   const marks = new Map<string, unknown>();
   await Promise.all(
     opened.store.getState().trials.map(async (trial) => {
