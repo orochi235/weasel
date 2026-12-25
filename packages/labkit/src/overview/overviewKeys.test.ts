@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { viewForKey } from './overviewKeys';
+import { renderHook } from '@testing-library/react';
+import type { View } from '@weasel-js/core';
+import { describe, expect, it, vi } from 'vitest';
+import type { CameraContextValue } from '../canvas/CameraInput';
+import { overviewKeysFor, useOverviewKeys, viewForKey } from './overviewKeys';
 
 // A camera at zoom 2 over a 400×300 host: a visible rect 200×150 world units wide.
 const view = { x: 100, y: 50, scale: { x: 2, y: 2 } };
@@ -21,5 +24,47 @@ describe('viewForKey', () => {
   it('answers no other key, and nothing before the host has a size', () => {
     expect(viewForKey('a', view, host, null)).toBeNull();
     expect(viewForKey('ArrowRight', view, null, null)).toBeNull();
+  });
+});
+
+describe('useOverviewKeys', () => {
+  function mounted() {
+    const box = document.createElement('div');
+    const field = document.createElement('input');
+    box.append(field);
+    document.body.append(box);
+    const set = vi.fn();
+    const camera = {
+      view: { get: (): View => view, set, hostSize: () => host },
+      frame: { originPx: { x: 0, y: 0 }, yDir: 1 },
+      element: () => null,
+    } as unknown as CameraContextValue;
+    renderHook(() => useOverviewKeys({ current: box }, camera, null));
+    const press = (target: Element, key: string) => {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      target.dispatchEvent(e);
+      return e;
+    };
+    return { box, field, set, press };
+  }
+
+  it('moves the camera for a key pressed on the box', () => {
+    const { box, set, press } = mounted();
+    expect(press(box, 'ArrowRight').defaultPrevented).toBe(true);
+    expect(set).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a key pressed in a control inside the box to that control', () => {
+    const { field, set, press } = mounted();
+    expect(press(field, 'Home').defaultPrevented).toBe(false);
+    expect(press(field, 'ArrowLeft').defaultPrevented).toBe(false);
+    expect(set).not.toHaveBeenCalled();
+  });
+});
+
+describe('overviewKeysFor', () => {
+  it('lists Home only for an overview that knows the content it would center on', () => {
+    expect(overviewKeysFor(true).split(' ')).toContain('Home');
+    expect(overviewKeysFor(false).split(' ')).not.toContain('Home');
   });
 });

@@ -13,12 +13,12 @@ import {
 import { type CameraContextValue, pointerElsewhere } from '../canvas/CameraInput';
 import { CanvasStackContext } from '../canvas/CanvasStackContext';
 import { fromCameraView } from '../canvas/cameraView';
-import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
+import { type CanvasLayerDescriptor, isLabkitLayer, paintLayer } from '../canvas/useLayerScheduler';
 import { type ThemeColorSpec, useThemeColors } from '../canvas/useThemeColors';
 import type { ViewportSize, WorldFrame } from '../canvas/worldSpec';
 
-/** A canvas's 2D context sized to `size` at `dpr` device pixels per CSS pixel. */
-function prepare(
+/** Sizes `canvas`'s backing store to `size` at `dpr` device pixels per CSS pixel, and returns its 2D context. */
+function sized(
   canvas: HTMLCanvasElement | null,
   size: ViewportSize,
   dpr: number,
@@ -29,14 +29,25 @@ function prepare(
   const h = Math.round(size.height * dpr);
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
+  return ctx;
+}
+
+/** `sized`, then cleared and scaled to CSS pixels: the chrome's canvas, ready to draw on. */
+function prepare(
+  canvas: HTMLCanvasElement | null,
+  size: ViewportSize,
+  dpr: number,
+): CanvasRenderingContext2D | null {
+  const ctx = sized(canvas, size, dpr);
+  if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size.width, size.height);
   return ctx;
 }
 
-/** The layers an overview redraws: the visible ones, less labkit's own. */
+/** The layers an overview redraws: the visible ones, less those labkit added itself. */
 const shownLayers = (layers: readonly CanvasLayerDescriptor[] | undefined) =>
-  layers?.filter((l) => l.visible && !l.id.startsWith('__lk_')) ?? [];
+  layers?.filter((l) => l.visible && !isLabkitLayer(l)) ?? [];
 
 /** A canvas instrument's layers, each on a canvas of its own as the stack draws them, so one clearing its own
  *  paint leaves those under it; redrawn through the fit camera, and a `timed` one again on each of the stack's
@@ -61,11 +72,9 @@ export function LayersCanvas({
       const view = fromCameraView(fit, local);
       for (const layer of shownLayers(layers)) {
         if (timedOnly && !layer.timed) continue;
-        const ctx = prepare(canvases.current.get(layer.id) ?? null, size, dpr);
-        if (!ctx) continue;
-        ctx.save();
-        layer.render(ctx, view, local);
-        ctx.restore();
+        const ctx = sized(canvases.current.get(layer.id) ?? null, size, dpr);
+        // The stack's own paint: a cleared canvas, an empty path, and a layer that throws costs the rest nothing.
+        if (ctx) paintLayer(ctx, layer, view, local, { ...size, dpr });
       }
     },
     [layers, fit, size, frame.yDir, dpr],
@@ -115,8 +124,11 @@ export function ChromeCanvas({
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const hostEl = camera.element();
   useEffect(() => watchResize(hostEl, redraw), [hostEl]);
-  // No dependency list: this renders only when the pointer, the trial's
-  // camera, the theme or the density changed, and each one changes the chrome.
+  // A pan or zoom need not render this either: the camera's context keeps its identity across one.
+  const { view } = camera;
+  useEffect(() => view.subscribe?.(redraw), [view]);
+  // No dependency list: what renders this (the pointer, the camera's view or host, the theme, the density) each
+  // changes the chrome.
   useLayoutEffect(() => {
     const ctx = prepare(canvas, size, dpr);
     if (!ctx || !colors) return;

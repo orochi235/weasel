@@ -1,4 +1,4 @@
-import { MenuBar } from '@weasel-js/ui/components/MenuBar';
+import { MenuBar, menuBarTitleStates } from '@weasel-js/ui/components/MenuBar';
 import { useMemo } from 'react';
 import { useLabChromeContext } from '../chrome';
 import type { LabContribution } from '../chrome/labTypes';
@@ -15,9 +15,8 @@ export interface LabMenuBarProps {
   shortcuts?: boolean;
 }
 
-/** The lab's menu bar. Its rows run the commands `LabCommands` and `LabZoom` register, so it
- *  must sit inside the lab's actions registry. */
-export function LabMenuBar({
+/** The schema `<LabMenuBar>` draws for `props`. */
+function useLabMenuBarSchema({
   menus,
   contributions,
   addTrial,
@@ -27,11 +26,29 @@ export function LabMenuBar({
   const { instruments } = useLabCommands();
   const ctx = useLabChromeContext();
   const declared = menus?.schema;
-  const schema = useMemo(
+  return useMemo(
     () =>
       labMenuBar({ instruments, addTrial, zoom, header: contributions, declared, shortcuts, ctx }),
     [instruments, addTrial, zoom, contributions, declared, shortcuts, ctx],
   );
+}
+
+/** Which of the lab's menus (`lab`, `view` or a declared one, by key) the menu bar `props` describes draws and
+ *  leaves enabled, as the bar itself judges their conditions. */
+export function useOfferedLabMenus(props: LabMenuBarProps): ReadonlySet<string> {
+  const schema = useLabMenuBarSchema(props);
+  const values = props.menus?.values;
+  return useMemo(() => {
+    const { shown, disabled } = menuBarTitleStates(schema, values);
+    return new Set([...shown].filter((key) => !disabled.has(key)));
+  }, [schema, values]);
+}
+
+/** The lab's menu bar. Its rows run the commands `LabCommands` and `LabZoom` register, so it
+ *  must sit inside the lab's actions registry. */
+export function LabMenuBar(props: LabMenuBarProps) {
+  const { menus } = props;
+  const schema = useLabMenuBarSchema(props);
   return (
     <MenuBar
       schema={schema}

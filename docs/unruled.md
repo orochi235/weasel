@@ -8529,3 +8529,24 @@ Calls the lanes made without a ruling:
   (`value`) and `ElementTargetKept<T>` (`get` and `set`) over `ElementTargetBase<T>`, and `createElementTarget`
   throws for `value` given beside `get` and `set`, which it used to ignore. Leaving the independent optional fields
   with only the runtime refusals was the alternative.
+
+## Audit scour fix 1761 (2026-12-25): lab page and rulers
+
+- 2026-12-25 (the ruling's direction, scour fix 1761): `<LabShell>` measures whether it is its document's page (its
+  bar on, as tall as its own window and as wide as the body's content box, kept current by a `ResizeObserver` and the
+  window's resize) and marks itself `lk-shell--page`; only that, or a framed presenting lab, takes the body's margin
+  away. A headed lab in a sized panel and an inline presenting lab leave the host page's margin. A shell with
+  `bar={false}` never takes it. Correctness picked measuring over a new prop, so existing embeds are fixed without
+  opting in (labkit.lab.page D30, D31).
+- 2026-12-25 (the ruling's direction, scour fix 1761): `document.title` has one owner, `useDocumentTitle`, which keeps
+  every live claim on a document in order. The newest live claim is the title shown, releasing an older one changes
+  nothing, and releasing the last puts back the title the page had before the first. `<Lab>` claims it above its
+  fallbacks, so a custom `fallback` and an embed still loading hold the lab's title too. Newest-live-claim keeps the
+  old outcome for labs mounted in order and never shows a lab that is gone (labkit.lab.page D29, D20).
+- 2026-12-25 (the ruling's direction, scour fix 1761): providing a lab is one act. `LabContextProvider` sets both
+  the lab's contexts from one value (with an optional `commands` that keeps its identity while only `trials` change),
+  `useLabCommands` no longer falls back to `LabContext`, and the raw `LabContext` and `LabCommandsContext` are no
+  longer exported. A provider nested in a `<Lab>` now gives `useLabContext` and `useLabCommands` the same lab. React
+  says nothing about which of two contexts is nearer, and comparing them in the hook would bring back the re-render
+  on every record change, so a breaking change to the public surface was taken over a fix in the hook (labkit.lab.page
+  D36).

@@ -1,4 +1,4 @@
-import { LabContext, type LabContextValue, type RenderContext, TrialIdContext } from '@weasel-js/labkit';
+import { LabContextProvider, type LabContextValue, type RenderContext, TrialIdContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -73,7 +73,7 @@ async function mountCopy(copy: CopyProp | null = COPY): Promise<{
   unmount: () => void;
 }> {
   const tree = (copy: CopyProp | null, view = 'first') => (
-    <LabContext.Provider value={lab}>
+    <LabContextProvider value={lab}>
       <FramePoolContext.Provider value={pool}>
         <TrialFramesContext.Provider value={frames}>
           <TrialIdContext.Provider value="t1">
@@ -92,7 +92,7 @@ async function mountCopy(copy: CopyProp | null = COPY): Promise<{
           </TrialIdContext.Provider>
         </TrialFramesContext.Provider>
       </FramePoolContext.Provider>
-    </LabContext.Provider>
+    </LabContextProvider>
   );
   const { container, rerender, unmount } = render(tree(copy));
   const { frame, received } = connectFrame(container.querySelector('iframe.fg-frame-view') as HTMLIFrameElement);

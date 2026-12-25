@@ -1,6 +1,6 @@
 import '@weasel-js/labkit/styles.css';
 import './shell.css';
-import { Lab, LabContext, type LabContextValue } from '@weasel-js/labkit';
+import { Lab, useLabContext, type LabContextValue } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { cleanup } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
@@ -10,6 +10,12 @@ import { connectFrame, createAnswerBook, describeSchema, flush, storyInstrument 
 import type { IndexEntry } from '../story/types';
 import { StoryGlobalsContext } from '@weasel-js/forge/shell';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
+
+/** Hands `set` the lab around it, on each render. */
+function CaptureLab({ set }: { set: (lab: LabContextValue) => void }) {
+  set(useLabContext());
+  return null;
+}
 
 // The stubbed-observer test in storyInstrument.test.tsx proves the reload; this one proves a real scroll triggers it.
 
@@ -37,12 +43,7 @@ test('a trial scrolled far out of view drops its frame, and on return reloads it
       <div style={{ height: SPACER }} />
       <div style={{ width: 900, height: 600 }}>
         <Lab instruments={[instrument]}>
-          <LabContext.Consumer>
-            {(value) => {
-              lab = value;
-              return null;
-            }}
-          </LabContext.Consumer>
+          <CaptureLab set={(value) => { lab = value; }} />
         </Lab>
       </div>
     </StoryGlobalsContext.Provider>,

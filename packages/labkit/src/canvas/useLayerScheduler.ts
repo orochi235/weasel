@@ -13,6 +13,19 @@ export interface CanvasLayerDescriptor {
   render: (ctx: CanvasRenderingContext2D, view: ViewTransform2D, frame: WorldFrame) => void;
 }
 
+/** The layers labkit adds to an instrument's stack itself, such as the drop ring. Marked where each is made, since a
+ *  layer's id is the instrument's to choose and says nothing about who owns it. */
+const labkitLayers = new WeakSet<CanvasLayerDescriptor>();
+
+/** Marks `layer` as one labkit added, not the instrument's. */
+export function markLabkitLayer<T extends CanvasLayerDescriptor>(layer: T): T {
+  labkitLayers.add(layer);
+  return layer;
+}
+
+/** Whether labkit added `layer` itself (`markLabkitLayer`), rather than the instrument declaring it. */
+export const isLabkitLayer = (layer: CanvasLayerDescriptor): boolean => labkitLayers.has(layer);
+
 interface SchedulerOptions {
   layers: CanvasLayerDescriptor[];
   view: ViewTransform2D;

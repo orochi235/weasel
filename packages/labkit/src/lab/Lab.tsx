@@ -39,6 +39,7 @@ import { useStoreCommands } from './storeCommands';
 import { TriallessPage } from './TriallessPage';
 import { TrialWorkspace } from './TrialWorkspace';
 import { useTriallessHistory, withInstruments } from './trialless';
+import { useDocumentTitle } from './useDocumentTitle';
 import { useFocusedTrial } from './useFocusPick';
 
 function LabFallback({
@@ -50,10 +51,9 @@ function LabFallback({
   header = true,
   pages,
   path,
-  documentTitle,
 }: Pick<
   LabBaseProps,
-  'title' | 'documentTitle' | 'mode' | 'density' | 'theme' | 'nebula' | 'header' | 'pages' | 'path'
+  'title' | 'mode' | 'density' | 'theme' | 'nebula' | 'header' | 'pages' | 'path'
 >) {
   return (
     <LabTheme
@@ -67,7 +67,6 @@ function LabFallback({
         title={title ?? 'Labkit'}
         bar={header}
         mode={mode}
-        {...(documentTitle !== undefined ? { documentTitle } : {})}
         {...(pages ? { pages } : {})}
         {...(path !== undefined ? { path } : {})}
       >
@@ -110,6 +109,8 @@ export function Lab(given: LabProps) {
           ),
   );
   const opened = unstored ?? stored;
+  // Above every return: a custom fallback and an embed still loading draw no shell, and the title is the lab's still.
+  useDocumentTitle(props.documentTitle);
   if (!opened) {
     if (props.fallback !== undefined) return props.fallback;
     // An embed shows nothing until its trial is ready, never the lab's shell.
@@ -117,7 +118,6 @@ export function Lab(given: LabProps) {
     return (
       <LabFallback
         title={props.title}
-        {...(props.documentTitle !== undefined ? { documentTitle: props.documentTitle } : {})}
         mode={props.mode}
         density={props.density}
         {...(props.theme ? { theme: props.theme } : {})}
@@ -174,6 +174,8 @@ function LabRuntime({
   instruments,
   mode,
   clock: _clock,
+  // `<Lab>` claims the title itself, above its fallbacks.
+  documentTitle: _documentTitle,
   chrome,
   labChrome,
   loupe,
@@ -247,7 +249,7 @@ function LabRuntime({
       over={over}
       root={labBody?.closest('.lk-lab') ?? null}
     >
-      <LabCommands contributions={chromeAll.all} addTrial={addsTrial} />
+      <LabCommands contributions={chromeAll.all} addTrial={addsTrial} root={labBody} />
       <PresentationCommands presentation={presentation} />
       <LabRuntimeContexts
         records={opened.records}

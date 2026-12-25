@@ -1,6 +1,6 @@
 import { chromeColorOf, clientToCanvas } from '@weasel-js/core';
 import type { RefObject } from 'react';
-import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
+import { type CanvasLayerDescriptor, markLabkitLayer } from '../canvas/useLayerScheduler';
 import type { DragState } from './DragDropRuntime';
 
 /** `layers` with a ring at the pointer while a palette drag has `onDragOver` feedback: green where a
@@ -15,7 +15,7 @@ export function withDragFeedback(
   const screen = drag.screenPos;
   return [
     ...layers,
-    {
+    markLabkitLayer({
       id: feedbackIdFor(layers),
       visible: true,
       render: (ctx) => {
@@ -33,7 +33,7 @@ export function withDragFeedback(
         ctx.stroke();
         ctx.restore();
       },
-    },
+    }),
   ];
 }
 
