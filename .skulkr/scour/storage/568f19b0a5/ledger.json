@@ -9,16 +9,19 @@
   "packages/storage/src/firstRead.ts",
   "packages/storage/src/index.ts",
   "packages/storage/src/indexedDb.ts",
+  "packages/storage/src/indexedDbConnection.ts",
   "packages/storage/src/json.ts",
   "packages/storage/src/localWrites.ts",
   "packages/storage/src/memory.ts",
   "packages/storage/src/onLeave.ts",
   "packages/storage/src/pbt.fixture.ts",
+  "packages/storage/src/recent.ts",
   "packages/storage/src/records.ts",
   "packages/storage/src/remote.ts",
   "packages/storage/src/types.ts",
   "packages/storage/src/urlHash.ts",
   "packages/storage/src/urlHashAdapter.ts",
+  "packages/storage/src/urlHashRecords.ts",
   "packages/storage/src/webStorage.ts",
   "packages/storage/src/writeQueue.ts"
  ],
@@ -287,6 +290,66 @@
    "at": "2026-12-23T02:30:42.273Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 25,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/25-claude.md",
+   "costUsd": 1.6374263999999998,
+   "minutes": 4.10525,
+   "at": "2026-12-25T17:59:59.817Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 26,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/26-claude.md",
+   "costUsd": 1.5698505999999999,
+   "minutes": 5.140766666666667,
+   "at": "2026-12-25T18:05:13.670Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 27,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/27-claude.md",
+   "costUsd": 1.1702458,
+   "minutes": 3.706783333333333,
+   "at": "2026-12-25T18:09:00.037Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 28,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/28-claude.md",
+   "costUsd": 1.2926083999999998,
+   "minutes": 4.310316666666667,
+   "at": "2026-12-25T18:13:26.330Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 29,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/29-claude.md",
+   "costUsd": 1.5203005999999997,
+   "minutes": 4.09485,
+   "at": "2026-12-25T18:17:38.886Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -2533,6 +2596,437 @@
      24
     ]
    }
+  },
+  {
+   "id": "D99",
+   "claim": "A page leaving while a cache closes never sends the closing batch",
+   "where": "packages/storage/src/writeQueue.ts:189 (close), packages/storage/src/writeQueue.ts:182 (leave)",
+   "severity": "medium",
+   "scenario": "a batch is on its way to a slow store; `cache.set('a', 2)`, then `cache.close()` (a component unmounts), then the page hides or unloads. `close` has taken `a` out of the queue and holds it in `batches.whenIdle` until the earlier batch ends. The leave listener is still attached, but `leave()` calls `sendNow()`, which sees an empty queue and `closed()` and does nothing, so `a` is lost if the page dies before the earlier batch answers. Without the `close()`, the same leave sends `a` at once beside the batch on its way, which is what `leave` promises.",
+   "size": "function",
+   "cause": "closing batch waits for idle and leave cannot reach it",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "claude": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/storage/src/writeQueue.ts"
+   ]
+  },
+  {
+   "id": "D100",
+   "claim": "When five or more IndexedDB stores are opened at once in one new database, the last ones reject",
+   "where": "packages/storage/src/indexedDbConnection.ts:35 (openWithStore)",
+   "severity": "medium",
+   "scenario": "five `createIndexedDbAdapter({ database: 'app', store: 's1'…'s5' })` are first used in the same tick on a new database. The first creates version 1. The other four all open, find no store, and ask for version 2; one creates its store there and the rest open version 2 successfully without theirs. They all ask for 3, then 4, one winning each round. The fifth has used its 3 tries and throws \"would not take a store\", though one more upgrade would have created it. Its `get`/`set`/`list` reject (a record cache opens empty and unwritable until its retry). Every loser made progress, so the count should not be a fixed 3.",
+   "size": "function",
+   "cause": "fixed retry count under contention that grows with the number of stores",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27
+   ],
+   "sources": {
+    "claude": [
+     25,
+     27
+    ]
+   },
+   "fix": [
+    "packages/storage/src/indexedDbConnection.ts"
+   ]
+  },
+  {
+   "id": "D101",
+   "claim": "The first pick of a page resolves null when change comes over 500 ms after focus, losing the chosen file",
+   "where": "packages/storage/src/fileIO.ts:100 (pickFile, onFocus)",
+   "severity": "medium",
+   "scenario": "in a browser that does fire `cancel`, no pick has been canceled yet in this page, so `firesCancel` is false. The user chooses a file the browser takes over 500 ms to hand over (a phone converting a photo or video, a cloud-drive file being fetched). Focus returns, the timer settles the pick with null and removes the input, and the later `change` is ignored: the user chose a file and the caller is told it was canceled. The same happens if the window regains focus while the picker is still open. The slow case is handled only after some earlier pick was canceled.",
+   "size": "function",
+   "cause": "support for `cancel` is learned only from a cancellation",
+   "confidence": "likely",
+   "recurs": "D8",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    29
+   ],
+   "sources": {
+    "claude": [
+     25,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "A subscriber hears a stale value last when an earlier subscriber writes the record during the notice",
+   "where": "packages/storage/src/localWrites.ts:51 (set), packages/storage/src/remote.ts:112 (apply)",
+   "severity": "medium",
+   "scenario": "two listeners on one cache, the first normalizing: on `a = 1` it calls `cache.set('a', 2)`. The nested emit tells the second listener `a = 2`, then the outer emit goes on and tells it `a = 1`. The cache and storage hold 2, but a listener that mirrors `change.value` ends on 1. It happens for local sets and for remote changes; `stillHeld` filters a batch only once, before the emit, so it covers a write by an overruled listener and not one by a change listener.",
+   "fix": [
+    "packages/storage/src/records.ts",
+    "packages/storage/src/localWrites.ts",
+    "packages/storage/src/remote.ts"
+   ],
+   "size": "function",
+   "cause": "re-entrant emit delivers out of order",
+   "confidence": "sure",
+   "recurs": "D91",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27,
+    28
+   ],
+   "sources": {
+    "claude": [
+     25,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "cloneEqual says an error with a custom name differs from its own structured clone",
+   "where": "packages/storage/src/cloneEqual.ts:71 (walk)",
+   "severity": "low",
+   "scenario": "`const e = new Error('x'); e.name = 'ParseError'; await cloneEqual(e, structuredClone(e))` answers false. A structured clone keeps only the built-in error names and reads any other back as `Error`, so `b` is exactly what a clone of `a` reads back as, which is what the function says it tests. A record cache over IndexedDB or memory holding such an error reports its own value as a `remote` change whenever the record is read back.",
+   "size": "line",
+   "cause": "error name compared raw rather than as a clone writes it",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "claude": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/storage/src/cloneEqual.ts"
+   ]
+  },
+  {
+   "id": "D104",
+   "claim": "cloneEqual says a class instance with a Symbol.toStringTag differs from its own structured clone",
+   "where": "packages/storage/src/cloneEqual.ts:48 (walk)",
+   "severity": "low",
+   "scenario": "`class Doc { n = 1; get [Symbol.toStringTag]() { return 'Doc'; } }`: `cloneEqual(d, structuredClone(d))` compares `[object Doc]` with `[object Object]` and answers false. The clone is the plain `{ n: 1 }`, which the function accepts for a class without the tag (\"an object by its own enumerable keys\"). A record cache over a structured-clone store reports a false `remote` change when it reads such a record back.",
+   "size": "function",
+   "cause": "a user-set tag taken for a platform type",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "claude": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/storage/src/cloneEqual.ts"
+   ]
+  },
+  {
+   "id": "D105",
+   "claim": "Comparing a held ArrayBuffer that has since been transferred throws",
+   "where": "packages/storage/src/cloneEqual.ts:68 (walk)",
+   "severity": "low",
+   "scenario": "a cache holds an `ArrayBuffer` by reference; once saved, the app transfers it to a worker, detaching it. Another tab then writes the record: `take` calls `sameNow`, and `new Uint8Array(detached)` throws a TypeError. `apply` stops partway, so that change, any later one in the batch, and the notice of those already applied are all lost. On the read-back path it is an unhandled rejection. A `DataView` on a detached buffer throws the same way at `byteOffset`. The answer should be false.",
+   "size": "line",
+   "cause": "detached buffer not handled",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "claude": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "The first retry wait ignores retryMaxMs",
+   "where": "packages/storage/src/writeQueue.ts:339 (createBackoff), packages/storage/src/firstRead.ts:51 (createFirstRead), packages/storage/src/remote.ts:187 (createRetries)",
+   "severity": "low",
+   "scenario": "`openRecords({ storage, prefix, retryMs: 60_000 })`, with `retryMaxMs` left at 30 000, or `retryMaxMs: 500` with the default `retryMs` of 1000. The first retry waits the whole `retryMs`, longer than \"the longest wait between those tries\", and later ones wait less, so the backoff shrinks. Only the doubled wait is clamped, never the first.",
+   "fix": [
+    "packages/storage/src/records.ts",
+    "packages/storage/src/writeQueue.ts",
+    "packages/storage/src/firstRead.ts",
+    "packages/storage/src/remote.ts"
+   ],
+   "size": "line",
+   "cause": "initial wait not clamped to the maximum",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27,
+    28
+   ],
+   "sources": {
+    "claude": [
+     25,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "downloadBlob leaves a leading dot or space in the filename, which browsers change",
+   "where": "packages/storage/src/fileIO.ts:7 (savableName)",
+   "severity": "low",
+   "scenario": "`downloadBlob(blob, '.gitignore')` or `' notes.txt'`. The name is passed as it is, but browsers alter a leading dot or space in a download's name (Chromium replaces or drops it), each in its own way, so the file is not saved under one name everywhere. The doc comment promises \"every browser saves the same name\" and names only the trailing case.",
+   "size": "line",
+   "cause": "only trailing dots and spaces are normalized",
+   "confidence": "likely",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    28
+   ],
+   "sources": {
+    "claude": [
+     25,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "flush and close resolve true after stopWriting has dropped queued writes",
+   "where": "packages/storage/src/writeQueue.ts:170 (discard)",
+   "severity": "medium",
+   "scenario": "`cache.set('a', 1)`, then within the debounce another tab writes a newer version record and the opener calls `cache.stopWriting()` (prefs' version watch does this from a remote listener). `discard` clears `queued` and records nothing, so `await cache.close()` and `await cache.flush()` have nothing wanted and resolve true, though `a` never reached storage and never will. A write made one line later sets `lost` and makes both resolve false, a flush already waiting on `a` resolves false, and a close over an unread cache resolves false: the same loss is answered two ways. Discarding a non-empty queue should count as lost.",
+   "fix": [
+    "packages/storage/src/writeQueue.ts",
+    "packages/storage/src/records.ts",
+    "packages/storage/src/localWrites.ts"
+   ],
+   "size": "function",
+   "cause": "discarded writes not counted as lost",
+   "confidence": "sure",
+   "recurs": "D61",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    29
+   ],
+   "sources": {
+    "claude": [
+     26,
+     27,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "decodeUrlHash returns garbage text rather than null for an ordinary anchor that happens to be valid base64",
+   "where": "packages/storage/src/urlHash.ts:13 (decodeUrlHash)",
+   "severity": "low",
+   "scenario": "`decodeUrlHash('home')` (or any anchor of base64 letters whose length is not 1 mod 4: `about-us` fails, `features`, `top`, `intro1` do not). `atob` succeeds and gives bytes such as `\\x86\\x89\\x9e`; `decodeURIComponent` passes any character other than `%` through, so the exported function answers that binary string. `encodeUrlHash` only ever encodes percent-encoded ASCII, so a decoded byte outside its output alphabet means the fragment is malformed, and the documented answer is `null`. A caller testing for `null` takes a page anchor for saved state.",
+   "size": "line",
+   "cause": "decoded bytes not checked against what the encoder can write",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "The IndexedDB subscription keeps every announced value while its read is failing or waiting",
+   "where": "packages/storage/src/indexedDb.ts:193 (createSubscribe, remember)",
+   "severity": "low",
+   "scenario": "this tab's read of the database hangs (its open is blocked by another connection) or keeps rejecting, while another tab autosaves one large record every second. Each message appends the whole announced value to `pending.get(key)`, and a failed read puts all of them back, so the list for one key grows by a full copy of the record per announcement for as long as the read does not land. When it does land, `isAnnounced` may compare against every one of them. The list has no bound, and values the store can no longer hold are never dropped.",
+   "size": "function",
+   "cause": "unbounded per-key list of announced values",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "downloadBlob with an empty filename leaves the name to the browser",
+   "where": "packages/storage/src/fileIO.ts:7 (savableName)",
+   "severity": "low",
+   "scenario": "`downloadBlob(blob, '')`, as from an untitled document whose title is the name. `savableName('')` returns `''`, and an empty `download` attribute means \"no suggested name\", so each browser makes up its own, typically the blob URL's UUID. The function promises \"every browser saves the same name\" and replaces every other name a file system would refuse; the empty one needs a stand-in too.",
+   "size": "line",
+   "cause": "empty name not handled as unsavable",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "A rejected write is reported as \"trying again\" when nothing will try again",
+   "where": "packages/storage/src/writeQueue.ts:201 (createWriter, send)",
+   "severity": "low",
+   "scenario": "a cache opened with `retryMs: false`, or one that is closing or has stopped writing, has a write rejected. The console says `could not write \"p:a\"; trying again`, but `retry()` returns without starting a timer in all three cases, and after a close or a stop the write is never sent again. The one message a developer gets about a lost write says the opposite of what happened.",
+   "size": "line",
+   "cause": "warning text ignores retryMs, closed and stopped",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "IndexedDB writes sent as the page leaves are not committed explicitly, so they can be aborted with the page",
+   "where": "packages/storage/src/indexedDbConnection.ts:101 (createTransactions, the returned runner)",
+   "severity": "medium",
+   "scenario": "the user edits and closes the tab inside the 300 ms debounce. `onLeave` sends the write, which begins a readwrite transaction and issues `put`, and then relies on auto-commit. Auto-commit needs the request's success event to be delivered back to a page that is being torn down, and a browser may abort a transaction still waiting for that, losing the edit. `IDBTransaction.commit()`, called right after `body` issues its requests, removes that round trip; every body here issues all its requests synchronously, so it is safe.",
+   "fix": [
+    "packages/storage/src/indexedDbConnection.ts"
+   ],
+   "size": "line",
+   "cause": "no explicit `tx.commit()` on writes",
+   "confidence": "likely",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "claude": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "With retryMaxMs: Infinity, a cache remembers every name it ever wrote and never again takes a heard change directly",
+   "where": "packages/storage/src/remote.ts:56 (createRemote)",
+   "severity": "low",
+   "scenario": "`retryMaxMs: Infinity` is the natural way to ask for an uncapped backoff. It is also the lifetime of `written`, and `after(Infinity)` never fires, so no name is ever forgotten: the map grows with every distinct record written, deleted ones included, until the cache closes, and every later change heard for any of them costs a storage read. With `retryMs: false` such a change is dropped outright if that read fails, however long ago our write was.",
+   "size": "design",
+   "cause": "retry cap reused as the lifetime of the recently-written set, with no finite bound",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    29
+   ],
+   "sources": {
+    "claude": [
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/storage/src/remote.ts",
+    "packages/storage/src/recent.ts",
+    "packages/storage/src/records.ts"
+   ]
+  },
+  {
+   "id": "D115",
+   "claim": "URL fragment writes the browser silently throttles are reported as landed",
+   "where": "packages/storage/src/urlHashRecords.ts:201 (writeFragment, called from edit)",
+   "severity": "low",
+   "scenario": "Chrome ignores `history.replaceState` past its navigation rate limit (about 200 calls in 10 s) with a console warning and no throw. A record cache sends one `set` per dirty record and each is its own `replaceState`, so dragging something that changes a few dozen records, flushed about once a second, reaches it. `edit` never checks that the fragment took: it sets `records = next`, `set` resolves, and `flush()` answers true. The next `read()` parses the old fragment, so the write is gone from the link and from storage and is never retried. An adapter's `set` must reject when the value did not land.",
+   "size": "function",
+   "cause": "no check that `location.href` changed after `replaceState`, and one call per record",
+   "confidence": "likely",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "claude": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "A cache opened where localStorage does not exist retries its first read forever and keeps the process alive",
+   "where": "packages/storage/src/firstRead.ts:60 (failed)",
+   "severity": "low",
+   "scenario": "`openRecordsSync({ storage: localStorageAdapter, prefix })` (or `openPrefsSync`, which passes no `retryMs`) during a server render. `area()` throws a ReferenceError, the failure is treated as transient, and `after` schedules a read every 1 s doubling to 30 s with no end. Each render leaves a timer chain holding its cache, and a one-shot render script never exits. The other browser-only parts (`onLeave`, `subscribe`) do nothing without a `window`; a substrate that is absent should not be retried.",
+   "fix": [
+    "packages/storage/src/firstRead.ts",
+    "packages/storage/src/webStorage.ts"
+   ],
+   "size": "function",
+   "cause": "an absent substrate is treated as a transient read failure",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "claude": [
+     29
+    ]
+   }
   }
  ],
  "lines": 1704,
@@ -2604,9 +3098,18 @@
    "from": "8a1ff7b172f3d0c35b67e12d43e809c97a1e6d29",
    "to": "8a1ff7b172f3d0c35b67e12d43e809c97a1e6d29",
    "changed": false
+  },
+  {
+   "id": "D74",
+   "run": null,
+   "verdict": "fixed",
+   "after": 24,
+   "from": "d8676151d9db170b27c864dbf62007d9af535241",
+   "to": "b10cb93d71fbb6f20257bdec0a8c7a76930b00b5",
+   "changed": true
   }
  ],
- "reviewAt": "d8676151d9db170b27c864dbf62007d9af535241",
+ "reviewAt": "ba1b4d2cc225d4bb3e0c3afe64c7be34d83c7b08",
  "fixMoves": [
   {
    "run": 438,
@@ -2636,6 +3139,13 @@
    "from": "8a1ff7b172f3d0c35b67e12d43e809c97a1e6d29",
    "to": "d8676151d9db170b27c864dbf62007d9af535241",
    "kept": 0.995
+  },
+  {
+   "after": 24,
+   "from": "b10cb93d71fbb6f20257bdec0a8c7a76930b00b5",
+   "to": "ba1b4d2cc225d4bb3e0c3afe64c7be34d83c7b08",
+   "kept": 0.987,
+   "gained": 3
   }
  ]
 }

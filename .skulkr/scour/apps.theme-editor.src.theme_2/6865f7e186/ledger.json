@@ -1,0 +1,804 @@
+{
+ "area": "apps.theme-editor.src.theme_2",
+ "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+ "files": [
+  "apps/theme-editor/src/theme/issues.ts",
+  "apps/theme-editor/src/theme/model.ts",
+  "apps/theme-editor/src/theme/ramps.ts",
+  "apps/theme-editor/src/theme/scales.ts",
+  "apps/theme-editor/src/theme/semantics.ts",
+  "apps/theme-editor/src/theme/starter.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 2.4188334,
+   "minutes": 3.4891666666666667,
+   "at": "2026-12-25T17:48:03.248Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 2.7301729999999997,
+   "minutes": 3.4056333333333333,
+   "at": "2026-12-25T17:51:29.267Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 2.0230284,
+   "minutes": 3.32235,
+   "at": "2026-12-25T17:54:53.462Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 2.3886221999999995,
+   "minutes": 3.4664833333333336,
+   "at": "2026-12-25T17:58:28.146Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 2.2239334000000004,
+   "minutes": 2.9993833333333333,
+   "at": "2026-12-25T18:01:33.153Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Jumping from the inspector to an inherited pins-only token opens the Pins page, which does not list that token",
+   "where": "apps/theme-editor/src/theme/model.ts:66 (jumpLayerFor)",
+   "severity": "medium",
+   "scenario": "The draft is a child of weasel (like `fixtures.ts`'s `child`). Inspect a component that reads a token weasel only pins, which the child does not pin itself (one of the `radius-*` pins other than `radius-md`). derive records it as `{ layer: 'pins', pinned: false }` (packages/theme/src/engine/derive.ts:120). `jumpLayerFor` skips the own-pin branch, because the child does not hold the pin, and falls through to `provenance.layer`, which is `'pins'`. `layerNames('pins')` lists only `def.pins` (model.ts:79), so the workbench switches to a Pins page with no row for the token, and nothing is highlighted or scrolled to. The token also appears on no other page. Expected: the jump lands on a page that lists the token, or the Pins page lists inherited pins that apply.",
+   "fix": [
+    "apps/theme-editor/src/theme/model.ts",
+    "apps/theme-editor/src/theme/entries.ts",
+    "apps/theme-editor/src/TokenLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "the jump target and the page listing disagree about inherited pure pins",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.model",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "apps.theme-editor.src",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D3",
+     "sightings": [
+      2,
+      6,
+      10,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A pinned semantic with no generated value shows `undefined` as its \"Rule produced\" text",
+   "where": "apps/theme-editor/src/theme/semantics.ts:107 (semanticRows)",
+   "severity": "low",
+   "scenario": "`produced: text(p.pinned ? p.generated?.value : token.value)`. `text` is `JSON.stringify` for any non-string, and `JSON.stringify(undefined)` returns `undefined`, not a string. So for a pinned token whose provenance has no `generated` (entries.ts:37 treats `pinned && generated === undefined` as a real case), `produced` is `undefined` although `SemanticCell.produced` is typed `string`. SemanticDrawer then draws an empty `<code>` under \"Rule produced\" where it should show \"—\", as the Pin column does for a missing value.",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts",
+    "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+   ],
+   "size": "line",
+   "cause": "JSON.stringify(undefined) is not a string",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.model",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "apps.theme-editor.src",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D6",
+     "sightings": [
+      3,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Dragging a lightness slider on a ramp with no `lightness` writes an object instead of the two-number tuple",
+   "where": "apps/theme-editor/src/theme/ramps.ts:84 (writeParam)",
+   "severity": "low",
+   "scenario": "Take a lightness ramp whose `lightness` is absent, or anything other than an array. `LightnessParams` (layers/RampsLayer.tsx:79) still draws \"First L\" / \"Last L\" sliders at 0, because `readParam` answers undefined. Dragging one runs `writeParam(entry, 'lightness.0', v)`. The `top` there is not an array, so the call falls through to `{ ...undefined, '0': v }` and writes `lightness: { \"0\": v }`. derive requires `Array.isArray(l) && l.length === 2` (packages/theme/src/engine/entries.ts:117), so the ramp stays invalid however the slider moves. The array case only works once the tuple already exists.",
+   "fix": [
+    "apps/theme-editor/src/theme/ramps.ts"
+   ],
+   "size": "line",
+   "cause": "object fallback used for an array-shaped parameter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.model",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "apps.theme-editor.src",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D17",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Typing a `{token}` reference into a fontFamily token stores a one-item list, so the reference is dead",
+   "where": "apps/theme-editor/src/theme/model.ts:134 (tokenValueFromText)",
+   "severity": "high",
+   "scenario": "weasel's component `panel-title-font` is `{ value: '{font-display}', type: 'fontFamily' }`. On the Components page, edit its text to `{font-mono}`. `tokenValueFromText('fontFamily', '{font-mono}', '{font-display}')` reaches `parseTokenValue('fontFamily', …)`, which returns `['{font-mono}']`. `refTarget` only reads strings, so the pin is no longer an alias: it resolves to the quoted family `'{font-mono}'`, a font that does not exist, and no issue is raised. PinRepair (a pin declared `fontFamily`) and the semantic drawer's Value field take the same path, so repairing a dangling font reference \"succeeds\" with a broken font. Text that is a whole `{…}` reference should be stored as that string whatever the type.",
+   "fix": [
+    "apps/theme-editor/src/theme/model.ts",
+    "packages/theme/src/model/dtcg/value.ts"
+   ],
+   "size": "function",
+   "cause": "alias text parsed as a font stack",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "`themeNameProblem` accepts `list`, a name the theme store can never save",
+   "where": "apps/theme-editor/src/theme/starter.ts:5 (themeNameProblem)",
+   "severity": "medium",
+   "scenario": "New theme → `list`. It matches the regex and is not taken, so the draft is created and edited; every Save then answers `\"list\" is not a theme name`, because `isStorableThemeName` (packages/theme/src/model/store.ts:41) also refuses `list`, the listing route. The name cannot be changed afterwards. The dialog should refuse it, by asking `isStorableThemeName`.",
+   "fix": [
+    "apps/theme-editor/src/theme/starter.ts",
+    "packages/theme/src/engine.ts",
+    "packages/theme/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "the name rule is duplicated and has drifted",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "`readsOf` misses literal aliases, ramp steps and group-qualified refs, so the drawer offers targets that close a cycle",
+   "where": "apps/theme-editor/src/theme/semantics.ts:61 (readsOf)",
+   "severity": "medium",
+   "scenario": "semantics `{ a: { value: '#111111', type: 'color' }, b: { value: '{a}', type: 'color' } }`. Editing `a`, `ruleTargets` should leave `b` out, but `readsOf` looks only at `ref`, `from` and `contrast.against` in a semantic rule, never at a literal `value` that is an alias (which derive follows). `b` is listed in `surfaces`, `refs`, and `offsetFrom` when it ends on a step. Picking Contrast or Offset for `a` starts the rule on `b`, and derive throws a semantic cycle, so the whole draft stops deriving. The same happens with `b: { ref: 'color.a' }` (a group-qualified ref, which model.test.ts shows is supported: `'color.a'` is pushed, never `'a'`), and with a step or contrast rule on a ramp step whose pin is `{a}` (`${ramp}-${step}` is never pushed).",
+   "size": "function",
+   "cause": "the read graph omits edges that derive follows",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A new Step, Contrast or Reference rule can start on a ramp step pinned to the edited semantic, closing a cycle",
+   "where": "apps/theme-editor/src/theme/semantics.ts:151 (defaultRule), with ruleKindProblem at :118",
+   "severity": "low",
+   "scenario": "pins `{ 'gray-50': '{paper}' }` and semantic `paper: { value: '#ffffff', type: 'color' }`. In the drawer for `paper`, pick Step (or Reference). The new rule is `{ ramp: 'gray', step: '50' }` (or `ref: 'gray-50'`), the ramp's first step, which reads `paper`. derive throws a reference cycle. `ruleTargets` filters semantics that reach the edited one, but the ramps passed to `defaultRule` and `ruleKindOptions` get no such filter.",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts",
+    "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+   ],
+   "size": "function",
+   "cause": "the cycle check covers semantics but not ramp steps",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "`stepOf` stops at the first ramp step even when that step is pinned to an alias, disagreeing with derive",
+   "where": "apps/theme-editor/src/theme/model.ts:331 (stepOf)",
+   "severity": "medium",
+   "scenario": "semantic `fill: { ramp: 'accent', step: 'base' }` with pin `accent-base: '{paper}'`, where `paper` is a literal `#ffffff`. A pinned ramp step keeps `provenance.layer === 'ramps'`, so `stepOf('fill')` returns `accent-base` at once, though the chain ends on a literal and the doc says undefined there. derive's `positionAt` follows the pin (\"one pinned to an alias moves to wherever the alias ends\"). So `ruleTargets.offsetFrom` offers `fill`, and an Offset rule started on it is refused with `\"fill\" does not end on a ramp step`. With the pin `{gray-500}`, the table shows step `accent-base` while an offset from `fill` counts from `gray-500`.",
+   "size": "function",
+   "cause": "the ramp-layer check runs before the step's alias pin is followed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/model.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Switching an untyped Step, Offset or Contrast rule to Literal drops its color type and leaves an issue the drawer cannot fix",
+   "where": "apps/theme-editor/src/theme/semantics.ts:158 (defaultRule, `literal`)",
+   "severity": "medium",
+   "scenario": "a semantic `{ ramp: 'gray', step: '500' }` (type omitted, as `RampRuleCommon` allows, and as `defaultRule` itself writes when it starts from an untyped or non-color rule). Pick Literal: the result is `{ value: '' }` with no type. Whatever color is then typed, derive reports `untyped` (\"… needs a type\") and the token has type `unknown`. SemanticDrawer has no type field, so it can only be fixed by editing the file. A rule that lands on a ramp step is a color by definition, so the literal should carry `type: 'color'`. A `ref` rule with no type loses its inferred type the same way.",
+   "size": "function",
+   "cause": "the rule's implied type is not carried over",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts",
+    "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Starting a Reference keeps a non-color type while pointing at a ramp color",
+   "where": "apps/theme-editor/src/theme/semantics.ts:156 (defaultRule, `ref`)",
+   "severity": "low",
+   "scenario": "a semantic `{ value: '8px', type: 'dimension' }` in a theme with ramps; pick Reference. The new rule is `{ type: 'dimension', ref: 'gray-50' }`: a dimension token whose value is a hex color. derive takes the rule's own type and reports nothing. The function drops a non-color type for the three kinds that land on a ramp step (`onRamp`), but this branch also lands on one and spreads `common`. It should start on a target of the same type, or drop the type when it lands on a ramp step.",
+   "size": "line",
+   "cause": "the `ref` default lands on a ramp step but keeps the old type",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "`surfaces` and the contrast cells read a failed token's inherited color, so the drawer offers and passes what derive refuses",
+   "where": "apps/theme-editor/src/theme/semantics.ts:109 (ruleTargets, surfaces), and :215 (semanticRows, `other`)",
+   "severity": "low",
+   "scenario": "a draft extending weasel holds its own `surface-sunken: { ramp: 'gray', step: '55' }`, a step the ramp lacks. derive produces no token, the baked theme leaves it out, and `resolved['--wzl-surface-sunken']` falls through to weasel's color. `surfaces` tests only `resolved`, so it lists `surface-sunken` as solid; a Contrast rule started on it fails with \"contrast needs solid colors on both sides\". `refs` tests `v.result.tokens` and correctly leaves it out. In `semanticRows`, a check against `surface-sunken` likewise shows a measured ratio, possibly \"pass\", while derive's own check skips it as unmeasurable.",
+   "size": "function",
+   "cause": "the resolved theme's fallback is taken for a derived token",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "With no `weasel` in the theme list, every new theme is dead on creation, and one named `weasel` extends itself",
+   "where": "apps/theme-editor/src/theme/starter.ts:15 (starterDefinition)",
+   "severity": "low",
+   "scenario": "ThemeEditor's NoThemes screen (empty or misconfigured themes directory) says \"Name one to start it as a draft\". `starterDefinition('harbor')` always extends `weasel`, but the workbench's lookup holds only the listed themes, so derive throws `Theme \"harbor\" extends \"weasel\", which is not defined` and the editor opens on the does-not-derive screen, whose only way out is discarding. Naming the theme `weasel` passes `themeNameProblem` (nothing exists) and gives `{ name: 'weasel', extends: 'weasel' }`, which throws `extends cycle at theme \"weasel\"`.",
+   "fix": [
+    "apps/theme-editor/src/theme/starter.ts",
+    "apps/theme-editor/src/ThemeEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "hard-coded parent that may be missing or be the theme itself",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "`scaleTable` lists a step another layer replaced as if the scale made it",
+   "where": "apps/theme-editor/src/theme/scales.ts:32 (scaleTable)",
+   "severity": "low",
+   "scenario": "a child theme extends one with scale `space` and defines a component `space-md: { value: '99px', type: 'dimension' }`. derive leaves the scale's `md` unproduced and `space-md` comes from `components`. The Scales page still lists `space-md` with 99px in the `space` ladder and scales its bars by it, though the scale's parameters do not affect it. `rampView` checks provenance and drops such a step (\"it is not part of this ramp\"), and `layerNames` counts it under Components only, so the rail and the page disagree.",
+   "size": "line",
+   "cause": "no provenance check, unlike rampView",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/scales.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "With an axis that has no values, a ramp or scale shows no steps though derive produces them",
+   "where": "apps/theme-editor/src/theme/ramps.ts:61 (stepsWhere), and :147 (anchorSetsHueAndPeakEverywhere)",
+   "severity": "low",
+   "scenario": "`axes: { mode: { default: 'dark', values: {} } }`, a state `deriveDraft` deliberately supports (\"derives once … so its issue reaches the editor\"). derive settles each entry at the default and produces every ramp step, but `alwaysDeclaredSteps` enumerates the axes' combinations, finds none, and returns `[]`. `rampView` has no steps and `gateConstraintsAt` gives `count: 0`, against the doc's \"at a full selection these are the steps `derive` gives there\". `ownTokenNames` and `scaleTable` (through `declaredSteps`) are empty for the same reason, so the rail counts 0 ramps. `anchorSetsHueAndPeakEverywhere` is vacuously true, so a ramp with only a neutral anchor hides its Hue and Chroma peak sliders.",
+   "fix": [
+    "packages/theme/src/engine/steps.ts",
+    "apps/theme-editor/src/theme/ramps.ts",
+    "apps/theme-editor/src/theme/model.ts",
+    "apps/theme-editor/src/theme/scales.ts"
+   ],
+   "size": "function",
+   "cause": "enumerating an empty axis yields no selections",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A contrast failure just under its minimum is described as reaching it",
+   "where": "apps/theme-editor/src/theme/issues.ts:14 (describeIssue)",
+   "severity": "low",
+   "scenario": "a check with `contrast: 4.5` measures 4.497. derive reports `check-failed`, and the message reads \"fg reaches 4.50:1 against surface, under 4.5:1\", which contradicts itself. `contrast-unmet` has the same rounding: \"no step reaches 4.5:1 …; using 500 at 4.50:1\". A failing ratio should be rounded down, or shown with enough digits to read below its minimum.",
+   "size": "line",
+   "cause": "a failing ratio is rounded to nearest",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/issues.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "An entry varying by an undeclared axis is described as \"has no value for tone=\"",
+   "where": "apps/theme-editor/src/theme/issues.ts:6 (describeIssue, missing-axis-value)",
+   "severity": "low",
+   "scenario": "a pin or rule `{ by: 'tone', warm: … }` in a theme with no `tone` axis. `pick` reports `value: ''` when the selection does not name the axis, so the issue list reads \"pins.x has no value for tone=\", with nothing after the equals sign and no hint that the theme lacks the axis. An empty value should be described as an axis the theme does not declare.",
+   "size": "line",
+   "cause": "the empty value standing for an undeclared axis is not handled",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Typed text is normalised on every keystroke, so a trailing space or a font stack's comma cannot be typed into a pin",
+   "where": "apps/theme-editor/src/theme/model.ts:134 (tokenValueFromText)",
+   "severity": "high",
+   "scenario": "TokenLayer converts each keystroke through `tokenValueFromText`, and TokenPanel's text input is controlled by the stored value (TokenControl.tsx TextEditor has no local text). `parseTokenValue` trims, so typing `0 1px 2px` into a shadow or string pin turns `0 ` back into `0` and the next key gives `01px`. For a font stack, typing `Inter,` parses to `['Inter']` and the field reads `Inter` again, so a second family can never be typed; `Open Sans` typed by key becomes `OpenSans`. Only pasting works. Half-typed text should survive until the edit settles, as PinRepair's local text already arranges for the same conversion.",
+   "fix": [
+    "apps/theme-editor/src/TokenLayer.tsx",
+    "packages/ui/src/components/TokenPanel/TokenControl.tsx",
+    "apps/theme-editor/src/theme/model.ts"
+   ],
+   "size": "function",
+   "cause": "lossy text-to-value conversion round-tripped per keystroke",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Adopting a generated ramp also drops the pin on a semantic, component or scale step that replaced one of its steps",
+   "where": "apps/theme-editor/src/theme/model.ts:300 (adoptGenerated)",
+   "severity": "low",
+   "scenario": "a child of weasel has semantic `gray-500` replacing the inherited ramp step, and its own pin on `gray-500` over that semantic. `rampView` leaves that step out of the ramp (\"not part of this ramp\"), yet `adoptGenerated(def, lookup, 'gray')` removes the pin on every declared step name, `gray-500` included. The ramp shows \"Adopt generated\" enabled with no own pin on any step it lists, and pressing it deletes an unrelated semantic's pin and changes no ramp color.",
+   "size": "function",
+   "cause": "steps matched by token name without asking which entry produces the token",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A ramp step pinned to a translucent or non-hex color gets a NaN lightness, which the ramp table prints",
+   "where": "apps/theme-editor/src/theme/ramps.ts:43 (lightnessOf)",
+   "severity": "low",
+   "scenario": "pin `gray-500` to `rgba(0, 0, 0, 0.5)` or `oklch(0.6 0 0)`, both valid color pins. `lightnessOf` answers NaN, `StepView.L` and both neighbouring `dL` are NaN while typed as plain `number`, and the ramp table prints \"NaN\" in three cells. `spreadOf` filters them out, so the gap is known to be unmeasurable there. The type should say the lightness can be absent, as `ContrastCheck.ratio` does with null.",
+   "fix": [
+    "apps/theme-editor/src/theme/ramps.ts",
+    "apps/theme-editor/src/layers/RampsLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "NaN used as the unmeasured value in a field typed number",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Offset is offered, and starts on offset 1, from a semantic on a one-step ramp, where derive rejects it",
+   "where": "apps/theme-editor/src/theme/semantics.ts:138 (defaultRule)",
+   "severity": "low",
+   "scenario": "a ramp with `steps: ['base']` and a semantic on it as the first `offsetFrom` target. `defaultRule('offset')` writes `offset: 1, dir: 'away'`. Derive computes target 1 past the last index 0 and reports `offset 1 runs off ramp`, so the rule the editor chose starts out invalid. `ruleKindProblem` says it can be written; it should start at offset 0 there.",
+   "size": "line",
+   "cause": "fixed default offset not checked against the ramp's length",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The Semantics page owns and reverts a pin by name, dropping branches of modes and densities it does not show",
+   "where": "apps/theme-editor/src/theme/semantics.ts:237 (semanticRows)",
+   "severity": "medium",
+   "scenario": "the draft pins `fg` as `{ by: 'density', compact: '#fff' }` and the workbench shows the regular density. `ownPin` is `Object.hasOwn(draft.pins, name)`, so the row offers Revert although no pin applies in any cell. Pressing it calls `removePin` and deletes the compact pin, which is not on screen. The same happens to any hidden branch of a pin varying by several axes. If an inherited pin fills the shown density, the row also reads as the draft's own instead of `inherited`. Ramps, Components and Pins use `ownPinAt` and `clearPinAt`, which 5ec709e198 says apply everywhere.",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts",
+    "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "pin ownership asked by name rather than at the shown selections",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A new theme's `accent-strong` is darker than its `accent-base`, leaving accent text about 2.5:1 on the dark surface",
+   "where": "apps/theme-editor/src/theme/starter.ts:26 (starterDefinition)",
+   "severity": "medium",
+   "scenario": "create any theme and view it in the default dark mode. The accent walks lightness 0.252 to 0.471, but the anchored base, `#0b6e8a`, sits near L 0.51, so `strong` (0.471) falls below `base`. Weasel's own pins hide this range (dark `accent-strong` is the light `#8c94ee`), but the starter's own ramp stops those pins applying. weasel's `accent-fg` (dark), `accent-hover`, `focus-ring` and `curve-color` all read `accent-strong`, so accent text on `surface` (gray-800, about L 0.21) lands near 2.5:1 and hover goes darker instead of brighter. `strong` should end lighter than the brand seed.",
+   "size": "line",
+   "cause": "lightness range copied from a ramp whose steps weasel pins",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Clearing or editing a pin at a branch with an undeclared axis discards its other, working branches",
+   "where": "apps/theme-editor/src/theme/model.ts:227 (clearPinAt)",
+   "severity": "low",
+   "scenario": "pin `fg` is `{ by: 'mode', light: '#111', dark: { by: 'contrast', high: '#fff' } }` and the theme has no `contrast` axis. The pin applies in light mode. At dark, `reachableAt` is false because it judges only the path at this selection, so `clearPinAt` removes the whole pin, `light` included, though its comment limits that to a pin no selection reaches. `TokenLayer` reads the same answer when a value is typed at dark, and writes `{ by: 'mode', dark: … }` with `light` gone. Only the unreachable branch should go.",
+   "fix": [
+    "apps/theme-editor/src/theme/model.ts",
+    "apps/theme-editor/src/TokenLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "reachability at one selection taken for reachability at all",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The Semantics page throws on a malformed rule that derive reports as an issue",
+   "where": "apps/theme-editor/src/theme/semantics.ts:185 (wantedAt; also readsOf at 58 and ruleSummary at model.ts:318)",
+   "severity": "low",
+   "scenario": "a theme file holds `{ \"ramp\": \"gray\", \"contrast\": { \"min\": 4.5 } }` with `against` forgotten, or a `check` with no `against`. Derive reports `invalid` and carries on, so the workbench opens. Selecting Semantics calls `picked.contrast.against.map` on undefined and throws while rendering, so the page that should show the issue cannot open. A rule that is not an object throws at `'ref' in r` in `ruleSummary`.",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts",
+    "apps/theme-editor/src/theme/model.ts"
+   ],
+   "size": "function",
+   "cause": "editor reads rules without the engine's ruleProblem/checkProblem gate",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A list value on a `number` token becomes a string when edited",
+   "where": "apps/theme-editor/src/theme/model.ts:137 (tokenValueFromText)",
+   "severity": "low",
+   "scenario": "a token `{ type: 'number', value: [1, 2] }`, which `TokenValue` accepts, is shown as `1, 2`. Editing it to `1, 3` takes the `type === 'number'` branch before the list one, `asNumber` fails, and the string `'1, 3'` is stored. The doc says a list stays a list in the spelling `textTypeOf` gives it.",
+   "size": "line",
+   "cause": "type tested before the previous value's shape",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.theme-editor.src.theme",
+ "carried": {
+  "area": "apps.theme-editor.src.model",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "771ff2244787e2e8891529bc50245cb2979a66bc",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0,
+    "minutes": 0,
+    "at": "2026-12-04T04:38:28.514Z",
+    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+    "findings": 0
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.139559,
+    "minutes": 0.12375,
+    "at": "2026-12-05T00:17:22.423Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4369391,
+    "minutes": 2.2834166666666667,
+    "at": "2026-12-23T22:00:01.470Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 20
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.3135397,
+    "minutes": 1.3072166666666667,
+    "at": "2026-12-23T22:01:23.795Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.37633799999999995,
+    "minutes": 1.6633499999999999,
+    "at": "2026-12-23T22:03:05.497Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.3745867,
+    "minutes": 1.5638,
+    "at": "2026-12-23T22:04:40.698Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   }
+  ],
+  "after": 6,
+  "lines": 978
+ },
+ "lines": 863
+}

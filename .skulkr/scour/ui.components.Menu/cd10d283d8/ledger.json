@@ -15,6 +15,7 @@
   "packages/ui/src/components/Menu/menuDom.ts",
   "packages/ui/src/components/Menu/menuParts.ts",
   "packages/ui/src/components/Menu/menuUnder.ts",
+  "packages/ui/src/components/Menu/observeMenuInput.ts",
   "packages/ui/src/components/Menu/useContextMenu.ts",
   "packages/ui/src/components/Menu/useDismiss.ts",
   "packages/ui/src/components/Menu/useMenuPortal.tsx",
@@ -275,6 +276,66 @@
    "at": "2026-12-23T00:12:36.601Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 24,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/24-claude.md",
+   "costUsd": 2.8030188000000003,
+   "minutes": 5.013433333333333,
+   "at": "2026-12-25T18:08:30.108Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 25,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/25-claude.md",
+   "costUsd": 2.0417912,
+   "minutes": 4.22095,
+   "at": "2026-12-25T18:12:52.508Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 26,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/26-claude.md",
+   "costUsd": 2.1485908,
+   "minutes": 4.061466666666666,
+   "at": "2026-12-25T18:16:58.447Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 27,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/27-claude.md",
+   "costUsd": 2.5856464,
+   "minutes": 5.03855,
+   "at": "2026-12-25T18:22:07.561Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 28,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/28-claude.md",
+   "costUsd": 2.5366974,
+   "minutes": 4.378666666666667,
+   "at": "2026-12-25T18:26:37.068Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -2172,6 +2233,518 @@
      23
     ]
    }
+  },
+  {
+   "id": "D82",
+   "claim": "Clicking a color row whose picker is open closes and immediately reopens the picker",
+   "where": "packages/ui/src/components/Menu/MenuPanel.tsx:52 (activate)",
+   "severity": "medium",
+   "scenario": "click a color row, so the picker opens and its dialog takes focus (React Aria's `useDialog` focuses it on mount). Click the row again with a real pointer. The mousedown moves focus from the dialog to the panel (`tabIndex={-1}`), and `usePopover` runs with `shouldCloseOnBlur: true`, so it calls `onOpenChange(false)` → `onPicked` → `setPicking(null)`. The click then runs `activate`, whose toggle sees `was === null` and sets `picking` back to the row. The picker cannot be closed by pressing its row, though the toggle is there to do that. The existing test uses a bare `fireEvent.click`, which moves no focus.",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuColorValue.tsx",
+    "packages/ui/src/components/Menu/MenuPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "blur-close and click-toggle both act on one press",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "claude": [
+     24,
+     25,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A color pick not yet committed is lost when its picker is closed by the menu moving on",
+   "where": "packages/ui/src/components/Menu/MenuColorValue.tsx:44 (MenuColorValue)",
+   "severity": "medium",
+   "scenario": "open a color row's picker, choose a color in the native color dialog (the chip has seen `input` but not `change` or blur), then let the pointer cross another menu row, or have the app close or replace the menu. `picking` clears, or the panels unmount, and `ColorField` unmounts mid-pick. An unmounted `ColorChip` cancels its pick, and `MenuColorValue` wires only `onChange` and registers no `useMenuDraft`, so the color is dropped. A number or text row in the same state commits what was typed (`useMenuDraft`).",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuColorValue.tsx",
+    "packages/ui/src/components/ColorField/ColorField.tsx"
+   ],
+   "size": "function",
+   "cause": "color rows register no draft to flush on removal",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    28
+   ],
+   "sources": {
+    "claude": [
+     24,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Moving the pointer diagonally from a color row to its picker closes the picker",
+   "where": "packages/ui/src/components/Menu/MenuPanel.tsx:68 (MenuPanel)",
+   "severity": "medium",
+   "scenario": "a menu with a color row and other rows below it, the picker open beside the row (`placement=\"end top\"`, so it extends down past the row). The pointer heads down and sideways from the row to a lower control in the picker, such as the opacity slider, and crosses the next row. That row's `pointermove` highlights it, `highlightKey !== picking`, and the picker closes before the pointer reaches it. A submenu in the same place is held open by the controller's diagonal allowance; the picker is never given to it (`setPanel` hears only panels), so the two kinds of child behave differently.",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuPanel.tsx",
+    "packages/ui/src/components/Menu/MenuColorValue.tsx",
+    "packages/menu/src/hover.ts"
+   ],
+   "size": "design",
+   "cause": "diagonal allowance not applied to the picker",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    28
+   ],
+   "sources": {
+    "claude": [
+     24,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A menu near the right edge that grows stays squeezed and truncated instead of moving left",
+   "where": "packages/ui/src/components/Menu/usePanelPlacement.ts:91 (placePanel)",
+   "severity": "medium",
+   "scenario": "the panel is `position: fixed` with `left` set and `width: auto`, so the browser shrinks it to fit the space from that `left` to the viewport's right edge. `placePanel` measures `offsetWidth` with the previous `left` still applied. In a 1200px viewport, a menu opened at x = 1000 and 180px wide is redrawn with rows needing 300px (a longer label, or a value field that grew). It measures 200px, `placeMenu` finds 1000 + 200 fits, and it stays at 1000 with its labels cut by an ellipsis, though flipping or shifting left would show them whole. The same happens on first placement where the portal host's static position is already near the right edge, as in a themed right-hand sidebar. The existing \"widens\" test stubs `offsetWidth`, so it cannot see this.",
+   "fix": [
+    "packages/ui/src/components/Menu/usePanelPlacement.ts",
+    "packages/ui/src/components/Menu/Menu.module.css"
+   ],
+   "size": "line",
+   "cause": "natural width measured under the old `left`; no `width: max-content`",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "claude": [
+     24,
+     25,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A row's composite icon ({ name, mark }) is silently not drawn in a DOM menu",
+   "where": "packages/ui/src/components/Menu/MenuRow.tsx:103 (MenuRow)",
+   "severity": "medium",
+   "scenario": "an action or menu leaf with `icon: { name: 'ui:layer', mark: 'ui:plus' }`, which `IconSpec` allows and routing's `resolveMenu` passes through to the entry. `MenuRow` keeps the icon only when `typeof e.icon === 'string'`, so the row draws no glyph. `resolveIcon` accepts the composite, and the HUD's menu draws the same entry's glyph through `toIconSpec(e.icon)`.",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuRow.tsx"
+   ],
+   "size": "line",
+   "cause": "string-only guard ahead of a resolver that takes the whole spec",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     24,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Row tooltips never open for a menu drawn in a shadow root or another document",
+   "where": "packages/ui/src/components/Menu/MenuPanel.tsx:128 (MenuPanel, RowTip)",
+   "severity": "medium",
+   "scenario": "a menu portaled into a shadow tree, a popout or an iframe, which the rest of the module supports through `byIdNear`. Rest on a disabled row with a `disabledReason`, or on a row with a `description`. `MenuPanel` hands `RowTip` only the row's id, and `RowTip` looks it up with the ambient `document.getElementById`, which finds nothing there, so no tooltip shows. `RowTip` takes an `el` for this, which `MenuPanel` does not pass.",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuPanel.tsx",
+    "packages/ui/src/components/Tree/RowTip.tsx"
+   ],
+   "size": "function",
+   "cause": "id looked up in the ambient document",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "claude": [
+     24,
+     25,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A context menu raised in an iframe or popout and drawn by a host in another window opens at the wrong place",
+   "where": "packages/ui/src/components/Menu/useContextMenu.ts:32 (onContextMenu)",
+   "severity": "medium",
+   "scenario": "the trigger is portaled into an iframe at (300, 200) of the page and `ContextMenuHost` is in the parent, an arrangement the hook supports (it watches keys on the trigger's own window, and a test covers it). A right-click at (10, 10) in the iframe sends `client: { x: 10, y: 10 }`, and `usePanelPlacement` places the panel at (10, 10) of the parent viewport, not (310, 210). Button menus map the trigger's rect with `rectBetweenViews`; a context menu's point is never mapped, and `OpenMenu` does not say which window it belongs to.",
+   "fix": [
+    "packages/ui/src/components/Menu/useContextMenu.ts",
+    "packages/ui/src/components/Menu/usePanelPlacement.ts",
+    "packages/routing/src/menus/menuHost.ts",
+    "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+   ],
+   "size": "design",
+   "cause": "client point used in another window's coordinates",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "claude": [
+     24,
+     25,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "The menu loses the keyboard when the field being edited becomes disabled",
+   "where": "packages/ui/src/components/Menu/ContextMenuHost.tsx:192 (Panels, focus layout effect)",
+   "severity": "medium",
+   "scenario": "focus is in a number or text row's field, and a redraw of the open menu brings that row back `disabled` (an `enableIf` that turned false, or a write that locks the row). The `<input>` becomes natively disabled and the browser drops its focus to the body with no blur event. When the layout effect runs, `activeElement` is still the input, so `focusIsNowhere` is false and nothing refocuses the panel. On any later render `ownedFocus` is false, so it never recovers: the menu stays open while arrows, Enter and Escape go to the page. A redraw that removes the row does recover.",
+   "fix": [
+    "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+   ],
+   "size": "function",
+   "cause": "focus recovery handles a removed field, not a disabled one",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    28
+   ],
+   "sources": {
+    "claude": [
+     24,
+     25,
+     26,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A text row disabled mid-edit keeps showing the uncommitted text, and can write it later",
+   "where": "packages/ui/src/components/Menu/MenuValue.tsx:57 (MenuTextValue)",
+   "severity": "low",
+   "scenario": "type \"abc\" into a text row holding \"x\", then a redraw disables the row. No blur arrives, so `draft` stays \"abc\", and the disabled row shows a value the document does not hold. If a later redraw enables the row and the menu closes, `useMenuDraft` commits \"abc\". A number row's `UnitField` drops its draft when it comes to refuse input.",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuValue.tsx"
+   ],
+   "size": "function",
+   "cause": "draft not dropped when the row becomes disabled",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    28
+   ],
+   "sources": {
+    "claude": [
+     24,
+     25,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A menu opened near the right edge of a page with a classic scrollbar is drawn partly under it",
+   "where": "packages/ui/src/components/Menu/usePanelPlacement.ts:23 (usePanelPlacement)",
+   "severity": "medium",
+   "scenario": "Windows or Linux, with a page that scrolls vertically. `bounds` is `innerWidth × innerHeight`, which includes the scrollbars, so a menu whose right edge falls between `clientWidth` and `innerWidth` counts as fitting, and one shifted to the edge ends at `innerWidth`. Up to about 15px of the panel, its caret or shortcut column included, sits under the scrollbar. The same holds at the bottom with a horizontal scrollbar.",
+   "fix": [
+    "packages/ui/src/components/Menu/usePanelPlacement.ts"
+   ],
+   "size": "line",
+   "cause": "viewport bounds include the scrollbars",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     24,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A link row's navigation is dropped when its own action flushes React synchronously",
+   "where": "packages/ui/src/components/Menu/ContextMenuHost.tsx:108 (OpenPanels, navigate)",
+   "severity": "low",
+   "scenario": "a `MenuButton` item with an `href` whose `onAction` calls `flushSync`. The controller closes the menu first (`onClose` queues the state change), then runs the entry. The `flushSync` inside commits the queued close, the root panel unmounts and `rootPanel.current` becomes null. `withLinks` then calls `navigate(href)`, which finds no panel and returns silently, so the page never changes. The window to navigate should be captured before the row runs.",
+   "fix": [
+    "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+   ],
+   "size": "function",
+   "cause": "window read from a ref cleared by the close",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    27
+   ],
+   "sources": {
+    "claude": [
+     24,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Holding Enter to open a menu runs its first item",
+   "where": "packages/ui/src/components/Menu/MenuPanel.tsx:187 (panelKey)",
+   "severity": "low",
+   "scenario": "focus a `MenuButton` and hold Enter past the key-repeat delay. The first keydown clicks the button, the menu opens with its first row highlighted and the panel takes focus. The next repeated keydown lands on the panel, and `panelKey` passes it to `c.key('Enter')` without looking at `e.repeat`, so the first item runs. A held Enter on a `keepOpen` check row toggles it over and over the same way.",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "auto-repeat treated as a fresh activation",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "claude": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A color row holding no color edits as though it held black",
+   "where": "packages/ui/src/components/Menu/MenuColorValue.tsx:43 (MenuColorValue)",
+   "severity": "medium",
+   "scenario": "a `MenuColorEntry` with `value: undefined`, `alpha: true` and a `set` (the row draws \"—\"). Its picker passes `value={undefined}` to `ColorField` without `unset`, so the field treats the placeholder `#000000` as a held color. Moving the opacity slider writes `#00000080`, a black nobody chose, where `ColorField` keeps the slider disabled for an unset color. Picking black in the native picker commits nothing, because the pick equals the placeholder, so the row stays \"—\". With `unset={value === undefined}` the slider is inert until a color is picked and every pick counts as a change.",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuColorValue.tsx"
+   ],
+   "size": "line",
+   "cause": "unset state not passed to ColorField",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27,
+    28
+   ],
+   "sources": {
+    "claude": [
+     25,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A menu hung from a button in an iframe with CSS padding is placed off by that padding",
+   "where": "packages/ui/src/components/Menu/menuDom.ts:47 (viewportOrigin)",
+   "severity": "low",
+   "scenario": "the button is in a same-origin iframe styled `padding: 20px` and the panel portals to the parent page. The frame's document starts at the iframe's content box, but `viewportOrigin` adds only the border (`clientLeft`, `clientTop`) to the frame's rect, so the panel sits 20px up and left of its place under the button.",
+   "size": "line",
+   "cause": "frame padding ignored",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "claude": [
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A submenu row's description tooltip covers the submenu it opened",
+   "where": "packages/ui/src/components/Menu/MenuPanel.tsx:127 (MenuPanel, the `RowTip`)",
+   "severity": "medium",
+   "scenario": "hover a submenu row that has a `description`. Its panel opens at the row's right edge after 200 ms, and the row's tooltip opens after 300 ms, also placed `right` of the same row, at the same `--wzl-z-popover` rank. The row stays highlighted while its child is open, so the tooltip stays over the submenu's first rows for as long as the submenu is used. `RowTip` is passed `why` with no regard to `props.childOpen`; it should say nothing once the child is open.",
+   "size": "line",
+   "cause": "row tip not suppressed while the row's child panel is open",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     26,
+     27
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Menu/MenuPanel.tsx"
+   ]
+  },
+  {
+   "id": "D97",
+   "claim": "Typing in a text row with no value and erasing it writes an empty string",
+   "where": "packages/ui/src/components/Menu/MenuValue.tsx:69 (MenuTextValue, `end`)",
+   "severity": "low",
+   "scenario": "a text entry with `value: undefined` (\"none\") shows an empty field. Type `a`, press Backspace, then Enter, or click away. The draft is `''`, not null, so `c.setText(e, '')` runs. The controller compares it with the held `undefined`, sees a change, and calls the entry's `set('')`, though the field reads exactly as it did when the edit began. A draft equal to what the field showed should end with no write.",
+   "size": "line",
+   "cause": "\"none\" shown as `''` but compared as `undefined`",
+   "confidence": "likely",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Editing a value row closes the menu where the on-screen keyboard resizes the page",
+   "where": "packages/ui/src/components/Menu/useDismiss.ts:39 (useDismiss)",
+   "severity": "low",
+   "scenario": "on a touch device whose keyboard resizes the layout viewport, such as a page whose viewport meta sets `interactive-widget=resizes-content`, tap a number or text row. The field takes focus, the keyboard opens, the window fires `resize`, and `closeMenu` runs, so the menu closes before anything can be typed. The `blur` handler makes an exception for a color input in the menu; `resize` makes none for a focused field.",
+   "size": "function",
+   "cause": "every window resize treated as a dismissal",
+   "confidence": "likely",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    28
+   ],
+   "sources": {
+    "claude": [
+     26,
+     28
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Menu/useDismiss.ts"
+   ]
+  },
+  {
+   "id": "D99",
+   "claim": "In a right-to-left menu a shortcut's text is reordered, and a bracket key reads as the other bracket",
+   "where": "packages/ui/src/components/Menu/Menu.module.css:89 (.shortcut), drawn at packages/ui/src/components/Menu/MenuRow.tsx:100",
+   "severity": "medium",
+   "scenario": "a menu with `dir=\"rtl\"` and the ordinary shortcuts `⌘]` (Bring forward) and `⌘[` (Send backward). The span holds plain text with no direction of its own, so its neutral characters take the RTL paragraph's direction and brackets are mirrored: `⌘]` is drawn as `[⌘`, `Ctrl+]` as `[+Ctrl`, and `⌘⇧Z` as `Z⇧⌘`. The key drawn for Bring forward looks like the one for Send backward. The span needs a left-to-right isolate or `unicode-bidi: plaintext`, as `Keycaps.module.css` sets for its text.",
+   "fix": [
+    "packages/ui/src/components/Menu/Menu.module.css"
+   ],
+   "size": "line",
+   "cause": "no bidi isolation on key text",
+   "confidence": "likely",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "claude": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "In a right-to-left menu a color row's hex can be drawn with its # at the wrong end",
+   "where": "packages/ui/src/components/Menu/MenuColorValue.tsx:31 (MenuColorValue)",
+   "severity": "low",
+   "scenario": "a menu with `dir=\"rtl\"` and a color row holding `#ff0000`. The value is bare text in an RTL span. A `#` followed by a letter is a neutral, so it takes the paragraph's direction and the row reads `ff0000#`; `#336699`, whose `#` sits beside a digit, reads correctly in the same menu. The value should be isolated left to right.",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuColorValue.tsx",
+    "packages/ui/src/components/Menu/Menu.module.css"
+   ],
+   "size": "line",
+   "cause": "no bidi isolation on the hex text",
+   "confidence": "likely",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "claude": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "In a right-to-left menu under a left-to-right locale, the color picker opens on the wrong side",
+   "where": "packages/ui/src/components/Menu/MenuColorValue.tsx:38 (MenuColorValue)",
+   "severity": "low",
+   "scenario": "a menu opened from a `dir=\"rtl\"` element with React Aria's locale left at English. Submenus follow `open.dir` and open to the left, but the picker's `placement=\"end top\"` is resolved from React Aria's locale, so it opens to the right, back over where the menu was opened from. The two kinds of child panel answer the menu's direction differently.",
+   "fix": [
+    "packages/ui/src/components/Menu/MenuColorValue.tsx",
+    "packages/ui/src/components/Menu/MenuRow.tsx",
+    "packages/ui/src/components/Menu/MenuPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "direction read from the locale, not the menu",
+   "confidence": "likely",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "claude": [
+     28
+    ]
+   }
   }
  ],
  "target": null,
@@ -2220,9 +2793,18 @@
    "from": "2dbbfe61624d28b318066388a3005c7bae9bea73",
    "to": "2dbbfe61624d28b318066388a3005c7bae9bea73",
    "changed": false
+  },
+  {
+   "id": "D65",
+   "run": null,
+   "verdict": "fixed",
+   "after": 23,
+   "from": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "to": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "changed": false
   }
  ],
- "reviewAt": "2923afbf58d61f1885d04180dcdc1f7cf17743cb",
+ "reviewAt": "580697c0bf72b35ed10857a83c90f38f60af582b",
  "fixMoves": [
   {
    "run": 532,
@@ -2251,6 +2833,13 @@
    "from": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
    "to": "2dbbfe61624d28b318066388a3005c7bae9bea73",
    "changed": true
+  },
+  {
+   "run": 1088,
+   "after": 23,
+   "from": "2923afbf58d61f1885d04180dcdc1f7cf17743cb",
+   "to": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "changed": true
   }
  ],
  "drifts": [
@@ -2266,6 +2855,12 @@
    "from": "2dbbfe61624d28b318066388a3005c7bae9bea73",
    "to": "2923afbf58d61f1885d04180dcdc1f7cf17743cb",
    "kept": 0.989
+  },
+  {
+   "after": 23,
+   "from": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "to": "580697c0bf72b35ed10857a83c90f38f60af582b",
+   "kept": 0.948
   }
  ]
 }

@@ -1,11 +1,11 @@
 # quantity.units: saturation
 
-Repeated blind reviews of the area `quantity.units` (7 files, 909 lines) at the frozen commit
+Repeated blind reviews of the area `quantity.units` (8 files, 909 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.27, or 40 occasions have run.
-Stopped: D48 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report quantity.units` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.53, or 40 occasions have run.
+Stopped: D71 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $3.23. `skulkr scour report quantity.units` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,29 +25,35 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | claude |        1 |   1 |       11 |   6 |   0 |       24.1 |   13.1 |    21.8% | $1.26 |    $0.76 |     4.5 |
 |   9 | claude |        4 |   4 |       15 |  10 |   0 |       55.0 |   40.0 |    32.4% | $1.22 |    $0.64 |     4.3 |
 |  10 | claude |        2 |   0 |       15 |   9 |   1 |       31.2 |   16.2 |    28.3% | $0.94 |    $0.70 |     3.3 |
-|  11 | claude |        2 |   2 |       17 |  11 |   1 |       42.0 |   25.0 |    32.7% | $2.00 |    $0.73 |     5.7 |
-|  12 | claude |        2 |   0 |       17 |  11 |   1 |       42.2 |   25.2 |    32.8% | $1.34 |    $0.81 |     5.0 |
-|  13 | claude |        3 |   2 |       19 |  13 |   1 |       55.0 |   36.0 |    36.7% | $1.28 |    $0.79 |     5.0 |
-|  14 | claude |        4 |   1 |       20 |  12 |   3 |       42.3 |   22.3 |    30.4% | $0.87 |    $0.80 |     3.2 |
-|  15 | claude |        2 |   1 |       21 |  13 |   3 |       47.3 |   26.3 |    32.3% | $1.96 |    $0.85 |     5.9 |
-|  16 | claude |        1 |   0 |       21 |  13 |   3 |       47.4 |   26.4 |    32.3% | $0.88 |    $0.90 |     3.2 |
-|  17 | claude |        3 |   2 |       23 |  14 |   4 |       46.1 |   23.1 |    32.2% | $1.57 |    $0.89 |     5.7 |
-|  18 | claude |        2 |   0 |       23 |  14 |   3 |       53.9 |   30.9 |    31.8% | $0.73 |    $0.92 |     2.7 |
-|  19 | claude |        1 |   1 |       24 |  15 |   3 |       59.5 |   35.5 |    33.3% | $1.01 |    $0.92 |     3.8 |
-|  20 | claude |        3 |   1 |       25 |  15 |   3 |       60.6 |   35.6 |    31.3% | $1.26 |    $0.93 |     4.8 |
-|  21 | claude |        2 |   1 |       25 |  14 |   4 |       48.3 |   23.3 |    28.4% | $0.93 |    $0.97 |     3.6 |
-|  22 | claude |        3 |   1 |       26 |  15 |   4 |       52.8 |   26.8 |    29.3% | $1.14 |    $0.98 |     4.3 |
-|  23 | claude |        1 |   0 |       26 |  15 |   4 |       52.9 |   26.9 |    28.7% | $1.44 |    $1.03 |     5.3 |
-|  24 | claude |        2 |   0 |       26 |  15 |   4 |       53.0 |   27.0 |    28.2% | $0.89 |    $1.07 |     3.2 |
-|  25 | codex  |        1 |   0 |       26 |  15 |   4 |       53.0 |   27.0 |    28.2% | $0.02 |    $1.07 |     0.2 |
-|  26 | codex  |       11 |   8 |       34 |  23 |   4 |       97.6 |   63.6 |    37.8% | $0.23 |    $0.82 |     2.1 |
-|  27 | codex  |       12 |   3 |       37 |  21 |   9 |       60.6 |   23.6 |    29.9% | $0.29 |    $0.77 |     2.3 |
-|  28 | codex  |       14 |   6 |       43 |  26 |   6 |       97.3 |   54.3 |    32.4% | $0.27 |    $0.66 |     2.6 |
-|  29 | codex  |        4 |   4 |       47 |  30 |   6 |      119.4 |   72.4 |    35.6% | $0.31 |    $0.61 |     1.2 |
-|  30 | codex  |        9 |   5 |       52 |  31 |  10 |       98.4 |   46.4 |    33.0% | $0.38 |    $0.56 |     2.0 |
-|  31 | codex  |        9 |   5 |       57 |  33 |  12 |      100.9 |   43.9 |    31.9% | $0.42 |    $0.52 |     2.2 |
-|  32 | codex  |       10 |   3 |       60 |  35 |   8 |      134.2 |   74.2 |    31.1% | $0.40 |    $0.50 |     3.2 |
-|  33 | codex  |        8 |   3 |       63 |  38 |   8 |      150.5 |   87.5 |    31.5% | $0.37 |    $0.48 |     1.9 |
+|  11 | claude |        2 |   2 |       16 |  10 |   1 |       36.5 |   20.5 |    30.6% | $2.00 |    $0.78 |     5.7 |
+|  12 | claude |        2 |   0 |       16 |  10 |   1 |       36.6 |   20.6 |    30.7% | $1.34 |    $0.86 |     5.0 |
+|  13 | claude |        3 |   2 |       18 |  12 |   1 |       48.5 |   30.5 |    34.8% | $1.28 |    $0.84 |     5.0 |
+|  14 | claude |        4 |   1 |       19 |  11 |   3 |       37.7 |   18.7 |    28.5% | $0.87 |    $0.84 |     3.2 |
+|  15 | claude |        2 |   1 |       20 |  12 |   3 |       42.4 |   22.4 |    30.5% | $1.96 |    $0.90 |     5.9 |
+|  16 | claude |        1 |   0 |       20 |  12 |   3 |       42.5 |   22.5 |    30.6% | $0.88 |    $0.94 |     3.2 |
+|  17 | claude |        3 |   2 |       22 |  13 |   4 |       41.9 |   19.9 |    30.5% | $1.57 |    $0.93 |     5.7 |
+|  18 | claude |        2 |   0 |       22 |  13 |   3 |       48.6 |   26.6 |    30.1% | $0.73 |    $0.96 |     2.7 |
+|  19 | claude |        1 |   1 |       23 |  14 |   3 |       53.9 |   30.9 |    31.8% | $1.01 |    $0.96 |     3.8 |
+|  20 | claude |        3 |   1 |       24 |  14 |   3 |       55.0 |   31.0 |    29.8% | $1.26 |    $0.97 |     4.8 |
+|  21 | claude |        2 |   1 |       24 |  13 |   4 |       44.1 |   20.1 |    26.8% | $0.93 |    $1.01 |     3.6 |
+|  22 | claude |        3 |   1 |       25 |  14 |   4 |       48.4 |   23.4 |    27.8% | $1.14 |    $1.02 |     4.3 |
+|  23 | claude |        1 |   0 |       25 |  14 |   4 |       48.4 |   23.4 |    27.3% | $1.44 |    $1.08 |     5.3 |
+|  24 | claude |        2 |   0 |       25 |  14 |   4 |       48.5 |   23.5 |    26.8% | $0.89 |    $1.11 |     3.2 |
+|  25 | codex  |        1 |   0 |       25 |  14 |   4 |       48.5 |   23.5 |    26.8% | $0.02 |    $1.11 |     0.2 |
+|  26 | codex  |       11 |   8 |       33 |  22 |   4 |       91.2 |   58.2 |    36.8% | $0.23 |    $0.85 |     2.1 |
+|  27 | codex  |       12 |   3 |       36 |  20 |   9 |       57.4 |   21.4 |    28.9% | $0.29 |    $0.79 |     2.3 |
+|  28 | codex  |       14 |   6 |       42 |  25 |   6 |       92.2 |   50.2 |    31.5% | $0.27 |    $0.68 |     2.6 |
+|  29 | codex  |        4 |   4 |       45 |  28 |   6 |      108.1 |   63.1 |    34.0% | $0.31 |    $0.64 |     1.2 |
+|  30 | codex  |        9 |   5 |       50 |  30 |   9 |       98.3 |   48.3 |    33.0% | $0.38 |    $0.59 |     2.0 |
+|  31 | codex  |        9 |   5 |       55 |  32 |  11 |      100.0 |   45.0 |    31.9% | $0.42 |    $0.54 |     2.2 |
+|  32 | codex  |       10 |   3 |       58 |  34 |   8 |      128.0 |   70.0 |    31.3% | $0.40 |    $0.52 |     3.2 |
+|  33 | codex  |        8 |   3 |       61 |  37 |   8 |      144.0 |   83.0 |    32.0% | $0.37 |    $0.50 |     1.9 |
+|  34 | claude |        7 |   5 |       66 |  42 |   8 |      173.0 |  107.0 |    34.6% | $1.79 |    $0.49 |     3.7 |
+|  35 | claude |        6 |   3 |       69 |  44 |   9 |      173.5 |  104.5 |    35.1% | $1.78 |    $0.49 |     4.0 |
+|  36 | claude |        8 |   4 |       73 |  44 |  13 |      145.4 |   72.4 |    32.8% | $1.74 |    $0.49 |     4.0 |
+|  37 | claude |        7 |   0 |       73 |  40 |  14 |      128.6 |   55.6 |    28.2% | $1.66 |    $0.51 |     4.0 |
+|  38 | claude |        8 |   0 |       73 |  40 |  11 |      143.8 |   70.8 |    27.2% | $1.45 |    $0.53 |     3.5 |
+|  39 | claude |        8 |   1 |       74 |  40 |  11 |      144.9 |   70.9 |    25.9% | $1.50 |    $0.55 |     3.4 |
 
 ## Estimates
 
@@ -56,9 +62,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       20 |       48.8 |   28.8 |    27.7% |       – |
-| all sources    | Chao2     |        34 |       65 |       33.0 |  960.0 |    93.7% |       – |
-| claude × codex | Chapman   |         – |       63 |     1025.0 |  962.0 |        – |       0 |
+| claude         | Chao2     |         6 |       14 |       16.2 |    2.2 |     8.1% |       – |
+| all sources    | Chao2     |        40 |       76 |       39.0 |  663.0 |    89.7% |       – |
+| claude × codex | Chapman   |         – |       74 |      739.0 |  665.0 |        – |       1 |
 
 ## Defects
 
@@ -84,7 +90,7 @@ Each source's column counts the occasions that found the defect.
 | D16 | parseUnitExpr cannot read exponent notation: `1e3mm` throws or resolves as unit `e`                                                                                                 | packages/quantity/src/unitExpr.ts:27 (TOKEN)                                                        |     9 |      2 |     0 | low      |
 | D17 | formatUnit writes a non-finite value as `Infinityin` / `NaNmm`                                                                                                                      | packages/quantity/src/units.ts:136 (formatUnit)                                                     |     9 |      1 |     0 | low      |
 | D18 | scaleBar's label rounds a caller-given length to three decimal places, so a 1/16 in bar is labeled `0.063in`                                                                        | packages/quantity/src/scaleBar.ts:25 (LENGTH), used at :67 (scaleBar)                               |    11 |      4 |     0 | low      |
-| D19 | unitExpr resolves `%` against `percentOf` but not `percent`, which is the catalog's name for the same unit                                                                          | packages/quantity/src/unitExpr.ts:208 (resolveValue)                                                |    11 |      1 |     0 | low      |
+| D19 | unitExpr resolves `%` against `percentOf` but not `percent`, which is the catalog's name for the same unit                                                                          | packages/quantity/src/unitExpr.ts:208 (resolveValue)                                                |    11 |      4 |     0 | low      |
 | D20 | scaleBar tests for a whole number of a unit with an absolute 1e-9 tolerance, so a large count of a non-power-of-ten unit fails the test and the label falls back to an awkward unit | packages/quantity/src/scaleBar.ts:64 (scaleBar)                                                     |    13 |      2 |     0 | low      |
 | D21 | resolveScoped adds every scope's offset even when resolving a size, though scopesOf documents offsets as applying only to values that position a node                               | packages/quantity/src/scope.ts:59 (resolveScoped)                                                   |    13 |      5 |     0 | medium   |
 | D22 | Resolving a stored UnitExpr nested deeper than MAX_DEPTH overflows the stack instead of throwing the depth error                                                                    | packages/quantity/src/unitExpr.ts:184 (resolveNode)                                                 |    14 |      1 |     0 | low      |
@@ -112,12 +118,12 @@ Each source's column counts the occasions that found the defect.
 | D44 | Converting to a unit that reverses the axis can change the tone assigned to the same amount.                                                                                        | packages/quantity/src/view.ts:76 (QuantityView.to)                                                  |    28 |      0 |     1 | low      |
 | D45 | Compact fractions fail to parse when followed by a known unit whose name starts with an operator.                                                                                   | packages/quantity/src/unitExpr.ts:29 (tokenize)                                                     |    28 |      0 |     1 | low      |
 | D46 | Step snapping can return infinity for a finite input.                                                                                                                               | packages/quantity/src/spin.ts:43 (stepsFrom)                                                        |    28 |      0 |     1 | low      |
-| D47 | Page Down from positive infinity skips the finite maximum                                                                                                                           | packages/quantity/src/spin.ts:64 (spinKey)                                                          |    29 |      0 |     4 | medium   |
+| D47 | Page Down from positive infinity skips the finite maximum                                                                                                                           | packages/quantity/src/spin.ts:64 (spinKey)                                                          |    29 |      3 |     4 | medium   |
 | D48 | Reversing a stepped tone ramp changes the color at its seams                                                                                                                        | packages/quantity/src/tones.ts:51 (rescaledTones)                                                   |    29 |      0 |     5 | medium   |
 | D49 | Formatting infinity in a reversed unit keeps the base-unit sign                                                                                                                     | packages/quantity/src/units.ts:143 (formatUnit)                                                     |    29 |      0 |     4 | medium   |
 | D50 | Converting a quantity drops the source unit from accepted input                                                                                                                     | packages/quantity/src/view.ts:85 (QuantityView.to)                                                  |    29 |      0 |     2 | medium   |
 | D51 | A scale bar skips a round length at an exact decimal fit                                                                                                                            | packages/quantity/src/scaleBar.ts:103 (longestNice)                                                 |    30 |      0 |     2 | medium   |
-| D52 | Scoped size resolution applies a position offset                                                                                                                                    | packages/quantity/src/scope.ts:63 (resolveScoped)                                                   |    30 |      0 |     3 | medium   |
+| D52 | Scoped size resolution applies a position offset                                                                                                                                    | packages/quantity/src/scope.ts:63 (resolveScoped)                                                   |    30 |      1 |     3 | medium   |
 | D53 | Reversing a blended tone ramp changes the spoken tone inside a band                                                                                                                 | packages/quantity/src/tones.ts:49 (rescaledTones)                                                   |    30 |      0 |     4 | medium   |
 | D54 | Padding an ordinary decimal to twenty places exposes binary digits                                                                                                                  | packages/quantity/src/units.ts:149 (formatUnit)                                                     |    30 |      0 |     1 | low      |
 | D55 | Converting a quantity to its own unit changes its stored value                                                                                                                      | packages/quantity/src/view.ts:73 (QuantityView.to)                                                  |    30 |      0 |     4 | low      |
@@ -132,3 +138,16 @@ Each source's column counts the occasions that found the defect.
 | D64 | A scale bar can have a negative screen width under a reflected scope                                                                                                                | packages/quantity/src/scaleBar.ts:59 (scaleBar)                                                     |    33 |      0 |     1 | medium   |
 | D65 | Parentheses let unary arithmetic bypass the ban on offset units                                                                                                                     | packages/quantity/src/unitExpr.ts:179 (parseUnitExpr)                                               |    33 |      0 |     1 | low      |
 | D66 | A root scope can apply a conversion to its own base units                                                                                                                           | packages/quantity/src/scope.ts:32 (toRoot)                                                          |    33 |      0 |     1 | medium   |
+| D67 | QuantityView.to on a value with a `bytes` display shows the converted number as bytes                                                                                               | packages/quantity/src/view.ts:67 (QuantityView.to)                                                  |    34 |      3 |     0 | medium   |
+| D68 | QuantityView.to converts an untagged duration from the system's base, not from the seconds it shows in                                                                              | packages/quantity/src/view.ts:68 (QuantityView.to)                                                  |    34 |      1 |     0 | low      |
+| D69 | A carried unit name ending in a digit swallows the first digit of the next term                                                                                                     | packages/quantity/src/unitExpr.ts:47 (carriedUnitAt)                                                |    34 |      1 |     0 | low      |
+| D70 | resolveUnitExpr rejects expressions parseUnitExpr accepts, as it counts two levels per parenthesis                                                                                  | packages/quantity/src/unitExpr.ts:206 (resolveNode)                                                 |    34 |      2 |     0 | low      |
+| D71 | resolveUnit and parseNumber give different numbers for the same amount in a unit smaller than the base                                                                              | packages/quantity/src/units.ts:128 (convertUnitValue)                                               |    34 |      5 |     0 | low      |
+| D72 | scaleBar relabels a caller's fractional length in a larger unit it does not divide into, as a long repeating decimal                                                                | packages/quantity/src/scaleBar.ts:83 (scaleBar, `whole ?? fills[0]`)                                |    35 |      4 |     0 | medium   |
+| D73 | Sums in resolveUnitExpr keep binary noise that the package's other unit sums remove                                                                                                 | packages/quantity/src/unitExpr.ts:237 (combine, `add` and `sub`)                                    |    35 |      5 |     0 | low      |
+| D74 | A negative `drawnAt` makes scaleBar return a negative pixel length and always pick the shortest bar                                                                                 | packages/quantity/src/scaleBar.ts:67 (scaleBar)                                                     |    35 |      4 |     0 | low      |
+| D75 | scaleBar draws the next shorter length when a round length fits `maxPx` exactly but the division rounds down                                                                        | packages/quantity/src/scaleBar.ts:72 (scaleBar), :102 (longestFitting), :118 (longestNice)          |    36 |      2 |     0 | low      |
+| D76 | Home and End move a value to an infinity no endless end allows when a bound is written as ±Infinity                                                                                 | packages/quantity/src/spin.ts:126 (finiteSpin)                                                      |    36 |      4 |     0 | low      |
+| D77 | A percentage resolves with binary noise on ordinary values                                                                                                                          | packages/quantity/src/unitExpr.ts:283 (resolveValue)                                                |    36 |      2 |     0 | low      |
+| D78 | A scope boundary with an offset adds it without the decimal rounding a unit's offset gets                                                                                           | packages/quantity/src/scope.ts:37 (toRoot), :56 (fromRoot)                                          |    36 |      3 |     0 | low      |
+| D79 | formatUnit writes negatives with an ASCII hyphen where the `unit` display writes U+2212                                                                                             | packages/quantity/src/units.ts:167 (formatUnit)                                                     |    39 |      1 |     0 | low      |

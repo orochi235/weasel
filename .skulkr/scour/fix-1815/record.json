@@ -1,0 +1,513 @@
+{
+ "run": 1815,
+ "areas": [
+  {
+   "area": "ui.components.Menu",
+   "ledgerCommit": "cd10d283d884d05e19c1feb55ddb848c42749ffa",
+   "size": 20,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bd82f2d9e089d11b69c24a3c18ee7970847a07ff",
+     "defects": [
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuValue.tsx"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/Menu.module.css"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuColorValue.tsx",
+        "packages/ui/src/components/Menu/Menu.module.css"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuColorValue.tsx",
+        "packages/ui/src/components/Menu/MenuRow.tsx",
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuColorValue.tsx"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuColorValue.tsx",
+        "packages/ui/src/components/ColorField/ColorField.tsx"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuColorValue.tsx",
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/menuDom.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useDismiss.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx",
+        "packages/ui/src/components/Menu/MenuColorValue.tsx",
+        "packages/menu/src/hover.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx",
+        "packages/ui/src/components/Tree/RowTip.tsx"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuRow.tsx"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuValue.tsx"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useContextMenu.ts",
+        "packages/ui/src/components/Menu/usePanelPlacement.ts",
+        "packages/routing/src/menus/menuHost.ts",
+        "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/usePanelPlacement.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/usePanelPlacement.ts",
+        "packages/ui/src/components/Menu/Menu.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] (scour): fixed d494aaab1a (guided)",
+       "sha": "d494aaab1a"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] (scour): fixed aae69f3b11 (guided)",
+       "sha": "aae69f3b11"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] (scour): fixed aae69f3b11 (guided)",
+       "sha": "aae69f3b11"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] (scour): fixed 1f68ade63b (guided)",
+       "sha": "1f68ade63b"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] (scour): fixed 1f68ade63b (guided)",
+       "sha": "1f68ade63b"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] (scour): fixed 1926f20cde (guided)",
+       "sha": "1926f20cde"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] (scour): fixed 96cc716924 (guided)",
+       "sha": "96cc716924"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] (scour): fixed a4ed70bcec (guided)",
+       "sha": "a4ed70bcec"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] (scour): fixed 27535b398d (guided)",
+       "sha": "27535b398d"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] (scour): fixed 6ead7a00e2 (guided)",
+       "sha": "6ead7a00e2"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] (scour): fixed 9d41f69044 (guided)",
+       "sha": "9d41f69044"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] (scour): fixed 824df4b27c (guided)",
+       "sha": "824df4b27c"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] (scour): fixed a4594992a4 (guided)",
+       "sha": "a4594992a4"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] (scour): fixed a4594992a4 (guided)",
+       "sha": "a4594992a4"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] (scour): fixed e72abdc44e (guided)",
+       "sha": "e72abdc44e"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] (scour): fixed c89348543b (guided)",
+       "sha": "c89348543b"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] (scour): fixed 574702714d (guided)",
+       "sha": "574702714d"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] (scour): fixed 6ead7a00e2 (guided)",
+       "sha": "6ead7a00e2"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] (scour): fixed 56da56d11d (guided)",
+       "sha": "56da56d11d"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] (scour): fixed c3d55bb604 (guided)",
+       "sha": "c3d55bb604"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour1815-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 81.68435,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "quantity.units",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bd82f2d9e089d11b69c24a3c18ee7970847a07ff",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/scaleBar.ts",
+        "packages/quantity/src/scope.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/scaleBar.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/scaleBar.ts",
+        "packages/quantity/src/scaleBar.test.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/scope.ts",
+        "packages/quantity/src/units.ts",
+        "packages/quantity/src/scope.test.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/units.ts",
+        "packages/quantity/src/number.ts",
+        "packages/quantity/src/units.test.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/units.ts",
+        "packages/quantity/src/units.test.ts",
+        "packages/quantity/src/unitConversions.test.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/unitExpr.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/unitExpr.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/unitExpr.ts",
+        "packages/quantity/src/unitExpr.test.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/unitExpr.ts",
+        "packages/quantity/src/unitExpr.test.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts",
+        "packages/quantity/src/view.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/view.ts",
+        "packages/quantity/src/kinds/duration.ts",
+        "packages/quantity/src/kinds/time.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/spin.ts",
+        "packages/quantity/src/spin.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] (scour): fixed 513ef76b8c (guided)",
+       "sha": "513ef76b8c"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] (scour): fixed b831fbe60b (guided)",
+       "sha": "b831fbe60b"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] (scour): fixed a478417b9c (guided)",
+       "sha": "a478417b9c"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] (scour): fixed 0b90705ed7 (guided)",
+       "sha": "0b90705ed7"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed d8674340d4 (guided)",
+       "sha": "d8674340d4"
+      },
+      {
+       "id": "D79",
+       "verdict": "question",
+       "line": "[D79] (scour): question (formatUnit writes '-5ft' where unit() writes '−5ft' (U+2212). Switching formatUnit to MINUS_SIGN is not local: prefs-kernel's formatLinear is held to formatUnit by prefs-schema's unit.drift.pbt test, so pref text changes too, and ruler tick labels (guides ticks.ts, via formatUnit) go from '-1' to '−1', which ticks.test, createRulers.test, prefs-schema unit.test and any ruler visual baseline pin. Recommendation: yes, U+2212 in all three (formatUnit, formatLinear, ruler labels), one breaking changeset, since parseNumber and resolveUnitExpr already read U+2212 back. Should every plain-text unit formatter, rulers and pref text included, switch to U+2212?)",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] (scour): fixed 898e951f63 (guided)",
+       "sha": "898e951f63"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] (scour): fixed 60d9c7f0aa (guided)",
+       "sha": "60d9c7f0aa"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] (scour): fixed 75e4c2cb37 (guided)",
+       "sha": "75e4c2cb37"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] (scour): fixed 4d3e45656f (guided)",
+       "sha": "4d3e45656f"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] (scour): fixed 74a6a9172d (guided)",
+       "sha": "74a6a9172d"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed 74a6a9172d (guided)",
+       "sha": "74a6a9172d"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] (scour): fixed c6f7e9d8b0 (guided)",
+       "sha": "c6f7e9d8b0"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour1815-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 81.68463333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "bd82f2d9e089d11b69c24a3c18ee7970847a07ff",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T18:31:04.880Z",
+ "landing": "main merged 1905b45780 by hand",
+ "landedAt": "2026-12-25T19:12:49.000Z"
+}

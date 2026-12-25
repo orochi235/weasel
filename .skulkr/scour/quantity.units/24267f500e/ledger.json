@@ -4,6 +4,7 @@
  "files": [
   "packages/quantity/src/scaleBar.ts",
   "packages/quantity/src/scope.ts",
+  "packages/quantity/src/searchedChange.ts",
   "packages/quantity/src/spin.ts",
   "packages/quantity/src/tones.ts",
   "packages/quantity/src/unitExpr.ts",
@@ -372,6 +373,78 @@
    "costUsd": 0.3744247,
    "minutes": 1.9495666666666667,
    "at": "2026-12-22T15:43:12.101Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 34,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/34-claude.md",
+   "costUsd": 1.7934464,
+   "minutes": 3.6626000000000003,
+   "at": "2026-12-25T18:02:45.224Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 35,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/35-claude.md",
+   "costUsd": 1.7750778,
+   "minutes": 4.00545,
+   "at": "2026-12-25T18:06:52.988Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 36,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/36-claude.md",
+   "costUsd": 1.7354034000000003,
+   "minutes": 4.00145,
+   "at": "2026-12-25T18:10:56.502Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 37,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/37-claude.md",
+   "costUsd": 1.6551522,
+   "minutes": 3.9618333333333333,
+   "at": "2026-12-25T18:15:01.607Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 38,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/38-claude.md",
+   "costUsd": 1.4486218000000002,
+   "minutes": 3.5448,
+   "at": "2026-12-25T18:18:36.624Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 39,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/39-claude.md",
+   "costUsd": 1.4990411999999997,
+   "minutes": 3.408716666666667,
+   "at": "2026-12-25T18:22:07.200Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
   }
@@ -828,18 +901,25 @@
    "severity": "low",
    "scenario": "the unit catalog names the unit `percent`, with symbol `%` (catalog.ts:87). `resolveUnitExpr('50% + 1in', { unitSystem: IMPERIAL_INCHES, percentOf: 10 })` gives 6, but `resolveUnitExpr('50percent + 1in', …)` throws `unknown unit 'percent'`: only the exact text `%` goes to `percentOf`. Everywhere else, any spelling the catalog knows for a unit counts as that unit (`withSpellings`, `unitScale`). The check should compare the term's unit against every catalog spelling of `%`, not the literal `%`.",
    "fix": [
-    "packages/quantity/src/unitExpr.ts"
+    "packages/quantity/src/unitExpr.ts",
+    "packages/quantity/src/unitExpr.test.ts"
    ],
    "size": "line",
    "cause": "literal-spelling comparison",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 11,
    "sightings": [
-    11
+    11,
+    35,
+    38,
+    39
    ],
    "sources": {
     "claude": [
-     11
+     11,
+     35,
+     38,
+     39
     ]
    }
   },
@@ -1475,7 +1555,10 @@
     29,
     30,
     32,
-    33
+    33,
+    34,
+    35,
+    38
    ],
    "sources": {
     "codex": [
@@ -1483,6 +1566,11 @@
      30,
      32,
      33
+    ],
+    "claude": [
+     34,
+     35,
+     38
     ]
    }
   },
@@ -1598,13 +1686,17 @@
    "sightings": [
     30,
     31,
-    32
+    32,
+    34
    ],
    "sources": {
     "codex": [
      30,
      31,
      32
+    ],
+    "claude": [
+     34
     ]
    }
   },
@@ -1895,6 +1987,349 @@
      33
     ]
    }
+  },
+  {
+   "id": "D67",
+   "claim": "QuantityView.to on a value with a `bytes` display shows the converted number as bytes",
+   "where": "packages/quantity/src/view.ts:67 (QuantityView.to)",
+   "severity": "medium",
+   "scenario": "`qty(1_500_000, bytes()).to('MB', { base: 'B', units: { B: 1, kB: 1e3, MB: 1e6 } }).text`. `to` returns `{ value: 1.5, unit: 'MB' }` and keeps the `bytes` display. That kind treats every value as a byte count and never reads the tag's unit, so the text is `2 B`. It should still be `1.5 MB`, since `to` promises the same amount. `html`, `spoken` and `parse` are wrong the same way: typing `2 MB` into the converted view reads 2,000,000, not 2. `duration` and `instant` read `ctx.unit`, so they survive the same call.",
+   "fix": [
+    "packages/quantity/src/kinds/measure.ts",
+    "packages/quantity/src/view.ts"
+   ],
+   "size": "function",
+   "cause": "`to` retags the value under a kind that ignores the tag's unit",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    35,
+    38
+   ],
+   "sources": {
+    "claude": [
+     34,
+     35,
+     38
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "QuantityView.to converts an untagged duration from the system's base, not from the seconds it shows in",
+   "where": "packages/quantity/src/view.ts:68 (QuantityView.to)",
+   "severity": "low",
+   "scenario": "`qty(90, duration()).text` is `1:30`, since an untagged duration counts seconds. `.to('min', { base: 'ms', units: { ms: 1, s: 1000, min: 60000 } })` takes `shownUnit ?? system.base`, which is `ms`, so it converts 90 ms and the result shows `0:00`. The doc says it converts \"from the unit the value shows in\", so it should give 1.5 min, shown `1:30`. An untagged `instant` has the same fault, as its value is seconds too.",
+   "fix": [
+    "packages/quantity/src/view.ts",
+    "packages/quantity/src/kinds/duration.ts",
+    "packages/quantity/src/kinds/time.ts"
+   ],
+   "size": "function",
+   "cause": "a kind's own default unit is not consulted for the source unit",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "claude": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A carried unit name ending in a digit swallows the first digit of the next term",
+   "where": "packages/quantity/src/unitExpr.ts:47 (carriedUnitAt)",
+   "severity": "low",
+   "scenario": "a system carrying `m`, `cm` and `m2`, with text `3m20cm`. The boundary test only refuses a following unit character, so `m2` followed by `0` counts as complete. The text parses as `3 m2 + 0 cm` and resolves silently to a wrong number instead of 3 m + 20 cm. `parseNumber` with the same table gives the digits to the next term's number and reads 3 m + 20 cm, so the two parsers disagree on the same text.",
+   "size": "function",
+   "cause": "a digit after a digit-ended name is taken as a unit boundary",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "claude": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "resolveUnitExpr rejects expressions parseUnitExpr accepts, as it counts two levels per parenthesis",
+   "where": "packages/quantity/src/unitExpr.ts:206 (resolveNode)",
+   "severity": "low",
+   "scenario": "`1+1*(1+1*(1+1*(…)))` nested about 600 deep. The parser counts one level per parenthesis, so 600 is under `MAX_DEPTH` and it returns a tree. The resolver recurses once for the `add`'s right side and again for the `mul`'s right side, reaches depth 1200, and throws \"nests more than 1000 levels deep\". The comments say the resolver holds a stored expression to the same limit as the parser.",
+   "size": "function",
+   "cause": "parser and resolver count depth in different units",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    36
+   ],
+   "sources": {
+    "claude": [
+     34,
+     36
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "resolveUnit and parseNumber give different numbers for the same amount in a unit smaller than the base",
+   "where": "packages/quantity/src/units.ts:128 (convertUnitValue)",
+   "severity": "low",
+   "scenario": "base `cm` with `mm: 0.1`. `resolveUnit({ value: 12, unit: 'mm' }, system)` and `resolveUnitExpr('12mm', { unitSystem: system })` multiply by the factor and return 1.2000000000000002. `parseNumber('12mm', system.units)` divides by the reciprocal and returns 1.2. A typed value therefore never equals the same tagged value, and the resolved one shows its noise wherever it is written unrounded. `convertUnitValue` should scale as `scaled` in `number.ts` does.",
+   "fix": [
+    "packages/quantity/src/units.ts",
+    "packages/quantity/src/number.ts",
+    "packages/quantity/src/units.test.ts"
+   ],
+   "size": "function",
+   "cause": "two implementations of scaling by a factor, one of which avoids the rounding",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    36,
+    37,
+    38,
+    39
+   ],
+   "sources": {
+    "claude": [
+     34,
+     36,
+     37,
+     38,
+     39
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "scaleBar relabels a caller's fractional length in a larger unit it does not divide into, as a long repeating decimal",
+   "where": "packages/quantity/src/scaleBar.ts:83 (scaleBar, `whole ?? fills[0]`)",
+   "severity": "medium",
+   "scenario": "`scaleBar({ pxPerUnit: 5, scopes: [{ system: IMPERIAL_INCHES }], lengths: [{ value: 14.5, unit: 'in' }] })`. 14.5in is a whole number of no unit, so `chosen` falls to the largest unit it fills, `ft`. The count is 1.208333…, `labelPlaces` reads 11 places off it, and the label is `1.20833333333ft` with `unit: 'ft'`, `places: 11`. It should be `14.5in` with places for `14.5`: the docs promise a given length \"as many [places] as it is written with\". Any fractional length past 12in does this (`12.5in`, `30.25in`), and ruler ticks take the same `unit` and `places`. The unit the caller wrote is discarded by `spanOf` before the label is chosen.",
+   "fix": [
+    "packages/quantity/src/scaleBar.ts",
+    "packages/quantity/src/scaleBar.test.ts"
+   ],
+   "size": "function",
+   "cause": "fallback unit is the largest filled, not the one the length was written in or writes shortest",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35,
+    37,
+    38,
+    39
+   ],
+   "sources": {
+    "claude": [
+     35,
+     37,
+     38,
+     39
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Sums in resolveUnitExpr keep binary noise that the package's other unit sums remove",
+   "where": "packages/quantity/src/unitExpr.ts:237 (combine, `add` and `sub`)",
+   "severity": "low",
+   "scenario": "`resolveUnitExpr('0.1in 0.2in', { unitSystem: IMPERIAL_INCHES })` returns 0.30000000000000004, while `parseNumber('0.1in 0.2in', { in: 1 })` returns 0.3 for the same compound text, because `compoundValue` sums with `addDecimals` and `combine` uses a bare `+`. The same happens for `0.1in + 0.2in`, and `0.3in - 0.1in` gives 0.19999999999999998. The two readers of one compound measure store different numbers.",
+   "size": "function",
+   "cause": "raw addition where `addDecimals` is the package's rule",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "sources": {
+    "claude": [
+     35,
+     36,
+     37,
+     38,
+     39
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/unitExpr.ts",
+    "packages/quantity/src/unitExpr.test.ts"
+   ]
+  },
+  {
+   "id": "D74",
+   "claim": "A negative `drawnAt` makes scaleBar return a negative pixel length and always pick the shortest bar",
+   "where": "packages/quantity/src/scaleBar.ts:67 (scaleBar)",
+   "severity": "low",
+   "scenario": "a mirrored inset declared as `{ system: IMPERIAL_INCHES, drawnAt: -1 }` under an inches root, `pxPerUnit: 10`. `pxPerBase` is -10 and `fit` is -14, so no length fits: the bar is 0.001in with `px: -0.01`, where the unmirrored frame gets `1ft` at 120 px. A reflected `scale` is already handled with `Math.abs(lengthInRoot(...))` on the same line, and the scene's snapshot check accepts any finite `drawnAt`.",
+   "size": "line",
+   "cause": "magnitude taken of the scope scale but not of the magnification",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35,
+    36,
+    37,
+    38
+   ],
+   "sources": {
+    "claude": [
+     35,
+     36,
+     37,
+     38
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/scaleBar.ts",
+    "packages/quantity/src/scope.ts"
+   ]
+  },
+  {
+   "id": "D75",
+   "claim": "scaleBar draws the next shorter length when a round length fits `maxPx` exactly but the division rounds down",
+   "where": "packages/quantity/src/scaleBar.ts:72 (scaleBar), :102 (longestFitting), :118 (longestNice)",
+   "severity": "low",
+   "scenario": "`scaleBar({ pxPerUnit: 0.07, scopes: [{ system: METRIC_MM }] })` with the default `maxPx` of 140. `fit = 140 / 0.07` is 1999.9999999999998, so the 2 m candidate fails `candidate <= fit` and the bar is `1m`, 70 px long. 2000 mm × 0.07 is exactly 140 px, so it should be `2m` at 140 px. `lengths: [1000, 2000]` fails the same way. The bar is half the length it should be at that zoom, and the code already uses relative tolerances in the unit choice just below.",
+   "size": "function",
+   "cause": "exact comparison against a rounded quotient",
+   "confidence": "sure",
+   "recurs": "D51",
+   "firstOccasion": 36,
+   "sightings": [
+    36,
+    37
+   ],
+   "sources": {
+    "claude": [
+     36,
+     37
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/scaleBar.ts"
+   ]
+  },
+  {
+   "id": "D76",
+   "claim": "Home and End move a value to an infinity no endless end allows when a bound is written as ±Infinity",
+   "where": "packages/quantity/src/spin.ts:126 (finiteSpin)",
+   "severity": "low",
+   "scenario": "`spinKey('Home', 5, { step: 1, min: -Infinity, max: 10 })` returns -Infinity, and `spinKey('End', 5, { step: 1, max: Infinity })` returns Infinity; `canSpin` says true for both. The doc says Home and End go \"to a bound, where there is one\", and only an `endless` end stands for infinity. The same open end written as `undefined` returns `null`, and elsewhere in the file (`snapToStep`'s origin, `spinKey`'s endless branches) an infinite bound is read as an open end. With `endless: 'max'` and `min: -Infinity`, Home also gives -Infinity at the end that is not endless.",
+   "size": "function",
+   "cause": "`bounds.min ?? null` treats an infinite bound as a finite one",
+   "confidence": "sure",
+   "firstOccasion": 36,
+   "sightings": [
+    36,
+    37,
+    38,
+    39
+   ],
+   "sources": {
+    "claude": [
+     36,
+     37,
+     38,
+     39
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/spin.ts",
+    "packages/quantity/src/spin.test.ts"
+   ]
+  },
+  {
+   "id": "D77",
+   "claim": "A percentage resolves with binary noise on ordinary values",
+   "where": "packages/quantity/src/unitExpr.ts:283 (resolveValue)",
+   "severity": "low",
+   "scenario": "`resolveUnitExpr('7%', { percentOf: 100 })` computes `(7 / 100) * 100` and returns 7.000000000000001, not 7. `'55%'` of 200 likewise gives 110.00000000000001. Multiplying before dividing (`value * percentOf / 100`) gives 7 and 110. The result is stored as a base-unit number, so it misses equality and snap checks against the true value.",
+   "size": "line",
+   "cause": "divides by 100 before multiplying",
+   "confidence": "sure",
+   "firstOccasion": 36,
+   "sightings": [
+    36,
+    39
+   ],
+   "sources": {
+    "claude": [
+     36,
+     39
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/unitExpr.ts",
+    "packages/quantity/src/unitExpr.test.ts"
+   ]
+  },
+  {
+   "id": "D78",
+   "claim": "A scope boundary with an offset adds it without the decimal rounding a unit's offset gets",
+   "where": "packages/quantity/src/scope.ts:37 (toRoot), :56 (fromRoot)",
+   "severity": "low",
+   "scenario": "scopes `[{ system: IMPERIAL_INCHES }, { system: IMPERIAL_INCHES, scale: { factor: 1, offset: 0.1 } }]`. `resolveScoped(0.2, scopes)` returns 0.30000000000000004. The same affine entry used as a unit goes through `convertUnitValue`, which adds with `addDecimals` and gives 0.3. `fromRoot(0.3, scopes)` likewise returns 0.19999999999999998, not 0.2.",
+   "size": "function",
+   "cause": "affine conversion reimplemented instead of using convertUnitValue",
+   "confidence": "sure",
+   "firstOccasion": 36,
+   "sightings": [
+    36,
+    37,
+    39
+   ],
+   "sources": {
+    "claude": [
+     36,
+     37,
+     39
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/scope.ts",
+    "packages/quantity/src/units.ts",
+    "packages/quantity/src/scope.test.ts"
+   ]
+  },
+  {
+   "id": "D79",
+   "claim": "formatUnit writes negatives with an ASCII hyphen where the `unit` display writes U+2212",
+   "where": "packages/quantity/src/units.ts:167 (formatUnit)",
+   "severity": "low",
+   "scenario": "`formatUnit(-60, 'ft', IMPERIAL_INCHES)` is `-5ft` and `formatUnit(-Infinity, …)` is `-∞`; `qty(tag(-5, unit('ft'))).text` is `−5ft` and an infinite one is `−∞`. The comment in `formatUnit` says an infinity is written \"as the `unit` kind writes one\", and the reference says the package's minus sign is `MINUS_SIGN`, so a `formatUnit` or `formatScoped` readout beside a `unit()` one shows two different signs. The existing tests in units.test.ts pin the hyphen.",
+   "fix": [
+    "packages/quantity/src/units.ts",
+    "packages/quantity/src/units.test.ts",
+    "packages/quantity/src/unitConversions.test.ts"
+   ],
+   "size": "line",
+   "cause": "`signed` not applied to the formatted text",
+   "confidence": "likely",
+   "firstOccasion": 39,
+   "sightings": [
+    39
+   ],
+   "sources": {
+    "claude": [
+     39
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1969,9 +2404,18 @@
    "from": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
    "to": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
    "changed": false
+  },
+  {
+   "id": "D48",
+   "run": null,
+   "verdict": "fixed",
+   "after": 33,
+   "from": "b2532447efd3c634a1d27fb78bcfdd00349651e6",
+   "to": "b2532447efd3c634a1d27fb78bcfdd00349651e6",
+   "changed": false
   }
  ],
- "reviewAt": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+ "reviewAt": "27e1d7d090853585d8f6f0943bfef07db2b5c03f",
  "firstArea": "quantity_4",
  "fixMoves": [
   {
@@ -1979,6 +2423,13 @@
    "after": 28,
    "from": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
    "to": "8eca10b5c85af80aeed9b67704c595fa04a8f126",
+   "changed": true
+  },
+  {
+   "run": 982,
+   "after": 33,
+   "from": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+   "to": "b2532447efd3c634a1d27fb78bcfdd00349651e6",
    "changed": true
   }
  ],
@@ -1988,6 +2439,13 @@
    "from": "8eca10b5c85af80aeed9b67704c595fa04a8f126",
    "to": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
    "kept": 0.991
+  },
+  {
+   "after": 33,
+   "from": "b2532447efd3c634a1d27fb78bcfdd00349651e6",
+   "to": "27e1d7d090853585d8f6f0943bfef07db2b5c03f",
+   "kept": 0.956,
+   "gained": 1
   }
  ]
 }

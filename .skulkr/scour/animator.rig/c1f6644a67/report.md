@@ -1,11 +1,11 @@
 # animator.rig: saturation
 
-Repeated blind reviews of the area `animator.rig` (11 files, 1305 lines) at the frozen commit
+Repeated blind reviews of the area `animator.rig` (10 files, 1305 lines) at the frozen commit
 `c1f6644a67`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Stopped: D39 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr scour report animator.rig` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.53, or 40 occasions have run.
+Stopped: D56 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.97. `skulkr scour report animator.rig` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -35,6 +35,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  18 | codex  |        5 |   2 |       51 |  20 |  15 |       63.6 |   12.6 |    16.3% | $0.33 |    $0.22 |     1.3 |
 |  19 | codex  |        9 |   2 |       53 |  18 |  17 |       62.0 |    9.0 |    13.4% | $0.41 |    $0.22 |     2.0 |
 |  20 | codex  |        9 |   1 |       54 |  16 |  16 |       61.6 |    7.6 |    11.1% | $0.34 |    $0.22 |     1.4 |
+|  21 | claude |        6 |   6 |       60 |  22 |  16 |       74.4 |   14.4 |    15.0% | $1.55 |    $0.23 |     3.1 |
+|  22 | claude |        6 |   3 |       63 |  22 |  19 |       75.2 |   12.2 |    14.2% | $1.63 |    $0.24 |     3.4 |
+|  23 | claude |        4 |   2 |       65 |  23 |  19 |       78.3 |   13.3 |    14.6% | $1.02 |    $0.25 |     2.8 |
+|  24 | claude |        4 |   0 |       65 |  22 |  18 |       77.9 |   12.9 |    13.6% | $1.42 |    $0.27 |     3.5 |
+|  25 | claude |        5 |   2 |       67 |  23 |  19 |       80.4 |   13.4 |    13.8% | $1.14 |    $0.28 |     2.9 |
 
 ## Estimates
 
@@ -43,9 +48,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       17 |       20.6 |    3.6 |    12.2% |       – |
-| all sources    | Chao2     |        25 |       54 |       20.0 |  533.0 |    90.8% |       – |
-| claude × codex | Chapman   |         – |       54 |      587.0 |  533.0 |        – |       0 |
+| claude         | Chao2     |         5 |       13 |       19.5 |    6.5 |    23.1% |       – |
+| all sources    | Chao2     |        30 |       68 |       25.0 | 1065.0 |    94.0% |       – |
+| claude × codex | Chapman   |         – |       67 |     1133.0 | 1066.0 |        – |       0 |
 
 ## Defects
 
@@ -107,3 +112,17 @@ Each source's column counts the occasions that found the defect.
 | D52 | Straightening skips a joint that can swing the tip when the next pivot coincides with it                                                                                 | packages/animator/src/rig/solveIk.ts:197 (straighten)                                        |    19 |      0 |     1 | low      |
 | D53 | Rebasing a skinned path moves its implicit start to the new coordinate origin                                                                                            | packages/animator/src/rig/skin.ts:103 (skinPath)                                             |    19 |      0 |     1 | medium   |
 | D54 | Staggered callback springs drop their custom interpolator                                                                                                                | packages/animator/src/stagger.ts:361 (makeBuilder)                                           |    20 |      0 |     1 | medium   |
+| D55 | Skeleton transforms are resolved in Float32, so a rig far from the origin loses precision                                                                                | packages/animator/src/rig/resolveSkeleton.ts:20 (toMat3)                                     |     – |      0 |     0 | medium   |
+| D56 | `nudge` tries only +0.5 on the first free joint, so a straight chain whose joints bend one way never folds to a reachable target                                         | packages/animator/src/rig/solveIk.ts:252 (nudge), :276 (sweep)                               |    21 |      5 |     0 | high     |
+| D57 | An uneven scale on the last chain joint turns off the two-joint solution and drops `pole`, though it changes no link length                                              | packages/animator/src/rig/solveIk.ts:157 (createChain, `similar`)                            |    21 |      3 |     0 | medium   |
+| D58 | `pole` is silently ignored for a two-joint chain under an uneven or sheared frame                                                                                        | packages/animator/src/rig/solveIk.ts:322 (solveIk)                                           |    21 |      2 |     0 | medium   |
+| D59 | A nudged pose that is nearer only by rounding replaces the stalled pose that should have been kept                                                                       | packages/animator/src/rig/solveIk.ts:280 (sweep)                                             |    21 |      1 |     0 | low      |
+| D60 | `dropSkinJoints` leaves points weighted only by the removed joint with no weight, so they stay at rest while the rest of the shape moves                                 | packages/animator/src/rig/skeletonEdits.ts:89 (dropSkinJoints)                               |    21 |      1 |     0 | medium   |
+| D61 | `autoSkin` with `power: Infinity` writes NaN weights, so the path never bends                                                                                            | packages/animator/src/rig/autoSkin.ts:76 (autoSkin)                                          |    21 |      4 |     0 | low      |
+| D62 | `autoSkin` gives a point at a joint wholly to one bone when the joint's position is not exact in float32                                                                 | packages/animator/src/rig/autoSkin.ts:76 (autoSkin)                                          |    22 |      2 |     0 | medium   |
+| D63 | `skinPath` leaves corner radii at their bind size when the joints scale the path                                                                                         | packages/animator/src/rig/skin.ts:107 (rebaseSkin, from skinPath)                            |    22 |      1 |     0 | medium   |
+| D64 | `skinPath` adds a point to a path that opens without an `M`, so its skin no longer lines up after a bake                                                                 | packages/animator/src/rig/skin.ts:115 (rebaseSkin)                                           |    22 |      1 |     0 | low      |
+| D65 | A straight chain of three or more joints cannot reach a target on its own root pivot                                                                                     | packages/animator/src/rig/solveIk.ts:250 (nudge)                                             |    23 |      2 |     0 | medium   |
+| D66 | `motionsFromRest` throws for a singular joint nothing follows, where `bindRig` accepts the same skeleton                                                                 | packages/animator/src/rig/skin.ts:29 (motionsFromRest)                                       |    23 |      1 |     0 | low      |
+| D67 | solveIk stops at a local minimum for an out-of-reach target under joint limits, though it promises to get as near as it can                                              | packages/animator/src/rig/solveIk.ts:255 (sweep, entered after straighten is cut)            |    25 |      1 |     0 | low      |
+| D68 | closestIkAngle can throw a joint to its limit when every angle is equally near                                                                                           | packages/animator/src/rig/ikAngle.ts:77 (closestIkAngle)                                     |    25 |      1 |     0 | low      |

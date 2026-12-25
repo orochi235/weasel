@@ -1,0 +1,595 @@
+{
+ "run": 1821,
+ "areas": [
+  {
+   "area": "forge.shell.tree",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 26,
+   "batches": [
+    {
+     "n": 1,
+     "on": "830315f6fe565b4af73a30cc94f0df9f980f8f66",
+     "defects": [
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts",
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts",
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts",
+        "packages/forge/src/frame/cssVars.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts",
+        "packages/forge/src/shell/captureLive.ts",
+        "packages/forge/src/shell/storyMarks.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyLoads.ts",
+        "packages/forge/src/shell/storyFileLoads.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyLoads.ts",
+        "packages/forge/src/shell/documentInstrument.tsx"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyLoads.ts",
+        "packages/forge/src/shell/storyFileLoads.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyLoads.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyLoads.ts",
+        "packages/forge/src/shell/useStoryRegistry.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/tree/buildComponents.ts",
+        "packages/forge/src/shell/tree/buildTree.ts",
+        "packages/forge/src/shell/tree/sidebarViews.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/buildComponents.ts",
+        "packages/forge/src/shell/tree/buildTree.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/buildComponents.ts",
+        "packages/forge/src/shell/tree/buildTree.ts",
+        "packages/forge/src/shell/tree/StoryTree.tsx"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/buildComponents.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/buildComponents.ts",
+        "packages/forge/src/shell/tree/buildTree.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/buildComponents.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/buildTree.ts",
+        "packages/forge/src/shell/tree/folderReveal.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/StoryTree.tsx"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/useRoute.ts",
+        "packages/forge/src/shell/RouteKnobs.tsx"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/useRoute.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/useRoute.ts",
+        "packages/forge/src/shell/Workshop.tsx"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/useRoute.ts",
+        "packages/forge/src/shell/Workshop.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed 93dc1e007a (guided)",
+       "sha": "93dc1e007a"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] (scour): fixed 93dc1e007a (guided)",
+       "sha": "93dc1e007a"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed 93dc1e007a (guided)",
+       "sha": "93dc1e007a"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed 93dc1e007a (guided)",
+       "sha": "93dc1e007a"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] (scour): fixed 93dc1e007a (guided)",
+       "sha": "93dc1e007a"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] (scour): fixed 93dc1e007a (guided)",
+       "sha": "93dc1e007a"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] (scour): fixed 93dc1e007a (guided)",
+       "sha": "93dc1e007a"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed 93dc1e007a (guided)",
+       "sha": "93dc1e007a"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] (scour): fixed 93dc1e007a (guided)",
+       "sha": "93dc1e007a"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed 2f70e7d0b1 (guided)",
+       "sha": "2f70e7d0b1"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed 2f70e7d0b1 (guided)",
+       "sha": "2f70e7d0b1"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] (scour): fixed 2f70e7d0b1 (guided)",
+       "sha": "2f70e7d0b1"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] (scour): fixed 2f70e7d0b1 (guided)",
+       "sha": "2f70e7d0b1"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] (scour): fixed 2f70e7d0b1 (guided)",
+       "sha": "2f70e7d0b1"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed bf53d4a0eb (guided)",
+       "sha": "bf53d4a0eb"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] (scour): fixed bf53d4a0eb (guided)",
+       "sha": "bf53d4a0eb"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] (scour): fixed bf53d4a0eb (guided)",
+       "sha": "bf53d4a0eb"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed bf53d4a0eb (guided)",
+       "sha": "bf53d4a0eb"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] (scour): fixed bf53d4a0eb (guided)",
+       "sha": "bf53d4a0eb"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed bf53d4a0eb (guided)",
+       "sha": "bf53d4a0eb"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed bf53d4a0eb (guided)",
+       "sha": "bf53d4a0eb"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed cec284ef55 (guided)",
+       "sha": "cec284ef55"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed bc692d7ebe (guided)",
+       "sha": "bc692d7ebe"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] (scour): fixed bc692d7ebe (guided)",
+       "sha": "bc692d7ebe"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed bc692d7ebe (guided)",
+       "sha": "bc692d7ebe"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed bc692d7ebe (guided)",
+       "sha": "bc692d7ebe"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1821-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 61.656216666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "animator.rig",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "830315f6fe565b4af73a30cc94f0df9f980f8f66",
+     "defects": [
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/skeletonEdits.ts",
+        "packages/animator/src/rig/skeletonEdits.test.ts",
+        "packages/rig/src/bone/boneActions.ts",
+        "docs/guide/content/reference/08-motion/07-rigs-and-skins.md"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/solveIk.ts",
+        "packages/animator/src/rig/solveIk.test.ts",
+        "docs/guide/content/reference/08-motion/07-rigs-and-skins.md"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/solveIk.ts",
+        "packages/animator/src/rig/solveIk.test.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/solveIk.ts",
+        "packages/animator/src/rig/solveIk.test.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/solveIk.ts",
+        "packages/animator/src/rig/solveIk.test.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/solveIk.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/solveIk.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/skin.ts",
+        "packages/animator/src/rig/skin.test.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/skin.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/skin.ts",
+        "packages/core/src/animation/rig/bindRig.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/autoSkin.ts",
+        "packages/animator/src/rig/autoSkin.test.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/autoSkin.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/ikAngle.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed 6b70e29b2d (guided)",
+       "sha": "6b70e29b2d"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed 5a8ef7af94 (guided)",
+       "sha": "5a8ef7af94"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed 5a8ef7af94 (guided)",
+       "sha": "5a8ef7af94"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] (scour): fixed d011cc306a (guided)",
+       "sha": "d011cc306a"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed d011cc306a (guided)",
+       "sha": "d011cc306a"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] (scour): fixed d011cc306a (guided)",
+       "sha": "d011cc306a"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed d011cc306a (guided)",
+       "sha": "d011cc306a"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] (scour): fixed 51d38ccb9d (guided)",
+       "sha": "51d38ccb9d"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] (scour): fixed 8206f1bb21 (guided)",
+       "sha": "8206f1bb21"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed 74dac2b310 (guided)",
+       "sha": "74dac2b310"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] (scour): fixed 20321d6764 (guided)",
+       "sha": "20321d6764"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed 20321d6764 (guided)",
+       "sha": "20321d6764"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed e577ed0bf8 (guided)",
+       "sha": "e577ed0bf8"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1821-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 61.656416666666665,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "830315f6fe565b4af73a30cc94f0df9f980f8f66",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T18:51:07.117Z",
+ "landing": "main merged f8f14d72d3 by hand",
+ "landedAt": "2026-12-25T19:34:27.000Z"
+}
