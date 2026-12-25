@@ -21,27 +21,30 @@ export interface LensRegions<C> {
 
 /** An empty set of regions, for a lab to provide to its trials. */
 export function createLensRegions<C>(): LensRegions<C> {
-  const byElement = new Map<HTMLElement, LensSources<C>>();
+  // Each registration is its own entry, so undeclaring one never removes a later one for the same element, whatever
+  // sources the two name.
+  const byElement = new Map<HTMLElement, { sources: LensSources<C> }>();
   const changes = createEmitter();
   const changed = () => changes.emit();
   return {
     register(element, sources) {
-      byElement.set(element, sources);
+      const entry = { sources };
+      byElement.set(element, entry);
       changed();
       return () => {
-        if (byElement.get(element) !== sources) return;
+        if (byElement.get(element) !== entry) return;
         byElement.delete(element);
         changed();
       };
     },
     regionOf(el) {
       for (let at: Element | null = el; at; at = at.parentElement) {
-        const sources = byElement.get(at as HTMLElement);
-        if (sources) return { element: at as HTMLElement, sources };
+        const entry = byElement.get(at as HTMLElement);
+        if (entry) return { element: at as HTMLElement, sources: entry.sources };
       }
       return null;
     },
-    all: () => [...byElement].map(([element, sources]) => ({ element, sources })),
+    all: () => [...byElement].map(([element, { sources }]) => ({ element, sources })),
     subscribe: (fn) => changes.subscribe(fn),
   };
 }

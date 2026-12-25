@@ -43,4 +43,16 @@ describe('createLensRegions', () => {
     expect(fn).toHaveBeenCalledTimes(2);
     expect(regions.regionOf(el)?.sources).toEqual({ live });
   });
+
+  it('an old undeclaring leaves a newer declaration of the same element and sources alone', () => {
+    const regions = createLensRegions<null>();
+    const el = document.createElement('div');
+    const shared = { live };
+    const first = regions.register(el, shared);
+    const second = regions.register(el, shared);
+    first();
+    expect(regions.regionOf(el)?.sources).toBe(shared);
+    second();
+    expect(regions.regionOf(el)).toBeNull();
+  });
 });
