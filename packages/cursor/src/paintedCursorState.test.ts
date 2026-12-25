@@ -52,6 +52,20 @@ describe('createPaintedCursorState', () => {
     expect(state.current()).toBeNull();
   });
 
+  it('redraws when the reader it already holds is handed in again, as the point it reads may have moved', () => {
+    const state = createPaintedCursorState();
+    state.setBase(ring);
+    let at = { x: 1, y: 2 };
+    const read = () => at;
+    state.setPointerFrom(read);
+    const changed = vi.fn();
+    state.subscribe(changed);
+    at = { x: 3, y: 4 };
+    state.setPointerFrom(read);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(state.current()).toEqual({ cursor: ring, at: { x: 3, y: 4 } });
+  });
+
   it('stores a cursor that differs only in its fallback, without a redraw', () => {
     const state = createPaintedCursorState();
     state.setBase({ ...ring, fallback: 'crosshair' });

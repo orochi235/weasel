@@ -4,7 +4,7 @@ import type { CursorGlyph, CursorMark, CursorPath } from './types';
 
 /**
  * Path data scaled by `k` and moved by `(dx, dy)`, to two decimals. Reads the authored dialect, absolute `M`, `L`,
- * `A` and `Z`, and throws on anything else rather than misplace it, and a `RangeError` for a coordinate that lands
+ * circular `A` and `Z`, and throws on anything else rather than misplace it, and a `RangeError` for a coordinate that lands
  * past the double range or is not a number.
  */
 export function placeCursorPath(d: string, k: number, dx: number, dy: number): string {

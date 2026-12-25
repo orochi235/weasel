@@ -19,6 +19,10 @@ export { CUT_GRIP_SIZE, CUT_SPINNER_SIZE, CUT_MIN_EXTENT, cutPartMetrics } from 
 export type { CutPartMetrics, CutBarBox, GroupHeadBox, RowListHeadFace } from './rowListParts';
 export { LIST_END, cutPlacesIn, groupsOf, cutRangeIn, withCutMoved, withCut, withoutCut, gapAt } from './cuts';
 export type { CutRules, CutPlace, CutGroup, CutRange, RowSpan } from './cuts';
+export { canDragCut, cutWall, sameCuts, startCutDrag } from './cutDrag';
+export type { CutDrag, CutDragHost, CutPreview } from './cutDrag';
+export { NO_CUT_KEYS, cutKeysFor } from './cutKeys';
+export type { CutKeyState } from './cutKeys';
 export {
   MENU_MIN_WIDTH, MENU_BORDER_WIDTH, MENU_ICON_SIZE, MENU_CARET_SIZE, menuPanelMetrics, menuRowSpans, menuRowAtY, measureMenuPanel,
 } from './menuPanel';

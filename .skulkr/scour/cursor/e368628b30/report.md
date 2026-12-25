@@ -1,11 +1,11 @@
 # cursor: saturation
 
-Repeated blind reviews of the area `cursor` (13 files, 1346 lines) at the frozen commit
+Repeated blind reviews of the area `cursor` (16 files, 1346 lines) at the frozen commit
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.30, or 40 occasions have run.
-Stopped: D27 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report cursor` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D43 has been found 6 times, so it goes to a spot fix first. The next defect should cost about $0.27. `skulkr scour report cursor` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -32,11 +32,17 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  15 | codex  |        6 |   1 |       23 |   8 |  10 |       26.0 |    3.0 |    14.8% | $0.28 |    $0.39 |     1.1 |
 |  16 | codex  |        8 |   2 |       25 |   7 |  10 |       27.3 |    2.3 |    10.9% | $0.28 |    $0.37 |     1.6 |
 |  17 | codex  |        7 |   1 |       26 |   8 |   8 |       29.8 |    3.8 |    11.7% | $0.29 |    $0.37 |     1.2 |
-|  18 | codex  |        5 |   5 |       31 |  13 |   8 |       41.0 |   10.0 |    18.4% | $0.30 |    $0.32 |     1.2 |
-|  19 | codex  |        6 |   2 |       33 |  11 |  12 |       37.8 |    4.8 |    13.6% | $0.34 |    $0.31 |     1.7 |
-|  20 | codex  |        5 |   1 |       34 |  11 |  10 |       39.7 |    5.7 |    13.0% | $0.31 |    $0.31 |     1.2 |
-|  21 | codex  |        7 |   5 |       39 |  15 |  11 |       48.7 |    9.7 |    16.6% | $0.32 |    $0.28 |     1.5 |
-|  22 | codex  |        7 |   3 |       42 |  16 |  12 |       52.2 |   10.2 |    16.4% | $0.37 |    $0.27 |     1.7 |
+|  18 | codex  |        5 |   5 |       30 |  12 |   8 |       38.5 |    8.5 |    17.1% | $0.30 |    $0.33 |     1.2 |
+|  19 | codex  |        6 |   2 |       32 |  11 |  11 |       37.2 |    5.2 |    14.1% | $0.34 |    $0.32 |     1.7 |
+|  20 | codex  |        5 |   1 |       33 |  11 |  10 |       38.7 |    5.7 |    13.6% | $0.31 |    $0.32 |     1.2 |
+|  21 | codex  |        7 |   5 |       38 |  15 |  11 |       47.7 |    9.7 |    17.3% | $0.32 |    $0.28 |     1.5 |
+|  22 | codex  |        7 |   3 |       40 |  15 |  12 |       48.9 |    8.9 |    16.0% | $0.37 |    $0.28 |     1.7 |
+|  23 | codex  |        4 |   2 |       42 |  17 |  12 |       53.5 |   11.5 |    17.9% | $0.33 |    $0.27 |     1.6 |
+|  24 | codex  |        4 |   3 |       45 |  19 |  13 |       58.3 |   13.3 |    19.3% | $0.33 |    $0.26 |     1.2 |
+|  25 | codex  |        5 |   3 |       48 |  21 |  13 |       64.3 |   16.3 |    20.4% | $0.31 |    $0.25 |     1.1 |
+|  26 | codex  |        4 |   2 |       50 |  23 |  13 |       69.6 |   19.6 |    21.6% | $0.35 |    $0.25 |     1.5 |
+|  27 | codex  |        3 |   0 |       50 |  21 |  15 |       64.2 |   14.2 |    19.0% | $0.30 |    $0.26 |     1.3 |
+|  28 | codex  |        4 |   1 |       51 |  21 |  15 |       65.2 |   14.2 |    18.3% | $0.36 |    $0.26 |     1.5 |
 
 ## Estimates
 
@@ -45,9 +51,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       16 |       22.4 |    6.4 |    21.3% |       – |
-| all sources    | Chao2     |        22 |       42 |       22.0 |  112.0 |    72.7% |       – |
-| codex × claude | Chapman   |         – |       42 |      154.0 |  112.0 |        – |       2 |
+| codex          | Chao2     |         6 |       12 |       18.8 |    6.8 |    27.2% |       – |
+| all sources    | Chao2     |        28 |       51 |       28.0 |  148.0 |    74.4% |       – |
+| codex × claude | Chapman   |         – |       51 |      199.0 |  148.0 |        – |       2 |
 
 ## Defects
 
@@ -64,7 +70,7 @@ Each source's column counts the occasions that found the defect.
 | D7  | A circular arc whose rx is written negative is refused as elliptical                                                                                                                              | packages/cursor/src/types.ts:115 (walk)                                                |     4 |     0 |      2 | low      |
 | D8  | worldCursorPx returns Infinity for a finite world radius at a large zoom                                                                                                                          | packages/cursor/src/paint.ts:117 (worldCursorPx)                                       |     4 |     0 |      3 | low      |
 | D9  | bakeFallback refuses a fallback with an image-set() entry, though that is a valid cursor value                                                                                                    | packages/cursor/src/bake.ts:39 (IMAGE_ENTRY / bakeFallback)                            |     4 |     0 |      4 | low      |
-| D10 | A cursor sink overwrites another writer's painted override and, on release, clears it to null instead of restoring the earlier value                                                              | packages/cursor/src/cursorSink.ts:75 (createCursorSink → writePainted)                 |     5 |     1 |      4 | low      |
+| D10 | A cursor sink overwrites another writer's painted override and, on release, clears it to null instead of restoring the earlier value                                                              | packages/cursor/src/cursorSink.ts:75 (createCursorSink → writePainted)                 |     5 |     2 |      4 | medium   |
 | D11 | bakeFallback refuses -webkit- prefixed cursor keyword aliases (e.g. -webkit-grab) that Chrome accepts                                                                                             | packages/cursor/src/bake.ts:35 (CURSOR_KEYWORDS / bakeFallback)                        |     7 |     0 |      1 | low      |
 | D12 | A px-unit brushRing draws its ring line thicker as the radius grows, while the same ring in world units stays at chrome weight                                                                    | packages/cursor/src/brushRing.ts:21 (brushRing)                                        |     8 |     0 |      2 | medium   |
 | D13 | bakeFallback refuses a valid url(…) fallback whose unquoted URL contains a CSS escape                                                                                                             | packages/cursor/src/bake.ts:40 (IMAGE_ENTRY, used by bakeFallback)                     |    10 |     0 |      1 | low      |
@@ -85,7 +91,7 @@ Each source's column counts the occasions that found the defect.
 | D28 | Fallback validation rejects url(…) hotspots written as valid CSS math expressions                                                                                                                 | packages/cursor/src/fallback.ts:106 (fallbackKeyword)                                  |    18 |     3 |      0 | low      |
 | D29 | A padded bake can exceed the native cursor image size cap                                                                                                                                         | packages/cursor/src/bake.ts:130 (bakeCursor)                                           |    18 |     3 |      0 | low      |
 | D30 | Acquiring the base after a target change clears slots on the old store                                                                                                                            | packages/cursor/src/cursorSink.ts:95 (createCursorSink)                                |    18 |     2 |      0 | medium   |
-| D31 | Rotation rejects a cursor whose glyph is drawn with an elliptical arc                                                                                                                             | packages/cursor/src/types.ts:119 (walk)                                                |    18 |     3 |      0 | medium   |
+| D31 | Rotation rejects a cursor whose glyph is drawn with an elliptical arc                                                                                                                             | packages/cursor/src/types.ts:119 (walk)                                                |    18 |     4 |      0 | medium   |
 | D32 | A painted cursor disappears when a native override clears under a stationary pointer                                                                                                              | packages/cursor/src/paintedCursorState.ts:86 (createPaintedCursorState)                |    19 |     2 |      0 | medium   |
 | D33 | Rotating a glyph can move its hotspot outside the baked image                                                                                                                                     | packages/cursor/src/bake.ts:143 (bakeCursor)                                           |    19 |     1 |      0 | low      |
 | D34 | Uppercase hex escapes can invalidate an otherwise valid URL fallback                                                                                                                              | packages/cursor/src/fallback.ts:25 (scan)                                              |    20 |     1 |      0 | low      |
@@ -96,4 +102,15 @@ Each source's column counts the occasions that found the defect.
 | D39 | Retargeting the painted sink during detachment can leave an old painted state active                                                                                                              | packages/cursor/src/cursorSink.ts:94 (writePainted)                                    |    21 |     2 |      0 | medium   |
 | D40 | A failed image-set() resolution parse is treated as a missing resolution, so an invalid entry can be accepted                                                                                     | packages/cursor/src/fallback.ts:96 (imageSet)                                          |    22 |     1 |      0 | low      |
 | D41 | A move-only subpath, which paints nothing, can fail the paint fit check                                                                                                                           | packages/cursor/src/types.ts:151 (walk)                                                |    22 |     1 |      0 | low      |
-| D42 | Editing a reusable custom glyph leaves its cached rotation validation stale                                                                                                                       | packages/cursor/src/bake.ts:71 (rotationStep)                                          |    22 |     1 |      0 | low      |
+| D42 | Editing a reusable custom glyph leaves its cached rotation validation stale                                                                                                                       | packages/cursor/src/bake.ts:71 (rotationStep)                                          |    22 |     2 |      0 | medium   |
+| D43 | Valid typed CSS arithmetic is refused in cursor fallbacks                                                                                                                                         | packages/cursor/src/cssMath.ts:101 (product)                                           |    23 |     6 |      0 | low      |
+| D44 | An upright custom cursor can clip an ordinary stroke at the viewBox edge                                                                                                                          | packages/cursor/src/bake.ts:138 (bakeFrame)                                            |    23 |     1 |      0 | medium   |
+| D45 | Screen-space brush rings round the requested radius, so the drawn ring does not match the radius asked for                                                                                        | packages/cursor/src/brushRing.ts:25 (brushRing)                                        |    24 |     1 |      0 | low      |
+| D46 | Padding on the positive side can still leave the hotspot outside the baked image                                                                                                                  | packages/cursor/src/bake.ts:127 (bakeFrame)                                            |    24 |     1 |      0 | low      |
+| D47 | A trailing CSS comment in a valid fallback can make cursor resolution throw                                                                                                                       | packages/cursor/src/cssTokens.ts:23 (scan via SPACE)                                   |    24 |     2 |      0 | low      |
+| D48 | An invalid CSS override hides the painted base and leaves the pointer invisible                                                                                                                   | packages/cursor/src/cursorSink.ts:157 (createCursorSink)                               |    25 |     2 |      0 | medium   |
+| D49 | An upright bake accepts a noncircular arc that is outside the cursor path dialect                                                                                                                 | packages/cursor/src/path.ts:26 (readCursorPath)                                        |    25 |     2 |      0 | low      |
+| D50 | A fallback made of nonbreaking spaces silently becomes the default cursor instead of being refused                                                                                                | packages/cursor/src/bake.ts:54 (bakeFallback)                                          |    25 |     1 |      0 | low      |
+| D51 | A released cursor sink keeps a reference to an idle painted state instead of letting it go                                                                                                        | packages/cursor/src/cursorSink.ts:101 (paintedWriter)                                  |    26 |     1 |      0 | low      |
+| D52 | An arc that SVG omits (its ends meet) can still make a glyph fail rotation validation                                                                                                             | packages/cursor/src/types.ts:137 (walk)                                                |    26 |     3 |      0 | low      |
+| D53 | Reusing a lazy pointer reader can leave the painted cursor at its old position                                                                                                                    | packages/cursor/src/paintedCursorState.ts:111 (setPointerFrom)                         |    28 |     1 |      0 | medium   |

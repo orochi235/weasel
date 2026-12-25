@@ -88,15 +88,17 @@ describe('keyStep on a value row', () => {
   const values: MenuEntry[] = [
     { kind: 'number', key: 'zoom', label: 'Zoom', value: 8, set: () => {} },
     { kind: 'text', key: 'name', label: 'Name', value: 'a', set: () => {} },
-    { kind: 'color', key: 'fill', label: 'Fill', value: '#336699' },
+    { kind: 'color', key: 'fill', label: 'Fill', value: '#336699', set: () => {} },
     { kind: 'text', key: 'off', label: 'Off', value: 'a', disabled: true, set: () => {} },
+    { kind: 'color', key: 'ro', label: 'Read-only', value: '#336699' },
   ];
-  it('Enter or Space on an enabled number, text, or color row asks the host to edit it', () => {
+  it('Enter or Space on an enabled number or text row, or a color row with a set, asks the host to edit it', () => {
     for (const index of [0, 1, 2]) {
       for (const key of ['Enter', ' ']) expect(keyStep(values, [index], key).effect).toEqual({ kind: 'edit', level: 0, index });
     }
   });
-  it('Enter on a disabled one does nothing', () => {
+  it('Enter on a disabled one, or a read-only color row, does nothing', () => {
     expect(keyStep(values, [3], 'Enter')).toMatchObject({ effect: { kind: 'none' }, handled: true });
+    expect(keyStep(values, [4], ' ')).toMatchObject({ effect: { kind: 'none' }, handled: true });
   });
 });

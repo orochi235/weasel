@@ -1,11 +1,12 @@
 // @vitest-environment node
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { resolve } from 'node:path';
 import { Project } from 'ts-morph';
 import type { TraitSchemaIndex } from '../src/dev/traitSchemas.types.ts';
 import { existsSync } from 'node:fs';
-import { extractTraitSchemas, isWatched, watchedFilesFor } from './extract.ts';
+import { SCHEMA_ENTRIES, extractTraitSchemas, isWatched, watchedFilesFor } from './extract.ts';
 import { extractOps } from './extract-ops.ts';
+import { EXTRA_DATA_ROW, extractShapes } from './extract-shapes.ts';
 import { GESTURE_CATALOG_KEYS } from '../src/dev/registryEntries.ts';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
@@ -25,6 +26,23 @@ describe('extractTraitSchemas', () => {
   });
 });
 
+describe('a missing entry', () => {
+  it('costs only the surfaces that read it, not the whole index', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const gone = 'packages/gestures/src/ui/renamedAway.ts';
+      const partial = extractTraitSchemas(repoRoot, [...SCHEMA_ENTRIES.filter((rel) => !rel.startsWith('packages/gestures/')), gone]);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(gone));
+      expect(Object.keys(partial.shapes)).toContain('rect');
+      expect(Object.keys(partial.ops)).toContain('createInsertOp');
+      expect(partial.node.kinds).toEqual(['mark', 'group']);
+      expect(Object.keys(partial.exports).length).toBeGreaterThan(0);
+    } finally {
+      warn.mockRestore();
+    }
+  }, 120_000);
+});
+
 describe('extractOps', () => {
   it('lists every op factory the ops barrel exports, from whichever file declares it', () => {
     expect(Object.keys(index.ops)).toEqual(expect.arrayContaining([
@@ -34,6 +52,28 @@ describe('extractOps', () => {
     ]));
     expect(index.ops.createSetChildOrderOp?.source.file).toBe('packages/core/src/core/ops/reorder/setChildOrder.ts');
     expect(index.ops.createSetHiddenOp?.params.map((p) => p.name)).toContain('id');
+  });
+
+  it("lists a factory's parameters after the args object apart from the args' fields", () => {
+    const arrange = index.ops.createArrangeOp!;
+    expect(arrange.params.map((p) => p.name)).not.toContain('compute');
+    expect(arrange.trailingParams).toEqual([
+      expect.objectContaining({ name: 'compute', type: '() => ArrangedPose[]', optional: true }),
+    ]);
+    expect(index.ops.createSetHiddenOp?.trailingParams).toEqual([]);
+  });
+
+  it('reads further parameters with their defaults and @param docs', () => {
+    const project = new Project({ useInMemoryFileSystem: true });
+    project.createSourceFile('/repo/packages/core/src/core/ops/index.ts', "export { createFooOp } from './foo';\n");
+    project.createSourceFile('/repo/packages/core/src/core/ops/foo.ts', [
+      '/** @param scale How far to grow. */',
+      'export function createFooOp(args: { id: string }, scale = 2, then?: () => void): unknown { return args; }',
+    ].join('\n'));
+    expect(extractOps(project, '/repo').createFooOp?.trailingParams).toEqual([
+      { name: 'scale', type: 'number', optional: true, defaultLiteral: '2', doc: 'How far to grow.' },
+      { name: 'then', type: '() => void', optional: true },
+    ]);
   });
 
   it('reads the params of an args type written as a type alias', () => {
@@ -48,17 +88,6 @@ describe('extractOps', () => {
       expect.objectContaining({ name: 'id', type: 'string', optional: false }),
       expect.objectContaining({ name: 'label', type: 'string', optional: true }),
     ]);
-  });
-});
-
-describe('extractActions', () => {
-  it('catalogs actions declared through defineAction, a wrapper or a factory, from core and editing', () => {
-    expect(Object.keys(index.actions)).toEqual(expect.arrayContaining([
-      'undo', 'redo', 'viewport.dragPan', 'viewport.wheelPan', 'viewport.touchZoom', 'viewport.zoom',
-      'move', 'resize', 'rotate', 'insert', 'delete',
-    ]));
-    expect(index.actions['viewport.touchZoom']).toMatchObject({ label: 'Touch Zoom', group: 'viewport' });
-    expect(index.actions.move?.source.file).toBe('packages/editing/src/actions/move/action.ts');
   });
 });
 
@@ -80,16 +109,57 @@ describe('extractGestures', () => {
 });
 
 describe('extractShapes', () => {
-  it('has a schema per kind the insert dep builds, read from the node it builds', () => {
+  it('has a schema per kind the insert dep builds, read from the type its data is declared as', () => {
     expect(Object.keys(index.shapes).sort()).toEqual(
       ['ellipse', 'image', 'line', 'path', 'pencil', 'polygon', 'rect', 'star'],
     );
     const rect = index.shapes.rect!;
     expect(rect.pose.map((p) => p.name)).toEqual(expect.arrayContaining(['x', 'y', 'width', 'height']));
-    expect(rect.data.map((p) => p.name)).toEqual(['path', 'fill', 'stroke']);
-    expect(index.shapes.polygon?.data.map((p) => p.name)).toEqual(['path', 'generator', 'fill', 'stroke']);
-    expect(index.shapes.image?.data.map((p) => p.name)).toEqual(['image']);
+    expect(rect.data.map((p) => p.name)).toEqual(['path', 'fill', 'stroke', 'minSize']);
+    expect(index.shapes.polygon?.data.map((p) => p.name)).toEqual(['path', 'generator', 'fill', 'stroke', 'minSize']);
+    expect(index.shapes.image?.data.map((p) => p.name)).toEqual(['image', 'minSize']);
     expect(rect.source.file).toBe('packages/editing/src/deps/insert.ts');
+  });
+
+  it('lists the minimum size an insert adds after the kind builds its data, on every kind', () => {
+    for (const shape of Object.values(index.shapes)) {
+      expect(shape.data.find((p) => p.name === 'minSize'), shape.id).toMatchObject({ type: 'MinSize', optional: true });
+    }
+  });
+
+  it("keeps a pen path's painted fill and its caller's extra data", () => {
+    const data = index.shapes.path!.data;
+    const fill = data.find((p) => p.name === 'fill')!;
+    expect(fill.optional).toBe(true);
+    expect(fill.type).toMatch(/Fill/);
+    expect(fill.type).toMatch(/null/);
+    expect(data.find((p) => p.name === EXTRA_DATA_ROW)).toMatchObject({ type: 'unknown', optional: true });
+  });
+
+  it("gives a pencil's path by type, whichever branch built it", () => {
+    const type = index.shapes.pencil!.data.find((p) => p.name === 'path')!.type;
+    expect(type.split(' | ').sort()).toEqual(['PolygonPath', 'RectPath']);
+  });
+
+  it('labels no expression as a default', () => {
+    for (const shape of Object.values(index.shapes)) {
+      for (const p of shape.data) expect(p.defaultLiteral, `${shape.id}.${p.name}`).toBeUndefined();
+    }
+  });
+
+  it("merges a union kind's members, a property some lack being optional", () => {
+    const project = new Project({ useInMemoryFileSystem: true });
+    project.createSourceFile('/repo/packages/editing/src/deps/insert.ts', [
+      "export const KIT_INSERT_KINDS = ['blob'];",
+      'interface KitInsertData { blob: { a: number; b: string } | { a: string; c?: boolean } }',
+    ].join('\n'));
+    const blob = extractShapes(project, '/repo').blob!;
+    expect(blob.data).toEqual([
+      { name: 'a', type: expect.stringMatching(/^(number \| string|string \| number)$/), optional: false },
+      { name: 'b', type: 'string', optional: true },
+      { name: 'c', type: expect.any(String), optional: true },
+    ]);
+    expect(blob.source.line).toBe(2);
   });
 });
 
@@ -101,7 +171,7 @@ describe('watchedFilesFor', () => {
   it('covers every file a schema in the index was read from', () => {
     const watched = watchedFilesFor(repoRoot);
     const sources = [
-      ...Object.values(index.shapes), ...Object.values(index.ops), ...Object.values(index.actions),
+      ...Object.values(index.shapes), ...Object.values(index.ops),
       ...Object.values(index.gestures), index.node,
     ].flatMap((s) => (s.source ? [s.source.file] : []));
     for (const file of new Set(sources)) expect(isWatched(watched, resolve(repoRoot, file)), file).toBe(true);

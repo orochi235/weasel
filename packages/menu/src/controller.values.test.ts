@@ -3,6 +3,7 @@ import { createMenuController } from './controller';
 import type { MenuColorEntry, MenuEntry, MenuNumberEntry, MenuTextEntry } from './entries';
 import { keyStep } from './keys';
 import { menuNumberText } from './numberText';
+import { menuNumberCanStep } from './numberValues';
 
 function setup(value: number | undefined | null = 8, extra: Partial<MenuNumberEntry> = {}) {
   const set = vi.fn();
@@ -18,6 +19,14 @@ function setup(value: number | undefined | null = 8, extra: Partial<MenuNumberEn
 }
 
 describe('a number row', () => {
+  it('reports no step for a disabled row, as spin takes none', () => {
+    const { c, zoom } = setup(5, { disabled: true, min: 0, max: 10 });
+    expect(menuNumberCanStep(zoom, 5, 1)).toBe(false);
+    expect(menuNumberCanStep(zoom, 5, -1)).toBe(false);
+    expect(c.spin(zoom, 'ArrowUp')).toBe(false);
+    expect(menuNumberCanStep({ ...zoom, disabled: false }, 5, 1)).toBe(true);
+  });
+
   it('is a row the highlight lands on, and so is a color row', () => {
     const { c } = setup();
     c.key('ArrowDown');
@@ -260,6 +269,23 @@ describe("a value row's access letter", () => {
   });
 });
 
+describe('Enter and Space on a color row', () => {
+  it('ask to edit it only when it has a set', () => {
+    const onEdit = vi.fn();
+    const entries: MenuEntry[] = [
+      { kind: 'color', key: 'ro', label: 'Read-only', value: '#000000' },
+      { kind: 'color', key: 'rw', label: 'Ink', value: '#000000', set: () => {} },
+    ];
+    const c = createMenuController({ entries, onClose: () => {}, onEdit, highlightFirst: true });
+    expect(c.key('Enter')).toBe(true);
+    expect(c.key(' ')).toBe(true);
+    expect(onEdit).not.toHaveBeenCalled();
+    c.key('ArrowDown');
+    c.key('Enter');
+    expect(onEdit).toHaveBeenCalledWith(0, 1);
+  });
+});
+
 describe('beforeClose', () => {
   it('runs before a chosen item, while a value row still takes a write', () => {
     const calls: string[] = [];
@@ -268,6 +294,40 @@ describe('beforeClose', () => {
     const c = createMenuController({ entries, onClose: () => calls.push('close'), beforeClose: () => c.setText(name, 'b') });
     c.press(0, 1);
     expect(calls).toEqual(['set b', 'close', 'go']);
+  });
+
+  it('closes once when the write it makes leads a subscriber to dismiss the menu again', () => {
+    const calls: string[] = [];
+    const name: MenuTextEntry = { kind: 'text', key: 'name', label: 'Name', value: 'a', set: (v) => { calls.push(`set ${v}`); } };
+    const go: MenuEntry = { kind: 'item', key: 'go', label: 'Go', run: () => { calls.push('go'); } };
+    const c = createMenuController({
+      entries: [name, go], onClose: () => calls.push('close'),
+      beforeClose: () => { calls.push('before'); c.setText(name, 'b'); },
+    });
+    let forwarded = false;
+    c.subscribe(() => {
+      if (forwarded) return;
+      forwarded = true;
+      expect(c.key('Tab')).toBe(false);
+      c.press(0, 1);
+      c.hover(0, 0);
+    });
+    c.key('Escape');
+    expect(calls).toEqual(['before', 'set b', 'close']);
+  });
+
+  it('can be closed again when beforeClose throws', () => {
+    let fail = true;
+    const onClose = vi.fn();
+    const c = createMenuController({
+      entries: [{ kind: 'item', key: 'go', label: 'Go', run: () => {} }], onClose,
+      beforeClose: () => { if (fail) throw new Error('no'); },
+    });
+    expect(() => c.key('Escape')).toThrow('no');
+    expect(onClose).not.toHaveBeenCalled();
+    fail = false;
+    c.key('Escape');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 

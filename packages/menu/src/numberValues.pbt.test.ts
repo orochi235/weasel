@@ -77,7 +77,7 @@ class Spin implements fc.Command<Model, Real> {
     const bounds = { step: e.step ?? 1, min: e.min, max: e.max, endless: e.endless };
     const next = spinKey(this.key, from, bounds);
     if (this.key === 'ArrowUp' || this.key === 'ArrowDown') {
-      expect(menuNumberCanStep(e, from, this.key === 'ArrowUp' ? 1 : -1)).toBe(next !== null && next !== from);
+      expect(menuNumberCanStep(e, from, this.key === 'ArrowUp' ? 1 : -1)).toBe(!e.disabled && next !== null && next !== from);
     }
     const landed = next !== null && !Number.isNaN(clampToBounds(next, bounds)) && land(m, m.nums, i, e, clampToBounds(next, bounds));
     const taken = next !== null && !Number.isNaN(clampToBounds(next, bounds)) && !m.closed && !e.disabled && !!e.set;

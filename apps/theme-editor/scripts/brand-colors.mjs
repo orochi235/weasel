@@ -2,19 +2,24 @@
  * The fetching, parsing, rendering and writing behind `gen-brand-colors.mjs`,
  * kept apart from its run so it can be tested on fixed input.
  */
-import { existsSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
  * A fetch that fails on a non-2xx answer, so a block page is never parsed as
  * the source, and on no answer within `ms`, so a stalled source cannot hang the run.
+ * A caller's own `init.signal` still cancels it, rejecting with the caller's reason.
  */
 export async function get(url, init = {}, ms = 30_000) {
+  const timeout = AbortSignal.timeout(ms);
+  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
   let r;
   try {
-    r = await fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
+    r = await fetch(url, { ...init, signal });
   } catch (e) {
-    if (e?.name === 'TimeoutError') throw new Error(`gen-brand-colors: ${url} gave no answer in ${ms} ms`);
+    // Only this function's own timeout is "no answer in ms"; a caller's abort,
+    // even a timeout of its own, keeps the caller's reason.
+    if (timeout.aborted && e === timeout.reason) throw new Error(`gen-brand-colors: ${url} gave no answer in ${ms} ms`);
     throw e;
   }
   if (!r.ok) throw new Error(`gen-brand-colors: ${url} answered ${r.status} ${r.statusText}`);
@@ -78,19 +83,30 @@ export function decodeEntities(text) {
 /**
  * Brickset's current-colours page to its solid chromatic rows, sorted by name.
  * Every sort here names its locale, so the machine's own does not reorder the file.
+ *
+ * Each card is read only up to its own `</article>`, and whether it is wanted
+ * is decided by its material link alone, before anything else in it is read: a
+ * transparent card with an odd title cannot stop the run. A solid card must
+ * then give up its name and colour, or the run throws rather than write a
+ * table one colour short.
  */
 export function parseLego(html) {
   const rows = [];
-  for (const block of html.split("<article class='set'>").slice(1)) {
-    const title = /title="([^"]+)"/.exec(block)?.[1];
-    const name = title && decodeEntities(title);
-    const rgb = /background-color:rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(block);
+  for (const rest of html.split("<article class='set'>").slice(1)) {
+    const end = rest.indexOf('</article>');
+    if (end < 0) throw new Error(`gen-brand-colors: a LEGO colour card has no </article>; the page's markup changed`);
+    const card = rest.slice(0, end);
     // Solid only: a transparent, chrome, pearl or glitter piece is a surface,
     // and one flat hex says nothing useful about it.
-    const solid = /\/colours\/type-Solid'/.test(block);
-    if (!name || !rgb || !solid) continue;
-    if (rgb.slice(1).some((c) => Number(c) > 255)) throw new Error(`gen-brand-colors: LEGO ${name}'s colour ${rgb[0].slice(17)} has a channel past 255`);
-    const hex = `#${hex2(rgb[1])}${hex2(rgb[2])}${hex2(rgb[3])}`;
+    if (!/\/colours\/type-Solid'/.test(card)) continue;
+    const title = /title="([^"]+)"/.exec(card)?.[1];
+    if (!title) throw new Error(`gen-brand-colors: a solid LEGO colour card has no title`);
+    const name = decodeEntities(title);
+    const rgb = /background-color\s*:\s*(rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\))/.exec(card);
+    if (!rgb) throw new Error(`gen-brand-colors: LEGO ${name} has no readable rgb() background colour`);
+    const channels = rgb.slice(2, 5);
+    if (channels.some((c) => Number(c) > 255)) throw new Error(`gen-brand-colors: LEGO ${name}'s colour ${rgb[1]} has a channel past 255`);
+    const hex = `#${channels.map(hex2).join('')}`;
     if (isNeutral(hex)) continue;
     if (rows.some((r) => r.name === name)) continue;
     rows.push({ name, hex });
@@ -115,17 +131,22 @@ export function copicCodeOrder(a, b) {
   return fa.localeCompare(fb, 'en') || copicTier(da) - copicTier(db) || a.localeCompare(b, 'en');
 }
 
-/** meodai/copic-colors' `colors.json` to the marker rows, in code order. */
+/**
+ * meodai/copic-colors' `colors.json` to the marker rows, in code order. A row
+ * with a number is a marker, and must give its name and a sampled colour or
+ * the run throws; a row with none is not one and is passed over.
+ */
 export function parseCopic(all) {
   const seen = new Set();
   return all
-    .filter((c) => c.extractedColor && c.number != null && c.number !== '')
+    .filter((c) => c.number != null && c.number !== '')
     .map((c) => {
       const code = String(c.number);
       if (seen.has(code)) throw new Error(`gen-brand-colors: Copic ${code} appears twice`);
       seen.add(code);
       // A row the generated file's types reject is an upstream change to look at, not one to write.
       if (typeof c.name !== 'string' || !c.name) throw new Error(`gen-brand-colors: Copic ${code} has no name`);
+      if (c.extractedColor == null || c.extractedColor === '') throw new Error(`gen-brand-colors: Copic ${code} has no sampled colour`);
       const hex = String(c.extractedColor).toLowerCase();
       if (!/^#[0-9a-f]{6}$/.test(hex)) throw new Error(`gen-brand-colors: Copic ${code}'s colour ${JSON.stringify(c.extractedColor)} is not a #rrggbb hex`);
       return { name: c.name, code, hex };
@@ -197,20 +218,52 @@ ${rows.map((r) => `  { name: ${JSON.stringify(r.name)}, code: ${JSON.stringify(r
  * place only once every write has succeeded, so a failed write (a full disk, a
  * missing directory) leaves every target as it was rather than some new and some old.
  * A move that fails puts back the targets already moved, from copies set aside.
+ *
+ * A target that exists and is not a regular file is refused before anything is
+ * staged. Cleanup after a failure tries every step whatever the others do, and
+ * the original failure is what is thrown, with any cleanup failure attached
+ * (an `AggregateError` whose first error is the original); a backup that could
+ * not be put back is left in place and named, being the only copy of the old table.
  */
 export function writeTogether(files) {
+  for (const [path] of files) {
+    const st = statSync(path, { throwIfNoEntry: false });
+    if (st && !st.isFile()) throw new Error(`gen-brand-colors: ${path} exists and is not a regular file; nothing was written`);
+  }
   const staged = [];
   try {
     for (const [path, text] of files) {
       const tmp = `${path}.${process.pid}.tmp`;
-      writeFileSync(tmp, text);
+      // Recorded before the write, so one that fails partway is still removed.
       staged.push([tmp, path]);
+      writeFileSync(tmp, text);
     }
   } catch (e) {
-    for (const [tmp] of staged) rmSync(tmp, { force: true });
-    throw e;
+    throw withCleanupErrors(e, removeAll(staged.map(([tmp]) => tmp)));
   }
   publish(staged);
+}
+
+/** Try `step` on each item, every one whatever the others do; the errors, in order. */
+function attemptEach(items, step) {
+  const errors = [];
+  for (const item of items) {
+    try {
+      step(item);
+    } catch (err) {
+      errors.push(err);
+    }
+  }
+  return errors;
+}
+
+const removeAll = (paths) => attemptEach(paths, (p) => rmSync(p, { force: true }));
+
+/** `original` itself when cleanup went cleanly, else it with the cleanup's failures attached. */
+function withCleanupErrors(original, secondary) {
+  if (secondary.length === 0) return original;
+  const said = secondary.map((err) => err?.message ?? String(err)).join('; ');
+  return new AggregateError([original, ...secondary], `${original?.message ?? original} (cleanup also failed: ${said})`, { cause: original });
 }
 
 /** Move each staged `[tmp, path]` into place, every target as it was if one move fails. */
@@ -224,12 +277,20 @@ function publish(staged) {
       renameSync(tmp, path);
     }
   } catch (e) {
-    for (const [path, kept] of placed.reverse()) {
-      if (kept) renameSync(kept, path);
-      else rmSync(path, { force: true });
-    }
-    for (const [tmp] of staged) rmSync(tmp, { force: true });
-    throw e;
+    const secondary = attemptEach(placed.reverse(), ([path, kept]) => {
+      if (!kept) return rmSync(path, { force: true });
+      try {
+        renameSync(kept, path);
+      } catch (err) {
+        throw new Error(`could not put ${path} back; its old text is still in ${kept}`, { cause: err });
+      }
+    });
+    secondary.push(...removeAll(staged.map(([tmp]) => tmp)));
+    throw withCleanupErrors(e, secondary);
   }
-  for (const [, kept] of placed) if (kept) rmSync(kept, { force: true });
+  const left = attemptEach(
+    placed.filter(([, kept]) => kept),
+    ([, kept]) => rmSync(kept, { force: true }),
+  );
+  if (left.length > 0) throw new AggregateError(left, `gen-brand-colors: the tables were written, but ${left.length} backup(s) could not be removed`);
 }

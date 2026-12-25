@@ -39,19 +39,12 @@ export interface ShapeSchema {
 
 export interface OpFactorySchema {
   readonly id: string;
+  /** The fields of the factory's first parameter, its args object. */
   readonly params: readonly PropertyDescriptor[];
+  /** Every parameter after the args object, in order, each by its own name. */
+  readonly trailingParams: readonly PropertyDescriptor[];
   readonly returnType: string;
   readonly jsdoc?: string;
-  readonly source: SourceRef;
-}
-
-export interface ActionSchema {
-  readonly id: string;
-  readonly label?: string;
-  readonly group?: string;
-  readonly shortcut?: string;
-  /** Stringified `defaultBinding` literal if available. */
-  readonly defaultBinding?: string;
   readonly source: SourceRef;
 }
 
@@ -80,7 +73,6 @@ export interface SceneNodeSchema {
 export interface TraitSchemaIndex {
   readonly shapes: Record<string, ShapeSchema>;
   readonly ops: Record<string, OpFactorySchema>;
-  readonly actions: Record<string, ActionSchema>;
   readonly gestures: Record<string, GestureSchema>;
   readonly node: SceneNodeSchema;
   /** `packages/core/exports.inventory.json`: each entry point's export names and their kinds. */

@@ -84,7 +84,7 @@ const reflection = useToolReflection({ actions });
 
 <SceneCanvas scene={scene} onToolsCreated={reflection.onToolsCreated} />
 <RouteTable routes={reflection.routes} slots={reflection.slots} />
-<ResolutionView tools={reflection.tools} actions={actions} activeToolId={reflection.activeToolId} />
+<ResolutionView tools={reflection.bindingTools} actions={actions} activeToolId={reflection.activeToolId} />
 ```
 
 `ResolutionView` resolves a synthesized input against a stub dep registry, so a

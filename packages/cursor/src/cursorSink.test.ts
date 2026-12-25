@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { createCursorSink } from './cursorSink';
 import { brushRing } from './brushRing';
@@ -15,6 +17,27 @@ function harness(initial = '') {
 }
 
 describe('createCursorSink', () => {
+  it('lets go of a painted state once it holds neither slot there, while the sink lives on', async () => {
+    setFlagsFromString('--expose-gc');
+    const gc = runInNewContext('gc') as () => void;
+    const el = { style: { cursor: '' } };
+    let painted: ReturnType<typeof createPaintedCursorState> | undefined = createPaintedCursorState();
+    const sink = createCursorSink({ element: () => el, painted: () => painted });
+    const held = new WeakRef(painted);
+    sink.setBase(ring);
+    sink.setOverride({ kind: 'css', css: 'grab' });
+    sink.setOverride(null);
+    sink.release!();
+    painted = undefined;
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    gc();
+    expect(held.deref()).toBeUndefined();
+    // Still a working sink.
+    painted = createPaintedCursorState();
+    sink.setBase(ring);
+    expect(painted.active()).toBe(true);
+  });
+
   it('gives the element and the painted base back on release, after any override clears', () => {
     const { el, painted, sink } = harness('help');
     sink.setBase(ring);
@@ -310,4 +333,57 @@ it.each(['clear', 'release', 'swap', 'replace'])('restores inline cursor priorit
   }
   expect(style.cursor).toBe(operation === 'replace' ? 'grab' : 'crosshair');
   expect(priority).toBe('important');
+});
+
+describe('a CSS cursor the element refuses', () => {
+  const VALID = new Set(['', 'none', 'crosshair', 'grab', 'help', 'default']);
+  /** An element that drops an assignment it cannot parse, as a browser's style does. */
+  function strict(initial = '') {
+    let value = initial;
+    let assignments = 0;
+    const el = { style: { get cursor() { return value; }, set cursor(v: string) { assignments++; if (VALID.has(v)) value = v; } } };
+    return { el, assignments: () => assignments };
+  }
+  const css = (value: string) => ({ kind: 'css', css: value }) as const;
+
+  it('leaves a painted base drawing under a refused override', () => {
+    const { el } = strict();
+    const painted = createPaintedCursorState();
+    painted.setPointer(5, 5);
+    const sink = createCursorSink({ element: () => el, painted: () => painted });
+    sink.setBase(ring);
+    sink.setOverride(css('grabing'));
+    expect(painted.active()).toBe(true);
+    expect(el.style.cursor).toBe('none');
+  });
+
+  it('shows a CSS base under a refused override, and the good override a refused one replaces gives way to the base', () => {
+    const { el } = strict();
+    const sink = createCursorSink({ element: () => el, painted: () => undefined });
+    sink.setBase(css('crosshair'));
+    sink.setOverride(css('grabing'));
+    expect(el.style.cursor).toBe('crosshair');
+    sink.setOverride(css('grab'));
+    expect(el.style.cursor).toBe('grab');
+    sink.setOverride(css('grabing'));
+    expect(el.style.cursor).toBe('crosshair');
+  });
+
+  it('shows the rest cursor for a refused base, and gives the element back for a refused override with no base', () => {
+    const { el } = strict('help');
+    const sink = createCursorSink({ element: () => el, painted: () => undefined });
+    sink.setOverride(css('grabing'));
+    expect(el.style.cursor).toBe('help');
+    sink.setBase(css('grabing'), 'default');
+    expect(el.style.cursor).toBe('default');
+  });
+
+  it('asks the element about a string once', () => {
+    const { el, assignments } = strict();
+    const sink = createCursorSink({ element: () => el, painted: () => undefined });
+    sink.setBase(css('crosshair'));
+    const once = assignments();
+    sink.setBase(css('crosshair'));
+    expect(assignments() - once).toBe(1);
+  });
 });

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { bakeCursor } from './bake';
+import { placeCursorPath } from './mark';
 import { haloFitsInBox, rotationFitsInBox } from './types';
 import type { CursorGlyph } from './types';
 
@@ -81,6 +83,21 @@ describe('the fit guards’ arcs', () => {
     expect(rotationFitsInBox(glyph(24, 'M 12 12 A 11 11 0 1 1 12 12'))).toBe(true);
   });
 
+  it('measure no point for an arc SVG leaves out, until a segment that draws leaves it', () => {
+    const triangle = 'M 10 10 L 14 10 L 12 14 Z';
+    const turned: CursorGlyph = {
+      box: 24, hotspot: [12, 12],
+      paths: [{ role: 'ink', d: triangle }, { role: 'stroke', d: 'M 1 1 A 3 3 0 0 1 1 1', width: 2 }],
+    };
+    expect(haloFitsInBox(turned)).toBe(true);
+    expect(rotationFitsInBox(turned)).toBe(true);
+    // A later line, close or real arc draws from the point, so it is measured.
+    for (const after of ['L 12 12', 'Z', 'A 3 3 0 0 1 4 4']) {
+      expect(haloFitsInBox(glyph(24, `M 1 1 A 3 3 0 0 1 1 1 ${after}`))).toBe(false);
+    }
+    expect(haloFitsInBox(glyph(24, 'M 1 1 A 3 3 0 0 1 1 1 3 3 0 0 1 1 1'))).toBe(true);
+  });
+
   it('start an arc after Z from the subpath start, where SVG puts the current point', () => {
     // From (12, 12) the arc is a small half circle; from the last vertex (12, 22.5) it would reach y = 24.3.
     expect(haloFitsInBox(glyph(24, 'M 12 12 L 12 22.5 Z A 1 1 0 0 1 2.5 12'))).toBe(true);
@@ -107,6 +124,22 @@ describe('the fit guards’ dialect', () => {
     expect(haloFitsInBox(glyph(24, ring))).toBe(true);
     expect(rotationFitsInBox(glyph(24, ring))).toBe(true);
     expect(() => haloFitsInBox(glyph(24, 'M 2 12 A -3 4 0 0 1 2 14 Z'))).toThrow(/elliptical/);
+  });
+
+  it('refuses an elliptical arc in every reader, an upright bake and a placed path included', () => {
+    const d = 'M 8 12 A 4 2 0 0 1 16 12';
+    const ellipse: CursorGlyph = { box: 24, hotspot: [12, 12], paths: [{ role: 'stroke', d, width: 2 }] };
+    expect(() => bakeCursor(ellipse)).toThrow(/elliptical/);
+    expect(() => placeCursorPath(d, 1, 0, 0)).toThrow(/elliptical/);
+    // Its ends meeting draws nothing, but the path is still outside the dialect.
+    expect(() => haloFitsInBox(glyph(24, 'M 8 12 A 4 2 0 0 1 8 12'))).toThrow(/elliptical/);
+    // A later group is read too.
+    expect(() => placeCursorPath('M 8 12 A 4 4 0 0 1 16 12 4 2 0 0 1 8 12', 1, 0, 0)).toThrow(/elliptical/);
+  });
+
+  it('takes an arc with a zero radius, which draws a line', () => {
+    expect(() => bakeCursor(glyph(24, 'M 8 12 A 0 5 0 0 1 16 12'))).not.toThrow();
+    expect(placeCursorPath('M 8 12 A 5 0 0 0 1 16 12', 1, 0, 0)).toContain('A');
   });
 });
 

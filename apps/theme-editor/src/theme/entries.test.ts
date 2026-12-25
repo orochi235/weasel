@@ -75,6 +75,8 @@ describe('layerEntries', () => {
   it('marks a component token overridden where a pin replaced it', () => {
     expect(Object.hasOwn(weasel.pins ?? {}, 'tb-height')).toBe(true);
     const def = { ...weasel, components: { 'tb-height': { value: '28px', type: 'dimension' } } } as ThemeDefinition;
-    expect(layerEntries('components', def, derived(def), { mode: 'dark' }, def).find((e) => e.name === 'tb-height')?.overridden).toBe(true);
+    // tb-height's pin varies by density, so the selection names one, as the workbench's always does.
+    const full = { mode: 'dark', density: 'comfortable' };
+    expect(layerEntries('components', def, derive(def, full, lookup), full, def).find((e) => e.name === 'tb-height')?.overridden).toBe(true);
   });
 });

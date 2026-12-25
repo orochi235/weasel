@@ -12,6 +12,25 @@ function setup(entries: MenuEntry[]) {
 }
 
 describe('setEntries', () => {
+  it('drops a typeahead search when the redraw removes the row it highlighted', () => {
+    const { c } = setup([item('save'), item('cut')]);
+    c.key('s');
+    expect(c.stack()).toEqual([0]);
+    c.setEntries([item('open'), item('settings')]);
+    expect(c.stack()).toEqual([null]);
+    c.key('o');
+    expect(c.stack()).toEqual([0]);
+  });
+
+  it('keeps a typeahead search when the row it highlighted survives the redraw', () => {
+    const { c } = setup([item('save'), item('sort'), item('cut')]);
+    c.key('s');
+    c.setEntries([item('new'), item('save'), item('sort'), item('cut')]);
+    expect(c.stack()).toEqual([1]);
+    c.key('o');
+    expect(c.stack()).toEqual([2]);
+  });
+
   it('keeps the highlight on its row when rows are added above it', () => {
     const { c } = setup([item('a'), item('b')]);
     c.hover(0, 1);
@@ -115,6 +134,47 @@ describe('setEntries', () => {
       [before[0], after[0]], [inside(before, 0), inside(after, 0)], [before[1], after[1]], [inside(before, 1), inside(after, 1)],
     ]), 'redrawn']);
     expect((heard[0] as Map<MenuEntry, MenuEntry>).get(inside(before, 1))).toBe(inside(after, 1));
+  });
+
+  it('holds an edited number within the bounds a redraw narrows, and writes that value when the host asks for it', () => {
+    const set = vi.fn();
+    const zoom = (max: number): MenuNumberEntry => ({ kind: 'number', key: 'zoom', label: 'Zoom', value: 10, max, set });
+    const opened = zoom(100);
+    const { c } = setup([opened]);
+    c.setNumber(opened, 80);
+    const narrowed = zoom(50);
+    c.setEntries([narrowed]);
+    expect(c.numberValue(narrowed)).toBe(50);
+    expect(set.mock.calls).toEqual([[80]]);
+    c.setNumber(narrowed, 50);
+    expect(set.mock.calls).toEqual([[80], [50]]);
+    c.setNumber(narrowed, 50);
+    expect(set).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps an endless infinity the redrawn row still allows', () => {
+    const zoom = (max: number): MenuNumberEntry => ({ kind: 'number', key: 'zoom', label: 'Zoom', value: 10, max, endless: 'max', set: () => {} });
+    const opened = zoom(100);
+    const { c } = setup([opened]);
+    c.setNumber(opened, Infinity);
+    const narrowed = zoom(50);
+    c.setEntries([narrowed]);
+    expect(c.numberValue(narrowed)).toBe(Infinity);
+  });
+
+  it('pairs a row redrawn as another kind by its key, as the highlight follows it, without moving a held value onto it', () => {
+    const before = [item('more'), { kind: 'text', key: 'name', label: 'Name', value: undefined, set: () => {} } as MenuTextEntry];
+    const heard: Map<MenuEntry, MenuEntry>[] = [];
+    const c = createMenuController({ entries: before, onClose: () => {}, onCarry: (carried) => heard.push(new Map(carried)) });
+    c.hover(0, 0);
+    c.setText(before[1] as MenuTextEntry, 'typed');
+    const asNumber: MenuNumberEntry = { kind: 'number', key: 'name', label: 'Name', value: undefined, set: () => {} };
+    const after = [sub('more', [item('x')]), asNumber];
+    c.setEntries(after);
+    expect(c.stack()).toEqual([0]);
+    expect(heard[0]!.get(before[0]!)).toBe(after[0]);
+    expect(heard[0]!.get(before[1]!)).toBe(asNumber);
+    expect(c.numberValue(asNumber)).toBeUndefined();
   });
 
   it('carries the color held for a row between the row and a picker that edits it', () => {

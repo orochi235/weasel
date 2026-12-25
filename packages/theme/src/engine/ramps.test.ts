@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONSTRAINTS, generate } from './color/generate';
 import { chromaCap, hueGap, toLch } from './color/oklch';
-import { categoricalRamp, lightnessRamp } from './ramps';
+import { anchorSetsHueAndPeak, categoricalRamp, lightnessRamp } from './ramps';
 
 const STEPS = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
 const PROPOSED = ['#f5f6f7', '#e0e1e4', '#c6c8cb', '#a7a9ae', '#85888e', '#64676f', '#464a51', '#2f3137', '#1c1e22', '#0c0e12'];
@@ -74,6 +74,30 @@ describe('categoricalRamp', () => {
     expect(feasible).toBe(true);
     expect(Object.keys(colors)).toEqual(steps);
     expect(new Set(Object.values(colors)).size).toBe(10);
+  });
+});
+
+describe('anchorSetsHueAndPeak', () => {
+  const unanchored = (anchor: Record<string, string>, hue: number) => lightnessRamp({ ...GRAY, peak: 0.08, hue, anchor })['400'];
+
+  it('says no for no anchor and for neutral anchors alone, which leave hue and peak in use', () => {
+    const anchors: Record<string, string>[] = [{}, { '50': '#ffffff' }, { '50': '#fff', '900': '#000000' }];
+    for (const anchor of anchors) {
+      expect(anchorSetsHueAndPeak(anchor)).toBe(false);
+      expect(unanchored(anchor, 30)).not.toBe(unanchored(anchor, 200));
+    }
+  });
+
+  it('says yes once one anchor has chroma, beside a neutral or not, and lightnessRamp then ignores hue', () => {
+    const anchors: Record<string, string>[] = [{ '500': '#2E1F7A' }, { '50': '#ffffff', '500': '#2e1f7a' }];
+    for (const anchor of anchors) {
+      expect(anchorSetsHueAndPeak(anchor)).toBe(true);
+      expect(unanchored(anchor, 30)).toBe(unanchored(anchor, 200));
+    }
+  });
+
+  it('counts a value that is not an opaque hex color for nothing', () => {
+    expect(anchorSetsHueAndPeak({ '50': '{seeds.brand}', '100': '#2e1f7a80', '200': 'red' })).toBe(false);
   });
 });
 

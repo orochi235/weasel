@@ -8,7 +8,16 @@ describe('brushRing', () => {
     const spec = brushRing(40);
     if (typeof spec === 'string') throw new Error('expected a glyph spec');
     const ring = GLYPHS.brush.radius!;
-    expect(Math.abs(((spec.size! / GLYPHS.brush.box) * ring) - 40)).toBeLessThan(0.5);
+    expect((spec.size! / GLYPHS.brush.box) * ring).toBeCloseTo(40, 9);
+  });
+
+  it('keeps the radius asked for unrounded, so the painted tier draws it exactly', () => {
+    const spec = brushRing(60);
+    if (typeof spec === 'string') throw new Error('expected a glyph spec');
+    expect(spec.size).not.toBe(Math.round(spec.size!));
+    const painted = resolveCursor(spec);
+    expect(painted).toMatchObject({ kind: 'painted', size: spec.size });
+    expect((spec.size! / GLYPHS.brush.box) * GLYPHS.brush.radius!).toBeCloseTo(60, 9);
   });
 
   it('measures a world radius in world units, so it paints and follows the zoom', () => {

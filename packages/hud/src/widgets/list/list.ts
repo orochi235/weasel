@@ -1,14 +1,15 @@
 import type { DrawCommand } from '@weasel-js/core/renderer';
-import { LIST_ROLES, listMode, type ListMode, type RowListLayout } from '@weasel-js/ui-logic';
+import { LIST_ROLES, listMode, type RowListLayout } from '@weasel-js/ui-logic';
 import { createEmitter } from '@weasel-js/registry';
 import { createRevision, DEFAULT_WIDGET_CLAIMS } from '../../widget';
 import type {
   HudAccessibleNode, HudAccessibleTree, HudDrawCtx, HudKeyEvent, HudPointerEvent, Widget, WidgetBounds,
 } from '../../widget';
-import { hudItemList, SWATCH_SIZE, type HudListRow } from './drawList';
+import { hudItemList, type HudListRow } from './drawList';
 import { createListNav, type ListNav } from './listNav';
 import { createListCuts, type ListCutOptions, type ListCuts } from './listCuts';
 import { createListView } from './listView';
+import { createListReveal } from './listReveal';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 import type { ClaimableGesture } from '@weasel-js/core';
 
@@ -59,32 +60,44 @@ export interface ListWidget extends Widget {
 
 const SCROLLING_CLAIMS: readonly ClaimableGesture[] = [...DEFAULT_WIDGET_CLAIMS, 'wheel'];
 
-/** A list's rows and cuts as its assistive tech tree, in the order they are drawn: the container and row roles its
- *  mode gives, a separator for each cut in a row of its own, and the keyboard's row or cut active. */
+/** A list's rows, cuts, and group heads as its assistive tech tree, in the order they are drawn: the container and
+ *  row roles its mode gives, a separator for each cut and a labeled row or item for each head, and the keyboard's row
+ *  or cut active. */
 function listTree(
-  opts: ListOptions, mode: ListMode, rows: readonly HudListRow[], active: number | null, layout: RowListLayout, cuts: ListCuts,
+  opts: ListOptions, rows: readonly HudListRow[], active: number | null, layout: RowListLayout, cuts: ListCuts,
 ): HudAccessibleNode {
-  // Cuts come and go with `setCuts`, and a listbox may own none.
-  const shown = mode === 'listbox' && layout.cuts.length > 0 ? 'grid' : mode;
+  // Announced as `ItemList` announces it: cuts, editable ones, or group heads split the rows, and a listbox owns no
+  // split, so it becomes a grid. Cuts come and go with `setCuts`, so this reads the current ones.
+  const split = opts.onCutsChange !== undefined || cuts.shown.length > 0 || opts.groupLabel !== undefined;
+  const shown = listMode({ ...modeInput(opts), split });
   const roles = LIST_ROLES[shown];
-  const selects = opts.selectionMode !== undefined && mode !== 'list';
+  const selects = opts.selectionMode !== undefined && shown !== 'list';
   const rowNode = (r: HudListRow, i: number): HudAccessibleNode => ({
     role: roles.row, key: r.id, label: r.label,
     ...(shown === 'grid' ? { children: [{ role: 'gridcell', key: 'label', label: r.label }] } : {}),
     ...(i === active && cuts.focused === null ? { active: true } : {}),
     ...(selects ? { selected: !!r.selected } : {}),
   });
+  // A grid owns rows and a list items, never a separator or bare text.
   const cutNode = (bar: RowListLayout['cuts'][number]): HudAccessibleNode => {
     const node = cuts.node(bar);
     const key = `row:${node.key}`;
-    // A grid owns rows and a list items, never a separator.
     return shown === 'grid'
       ? { role: 'row', key, children: [{ role: 'gridcell', key: 'cut', children: [node] }] }
       : { role: 'listitem', key, children: [node] };
   };
+  const headNode = (head: RowListLayout['heads'][number]): HudAccessibleNode => {
+    const label = opts.groupLabel?.(head.group) ?? head.lines?.join(' ') ?? '';
+    const key = `head:${head.group.index}`;
+    return shown === 'grid'
+      ? { role: 'row', key, children: [{ role: 'gridcell', key: 'head', label }] }
+      : { role: 'listitem', key, label };
+  };
+  // Sorted by where each is drawn; a bar and the head under it in one gap keep that order.
   const drawn = [
     ...layout.rows.map((b, i) => ({ y: b.rect.y, node: rowNode(rows[i]!, i) })),
     ...layout.cuts.map((b) => ({ y: b.rect.y, node: cutNode(b) })),
+    ...layout.heads.map((h) => ({ y: h.rect.y, node: headNode(h) })),
   ].sort((a, b) => a.y - b.y);
   return {
     role: roles.container, key: 'list', label: opts.accessibleName ?? opts.id,
@@ -93,44 +106,44 @@ function listTree(
   };
 }
 
+/** What a list's options say of its mode, apart from whether its rows are split. Editable cuts make each row a
+ *  keyboard target, for Mod+Enter, as ItemList's do. */
+const modeInput = (opts: ListOptions) => ({
+  selectionMode: opts.selectionMode, activatable: opts.onActivate !== undefined || opts.onCutsChange !== undefined,
+});
+
 /** A pointer event to the cuts first, then the rows. A press on a cut's bar is the cut's: its drag rides the HUD's
  *  `hud.drag` action, as any widget's drag does. */
 function routePointer(
-  evt: HudPointerEvent, at: { x: number; y: number } | null, layout: RowListLayout, cuts: ListCuts,
-  rowsHear: (evt: HudPointerEvent) => boolean,
-): { changed: boolean; cutsMoved: boolean } {
-  const c = cuts.pointer(evt, at, layout);
-  if (c.handled) return { changed: true, cutsMoved: c.changed };
-  return { changed: rowsHear(evt) || c.changed, cutsMoved: c.changed };
+  evt: HudPointerEvent, cuts: ListCuts, rowsHear: (evt: HudPointerEvent) => boolean,
+): { changed: boolean } {
+  const c = cuts.pointer(evt);
+  if (c.handled) return { changed: true };
+  return { changed: rowsHear(evt) || c.changed };
 }
 
 /** A key to the cuts first, then, while the keyboard is on the rows, to them. */
 function routeKey(
   evt: HudKeyEvent, rows: readonly HudListRow[], cuts: ListCuts, nav: ListNav,
-): { handled: boolean; changed: boolean; cutsMoved: boolean } {
+): { handled: boolean; changed: boolean } {
   const c = cuts.key(evt, nav.active === null ? null : rows[nav.active]?.id ?? null);
   if (c.focusRow !== undefined) nav.focusRow(rows.findIndex((r) => r.id === c.focusRow));
-  if (c.handled || c.changed || cuts.focused !== null) return { handled: c.handled, changed: c.changed, cutsMoved: c.changed };
-  const r = nav.key(evt);
-  return { handled: r.handled, changed: r.changed, cutsMoved: false };
-}
-
-/** Where the keyboard is: the bar of the cut it is on, else its row. */
-function keyboardRect(layout: RowListLayout, cuts: ListCuts, active: number | null): WidgetBounds | undefined {
-  if (cuts.focused !== null) return layout.cuts.find((b) => b.slot === cuts.focused)?.rect;
-  return active === null ? undefined : layout.rows[active]?.rect;
+  if (c.handled || c.changed || cuts.focused !== null) return { handled: c.handled, changed: c.changed };
+  return nav.key(evt);
 }
 
 export function createList(opts: ListOptions): ListWidget {
   const rev = createRevision(opts.onChange);
   let subs = createEmitter();
-  // Editable cuts make each row a keyboard target, for Mod+Enter, as ItemList's do.
-  const mode = listMode({ selectionMode: opts.selectionMode, activatable: opts.onActivate !== undefined || opts.onCutsChange !== undefined });
+  const mode = listMode(modeInput(opts));
   let disposed = false;
   let hidden = false;
   let rows: readonly HudListRow[] = [];
   const nav = createListNav(() => rows, mode, (i) => opts.onActivate?.(rows[i]!.id, i));
-  const cuts = createListCuts(opts, () => rows.map((r) => r.id), () => !disposed && !hidden);
+  const cuts = createListCuts(
+    opts, () => rows.map((r) => r.id), () => !disposed && !hidden,
+    () => ({ layout: view.measure(), origin: { x: view.bounds.x, y: view.bounds.y - view.scrollTop } }),
+  );
   const view = createListView(
     { x: opts.x, y: opts.y, width: opts.width, height: opts.height ?? 0, fixedHeight: opts.height !== undefined },
     () => ({ rows, empty: opts.empty, ...cuts.face() }), opts.fontFamily,
@@ -138,21 +151,16 @@ export function createList(opts: ListOptions): ListWidget {
 
   const changed = () => { rev.changed(); subs.emit(); };
   const assertLive = () => { if (disposed) throw new Error('weasel-hud: cannot mutate a disposed widget.'); };
-  /** Scroll the keyboard's row or cut into view, as a focused DOM row or bar scrolls itself. */
-  const reveal = () => view.reveal(keyboardRect(view.measure(), cuts, nav.active));
-  const setRowsInner = (next: readonly HudListRow[]) => {
+  const { relayout, reveal, settle, revealDragged } = createListReveal(view, cuts, nav, (i) => rows[i]?.id);
+  const setRowsInner = (next: readonly HudListRow[]) => relayout(() => {
     const prev = rows;
-    const was = nav.active;
-    rows = next.map((r) => (r.swatch !== undefined ? { ...r, leadingWidth: SWATCH_SIZE } : r));
+    rows = next;
     nav.rebase(prev);
     cuts.rebase();
-    view.refit();
-    // A focused list keeps the row Enter acts on in view when the update moves it.
-    if (nav.focused && nav.active !== was) reveal();
-  };
+  });
   setRowsInner(opts.rows);
   const tree: HudAccessibleTree = {
-    read: () => listTree(opts, mode, rows, nav.active, view.measure(), cuts),
+    read: () => listTree(opts, rows, nav.active, view.measure(), cuts),
     subscribe: (fn) => subs.subscribe(fn),
   };
 
@@ -172,12 +180,12 @@ export function createList(opts: ListOptions): ListWidget {
     accessibleName: opts.accessibleName ?? opts.id,
     accessibleTree: tree,
     setRows(next) { assertLive(); setRowsInner(next); changed(); },
-    setCuts(next) { assertLive(); cuts.set(next); view.refit(); changed(); },
-    setBounds(b) { assertLive(); view.setBounds(b); changed(); },
-    setHidden(h) { assertLive(); hidden = h; changed(); },
+    setCuts(next) { assertLive(); relayout(() => cuts.set(next)); changed(); },
+    setBounds(b) { assertLive(); relayout(() => view.setBounds(b)); changed(); },
+    setHidden(h) { assertLive(); relayout(() => { hidden = h; }); changed(); },
     draw(ctx: HudDrawCtx): DrawCommand[] {
       // A theme with taller rows: the new height lands on the next frame.
-      if (view.theme(ctx)) changed();
+      if (relayout(() => view.theme(ctx))) changed();
       return hudItemList.draw(
         {
           rows, empty: opts.empty, mode, active: nav.active, hover: nav.hover, ring: nav.ring(ctx.focusVisible === true),
@@ -193,27 +201,37 @@ export function createList(opts: ListOptions): ListWidget {
     onPointer(evt: HudPointerEvent) {
       if (evt.type === 'wheel') {
         if (!view.scrollBy(evt.deltaY)) return;
-        // The rows moved under a still pointer, so the hover follows the point, as `:hover` does.
-        nav.pointer({ type: 'hovermove', x: evt.x, y: evt.y, native: evt.native }, view.rowAt);
+        // The rows and bars moved under a still pointer, so both hovers follow the point, as `:hover` does, and a
+        // drag in progress is placed again from its last point.
+        relayout(() => routePointer({ type: 'hovermove', x: evt.x, y: evt.y, native: evt.native }, cuts, (e) => nav.pointer(e, view.rowAt)));
         changed();
         return;
       }
-      const at = 'x' in evt ? view.local(evt.x, evt.y) : null;
-      const r = routePointer(evt, at, view.measure(), cuts, (e) => nav.pointer(e, view.rowAt));
-      if (r.cutsMoved) view.refit();
+      // A cut's preview, or a drag ended by a cancel, changes the layout.
+      const r = relayout(() => routePointer(evt, cuts, (e) => nav.pointer(e, view.rowAt)));
+      // A drag brings the bar it places into view, so a pointer held past an edge scrolls on with each move; the drag
+      // is then placed again from its point, which the scroll moved over other rows.
+      if (evt.type === 'move') revealDragged();
       if (r.changed) changed();
     },
     onKey(evt: HudKeyEvent): boolean {
-      const r = routeKey(evt, rows, cuts, nav);
-      if (r.cutsMoved) view.refit();
-      if (r.changed) { reveal(); changed(); }
+      const r = relayout(() => routeKey(evt, rows, cuts, nav));
+      if (r.changed) changed();
       return r.handled;
     },
-    onFocusChange(f: boolean, how?: { step?: 'next' | 'prev' }) {
-      const left = !f && cuts.blur();
-      const took = nav.focus(f);
-      if (f) cuts.enter(how?.step, nav.active);
-      if (took || left) { reveal(); changed(); }
+    onFocusChange(f: boolean, how?: { step?: 'next' | 'prev'; pointer?: boolean }) {
+      if (!f) {
+        // Blur ends a drag and drops its preview: the list refits and holds its scroll.
+        relayout(() => { cuts.blur(); nav.focus(false); });
+        changed();
+        return;
+      }
+      nav.focus(true);
+      cuts.enter(how?.step, nav.active);
+      // Tab and `hud.focus` scroll to the keyboard's target, as DOM focus does; a press is left to land where it is.
+      if (how?.pointer !== true) reveal();
+      else settle();
+      changed();
     },
     dispose() {
       if (disposed) return;

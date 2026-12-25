@@ -1,4 +1,4 @@
-/** A canvas's mounted tools: each one's id, the hook that made it, the slot it sits in and the key that switches to it. */
+/** A canvas's mounted tools: each one's id, the hook that made it, the slot it sits in and the keys that switch to it. */
 import type { ActionShortcut, Tool, ToolDef } from '@weasel-js/core';
 import type { ToolShortcuts } from '@weasel-js/routing';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
@@ -10,6 +10,7 @@ import type { ReactElement } from 'react';
 import { panelClassFor } from './gridCells';
 import { toolSlotOf, type ToolSlot, type ToolSlots } from './useToolReflection';
 import s from './tables.module.css';
+import own from './ToolTable.module.css';
 
 /** Props for {@link ToolTable}. */
 export interface ToolTableProps {
@@ -21,13 +22,13 @@ export interface ToolTableProps {
   className?: string;
 }
 
-/** A debug panel listing each mounted tool with its hook, its slot, and the key that switches to it. */
+/** A debug panel listing each mounted tool with its hook, its slot, and every key that switches to it. */
 export function ToolTable({ tools, slots, shortcuts, className }: ToolTableProps): ReactElement {
   const rows: ToolRow[] = tools.map((t) => ({
     id: t.id,
     hookName: (t.def as ToolDef | undefined)?.hookName,
     slot: toolSlotOf(slots, t.id),
-    shortcut: getOwn(shortcuts, t.id)?.[0],
+    shortcuts: getOwn(shortcuts, t.id) ?? [],
   }));
   return (
     <PropertyPanel stance="debug" className={panelClassFor(className)} title={`Tools · ${tools.length}`}>
@@ -46,7 +47,7 @@ interface ToolRow {
   id: string;
   hookName: string | undefined;
   slot: ToolSlot;
-  shortcut: ActionShortcut | undefined;
+  shortcuts: readonly ActionShortcut[];
 }
 
 const TOOL_COLUMNS: readonly DataGridColumn<ToolRow>[] = [
@@ -54,9 +55,19 @@ const TOOL_COLUMNS: readonly DataGridColumn<ToolRow>[] = [
   { id: 'hookName', header: 'Hook', render: (r) => r.hookName ?? <span className={s.empty}>—</span> },
   { id: 'slot', header: 'Slot' },
   {
-    id: 'shortcut',
+    id: 'shortcuts',
     header: 'Switch',
     sortable: false,
-    render: (r) => <KeySequence keys={keyLegendsFromShortcut(r.shortcut)} variant="inverse" />,
+    // Every key in force, not the first: either one switches.
+    render: (r) => (
+      <span className={own.keys}>
+        {r.shortcuts.map((k, i) => (
+          <span key={i} className={own.key}>
+            {i > 0 && <span className={own.sep}>or</span>}
+            <KeySequence keys={keyLegendsFromShortcut(k)} variant="inverse" />
+          </span>
+        ))}
+      </span>
+    ),
   },
 ];

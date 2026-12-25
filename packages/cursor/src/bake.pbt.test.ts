@@ -149,7 +149,7 @@ describe('the painted tier', () => {
 });
 
 describe('brushRing', () => {
-  it('draws a ring of the radius given, to within a pixel of the size it rounds to, at any radius and zoom', async () => {
+  it('draws a ring of the radius given, or the one-pixel minimum, at any radius and zoom', async () => {
     const t = tally();
     const ring = GLYPHS.brush.radius;
     const box = GLYPHS.brush.box;
@@ -158,7 +158,8 @@ describe('brushRing', () => {
       const baked = px.kind === 'css' ? parse(px.css) : undefined;
       const size = baked ? baked.width - 2 * baked.pad : px.kind === 'painted' ? px.size! : 0;
       t.count(px.kind === 'css' ? 'baked' : 'painted');
-      expect(Math.abs((size * ring) / box - radius)).toBeLessThanOrEqual(ring / box + 1e-9);
+      const want = Math.max(radius, ring / box);
+      expect(Math.abs((size * ring) / box - want)).toBeLessThanOrEqual(1e-9 * Math.max(1, want));
       if (radius === 0) return;
       t.count('world');
       const world = resolveCursor(brushRing(radius, 'world'));

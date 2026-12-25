@@ -1,5 +1,6 @@
-import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { createDispatcher, hitPredicate, type Action, type ResolvedBindingOverrides, type Tool } from '@weasel-js/core';
+import type { InputEvent } from '@weasel-js/gestures';
 import { ResolutionView } from './ResolutionView';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -82,6 +83,19 @@ function choose(label: string, option: string): void {
   fireEvent.click(screen.getByRole('option', { name: option }));
 }
 
+/** Opens the target combo box and picks the option named `option`. */
+function chooseTarget(option: string): void {
+  act(() => { fireEvent.click(screen.getByRole('button', { name: /Show options/ })); });
+  fireEvent.click(screen.getByRole('option', { name: option }));
+}
+
+/** Types `text` into the target combo box and commits it with Enter. */
+function typeTarget(text: string): void {
+  const input = screen.getByRole('combobox', { name: 'target' });
+  act(() => { fireEvent.change(input, { target: { value: text } }); });
+  act(() => { fireEvent.keyDown(input, { key: 'Enter' }); });
+}
+
 function verdictCells(text: string): HTMLElement[] {
   return screen.queryAllByRole('cell', { name: text });
 }
@@ -102,6 +116,30 @@ describe('ResolutionView', () => {
     );
     expect(screen.getByRole('row', { name: /viewport\.dragPan/ }).textContent).toContain('fires');
     expect(screen.queryByRole('row', { name: /move/ })).toBeNull();
+  });
+
+  it('follows a canvas whose answer changes while no prop does', async () => {
+    const liveTool = TOOLS.find((tool) => tool.id === 'viewport')!;
+    let enabled = true;
+    const moveAction = { ...ACTIONS.find((a) => a.id === 'viewport.dragPan')!, enabled: () => (enabled ? true : 'selection-required') };
+    const actions = [moveAction];
+    let reads = 0;
+    const resolve = (input: InputEvent) => {
+      reads++;
+      return createDispatcher().resolveAll(input, {
+        actions: { list: () => actions },
+        depRegistry: { register: () => () => {}, get: () => undefined },
+        entriesById: new Map([['viewport', liveTool]]),
+        activeToolId: 'select',
+        hotkeyStack: [],
+        apple: false,
+      });
+    };
+    render(<ResolutionView tools={[liveTool]} actions={actions} activeToolId="select" resolve={resolve} />);
+    expect(screen.getByRole('row', { name: /viewport\.dragPan/ }).textContent).toContain('fires');
+    enabled = false;
+    await waitFor(() => expect(screen.getByRole('row', { name: /viewport\.dragPan/ }).textContent).toContain('disabled'), { timeout: 3000 });
+    expect(reads).toBeGreaterThan(1);
   });
 
   it('marks exactly one candidate as firing and the rest as shadowed', () => {
@@ -138,7 +176,7 @@ describe('ResolutionView', () => {
     // the predicate binding is a real candidate — and it is the only badged
     // row, with viewport's untargeted drag alongside it as the control.
     const withPen = renderView('pen');
-    choose('target', 'chrome: anchor');
+    chooseTarget('chrome: anchor');
     const badges = predicateBadges(withPen.container);
     expect(badges).toHaveLength(1);
     expect(badges[0]!.closest('tr')!.textContent).toContain('pen.adjust');
@@ -151,6 +189,36 @@ describe('ResolutionView', () => {
     expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
     choose('key', 'Delete');
     expect(screen.getByRole('row', { name: /pen\.select/ }).textContent).toContain('fires');
+  });
+
+  it('resolves held-key and hover bindings, each hover that matches firing', () => {
+    const tools: Tool[] = [
+      { id: 'hand', eligibility: { always: true }, bindings: [{ spec: { kind: 'keyHeld', key: 'h' }, actionId: 'hand.hold' }] },
+      { id: 'preview', eligibility: { always: true }, bindings: [{ spec: { kind: 'hover' }, actionId: 'preview.show' }] },
+      { id: 'guide', eligibility: { always: true }, bindings: [{ spec: { kind: 'hover' }, actionId: 'guide.show' }] },
+    ];
+    const actions = ['hand.hold', 'preview.show', 'guide.show'].map((id) => ({ id, label: id, invoker: { timing: 'immediate' as const, run: () => {} } }));
+    render(<ResolutionView tools={tools} actions={actions} activeToolId="" apple={false} />);
+    choose('gesture', 'keyHeld');
+    expect(screen.getByRole('row', { name: /hand\.hold/ }).textContent).toContain('fires');
+    choose('gesture', 'hover');
+    expect(screen.getByRole('row', { name: /preview\.show/ }).textContent).toContain('fires');
+    expect(screen.getByRole('row', { name: /guide\.show/ }).textContent).toContain('fires');
+  });
+
+  it('resolves a held Space binding and a binding matched by physical key', () => {
+    const tools: Tool[] = [
+      { id: 'hand', eligibility: { always: true }, bindings: [{ spec: { kind: 'keyHeld', key: 'Space' }, actionId: 'hand.hold' }] },
+      { id: 'grid', eligibility: { always: true }, bindings: [{ spec: { kind: 'key', key: '#', code: 'Digit3', mods: { shift: true } }, actionId: 'grid.toggle' }] },
+    ];
+    const actions = ['hand.hold', 'grid.toggle'].map((id) => ({ id, label: id, invoker: { timing: 'immediate' as const, run: () => {} } }));
+    render(<ResolutionView tools={tools} actions={actions} activeToolId="" apple={false} />);
+    choose('gesture', 'keyHeld');
+    expect(screen.getByRole('row', { name: /hand\.hold/ }).textContent).toContain('fires');
+    choose('gesture', 'key');
+    fireEvent.click(screen.getByRole('button', { name: 'shift' }));
+    choose('key', 'Digit3');
+    expect(screen.getByRole('row', { name: /grid\.toggle/ }).textContent).toContain('fires');
   });
 
   it('resolves a directional wheel binding for the direction picked', () => {
@@ -202,15 +270,47 @@ describe('ResolutionView', () => {
     };
     renderView('select', { actions: [...ACTIONS, editText] });
     choose('gesture', 'doubleClick');
-    choose('target', 'node: text');
+    chooseTarget('node: text, unselected');
     expect(screen.getByRole('row', { name: /text\.edit/ }).textContent).toContain('fires');
   });
 
   it('falls back to the default target when the tool set stops offering the picked one', () => {
     const { rerender } = renderView('select');
-    choose('target', 'chrome: anchor');
+    chooseTarget('chrome: anchor');
     rerender(<ResolutionView tools={TOOLS.filter((t) => t.id !== 'pen')} actions={ACTIONS} activeToolId="select" apple={false} />);
     expect(screen.getByRole('row', { name: /move/ }).textContent).toContain('fires');
+  });
+
+  it('offers a node kind both selected and not, so a kind binding meets a selection-agnostic one', () => {
+    const tools: Tool[] = [
+      { id: 'select', eligibility: { always: true }, bindings: [
+        { spec: { kind: 'click', target: 'kind:text' }, actionId: 'text.pick' },
+        { spec: { kind: 'click', target: 'selected-body' }, actionId: 'body.pick' },
+      ] },
+    ];
+    const actions = ['text.pick', 'body.pick'].map((id) => ({ id, label: id, invoker: { timing: 'immediate' as const, run: () => {} } }));
+    render(<ResolutionView tools={tools} actions={actions} activeToolId="select" apple={false} />);
+    choose('gesture', 'click');
+    chooseTarget('node: text, selected');
+    expect(screen.getByRole('row', { name: /text\.pick/ })).toBeTruthy();
+    expect(screen.getByRole('row', { name: /body\.pick/ })).toBeTruthy();
+    chooseTarget('node: text, unselected');
+    expect(screen.getByRole('row', { name: /text\.pick/ })).toBeTruthy();
+    expect(screen.queryByRole('row', { name: /body\.pick/ })).toBeNull();
+  });
+
+  it('takes a typed chrome kind no binding spells, and keeps it while the tools change', () => {
+    const isHandle = hitPredicate((hit: unknown): boolean => (hit as { kind?: string } | undefined)?.kind === 'resize-handle');
+    const tools: Tool[] = [
+      { id: 'select', eligibility: { always: true }, bindings: [{ spec: { kind: 'drag', target: { kindOf: isHandle } }, actionId: 'resize' }] },
+    ];
+    const actions = [{ id: 'resize', label: 'resize', invoker: { timing: 'immediate' as const, run: () => {} } }];
+    const { rerender } = render(<ResolutionView tools={tools} actions={actions} activeToolId="select" apple={false} />);
+    expect(screen.queryByRole('row', { name: /resize/ })).toBeNull();
+    typeTarget('resize-handle');
+    expect(screen.getByRole('row', { name: /resize/ }).textContent).toContain('fires');
+    rerender(<ResolutionView tools={[...tools]} actions={actions} activeToolId="select" apple={false} />);
+    expect(screen.getByRole('row', { name: /resize/ }).textContent).toContain('fires');
   });
 
   it('says so when nothing matches', () => {

@@ -253,10 +253,10 @@ function connectDevtools(transport: PanelTransport): DevtoolsClient; // created 
 | `subscribe(listener)` | Hears each change to `state()`. |
 | `onChanged(listener)` | Hears `changed` notices as `(rootId, areas)`. |
 | `request(rootId, body)` | Sends a `DevtoolsRequestBody`; the client adds protocol, request id, root, and session. Resolves to `DevtoolsResultMap[type]`; rejects with a `DevtoolsRequestError`, the page's `message` and its `code` if it gave one. |
-| `open()` | Says `yo` with a fresh session and listens. No `sup` within 5 seconds leaves it in `'error'`, rejecting what is pending. Callable again after `close()`. |
+| `open()` | Says `yo` with a fresh session and listens. No `sup` within 5 seconds leaves it in `'error'`, rejecting what is pending, until a late `sup` from the page connects it. Callable again after `close()`. |
 | `close()` | Says `bye` and stops listening; pending requests reject. It closes even when sending the `bye` throws. |
 
-In `'error'` every request rejects until the client is closed and opened again. A root that goes rejects what was
+In `'error'` every request rejects. An error the page sent, or a replacement, lasts until the client is closed and opened again; a handshake that timed out ends at a late `sup`. A root that goes rejects what was
 pending about it. Hearing another session's `sup` after its own puts the client in `'error'` as replaced.
 
 | Follower | Shape | Meaning |

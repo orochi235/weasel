@@ -1,7 +1,19 @@
 import { getOwn } from '@weasel-js/registry';
-import { isByAxis, type AxisChoice, type ResolvedTheme, type ThemeDefinition } from '@weasel-js/theme';
-import { alwaysDeclaredSteps, solidHex, toLch, type DeriveResult, type LightnessRampDef, type RampDef } from '@weasel-js/theme/engine';
+import { enumerateAxisChoices, isByAxis, type AxisChoice, type ResolvedTheme, type ThemeDefinition } from '@weasel-js/theme';
+import {
+  DEFAULT_CONSTRAINTS,
+  alwaysDeclaredSteps,
+  anchorSetsHueAndPeak,
+  solidHex,
+  toLch,
+  type CategoricalRampDef,
+  type Constraints,
+  type DeriveResult,
+  type LightnessRampDef,
+  type RampDef,
+} from '@weasel-js/theme/engine';
 import { maxOf, minOf } from '@weasel-js/geom';
+import { leafAt } from './model';
 
 export interface StepView {
   readonly step: string;
@@ -114,4 +126,48 @@ export function writeParam(entry: LightnessRampDef, key: RampParam, value: numbe
   // derive requires `peak` whenever `chroma` exists, and reads an absent `chroma` as peak 0.
   const base = top === undefined && head === 'chroma' ? { peak: 0 } : (top as object | undefined);
   return { ...entry, [head]: { ...base, [tail]: value } } as LightnessRampDef;
+}
+
+const SEED_REF = /^\{seeds\.([\w-]+)\}$/;
+
+/** `v` as derive settles it at `selection`: each `by` picked, each `{seeds.name}` read; undefined where a `by` has no branch. */
+function settledAt(v: unknown, selection: AxisChoice, seeds: ThemeDefinition['seeds']): unknown {
+  if (isByAxis(v)) {
+    const leaf = leafAt(v, selection);
+    return leaf === undefined ? undefined : settledAt(leaf, selection, seeds);
+  }
+  if (typeof v === 'string') {
+    const m = SEED_REF.exec(v.trim());
+    return m ? leafAt(getOwn(seeds ?? {}, m[1]!), selection) : v;
+  }
+  if (typeof v === 'object' && v !== null && !Array.isArray(v)) {
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, settledAt(x, selection, seeds)]));
+  }
+  return v;
+}
+
+/** Whether a lightness ramp's anchors leave its `hue` and `peak` unused at every selection of `merged`, the definition with
+ *  what it extends. Where any selection's anchors are none or neutral, the two still take effect there. */
+export function anchorSetsHueAndPeakEverywhere(entry: LightnessRampDef, merged: ThemeDefinition): boolean {
+  if (entry.anchor === undefined) return false;
+  return enumerateAxisChoices(merged.axes ?? {}).every((selection) => {
+    const anchor = settledAt(entry.anchor, selection, merged.seeds);
+    return typeof anchor === 'object' && anchor !== null && anchorSetsHueAndPeak(anchor as Record<string, unknown>);
+  });
+}
+
+/**
+ * The constraints derive hands the generator for this categorical ramp at `selection`: the steps it has there, the anchors
+ * cut to that many as categoricalRamp cuts them, and the surface as solidHex reads it. `gates` are the plain ones.
+ */
+export function gateConstraintsAt(entry: CategoricalRampDef, merged: ThemeDefinition, selection: AxisChoice, gates: Readonly<Record<string, unknown>>): Constraints {
+  const count = stepsWhere(entry, merged, selection).length;
+  const surface = typeof gates.surface === 'string' ? (solidHex(gates.surface) ?? gates.surface) : undefined;
+  return {
+    ...DEFAULT_CONSTRAINTS,
+    ...gates,
+    ...(surface !== undefined ? { surface } : {}),
+    count,
+    anchors: (entry.anchors ?? []).slice(0, count),
+  } as Constraints;
 }

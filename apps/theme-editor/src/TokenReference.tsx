@@ -29,6 +29,8 @@ function TokenReference({ ctx, refer, onOpen }: {
   // the leaf has yet to report.
   const [editing, setEditing] = useState<{ readonly value: unknown; readonly wrote?: boolean } | null>(null);
   if (editing?.wrote) setEditing({ value: ctx.value });
+  // A change from elsewhere ends the edit for good, so a later step back to the same value does not reopen it.
+  else if (editing !== null && !Object.is(editing.value, ctx.value)) setEditing(null);
   const field = useRef<HTMLSpanElement>(null);
   const open = editing !== null && (editing.wrote === true || Object.is(editing.value, ctx.value));
   useEffect(() => {

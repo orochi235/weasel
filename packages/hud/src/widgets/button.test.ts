@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { createButton } from './button';
+import { createButton, hudButton } from './button';
+import { IDLE_PRESS } from '@weasel-js/ui-input';
 import { textWidth } from '../menu/textWidth';
 import { layoutRuns, resolveTextStyle, verticalAlignOffset } from '@weasel-js/text';
 import { registerDefaultFont, DEFAULT_FONT_FAMILY } from '../fonts/registerDefaultFont';
 import { resolveFontVariant } from '@weasel-js/font';
-import type { TextDrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 
 const DEFAULT_RESOLVED_TOKENS = resolveTheme(weaselTheme, { mode: 'dark' });
@@ -17,6 +18,12 @@ describe('button widget', () => {
     expect(cmds.length).toBeGreaterThanOrEqual(2);   // body + text
     expect(cmds.some(c => c.kind === 'path')).toBe(true);
     expect(cmds.some(c => c.kind === 'text')).toBe(true);
+  });
+
+  it('draws the label it measured, its white space collapsed, untruncated where the collapsed text fits', () => {
+    const b = createButton({ id: 'b', x: 0, y: 0, width: 400, height: 24, label: 'Save      copy' });
+    const label = b.draw(ctx).find((c): c is TextDrawCommand => c.kind === 'text')!;
+    expect(label.runs.map((r) => r.text).join('')).toBe('Save copy');
   });
 
   it('hitTest is bounds-rectangular', () => {
@@ -286,5 +293,34 @@ describe('button label', () => {
     const label = text.runs.map((r) => r.text).join('');
     expect(label).toMatch(/…$/);
     expect(text.x + textWidth(label, 13, 'D')).toBeLessThanOrEqual(60);
+  });
+});
+
+describe('hudButton parts', () => {
+  const icons = { get: (n: string) => (n === 'test:star' ? { body: '<path d="M0 0 L10 10"/>', group: 'test', tags: [] } : undefined) };
+  const bounds = { x: 10, y: 20, width: 120, height: 28 };
+  // Every path drawn, those inside a glyph's group included.
+  const paths = (cmds: DrawCommand[]): number => cmds.reduce((n, c) => n + (c.kind === 'path' ? 1 : c.kind === 'group' ? paths(c.children) : 0), 0);
+
+  it('draws an icon-only button\'s glyph from its icons, in its part', () => {
+    const cmds = hudButton.draw({ iconOnly: true, icon: 'test:star', press: IDLE_PRESS }, { bounds: { ...bounds, width: 28 }, ctx, icons });
+    // The body, then the glyph.
+    expect(paths(cmds)).toBeGreaterThan(1);
+  });
+
+  it('draws a spinner in a loading button\'s spinner slot, and its label beside it', () => {
+    const cmds = hudButton.draw({ label: 'Save', loading: true, press: IDLE_PRESS }, { bounds, ctx });
+    const strokes = cmds.filter((c) => c.kind === 'path' && c.stroke !== undefined);
+    expect(strokes).toHaveLength(2);
+    expect(cmds.some((c) => c.kind === 'text')).toBe(true);
+  });
+
+  it('draws leading and trailing icons, and nothing for a name with no source or no glyph', () => {
+    const both = hudButton.draw({ label: 'Go', leadingIcon: 'test:star', trailingIcon: 'test:star', press: IDLE_PRESS }, { bounds, ctx, icons });
+    const one = hudButton.draw({ label: 'Go', leadingIcon: 'test:star', trailingIcon: 'test:missing', press: IDLE_PRESS }, { bounds, ctx, icons });
+    const none = hudButton.draw({ label: 'Go', leadingIcon: 'test:star', press: IDLE_PRESS }, { bounds, ctx });
+    expect(paths(both)).toBeGreaterThan(paths(one));
+    expect(paths(one)).toBeGreaterThan(paths(none));
+    expect(paths(none)).toBe(1);
   });
 });

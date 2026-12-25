@@ -1,11 +1,10 @@
-import { getOwn } from '@weasel-js/registry';
-import { isByAxis, type PinValue, type ThemeDefinition, type Varying } from '@weasel-js/theme';
+import { deepEqual, getOwn } from '@weasel-js/registry';
+import { isByAxis, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
 import {
   DEFAULT_CONSTRAINTS,
-  declaredSteps,
   generate,
+  solidHex,
   type CategoricalRampDef,
-  type Constraints,
   type LightnessRampDef,
   type Lookup,
   type RampDef,
@@ -19,10 +18,10 @@ import { PinIcon } from '../PinIcon';
 import styles from '../ThemeEditor.module.css';
 import { ConstraintsPanel, type SetConstraint } from '../palette/ConstraintsPanel';
 import { infeasibility } from '../palette/unmetGates';
-import { draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
+import { draftChain, generatedStepPin, type DerivedDraft, type ModeView } from '../theme/draft';
 import { issuesAt } from '../theme/issues';
-import { adoptGenerated, removePin, setPin, setRamp } from '../theme/model';
-import { rampView, readParam, writeParam, type StepView } from '../theme/ramps';
+import { adoptGenerated, clearPinAt, ownPinAt, pinApplies, setPin, setRamp } from '../theme/model';
+import { anchorSetsHueAndPeakEverywhere, gateConstraintsAt, rampView, readParam, writeParam, type StepView } from '../theme/ramps';
 
 export interface RampsLayerProps {
   readonly draft: ThemeDefinition;
@@ -33,6 +32,9 @@ export interface RampsLayerProps {
   readonly focused: string | null;
   readonly onFocus: (ramp: string | null) => void;
   readonly onChange: (next: ThemeDefinition, key: string, label?: string) => void;
+  /** A slider's drag in flight: drawn but not a step, until `onChange` commits it or `onCancelInput` takes it back. */
+  readonly onInput?: (next: ThemeDefinition, key: string, label?: string) => void;
+  readonly onCancelInput?: () => void;
   /** Draw `next` without committing it, as an anchor's color pick in flight does. */
   readonly onPreview?: (next: ThemeDefinition) => void;
   /** Drop the preview: the pick ended with nothing to commit. */
@@ -74,8 +76,21 @@ interface EditorProps<T> {
   readonly readOnly: boolean;
 }
 
-function LightnessParams({ name, entry, draft, lookup, onChange, readOnly }: EditorProps<LightnessRampDef>) {
-  const anchored = entry.anchor !== undefined;
+type Drag = Pick<RampsLayerProps, 'onInput' | 'onCancelInput'>;
+
+function LightnessParams({
+  name,
+  entry,
+  draft,
+  merged,
+  lookup,
+  onChange,
+  onInput = onChange,
+  onCancelInput,
+  readOnly,
+}: EditorProps<LightnessRampDef> & Drag & { readonly merged: ThemeDefinition }) {
+  // Only a chromatic anchor, at every selection, supplies hue and peak; a neutral one or none leaves them in use.
+  const anchored = anchorSetsHueAndPeakEverywhere(entry, merged);
   return (
     <PropertyPanel title={`${name} parameters`}>
       <PropertyGroup title="Walk">
@@ -101,7 +116,8 @@ function LightnessParams({ name, entry, draft, lookup, onChange, readOnly }: Edi
               step={p.step}
               format={(v) => v.toFixed(p.digits)}
               onChange={(v) => onChange(setRamp(draft, lookup, name, (e) => writeParam(e as LightnessRampDef, p.key, v)), `ramps.${name}.${p.key}`)}
-              onInput={(v) => onChange(setRamp(draft, lookup, name, (e) => writeParam(e as LightnessRampDef, p.key, v)), `ramps.${name}.${p.key}`)}
+              onInput={(v) => onInput(setRamp(draft, lookup, name, (e) => writeParam(e as LightnessRampDef, p.key, v)), `ramps.${name}.${p.key}`)}
+              onCancel={onCancelInput}
             />
           );
         })}
@@ -112,7 +128,6 @@ function LightnessParams({ name, entry, draft, lookup, onChange, readOnly }: Edi
 }
 
 const GATE_DEFAULTS: Readonly<Record<string, unknown>> = { ...DEFAULT_CONSTRAINTS };
-const HEX6 = /^#[0-9a-f]{6}$/i;
 
 function GatesEditor({
   name,
@@ -124,22 +139,31 @@ function GatesEditor({
   onPreview,
   onCancelPreview,
   readOnly,
-  infeasible,
+  selection,
+  infeasibleAt,
+  viewCount,
 }: EditorProps<CategoricalRampDef> &
-  Pick<RampsLayerProps, 'onPreview' | 'onCancelPreview'> & { readonly merged: ThemeDefinition; readonly infeasible: boolean }) {
+  Pick<RampsLayerProps, 'onPreview' | 'onCancelPreview'> & {
+    readonly merged: ThemeDefinition;
+    /** The selection the controls show: the primary one. */
+    readonly selection: AxisChoice;
+    /** The views whose derive reported this ramp infeasible. */
+    readonly infeasibleAt: readonly ModeView[];
+    /** How many views there are, so a failure in only some names its mode. */
+    readonly viewCount: number;
+  }) {
   // A gate written as a variation by axis or a reference is shown as written, never overwritten by a slider.
-  const { c, held } = useMemo(() => {
+  const { gates, held } = useMemo(() => {
     const entries = isByAxis(entry.gates) ? [] : Object.entries(entry.gates ?? {});
     const plain = (key: string, v: unknown) => !isByAxis(v) && typeof v === typeof getOwn(GATE_DEFAULTS, key) && !/^\{.*\}$/.test(String(v));
-    const gates = Object.fromEntries(entries.filter(([k, v]) => plain(k, v)));
-    return {
-      c: { ...DEFAULT_CONSTRAINTS, ...gates, count: declaredSteps(entry, merged).length, anchors: entry.anchors ?? [] } as Constraints,
-      held: Object.fromEntries(entries.filter(([k, v]) => !plain(k, v))),
-    };
-  }, [entry, merged]);
+    return { gates: Object.fromEntries(entries.filter(([k, v]) => plain(k, v))), held: Object.fromEntries(entries.filter(([k, v]) => !plain(k, v))) };
+  }, [entry]);
+  const c = useMemo(() => gateConstraintsAt(entry, merged, selection, gates), [entry, merged, selection, gates]);
+  const failing = infeasibleAt[0];
+  const explained = useMemo(() => (failing ? gateConstraintsAt(entry, merged, failing.selection, gates) : null), [entry, merged, failing, gates]);
   // Only to explain which gates are unmet; derive has already run the generator. With a gate held, `c` is not what it ran.
-  const explain = infeasible && !readOnly && Object.keys(held).length === 0;
-  const palette = useMemo(() => (explain ? generate(c) : null), [c, explain]);
+  const explain = explained !== null && !readOnly && Object.keys(held).length === 0;
+  const palette = useMemo(() => (explain ? generate(explained) : null), [explained, explain]);
   if (isByAxis(entry.gates)) {
     return <p className={styles.paramNote}>{name}&apos;s gates vary by {entry.gates.by}; edit them in the definition file.</p>;
   }
@@ -158,10 +182,12 @@ function GatesEditor({
   const edit = (update: (e: CategoricalRampDef) => CategoricalRampDef, key: string) =>
     onChange(setRamp(draft, lookup, name, (e) => update(e as CategoricalRampDef) as RampDef), key);
   const setGate: SetConstraint = (key, value) => edit((e) => ({ ...e, gates: { ...(e.gates as object | undefined), [key]: value } as CategoricalRampDef['gates'] }),`ramps.${name}.gates.${String(key)}`);
-  const report = infeasible ? infeasibility(c, palette && !palette.feasible ? palette : null) : null;
+  const report = explained ? infeasibility(explained, palette && !palette.feasible ? palette : null) : null;
+  // Where only some modes fail, say which.
+  const where = failing?.mode !== undefined && infeasibleAt.length < viewCount ? `In ${infeasibleAt.map((v) => v.mode).join(', ')}:` : '';
   // The palette lab picks its surface itself, so the panel has no surface control: the ramp's goes here.
   const surface =
-    Object.hasOwn(held, 'surface') || !HEX6.test(c.surface) ? (
+    Object.hasOwn(held, 'surface') || solidHex(c.surface) === undefined ? (
       <PropertyRow label="Surface">
         <code>{JSON.stringify(getOwn(held, 'surface') ?? c.surface)}</code>
       </PropertyRow>
@@ -173,7 +199,7 @@ function GatesEditor({
       <PropertyPanel title={`${name} gates`}>
         <ConstraintsPanel c={c} onSet={setGate} fixedCount held={held} setRows={surface} />
         <AnchorList
-          anchors={c.anchors}
+          anchors={entry.anchors ?? []}
           onChange={(anchors, key) => edit((e) => ({ ...e, anchors }), `ramps.${name}.anchors.${key}`)}
           onPreview={onPreview && ((anchors) => onPreview(setRamp(draft, lookup, name, (e) => ({ ...(e as CategoricalRampDef), anchors }) as RampDef)))}
           onCancel={onCancelPreview}
@@ -181,14 +207,14 @@ function GatesEditor({
       </PropertyPanel>
       {report && (
         <p role="status" className={styles.status}>
-          <strong>{report.heading}</strong> {report.details.join('; ')}
+          {where !== '' && <>{where} </>}<strong>{report.heading}</strong> {report.details.join('; ')}
         </p>
       )}
     </div>
   );
 }
 
-export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus, onChange, onPreview, onCancelPreview }: RampsLayerProps) {
+export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus, onChange, onInput, onCancelInput, onPreview, onCancelPreview }: RampsLayerProps) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [editingGates, setEditingGates] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -203,20 +229,21 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
   const adopt = (ramp: string) => onChange(adoptGenerated(draft, lookup, ramp), `adopt:${ramp}`, `adopt generated ${ramp}`);
   // weasel's own ramps feed every surface the visual baselines record.
   const requestAdopt = (ramp: string) => (draft.name === 'weasel' ? setConfirming(ramp) : adopt(ramp));
-  const ownPin = (token: string) => Object.hasOwn(draft.pins ?? {}, token);
   const allIssues = derived.views.flatMap((v) => v.result.issues);
   const issuesOf = (name: string) => issuesAt(allIssues, 'ramps', name);
-  const hexIn = (v: ModeView, s: StepView) =>
-    (v.resolved as Readonly<Record<string, string>>)[`--wzl-${s.token}`] ?? String(getOwn(v.result.tokens, s.token)?.value ?? s.hex);
-  const pinOf = (s: StepView): Varying<PinValue> => {
-    const byMode = derived.views.map((v) => [v.mode, hexIn(v, s)] as const);
-    if (byMode.some(([mode]) => mode === undefined) || byMode.every(([, hex]) => hex === byMode[0][1])) return { value: s.hex, type: 'color' };
-    return { by: 'mode', ...Object.fromEntries(byMode.map(([mode, hex]) => [mode, { value: hex, type: 'color' }])) } as Varying<PinValue>;
+  // A pin is held per axis branch, so who owns the one shown is asked at the selection shown (4ec95d96f0, 355fecbcff).
+  const { result: primaryResult, selection } = derived.primary;
+  const ownHere = (s: StepView) => ownPinAt(draft, primaryResult, s.token, selection);
+  const shownPinned = (s: StepView) => pinApplies(primaryResult, s.token);
+  const togglePin = (s: StepView) => {
+    if (ownHere(s)) {
+      onChange(clearPinAt(draft, s.token, selection), `unpin:${s.token}`, `unpin ${s.token}`);
+      return;
+    }
+    const pin = generatedStepPin(draft, derived, lookup, s.token);
+    const own = getOwn(draft.pins ?? {}, s.token);
+    if (pin !== undefined && !deepEqual(pin, own)) onChange(setPin(draft, s.token, pin), `pin:${s.token}`, `pin ${s.token}`);
   };
-  const togglePin = (s: StepView) =>
-    s.pinned
-      ? onChange(removePin(draft, s.token), `unpin:${s.token}`, `unpin ${s.token}`)
-      : onChange(setPin(draft, s.token, pinOf(s)), `pin:${s.token}`, `pin ${s.token}`);
 
   return (
     <div ref={ref} className={styles.ramps}>
@@ -225,10 +252,13 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
         const lit = (token: string) => highlight.includes(token);
         const issues = issuesOf(name);
         const authored = view.steps.some((s) => getOwn(derived.primary.result.provenance, s.token)?.layer === 'pins');
+        // Each step answers for itself: one authored with nothing generated beside it hides no other step's comparison.
+        const compared = view.steps.some((s) => s.generated !== undefined);
         const own = Object.hasOwn(draft.ramps ?? {}, name);
-        // Generated drops only the draft's own pins, so a ramp pinned only by a parent has nothing to compare or adopt.
-        const ownPinned = view.steps.some((s) => s.pinned && ownPin(s.token));
-        const infeasible = allIssues.some((i) => i.kind === 'infeasible-ramp' && i.ramp === name);
+        // Generated drops only the draft's own pins, at every selection, so a ramp pinned only by a parent has nothing to
+        // compare or adopt, and one pinned only in another mode does. Adopting answers it: it changes the draft or it doesn't.
+        const adoptable = adoptGenerated(draft, lookup, name) !== draft;
+        const infeasibleAt = derived.views.filter((v) => v.result.issues.some((i) => i.kind === 'infeasible-ramp' && i.ramp === name));
         return (
           <section key={name} className={focused === name ? `${styles.ramp} ${styles.rampFocused}` : styles.ramp} aria-label={`${name} ramp`}>
             <header className={styles.rampHeader}>
@@ -242,12 +272,12 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
                     Make {name} this theme&apos;s own
                   </Button>
                 )}
-                {(ownPinned || focused === name) && (
+                {(adoptable || focused === name) && (
                   <Button size="sm" pressed={focused === name} onClick={() => onFocus(focused === name ? null : name)}>
                     Compare in preview
                   </Button>
                 )}
-                <Button size="sm" disabled={!ownPinned} onClick={() => requestAdopt(name)}>
+                <Button size="sm" disabled={!adoptable} onClick={() => requestAdopt(name)}>
                   Adopt generated
                 </Button>
                 {entry.kind === 'categorical' && (
@@ -276,14 +306,14 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
               <table className={styles.strip}>
                 <tbody>
                   <tr>
-                    <th scope="row">{authored ? 'Authored' : view.anyPinned ? 'Pinned' : 'Generated'}</th>
+                    <th scope="row">{view.anyPinned ? 'Pinned' : authored ? 'Authored' : 'Generated'}</th>
                     {view.steps.map((s) => (
                       <td key={s.step} className={lit(s.token) ? styles.highlight : undefined} data-highlight={lit(s.token) || undefined}>
                         <Swatch hex={s.hex} caption={s.step} />
                       </td>
                     ))}
                   </tr>
-                  {view.anyPinned && !authored && (
+                  {compared && (
                     <tr>
                       <th scope="row">Generated</th>
                       {view.steps.map((s) => (
@@ -316,9 +346,9 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
                           size="sm"
                           variant="ghost"
                           iconOnly
-                          aria-label={`${s.pinned ? 'Unpin' : 'Pin'} ${s.token}`}
-                          pressed={s.pinned}
-                          disabled={s.pinned && !ownPin(s.token)}
+                          aria-label={`${shownPinned(s) ? 'Unpin' : 'Pin'} ${s.token}`}
+                          pressed={shownPinned(s)}
+                          disabled={shownPinned(s) && !ownHere(s)}
                           onClick={() => togglePin(s)}
                         >
                           <PinIcon />
@@ -329,9 +359,9 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
                 </tbody>
               </table>
             </div>
-            {entry.kind === 'lightness' && <LightnessParams name={name} entry={entry} draft={draft} lookup={lookup} onChange={onChange} readOnly={!own} />}
+            {entry.kind === 'lightness' && <LightnessParams name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onInput={onInput} onCancelInput={onCancelInput} readOnly={!own} />}
             {entry.kind === 'categorical' && editingGates === name && (
-              <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onPreview={onPreview} onCancelPreview={onCancelPreview} readOnly={!own} infeasible={infeasible} />
+              <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onPreview={onPreview} onCancelPreview={onCancelPreview} readOnly={!own} selection={derived.primary.selection} infeasibleAt={infeasibleAt} viewCount={derived.views.length} />
             )}
           </section>
         );

@@ -35,6 +35,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.40498749999999994,
+   "minutes": 1.6725666666666668,
+   "at": "2026-12-23T21:50:35.140Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3828842,
+   "minutes": 1.4765,
+   "at": "2026-12-23T21:52:05.261Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3655775,
+   "minutes": 1.4990666666666668,
+   "at": "2026-12-23T21:53:37.843Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4120792,
+   "minutes": 1.8615833333333334,
+   "at": "2026-12-23T21:55:30.573Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4283329,
+   "minutes": 1.6120333333333334,
+   "at": "2026-12-23T21:57:08.628Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -151,6 +206,596 @@
    "sources": {
     "codex": [
      2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Reference text editing reopens when a later history step restores the original value",
+   "where": "apps/theme-editor/src/TokenReference.tsx:36 (TokenReference)",
+   "severity": "low",
+   "scenario": "Open a reference with Edit, then use undo to change the preference while the field is focused. The value mismatch hides the editor, but leaves its editing state intact. Redo back to the original value and the field reopens and takes focus, although the external change was supposed to end the edit.",
+   "size": "function",
+   "cause": "hidden editing state survives an external value change",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Editing an inherited varying token replaces its value across all selections",
+   "where": "apps/theme-editor/src/TokenLayer.tsx:40 (withChange)",
+   "severity": "medium",
+   "scenario": "A parent defines the dark and light branches of a component token or standalone pin. In the child, edit the row showing the dark value. Because the child has no own pin, writeAt writes a scalar pin that overrides both branches. The row's selection-specific edit should preserve the light value.",
+   "size": "design",
+   "cause": "branch structure taken only from the draft's own pin",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/model.ts",
+    "apps/theme-editor/src/theme/entries.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Reset in Components offers to remove inherited pins that it cannot remove",
+   "where": "apps/theme-editor/src/TokenLayer.tsx:42 (withChange)",
+   "severity": "medium",
+   "scenario": "Open Components in a child theme where a parent pin overrides a generated component token. The row displays Reset because layerEntries sees pinned provenance and a generated value. Clicking it tries to remove the pin from the child, where it does not exist, and silently does nothing.",
+   "fix": [
+    "apps/theme-editor/src/theme/entries.ts"
+   ],
+   "size": "function",
+   "cause": "reset availability ignores pin ownership",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Save completion can leave the just-saved draft bound to an obsolete base hash",
+   "where": "apps/theme-editor/src/ThemeWorkbench.tsx:235 (save)",
+   "severity": "medium",
+   "scenario": "Edit theme A, click Save, then select B before the put resolves. A unmounts with the old base hash in browser storage. The response updates the parent's disk snapshot through onSaved, but the unmounted workbench cannot run the effect that clears or rebases its stored draft. Return to A, make another edit, and Save conflicts with the file this editor just wrote.",
+   "fix": [
+    "apps/theme-editor/src/ThemeEditor.tsx",
+    "apps/theme-editor/src/theme/draftStorage.ts",
+    "apps/theme-editor/src/ThemeWorkbench.tsx"
+   ],
+   "size": "design",
+   "cause": "save reconciliation depends on the originating workbench staying mounted",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Inspect uses default-mode token existence even in the other mode's pane",
+   "where": "apps/theme-editor/src/ThemeWorkbench.tsx:258 (inspect)",
+   "severity": "medium",
+   "scenario": "In a theme whose slider track height token exists only in light mode, inspect the slider in the light pane while dark is default. The token is filtered out because it is absent from the dark result, and the wrong existence check can also make inspection follow a fallback the light pane never uses.",
+   "fix": [
+    "apps/theme-editor/src/ThemePreview.tsx",
+    "apps/theme-editor/src/ThemeWorkbench.tsx",
+    "apps/theme-editor/src/theme/draft.ts"
+   ],
+   "size": "design",
+   "cause": "clicked pane's variant and mode are ignored",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Pinning a ramp step in one density freezes that color in other densities",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:187 (pinOf)",
+   "severity": "medium",
+   "scenario": "Give a lightness ramp a density-dependent hue or seed. In compact density, use Pin on a step, then change to comfortable. The new pin contains compact colors for every mode, or a compact scalar if the modes agree, so comfortable's preview changes even though the user pinned the displayed colors.",
+   "size": "design",
+   "cause": "recorded pin varies only by mode",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/draft.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A light-only ramp pin cannot be compared or adopted",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:206 (RampsLayer)",
+   "severity": "medium",
+   "scenario": "On a theme with dark default, give a ramp step a draft pin with only a light branch. The light preview uses the pin, but Compare in preview stays hidden and Adopt generated stays disabled because the default-mode step is unpinned. Adopt would remove that pin if enabled.",
+   "size": "function",
+   "cause": "action availability uses only default-mode pin provenance",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Unpinning a ramp step deletes other mode branches",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:192 (togglePin)",
+   "severity": "medium",
+   "scenario": "Give a step different dark and light pin values. Click Unpin next to the color shown for default dark. The whole pin entry is removed, changing the light preview too, while Reset on the same token in Pins removes only the shown branch.",
+   "size": "function",
+   "cause": "row unpin deletes the full entry instead of the displayed branch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Gate controls and diagnostics use the union of steps across selections",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:117 (GatesEditor)",
+   "severity": "medium",
+   "scenario": "Give a categorical ramp three named steps in dark and three differently named steps in light. The gate controls and diagnostic generator use six steps, although derivation uses three for either mode. An infeasible-mode report can therefore be accompanied by unmet gates computed for a palette the engine never requested.",
+   "size": "function",
+   "cause": "declaredSteps enumerates every selection instead of the diagnosed one",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "History fitting drops another undo step when comma removal already brought it under budget",
+   "where": "apps/theme-editor/src/historyStorage.ts:63 (fitted)",
+   "severity": "low",
+   "scenario": "Accumulate large whole-theme undo steps until removing the oldest step puts the serialized history exactly at the budget. The running estimate subtracts the step but omits its removed comma. If increasing the dropped counter and updating the floor leave the metadata length unchanged, the estimate stays one character over and drops another undo step.",
+   "size": "function",
+   "cause": "estimate is used to decide whether to cut before checking the actual size",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Starting and stopping comparison resets the interactive draft specimen",
+   "where": "apps/theme-editor/src/ThemePreview.tsx:74 (ThemePreview)",
+   "severity": "low",
+   "scenario": "Configure the Draft specimen by turning off its switch, changing its input text, or moving its slider. Click Compare in preview to see that configuration with and without pins. The same draft theme is now labeled Pinned, so its section key changes and React remounts all of the draft controls at their defaults. Turning comparison off remounts them again.",
+   "fix": [
+    "apps/theme-editor/src/ThemeWorkbench.tsx",
+    "apps/theme-editor/src/ThemePreview.tsx"
+   ],
+   "size": "design",
+   "cause": "display label is used as variant identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The ramp unpin button treats an inherited branch as an own pin",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:182 (RampsLayer)",
+   "severity": "medium",
+   "scenario": "A parent pins a step in dark, and its child pins the same step only in light. In dark, mergeChain fills the absent branch from the parent. The child still enables Unpin because the name exists in its own pin map. Clicking deletes the child's light pin and leaves the displayed dark pin in place.",
+   "size": "function",
+   "cause": "ownership checked by token name instead of selected branch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Selecting an invalid draft without a last good preview removes its JSON export",
+   "where": "apps/theme-editor/src/ThemeWorkbench.tsx:211 (ThemeWorkbench)",
+   "severity": "low",
+   "scenario": "Open a stored definition with a dangling reference and no successful derivation in this mount. The early return exposes theme selection, repair and reload/discard, while the draft export action and dialog are unreachable. The definition export can still serialize the draft and should remain available for recovering or editing it externally.",
+   "size": "function",
+   "cause": "recovery rendering omits draft export",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The lightness editor hides hue and peak even when a neutral anchor leaves them effective",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:71 (LightnessParams)",
+   "severity": "medium",
+   "scenario": "Make a lightness ramp with a white anchor as its only anchor and specify a nonzero peak and a hue. The engine uses those parameters for the unanchored steps, but the editor hides both controls and says the anchor supplies them. The same controls are hidden for an empty anchor map, which supplies neither parameter.",
+   "size": "function",
+   "cause": "anchor presence is treated as chromatic anchor coverage",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The gate explanation runs the generator with anchors that derive discards",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:118 (GatesEditor)",
+   "severity": "low",
+   "scenario": "Open an owned categorical ramp whose definition lists more anchors than steps and whose retained anchors violate a gate. Derive slices the list to the number of steps. The explanation passes every anchor to generate, which takes its excess-anchor fallback instead of running the same search as derive, and can attribute the infeasibility to the wrong gates.",
+   "size": "function",
+   "cause": "explanation bypasses categoricalRamp's anchor truncation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/theme/src/engine/ramps.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Inspector links cannot reveal tokens in a collapsed TokenPanel section",
+   "where": "apps/theme-editor/src/TokenLayer.tsx:64 (TokenLayer)",
+   "severity": "medium",
+   "scenario": "Fold the color section on the Components layer and click a component color token in the inspector's Tokens read list. TokenPanel unmounts the section's rows and swatches when folded, so the label query finds nothing and the token stays hidden. The jump should open its section before scrolling to the token.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/TokenPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "scroll lookup only sees mounted rows",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "History fitting can drop undo steps before measuring a snapshot that already fits the budget",
+   "where": "apps/theme-editor/src/historyStorage.ts:56 (fitted)",
+   "severity": "low",
+   "scenario": "Keep enough theme edits to exceed the storage budget by roughly the size of two old entries. After dropping the first, the estimate still includes its separator and may miss that the actual snapshot now fits. The next pass drops an extra undo entry even though the requested budget already permits it.",
+   "size": "line",
+   "cause": "pruning continues on an overestimate of the serialized length",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The generated comparison remains active after its last pin is removed",
+   "where": "apps/theme-editor/src/ThemeWorkbench.tsx:203 (generatedTheme)",
+   "severity": "low",
+   "scenario": "Compare a ramp with one local pin, then adopt the generated ramp. The workbench still shows two copies labeled Pinned and Generated. Undoing to a state before the first pin has the same effect. Once the comparison has no local pin to remove, the preview should return to its single draft variant.",
+   "size": "function",
+   "cause": "comparison is keyed only by the last focused ramp",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Inspect mode lets the keyboard change the preview slider without inspecting it",
+   "where": "apps/theme-editor/src/ThemePreview.tsx:86 (ThemePreview)",
+   "severity": "low",
+   "scenario": "Turn on Inspect, tab to a preview slider thumb, then press an arrow key. The slider handles the key and changes its value, while the inspector receives no target. Mouse interaction with that same control is intercepted for inspection.",
+   "size": "function",
+   "cause": "inspection intercepts pointer and click events only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A successful save can leave an older draft ready to reopen",
+   "where": "apps/theme-editor/src/ThemeWorkbench.tsx:162 (ThemeWorkbench)",
+   "severity": "low",
+   "scenario": "Edit and save a theme, then change themes or reload after the browser refuses to remove the old draft. The clean-state effect ignores the result of clearDraft, so the editor reports success while the old draft and its pre-save hash can still be restored. Cleanup failure should be handled so the old snapshot does not silently reopen.",
+   "fix": [
+    "apps/theme-editor/src/ThemeEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "ignored draft-removal result",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Canceling a token slider drag leaves an override behind",
+   "where": "apps/theme-editor/src/TokenLayer.tsx:91 (TokenLayer)",
+   "severity": "medium",
+   "scenario": "Drag a generated component length in the token panel and press Escape before release. The panel previews the starting text again, but the shared write callback saves that text as a pin. The component now stops following its generator even though the edit was canceled.",
+   "size": "function",
+   "cause": "transient input writes directly to draft history",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Comparing a ramp can throw outside the derivation error handler",
+   "where": "apps/theme-editor/src/ThemeWorkbench.tsx:203 (ThemeWorkbench)",
+   "severity": "medium",
+   "scenario": "Open a draft where a ramp parameter fails validation and an authored pin supplies a missing step referenced by a component. The pinned draft can bake with issues. Compare removes the pin, so baking the generated variant can throw on the now-dangling reference and take down the workbench. The editor should report that this comparison cannot be generated.",
+   "size": "function",
+   "cause": "generated variant baked outside the error boundary used for draft derivation",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Pinning a step can overwrite its existing dark-only pin",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:192 (togglePin)",
+   "severity": "medium",
+   "scenario": "Open a theme with a dark-only reference pin on a step. The light default marks the step unpinned. Click Pin in the light ramp table. The handler replaces the entire pin with color snapshots, turning the existing dark reference into a constant and losing its metadata. Pinning the light step should preserve the authored dark branch.",
+   "size": "function",
+   "cause": "pin toggle replaces the whole entry based on the primary view",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A standalone pin hides generated comparisons for other steps in the same ramp",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:262 (RampsLayer)",
+   "severity": "low",
+   "scenario": "A ramp declares steps that vary by mode. Give one step a local pin where that step is absent from generation and give another step a pin over its generated color. When both appear in the primary table, a standalone authored step can make the whole table suppress the generated row, including the other step's available comparison.",
+   "fix": [
+    "apps/theme-editor/src/theme/ramps.ts"
+   ],
+   "size": "function",
+   "cause": "row visibility depends on any authored step",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Editing a hex shorthand surface is unavailable",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:145 (GatesEditor)",
+   "severity": "low",
+   "scenario": "Set a categorical ramp's surface gate to an opaque shorthand such as #fff. Derivation normalizes it via solidHex, but the gate editor treats it as display-only because it checks the raw string against HEX6. The color field should let the user change this valid literal.",
+   "size": "line",
+   "cause": "gate editability uses a narrower color syntax than derivation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Pinning a ramp step creates that step in modes where the ramp omits it",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:185 (hexIn)",
+   "severity": "medium",
+   "scenario": "Open a ramp with steps varying by mode, such as the gray ramp in the derive tests with dark steps 50 and 900 and light step 50 only. With dark as primary, click Pin gray-900. The missing light token falls back to the dark swatch, so the pin also emits gray-900 in light. Freezing a generated color should preserve the absence of that step in light.",
+   "size": "function",
+   "cause": "missing mode value is replaced by the primary swatch",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }
@@ -302,8 +947,27 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 5879
  },
  "lines": 1156,
- "firstArea": "apps.theme-editor.src_3"
+ "firstArea": "apps.theme-editor.src_3",
+ "reviewAt": "d445ca65b8c34898e1d0ea76cc134d0f7d88dbf7",
+ "fixMoves": [
+  {
+   "run": 457,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2d4120344667e75b8b4b8446a2a14e30db00ce35",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "2d4120344667e75b8b4b8446a2a14e30db00ce35",
+   "to": "d445ca65b8c34898e1d0ea76cc134d0f7d88dbf7",
+   "kept": 0.965
+  }
+ ]
 }
