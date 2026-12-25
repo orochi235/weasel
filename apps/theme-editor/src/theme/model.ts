@@ -1,5 +1,5 @@
-import { getOwn, setOwn } from '@weasel-js/registry';
-import { isByAxis, parseTokenValue, type AxisChoice, type PinValue, type Theme, type ThemeDefinition, type TokenValue, type Varying } from '@weasel-js/theme';
+import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
+import { isByAxis, parseTokenValue, type AxisChoice, type AxisDefs, type PinValue, type Theme, type ThemeDefinition, type TokenValue, type Varying } from '@weasel-js/theme';
 import {
   bakeChain,
   declaredSteps,
@@ -193,6 +193,89 @@ export function clearAt<T>(v: Varying<T> | undefined, selection: AxisChoice): Va
   if (inner === undefined) delete rest[key];
   else setOwn(rest, key, inner);
   return Object.keys(rest).some((k) => k !== 'by') ? (rest as Varying<T>) : undefined;
+}
+
+/** `v` with `leaf` written at `selection`, each branch `v` lacks on the way taking its `by`s from `template`: so a leaf
+ *  written over a value that varies, where `v` holds nothing, stays at this selection's branch instead of covering all. */
+export function writeAlong<T>(v: Varying<T> | undefined, template: unknown, selection: AxisChoice, leaf: T, used: ReadonlySet<string> = new Set()): Varying<T> {
+  if (v === undefined) return pathAt(template, selection, leaf, used);
+  if (!isByAxis(v)) return leaf;
+  const key = branchOf(v, selection);
+  const inner = Object.hasOwn(v, key) ? (getOwn(v, key) as Varying<T>) : undefined;
+  return { ...v, [key]: writeAlong(inner, template, selection, leaf, new Set([...used, v.by])) } as Varying<T>;
+}
+
+/** `leaf` alone at `selection`'s branch of every `by` `template` names on its path there, those in `used` aside. */
+function pathAt<T>(template: unknown, selection: AxisChoice, leaf: T, used: ReadonlySet<string>): Varying<T> {
+  if (!isByAxis(template)) return leaf;
+  const key = getOwn(selection, template.by);
+  if (key === undefined || key === 'by') return leaf;
+  const inner = Object.hasOwn(template, key) ? (template as Record<string, unknown>)[key] : undefined;
+  if (used.has(template.by)) return pathAt(inner, selection, leaf, used);
+  return { by: template.by, [key]: pathAt(inner, selection, leaf, new Set([...used, template.by])) } as Varying<T>;
+}
+
+/** Whether the definition's own pin on `name` holds a leaf at `selection`: what Unpin and Reset can remove there. */
+export const ownPinLeafAt = (def: ThemeDefinition, name: string, selection: AxisChoice): boolean =>
+  leafAt(getOwn(def.pins ?? {}, name), selection) !== undefined;
+
+/** `def` without its own pin's leaf at `selection`, every other branch kept; the pin goes once nothing is left of it. A pin
+ *  that no selection reaches (one varying by an axis the theme does not declare) goes whole. `def` itself where it holds no leaf there. */
+export function clearPinAt(def: ThemeDefinition, name: string, selection: AxisChoice): ThemeDefinition {
+  const pinned = getOwn(def.pins ?? {}, name);
+  if (pinned === undefined) return def;
+  if (!reachableAt(pinned, selection)) return removePin(def, name);
+  const rest = clearAt(pinned, selection);
+  if (rest === pinned) return def;
+  return rest === undefined ? removePin(def, name) : setPin(def, name, rest);
+}
+
+/** Whether every `by` in `v` names an axis of `axes`. */
+function declaredIn(v: unknown, axes: AxisDefs): boolean {
+  if (!isByAxis(v)) return true;
+  return Object.hasOwn(axes, v.by) && Object.entries(v).every(([k, x]) => k === 'by' || declaredIn(x, axes));
+}
+
+/**
+ * `own` with every selection where it holds no leaf filled with `leafOf` there, where that gives one; the branches `own`
+ * already holds are kept as they are. What is filled varies only by the axes its values differ on, and is a single leaf
+ * where every selection gets the same one. A pin varying by an axis `axes` lacks is replaced. Undefined when nothing is left.
+ */
+export function fillPin<T>(own: Varying<T> | undefined, axes: AxisDefs, selections: readonly AxisChoice[], leafOf: (selection: AxisChoice) => T | undefined): Varying<T> | undefined {
+  const memo = new Map<string, T | undefined>();
+  const at = (s: AxisChoice) => {
+    const key = JSON.stringify(Object.keys(axes).map((a) => getOwn(s, a)));
+    if (!memo.has(key)) memo.set(key, leafOf(s));
+    return memo.get(key);
+  };
+  const valuesOf = (axis: string) => Object.keys(getOwn(axes, axis)?.values ?? {});
+  const build = (sels: readonly AxisChoice[], names: readonly string[]): Varying<T> | undefined => {
+    const leaves = sels.map(at);
+    if (leaves.every((l) => l === undefined)) return undefined;
+    if (leaves.every((l) => l !== undefined && deepEqual(l, leaves[0]))) return leaves[0];
+    for (const axis of names) {
+      const rest = names.filter((n) => n !== axis);
+      const groups = valuesOf(axis).map((v) => [v, build(sels.filter((s) => getOwn(s, axis) === v), rest)] as const);
+      if (groups.some(([, b]) => !deepEqual(b, groups[0]![1]))) {
+        return { by: axis, ...Object.fromEntries(groups.filter(([, b]) => b !== undefined)) } as Varying<T>;
+      }
+    }
+    return leaves.find((l) => l !== undefined);
+  };
+  const into = (v: Varying<T> | undefined, sels: readonly AxisChoice[], names: readonly string[]): Varying<T> | undefined => {
+    if (v === undefined) return build(sels, names);
+    if (!isByAxis(v)) return v;
+    const rest = names.filter((n) => n !== v.by);
+    const out: Record<string, unknown> = { ...v };
+    for (const value of valuesOf(v.by)) {
+      const sub = sels.filter((s) => getOwn(s, v.by) === value);
+      if (sub.length === 0) continue;
+      const filled = into(Object.hasOwn(v, value) ? (getOwn(v, value) as Varying<T>) : undefined, sub, rest);
+      if (filled !== undefined) setOwn(out, value, filled);
+    }
+    return out as Varying<T>;
+  };
+  return into(declaredIn(own, axes) ? own : undefined, selections, Object.keys(axes));
 }
 
 export function setPin(def: ThemeDefinition, name: string, value: Varying<PinValue>): ThemeDefinition {

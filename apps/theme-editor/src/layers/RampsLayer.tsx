@@ -1,5 +1,5 @@
-import { getOwn } from '@weasel-js/registry';
-import { isByAxis, type AxisChoice, type PinValue, type ThemeDefinition, type Varying } from '@weasel-js/theme';
+import { deepEqual, getOwn } from '@weasel-js/registry';
+import { isByAxis, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
 import {
   DEFAULT_CONSTRAINTS,
   generate,
@@ -18,9 +18,9 @@ import { PinIcon } from '../PinIcon';
 import styles from '../ThemeEditor.module.css';
 import { ConstraintsPanel, type SetConstraint } from '../palette/ConstraintsPanel';
 import { infeasibility } from '../palette/unmetGates';
-import { draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
+import { draftChain, generatedStepPin, type DerivedDraft, type ModeView } from '../theme/draft';
 import { issuesAt } from '../theme/issues';
-import { adoptGenerated, removePin, setPin, setRamp } from '../theme/model';
+import { adoptGenerated, clearPinAt, ownPinAt, pinApplies, setPin, setRamp } from '../theme/model';
 import { anchorSetsHueAndPeakEverywhere, gateConstraintsAt, rampView, readParam, writeParam, type StepView } from '../theme/ramps';
 
 export interface RampsLayerProps {
@@ -213,20 +213,21 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
   const adopt = (ramp: string) => onChange(adoptGenerated(draft, lookup, ramp), `adopt:${ramp}`, `adopt generated ${ramp}`);
   // weasel's own ramps feed every surface the visual baselines record.
   const requestAdopt = (ramp: string) => (draft.name === 'weasel' ? setConfirming(ramp) : adopt(ramp));
-  const ownPin = (token: string) => Object.hasOwn(draft.pins ?? {}, token);
   const allIssues = derived.views.flatMap((v) => v.result.issues);
   const issuesOf = (name: string) => issuesAt(allIssues, 'ramps', name);
-  const hexIn = (v: ModeView, s: StepView) =>
-    (v.resolved as Readonly<Record<string, string>>)[`--wzl-${s.token}`] ?? String(getOwn(v.result.tokens, s.token)?.value ?? s.hex);
-  const pinOf = (s: StepView): Varying<PinValue> => {
-    const byMode = derived.views.map((v) => [v.mode, hexIn(v, s)] as const);
-    if (byMode.some(([mode]) => mode === undefined) || byMode.every(([, hex]) => hex === byMode[0][1])) return { value: s.hex, type: 'color' };
-    return { by: 'mode', ...Object.fromEntries(byMode.map(([mode, hex]) => [mode, { value: hex, type: 'color' }])) } as Varying<PinValue>;
+  // A pin is held per axis branch, so who owns the one shown is asked at the selection shown (4ec95d96f0, 355fecbcff).
+  const { result: primaryResult, selection } = derived.primary;
+  const ownHere = (s: StepView) => ownPinAt(draft, primaryResult, s.token, selection);
+  const shownPinned = (s: StepView) => pinApplies(primaryResult, s.token);
+  const togglePin = (s: StepView) => {
+    if (ownHere(s)) {
+      onChange(clearPinAt(draft, s.token, selection), `unpin:${s.token}`, `unpin ${s.token}`);
+      return;
+    }
+    const pin = generatedStepPin(draft, derived, lookup, s.token);
+    const own = getOwn(draft.pins ?? {}, s.token);
+    if (pin !== undefined && !deepEqual(pin, own)) onChange(setPin(draft, s.token, pin), `pin:${s.token}`, `pin ${s.token}`);
   };
-  const togglePin = (s: StepView) =>
-    s.pinned
-      ? onChange(removePin(draft, s.token), `unpin:${s.token}`, `unpin ${s.token}`)
-      : onChange(setPin(draft, s.token, pinOf(s)), `pin:${s.token}`, `pin ${s.token}`);
 
   return (
     <div ref={ref} className={styles.ramps}>
@@ -329,9 +330,9 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
                           size="sm"
                           variant="ghost"
                           iconOnly
-                          aria-label={`${s.pinned ? 'Unpin' : 'Pin'} ${s.token}`}
-                          pressed={s.pinned}
-                          disabled={s.pinned && !ownPin(s.token)}
+                          aria-label={`${shownPinned(s) ? 'Unpin' : 'Pin'} ${s.token}`}
+                          pressed={shownPinned(s)}
+                          disabled={shownPinned(s) && !ownHere(s)}
                           onClick={() => togglePin(s)}
                         >
                           <PinIcon />

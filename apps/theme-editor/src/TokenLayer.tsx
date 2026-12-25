@@ -1,11 +1,11 @@
 import { getOwn } from '@weasel-js/registry';
-import type { AxisChoice, PinObject, ThemeDefinition } from '@weasel-js/theme';
+import type { AxisChoice, PinObject, ThemeDefinition, Varying } from '@weasel-js/theme';
 import type { DeriveResult } from '@weasel-js/theme/engine';
 import { type OnTokenChange, type TokenChange, TokenPanel } from '@weasel-js/ui/components/TokenPanel';
 import { useEffect, useRef } from 'react';
 import styles from './ThemeEditor.module.css';
 import { layerEntries } from './theme/entries';
-import { LAYERS, clearAt, keepNumberness, leafAt, reachableAt, tokenValueFromText, removePin, setPin, writeAt, type LayerId } from './theme/model';
+import { LAYERS, clearPinAt, keepNumberness, leafAt, reachableAt, tokenValueFromText, setPin, writeAlong, writeAt, type LayerId } from './theme/model';
 
 export interface TokenLayerProps {
   readonly layer: LayerId;
@@ -23,11 +23,12 @@ export interface TokenLayerProps {
 const isPinObject = (v: unknown): v is PinObject =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && Object.hasOwn(v, 'value');
 
-/** `def` with one token's change written to the seed or pin `layer` edits it through; `def` itself where that changes nothing. */
+/** `def` with one token's change written to the seed or pin `layer` edits it through; `def` itself where that changes nothing.
+ *  A pin is held per axis branch: an edit writes the branch the row shows, a reset clears it, and nothing else moves. */
 function withChange(
   def: ThemeDefinition,
   { name, value }: TokenChange,
-  { layer, result, selection }: Pick<TokenLayerProps, 'layer' | 'result' | 'selection'>,
+  { layer, result, merged, selection }: Pick<TokenLayerProps, 'layer' | 'result' | 'merged' | 'selection'>,
 ): ThemeDefinition {
   if (layer === 'seeds') {
     if (value === null) return def;
@@ -36,24 +37,21 @@ function withChange(
     const leaf = keepNumberness(value, leafAt(seed, selection));
     return { ...def, seeds: { ...def.seeds, [key]: writeAt(seed, selection, leaf) } };
   }
-  // A pin no selection reaches is replaced by an edit and dropped by a reset, rather than edited at a branch.
+  if (value === null) return clearPinAt(def, name, selection);
+  // A pin no selection reaches is replaced by an edit rather than edited at a branch.
   const pinned = getOwn(def.pins ?? {}, name);
   const own = reachableAt(pinned, selection) ? pinned : undefined;
-  if (value === null) {
-    if (own === undefined) return removePin(def, name);
-    const rest = clearAt(own, selection);
-    if (rest === own) return def;
-    return rest === undefined ? removePin(def, name) : setPin(def, name, rest);
-  }
+  // Where the draft holds no branch here, the shown value varies as the pin it inherits, or else its component, does.
+  const template = getOwn(merged.pins ?? {}, name) ?? getOwn(merged.components ?? {}, name);
   const token = getOwn(result.tokens, name);
-  const leaf = leafAt(own, selection);
+  const leaf = leafAt(own, selection) ?? leafAt(template as Varying<unknown> | undefined, selection);
   const pin = {
     type: token?.type,
     ...(token?.alpha === undefined ? {} : { alpha: token.alpha }),
     ...(isPinObject(leaf) ? leaf : {}),
     value: tokenValueFromText(token?.type, value, token?.value),
   };
-  return setPin(def, name, writeAt(own, selection, pin));
+  return setPin(def, name, writeAlong(own, template, selection, pin));
 }
 
 /** Seeds, Components and Pins, edited by token type through weasel-ui's `TokenPanel`. */
@@ -72,7 +70,7 @@ export function TokenLayer({ layer, draft, result, merged, selection, highlight,
   }, [highlight]);
 
   const write: OnTokenChange = (changes) => {
-    const next = changes.reduce((def, change) => withChange(def, change, { layer, result, selection }), draft);
+    const next = changes.reduce((def, change) => withChange(def, change, { layer, result, merged, selection }), draft);
     if (next === draft) return;
     const verb = changes.every(({ value }) => value === null) ? 'Reset' : 'Edit';
     const names = changes.map(({ name }) => name);

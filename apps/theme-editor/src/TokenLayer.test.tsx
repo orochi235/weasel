@@ -159,6 +159,39 @@ describe('<TokenLayer>', () => {
     expect(screen.getByRole('button', { name: 'Reset brand-ink' })).toBeInTheDocument();
   });
 
+  it("edits only the shown branch of a pin the draft inherits, leaving the parent's other branch to show", () => {
+    const parent = { ...tiny, pins: { 'brand-ink': { by: 'mode', dark: { value: '#111111', type: 'color' }, light: { value: '#eeeeee', type: 'color' } } } } as ThemeDefinition;
+    const leaf = { name: 'leaf', extends: 'tiny' } as ThemeDefinition;
+    const onChange = renderLayer('pins', leaf, [], { mode: 'dark' }, lookupOf(parent, leaf));
+    fireEvent.change(screen.getByRole('textbox', { name: 'brand-ink value' }), { target: { value: '#222222' } });
+    expect(nextDef(onChange).pins?.['brand-ink']).toEqual({ by: 'mode', dark: { value: '#222222', type: 'color' } });
+  });
+
+  it('edits only the shown branch of a nested mode and density pin the draft inherits', () => {
+    const nested = { by: 'mode', dark: { by: 'density', compact: { value: '#111111', type: 'color' }, comfortable: { value: '#121212', type: 'color' } }, light: { value: '#eeeeee', type: 'color' } };
+    const parent = { ...tiny, pins: { 'brand-ink': nested } } as unknown as ThemeDefinition;
+    const leaf = { name: 'leaf', extends: 'tiny' } as ThemeDefinition;
+    const onChange = renderLayer('pins', leaf, [], { mode: 'dark', density: 'compact' }, lookupOf(parent, leaf));
+    fireEvent.change(screen.getByRole('textbox', { name: 'brand-ink value' }), { target: { value: '#222222' } });
+    expect(nextDef(onChange).pins?.['brand-ink']).toEqual({ by: 'mode', dark: { by: 'density', compact: { value: '#222222', type: 'color' } } });
+  });
+
+  it('fills the shown branch of a child pin holding only the other mode, from the parent\'s structure', () => {
+    const parent = { ...tiny, pins: { 'brand-ink': { by: 'mode', dark: { value: '#111111', type: 'color' }, light: { value: '#eeeeee', type: 'color' } } } } as ThemeDefinition;
+    const leaf = { name: 'leaf', extends: 'tiny', pins: { 'brand-ink': { by: 'mode', light: { value: '#dddddd', type: 'color' } } } } as ThemeDefinition;
+    const onChange = renderLayer('pins', leaf, [], { mode: 'dark' }, lookupOf(parent, leaf));
+    fireEvent.change(screen.getByRole('textbox', { name: 'brand-ink value' }), { target: { value: '#222222' } });
+    expect(nextDef(onChange).pins?.['brand-ink']).toEqual({ by: 'mode', light: { value: '#dddddd', type: 'color' }, dark: { value: '#222222', type: 'color' } });
+  });
+
+  it('offers no reset in Components for a pin the parent holds over a generated token', () => {
+    const parent = { ...tiny, pins: { 'panel-border-style': { value: 'dashed', type: 'string' } } } as ThemeDefinition;
+    const leaf = { name: 'leaf', extends: 'tiny' } as ThemeDefinition;
+    renderLayer('components', leaf, [], { mode: 'dark' }, lookupOf(parent, leaf));
+    expect(screen.getByRole('textbox', { name: 'panel-border-style value' })).toHaveValue('dashed');
+    expect(screen.queryByRole('button', { name: 'Reset panel-border-style' })).toBeNull();
+  });
+
   it('edits only the branch of a by-axis seed the row shows', () => {
     const def = { ...tiny, seeds: { unit: { by: 'mode', dark: 4, light: 6 } } } as ThemeDefinition;
     const onChange = renderLayer('seeds', def);

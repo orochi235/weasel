@@ -162,6 +162,69 @@ describe('<RampsLayer>', () => {
     expect(ramp.queryByText(/come from the anchor/)).toBeNull();
   });
 
+  describe('pins held per branch', () => {
+    // gray-800 is weasel's own flat pin; these give it branches.
+    const color = (value: string) => ({ value, type: 'color' });
+    const withPin = (pin: unknown, def: ThemeDefinition = weasel) => setPin(adoptGenerated(def, lookupOf(), 'gray'), 'gray-800', pin as never);
+    const render = (draft: ThemeDefinition, lookup = lookupOf(draft)) => {
+      const onChange = vi.fn();
+      renderWithIcons(<RampsLayer draft={draft} derived={deriveDraft(draft, lookup, {})} lookup={lookup} highlight={[]} focused={null} onFocus={vi.fn()} onChange={onChange} />);
+      return onChange;
+    };
+
+    it('unpins only the branch shown, keeping the other mode', async () => {
+      const onChange = render(withPin({ by: 'mode', dark: color('#111111'), light: color('#eeeeee') }));
+      await userEvent.click(screen.getByRole('button', { name: 'Unpin gray-800' }));
+      expect(nextDef(onChange).pins?.['gray-800']).toEqual({ by: 'mode', light: color('#eeeeee') });
+    });
+
+    it('pins the shown mode without replacing the branch the draft holds in the other', async () => {
+      const ref = { value: '{gray-900}', type: 'color', description: 'kept' };
+      const onChange = render(withPin({ by: 'mode', light: ref }));
+      await userEvent.click(screen.getByRole('button', { name: 'Pin gray-800' }));
+      const pin = nextDef(onChange).pins?.['gray-800'] as Record<string, unknown>;
+      expect(pin.by).toBe('mode');
+      expect(pin.light).toEqual(ref);
+      expect(pin.dark).toEqual({ value: expect.stringMatching(/^#[0-9a-f]{6}$/), type: 'color' });
+    });
+
+    it("leaves Unpin disabled where the shown pin is the parent's, though the child holds the other branch", () => {
+      const parent = withPin({ by: 'mode', dark: color('#111111') });
+      const kid = { name: 'kid', extends: 'weasel', pins: { 'gray-800': { by: 'mode', light: color('#eeeeee') } } } as unknown as ThemeDefinition;
+      render(kid, lookupOf(parent, kid));
+      expect(screen.getByRole('button', { name: 'Unpin gray-800' })).toBeDisabled();
+    });
+  });
+
+  it('pins a step only in the modes the ramp generates it', async () => {
+    // weasel's default is dark, where tint has step c; light has only a and b.
+    const tint = { kind: 'lightness', steps: { by: 'mode', dark: ['a', 'b', 'c'], light: ['a', 'b'] }, lightness: [0.3, 0.6], hue: 200, chroma: { peak: 0.05 } };
+    const draft = { ...weasel, ramps: { ...weasel.ramps!, tint } } as unknown as ThemeDefinition;
+    const lookup = lookupOf(draft);
+    const derived = deriveDraft(draft, lookup, {});
+    const onChange = vi.fn();
+    renderWithIcons(<RampsLayer draft={draft} derived={derived} lookup={lookup} highlight={[]} focused={null} onFocus={vi.fn()} onChange={onChange} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Pin tint-c' }));
+    const hex = derived.views.find((v) => v.mode === 'dark')!.result.tokens['tint-c'].value;
+    expect(nextDef(onChange).pins?.['tint-c']).toEqual({ by: 'mode', dark: { value: hex, type: 'color' } });
+    // That pin raises no issue in light, where neither the step nor the pin exists.
+    const pinned = deriveDraft(nextDef(onChange), lookupOf(nextDef(onChange)), {});
+    expect(pinned.views.flatMap((v) => v.result.issues)).toEqual(derived.views.flatMap((v) => v.result.issues));
+  });
+
+  it('pins each density its own color', async () => {
+    const tint = { kind: 'lightness', steps: ['a', 'b'], lightness: [0.3, 0.6], hue: { by: 'density', compact: 30, comfortable: 200, roomy: 200 }, chroma: { peak: 0.08 } };
+    const draft = { ...weasel, ramps: { ...weasel.ramps!, tint } } as unknown as ThemeDefinition;
+    const lookup = lookupOf(draft);
+    const onChange = vi.fn();
+    renderWithIcons(<RampsLayer draft={draft} derived={deriveDraft(draft, lookup, { density: 'compact' })} lookup={lookup} highlight={[]} focused={null} onFocus={vi.fn()} onChange={onChange} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Pin tint-a' }));
+    const pin = nextDef(onChange).pins?.['tint-a'] as Record<string, Record<string, unknown>>;
+    expect(pin.by).toBe('density');
+    expect(pin.compact).not.toEqual(pin.comfortable);
+    expect(pin.comfortable).toEqual(pin.roomy);
+  });
+
   it("pins each mode's own color", async () => {
     const tint = { kind: 'lightness', steps: ['a', 'b'], lightness: { by: 'mode', dark: [0.3, 0.5], light: [0.8, 0.6] }, hue: 200, chroma: { peak: 0.05 } };
     const draft = { ...weasel, ramps: { ...weasel.ramps!, tint } } as unknown as ThemeDefinition;
