@@ -26,7 +26,7 @@ describe('sequenceSpecs', () => {
   });
 
   it('refuses data two of whose steps share an id, whatever their kinds', () => {
-    const clash = { ...data, steps: [...data.steps, { kind: 'note' as const, id: 'm1', over: ['a'], text: 'same id' }] };
+    const clash = { ...data, steps: [...data.steps, { kind: 'note', id: 'm1', over: ['a'], text: 'same id' } as SeqStep] };
     expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('two steps share the id "m1"');
   });
 

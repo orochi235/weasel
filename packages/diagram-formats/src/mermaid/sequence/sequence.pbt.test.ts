@@ -33,7 +33,9 @@ function sequence(ids: fc.Arbitrary<string[]>): fc.Arbitrary<SequenceData> {
         ...(text !== undefined ? { text } : {}),
       }));
     const note: fc.Arbitrary<SeqNote> = fc.record({ over: fc.uniqueArray(who, { minLength: 1, maxLength: 2 }), side: fc.constantFrom(undefined, 'left', 'right'), text: oddText })
-      .map(({ over, side, text }) => ({ kind: 'note', id: 'n', over: side === undefined ? over : over.slice(0, 1), ...(side !== undefined ? { side } : {}), text }));
+      .map(({ over: [first, ...rest], side, text }): SeqNote => (side === undefined
+        ? { kind: 'note', id: 'n', over: [first!, ...rest], text }
+        : { kind: 'note', id: 'n', over: [first!], side, text }));
     const step = fc.oneof({ weight: 3, arbitrary: message }, { weight: 1, arbitrary: note });
     const fragment: fc.Arbitrary<SeqStep> = fc.record({
       type: fc.constantFrom('loop', 'alt') as fc.Arbitrary<'loop' | 'alt'>,
