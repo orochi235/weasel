@@ -1,8 +1,8 @@
 /** A user journey compiled to its sections, scored steps and actor legend. */
-import { maxOf, type Rect } from '@weasel-js/geom';
+import type { Rect } from '@weasel-js/geom';
 import { axisMarks, axisRoom } from '../axes';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
-import { legendCellAt, legendGridFor, legendShare, type LegendGrid } from '../legendGrid';
+import { legendCellAt, legendEntryFor, legendGridFor, legendShare, type LegendGrid } from '../legendGrid';
 import { pointMark, spanMark } from '../marks/boxes';
 import { ruleMark } from '../marks/paths';
 import { boldFont, textMark } from '../marks/text';
@@ -79,9 +79,9 @@ interface JourneyPlacement {
 
 /** Lays out the plot area in `size` below `top`: section headings above, step names and actors below, headings and
  *  names each in as many rows as keep them apart, together taking at most half the height; the score axis to the left,
- *  and to the right a legend of `actors` entries `column` wide, within its share of the width and the plot's height. */
+ *  and to the right a legend of `actors` entries `column` wide and `row` tall, within its share of the width and the plot's height. */
 function journeyLayout(
-  data: JourneyData, size: { width: number; height: number }, top: number, legend: { actors: number; column: number }, theme: PlotTheme,
+  data: JourneyData, size: { width: number; height: number }, top: number, legend: { actors: number; column: number; row: number }, theme: PlotTheme,
   measure: PlotMeasure,
 ): JourneyPlacement {
   const line = measure('Mg', theme.font).height;
@@ -97,7 +97,7 @@ function journeyLayout(
   const place = (headingRows: number, labelRows: number): JourneyPlacement => {
     const plotTop = top + headingRows * headingRow + GAP;
     const height = Math.max(1, room - (headingRows - 1) * headingRow - labelRows * line);
-    const grid = legendGridFor(legend.actors, { column: legend.column, row: line, gap: GAP }, { width: legendShare(size.width, 2 * GAP), height });
+    const grid = legendGridFor(legend.actors, { column: legend.column, row: legend.row, gap: GAP }, { width: legendShare(size.width, 2 * GAP), height });
     const right = size.width - PAD - (grid.width > 0 ? grid.width + 2 * GAP : 0);
     const plot = { x: left, y: plotTop, width: Math.max(1, right - left), height };
     const steps = bandScale({ domain: names.map((_, k) => String(k)), range: [plot.x, plot.x + plot.width] });
@@ -198,8 +198,8 @@ export function compileJourney(
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const names = journeyActors(data);
   const actors = ordinalScale({ domain: names, range: theme.series });
-  const column = names.length === 0 ? 0 : 4 * DOT + GAP + maxOf(names, (n) => measure(n, theme.font).width);
-  const placed = journeyLayout(data, size, top, { actors: names.length, column }, theme, measure);
+  const entry = legendEntryFor(names.map((n) => measure(n, theme.font)), 4 * DOT, GAP);
+  const placed = journeyLayout(data, size, top, { actors: names.length, ...entry }, theme, measure);
   const { layout } = placed;
   appendMarks(marks, axisMarks({ key: 'axis:score', scale: layout.score, side: 'left', at: layout.plot.x, gridTo: layout.plot.x + layout.plot.width, theme, measure }));
   appendMarks(marks, sectionMarks(data, placed, theme, measure), stepMarks(data, placed, actors, theme, measure));

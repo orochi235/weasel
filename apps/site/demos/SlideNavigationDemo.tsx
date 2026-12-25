@@ -69,6 +69,8 @@ function useRefitOnResize(pages: readonly PlacedPage[]) {
   // The size the view was last fitted at: `start` fits the stage's opening size.
   const size = useRef<CanvasSize>({ width: W, height: H });
   const onResize = (next: CanvasSize) => {
+    // Nothing fits a collapsed stage, so the size last fitted at stays the one to compare with.
+    if (!(next.width > 0 && next.height > 0)) return;
     const was = size.current;
     size.current = next;
     if (!api.current || (was.width === next.width && was.height === next.height)) return;

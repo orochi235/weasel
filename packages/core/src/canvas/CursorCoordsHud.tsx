@@ -100,7 +100,7 @@ export function CursorCoordsHud({ canvasRef, anchorRef, viewRef, toWorld, offset
             {state.inCanvas ? null : <span className={s.absent}> off-canvas</span>}
           </dd>
         ) : (
-          <dd className={s.absent}>— no canvas or view yet</dd>
+          <dd className={s.absent}>{state.inCanvas ? '— nothing maps here' : '— no canvas or view yet'}</dd>
         )}
       </dl>
     </div>

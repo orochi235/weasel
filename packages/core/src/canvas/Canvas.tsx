@@ -43,7 +43,7 @@ import { useCanvasPaint, usePaintedVersion } from './useCanvasPaint';
 import { useLayerHover } from './layerHover';
 import { useClientToWorld } from './useClientToWorld';
 import { useCanvasWorker, type WorkerStack } from './renderWorker/useWorkerStack';
-import { useReclampOnResize } from './useCanvasView';
+import { useReclamp } from './useCanvasView';
 import { WorkerCanvasStack } from './renderWorker/WorkerCanvasStack';
 
 export type { CanvasProps, CanvasRetainOptions } from './canvasProps';
@@ -79,8 +79,10 @@ function CanvasInner<TPose>(
   const paintRef = useRef<() => boolean>(() => false);
   const chromeRef = useRef<CanvasChromeColors | null>(null);
   // Ahead of the surface, whose resize paint would otherwise show the view before it is held in its bounds.
-  useReclampOnResize(viewState.reclamp, width, height);
-  const { lease, requestRedraw, subscribeFrame, subscribeBeforePaint, subscribeResume } = useCanvasSurface(
+  useReclamp(viewState.reclamp);
+  const {
+    lease, requestRedraw, repaint, paintNow, contentPending, subscribeFrame, subscribeBeforePaint, subscribeResume,
+  } = useCanvasSurface(
     useCallback(() => { chromeRef.current?.refresh(); return paintRef.current(); }, []),
     { syncPaint: props.syncPaint ?? false, target: canvasRef, dpr: props.dpr, redrawOn: props.redrawOn, shaders: props.shaders, onCommit: 'redraw', size: { width, height },
       // A worker's stack reads its page canvases' ids at once, which WebGPU cannot.
@@ -108,7 +110,7 @@ function CanvasInner<TPose>(
   // One view's overlay-aware state. A hook, so N views are N components each
   // calling it once — not a loop in this body.
   const { stack: layers, slots } = useSlotLayers(props.layers, tools, props.backgroundFill, props.decorationLayer);
-  const { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, hitTestExtrasIn } = useExtraLayers(gateRef, useLatest(slots));
+  const { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, hitTestExtrasIn, pressIn } = useExtraLayers(gateRef, useLatest(slots));
   const layerGate = useViewLayerGate(layerVisibility, layerOrder, () => layers);
   const { helpers: viewHelpers } = useViewHelpers<TPose>({
     adapter: props.adapter, geometry, boundsOf: props.boundsOf, boundsOfPose: props.boundsOfPose,
@@ -123,12 +125,16 @@ function CanvasInner<TPose>(
   });
   const helpersForLayers: CanvasHelpers<TPose> = { ...viewHelpers, getDebug: () => debugSink, canvasKey, viewId: null };
 
-  useViewRegistrySurface(viewRegistry, layers, frame, {
-    requestRedraw, hitTestExtrasIn, painted, paintedExtras, clientToWorld: toWorld, setView: viewState.setViewFromInput,
-  });
   const layersWithDebug = useComposedLayers(layers, {
     viewRegistry, debugOverlay, extrasRef, extrasVersion, cursorLayer: paintedCursorLayer,
   }, requestRedraw);
+  // The stack the frame paints, read at press time.
+  const composedRef = useLatest(layersWithDebug);
+  const composedNow = useCallback(() => composedRef.current, [composedRef]);
+  useViewRegistrySurface(viewRegistry, layers, frame, {
+    requestRedraw, hitTestExtrasIn, pressIn, composed: composedNow, painted, paintedExtras,
+    clientToWorld: toWorld, setView: viewState.setViewFromInput, canSetView: viewState.writable,
+  });
 
   const { stack, stackRef, handleWorker } = useCanvasWorker(props.worker, layersWithDebug, layerOrder, {
     top: { canvas: ownCanvasRef, lease }, viewRef, dims: () => dimsRef.current, requestRedraw, subscribeResume,
@@ -158,7 +164,7 @@ function CanvasInner<TPose>(
     announceControlled();
   });
 
-  useCanvasPaint(paintRef, lease, elements, { ...frame, inputsRef: paintInputsRef, gateRef }, markPainted, requestRedraw, readIdsRef, stackRef);
+  useCanvasPaint(paintRef, lease, elements, { ...frame, inputsRef: paintInputsRef, gateRef }, markPainted, { repaint, paintNow, contentPending }, readIdsRef, stackRef);
   useEffect(() => clearSubscribers, [clearSubscribers]);
 
   useToolCursor(cursorSink, tools, detached ? inputElement : null, style?.cursor);

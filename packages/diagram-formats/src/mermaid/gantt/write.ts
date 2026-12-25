@@ -37,12 +37,13 @@ function writableIds(data: GanttData, warnings: Warnings): GanttData {
   }
 }
 
-/** A task's items after the colon, a task starting where the one before it ends written `after` that one's id. */
-function taskItems(task: GanttTask, before: GanttTask | undefined, ids: ReadonlyMap<string, string>): string[] {
+/** A task's items after the colon, a task starting where the one before it ends written `after` that one's id, a
+ *  duration spelled so it does not read as a date in `format`. */
+function taskItems(task: GanttTask, before: GanttTask | undefined, ids: ReadonlyMap<string, string>, format: string | undefined): string[] {
   const items: string[] = [...(task.tags ?? [])];
   const idOf = (id: string) => ids.get(id) ?? id;
   const start = task.start.kind === 'after' ? { ...task.start, ids: task.start.ids.map(idOf) } : task.start;
-  const end = formatGanttEnd(task.end.kind === 'until' ? { ...task.end, ids: task.end.ids.map(idOf) } : task.end);
+  const end = formatGanttEnd(task.end.kind === 'until' ? { ...task.end, ids: task.end.ids.map(idOf) } : task.end, format);
   if (start.kind !== 'previous') return [...items, ...(task.id !== undefined ? [idOf(task.id)] : []), formatGanttStart(start), end];
   if (task.id === undefined) return [...items, end];
   return [...items, idOf(task.id), `after ${idOf(before!.id!)}`, end];
@@ -98,7 +99,7 @@ export function writeMermaidGantt(page: PlotPage): ExportResult {
       warnings.add('Mermaid holds no unnamed section after the first; its tasks were written into the section before it.');
     }
     for (const task of section.tasks) {
-      const items = ` :${taskItems(task, before, ids).join(', ')}`;
+      const items = ` :${taskItems(task, before, ids, data.dateFormat?.trim() || undefined).join(', ')}`;
       lines.push(`${named ? '    ' : '  '}${lineOpening(text(task.name).trim(), STATEMENTS, items)}${items}`);
       before = task;
     }

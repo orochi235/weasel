@@ -31,6 +31,8 @@ export function FlickSnapPanel({ animator }: { animator: Animator }) {
   useEffect(() => () => flick.stop(), [flick]);
   const behaviors = useMemo(() => [flick.behavior], [flick]);
   const onResize = (next: Dims): void => {
+    // A collapsed stage has nowhere to hold the block; it keeps its place for the size that comes back.
+    if (!(next.width > 0 && next.height > 0)) return;
     size.current = next;
     const node = scene.get(BLOCK);
     // A resize is not an edit, so moving the block back onto the stage records nothing.

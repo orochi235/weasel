@@ -216,6 +216,16 @@ describe('warmRender', () => {
       expect(getImageBitmap('logo.svg')?.width).toBe(40);
     });
 
+    it('does not wait on a load of a picture the render does not draw', async () => {
+      __setImageLoaderForTests((src, size) => (src === 'slow.png' ? new Promise<ImageBitmap>(() => {}) : Promise.resolve(raster(size))));
+      getImageBitmap('slow.png');
+      expect(imageStatus('slow.png')).toBe('loading');
+      await warmRender({ commands: [{ kind: 'text', x: 0, y: 0, style: {} as never, runs: [] }], families: [], paintKinds: [] });
+      await warmRender({ render: imageScene('logo.svg'), families: [], paintKinds: [] });
+      expect(getImageBitmap('logo.svg')?.width).toBe(40);
+      expect(imageStatus('slow.png')).toBe('loading');
+    });
+
     it('waits for the picture an image pattern tiles', async () => {
       __setImageLoaderForTests(async (_src, size) => raster(size));
       const tiled = { kind: 'image', src: 'tile.png' } as unknown as CommandPaint;

@@ -1,7 +1,8 @@
 /** A node's representations by on-screen size, and the rule that picks one with hysteresis. */
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node } from 'core/scene/types';
-import type { NodePaintCtx } from '../nodeShapeTypes';
+import type { NodeInkCtx, NodePaintCtx } from '../nodeShapeTypes';
+import type { Bounds } from 'core/viewport/fitViewToBounds';
 
 import type { NodeLod, RungId } from 'core/scene/nodeLod';
 
@@ -18,6 +19,11 @@ export interface Rung<TData = unknown, TPose = unknown> {
   fromPx: number;
   /** What it draws. Absent: the painter's own `paint`. */
   paint?(node: Node<TData, string, TPose>, pose: TPose, ctx?: NodePaintCtx): DrawCommand[];
+  /** A box enclosing every pixel this rung's `paint` can put down, as a painter's `bounds` does for its own `paint`,
+   *  in the same frame. The render index holds a node by the union of these over every rung it can show, so a rung
+   *  that paints past the full paint (a badge, a summary) is not pruned with it. Absent, or `null`, on a rung with a
+   *  `paint`, the node is held unbounded; a rung with no `paint` of its own is bounded by the painter's. */
+  bounds?(node: Node<TData, string, TPose>, pose: TPose, ctx?: NodeInkCtx): Bounds | null;
   /** `'skip'` draws this rung in place of the node's children, which the walk does not visit.
    *  Default `'walk'`. The reserved `box` and `none` always skip, whoever declares them and
    *  whatever this says: what they draw stands in for the children. */

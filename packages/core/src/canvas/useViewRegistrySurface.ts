@@ -5,6 +5,7 @@ import type { View } from 'core/viewport/view';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { CanvasHelpers } from './useViewHelpers';
 import type { SurfaceHandle, ViewRegistry } from './viewRegistry';
+import type { HitTestExtrasIn } from './useExtraLayers';
 
 /** What the canvas reads at draw and hit time that changes outside a render. */
 export interface SurfaceFrame {
@@ -16,12 +17,16 @@ export interface SurfaceFrame {
 /** What the canvas does for a view that asks. */
 export interface SurfaceServices {
   requestRedraw: () => void;
-  hitTestExtrasIn: SurfaceHandle['hitTestExtras'];
+  hitTestExtrasIn: HitTestExtrasIn;
+  pressIn: SurfaceHandle['pressIn'];
+  /** Everything the canvas paints, slots to cursor, in paint order: before its layer gate. */
+  composed: () => readonly RenderLayer<unknown>[];
   painted: SurfaceHandle['painted'];
   /** The painted layers registered from outside `layers`, in paint order: those over `view`'s layer, when given. */
   paintedExtras: (view?: RenderLayer<unknown>) => readonly RenderLayer<unknown>[];
   clientToWorld: SurfaceHandle['clientToWorld'];
   setView: NonNullable<SurfaceHandle['setView']>;
+  canSetView: NonNullable<SurfaceHandle['canSetView']>;
 }
 
 /**
@@ -37,23 +42,44 @@ export function useViewRegistrySurface(
 ): void {
   const surfaceLayersRef = useLatest<readonly RenderLayer<unknown>[]>(layers);
   const { viewRef, dimsRef, helpersRef } = frame;
-  const { requestRedraw, hitTestExtrasIn, painted, paintedExtras, clientToWorld, setView } = services;
+  const {
+    requestRedraw, hitTestExtrasIn, pressIn, composed, painted, paintedExtras, clientToWorld, setView, canSetView,
+  } = services;
   useEffect(() => {
-    return viewRegistry?.attachSurface({
+    if (!viewRegistry) return;
+    /** The root's walk over `stack`, its painted layers in paint order. */
+    const walk = (worldX: number, worldY: number, stack: readonly RenderLayer<unknown>[]) => pressIn(
+      worldX, worldY, viewRef.current, dimsRef.current, helpersRef.current, stack,
+      (layer) => viewRegistry.markerHit(null, layer, { x: worldX, y: worldY }),
+    );
+    /** The walk over what `stack` paints over `under`, or all of it; `undefined` when `under` is not in it. */
+    const over = (worldX: number, worldY: number, stack: readonly RenderLayer<unknown>[], under?: RenderLayer<unknown>) => {
+      if (!under) return walk(worldX, worldY, stack);
+      const at = stack.indexOf(under);
+      return at < 0 ? undefined : walk(worldX, worldY, stack.slice(at + 1));
+    };
+    const pressAt: SurfaceHandle['pressAt'] = (worldX, worldY, under) => over(worldX, worldY, painted(composed()), under) ?? null;
+    return viewRegistry.attachSurface({
       view: () => viewRef.current,
       dims: () => dimsRef.current,
       layers: () => surfaceLayersRef.current,
       requestRedraw,
       chromeState: () => helpersRef.current!.getChromeState(),
-      hitTestExtras: hitTestExtrasIn,
+      pressIn,
+      pressAt,
       clientToWorld,
       setView,
+      canSetView,
       painted,
-      claimsAbove: (x, y, over) => {
+      claimsAbove: (x, y, under) => {
         const view = viewRef.current;
         const world = viewScreenToWorld(view, { x, y });
-        return hitTestExtrasIn(world.x, world.y, view, dimsRef.current, helpersRef.current, paintedExtras(over)) !== null;
+        // A view the surface paints is occluded by whatever is painted over it; a host-drawn one has no place in
+        // the stack, so only the registered layers, which paint over everything, can claim its pixels.
+        const claim = under ? over(world.x, world.y, painted(composed()), under) : undefined;
+        if (claim !== undefined) return claim !== null;
+        return hitTestExtrasIn(world.x, world.y, view, dimsRef.current, helpersRef.current, paintedExtras()) !== null;
       },
     });
-  }, [viewRegistry, requestRedraw, hitTestExtrasIn, painted, paintedExtras, dimsRef, surfaceLayersRef, viewRef, helpersRef, clientToWorld, setView]);
+  }, [viewRegistry, requestRedraw, hitTestExtrasIn, pressIn, composed, painted, paintedExtras, dimsRef, surfaceLayersRef, viewRef, helpersRef, clientToWorld, setView, canSetView]);
 }

@@ -8,7 +8,7 @@ import { aimSpace2d, type AimSpace } from 'domains/viewports/aim';
 import type { ResolvableView } from 'domains/viewports/viewResolver';
 import type { View } from 'core/viewport/view';
 import {
-  createViewMarkerLayer, grabViewMarker, type ViewMarkerHost, type ViewMarkerProps,
+  createViewMarkerLayer, grabViewMarker, type ViewMarkerHost, type ViewMarkerLayer, type ViewMarkerProps,
 } from 'domains/viewports/viewMarker';
 import { viewMarkerAffordance } from 'domains/viewports/viewMarkerDrag';
 
@@ -21,10 +21,15 @@ export interface ViewMarkerRegistry {
   registerMarker(props: () => ViewMarkerProps): () => void;
   /** The layers of the markers drawn in `target`'s frame, in mount order. */
   markerLayers(target: string | null): readonly RenderLayer<unknown>[];
-  /** The topmost interactive marker drawn in `target` under `world` (a point
-   *  in `target`'s world), as the affordance a press there routes. */
-  markerAt(target: string | null, world: { x: number; y: number }): AffordanceHit | null;
-  /** Lets `markerAt` answer while `open()` says the surface binds a marker drag;
+  /** What a press at `world` (a point in `target`'s world) does to the marker drawn in `target` by `layer`: its
+   *  grab, as the affordance the press routes, or `null` when it does not grab there. `undefined` when `layer` is
+   *  no live marker's in `target`, so a walk over a painted stack asks the layer itself. Which marker is asked first
+   *  is the walk's: the stack's paint order, after its layer gate. */
+  markerHit(target: string | null, layer: RenderLayer<unknown>, world: { x: number; y: number }): AffordanceHit | null | undefined;
+  /** Move the subscription of the marker registered with `props` onto the source its props name now: called after
+   *  each commit of a marker, so one handed a new source object hears that source from then on. */
+  resubscribeMarker(props: () => ViewMarkerProps): void;
+  /** Lets `markerHit` grab while `open()` says the surface binds a marker drag;
    *  until then it answers `null`, so a press falls through. Returns an undo. */
   gateMarkers(open: () => boolean): () => void;
 }
@@ -33,7 +38,7 @@ export interface ViewMarkerRegistry {
  *  target, not a live read, so every stack agrees until the marker registers again under a new one. */
 export interface RegisteredMarker {
   props: () => ViewMarkerProps;
-  layer: RenderLayer<unknown>;
+  layer: ViewMarkerLayer;
   target: string | null;
 }
 
@@ -90,23 +95,23 @@ export function createViewMarkerRegistry(
       deps.changed();
       return () => { if (markers.delete(marker)) deps.changed(); };
     },
+    resubscribeMarker: (props) => {
+      for (const marker of markers) if (marker.props === props) marker.layer.resubscribe();
+    },
     markerLayers: (target) => live().filter((m) => m.registered === target).map((m) => m.layer),
-    markerAt: (target, world) => {
+    markerHit: (target, layer, world) => {
+      const marker = live().find((m) => m.layer === layer && m.registered === target);
+      if (!marker) return undefined;
       if (!gate?.()) return null;
       const space = targetSpace(target);
       const at = space?.project(world);
       if (!space || !at) return null;
-      const drawn = live();
-      for (let i = drawn.length - 1; i >= 0; i--) {
-        const { props, registered } = drawn[i]!;
-        if (registered !== target) continue;
-        // The drag asks after its marker on each move: unregistered, retargeted or given up its id, it writes nothing.
-        const current = (): ViewMarkerProps | null =>
-          live().find((m) => m.props.id === props.id && m.registered === target)?.props ?? null;
-        const grab = grabViewMarker(props, deps.host, space, at, current);
-        if (grab) return viewMarkerAffordance(grab);
-      }
-      return null;
+      const { props } = marker;
+      // The drag asks after its marker on each move: unregistered, retargeted or given up its id, it writes nothing.
+      const current = (): ViewMarkerProps | null =>
+        live().find((m) => m.props.id === props.id && m.registered === target)?.props ?? null;
+      const grab = grabViewMarker(props, deps.host, space, at, current);
+      return grab ? viewMarkerAffordance(grab) : null;
     },
     gateMarkers: (open) => {
       gate = open;

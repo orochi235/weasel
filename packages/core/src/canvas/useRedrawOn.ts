@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { RedrawSource } from '../core/layers/render';
+import { subscribeToSources } from '../core/layers/redrawSource';
 import { sameList } from '@weasel-js/registry';
 
 /** Subscribe `requestRedraw` to each source while mounted. An inline array
@@ -8,8 +9,7 @@ export function useRedrawOn(sources: readonly RedrawSource[] | undefined, reques
   const kept = useSameElements(sources);
   useEffect(() => {
     const redraw = (): void => { requestRedraw(); };
-    const offs = (kept ?? []).map((src) => src.subscribe(redraw));
-    return () => { for (const off of offs) off(); };
+    return subscribeToSources(kept ?? [])(redraw);
   }, [kept, requestRedraw]);
 }
 

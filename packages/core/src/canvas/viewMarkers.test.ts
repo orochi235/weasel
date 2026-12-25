@@ -6,7 +6,7 @@ import { createViewMarkerRegistry, type RegisteredMarker } from './viewMarkers';
 function registry() {
   const markers = new Set<RegisteredMarker>();
   const reg = createViewMarkerRegistry(markers, {
-    host: { aimOf: () => null, setAim: () => false },
+    host: { aimOf: () => null, setAim: () => false, canSetAim: () => false },
     surface: () => null,
     resolve: () => undefined,
     changed: () => {},
@@ -85,7 +85,7 @@ describe('a drag on a marker whose source is an aim by value', () => {
   /** A registry on a 400 × 300 surface at identity, with markers open, and one marker outlining (100, 100)–(200, 200). */
   function pressed() {
     const reg = createViewMarkerRegistry(new Set<RegisteredMarker>(), {
-      host: { aimOf: () => null, setAim: () => false },
+      host: { aimOf: () => null, setAim: () => false, canSetAim: () => false },
       surface: () => ({ view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), dims: () => ({ width: 400, height: 300 }) }),
       resolve: () => undefined,
       changed: () => {},
@@ -95,7 +95,7 @@ describe('a drag on a marker whose source is an aim by value', () => {
     const source: AimSource = { aim: () => rectAim(null, { x: 100, y: 100, width: 100, height: 100 }), setAim };
     let props: ViewMarkerProps = { id: 'm', source, target: null };
     const off = reg.registerMarker(() => props);
-    const grab = (reg.markerAt(null, { x: 150, y: 150 })!.payload as ViewMarkerGrab);
+    const grab = (reg.markerHit(null, reg.markerLayers(null)[0]!, { x: 150, y: 150 })!.payload as ViewMarkerGrab);
     return { grab, setAim, off, source, set: (next: ViewMarkerProps) => { props = next; } };
   }
 
@@ -122,5 +122,49 @@ describe('a drag on a marker whose source is an aim by value', () => {
     grab.moveTo({ x: 170, y: 150 });
     expect(setAim).not.toHaveBeenCalled();
     expect(replaced).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a marker handed a new source object', () => {
+  /** A source counting its listeners, its aim a fixed rect. */
+  function counted(): AimSource & { listeners: Set<() => void>; notify(): void } {
+    const listeners = new Set<() => void>();
+    return {
+      listeners,
+      aim: () => rectAim(null, { x: 0, y: 0, width: 10, height: 10 }),
+      subscribe: (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
+      notify: () => { for (const fn of [...listeners]) fn(); },
+    };
+  }
+
+  it('moves its subscription to the new source once committed, keeping its place', () => {
+    const { layerOf, reg } = registry();
+    const a = counted();
+    const b = counted();
+    let props: ViewMarkerProps = { id: 'm', source: a, target: 'pip' };
+    const read = () => props;
+    reg.registerMarker((): ViewMarkerProps => ({ id: 'first', source: null, target: 'pip' }));
+    reg.registerMarker(read);
+    const order = reg.markerLayers('pip');
+    const redraw = vi.fn();
+    const off = layerOf(read).subscribe!(redraw);
+    a.notify();
+    expect(redraw).toHaveBeenCalledTimes(1);
+
+    props = { ...props, source: b };
+    reg.resubscribeMarker(read);
+    b.notify();
+    expect(redraw).toHaveBeenCalledTimes(2);
+    a.notify();
+    expect(redraw).toHaveBeenCalledTimes(2);
+    expect(a.listeners.size).toBe(0);
+    expect(b.listeners.size).toBe(1);
+    expect(reg.markerLayers('pip')).toEqual(order);
+
+    // A second resubscribe with the same source takes no second subscription.
+    reg.resubscribeMarker(read);
+    expect(b.listeners.size).toBe(1);
+    off();
+    expect(b.listeners.size).toBe(0);
   });
 });

@@ -155,3 +155,200 @@ describe('a record moved up while its children change', () => {
     expect(tree.reachOf('x')).toEqual(Float64Array.of(0, 0, 60, 10));
   });
 });
+
+describe('a reach tree\'s token', () => {
+  /** `movableSource`, its child's box read throwing while `fail.c` is set, and its feed answering `'unknown'` while `fail.feed` is. */
+  function failing() {
+    const setup = movableSource(1000);
+    const fail = { c: false, feed: false };
+    const source: ReachSource = {
+      ...setup.source,
+      changesSince: (token) => {
+        const changed = setup.source.changesSince(token);
+        return fail.feed ? { ...changed, ids: 'unknown' } : changed;
+      },
+      ownBox: (id, out, at) => {
+        if (id === 'c' && fail.c) {
+          fail.c = false;
+          throw new Error('pose');
+        }
+        return setup.source.ownBox(id, out, at);
+      },
+    };
+    return { setup, fail, source };
+  }
+
+  it('is not held after a first build that throws, so the next ensure builds again', () => {
+    const { fail, source } = failing();
+    const tree = createReachTree(source);
+    fail.c = true;
+    expect(() => tree.ensure()).toThrow('pose');
+    expect(tree.ensure()).toBe(true);
+    expect(tree.reachOf('c')).toEqual(Float64Array.of(0, 0, 10, 10));
+  });
+
+  it('is not held after a refresh that throws, so the next ensure repairs the tree and reports everything', () => {
+    const { setup, fail, source } = failing();
+    const seen: (number[] | 'all')[] = [];
+    const tree = createReachTree(source, undefined, (b) => seen.push(b === 'all' ? 'all' : Array.from(b)));
+    tree.ensure();
+    setup.moveChild(50);
+    fail.c = true;
+    expect(() => tree.ensure()).toThrow('pose');
+    seen.length = 0;
+    expect(tree.ensure()).toBe(true);
+    expect(tree.reachOf('c')).toEqual(Float64Array.of(50, 0, 60, 10));
+    expect(seen).toContain('all');
+  });
+
+  it('forgets every box when it declines a rebuild', () => {
+    const { fail, source } = failing();
+    const tree = createReachTree(source);
+    tree.ensure();
+    expect(tree.stats().records).toBe(2);
+    fail.feed = true;
+    expect(tree.ensure(false)).toBe(false);
+    expect(tree.reachOf('c')).toBeNull();
+    expect(tree.stats().records).toBe(0);
+    fail.feed = false;
+    expect(tree.ensure()).toBe(true);
+    expect(tree.reachOf('c')).toEqual(Float64Array.of(0, 0, 10, 10));
+  });
+
+  it('forgets every box on invalidate', () => {
+    const { source } = failing();
+    const tree = createReachTree(source);
+    tree.ensure();
+    tree.invalidate();
+    expect(tree.reachOf('c')).toBeNull();
+    expect(tree.stats().records).toBe(0);
+  });
+});
+
+describe('coalesced reparenting', () => {
+  it('refreshes when two records swap places, the first named pointing at the second before the second moves', () => {
+    // A holds B; then A is edited, B moves to the roots, and A moves under B, all before one refresh.
+    const kids: Record<string, string[]> = { root: ['A'], A: ['B'], B: [] };
+    const parent: Record<string, string | null> = { A: null, B: 'A' };
+    let pending: { ids: Set<string>; parents: Set<string | null> } = { ids: new Set(), parents: new Set() };
+    let token = 0;
+    const source: ReachSource = {
+      dim: 2,
+      changesSince: () => {
+        const { ids, parents } = pending;
+        pending = { ids: new Set(), parents: new Set() };
+        return { token: ++token, ids: ids as Set<NodeId>, parents: parents as Set<NodeId | null>, structural: false };
+      },
+      childrenOf: (id) => kids[id ?? 'root']!,
+      parentOf: (id) => parent[id],
+      ownBox: (id, out, at) => writeBounds({ x: id === 'A' ? 0 : 100, y: 0, width: 10, height: 10 }, null, out, at),
+      tagsOf: () => 1,
+    };
+    const tree = createReachTree(source);
+    tree.ensure();
+    kids.root = ['B'];
+    kids.B = ['A'];
+    kids.A = [];
+    parent.B = null;
+    parent.A = 'B';
+    pending = { ids: new Set(['A', 'B']), parents: new Set([null, 'A', 'B']) };
+    expect(tree.ensure()).toBe(true);
+    expect(tree.reachOf('B')).toEqual(Float64Array.of(0, 0, 110, 10));
+    expect(tree.reachOf('A')).toEqual(Float64Array.of(0, 0, 10, 10));
+  });
+});
+
+describe('a reach tree telling its source what it drops', () => {
+  it('names each removed node, and null when it builds from the whole scene or forgets', () => {
+    const setup = movableSource(1000);
+    const dropped: (string | null)[] = [];
+    let gone = false;
+    const source: ReachSource = {
+      ...setup.source,
+      parentOf: (id) => (gone && id === 'c' ? undefined : setup.source.parentOf(id)),
+      childrenOf: (id) => (gone && id === 'g' ? [] : setup.source.childrenOf(id)),
+      dropped: (id) => dropped.push(id),
+    };
+    const tree = createReachTree(source);
+    tree.ensure();
+    expect(dropped).toEqual([null]);
+    gone = true;
+    setup.moveChild(0);
+    tree.ensure();
+    expect(dropped).toEqual([null, 'c']);
+    tree.invalidate();
+    expect(dropped).toEqual([null, 'c', null]);
+  });
+});
+
+describe('damage under copies computed from a child list', () => {
+  /** `h` copies everything it holds 500 down; `g`, inside it, copies its children 1000 right per child it holds. */
+  function spacedByCount() {
+    const kids: Record<string, string[]> = { root: ['h'], h: ['g'], g: ['c1'], c1: [], c2: [] };
+    const parent: Record<string, string | null> = { h: null, g: 'h', c1: 'g' };
+    const at: Record<string, number> = { c1: 0, c2: 20 };
+    let pending: { ids: Set<string>; parents: Set<string | null> } = { ids: new Set(), parents: new Set() };
+    let token = 0;
+    const source: ReachSource = {
+      dim: 2,
+      changesSince: () => {
+        const { ids, parents } = pending;
+        pending = { ids: new Set(), parents: new Set() };
+        return { token: ++token, ids: ids as Set<NodeId>, parents: parents as Set<NodeId | null>, structural: false };
+      },
+      childrenOf: (id) => kids[id ?? 'root']!,
+      parentOf: (id) => parent[id],
+      ownBox: (id, out, o) => (id in at ? writeBounds({ x: at[id]!, y: 0, width: 10, height: 10 }, null, out, o) : 0),
+      tagsOf: () => 1,
+      imagesOf: (id) => (id === 'h' ? [affineImage([1, 0, 0, 1, 0, 500])] : id === 'g' ? [affineImage([1, 0, 0, 1, 1000 * kids.g!.length, 0])] : null),
+    };
+    const seen: (number[] | 'all')[] = [];
+    const tree = createReachTree(source, undefined, (b) => seen.push(b === 'all' ? 'all' : Array.from(b)));
+    tree.ensure();
+    const change = (ids: string[], parents: (string | null)[]) => {
+      pending = { ids: new Set(ids), parents: new Set(parents) };
+      seen.length = 0;
+      tree.ensure();
+    };
+    return { kids, parent, change, seen };
+  }
+
+  const shifted = (x: number, y: number) => [x, y, x + 10, y + 10];
+
+  it('reports an untouched sibling\'s old and new copies when a child is added', () => {
+    const { kids, parent, change, seen } = spacedByCount();
+    kids.g = ['c1', 'c2'];
+    parent.c2 = 'g';
+    change(['c2'], ['g']);
+    for (const want of [shifted(1000, 0), shifted(1000, 500), shifted(2000, 0), shifted(2000, 500)]) {
+      expect(covers(seen, want), JSON.stringify(want)).toBe(true);
+    }
+  });
+
+  it('reports the remaining child\'s old and new copies when a child is removed', () => {
+    const { kids, parent, change, seen } = spacedByCount();
+    kids.g = ['c1', 'c2'];
+    parent.c2 = 'g';
+    change(['c2'], ['g']);
+    kids.g = ['c1'];
+    delete parent.c2;
+    change(['c2'], ['g']);
+    for (const want of [shifted(2000, 0), shifted(2000, 500), shifted(1000, 0), shifted(1000, 500), shifted(2020, 0)]) {
+      expect(covers(seen, want), JSON.stringify(want)).toBe(true);
+    }
+  });
+
+  it('reports a sibling\'s copies when another child is reparented out', () => {
+    const { kids, parent, change, seen } = spacedByCount();
+    kids.g = ['c1', 'c2'];
+    parent.c2 = 'g';
+    change(['c2'], ['g']);
+    kids.g = ['c2'];
+    kids.root = ['h', 'c1'];
+    parent.c1 = null;
+    change(['c1'], ['g', null]);
+    for (const want of [shifted(2020, 0), shifted(2020, 500), shifted(1020, 0), shifted(1020, 500), shifted(2000, 500)]) {
+      expect(covers(seen, want), JSON.stringify(want)).toBe(true);
+    }
+  });
+});

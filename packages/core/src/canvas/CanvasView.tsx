@@ -6,7 +6,7 @@
  * surface's `views` prop, which renders one of these per descriptor.
  */
 import {
-  useCallback, useEffect, useImperativeHandle, useInsertionEffect, useLayoutEffect, useMemo,
+  useCallback, useEffect, useImperativeHandle, useInsertionEffect, useLayoutEffect, useMemo, useRef,
 } from 'react';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
@@ -141,7 +141,7 @@ export function CanvasView(props: CanvasViewProps): null {
 
   const {
     getView: camera, setView, setViewFromInput, subscribeView,
-    adoptControlled, announceControlled, clearSubscribers, held, aim, setAim, cameraAt,
+    adoptControlled, announceControlled, clearSubscribers, held, aim, setAim, canSetAim, cameraAt,
   } = useViewAim({ props, id, registry, derivedAt, rectAt, rectNow });
   useInsertionEffect(adoptControlled);
   useLayoutEffect(announceControlled);
@@ -173,8 +173,9 @@ export function CanvasView(props: CanvasViewProps): null {
 
   const { toWorld: clientToWorldHere, toLocal: clientToLocalHere, toCanvas, toClient } = useViewClientMaps(registry, rectNow, camera, depRegistryRef);
 
+  const layerVisibilityNow = useCallback(() => live.current.layerVisibility, [live]);
   const { affordanceAt, classifyTarget, nodeAtPoint } = useViewPicking({
-    id, registry, inputs, camera, rectNow, drawnLayers, layerGate, selectionNow, helpersRef, depRegistryRef,
+    id, registry, inputs, camera, rectNow, drawnLayers, layerVisibility: layerVisibilityNow, layerGate, selectionNow, helpersRef, depRegistryRef,
   });
 
   const dispatchDeps = useViewDispatchDeps({
@@ -192,6 +193,7 @@ export function CanvasView(props: CanvasViewProps): null {
     followsView: () => live.current.follows !== undefined,
     aim,
     setAim,
+    canSetAim,
     layer: viewLayer({
       id, label, parent, background, registry, drawnLayers, layerVisibility: () => live.current.layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
     }),
@@ -210,14 +212,16 @@ export function CanvasView(props: CanvasViewProps): null {
       // another.
       getRuleCtx: () => inputsRef.current?.chromeCaps?.ruleCtx(ruleInputs()),
     },
-  }), [id, parent, order, interactive, paint, held, aim, setAim, label, background, rectAt, cameraAt,
+  }), [id, parent, order, interactive, paint, held, aim, setAim, canSetAim, label, background, rectAt, cameraAt,
        affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers,
        layerGate, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, dispatchDeps]);
 
+  // One owner for every registration this view builds, so an id it lets go of in a rebuild comes back to it.
+  const owner = useRef<object>({}).current;
   useEffect(() => {
     if (!registry) return;
-    return registry.register(registration);
-  }, [registry, registration]);
+    return registry.register(registration, owner);
+  }, [registry, registration, owner]);
 
   // Apart from the registration, which is replaced whenever a prop it reads
   // changes: only the view going away ends what is in flight over it.

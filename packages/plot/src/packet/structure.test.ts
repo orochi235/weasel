@@ -4,6 +4,7 @@ import { PLOT_THEME } from '../theme';
 import {
   insertPacketField, movePacketField, removePacketField, setPacketBits, setPacketBitsPerRow, setPacketRelative, setPacketStart,
 } from './structure';
+import { packetSchema } from './schema';
 import type { PacketData } from './types';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
@@ -25,6 +26,14 @@ describe('packet structure', () => {
     expect(bits(removePacketField(P, 0))).toEqual(['b:0-7', 'c:12-15']);
   });
 
+  it('keeps the gap after the insertion point, so removing the inserted field gives the packet back', () => {
+    const G: PacketData = { kind: 'packet', fields: [{ start: 0, end: 7, label: 'a' }, { start: 16, end: 23, label: 'b' }] };
+    const added = insertPacketField(G, 1);
+    expect(bits(added)).toEqual(['a:0-7', 'Field 3:8-15', 'b:24-31']);
+    expect(removePacketField(added, 1)).toEqual(G);
+    expect(bits(insertPacketField(G, 1, { start: 20, end: 21, label: 'x' }))).toEqual(['a:0-7', 'x:20-21', 'b:22-29']);
+  });
+
   it('lays fields again in their new order, each keeping its width, each place its gap', () => {
     expect(bits(movePacketField(P, 2, 0))).toEqual(['c:0-3', 'a:4-11', 'b:16-23']);
     expect(() => movePacketField(P, 0, 3)).toThrow(/cannot move to 3/);
@@ -42,11 +51,29 @@ describe('packet structure', () => {
     expect(setPacketRelative(setPacketRelative(P, 1, true), 1, false)).toEqual(P);
     expect(setPacketBitsPerRow(setPacketBitsPerRow(P, 16), undefined)).toEqual(P);
     expect(() => setPacketBitsPerRow(P, 0)).toThrow(/at least 1/);
+    expect(setPacketBitsPerRow(P, 256).bitsPerRow).toBe(128);
+    expect(setPacketBitsPerRow({ ...P, bitsPerRow: 128 }, 256).bitsPerRow).toBe(128);
     compiles(setPacketBitsPerRow(P, 16));
+  });
+
+  it('reads a fractional bit as the bit it falls in, in every edit and every cell', () => {
+    const F: PacketData = { kind: 'packet', fields: [{ start: 0.5, end: 2, label: 'f' }, { start: 3.5, end: 7.25, label: 'g' }] };
+    expect(setPacketBits(F, 0, 3)).toBe(F);
+    expect(bits(setPacketBits(F, 0, 4))).toEqual(['f:0.5-3', 'g:4.5-8.25']);
+    expect(bits(setPacketStart(F, 0, 1))).toEqual(['f:1.5-3', 'g:4.5-8.25']);
+    expect(() => setPacketStart(F, 1, 2)).toThrow(/bit 3 or later/);
+    expect(bits(insertPacketField(F, 1))).toEqual(['f:0.5-2', 'Field 3:3-10', 'g:11.5-15.25']);
+    expect(bits(movePacketField(F, 1, 0))).toEqual(['g:0-4', 'f:5-7']);
+    const [, start, count, end] = packetSchema.tables[0]!.columns(F, []);
+    expect([start!.get(F, [], 0), count!.get(F, [], 0), end!.get(F, [], 0)]).toEqual([0, 3, 2]);
+    expect(count!.set(F, [], 0, 3)).toBe(F);
   });
 
   it('refuses a field inserted over the one before it', () => {
     expect(() => insertPacketField(P, 1, { start: 2, end: 5, label: 'x' })).toThrow(/insertPacketField/);
+    expect(() => insertPacketField(P, 1, { start: 16, end: 15, label: 'x' })).toThrow(/whole range/);
+    expect(() => insertPacketField(P, 1, { start: NaN, end: 9, label: 'x' })).toThrow(/whole range/);
+    expect(() => insertPacketField(P, 1, { start: 8.5, end: 9, label: 'x' })).toThrow(/whole range/);
     expect(bits(insertPacketField(P, 1, { start: 8, end: 9, label: 'x' }))).toEqual(['a:0-7', 'x:8-9', 'b:10-17', 'c:22-25']);
   });
 });

@@ -97,9 +97,10 @@ function worldBox(box: PlotBox, fromPlot: (p: PlotPoint) => PlotPoint): PlotBox 
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
-/** A handle, and its box as the editor named it in the plot's own coordinates, where it is a true rectangle. */
+/** A handle, and where the editor named it and its box in the plot's own coordinates, where a box is a true rectangle. */
 interface PlacedHandle {
   handle: PlotHandleScratch & PlotHandle;
+  plotAt: PlotPoint;
   plotBox?: PlotBox;
 }
 
@@ -132,6 +133,7 @@ function* placedHandles(scene: AnyScene, frame: PlotFrame, painted?: ReturnType<
             ...(part !== undefined ? { part } : {}),
             ...(box !== undefined ? { box: worldBox(box, out) } : {}),
           },
+          plotAt: handle.at,
           ...(box !== undefined ? { plotBox: box } : {}),
         };
       }
@@ -155,8 +157,11 @@ const regionHolds = (wx: number, wy: number, view: View) => ({ shape: s }: Affor
 const inBox = (b: PlotBox, p: PlotPoint): boolean => p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
 
 /** The affordance the handle layer composes: a region per handle. A press is handed only the regions it lands in, and
- *  only the point handles among them when there are any, so a point handle inside a box handle wins wherever it reaches.
- *  A box handle takes a press inside the box as the plot draws it, read in the plot's own coordinates, not anywhere in
+ *  only the point handles among them when there are any, so a point handle wins over another mark's box wherever it
+ *  reaches. Where a mark's own point and box handles both take a press, the one whose `at` is nearer it in the plot's
+ *  coordinates does, and the box also takes the part of the point's reach nearer its `at`, so both stay reachable on a
+ *  mark however narrow it is drawn (a gantt bar zoomed out: its start from its left side, its end from its right). A
+ *  box handle takes a press inside the box as the plot draws it, read in the plot's own coordinates, not anywhere in
  *  the world box holding it. */
 export function createPlotHandleAffordance(scene: AnyScene, frame: PlotFrame = {}): Affordance {
   const regionOf = ({ rootId, markId, at, cursor, part, box }: PlotHandleScratch & PlotHandle): AffordanceRegion => ({
@@ -182,13 +187,33 @@ export function createPlotHandleAffordance(scene: AnyScene, frame: PlotFrame = {
       return p;
     };
     const holds = regionHolds(wx, wy, view);
-    const under: AffordanceRegion[] = [];
-    for (const { handle, plotBox } of placedHandles(scene, frame, paintedIn(state))) {
-      const region = regionOf(handle);
-      if (plotBox !== undefined ? holds(region) && inBox(plotBox, pressInPlot(handle.rootId)) : holds(region)) under.push(region);
+    const placed = [...placedHandles(scene, frame, paintedIn(state))].map((p) => ({ ...p, region: regionOf(p.handle) }));
+    const markOf = (p: PlacedHandle) => `${p.handle.rootId}\u0000${p.handle.markId}`;
+    const away = (p: PlacedHandle) => {
+      const press = pressInPlot(p.handle.rootId);
+      return Math.hypot(press.x - p.plotAt.x, press.y - p.plotAt.y);
+    };
+    const pointsHeld = placed.filter((p) => p.plotBox === undefined && holds(p.region));
+    const under = placed.flatMap((p) => {
+      if (p.plotBox === undefined) return holds(p.region) ? [p] : [];
+      if (holds(p.region) && inBox(p.plotBox, pressInPlot(p.handle.rootId))) return [p];
+      // The part of its own mark's point handle's reach nearer its `at` is the box's too, read there in that reach.
+      const reach = pointsHeld.find((q) => markOf(q) === markOf(p) && away(p) < away(q));
+      return reach === undefined ? [] : [{ ...p, region: { ...p.region, shape: reach.region.shape } as AffordanceRegion }];
+    });
+    // A mark whose point and box handles both take the press hands it to the nearer.
+    const contested = new Set(under.filter((p) => p.plotBox !== undefined).map(markOf)
+      .filter((m) => under.some((p) => p.plotBox === undefined && markOf(p) === m)));
+    const nearest = new Map<string, (typeof under)[number]>();
+    for (const p of under) {
+      const m = markOf(p);
+      if (!contested.has(m)) continue;
+      const best = nearest.get(m);
+      if (best === undefined || away(p) < away(best) || (away(p) === away(best) && p.plotBox === undefined)) nearest.set(m, p);
     }
-    const points = under.filter((r) => r.shape.kind === 'point');
-    return points.length > 0 ? points : under;
+    const kept = under.filter((p) => !contested.has(markOf(p)) || nearest.get(markOf(p)) === p);
+    const points = kept.filter((p) => p.plotBox === undefined);
+    return (points.length > 0 ? points : kept).map((p) => p.region);
   };
   return { id: PLOT_HANDLE_LAYER_ID, regions, regionsAt };
 }

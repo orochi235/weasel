@@ -61,6 +61,19 @@ describe('compilePie', () => {
     expect(get('percent:3')).toBeUndefined();
   });
 
+  it('writes a share only where its whole box lies inside its slice', () => {
+    const one: PieData = { kind: 'pie', slices: [{ label: '', value: 1 }] };
+    const size = { width: 300, height: 104 };
+    const box = (w: number, h: number) => () => ({ width: w, height: h });
+    const big = compilePie(one, size, PLOT_THEME, box(36, 20));
+    expect(big.layout.radius).toBeCloseTo(40);
+    expect(big.marks.find((m) => m.key === 'percent:0')).toBeUndefined();
+    expect(compilePie(one, size, PLOT_THEME, box(10, 10)).marks.find((m) => m.key === 'percent:0')).toBeDefined();
+    // A twelfth of a turn whose arc at the label is long enough and whose ring is deep enough, but the tall box crosses its edge.
+    const thin: PieData = { kind: 'pie', slices: [{ label: '', value: 1 }, { label: '', value: 11 }] };
+    expect(compilePie(thin, { width: 600, height: 400 }, PLOT_THEME, box(50, 60)).marks.find((m) => m.key === 'percent:0')).toBeUndefined();
+  });
+
   it('lists every slice in a legend at the right, its value shown with showData, a zero too', () => {
     const { get, layout } = byKey(PETS);
     const label = get('legend:label:2')!;

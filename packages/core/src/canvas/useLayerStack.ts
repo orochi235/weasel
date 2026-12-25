@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { RenderLayer } from 'core/layers/render';
+import { subscribeToSources } from 'core/layers/redrawSource';
 import type { Paint } from '@weasel-js/paint';
 import { createBackgroundFillLayer } from 'core/layers/backgroundFill';
 import { composeOrderedLayers, placeToolOverlays } from './layerOrder';
@@ -91,9 +92,7 @@ export function useComposedLayers(
 
   useEffect(() => {
     const redraw = (): void => { requestRedraw(); };
-    const offs: (() => void)[] = [];
-    for (const layer of composed) if (layer.subscribe) offs.push(layer.subscribe(redraw));
-    return () => { for (const off of offs) off(); };
+    return subscribeToSources(composed)(redraw);
   }, [composed, requestRedraw]);
 
   return composed;

@@ -72,7 +72,7 @@ const TASK_COLUMNS: readonly PlotColumn<GanttData>[] = [
   },
   {
     key: 'end', label: 'End', type: { kind: 'string', placeholder: '3d, a date, or until an id' },
-    get: (d, s, r) => { const t = taskOf(d, s, r); return t && formatGanttEnd(t.end); },
+    get: (d, s, r) => { const t = taskOf(d, s, r); return t && formatGanttEnd(t.end, dateFormatOf(d)); },
     set: (d, s, r, v) => {
       const text = textOf(v)?.trim();
       if (!text) return d;
