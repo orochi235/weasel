@@ -36,15 +36,17 @@ export function workerAnimator(queue: (op: AnimationOp) => void): WorkerAnimator
   return {
     play(key, params) {
       // Checked here: queued, it would fail every frame it rode on, and the worker would stop painting.
+      // The copy is what goes, so a caller editing its object before the frame changes nothing queued.
+      let sent: unknown;
       if (params !== undefined) {
         try {
-          structuredClone(params);
+          sent = structuredClone(params);
         } catch (e) {
           throw new TypeError(`[weasel] animator.play('${key}'): params must be data a worker can receive (${String(e)})`);
         }
       }
       const id = ++next;
-      queue({ op: 'play', id, key, ...(params !== undefined ? { params } : {}) });
+      queue({ op: 'play', id, key, ...(params !== undefined ? { params: sent } : {}) });
       return {
         id,
         cancel: () => queue({ op: 'cancel', id }),
