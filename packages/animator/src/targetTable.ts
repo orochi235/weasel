@@ -1,7 +1,7 @@
 import { createHoldStore, type HoldStore } from './engine/holdStore';
 import { createStamps, createTableMoves, type PassStamps, type TableMoves } from './tableMoves';
 import type { LaneColumns } from './engine/lanes';
-import { createTarget, readTargetInto, stateOf, type RowTable, type Target, type TargetState } from './target';
+import { createTarget, readTargetInto, stateOf, type RowTable, type Target, type TargetOwner, type TargetState } from './target';
 
 /** The arrays a table can keep its rows' values on screen in. */
 export type ShownArray = Float64Array | Float32Array;
@@ -127,12 +127,14 @@ function widened<A extends ShownArray>(from: A, length: number, Make: new (lengt
   return wider;
 }
 
-/** Every moving or held row's value on screen into `shown`: its committed value, what its
- *  holds add to it, what its voices in `columns` do, and what its moves in `moved` show past
- *  its holds. */
+/** The value on screen into `shown` of every row one animator moves or holds: its committed
+ *  value, what its holds add to it, what its voices in `columns` do, and what its moves in
+ *  `moved` show past its holds. `owns` answers which held rows, and which rows with something
+ *  beside their holds, are that animator's; the rows in its columns are its by being there. */
 function pass(
   into: PassOut, committed: Float64Array, n: number, holds: HoldStore | null,
   moves: TableMoves, columns: LaneColumns | null, moved: LaneColumns | null, at: number,
+  owns: (row: number) => boolean,
 ): void {
   const { stamp, touched } = into;
   const out = into.work ?? into.shown;
@@ -142,6 +144,7 @@ function pass(
     const { held, size } = h;
     for (let j = 0; j < size; j++) {
       const row = held[j]!;
+      if (!owns(row)) continue;
       stamp[row] = at;
       for (let k = 0; k < n; k++) out[row * n + k] = committed[row * n + k]! + delta![row * n + k]!;
     }
@@ -156,12 +159,12 @@ function pass(
       else for (let k = 0; k < n; k++) out[base + k] = committed[base + k]! + cols[j * n + k]!;
     }
   }
-  moves.add(out, committed, delta, h ? h.cover : null, moved, stamp, at);
+  moves.add(out, committed, delta, h ? h.cover : null, moved, stamp, at, owns);
   if (!into.work) return;
   // Every row this pass wrote is stamped with it: the held, the voiced, and the moved.
-  if (h) for (let j = 0; j < h.size; j++) touched.push(h.held[j]!);
+  if (h) for (let j = 0; j < h.size; j++) if (owns(h.held[j]!)) touched.push(h.held[j]!);
   if (columns) for (let j = 0; j < columns.count; j++) touched.push(columns.tags[j]!);
-  moves.rowsOf(moved, touched);
+  moves.rowsOf(moved, touched, owns);
   for (const row of touched) {
     for (let k = 0; k < n; k++) into.shown[row * n + k] = into.work[row * n + k]!;
   }
@@ -243,8 +246,9 @@ export function createTargetTable<S extends ShownArray>(
   const moves = createTableMoves(n);
   const into = createPassOut(shown, committed.length, n);
   let passes = 0;
-  /** Where the last frame's pass found the animator's voices. */
-  let last: (group: object) => LaneColumns | null = () => null;
+  /** The animator whose rows the pass under way fills. */
+  let filling: TargetOwner | null = null;
+  const owns = (row: number): boolean => states[row]?.owner === filling;
 
   const flush = (): void => {
     for (const row of marks) {
@@ -261,28 +265,36 @@ export function createTargetTable<S extends ShownArray>(
     opts.set?.(row);
   };
 
-  const fillRows = (columns: (group: object) => LaneColumns | null): void => {
-    last = columns;
+  const fillRows = (owner: TargetOwner): void => {
     into.shown = shown;
-    pass(into, committed, n, holds, moves, columns(rows), columns(moves.group), ++passes);
+    filling = owner;
+    try {
+      pass(into, committed, n, holds, moves, owner.columns(rows), owner.columns(moves.group), ++passes, owns);
+    } finally {
+      filling = null;
+    }
     flush();
   };
 
   const rows: RowTable = {
     mark: (row) => { marks.add(row); },
-    settle() {
-      // What a mark stood for is on screen once it is read, and the pass gives it from here.
+    settle(owner) {
+      // What a mark stood for is on screen once it is read, and `owner`'s pass gives it from
+      // here; a row another animator moves keeps its mark until that one's frame settles.
       flush();
-      marks.clear();
+      for (const row of marks) {
+        const by = states[row]?.owner ?? null;
+        if (by === null || by === owner) marks.delete(row);
+      }
     },
-    fill(columns) {
-      fillRows(columns);
+    fill(owner) {
+      fillRows(owner);
       opts.show?.();
     },
     move: moves.move,
     beside: moves.beside,
-    refill() {
-      fillRows(last);
+    refill(owner) {
+      fillRows(owner);
     },
     rows: () => (closing.size > 0 ? index.rows().filter((row) => !closing.has(row)) : index.rows()),
     holds: () => (holds ??= createHoldStore(n, committed.length / n, (row, out, at) => {

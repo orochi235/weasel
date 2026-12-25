@@ -293,7 +293,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       }
       adjusted.clear();
       for (const store of stores.keys()) store.frame();
-      for (const t of tables.keys()) t.settle();
+      for (const t of tables.keys()) t.settle(token);
     },
     holding(store, by) {
       const count = (stores.get(store) ?? 0) + by;
@@ -306,7 +306,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       for (const s of rested) if (!elsewhere(s)) shown(s, committedOf);
       rested.clear();
       for (const t of tables.keys()) {
-        t.fill(owner.columns);
+        t.fill(token);
         // Read after the fill: a table's `show` may start a row moving.
         if (tables.get(t) === 0) tables.delete(t);
       }

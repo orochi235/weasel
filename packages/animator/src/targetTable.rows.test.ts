@@ -50,7 +50,7 @@ describe('a target table made from frozen options', () => {
     const show = vi.fn();
     const t = createTargetTable(Object.freeze({ axes: 1, show }));
     t.add([0]);
-    expect(() => rowTableOf(t).refill()).not.toThrow();
+    expect(() => rowTableOf(t).refill({ stop: () => {}, columns: () => null, adjusted: () => {} })).not.toThrow();
     expect(show).not.toHaveBeenCalled();
   });
 });
