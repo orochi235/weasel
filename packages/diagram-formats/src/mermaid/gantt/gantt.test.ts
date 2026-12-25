@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { GanttData } from '@weasel-js/plot';
+import { scheduleGantt, type GanttData } from '@weasel-js/plot';
 import { describe, expect, it } from 'vitest';
 import type { PlotPage } from '../../document';
 import { DIAGRAM_MERMAID } from '../format';
@@ -186,6 +186,40 @@ describe('writing a Mermaid gantt', () => {
       + '    Build#59; test :a_1, 2024-01-01, 3d\n    B :b_c, after a_1, 1d\n');
     expect(ganttOf(text)).toMatchObject({ title: 'Plan; v2', sections: [{ name: 'Build; ship', tasks: [{ name: 'Build; test' }, {}] }] });
     expect(warnings).toContain('Mermaid task ids hold no commas, spaces, `#`, or `;`; those ids were renamed.');
+  });
+
+  it('keeps every dependency on the task it named: a reference no task holds stays unheld, and an id two tasks hold names the first', () => {
+    const d = (date: string) => ({ kind: 'date', date }) as const;
+    const day = { kind: 'duration', amount: 1, unit: 'd' } as const;
+    const unheld: GanttData = { kind: 'gantt', sections: [{ tasks: [
+      { name: 'Draft', id: 'draft#1', start: d('2024-01-01'), end: { kind: 'duration', amount: 5, unit: 'd' } },
+      { name: 'Review', start: { kind: 'after', ids: ['draft_1'] }, end: day },
+    ] }] };
+    const shared: GanttData = { kind: 'gantt', sections: [{ tasks: [
+      { name: 'Build', id: 'build', start: d('2024-01-01'), end: day },
+      { name: 'Build again', id: 'build', start: d('2024-02-01'), end: day },
+      { name: 'Ship', id: 'ship', start: { kind: 'previous' }, end: day },
+      { name: 'Party', start: { kind: 'after', ids: ['build'] }, end: day },
+    ] }] };
+    for (const data of [unheld, shared]) {
+      const { text } = writeMermaidGantt(pageOf(data));
+      expect(scheduleGantt(ganttOf(text), 0).spans).toEqual(scheduleGantt(data, 0).spans);
+    }
+    expect(ganttOf(writeMermaidGantt(pageOf(unheld)).text).sections[0]!.tasks.map((t) => [t.id, t.start])).toEqual([
+      ['draft_1_1', d('2024-01-01')], [undefined, { kind: 'after', ids: ['draft_1'] }],
+    ]);
+    const { text, warnings } = writeMermaidGantt(pageOf(shared));
+    expect(text).toContain('\n  Ship :ship, after build_1, 1d\n  Party :after build, 1d\n');
+    expect(warnings).toContain('Mermaid follows the first of the tasks sharing an id; the later ones were given ids of their own.');
+  });
+
+  it('spells a reference no task holds so it reads back as one id', () => {
+    const data: GanttData = { kind: 'gantt', sections: [{ tasks: [
+      { name: 'A', start: { kind: 'after', ids: ['a,b'] }, end: { kind: 'until', ids: ['a,b'] } },
+    ] }] };
+    expect(ganttOf(writeMermaidGantt(pageOf(data)).text).sections[0]!.tasks[0]).toMatchObject({
+      start: { kind: 'after', ids: ['a_b'] }, end: { kind: 'until', ids: ['a_b'] },
+    });
   });
 
   it('writes no title or section line for an empty one, joining that section\'s tasks to the one before', () => {

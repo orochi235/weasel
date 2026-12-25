@@ -38,34 +38,65 @@ function writableIds(data: GanttData, warnings: Warnings): GanttData {
 }
 
 /** A task's items after the colon, a task starting where the one before it ends written `after` that one's id. */
-function taskItems(task: GanttTask, before: GanttTask | undefined, ids: ReadonlyMap<string, string>): string[] {
+function taskItems(task: GanttTask, before: GanttTask | undefined): string[] {
   const items: string[] = [...(task.tags ?? [])];
-  const idOf = (id: string) => ids.get(id) ?? id;
-  const start = task.start.kind === 'after' ? { ...task.start, ids: task.start.ids.map(idOf) } : task.start;
-  const end = formatGanttEnd(task.end.kind === 'until' ? { ...task.end, ids: task.end.ids.map(idOf) } : task.end);
-  if (start.kind !== 'previous') return [...items, ...(task.id !== undefined ? [idOf(task.id)] : []), formatGanttStart(start), end];
+  const end = formatGanttEnd(task.end);
+  if (task.start.kind !== 'previous') return [...items, ...(task.id !== undefined ? [task.id] : []), formatGanttStart(task.start), end];
   if (task.id === undefined) return [...items, end];
-  return [...items, idOf(task.id), `after ${idOf(before!.id!)}`, end];
+  return [...items, task.id, `after ${before!.id!}`, end];
 }
 
-/** Each task id the reader would not read back as itself, as the first free `id_n`: one that is a tag word, and one
- *  holding a comma, a space, a `#` or a `;`, each run of those written as `_`. `warnings` hears when there is one. */
-function taskIds(data: GanttData, warnings: Warnings): Map<string, string> {
-  const ids = new Set(data.sections.flatMap((s) => s.tasks.flatMap((t) => (t.id !== undefined ? [t.id] : []))));
-  const plain = (id: string) => id !== '' && !/[\s,#;]/.test(id) && !TAGS.has(id);
-  const taken = new Set([...ids].filter(plain));
-  const out = new Map<string, string>();
-  for (const id of ids) {
-    if (plain(id)) continue;
+/** Whether the reader reads `id` back as itself: no tag word, comma, space, `#` or `;`. */
+const plainId = (id: string) => id !== '' && !/[\s,#;]/.test(id) && !TAGS.has(id);
+
+/**
+ * `data` with every task id, and every id an `after` or `until` names, spelled so the reader takes it back as naming
+ * the same task. Every plain id is reserved, a reference's as much as a task's, so a new spelling never names a task a
+ * reference did not. An id the reader would not read back becomes the first free `id_n`, each run of commas, spaces,
+ * `#` and `;` written `_`; a reference to it, or one no task holds, follows. Where several tasks hold one id, the
+ * schedule reads it as the first, so the first keeps its spelling and each later one gets one of its own. `warnings`
+ * hears of each.
+ */
+function settledIds(data: GanttData, warnings: Warnings): GanttData {
+  const tasks = data.sections.flatMap((s) => s.tasks);
+  const refs = tasks.flatMap((t) => [...(t.start.kind === 'after' ? t.start.ids : []), ...(t.end.kind === 'until' ? t.end.ids : [])]);
+  const taken = new Set([...tasks.flatMap((t) => (t.id !== undefined ? [t.id] : [])), ...refs].filter(plainId));
+  const fresh = (id: string) => {
     const base = id.replace(/[\s,#;]+/g, '_') || 'task';
     const pick = !TAGS.has(base) && !taken.has(base) ? base : freshId(base, taken, { sep: '_' });
     taken.add(pick);
-    out.set(id, pick);
-    warnings.add(TAGS.has(id)
-      ? 'Mermaid reads a task id that is a tag word as a tag; those ids were renamed.'
-      : 'Mermaid task ids hold no commas, spaces, `#`, or `;`; those ids were renamed.');
-  }
-  return out;
+    return pick;
+  };
+  const spelled = new Map<string, string>();
+  const spell = (id: string) => {
+    let s = spelled.get(id);
+    if (s === undefined) {
+      s = plainId(id) ? id : fresh(id);
+      if (s !== id) {
+        warnings.add(TAGS.has(id)
+          ? 'Mermaid reads a task id that is a tag word as a tag; those ids were renamed.'
+          : 'Mermaid task ids hold no commas, spaces, `#`, or `;`; those ids were renamed.');
+      }
+      spelled.set(id, s);
+    }
+    return s;
+  };
+  const held = new Set<string>();
+  const idOf = (id: string) => {
+    if (!held.has(id)) {
+      held.add(id);
+      return spell(id);
+    }
+    warnings.add('Mermaid follows the first of the tasks sharing an id; the later ones were given ids of their own.');
+    return fresh(id);
+  };
+  const task = (t: GanttTask): GanttTask => ({
+    ...t,
+    ...(t.id !== undefined ? { id: idOf(t.id) } : {}),
+    start: t.start.kind === 'after' ? { kind: 'after', ids: t.start.ids.map(spell) } : t.start,
+    end: t.end.kind === 'until' ? { kind: 'until', ids: t.end.ids.map(spell) } : t.end,
+  });
+  return { ...data, sections: data.sections.map((s) => ({ ...s, tasks: s.tasks.map(task) })) };
 }
 
 function settingLines(data: GanttData, text: (s: string) => string, warnings: Warnings): string[] {
@@ -84,10 +115,9 @@ function settingLines(data: GanttData, text: (s: string) => string, warnings: Wa
 /** Writes `page`'s gantt as Mermaid. Throws on a page holding another kind of chart. */
 export function writeMermaidGantt(page: PlotPage): ExportResult {
   const { data: given, warnings } = plotToWrite(page, 'gantt', 'a gantt');
-  const data = writableIds(given, warnings);
+  const data = writableIds(settledIds(given, warnings), warnings);
   const text = (s: string) => spelledLine(s, 'gantt', (m) => warnings.add(m));
   const lines = ['gantt', ...settingLines(data, text, warnings)];
-  const ids = taskIds(data, warnings);
   let before: GanttTask | undefined;
   let named = false;
   data.sections.forEach((section, i) => {
@@ -98,7 +128,7 @@ export function writeMermaidGantt(page: PlotPage): ExportResult {
       warnings.add('Mermaid holds no unnamed section after the first; its tasks were written into the section before it.');
     }
     for (const task of section.tasks) {
-      const items = ` :${taskItems(task, before, ids).join(', ')}`;
+      const items = ` :${taskItems(task, before).join(', ')}`;
       lines.push(`${named ? '    ' : '  '}${lineOpening(text(task.name).trim(), STATEMENTS, items)}${items}`);
       before = task;
     }
