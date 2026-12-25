@@ -25,4 +25,4 @@ if (changed?.remove) return; // was always a path before
 const path = changed?.path ?? current;
 ```
 
-<!-- entry: fix, breaking -->
+<!-- entry: fix breaking -->

@@ -16,4 +16,4 @@ pass their scene's registry, so reading and storing agree.
 hasEditablePath(node, nodeShapesOf(scene));
 ```
 
-<!-- entry: fix, api -->
+<!-- entry: fix api -->

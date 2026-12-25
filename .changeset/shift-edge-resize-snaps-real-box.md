@@ -1,5 +1,5 @@
 ---
-'@weasel-js/core': patch
+'@weasel-js/core': minor
 '@weasel-js/editing': patch
 ---
 
