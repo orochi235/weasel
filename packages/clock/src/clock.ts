@@ -317,7 +317,11 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     reset: () => startOver(hub.opening()),
     restart() {
       const at = hub.opening();
-      startOver(seekable && at >= run.span ? 0 : at);
+      // Where the opening rate has nothing left to play, the run starts over from its other end.
+      if (!seekable) startOver(at);
+      else if (openRate >= 0 && at >= run.span) startOver(0);
+      else if (openRate < 0 && at <= 0 && Number.isFinite(run.span)) startOver(run.span);
+      else startOver(at);
     },
     runTo: (elapsed, { step: every = step ?? Number.NaN, speed = run.speed, line = 'start' } = {}) =>
       runForward(run, hub, clock, elapsed, { step: every, speed, line }),

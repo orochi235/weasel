@@ -759,3 +759,28 @@ describe('the end of a fractional loop', () => {
     expect([clock.pass, clock.phase]).toEqual([2, 0.5]);
   });
 });
+
+describe('restart and the opening rate', () => {
+  it('plays a run that opens at its end backward again from its end', () => {
+    const h = started({ duration: 1000, start: 'end', rate: -1 });
+    h.clock.sync(1200);
+    expect(h.clock.ended).toBe(false);
+    expect(h.clock.elapsed).toBe(0);
+    h.restart();
+    expect([h.clock.elapsed, h.clock.rate]).toEqual([1000, -1]);
+    h.clock.sync(1300);
+    expect(h.clock.elapsed).toBe(900);
+  });
+
+  it('plays a run that opens at 0 backward again from its end', () => {
+    const h = started({ duration: 1000, rate: -1 });
+    h.restart();
+    expect([h.clock.elapsed, h.clock.rate]).toEqual([1000, -1]);
+  });
+
+  it('still plays a forward run that opens at its end from 0', () => {
+    const h = started({ duration: 1000, start: 'end', rate: 1 });
+    h.restart();
+    expect([h.clock.elapsed, h.clock.rate]).toEqual([0, 1]);
+  });
+});
