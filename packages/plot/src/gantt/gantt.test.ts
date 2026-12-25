@@ -61,7 +61,7 @@ describe('gantt dates', () => {
     expect(ganttSnapFor('YYYY-MM-DD')).toBe(86_400_000);
     expect(ganttSnapFor('YYYY-MM-DD HH')).toBe(3_600_000);
     expect(ganttSnapFor('YYYY-MM-DD HH:mm')).toBe(60_000);
-    expect(ganttSnapFor('X')).toBe(1000);
+    expect(ganttSnapFor('X')).toBe(1);
   });
 
   it('snaps to the unit the axis ticks in, never finer than the finest field the format writes', () => {

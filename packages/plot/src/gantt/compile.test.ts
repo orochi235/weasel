@@ -3,6 +3,7 @@ import { PLOT_THEME } from '../theme';
 import { fitGanttAxis } from './axis';
 import { compileGantt } from './compile';
 import { ganttSnapFor } from './dates';
+import { ganttEditor } from './editor';
 import type { GanttData, GanttTask } from './types';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
@@ -106,6 +107,24 @@ describe('the time axis\'s unit', () => {
     const { marks } = compileGantt(chart([{ name: 't', start: { kind: 'date', date: '0.0001' }, end: { kind: 'date', date: '0.0003' } }], { dateFormat: 'X' }), { width: 400, height: 200 }, PLOT_THEME, measure);
     expect(marks.filter((m) => m.key.startsWith('axis:time:label:'))).toHaveLength(1);
     expect(fitGanttAxis([1e16, 1e16 + 0.5], undefined, bounds, PLOT_THEME, measure).axis.ticks()).toEqual([]);
+  });
+});
+
+describe('epoch seconds', () => {
+  const task = (start: string, end: string): GanttTask => ({ name: 't', start: { kind: 'date', date: start }, end: { kind: 'date', date: end } });
+
+  it('snaps a drag on a subsecond axis to the axis\'s unit, as X writes fractions of a second', () => {
+    const { layout } = compileGantt(chart([task('1767225600.1', '1767225600.4')], { dateFormat: 'X' }), { width: 600, height: 200 }, PLOT_THEME, measure);
+    expect(layout.snap).toBe(1);
+    const data = chart([task('1767225600.1', '1767225600.4')], { dateFormat: 'X' });
+    const move = ganttEditor.drag(data, { kind: 'span', datum: { section: 0, task: 0 } }, { width: 600, height: 200 }, PLOT_THEME, measure, 'move')!;
+    const moved = move({ x: layout.time.position(1767225600200), y: 0 });
+    expect(moved.sections[0]!.tasks[0]!.start).toEqual({ kind: 'date', date: '1767225600.2' });
+  });
+
+  it('still snaps to whole seconds on an axis ticking in seconds', () => {
+    const { layout } = compileGantt(chart([task('1767225600', '1767225630')], { dateFormat: 'X' }), { width: 600, height: 200 }, PLOT_THEME, measure);
+    expect(layout.snap).toBe(1000);
   });
 });
 

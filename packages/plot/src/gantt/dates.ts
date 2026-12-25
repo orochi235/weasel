@@ -63,7 +63,7 @@ const DAY = 86_400_000;
 
 /** Each field's step from one date a format writes to the next, finest first. */
 const STEPS: readonly (readonly [readonly Token[], number | 'month' | 'year'])[] = [
-  [['x', 'SSS'], 1], [['X', 'ss', 's'], 1000], [['mm', 'm'], 60_000], [['HH', 'H'], 3_600_000], [['DD', 'D'], DAY],
+  [['x', 'X', 'SSS'], 1], [['ss', 's'], 1000], [['mm', 'm'], 60_000], [['HH', 'H'], 3_600_000], [['DD', 'D'], DAY],
   [['MMMM', 'MMM', 'MM', 'M'], 'month'], [['YYYY', 'YY'], 'year'],
 ];
 
