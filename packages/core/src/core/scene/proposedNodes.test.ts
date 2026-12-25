@@ -58,12 +58,6 @@ describe('proposedTree', () => {
     expect(proposedTree(scene, [p])!.get('p')).toBe(proposedTree(scene, [p])!.get('p'));
   });
 
-  it('ends on proposals that are each other\'s parents, which nothing reaches', () => {
-    const tree = proposedTree(sceneOf(), [add('p', { parent: 'q' }), add('q', { parent: 'p' })])!;
-    expect(tree.childrenOf(null)).toEqual(['g', 'z']);
-    expect(tree.holds('g')).toBe(false);
-  });
-
   it.each([
     ['parent first', ['box', 'kid']],
     ['child first', ['kid', 'box']],

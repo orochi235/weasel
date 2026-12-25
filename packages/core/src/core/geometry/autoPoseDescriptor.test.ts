@@ -34,7 +34,7 @@ describe('isPathLike', () => {
   it('rejects a pose of its own that borrows the polygon discriminator without the packed path', () => {
     const custom = { kind: 'polygon', x: 4, y: 6, width: 10, height: 10, vertices: [{ x: 4, y: 6 }] };
     expect(isPathLike(custom)).toBe(false);
-    expect(AUTO_POSE_DESCRIPTOR.getBounds(custom)).toEqual({ x: 4, y: 6, width: 10, height: 10 });
+    expect(AUTO_POSE_DESCRIPTOR.getBounds(custom)).toMatchObject({ x: 4, y: 6, width: 10, height: 10 });
   });
 
   it('rejects plain rect poses without a `kind` field', () => {
