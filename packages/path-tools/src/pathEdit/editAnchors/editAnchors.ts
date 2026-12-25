@@ -258,7 +258,8 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
       // Once something else changes the path, the drag is dead until release: no preview, no overlay, no commit.
       const holds = pressedPathHolds(dep, editingId);
       const preview = createPathEditPreview(
-        dep, editingId, () => (active ? { path: scratch.currentPose } : null), () => (active ? scratch.others : []),
+        dep, editingId, () => (active ? { path: scratch.currentPose, origins: scratch.origins } : null),
+        () => (active ? scratch.others : []),
       );
       if (!preview) return {};
 

@@ -201,7 +201,7 @@ function pathAccess(
     const before = origins && !representationOf(extensions, node.data) ? resolveEditablePathOf(node) : null;
     const patch = { ...(before && origins ? anchorDataPatch(node.data, before, done.path, origins) : {}), ...done.data };
     return [
-      ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions),
+      ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins),
       ...otherOps(sc, done.others, label, extensions),
     ];
   };

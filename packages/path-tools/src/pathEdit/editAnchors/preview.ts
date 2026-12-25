@@ -24,7 +24,11 @@ export interface PathEditFrame {
   origins?: readonly (PointOrigin | null)[];
 }
 
-type ShownFrame = { path: PolygonPath; others: readonly { id: string; path: PolygonPath }[] };
+type ShownFrame = {
+  path: PolygonPath;
+  others: readonly { id: string; path: PolygonPath }[];
+  origins?: readonly (PointOrigin | null)[];
+};
 
 /** `path`, a frame of an edit of `id`, finished by the dep's `finishEdit` as
  *  committing it would be: its path and the other nodes' that move with it.
@@ -57,7 +61,7 @@ export function finishedChange(
   if (!node || done.others.length > 0) return done;
   const data = node.data as Record<string, unknown> | null | undefined;
   if (done.data && Object.entries(done.data).some(([k, v]) => !sameValue(v, data?.[k]))) return done;
-  const stored = storeEditablePath(node, done.path as PolygonPath, dep.extensions);
+  const stored = storeEditablePath(node, done.path as PolygonPath, dep.extensions, origins);
   if (!stored) return null;
   return sameShape(stored, node) ? null : done;
 }
@@ -116,17 +120,20 @@ export function createPathEditPreview(
   const shown = (): ShownFrame | null => {
     const frame = current();
     if (!frame) return null;
-    if (finished) return { path: frame.path, others: finished() };
+    if (finished) return { path: frame.path, others: finished(), origins: frame.origins };
     if (frame.path !== lastFrame) {
       lastFrame = frame.path;
-      lastFinished = finishPathEditFrame(dep, id, frame.path, frame.origins) as ShownFrame | null;
+      const done = finishPathEditFrame(dep, id, frame.path, frame.origins);
+      lastFinished = done && { path: done.path as PolygonPath, others: done.others as ShownFrame['others'], origins: frame.origins };
     }
     return lastFinished;
   };
   const others = () => shown()?.others ?? [];
   // `origin` is in world; the ghost a preview hands out is what the node stores.
-  const storedFrom = (pid: string, from: EditableShape, path: PolygonPath): EditableShape | null => {
-    const next = storeEditablePath(from, path, dep.extensions);
+  const storedFrom = (
+    pid: string, from: EditableShape, path: PolygonPath, origins?: readonly (PointOrigin | null)[],
+  ): EditableShape | null => {
+    const next = storeEditablePath(from, path, dep.extensions, origins);
     const stored = next && dep.storedPose ? { ...next, pose: dep.storedPose(pid, next.pose) } : next;
     return stored && dep.quantized ? { ...stored, ...dep.quantized(pid, stored) } : stored;
   };
@@ -135,11 +142,12 @@ export function createPathEditPreview(
   let lastPath: PolygonPath | null = null;
   let lastStored: EditableShape | null = null;
   const stored = (pid: string): EditableShape | null => {
-    const path = pid === id ? shown()?.path : null;
+    const frame = pid === id ? shown() : null;
+    const path = frame?.path;
     if (!path) return null;
     if (path !== lastPath) {
       lastPath = path;
-      lastStored = storedFrom(id, origin, path);
+      lastStored = storedFrom(id, origin, path, frame.origins);
     }
     return lastStored;
   };

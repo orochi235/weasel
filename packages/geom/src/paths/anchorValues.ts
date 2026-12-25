@@ -60,7 +60,7 @@ export function anchorEntriesOf(path: PolygonPath): number[][] {
 /**
  * Where each anchor of `after` came from, in anchors of `before` as `countPathAnchors` counts
  * them, given the point `origins` `editAnchorSetTracked` answered for the edit: anchor `a`, or
- * for an anchor the edit made, a blend `t` of the way from `a` to `b`. `reversed` marks an
+ * for an anchor the edit made, a blend `t` of the way from `a` to `b`, marked `made`. `reversed` marks an
  * anchor whose subpath now runs the other way through it. Null for an anchor with no origin.
  */
 export function anchorOriginsOf(
@@ -79,7 +79,10 @@ export function anchorOriginsOf(
       return;
     }
     const b = wasAnchor[o.b] ?? -1;
-    out.push({ a, b: b === -1 ? a : b, t: b === -1 ? 0 : o.t, ...(o.reversed ? { reversed: true as const } : {}) });
+    out.push({
+      a, b: b === -1 ? a : b, t: b === -1 ? 0 : o.t,
+      ...(o.made ? { made: true as const } : {}), ...(o.reversed ? { reversed: true as const } : {}),
+    });
   });
   return out;
 }

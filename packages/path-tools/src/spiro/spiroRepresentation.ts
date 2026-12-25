@@ -16,9 +16,9 @@ export const spiroRepresentation: PathRepresentation = {
     const spiro = asSpiro(form);
     return spiro && spiroEditPath(path, spiro);
   },
-  store(path, form, edited) {
+  store(path, form, edited, origins) {
     const spiro = asSpiro(form);
-    const solved = spiro && respiro(path, spiro, edited);
+    const solved = spiro && respiro(path, spiro, edited, origins);
     return solved && { path: solved.path, form: solved.spiro };
   },
   anchorMarkers: (form) => asSpiro(form)?.kinds.map(spiroMarker) ?? [],
