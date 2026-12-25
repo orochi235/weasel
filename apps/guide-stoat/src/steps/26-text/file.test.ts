@@ -4,6 +4,9 @@ import { STOAT_SCENE } from './document';
 import type { StoatData, StoatLayer } from './model';
 import { addBox } from './edits';
 import { openFromFile } from './file';
+import { labelData } from './label';
+import { STOAT_SCENE as EARLIER_SCENE } from '../25-followers/document';
+import type { StoatData as EarlierData, StoatLayer as EarlierLayer } from '../25-followers/model';
 
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
 vi.mock('@weasel-js/storage', () => ({ pickFile: () => Promise.resolve(disk.picks.shift() ?? null), downloadBlob: () => {} }));
@@ -71,4 +74,21 @@ it('still loads the first file when a second picker is canceled', async () => {
   only.read();
   expect(await first).toBe('Opened only.json, history restored');
   expect(boxCount(scene)).toBe(2);
+});
+
+it("opens a Chapter 25 save with its labels as this chapter's text, and says its history no longer matches", async () => {
+  const earlier = createScene<EarlierData, EarlierLayer, RectPose>(EARLIER_SCENE);
+  earlier.batch('Move', () => earlier.setPose(asNodeId('start'), { ...earlier.get(asNodeId('start'))!.pose, x: 60 }));
+  disk.picks.push(new File([JSON.stringify(encodeSceneDocument(earlier))], 'chapter-25.json'));
+  const scene = sceneOf();
+  expect(await openFromFile(scene)).toBe('Opened chapter-25.json, history mismatched');
+  expect(scene.get(asNodeId('start-label'))?.data).toEqual(labelData('Start'));
+});
+
+it('opens a save of its own as it was, history and all', async () => {
+  const saved = sceneOf(1);
+  disk.picks.push(new File([JSON.stringify(encodeSceneDocument(saved))], 'chapter-26.json'));
+  const scene = sceneOf();
+  expect(await openFromFile(scene)).toBe('Opened chapter-26.json, history restored');
+  expect(scene.get(asNodeId('start-label'))?.data).toEqual(saved.get(asNodeId('start-label'))?.data);
 });

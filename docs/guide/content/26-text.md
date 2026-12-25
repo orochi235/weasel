@@ -233,8 +233,12 @@ opens from anywhere in its box, unless another text's lines are under the pointe
 lines, or from its whole box when it has a background.
 
 `label.ts` and `fonts.ts` are new. Every place that made a label calls `labelData`: `document.ts`, `edits.ts`,
-and `BoxInsert.tsx`. `drawBox.ts` loses the label painter. The "Boxes" list still reads `data.text`, and `file.ts`
-did not change, since runs are plain data. `Stoat.tsx` gives the overview's wrapper a class, and `Stoat.css`
+and `BoxInsert.tsx`. `drawBox.ts` loses the label painter. The "Boxes" list still reads `data.text`. Runs are
+plain data and save as they are, but a file from an earlier chapter holds labels with only a role and a text, whose
+look was its painter's. So `file.ts` hands the decoded snapshot to `withTextLabels`, from `label.ts`, before loading
+it: a label with neither a style nor a fill gets what `labelData` makes, and every other node is left alone. The
+app migrates its own data once the scene is decoded, as the serialization guide says. An upgraded scene no longer
+matches the history saved with it, so the status line reports that history mismatched. `Stoat.tsx` gives the overview's wrapper a class, and `Stoat.css`
 positions it, because each canvas mounts an editor of its own. One side effect comes with the preset:
 `presets.draw` includes `ingest`, so pasting plain text now makes a text node on the page.
 
