@@ -1,4 +1,4 @@
-import type { ClockRegistry } from '@weasel-js/clock';
+import { type ClockRegistry, seekInPass } from '@weasel-js/clock';
 import { isFiniteNumber } from '@weasel-js/registry';
 import { useEffect, useSyncExternalStore } from 'react';
 import { transportControl } from '../clock/transportControl';
@@ -98,7 +98,7 @@ export function presentationState(
     time: control.playhead,
     duration: Number.isFinite(clock.duration) ? clock.duration : null,
     rate: control.backward ? -control.speed : control.speed,
-    seekable: control.scrubs,
+    seekable: clock.seekable,
   };
 }
 
@@ -120,13 +120,20 @@ function presentationOrigins(origins: readonly string[] | undefined): string[] {
   return [...new Set(cut)];
 }
 
+/** Works `command` on the clock behind `handle`. A seek on a clock that cannot seek is refused, and leaves the clock
+ *  untouched, so a transport's automatic replay still runs. */
 function run(command: PresentationCommand, handle: TrialClockHandle): void {
-  const hold = transportHoldOf(handle.clock);
+  const { clock } = handle;
+  if (command.type === 'labkit:seek' && !clock.seekable) return;
+  const hold = transportHoldOf(clock);
   hold.touch();
-  const control = transportControl(handle.clock, hold.get(), hold.set, hold.touch, handle.restart);
+  if (command.type === 'labkit:seek') {
+    seekInPass(clock, command.time);
+    return;
+  }
+  const control = transportControl(clock, hold.get(), hold.set, hold.touch, handle.restart);
   if (command.type === 'labkit:play') control.play();
   else if (command.type === 'labkit:pause') control.pause();
-  else if (command.type === 'labkit:seek') control.seek(command.time);
 }
 
 /**

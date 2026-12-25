@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react';
 import { actSettled, renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, describe, expect, type MockInstance, vi } from 'vitest';
+import { transportHoldOf } from '../clock/transportHold';
 import type { ClockCapability, TrialClock } from '../clock/trialClock';
 import type { Instrument } from '../instrument/types';
 import { it as liveTest } from '../testing/liveTest';
@@ -129,6 +130,25 @@ describe('a presented lab’s messages', () => {
     await host.mount({ duration: 4000 });
     await host.send({ type: 'labkit:seek', time: 1500 });
     expect(c().elapsed).toBe(1500);
+  });
+
+  it('reports and seeks a seekable clock with no end', async ({ host }) => {
+    await host.mount({ duration: Number.POSITIVE_INFINITY });
+    expect(lastState()).toMatchObject({ seekable: true, duration: null });
+    await host.send({ type: 'labkit:seek', time: 500 });
+    expect(c().elapsed).toBe(500);
+  });
+
+  it('leaves a clock that cannot seek untouched by a seek, so its replay still runs', async ({
+    host,
+  }) => {
+    await host.mount({ duration: 300, seekable: false, step: 100 });
+    expect(lastState()?.seekable).toBe(false);
+    await host.send({ type: 'labkit:seek', time: 200 });
+    expect(c().elapsed).toBe(0);
+    expect(transportHoldOf(c()).get().touched).toBe(false);
+    await host.send({ type: 'labkit:pause' });
+    expect(transportHoldOf(c()).get().touched).toBe(true);
   });
 
   it('reports and seeks shown time, origin included', async ({ host }) => {
