@@ -1,19 +1,16 @@
 import { placeStops, sampler, type RampStop } from '@msb235/blits';
 import { rgbaToHex, tryParseColor } from './color';
-import { isColorSpace, isPolar, type ColorSpace } from './colorSpaces';
+import { isPolar, type ColorSpace } from './colorSpaces';
 import type { HueInterpolation } from './hue';
 import { blendRgba } from './mix';
-import { colorSampler, rampStops, type ColorRamp } from './ramp';
+import { colorSampler, rampBlend, rampStops, type ColorRamp } from './ramp';
 import { percent, segmentSamples } from './rampSamples';
 import { clamp01, lerp } from './scalar';
 
 type Placed = RampStop<{ readonly color: string }> & { readonly at: number };
 
-/** A space {@link colorSampler} does not know blends through OKLab there, so that is what CSS is told. */
-const cssSpace = (space: ColorSpace): string => (space === 'rgb' ? 'srgb' : isColorSpace(space) ? space : 'oklab');
-
 const methodOf = (space: ColorSpace, hue: HueInterpolation): string =>
-  `in ${cssSpace(space)}${isPolar(space) && hue === 'longer' ? ' longer hue' : ''}`;
+  `in ${space === 'rgb' ? 'srgb' : space}${isPolar(space) && hue === 'longer' ? ' longer hue' : ''}`;
 
 /** Whether CSS blends the way into `to` otherwise than {@link colorSampler} does: it has no easing, and going the
  *  longer way between two colors of one hue, or of none, it takes a full turn where `lerpHueDeg` stays put. */
@@ -58,7 +55,7 @@ function sampledStops(stops: readonly Placed[], space: ColorSpace, hue: HueInter
  * written as many stops along each segment, and a color among them that only CSS can read is mixed by `color-mix()`.
  */
 export function colorRampCss(ramp: ColorRamp, to: 'right' | 'left' | 'top' | 'bottom' = 'right'): string | undefined {
-  const { interpolate: space = 'rgb', hue = 'shorter' } = ramp;
+  const { space, hue } = rampBlend(ramp);
   const given = rampStops(ramp.stops, (color) => ({ color }));
   if (given.length === 0) return undefined;
   // A lone color fills the strip, so it has no hue to go the long way around.

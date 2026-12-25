@@ -8,6 +8,18 @@ import { seenDiff } from './pbt.fixture';
 import { colorSampler } from './ramp';
 
 describe('lerpPaint', () => {
+  it('blends stop for stop two gradients alike but for a field untyped data left null, or an easing holding a loop', () => {
+    const looped: Record<string, unknown> = { steps: 2 };
+    looped.self = looped;
+    const ramp = (color: string, ease: unknown, fields: object) => ({
+      kind: 'linear-gradient' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [{ offset: 0, color: '#000' }, { offset: 1, color, ease }], ...fields,
+    }) as GradientPaint;
+    const mixed = lerpPaint(ramp('#f00', { steps: 2 }, { interpolate: null }), ramp('#00f', looped, {}), 0.5) as GradientPaint;
+    expect(mixed.stops).toHaveLength(2);
+    const polar = lerpPaint(ramp('#f00', undefined, { interpolate: 'hsl', hue: 'none such' }), ramp('#00f', undefined, { interpolate: 'hsl' }), 0.5) as GradientPaint;
+    expect(polar.stops).toHaveLength(2);
+  });
+
   it('holds a color it cannot read until halfway, rather than throwing', () => {
     const a = { color: 'var(--accent)' }, b = { color: 'red' };
     expect(lerpPaint(a, b, 0.3)).toBe(a);

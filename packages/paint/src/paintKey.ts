@@ -5,14 +5,16 @@
 
 import { tryParseColor } from './color';
 import { isSolidPaint } from './commandPaint';
+import { isGradientPaint } from './gradient';
 import { DEFAULT_MITER_LIMIT, dashPattern, type Fill, type Paint, type Stroke } from './paint';
+import { colorRampKey } from './ramp';
 import { resolveFill, resolveStroke, type PaintedFill, type PaintedStroke } from './resolvePaint';
 import { createPart } from '@weasel-js/registry';
 
 /** `value` as JSON with every object's keys sorted and its `undefined`
  *  fields dropped, so field order and an explicit `undefined` cannot tell
  *  two equal values apart. */
-export function canonical(value: unknown): string {
+function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (typeof value !== 'object' || value === null) return JSON.stringify(value) ?? 'null';
   const fields = Object.keys(value).sort()
@@ -21,7 +23,8 @@ export function canonical(value: unknown): string {
   return `{${fields.join(',')}}`;
 }
 
-const structuralKey = createPart((paint: object): string => canonical(paint));
+const structuralKey = createPart((paint: Paint): string =>
+  canonical(isGradientPaint(paint) ? { ...paint, stops: colorRampKey(paint), interpolate: undefined, hue: undefined } : paint));
 const strokeShapeKey = createPart((stroke: Stroke): string => {
   const { paint: _paint, width, join, cap, miterLimit, align, dash, ...rest } = stroke;
   return canonical({
@@ -37,10 +40,11 @@ const strokeShapeKey = createPart((stroke: Stroke): string => {
 
 /**
  * A key two paints share only if they draw the same. No paint at all is
- * `'none'`. Two solids that draw the same always share one. A gradient or
- * pattern keys by its fields as written, so one that spells out a default
- * (`opacity: 1`, `units`) keys apart from one that omits it: that splits a
- * group, where merging two that differ would draw one with the other's paint.
+ * `'none'`. Two solids that draw the same always share one. A gradient's blend
+ * keys as {@link colorRampKey} keys it, and its other fields, like a pattern's,
+ * as written, so one that spells out a default (`opacity: 1`, `units`) keys
+ * apart from one that omits it: that splits a group, where merging two that
+ * differ would draw one with the other's paint.
  *
  * A gradient or pattern is read once: changed in place after its first use,
  * it keeps the key it had. A solid is read on every call.

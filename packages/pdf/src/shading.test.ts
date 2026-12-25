@@ -292,6 +292,12 @@ describe('paintShading', () => {
     expect(pieces[at + 1].c0).toEqual([0, 0, 1]);
   });
 
+  it('blends in rgb throughout where untyped data left the space null', async () => {
+    const stops = [{ offset: -1, color: '#ff0000' }, { offset: 1, color: '#0000ff' }];
+    const [given, left] = await Promise.all([{ interpolate: null }, {}].map((over) => render([filled(linear(stops, over))])));
+    expect(ramp(given.s)).toEqual(ramp(left.s));
+  });
+
   it('clamps a color matrix after blending the stops, as the renderer does', async () => {
     const doubleRed = [2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
     const fill = filled(linear([{ offset: 0, color: '#000000' }, { offset: 1, color: '#ff0000' }]));

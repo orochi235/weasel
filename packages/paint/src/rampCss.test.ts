@@ -23,6 +23,13 @@ describe('colorRampCss', () => {
     expect(colorRampCss({ stops: ['#f00', '#00f'], interpolate: 'hsl', hue: 'longer' })).toBe('linear-gradient(in hsl longer hue to right, #f00, #00f)');
   });
 
+  it('writes a field untyped data left null as its default', () => {
+    const ramp = { stops: ['#f00', '#00f'] };
+    expect(colorRampCss({ ...ramp, interpolate: null, hue: null } as unknown as ColorRamp)).toBe(colorRampCss(ramp));
+    const eased: ColorRamp = { stops: ['#f00', { offset: 1, color: '#00f', ease: 'ease-in' }], interpolate: 'hsl' };
+    expect(colorRampCss({ ...eased, hue: null } as unknown as ColorRamp)).toBe(colorRampCss(eased));
+  });
+
   it('fills with a lone color, and has no form for none', () => {
     expect(colorRampCss({ stops: ['red'], interpolate: 'hsl', hue: 'longer' })).toBe('linear-gradient(in hsl to right, red, red)');
     expect(colorRampCss({ stops: [] })).toBeUndefined();

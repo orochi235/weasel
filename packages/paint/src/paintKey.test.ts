@@ -24,6 +24,13 @@ describe('paintKey', () => {
     expect(paintKey({ kind: 'hatch', color: '#000' })).not.toBe(paintKey({ kind: 'dots', color: '#000' }));
   });
 
+  it('keys a gradient whose easing cannot be built as one with none', () => {
+    const eased = (ease: unknown) => ({ ...gradient(), stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f', ease }] }) as Paint;
+    const looped: Record<string, unknown> = {};
+    looped.self = looped;
+    for (const ease of [{ steps: 2n }, looped]) expect(paintKey(eased(ease))).toBe(paintKey(gradient()));
+  });
+
   it('tells apart gradients that differ only in hue direction or in one stop\'s ease', () => {
     const base = { ...gradient(), interpolate: 'oklch' } as GradientPaint;
     const eased = { ...base, stops: [base.stops[0]!, { ...base.stops[1]!, ease: 'ease-in' as const }] };

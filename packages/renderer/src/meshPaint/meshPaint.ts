@@ -146,7 +146,7 @@ function bandPatch(x0: number, x1: number, left: string, right: string): MeshPat
  * a hard break and gets no band, and a ramp with no stops is transparent.
  */
 export function meshFromStops(ramp: ColorRamp): MeshGradientPaint {
-  const { interpolate: space = 'rgb' } = ramp;
+  const space = ramp.interpolate ?? 'rgb';
   const sorted = placedStops(ramp.stops);
   if (sorted.length === 0) {
     return { kind: MESH_GRADIENT_KIND, patches: [bandPatch(0, 1, '#00000000', '#00000000')], units: 'bounds', interpolate: space };

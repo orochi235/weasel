@@ -12,7 +12,7 @@
  * blends as the stops do; a shader reads a sample's color through `straightRgb`.
  */
 
-import { colorSampler, type ColorRamp } from '@weasel-js/paint';
+import { colorRampKey, colorSampler, type ColorRamp } from '@weasel-js/paint';
 import type { GpuDevice, GpuTexture } from '../gpu/types';
 
 /** Texels across one ramp — the resolution a gradient is sampled at. */
@@ -61,25 +61,6 @@ export function buildGradientRamp(ramp: ColorRamp): Uint8ClampedArray {
   return data;
 }
 
-/** Parts the fields of a key: no color or name that can be read holds one, and JSON escapes it. */
-const SEP = '\0';
-
-/** The row identity: everything the baker reads, read the same way, so two ramps share a key only where they bake to
- *  the same texels. It is built for every gradient drawn, so it makes no object. */
-function rampKey(ramp: ColorRamp): string {
-  let key = `${ramp.interpolate ?? 'rgb'}${SEP}${ramp.hue ?? 'shorter'}`;
-  for (const stop of ramp.stops) {
-    if (typeof stop === 'string') {
-      key += `${SEP}${SEP}${stop}${SEP}`;
-      continue;
-    }
-    const { offset, color, ease } = stop;
-    // A place that is not finite is no place, as a bare color has none.
-    key += `${SEP}${Number.isFinite(offset) ? offset : ''}${SEP}${color}${SEP}${ease === undefined ? '' : JSON.stringify(ease)}`;
-  }
-  return key;
-}
-
 export class GradientRampAtlas {
   /** Row per ramp, in least-recently-used order: a hit re-inserts, so the
    *  first entry is the row a full atlas recycles. */
@@ -110,7 +91,7 @@ export class GradientRampAtlas {
    * arranging to be flushed first.
    */
   upload(ramp: ColorRamp): number {
-    const key = rampKey(ramp);
+    const key = colorRampKey(ramp);
     this.totalQueries++;
     const existing = this.rowByKey.get(key);
     if (existing !== undefined) {
@@ -140,7 +121,7 @@ export class GradientRampAtlas {
    */
   wouldReshape(ramp: ColorRamp): boolean {
     // An atlas holding nothing has no row to move, so its first growth is free. The key comes last, as what costs.
-    return this.rowByKey.size > 0 && this.rowByKey.size >= this.rows && !this.rowByKey.has(rampKey(ramp));
+    return this.rowByKey.size > 0 && this.rowByKey.size >= this.rows && !this.rowByKey.has(colorRampKey(ramp));
   }
 
   /**

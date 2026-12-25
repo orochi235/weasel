@@ -374,19 +374,35 @@ describe('a row\'s identity', () => {
   // Every pair of these ramps, so a field the key leaves out, or runs into its neighbor, shows as two bakes on one row.
   it('puts two ramps on one row only where they bake alike', () => {
     const colors = ['#f00', '#00f'];
-    const eases = [undefined, 'ease-in', { steps: 2 }, { steps: 2, jump: 'start' }, 'none such'] as GradStop['ease'][];
+    const looped: Record<string, unknown> = { steps: 0 };
+    looped.self = looped;
+    const eases = [undefined, 'ease-in', { steps: 2 }, { steps: 2, jump: 'start' }, 'none such', { steps: 2n }, looped] as GradStop['ease'][];
     const seconds = colors.flatMap((color) => [color, ...[1, 0.5, Number.NaN, '0.5' as unknown as number].flatMap((offset) => eases.map((ease) => ({ offset, color, ease })))]);
-    const ramps: ColorRamp[] = (['rgb', 'hsl', 'none such'] as ColorRamp['interpolate'][]).flatMap((interpolate) => (['shorter', 'longer'] as const).flatMap((hue) =>
+    const ramps: ColorRamp[] = (['rgb', 'hsl', 'none such', null] as ColorRamp['interpolate'][]).flatMap((interpolate) => (['shorter', 'longer', 'none such', null] as ColorRamp['hue'][]).flatMap((hue) =>
       seconds.flatMap((second) => [{ stops: ['#f00', second], interpolate, hue }, { stops: ['#f00', second, '#0f0'], interpolate, hue }])));
-    expect(ramps.length).toBeLessThan(RAMP_ATLAS_MAX_ROWS);
     const atlas = newAtlas();
     const baked = new Map<number, Uint8ClampedArray>();
-    for (const ramp of ramps) {
+    for (const [i, ramp] of ramps.entries()) {
       const row = atlas.upload(ramp), texels = buildGradientRamp(ramp);
       if (!baked.has(row)) baked.set(row, texels);
-      expect(baked.get(row), JSON.stringify(ramp)).toEqual(texels);
+      expect(baked.get(row), `ramp ${i} at row ${row}`).toEqual(texels);
       expect(atlas.wouldReshape(ramp)).toBe(false);
     }
+    // Past this many a row is recycled, and holds two ramps in turn.
+    expect(baked.size).toBeLessThan(RAMP_ATLAS_MAX_ROWS);
+  });
+
+  it('is the plain ramp\'s where an easing cannot be built, and a field untyped data left null is its default', () => {
+    const atlas = newAtlas();
+    const row = atlas.upload({ stops: RED_BLUE });
+    const looped: Record<string, unknown> = { bezier: [0, 0, 1] };
+    looped.self = looped;
+    for (const ease of ['none such', { steps: 2n }, looped, null, () => 1]) {
+      const ramp = { stops: [RED_BLUE[0]!, { ...RED_BLUE[1]!, ease: ease as GradStop['ease'] }] };
+      expect(atlas.wouldReshape(ramp)).toBe(false);
+      expect(atlas.upload(ramp)).toBe(row);
+    }
+    expect(atlas.upload({ stops: RED_BLUE, interpolate: null, hue: null } as unknown as ColorRamp)).toBe(row);
   });
 
   it('asks before growing for a ramp that differs only in its hue or an easing', () => {

@@ -18,6 +18,11 @@ describe('meshFromStops', () => {
     expect(meshBounds(end.patches)).toEqual({ x: 0, y: 0, width: 1, height: 1 });
   });
 
+  it('blends as its ramp does where untyped data left the space null', () => {
+    const ramp = { stops: [{ offset: -1, color: '#ff0000' }, { offset: 1, color: '#0000ff' }] };
+    expect(meshFromStops({ ...ramp, interpolate: null } as unknown as ColorRamp)).toEqual(meshFromStops(ramp));
+  });
+
   it('is transparent for an empty list, as its ramp is', () => {
     const mesh = meshFromStops({ stops: [] });
     expect(mesh.patches.flatMap((p) => p.colors).every((c) => c === '#00000000')).toBe(true);

@@ -1,8 +1,8 @@
 import { placeStops, sampler, type RampStop } from '@msb235/blits';
 import { chromaAt, type ChromaCurve } from './chromaCurve';
 import { hexToRgba, parseColor, rgbaToHex } from './color';
-import { hexToOklchDeg, interpolateSrgb, oklchDegToHex, type ColorSpace } from './colorSpaces';
-import { isEase } from './ease';
+import { hexToOklchDeg, interpolateSrgb, isColorSpace, oklchDegToHex, type ColorSpace } from './colorSpaces';
+import { easeKey, isEase } from './ease';
 import type { HueInterpolation } from './hue';
 import { rgbaBlender } from './mix';
 import type { GradStop } from './paint';
@@ -58,6 +58,13 @@ type Rgba = readonly [number, number, number, number];
 
 const CLEAR: Rgba = [0, 0, 0, 0];
 
+/** The space and hue direction `ramp` blends in: what it leaves out or holds as `null` is its default, and what untyped
+ *  data names that there is none of is what the blend falls back to. */
+export function rampBlend({ interpolate, hue }: Pick<ColorRamp, 'interpolate' | 'hue'>): { space: ColorSpace; hue: HueInterpolation } {
+  const space = interpolate ?? 'rgb';
+  return { space: isColorSpace(space) ? space : 'oklab', hue: hue === 'longer' ? 'longer' : 'shorter' };
+}
+
 /** A ramp's stops as a blits ramp takes them, each color read by `read`. An `offset` that is not finite and an `ease`
  *  that cannot be built are left out. */
 export function rampStops<T>(stops: ColorRamp['stops'], read: (color: string) => T): RampStop<T>[] {
@@ -85,18 +92,38 @@ export function placedStops(stops: ColorRamp['stops']): GradStop[] {
  * built, which untyped data can hold, is read as none.
  */
 export function colorSampler(ramp: ColorRamp): (t: number) => readonly [number, number, number, number] {
-  const { stops, interpolate = 'rgb', hue = 'shorter' } = ramp;
+  const { stops } = ramp;
+  const { space, hue } = rampBlend(ramp);
   if (stops.length === 0) return () => CLEAR;
   // The blend of the span last read, which a run of places along the ramp keeps asking for.
   let a: Rgba | undefined, b: Rgba | undefined;
   let blend: ReturnType<typeof rgbaBlender>;
   return sampler<Rgba>({ stops: rampStops(stops, parseColor) }, (from, to, u) => {
-    if (from !== a || to !== b) blend = rgbaBlender(a = from, b = to, interpolate, hue);
+    if (from !== a || to !== b) blend = rgbaBlender(a = from, b = to, space, hue);
     // An easing can take `u` past either stop, and a channel with it.
     const color = blend(u);
     for (let i = 0; i < 4; i++) color[i] = clamp01(color[i]!);
     return color;
   });
+}
+
+/** Parts the fields of a key: no color that can be read holds one. */
+const SEP = '\0';
+
+/**
+ * A string two ramps share only if they blend alike, as a cache of baked ramps needs. A color is keyed as written, so
+ * `#f00` and `red` key apart. A stop's `ease` object is read once: changed in place, it keeps the key it had.
+ */
+export function colorRampKey(ramp: ColorRamp): string {
+  // A renderer builds this for every gradient it draws, so it makes a string and no list of parts.
+  const { space, hue } = rampBlend(ramp);
+  let key = `${space}${SEP}${hue}`;
+  for (const stop of ramp.stops) {
+    if (typeof stop === 'string') key += `${SEP}${SEP}${stop}${SEP}`;
+    // A place that is not finite is no place, as a bare color has none.
+    else key += `${SEP}${Number.isFinite(stop.offset) ? stop.offset : ''}${SEP}${stop.color}${SEP}${easeKey(stop.ease)}`;
+  }
+  return key;
 }
 
 /** The color of `ramp` at `t`, as {@link colorSampler} reads it, in hex. For more than one, build the sampler once. */

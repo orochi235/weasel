@@ -6,7 +6,7 @@ import { rgbaToHex } from './color';
 import { FROZEN_RAMPS } from './frozenRamps.fixture';
 import type { GradientPaint } from './paint';
 import { maxDiff } from './pbt.fixture';
-import { colorRamp, colorSampler, placedStops, rampColor, sampleColorRamp, type ColorRamp } from './ramp';
+import { colorRamp, colorRampKey, colorSampler, placedStops, rampColor, sampleColorRamp, type ColorRamp } from './ramp';
 
 describe('colorRamp', () => {
   it('defaults to OKLCH, matching oklchDegToHex at the lerped L/C/H', () => {
@@ -160,5 +160,47 @@ describe('colorSampler', () => {
       }
     }
     expect(clear).toBeGreaterThan(0);
+  });
+});
+
+describe('a field untyped data holds', () => {
+  const ramp = (fields: object) => ({ stops: ['#f00', '#00f'], ...fields }) as ColorRamp;
+  const mid = (fields: object) => sampleColorRamp(ramp(fields), 0.5);
+
+  it('is its default where it is null', () => {
+    expect(mid({ interpolate: null })).toBe(mid({}));
+    expect(mid({ interpolate: 'hsl', hue: null })).toBe(mid({ interpolate: 'hsl' }));
+  });
+
+  it('goes the shorter way for a hue direction there is none of', () => expect(mid({ interpolate: 'hsl', hue: 'none such' })).toBe(mid({ interpolate: 'hsl' })));
+});
+
+describe('colorRampKey', () => {
+  const eased = (ease: unknown) => colorRampKey({ stops: ['#f00', { offset: 1, color: '#00f', ease: ease as Ease }] });
+
+  it('is one key for one easing, however it is held', () => {
+    expect(eased({ steps: 2, jump: 'end' })).toBe(eased({ steps: 2 }));
+    expect(eased({ linear: [0, [0.5], 1] })).toBe(eased({ linear: [0, 0.5, 1] }));
+    class Held { get bezier() { return [0.1, 0, 0.9, 1]; } }
+    expect(eased(new Held())).toBe(eased({ bezier: [0.1, 0, 0.9, 1] }));
+    expect(eased(new Held())).not.toBe(eased(undefined));
+  });
+
+  it('tells apart easings that differ in any number', () => {
+    const eases: Ease[] = ['ease-in', 'ease-out', { bezier: [0.1, 0, 0.9, 1] }, { bezier: [0.1, 0, 0.9, 0.5] }, { steps: 2 }, { steps: 3 }, { steps: 2, jump: 'start' },
+      { steps: 2, jump: 'none' }, { linear: [0, 0.5, 1] }, { linear: [0, [0.5, 0.2], 1] }, { linear: [0, [0.5, 0.2, 0.4], 1] }];
+    expect(new Set([undefined, ...eases].map(eased)).size).toBe(eases.length + 1);
+  });
+
+  it('reads one that cannot be built as none, whatever it holds', () => {
+    const looped: Record<string, unknown> = {};
+    looped.steps = looped;
+    for (const ease of [null, 3, 'none such', { steps: 2n }, { bezier: [0n, 0, 1, 1] }, {}, looped, () => 1]) expect(eased(ease)).toBe(eased(undefined));
+  });
+
+  it('keys an easing that builds around a value JSON cannot hold', () => {
+    const looped: Record<string, unknown> = { steps: 2 };
+    looped.self = looped;
+    expect(eased(looped)).toBe(eased({ steps: 2 }));
   });
 });

@@ -5,14 +5,13 @@
  * muddy brown.
  */
 import { rgbaToHex, tryParseColor } from './color';
-import { isPolar, type ColorSpace } from './colorSpaces';
+import { isPolar } from './colorSpaces';
+import { easeKey } from './ease';
 import { isSolidPaint } from './commandPaint';
-import type { HueInterpolation } from './hue';
 import { mixOklab } from './mix';
 import { isGradientPaint } from './gradient';
 import { paintAlpha, paintWithAlpha } from './paintDefaults';
-import { canonical } from './paintKey';
-import { colorSampler, placedStops } from './ramp';
+import { colorSampler, placedStops, rampBlend } from './ramp';
 import { segmentSamples } from './rampSamples';
 import { lerp } from './scalar';
 import { shortArc } from './shortArc';
@@ -93,15 +92,12 @@ function lerpStops(a: readonly GradStop[], b: readonly GradStop[], t: number): G
   return out;
 }
 
-const spaceOf = (paint: GradientPaint): ColorSpace => paint.interpolate ?? 'rgb';
-
-const hueOf = (paint: GradientPaint): HueInterpolation => (isPolar(spaceOf(paint)) ? paint.hue ?? 'shorter' : 'shorter');
-
 /** Whether two gradients of as many stops blend alike between them: one space, one hue direction, and the same easing into each stop. */
 function blendAlike(a: GradientPaint, b: GradientPaint): boolean {
-  if (spaceOf(a) !== spaceOf(b) || hueOf(a) !== hueOf(b)) return false;
+  const p = rampBlend(a), q = rampBlend(b);
+  if (p.space !== q.space || (isPolar(p.space) && p.hue !== q.hue)) return false;
   const to = placedStops(b.stops);
-  return placedStops(a.stops).every(({ ease }, i) => ease === to[i]!.ease || canonical(ease) === canonical(to[i]!.ease));
+  return placedStops(a.stops).every(({ ease }, i) => easeKey(ease) === easeKey(to[i]!.ease));
 }
 
 /** `t` of the way between two ramps that blend differently, as stops to blend in sRGB: each pair of neighboring stops

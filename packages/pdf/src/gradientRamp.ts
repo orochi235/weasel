@@ -32,10 +32,11 @@ const clampRgba = (c: Rgba): Rgba => c.map((v) => Math.min(1, Math.max(0, v))) a
 export function rampPieces(paint: Gradient, m: readonly number[] | null): RampPiece[] {
   const opacity = paint.opacity ?? 1;
   const stops = resolveGradientStops(paint.stops);
-  const pieces = distinctPieces(sourcePieces(stops, paint.interpolate ?? 'rgb').flatMap((p) => mappedPieces(lendColor(p), opacity, m)));
+  const space = paint.interpolate ?? 'rgb';
+  const pieces = distinctPieces(sourcePieces(stops, space).flatMap((p) => mappedPieces(lendColor(p), opacity, m)));
   if (paint.kind === 'conic-gradient') return pieces;
   const colorAt = (t: number) => {
-    const [r, g, b, a] = sampleResolvedStops(stops, t, paint.interpolate);
+    const [r, g, b, a] = sampleResolvedStops(stops, t, space);
     return clampRgba(foldUnclamped(a === 0 ? [0, 0, 0, 0] : [r, g, b, a * opacity], m));
   };
   const [before, after] = [colorAt(0), colorAt(1)];
