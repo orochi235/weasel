@@ -56,7 +56,7 @@ export type { ChildPosition, ParentedReader, SiblingSlot } from '../core/ops/slo
 export { PAGE_CLIP, pageClip } from '../core/pages/pageClip';
 export { PAGES_DOC_KEY, createPageRun, isPaged, onePage, pageIdOf, pageNodeOf, pageRunOf, pagesDocFault, pagesOf, placedPagesOf, replacePages } from '../core/pages/pageNodes';
 export type { CreatePageRunOptions, InitialPages, PageInfo, PageRunInfo, PageTreeReader, PagesDoc } from '../core/pages/pageNodes';
-export { followerHome, groupingSite, isFollower, keepOnPage, pasteboardOn, placedPage, rehomedFollowers } from '../core/pages/pagePlacement';
+export { followerHome, groupingSite, isFollower, keepOnPage, landedRootOf, pasteboardOn, placedPage, rehomedFollowers } from '../core/pages/pagePlacement';
 export type { GroupingSite } from '../core/pages/pagePlacement';
 export { PAGE_RUN, pageRunLayout } from '../core/pages/pageRunLayout';
 export { adjacentPage, layoutPages, pageAt, pageHolding, pageLayoutFault, pageName, pageOfBounds, pagesBounds } from '../core/pages/pages';
@@ -230,7 +230,7 @@ export { CORNER_ANCHORS, EDGE_HANDLE_MIN_RADII, RESIZE_HANDLE_ANCHORS, cornerRes
 export type { CornerAnchor, CornerEdge, CornerHandle, HandleEdge, ResizeHandleAnchor, ResizeHandleLayout } from '../interactions/gestures/resizeHandles';
 export { AUTO_ORIGIN_PROJECTION, RECT_ORIGIN_PROJECTION } from '../interactions/gestures/shared/originProjection';
 export type { OriginProjection } from '../interactions/gestures/shared/originProjection';
-export type { ActionBehavior, AreaSelectOverlay, BehaviorEnd, BehaviorResult, BoundsConstraint, CloneBehavior, CloneBehaviorResult, CloneEnd, GestureContext, GroupTransform, InsertBehavior, InsertMoveResult, InsertOverlay, InsertPoint, InsertProposed, LassoSelectBehavior, LassoSelectMoveResult, LassoSelectOverlay, LassoSelectPose, LassoSelectProposed, MoveBehavior, MoveEnd, PointerState, ResizeMoveResult, ResizeOverlay, ResizeProposed, RotateBehavior, RotateMoveResult, RotateOverlay, RotateProposed } from '../interactions/gestures/types';
+export type { ActionBehavior, AreaSelectOverlay, BehaviorEnd, BehaviorResult, BoundsConstraint, CloneBehavior, CloneBehaviorResult, CloneEnd, GestureContext, GestureContextBase, GroupTransform, InsertBehavior, InsertGestureContext, InsertMoveResult, InsertOverlay, InsertPoint, InsertProposed, LassoSelectBehavior, LassoSelectGestureContext, LassoSelectMoveResult, LassoSelectOverlay, LassoSelectPose, LassoSelectProposed, MoveBehavior, MoveEnd, PointerState, ResizeGestureContext, ResizeMoveResult, ResizeOverlay, ResizeProposed, RotateBehavior, RotateMoveResult, RotateOverlay, RotateProposed } from '../interactions/gestures/types';
 export { sceneKeyOf } from '../layout/sceneKey';
 export type { ContainerBounds, DropRegion, DropTarget, LayoutArrival, LayoutChild, LayoutContainer, LayoutDragged, LayoutDrop, LayoutDropMember, LayoutDropTargetMode, LayoutSnap, LayoutStrategy, ReflowGlideOptions, ReflowTransition } from '../layout/types';
 export { WeaselProvider } from '../WeaselProvider';

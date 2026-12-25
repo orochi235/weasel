@@ -165,4 +165,13 @@ describe('resolvePreviews', () => {
     expect(byLabel.get('kid')).toBe(true);
     expect(byLabel.get('loose')).toBe(false);
   });
+
+  it('previews nothing for a proposed subtree whose outer parent the scene lost, without throwing', () => {
+    const { scene } = makeScene();
+    const adds = [
+      { id: 'mark', kind: 'mark', layer: 'main', parent: 'box', pose: AT(5), data: { label: 'mark' } },
+      { id: 'box', kind: 'group', layer: 'main', parent: 'deleted', pose: AT(4), data: { label: 'box' } },
+    ] as const;
+    expect(resolvePreviews([{ previewAdds: () => adds }], scene)).toEqual([]);
+  });
 });

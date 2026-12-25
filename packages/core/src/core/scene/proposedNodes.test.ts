@@ -58,9 +58,24 @@ describe('proposedTree', () => {
     expect(proposedTree(scene, [p])!.get('p')).toBe(proposedTree(scene, [p])!.get('p'));
   });
 
-  it('ends on proposals that are each other\'s parents, which nothing reaches', () => {
-    const tree = proposedTree(sceneOf(), [add('p', { parent: 'q' }), add('q', { parent: 'p' })])!;
+  it.each([
+    ['parent first', ['box', 'kid']],
+    ['child first', ['kid', 'box']],
+  ])('leaves out a proposal under one whose parent is gone, two levels down, %s', (_name, order) => {
+    const by = { box: add('box', { kind: 'group', parent: 'gone' }), kid: add('kid', { parent: 'box' }) } as Record<string, ProposedNode>;
+    expect(proposedTree(sceneOf(), order.map((id) => by[id]!))).toBeNull();
+  });
+
+  it('leaves out every level under a proposal whose parent is gone, and keeps a sibling chain that reaches the scene', () => {
+    const tree = proposedTree(sceneOf(), [
+      add('leaf', { parent: 'mid' }), add('mid', { kind: 'group', parent: 'top' }), add('top', { kind: 'group', parent: 'gone' }),
+      add('kept', { parent: 'box' }), add('box', { kind: 'group', parent: 'g' }),
+    ])!;
+    expect([...tree.nodes()].map((n) => n.id)).toEqual(['kept', 'box']);
     expect(tree.childrenOf(null)).toEqual(['g', 'z']);
-    expect(tree.holds('g')).toBe(false);
+  });
+
+  it('leaves out a cycle of proposals, which never reaches the scene or a root', () => {
+    expect(proposedTree(sceneOf(), [add('p', { parent: 'q' }), add('q', { parent: 'p' }), add('self', { parent: 'self' })])).toBeNull();
   });
 });

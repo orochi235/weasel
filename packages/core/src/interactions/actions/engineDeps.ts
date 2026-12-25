@@ -96,14 +96,11 @@ export interface ViewApi {
  * Adapter dep for `resizeAction`: bounds-frame behaviors (e.g.
  * `clampMinSize`) and group-expansion (`expandIds`). Snapping is the `snap`
  * dep's.
- *
- * The generic is erased to `unknown` at the schema entry; consumers cast at
- * the call site.
  */
-export interface ResizePolicy<TPose> extends RunLifecycleOptions {
+export interface ResizePolicy extends RunLifecycleOptions {
   /** Bounds-frame constraints: each reads and rewrites the box the drag shapes, `{x,y,width,height}`, whatever
-   *  the pose. */
-  constraints: readonly BoundsConstraint<TPose extends Bounds ? TPose : Bounds>[];
+   *  the pose, and is handed that box, never a node's stored pose. */
+  constraints: readonly BoundsConstraint<Bounds>[];
   /** Group-expansion at gesture start. Identity (`ids => ids`) when group
    *  resize isn't wanted. */
   expandIds: (ids: string[]) => string[];
@@ -202,7 +199,7 @@ declare module '@weasel-js/routing' {
      * `resizeAction` falls back to identity defaults. Consumers wire via
      * `useDepSource('resizePolicy', ...)` or the `useResizePolicyDepSource` helper.
      */
-    resizePolicy?: ResizePolicy<unknown>;
+    resizePolicy?: ResizePolicy;
     /**
      * How to read and rewrite a pose — bounds, translate, remap, rotation. Every
      * built-in action that touches a pose reads it. Sourced by `<SceneCanvas>`

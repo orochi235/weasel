@@ -42,7 +42,10 @@ export function booleanGroupOps(
   const own = (front.data ?? {}) as Record<string, unknown>;
   const data = { boolean: op, ...Object.fromEntries(PAINT_KEYS.filter((k) => Object.hasOwn(own, k)).map((k) => [k, own[k]])) };
   const page = parent === null ? null : pageIdOf(scene, parent);
-  const followers = followerMoves(scene, new Map(nodes.map((n) => [n.id as string, page])));
+  // A follower under a member goes where the members' shift carries it.
+  const shifted = shift.dx !== 0 || shift.dy !== 0;
+  const followers = followerMoves(scene, new Map(nodes.map((n) => [n.id as string, page])),
+    shifted ? (id) => translate!(frame.world(id), shift.dx, shift.dy) : undefined);
   const locals = new Map<NodeId, unknown>();
   for (const n of nodes) {
     const local = frame.localUnder(parent, worlds.get(n.id)!);

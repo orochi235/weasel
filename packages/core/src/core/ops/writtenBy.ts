@@ -10,6 +10,8 @@ export interface WrittenNode {
   pose: unknown;
   data: unknown;
   parent: string | null;
+  /** Whether the ops write its pose, even the one it has; false where they write only its data. */
+  posed: boolean;
 }
 
 /**
@@ -21,7 +23,7 @@ export interface WrittenNode {
  * apply belongs to the real one.
  */
 export function writtenBy(sc: Scene<unknown, string, unknown>, ops: readonly Op[]): Map<string, WrittenNode> | null {
-  const { adapter, writes, getNode } = createRecorder(sc);
+  const { adapter, writes, posed, getNode } = createRecorder(sc);
   try {
     for (const op of ops) {
       if (op.name === 'arrange' && !(op.args as ArrangeArgs | undefined)?.placed) return null;
@@ -35,7 +37,7 @@ export function writtenBy(sc: Scene<unknown, string, unknown>, ops: readonly Op[
   const after = new Map<string, WrittenNode>();
   for (const id of writes) {
     const node = getNode(id);
-    if (node) after.set(id, { pose: node.pose, data: node.data, parent: node.parent });
+    if (node) after.set(id, { pose: node.pose, data: node.data, parent: node.parent, posed: posed.has(id) });
   }
   return after;
 }
@@ -46,6 +48,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
   const staged = new Map<string, RecordedNode | null>();
   const orders = new Map<string | null, string[]>();
   const writes = new Set<string>();
+  const posed = new Set<string>();
   let selection = [...sc.getSelection()] as string[];
   const getNode = (id: string): RecordedNode | undefined =>
     staged.has(id) ? staged.get(id) ?? undefined : sc.get(asNodeId(id));
@@ -58,6 +61,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
   const setPose = (id: string, pose: unknown) => {
     update(id, { pose });
     writes.add(id);
+    posed.add(id);
   };
   const resolveLayout: SceneMutators<unknown, string, unknown>['resolveLayout'] =
     (key) => sc.registry.layout ? getOwn(sc.registry.layout, key) : undefined;
@@ -129,6 +133,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
         if (node) unlink(removed, node.parent);
         staged.set(removed, null);
         writes.delete(removed);
+        posed.delete(removed);
       }
     },
     insertNode(node, index) {
@@ -140,5 +145,5 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
       staged.set(node.id, { ...node, parent });
     },
   };
-  return { adapter, writes, getNode };
+  return { adapter, writes, posed, getNode };
 }

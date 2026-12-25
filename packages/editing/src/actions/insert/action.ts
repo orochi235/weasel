@@ -71,7 +71,7 @@ export const insertAction: Action = inPlane(defineAction({
         tried = moveCtx;
         sampled = true;
         const carried = { to: null as InsertPoint | null };
-        const next = acceptFrame(frame, session.gestureCtx, moveCtx, () => {
+        const next = acceptFrame(frame, { gctx: session.gestureCtx, key: 'current' }, moveCtx, () => {
           if (gesture.repositioning) {
             carryStart(session, frame.pointer, moveCtx.world, moveCtx);
             carried.to = { x: moveCtx.world.x, y: moveCtx.world.y };

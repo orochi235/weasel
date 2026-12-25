@@ -47,7 +47,7 @@ describe('writtenBy', () => {
       createInsertOp({ node: node('n') }), createInsertOp({ node: node('m') }),
       createSetPoseOp({ id: 'n', from: pose, to }),
     ]);
-    expect(written?.get('n')).toEqual({ pose: to, data: {}, parent: null });
+    expect(written?.get('n')).toEqual({ pose: to, data: {}, parent: null, posed: true });
     expect(written?.has('m')).toBe(false);
   });
 
@@ -57,7 +57,7 @@ describe('writtenBy', () => {
     const to = { x: 5, y: 0, width: 1, height: 1 };
     const into = (id: string) => createReparentOp({ id, fromParentId: null, toParentId: 'c' });
     expect(writtenBy(sc as never, [into('a'), createSetPoseOp({ id: 'a', from, to }), into('b')]))
-      .toEqual(new Map([['a', { pose: to, data: {}, parent: 'c' }]]));
+      .toEqual(new Map([['a', { pose: to, data: {}, parent: 'c', posed: true }]]));
     expect(writtenBy(sc as never, [createSetPoseOp({ id: 'a', from, to }), into('a')])?.get('a')?.parent).toBe('c');
     expect(sc.get(asNodeId('a'))!.parent).toBe(null);
   });
@@ -132,6 +132,6 @@ it('lets later ops read staged nodes and omits writes to removed descendants', (
     hostOp(),
     createDeleteOp({ node: sc.get(asNodeId('a'))! }),
   ]);
-  expect(result).toEqual(new Map([['b', { pose: from, data: to, parent: null }]]));
+  expect(result).toEqual(new Map([['b', { pose: from, data: to, parent: null, posed: false }]]));
   expect(sc.get(asNodeId('a'))?.pose).toEqual(from);
 });

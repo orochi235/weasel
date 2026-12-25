@@ -65,7 +65,7 @@ export const moveAction: Action = inPlane(defineAction({
         const show = (moveCtx: InvocationCtx): void => {
           tried = moveCtx;
           tries += 1;
-          const next = acceptFrame(frame, session.gestureCtx, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
+          const next = acceptFrame(frame, { gctx: session.gestureCtx, key: 'current' }, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
           if (next !== frame) {
             at = moveCtx.world;
             lastMove = moveCtx;

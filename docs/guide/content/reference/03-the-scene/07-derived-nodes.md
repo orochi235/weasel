@@ -175,7 +175,8 @@ in `@weasel-js/diagram`. In a paged scene a follower lives where what it follows
 | `isFollower(node)` | Whether `dependsOn` is a non-empty id list. |
 | `followerHome(scene, node, pageOf?)` | The node a follower belongs under: the page every node it follows is on, else the page run when they span pages or one is on none. `null` for a node that follows none, and in a scene without pages. |
 | `pasteboardOn(scene)` | Whether the page run lets content sit outside every page. `false` without pages. |
-| `rehomedFollowers(scene, landed)` | For an edit landing each node in `landed` (id to page id, or `null` for none), a map from each follower that must move to the node it moves into. |
+| `rehomedFollowers(scene, landed)` | For an edit landing each node in `landed` (id to page id, or `null` for none), a map from each follower that must move to the node it moves into: one outside what lands whose page the rule changes, and one under a landed node whose page by the rule is not the one that node lands on. A landing that changes neither a nested follower's page nor the page of anything it follows leaves it where it is. |
+| `landedRootOf(scene, landed, id)` | The nearest node of `landed` that `id` lies under, or `null`: which landing carries a nested follower `rehomedFollowers` moves. The edit leaves that follower, and what it holds, to the follower's own move, at the world place the edit carries it to. |
 | `followerMove(scene, id, into)` | The move of follower `id` into `into` that keeps its world place, or `null` when `into`'s frame is singular. |
 | `followerMoves(scene, landed)` | Every such move for an edit, or `null` when any one cannot keep its place, so the edit refuses whole. Read before the edit applies. |
 | `followerOpsFor(scene, landed, label)` | Those moves as ops, or `null`. |

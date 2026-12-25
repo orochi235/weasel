@@ -7,11 +7,12 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
  *  bounding box, how a gesture expands a group into its leaves, and its
  *  history and lifecycle. `<SceneCanvas>` publishes them as the
  *  `resizePolicy` dep (`resizePolicyOptions`). */
-export interface ResizeOptions<TPose> {
+export interface ResizeOptions {
   /** Constraints on the box the drag shapes: each reads and rewrites
-   *  `{x,y,width,height}`, whatever the pose. The pose descriptor comes from
-   *  `<SceneCanvas poseDescriptor>`. */
-  behaviors?: readonly BoundsConstraint<TPose extends Bounds ? TPose : Bounds>[];
+   *  `{x,y,width,height}`, whatever the pose, and is handed that box, never a
+   *  node's stored pose (a group or shared box has none). The pose descriptor
+   *  comes from `<SceneCanvas poseDescriptor>`. */
+  behaviors?: readonly BoundsConstraint<Bounds>[];
   /** History label for the committed resize. Default `'Resize'`. */
   resizeLabel?: string;
   /** Commit without an undo entry (`scene.untracked`), bypassing the

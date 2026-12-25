@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { Action, InvocationCtx, SelectionApi } from '@weasel-js/routing';
 import { createScene, unionOfChildren } from '@weasel-js/core/engine';
 import type { NodeId, RectPose } from '@weasel-js/core';
-import { moveSources, shapeSources } from '@weasel-js/core';
+import { allShapeSources, moveSources, shapeSources } from '@weasel-js/core';
 import { resizeAction } from '../../../../actions/resize/action';
 import { rotateAction } from '../../../../actions/rotate/action';
 import { flipAction, alignRightAction, distributeHorizontalAction } from '@weasel-js/editing';
@@ -138,5 +138,60 @@ describe('a selected group moves and mirrors as one thing', () => {
     run(distributeHorizontalAction);
     expect(poseOf(a)).toMatchObject({ x: 20, y: 0 });
     expect(poseOf(b)).toMatchObject({ x: 80, y: 40 });
+  });
+});
+
+// A node naming its children with nothing standing in for it — a group with no `derivePose`, whose stored pose is
+// its pose, or an envelope with no children, which draws at its authored pose — is its own source.
+describe('a node nothing stands in for is written itself', () => {
+  it('a stored group naming its children', () => {
+    const { scene, a, select, drag, poseOf } = setup();
+    const stored = scene.add({
+      kind: 'group', layer: 'main', data: {}, pose: { x: 300, y: 0, width: 40, height: 20 }, dependsOn: 'children',
+    });
+    scene.add({ kind: 'mark', layer: 'main', parent: stored, data: {}, pose: { x: 300, y: 0, width: 10, height: 10 } });
+    expect(allShapeSources(scene as never, [stored])).toEqual([stored]);
+    expect(shapeSources(scene as never, [stored, a])).toEqual([stored, a]);
+    select([stored]);
+    drag(resizeAction, { x: 340, y: 20 }, { x: 380, y: 40 }, {
+      affordance: { kind: 'handle:bottom-right', fixedPoint: { x: 300, y: 0 }, targetIds: [stored], anchor: { x: 'min', y: 'min' } },
+    });
+    expect(poseOf(stored)).toMatchObject({ x: 300, y: 0, width: 80, height: 40 });
+  });
+
+  it('a stored group naming its children turns about its own center', () => {
+    const { scene, select, drag, poseOf } = setup();
+    const stored = scene.add({
+      kind: 'group', layer: 'main', data: {}, pose: { x: 300, y: 0, width: 40, height: 20 }, dependsOn: 'children',
+    });
+    scene.add({ kind: 'mark', layer: 'main', parent: stored, data: {}, pose: { x: 300, y: 0, width: 10, height: 10 } });
+    select([stored]);
+    // Center (320, 10); a quarter turn.
+    drag(rotateAction, { x: 360, y: 10 }, { x: 320, y: 50 });
+    expect(poseOf(stored).rotation).toBeCloseTo(Math.PI / 2);
+  });
+
+  it('an envelope with no children, alone and nested in another', () => {
+    const { scene, select, drag, poseOf } = setup();
+    const outer = scene.add({
+      kind: 'group', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 1, height: 1 },
+      dependsOn: 'children', derivePose: unionOfChildren,
+    });
+    const empty = scene.add({
+      kind: 'group', layer: 'main', parent: outer, data: {}, pose: { x: 400, y: 0, width: 20, height: 20 },
+      dependsOn: 'children', derivePose: unionOfChildren,
+    });
+    expect(allShapeSources(scene as never, [empty])).toEqual([empty]);
+    expect(allShapeSources(scene as never, [outer])).toEqual([empty]);
+    select([empty]);
+    drag(resizeAction, { x: 420, y: 20 }, { x: 440, y: 40 }, {
+      affordance: { kind: 'handle:bottom-right', fixedPoint: { x: 400, y: 0 }, targetIds: [empty], anchor: { x: 'min', y: 'min' } },
+    });
+    expect(poseOf(empty)).toMatchObject({ x: 400, y: 0, width: 40, height: 40 });
+  });
+
+  it('an envelope with children still yields only its children', () => {
+    const { scene, group, a, b } = setup();
+    expect(allShapeSources(scene as never, [group])).toEqual([a, b]);
   });
 });

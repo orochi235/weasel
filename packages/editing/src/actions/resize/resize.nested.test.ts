@@ -95,7 +95,7 @@ it('tells the constraints the box a child reaching past its frame landed in, on 
   const scene = makeScene(7);
   scene.setPose(INNER, { x: 20, y: 20, width: 300, height: 50 });
   let current: Bounds | undefined;
-  const watch = { onEnd: (ctx: { current: Map<string, Bounds> }) => { current = ctx.current.get(OUTER); } };
+  const watch = { onEnd: (ctx: { currentBox: Bounds }) => { current = ctx.currentBox; } };
   drag(scene, [OUTER, INNER], [{ x: 63, y: 100 }, { x: 41, y: 100 }], () => {}, {
     resizePolicy: { constraints: [watch], expandIds: (ids: string[]) => ids },
   });

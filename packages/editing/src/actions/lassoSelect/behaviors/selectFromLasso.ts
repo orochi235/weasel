@@ -1,9 +1,5 @@
 import type { Op, NodeId } from '@weasel-js/core';
-import type {
-  LassoHitMode,
-  LassoSelectAdapter,
-} from '@weasel-js/core/engine';
-import type { LassoSelectBehavior } from '@weasel-js/core/engine';
+import type { LassoHitMode, LassoSelectBehavior } from '@weasel-js/core/engine';
 import { scratchKey, getScratch } from '@weasel-js/routing';
 import { selectionFromHits } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
@@ -53,12 +49,11 @@ export function selectFromLasso(opts?: SelectFromLassoOptions): LassoSelectBehav
   return {
     defaultTransient: true,
     onEnd(ctx) {
-      const adapter = ctx.adapter as unknown as LassoSelectAdapter;
+      const adapter = ctx.adapter;
       if (!adapter.getSelection) return undefined;
 
       const vertices = getScratch(ctx.scratch, LASSO_VERTICES) ?? [];
-      const startPose = ctx.origin.get('gesture');
-      const shiftHeld = startPose ? (startPose as { shiftHeld?: boolean }).shiftHeld === true : false;
+      const shiftHeld = ctx.start.shiftHeld;
       const from = adapter.getSelection();
 
       if (isTinyLasso(vertices)) {

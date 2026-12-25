@@ -723,6 +723,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   pose (`useInFlightBounds`). `PoseOverride` gained no `data`; `previewData` stays on the handle. A
   transform follower that previews a node away from its own pose publishes that pose as an
   override; one answering the node's own pose pins nothing, so a derived edge keeps deriving.
+  Amended 2026-12-25 (scour 1746): `TransformPreviewNode.pose` is optional, absent meaning the
+  follower changes only data. A pose given for a node the frame or an earlier follower poses pins
+  it, the stored one included, so a follower restoring a dragged node previews the restore.
 - 2026-10-20 (overnight pass): A node's kind has one classifier, the routing kind (`routeKind`, new
   in core; `NodeRouting.classify` calls it). The kind published with the selection is the routing
   kind, so the command palette says "2 paths selected"; a node the table calls `'unknown'`
@@ -8379,3 +8382,13 @@ Calls the lanes made without a ruling:
   the guard against opening a story some trial shows applies only to the fallback, which looks the trial up by story
   and then takes the focused one (forge.shell.a11y D15). labkit's `addTrial` and `swapTrial` return the id of the
   trial they made, or null.
+## Audit scour fix 1746 (2026-12-25): followers nested in content that changes page
+
+- 2026-12-25 (the ruling's direction, scour fix 1746): A follower nested under content an edit moves between pages is rehomed by the
+  follower rule, not vetoed with it: `rehomedFollowers` walks under each landed root (the root itself left out) and
+  moves a nested follower whose page by the rule is not the page its root lands on, to the run or that page. The
+  admission check (`childVerdict`) keeps answering for the ids handed to it. A landing that changes neither the
+  nested follower's page nor the page of anything it follows leaves it alone, so a same-page move keeps a wire in its
+  group. The follower lands where the edit carries it (the drag, a swap, a layout drop, a snap into a container, a group's shift), written
+  once: the move commit takes it out of its root's cascade, and swap out of its translate and reframe
+  (core.interactions.actions.deps D4).
