@@ -1,0 +1,342 @@
+{
+ "area": "apps.guide-stoat.src.steps.27-clipboard_2",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/27-clipboard/clipboard.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/commands.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/connect.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/document.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/drawBox.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/edits.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/file.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/fonts.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/handle.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/label.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/lane.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/link.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/menus.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/pages.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/paint.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/prefs.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/preset.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/properties.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/rulers.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/stencilDrop.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/stencilHandler.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/stencils.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/tools.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2233395,
+   "minutes": 1.2756666666666667,
+   "at": "2026-12-24T09:28:54.078Z",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3704785,
+   "minutes": 1.4512,
+   "at": "2026-12-24T09:30:22.255Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.46214940000000004,
+   "minutes": 2.022116666666667,
+   "at": "2026-12-24T09:32:25.097Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3528479,
+   "minutes": 1.3908833333333332,
+   "at": "2026-12-24T09:33:50.606Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Recolor attempts to write locked boxes",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/edits.ts:60 (recolor)",
+   "severity": "medium",
+   "scenario": "Open a Stoat document with a locked box or a box in a locked group, then choose Edit → Recolor. The fill rotation includes that box and the scene's lock guard rejects its data write. Earlier boxes in paint order can already have changed. The command should respect the lock and apply a complete recolor to the eligible boxes, or refuse before writing.",
+   "size": "function",
+   "cause": "fill rotation ignores effective locks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/commands.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Add box remains enabled for a locked lane",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/edits.ts:35 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Open a Stoat document with a locked lane that has a free slot. Add box is enabled, but invoking it calls scene.add with the locked lane as parent and the scene throws. The availability check should report that the lane is locked.",
+   "size": "function",
+   "cause": "eligibility checks capacity only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The 100% command jumps back to the document origin",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/commands.ts:76 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Fit the second page with Next page, then choose View → 100%. The command installs HOME_VIEW, resetting pan and showing the first page. Changing magnification to 100% should keep the current subject in view.",
+   "size": "line",
+   "cause": "replacing the whole view to change zoom",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Overlapping boxes reverse the link's arrow",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/link.ts:34 (endsOf)",
+   "severity": "medium",
+   "scenario": "Connect two 120-unit-wide boxes on the same horizontal centerline, then move the target until its center is 100 units to the right of the source. Neither center is inside the other box, so both intersections are accepted. The line starts 60 units right of the source center and ends 40 units right of it, pointing left through the overlap. There is no exterior segment between the boxes in this state, so the link should be suppressed until one opens up.",
+   "size": "function",
+   "cause": "endpoint intersections are checked independently without checking their order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Removing a lane box can duplicate the next box's label",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/edits.ts:43 (addBox)",
+   "severity": "low",
+   "scenario": "Add Box 1 and Box 2, delete Box 1, then choose Add box again. The count drops to one and the next label is Box 2, which is already in the lane. A generated name should distinguish the newly added box from the existing one.",
+   "size": "function",
+   "cause": "using current population as a sequence number",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Modified clicks on connection handles are claimed without a handler",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/connect.ts:116 (connectContribution)",
+   "severity": "low",
+   "scenario": "Hold Shift while pressing a connection handle, then release without moving. The handle claims the press, the drag threshold is never crossed, and the only click binding accepts no modifiers. The dispatcher drops the claimed click with the development warning the grab action is meant to prevent.",
+   "size": "line",
+   "cause": "unrestricted pointer claim paired with an unmodified-only click binding",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The Start color slider attempts to update a locked box",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/edits.ts:81 (setBoxColor)",
+   "severity": "medium",
+   "scenario": "Lock Start in the Paint order panel, then move the Start color slider → scene.update throws from the input handler. The slider should be disabled and its write guarded.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "the slider checks the node role but ignores its lock",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Resizing an opening box leaves its label centered in the original rectangle",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/document.ts:42 (label)",
+   "severity": "medium",
+   "scenario": "Widen Start using its right-side resize handle → the box's width changes, but its label still lays out in the original 120-by-80 child pose. Its center and wrap width should track the box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/edits.ts",
+    "apps/guide-stoat/src/steps/27-clipboard/BoxInsert.tsx",
+    "apps/guide-stoat/src/steps/27-clipboard/label.ts",
+    "apps/guide-stoat/src/steps/27-clipboard/document.ts"
+   ],
+   "size": "design",
+   "cause": "label layout uses a fixed child pose",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Duplicate can put a fifth box in the lane",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/lane.ts:8 (LANE_LAYOUT)",
+   "severity": "medium",
+   "scenario": "Fill the lane with Add box and duplicate one of its children. Duplicate copies the node under its original parent without going through LaneDrops, and the unrestricted row layout gives the fifth box a slot despite the stated four-box limit.",
+   "fix": [
+    "packages/editing/src/actions/edit/duplicate.ts"
+   ],
+   "size": "design",
+   "cause": "capacity enforced only on specific entry points",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Start's color slider reports blue for a gradient",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/edits.ts:72 (colorIndexOf)",
+   "severity": "low",
+   "scenario": "Run Recolor until Start receives the original Done gradient. colorIndexOf returns -1, which the slider turns into index zero and announces as the blue swatch. The field should report that no palette color matches the fill.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "unmatched palette index displayed as the first color",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An earlier Open can overwrite a later Open",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/file.ts:30 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a large Stoat file containing pasted images, then open a small file while the first file's text is still being read. The picker frees its guard as soon as a file is chosen. If the small file finishes reading first, it loads first and is then replaced by the earlier request, along with its history and status.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/commands.ts",
+    "apps/guide-stoat/src/steps/27-clipboard/file.ts"
+   ],
+   "size": "function",
+   "cause": "concurrent opens commit in file-read completion order",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.guide-stoat.src.steps.27-clipboard",
+ "lines": 1202
+}

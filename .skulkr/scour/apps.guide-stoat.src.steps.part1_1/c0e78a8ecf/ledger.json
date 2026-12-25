@@ -1,0 +1,244 @@
+{
+ "area": "apps.guide-stoat.src.steps.part1_1",
+ "commit": "c0e78a8ecf82bff2722074829ffea4c212a4f0d9",
+ "files": [
+  "apps/guide-stoat/src/steps/02-scene/Stoat.tsx",
+  "apps/guide-stoat/src/steps/03-view/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/03-view/Stoat.css",
+  "apps/guide-stoat/src/steps/03-view/Stoat.tsx",
+  "apps/guide-stoat/src/steps/04-paint/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/04-paint/Stoat.css",
+  "apps/guide-stoat/src/steps/04-paint/Stoat.tsx",
+  "apps/guide-stoat/src/steps/04-paint/drawBox.ts",
+  "apps/guide-stoat/src/steps/05-tree/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/05-tree/Stoat.css",
+  "apps/guide-stoat/src/steps/05-tree/Stoat.tsx",
+  "apps/guide-stoat/src/steps/05-tree/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/05-tree/drawBox.ts",
+  "apps/guide-stoat/src/steps/06-ops/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/06-ops/Stoat.css",
+  "apps/guide-stoat/src/steps/06-ops/Stoat.tsx",
+  "apps/guide-stoat/src/steps/06-ops/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/06-ops/drawBox.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1921213,
+   "minutes": 1.2990833333333334,
+   "at": "2026-12-24T10:29:24.716Z",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3218477,
+   "minutes": 1.2971833333333334,
+   "at": "2026-12-24T10:30:45.431Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3393352,
+   "minutes": 1.3225333333333333,
+   "at": "2026-12-24T10:32:05.927Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Move group and Turn group throw after the group is locked",
+   "where": "apps/guide-stoat/src/steps/05-tree/Stoat.tsx:100 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the group row or the boxes layer, then click Move group or Turn group. Both controls remain enabled and call setPose on an effectively locked node, which throws. The controls should be disabled while the group cannot be edited.",
+   "fix": [
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "toolbar ignores effective scene locks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A single Paint order solo gesture produces multiple undo entries",
+   "where": "apps/guide-stoat/src/steps/06-ops/TreePanel.tsx:41 (TreePanel)",
+   "severity": "medium",
+   "scenario": "Alt-click the backdrop layer's visibility checkbox in the initial scene. LayerList supplies one change record covering the other visible rows, but write applies each changed flag as a separate scene edit. The Chapter 6 undo count jumps by several and one undo cannot restore the pre-click state. The same issue affects solo lock.",
+   "fix": [
+    "apps/guide-stoat/src/steps/05-tree/TreePanel.tsx"
+   ],
+   "size": "function",
+   "cause": "multi-row gesture writes outside a scene batch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Delete box stays available when its target is locked",
+   "where": "apps/guide-stoat/src/steps/06-ops/Stoat.tsx:124 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Add a box, lock its row in Paint order, then click Delete box. The count-based disabled check still permits deleteBox, which selects the newest box and applies a delete to the locked node. The edit is refused with an exception. The button should reflect whether its target can be removed.",
+   "size": "function",
+   "cause": "delete availability checks count only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/06-ops/edits.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Recolor remains enabled when a visible box is locked",
+   "where": "apps/guide-stoat/src/steps/06-ops/Stoat.tsx:125 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the Work row and click Recolor. The helper includes Work in its setData batch, so the scene refuses the write, rolls back the batch, and throws from the click handler. The toolbar should offer recoloring only when the operation can proceed.",
+   "size": "function",
+   "cause": "recolor availability ignores locked targets",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/06-ops/edits.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Add box throws when the boxes layer is locked",
+   "where": "apps/guide-stoat/src/steps/06-ops/Stoat.tsx:123 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer while the added row still has room, then click Add box. The button is enabled because only slot capacity is checked, but the first scene.add targets the locked layer and throws. Locking that layer should make Add box unavailable.",
+   "size": "function",
+   "cause": "add availability ignores the destination layer lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx",
+    "apps/guide-stoat/src/steps/06-ops/edits.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The resize seam stops following the pointer when the sidebar runs out of room",
+   "where": "apps/guide-stoat/src/steps/05-tree/Stoat.css:15 (.stoat-stage)",
+   "severity": "medium",
+   "scenario": "In a 900px-wide chapter frame, drag the sidebar seam left to widen the sidebar. Once the canvas, seam, and sidebar exceed the frame width, the stage's auto margin reaches zero and neither the canvas nor the sidebar can shrink. The seam stays in place while the sidebar grows beyond the frame's right edge. The seam should follow the drag within the space available in the frame.",
+   "fix": [
+    "apps/guide-stoat/src/steps/05-tree/Stoat.tsx",
+    "apps/guide-stoat/src/steps/06-ops/Stoat.css",
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed resize limits ignore the available frame width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A shallow window can collapse the tree panel to zero height",
+   "where": "apps/guide-stoat/src/steps/06-ops/Stoat.css:43 (.stoat-body)",
+   "severity": "low",
+   "scenario": "Open the chapter in a short window where the picker and toolbars consume the step's visible height. The height-constrained editor lets its body shrink to zero, and the stretching scrollable sidebar has no usable viewport. The fixed-height canvas can still overflow into the outer step scroller, but scrolling that step cannot reveal any tree controls. The body needs enough height to keep its controls reachable in the outer scroller.",
+   "fix": [
+    "apps/guide-stoat/src/steps/05-tree/Stoat.css"
+   ],
+   "size": "line",
+   "cause": "scroll pane has no usable minimum height",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.part1",
+ "lines": 998
+}
