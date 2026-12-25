@@ -184,43 +184,48 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
-State at 2026-12-25 ~05:40 by the clock (`skulkr scour drive ls` for live state; a drive stays "fixing" until the hand merger
-records its ledger, so "fixing" there is not a live fixer):
-- **Merging is by hand, and the merger session changes often**: whoever messages last owns it. Now "Weasel eighth hand
-  batch" (uds:/tmp/cc-socks/75656.sock). It asked for each green call **as it is called** (branch, full sha, points),
-  not held; earlier mergers wanted them pooled. Batches 5-8 are on main, unpushed (hand8 merge aa48514a83, records
-  31adf009bb). Ninth (closed, in its runs): 1772 9bea4a30d8, 1774 eb9f0a6772: keep both frozen until it says landed.
-  Tenth takes 1763, 1773, 1775, 1776.
-- Fixing (subagents of the passing session "Weasel skulkr guided fix rounds", which stays open and forwards each report
-  to you): **1763** mermaid c4Class+gantt, a TAKEOVER (its first fixer was stopped at 7/28; brief
-  `<old scratchpad>/takeover-1763.md`; it merges current main at the end, keeping 1770's gantt/write.ts line, and runs
-  the fleet on the merged tip); **1773** labkit.lab.presentation+trial.hooks; **1775** core.animation.behaviors+
-  core.core.scene.recording; **1776** core.input+core.domains.viewports.
-- Scratch files (copy forward) in /private/tmp/claude-501/s/356324482158/scratchpad/: `fixer-brief.md` (now also:
-  required-member and changed-output rules -> major, check:needs for base-tier packages, `lint -w labkit` for biome,
-  revert commits name the full 40-char sha, 1764's onResize 0x0 and viewBounds clamp), `green-ledger.md`,
-  `next-pools.md` (pools 18-24 not yet launched; recheck counts with `skulkr scour fix ls --tenant weasel`, 15 s),
-  `held-areas.txt`.
-- **Check every report's changeset levels yourself before calling.** This session raised three fixer changesets to
-  major and committed the raise on the branch before calling: 1768 TimeScale.tickUnit (required member), 1771
-  panelKey (output changes for ids with `:`), 1772 slider readout (typed values no longer reach infinity; commits on
-  idle). Fixers keep writing these as minor/patch.
-- Asked of Mike: 1770 drawXml D13 (header band/dividers lost in draw-style XML: warn, draw, or stay silent; in the ledger
-  as `question`). 1750-repair residual: prefs' `prefSwitchOf` treats a whole-read object switch's other fields
-  differently with and without an ungated section between (a prefs behaviour change; not done). 1772: ColorControl
-  opacity and EnumControl get no accessible name with a non-text row label (nameOf.ts says text-only is deliberate).
-- **skulkr bug, not fixed (merger found it):** `scour land --hand` misses reverted fixes: it looks in main..HEAD (empty
-  once on main) and `revertedShasIn` matches only 40-char shas. The merger works around it in its record script.
-- Parked: `skulkr scour carry ui.components.transport --tenant weasel` still answers "another skulkr scour is working
-  on" it after 1755 landed, though no drive holds it and its ledger dir has no lock file; `withLedgerHeld` in
-  skulkr/src/scourCarry.mjs refuses. Unfound where the lease lives. Transport stays out of pools until then.
-- Found, unowned: Mermaid ER lexer `.*direction\s+TB` can match a relationship label; labkit lab-level sidebar Undock
-  drops focus to body; ui Select/ActionSettings cap width with 100vw (wrong inside a zoomed overlay frame).
-- Also for Mike, carried: push main?; 1709's +13-15% on wrapped non-kerning `textLineBounds`; 1724's 5-9 s
-  custom-snap listing; windease RO-callback layout (1742's cause).
+State at 2026-12-25 ~08:10 by the clock (`skulkr scour drive ls --tenant weasel` for live state; a drive stays "fixing"
+until the hand merger records its ledger, so "fixing" there is not a live fixer). The driving session is "Weasel skulkr
+guided fix drives" (scratchpad /private/tmp/claude-501/s/721522159294/scratchpad/); its four fixers are its own
+background subagents, so when it closes, their reports land nowhere: check each branch below (`git log` on it, its
+worktree's status) and repair or re-call from what is committed.
+- **Merging is by hand; whoever messaged last owns it.** Now "Weasel eleventh hand batch" (uds:/tmp/cc-socks/76866.sock),
+  which says it will pass its own baton after the thirteenth lands and the new merger will message. It wants each
+  green call as it is called: branch, full tip sha, what ran, changeset levels, departures, conflicts.
+  Batches 9-12 are on main, unpushed (twelfth f9aacbce67, records 630d50d4ce). Thirteenth (1781, 1780) in its full
+  run. Fourteenth (batch/2026-12-25-hand14) holds 1782 and has room: keep every called branch frozen until landed.
+- Fixing: **1763** mermaid c4Class+gantt, a REPAIR (`repair-1763.md`: two fixers stalled; 7/28 committed, main merged at
+  b7f16ab86c, don't merge again; an uncommitted c4/parse.ts to keep or drop); **1783** react.testing+ui-input;
+  **1784** guides+path-tools.part3; and **ui-canvas.panels+ui-canvas.inspector** (just launched, number not yet seen).
+- Scratch files in that scratchpad (copy forward): `fixer-brief.md` (now also: checks:gate on a fleet node, root eslint
+  on changed files, check:listener-sets, check:unnameable with the packages built, scripts under `f<N>/`, long runs on
+  studio or msb-uai, not teitou, whose onto job list is over its 8 MiB limit), `green-ledger.md` (every call and
+  merger reply), `next-pools.md` (remaining pools of 12+ at its end), `repair-*.md`, `held-areas.txt`.
+- **Fleet gate runs need `CI=1`.** A plain `onto do` of checks:gate/unnameable resolves packages from the node's own
+  stale `~/src/weasel/packages/*/dist` and fails on untouched code (audio-worklet, engine-boundary, token-reads,
+  proto-index, "no exported member getOwn"). Fixers rerun with CI=1; treat the non-CI failures as void.
+- **Check every report's changeset levels yourself before calling, and raise with a by-path changeset-only commit in
+  its worktree.** This session raised: 1773 LabOver.set commit requirement; 1776 pointer arbiter, pageShown, dropRegion;
+  1777 routedData drops route; 1778 ReorderHandle ancestorNudges; 1781 inferTokenType; 1782 useDebugOverride's
+  widened result type. Fixers keep missing exported-function output changes and widened result types.
+- **An architectural change needs before/after numbers before it is called** (1775's deepEqual in scene recording got
+  a repair: fast path + edit-path bench on the branch). UI cost estimates get a bench job on request (1781's, in
+  tests/perf/recorded/keyframe-path-1781-2026-12-25/).
+- **Carry:** the next pool holding a ui.components.CurveEditor* area also caches `keyframeHitAt`'s segments per state
+  (rebuilt every pointer move; hit test 2.9-3.7x after 1781). Not tracked anywhere else.
+- Asked of Mike (carried): 1770 drawXml D13 (header band/dividers in draw-style XML: warn, draw, or silent);
+  1750-repair residual in prefs' `prefSwitchOf`; 1772 ColorControl/EnumControl names with non-text row labels.
+- **skulkr bug, not fixed:** `scour land --hand` misses reverted fixes (main..HEAD empty once on main; `revertedShasIn`
+  matches only 40-char shas). Mergers work around it.
+- Parked: `ui.components.transport` carry refused by `withLedgerHeld` (skulkr/src/scourCarry.mjs); Transport stays out.
+- Found, unowned: Mermaid ER lexer `.*direction\s+TB` matching a relationship label; labkit sidebar Undock drops focus to
+  body; ui Select/ActionSettings cap width with 100vw; a Lab under an outer Suspense fallback loops in LabSurface's ref
+  attach (1773, attempt reverted); React Aria Switch shows a form reset's value until next render (1778).
+- Also for Mike, carried: push main?; 1709's +13-15% on wrapped non-kerning `textLineBounds`; 1724's 5-9 s custom-snap
+  listing; windease RO-callback layout (1742's cause).
 **Pool every drive (Mike, 2026-12-24 ~23:50: "we're supposed to be batching by default").** skulkr widens a named area only to small siblings in its own family, so a lone area like `history` or `geom.part2_2` opened as a 1-defect round. Hand each fixer several areas and have it open them as ONE group, `skulkr scour drive <a> <b> <c>… --tenant weasel`, pooled to about 16 open defects (at most 10 areas). Never brief one area per fixer, and **never spawn a group under 12 open defects** (Mike, same evening: "make sure we don't spawn any more small batches"): when the free areas can't reach 12, leave the slot empty until a landing frees more. Before pooling, drop areas whose open defects are all asks already waiting in `skulkr scour rule`: the drive refuses those with `nothing to fix`.
-Next drives: non-guide areas with an empty blocking column in `skulkr scour fix ls --tenant weasel` that no run holds
-(guide chapters stay off until `guide-shared` lands). `node scripts/audit/guided/hybrid.mjs --plan 8` lists pooled groups; take the non-guide ones.
+Next drives: non-guide areas in `skulkr scour fix ls --tenant weasel` that no run holds; a non-empty blocking column
+(asks waiting) is normal and still opens, unless every open defect is an ask (guide chapters stay off until `guide-shared` lands). `node scripts/audit/guided/hybrid.mjs --plan 8` lists pooled groups; take the non-guide ones.
 
 **Area splits.** Mike: "can we split text.layout either before or after the current batch lands?" and "theme.dtcg also
 should be split into several pieces, no?". Splitting means moving files into topic directories (skulkr's onboard skill,
