@@ -238,8 +238,8 @@ function StoatEditor() {
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   const overviewZoom = useOverviewFit(overview, run);
   // The rest of Stoat's commands: New, Open, Save, and Export, zooming and fitting, recoloring, moving the group, and
-  // laying out the page, each an action. New and Open report what they did to the status line, and a document put in the scene's place
-  // counts, so the view goes to its first page.
+  // laying out the page, each an action. New, Open, and Auto layout report what they did to the status line, and a
+  // document put in the scene's place counts, so the view goes to its first page.
   useCommands({
     scene, onView: setView, canvasSize, pages, group: ID.group, report: setFileStatus,
     onDocument: () => setDocuments((count) => count + 1),

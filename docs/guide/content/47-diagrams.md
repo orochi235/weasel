@@ -197,7 +197,10 @@ unless a participant is pinned, and then it is laid around that one. A plan know
 takes the three steps one at a time and checks the answer before writing it. `buildGraph` reads the participants on
 the page in view, less the lane's boxes, which the lane's own layout places. `planOf` answers each box's new corner,
 anchored as `layoutDiagram` anchors it, and `applyLayout` writes the moves and the routes `routesOf` reads from the
-plan, as one entry. When a box would leave the page or cover the lane, nothing is written:
+plan, as one entry. A locked box, or one in a locked group or layer, goes to `planOf` as a `pin`, so the plan places
+the others around it and holds only moves that will be written. Only the boxes that move are checked: when one would
+leave the page, cover the lane, or land on a locked box, nothing is written. A plan with no moves is a page already
+laid out, unless planning again without the pins would move something, and then the locks are named as the reason:
 
 ```ts
 --8<-- "stoat/src/steps/47-diagram/autoLayout.ts:auto-layout"
@@ -205,7 +208,7 @@ plan, as one entry. When a box would leave the page or cover the lane, nothing i
 
 The ranks run right with the 60-unit gap the opening boxes stand at, so on the opening page the plan's answer is
 where the boxes already are. Auto layout is a command (Chapter 28), enabled while a page is in view, and a row at the
-foot of the Arrange menu. Its status line says why it wrote nothing:
+foot of the Arrange menu. Its status line says what each run did: how many boxes it moved, or why it moved none:
 
 ```ts
 --8<-- "stoat/src/steps/47-diagram/commands.ts:auto-layout-command"

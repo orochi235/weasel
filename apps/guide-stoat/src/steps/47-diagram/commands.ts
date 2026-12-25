@@ -26,7 +26,7 @@ interface CommandsOf {
   pages: DocPages;
   /** The group "Move group" and "Turn group" write to. */
   group: NodeId;
-  /** Where New, Open, and Auto layout report what they did, for the status line. */
+  /** Where New, Open, and Auto layout report what they did, for the status line: every run of each writes a line. */
   report: (status: string) => void;
   /** Told that the scene holds another document: a new one, or a file's. */
   onDocument: () => void;
@@ -81,13 +81,14 @@ export function useCommands({ scene, onView, canvasSize, pages, group, report, o
   }, { enabled: () => (pages.shown ? canAddChart(scene, pages.shown) : shown()) });
   // --8<-- [start:auto-layout-command]
   // The boxes on the page in view, and the connectors between them, placed by the diagram package's layout: every
-  // pose it writes is one entry, so one Undo puts every box back. An answer that would leave the page or cover the
-  // lane is not written, and the status line says why, as it does when no box would move.
+  // pose it writes is one entry, so one Undo puts every box back. The status line says what each run did: how many
+  // boxes it moved, that none needed to, or why it wrote nothing, so no earlier refusal is left standing.
   useCommand('stoat.autoLayout', 'Auto layout', () => {
     if (!pages.shown) return;
     const done = autoLayout(scene, pages.shown);
     if ('refused' in done) report(done.refused);
     else if (done.moved === 0) report('The page is already laid out');
+    else report(`Auto layout moved ${done.moved} ${done.moved === 1 ? 'box' : 'boxes'}`);
   }, { enabled: shown });
   // --8<-- [end:auto-layout-command]
   // The zoom commands zoom about the canvas's center.

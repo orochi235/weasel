@@ -21,7 +21,8 @@ const liesIn = (page: Rect) => (box: Rect) => (
 export type LaidOut = { moved: number } | { refused: string };
 
 /** Lays out the participants on `page`, and the connectors between them, as one undo entry named Auto layout, when
- *  the answer stays on the page and off every lane. A box in a lane is left out, since the lane's layout places it. */
+ *  the answer stays on the page and off every lane and locked box. A box in a lane is left out, since the lane's
+ *  layout places it, and a locked box is planned around, since nothing may move it. */
 export function autoLayout(scene: Scene<StoatData, StoatLayer>, page: PlacedPage): LaidOut {
   const diagram = scene as unknown as Scene<unknown, string, RectPose>;
   const onPage = (id: string) => pageIdOf(diagram, asNodeId(id)) === page.id;
@@ -32,19 +33,36 @@ export function autoLayout(scene: Scene<StoatData, StoatLayer>, page: PlacedPage
   const source: GraphSource<RectPose> = () => [...everything()].filter(({ node }) => (
     onPage(node.id) && !placesChildren(diagram.get(asNodeId(node.id))?.parent)
   ));
-  // The plan first, written nowhere: each box's new corner, anchored where the boxes' bounds start now.
   const graph = buildGraph(source);
-  const plan = planOf(layered, graph, OPTIONS);
-  const placed = graph.nodes.map((node): Rect => ({ ...node.bounds, ...plan.moves.get(node.id) }));
+  // The boxes a lock holds, their own or a group's, page's, or layer's above them, are pins: the plan places the
+  // rest around them, so it holds only moves that will be written.
+  const locked = new Set(graph.nodes.filter((node) => diagram.isLocked(asNodeId(node.id))).map((node) => node.id));
+  // The plan first, written nowhere: each moved box's new corner, anchored on the first locked box, or else where
+  // the boxes' bounds start now.
+  const plan = planOf(layered, graph, { ...OPTIONS, pin: locked });
+  // Nothing to move: the page is laid out, unless the locks are what keep the boxes where they are.
+  if (plan.moves.size === 0 && locked.size > 0 && planOf(layered, graph, OPTIONS).moves.size > 0) {
+    return { refused: 'Auto layout would move locked boxes' };
+  }
+  const moved = graph.nodes.flatMap((node): Rect[] => {
+    const to = plan.moves.get(node.id);
+    return to ? [{ ...node.bounds, ...to }] : [];
+  });
+  const held = graph.nodes.filter((node) => locked.has(node.id)).map((node) => node.bounds);
   // The page's own laid-out containers, the lane among them, in the world, as the boxes are.
   const lanes = diagram.renderOrderNodes().flatMap((node) => {
     const lane = node.layout !== undefined && !isPageStructure(node) && onPage(node.id);
     const at = lane ? worldPoseOf(diagram, node.id) : undefined;
     return at ? [at] : [];
   });
-  if (!placed.every(liesIn(page))) return { refused: 'Auto layout would not fit on the page' };
-  if (placed.some((box) => lanes.some((lane) => rectsOverlap(box, lane)))) {
+  // Only a box that moves is checked: one that stays put is not Auto layout's to refuse.
+  if (!moved.every(liesIn(page))) return { refused: 'Auto layout would not fit on the page' };
+  if (moved.some((box) => lanes.some((lane) => rectsOverlap(box, lane)))) {
     return { refused: 'Auto layout would cover a lane' };
+  }
+  // Only the first lock anchors the plan, so a moved box can still land on another.
+  if (moved.some((box) => held.some((lock) => rectsOverlap(box, lock)))) {
+    return { refused: 'Auto layout would cover a locked box' };
   }
   return { moved: applyLayout(diagram, plan.moves, { label: 'Auto layout', routes: routesOf(graph, plan) }) };
 }

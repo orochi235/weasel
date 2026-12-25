@@ -64,3 +64,21 @@ it('adds one chart, as one entry, to an unlocked page', () => {
   expect(chartsIn(scene)).toHaveLength(1);
   expect(scene.historyEntries()).toHaveLength(entries + 1);
 });
+
+it('replaces a refused Auto layout on the status line with what the next run moved', () => {
+  const { scene, reports, run } = paged();
+  const shift = (x: number, y: number) => act(() => {
+    const pose = scene.get(ID.start)!.pose;
+    scene.batch('Move', () => scene.setPose(ID.start, { ...pose, x: pose.x + x, y: pose.y + y }));
+  });
+  // Start moved right: laid out from there, the row runs off the page.
+  shift(160, 0);
+  expect(run('stoat.autoLayout')).toBe(true);
+  expect(reports.at(-1)).toBe('Auto layout would not fit on the page');
+  // Back, but out of line with the others.
+  shift(-160, 20);
+  expect(run('stoat.autoLayout')).toBe(true);
+  expect(reports.at(-1)).toBe('Auto layout moved 1 box');
+  expect(run('stoat.autoLayout')).toBe(true);
+  expect(reports.at(-1)).toBe('The page is already laid out');
+});
