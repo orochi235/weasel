@@ -80,28 +80,31 @@ export function unpackLink<T>(text: string, spec: LinkSpec<T>): LinkRead<T> | nu
   if (body === '') return null;
   const match = VERSIONED.exec(body);
   const version = match ? Number(match[1]) : 0;
-  const payload = match ? (match[2] as string) : body;
+  const malformed = fault<T>('malformed', match ? version : null, ['a link that does not read']);
+  const bytes = fromBase64url(match ? (match[2] as string) : body);
+  if (!bytes) return malformed;
   if (version > spec.version)
     return fault('newer', version, [
       `a version ${version} link, newer than the version ${spec.version} this lab reads`,
     ]);
-  const malformed = fault<T>('malformed', match ? version : null, ['a link that does not read']);
-  // Unprefixed text that is anything but a link (an anchor, say) is noise, not an old link.
-  if (version < spec.version && !spec.migrate)
-    return version === 0
-      ? malformed
-      : fault('older', version, [`a version ${version} link, which this lab no longer reads`]);
-  const bytes = fromBase64url(payload);
-  if (!bytes) return malformed;
-  const codec =
-    version === spec.version
-      ? (spec.codec ?? jsonCodec)
-      : (spec.codecFor?.(version) ?? spec.codec ?? jsonCodec);
+  const older = fault<T>('older', version, [
+    `a version ${version} link, which this lab no longer reads`,
+  ]);
+  if (match && version < spec.version && !spec.migrate) return older;
   const dropped: string[] = [];
   let value: unknown;
+  // Everything that runs the lab's code, picking the codec included, runs here: a throw is a fault.
   try {
+    const codec =
+      version === spec.version
+        ? (spec.codec ?? jsonCodec)
+        : (spec.codecFor?.(version) ?? spec.codec ?? jsonCodec);
     value = codec.unpack(bytes);
-    if (version < spec.version) value = spec.migrate?.(value, version, dropped);
+    if (version < spec.version) {
+      // Unprefixed text that reads as a version 0 link is one; anything else, an anchor say, is noise.
+      if (!spec.migrate) return older;
+      value = spec.migrate(value, version, dropped);
+    }
   } catch {
     return malformed;
   }

@@ -129,11 +129,36 @@ describe('packLink / unpackLink', () => {
   });
 
   it('reads unprefixed text as malformed when there is no migrate', () => {
-    expect(unpackLink('#section-2', v1)).toMatchObject({
-      ok: false,
-      fault: 'malformed',
-      version: null,
-    });
+    for (const anchor of ['#section-2', '#section-12']) {
+      expect(unpackLink(anchor, v1)).toMatchObject({
+        ok: false,
+        fault: 'malformed',
+        version: null,
+      });
+    }
+  });
+
+  it('reads an unprefixed link that unpacks as an older one when there is no migrate', () => {
+    const legacy = toBase64url(new TextEncoder().encode(JSON.stringify({ hue: 5 })));
+    expect(unpackLink(legacy, v1)).toMatchObject({ ok: false, fault: 'older', version: 0 });
+  });
+
+  it('answers malformed for a payload that does not read, whatever its version', () => {
+    expect(unpackLink('3.!', { version: 2 })).toMatchObject({ fault: 'malformed', version: 3 });
+    expect(unpackLink('1.!', { version: 2 })).toMatchObject({ fault: 'malformed', version: 1 });
+  });
+
+  it('answers malformed when codecFor throws', () => {
+    const old = packLink({}, { version: 1 });
+    const spec: LinkSpec<Shape> = {
+      version: 3,
+      migrate: (value) => value,
+      codecFor: (version) => {
+        if (version !== 2) throw new Error(`no codec for version ${version}`);
+        return jsonCodec;
+      },
+    };
+    expect(unpackLink(old, spec)).toMatchObject({ ok: false, fault: 'malformed', version: 1 });
   });
 
   it('reports what clean dropped, and refuses what it rejects', () => {
