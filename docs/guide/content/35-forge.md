@@ -192,6 +192,7 @@ test of the app's own can call it too.
 | `Inspector.stories.tsx`, `Inspector.stories.css` | New: the meta, the wrapper that builds a document from args, and three stories with their plays. |
 | `icons.ts` | New: the icon tables, moved out of `Stoat.tsx` so a story can mount the same list. |
 | `Panels.tsx` | The Inspector tab holds `<Inspector>`. |
+| `sideFit.ts` | Fits the sidebar into the frame beside the canvas, or under it where there is no room, as in Chapter 30, and measures the canvas for the frame's page hooks. |
 | `StylePanel.tsx` | Takes the selection's ids alone. |
 | `Stoat.tsx`, `Stoat.css` | Import the tables, and lose the two rules. |
 | `document.ts` | The session's keys carry this chapter's number. |

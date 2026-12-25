@@ -1,6 +1,6 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepRegistry, useDepSource,
+  type InsertDep, type InsertExtrasCommon, type NodeId, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
@@ -15,27 +15,44 @@ declare module '@weasel-js/core' {
   }
 }
 
+/** Runs an insert that picks its own layer, and leaves its node on the boxes layer, as one undo entry. Off every page
+ *  the kit picks the first unlocked layer, which is the backdrop's once that is unlocked. */
+function onBoxes(scene: PresetComponentProps['scene'], kind: string, insert: () => NodeId | null): NodeId | null {
+  return scene.batch(`Insert ${kind}`, () => {
+    const id = insert();
+    if (id !== null && scene.get(id)?.layer !== 'boxes') scene.setLayer(id, 'boxes');
+    return id;
+  });
+}
+
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
- *  label on the boxes layer, on the page it was drawn on, as one undo entry; any other kind goes to the dep it
- *  covers, which is how a dropped image becomes a node. */
+ *  label on the boxes layer, in the entered group or on the page it was drawn on, as one undo entry; any other kind
+ *  goes to the dep it covers, which is how a dropped image becomes a node, and ends up on the boxes layer too. */
 export function BoxInsert({ scene }: PresetComponentProps) {
   // The same store Stoat opened: the same storage, prefix, and schema.
   const prefs = useStoatPrefs();
+  const deps = useDepRegistry();
   useDepSource('insert', (below): InsertDep => ({
     layer: () => 'boxes',
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
-      if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      // A locked layer takes no insert, and the scene throws on one rather than decline it.
+      if (scene.layers.find((layer) => layer.id === 'boxes')?.locked) return null;
+      if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
       const id = scene.mintId();
       const { x, y, width, height } = bounds;
-      // Where a new node lands: the page under the point the drag began at, and the way a world pose becomes a
-      // pose in that page's frame. Off every page, it lands at the top of the tree, and the pose stays as it is.
-      const site = insertSite(scene, { at: ends?.site ?? ends?.start ?? { x, y } });
+      // Where a new node lands: the group this canvas has entered, if it takes one, else the page under the point the
+      // drag began at. It also answers the way a world pose becomes a pose in that parent's frame. Off every page, the
+      // box lands at the top of the tree, and the pose stays as it is.
+      const site = insertSite(scene, {
+        at: ends?.site ?? ends?.start ?? { x, y },
+        into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
+      });
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
       // as the box is made.
       const box: BoxData = {

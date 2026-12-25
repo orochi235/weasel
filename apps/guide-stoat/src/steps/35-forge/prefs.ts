@@ -5,11 +5,12 @@ import { pref, type PrefsStore } from '@weasel-js/prefs';
 import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
 import { localStorageAdapter } from '@weasel-js/storage';
 import type { ColorModePreference } from '@weasel-js/theme';
-import { SHELL_PREFS } from './shell';
+import { OVERVIEW, SHELL_PREFS } from './shell';
 
 /** How narrow and how wide the panels beside the canvas may be, in CSS pixels: the width leaf's range, and the
- *  range of the seam that drags it. */
-const SIDE = { min: 200, max: 480 };
+ *  range of the seam that drags it. It is the room inside the sidebar's border and scrollbar, which the stylesheet
+ *  adds, so at the least the overview still fits. */
+export const SIDE = { min: OVERVIEW.width, max: 480 };
 
 /** Stoat's preferences: how this person likes to work, kept across reloads. What the document holds, such as the
  *  grid's spacing, stays in the document. The root's name titles the dialog that draws them. */
@@ -72,7 +73,8 @@ export function useShellPrefs(): StoatPrefs {
 }
 
 /** The panels' width as the seam beside them drives it: what the kit's `ResizeHandle` takes. A drag shadows the
- *  stored width until it ends, so a stream of pointer moves is one write to the store. */
+ *  stored width until it ends, so a stream of pointer moves is one write to the store. A stored width outside the
+ *  range, from a version with another one, is read as the nearest in it. */
 export function useSideWidth(prefs: StoatPrefs) {
   const [stored, setStored] = usePref(prefs, 'panels.width');
   const [dragged, setDragged] = useState<number | null>(null);
@@ -80,5 +82,6 @@ export function useSideWidth(prefs: StoatPrefs) {
     setStored(next);
     setDragged(null);
   }, [setStored]);
-  return { value: dragged ?? stored, ...SIDE, onInput: setDragged, onChange: commit, onCancel: () => setDragged(null) };
+  const kept = Math.min(Math.max(stored, SIDE.min), SIDE.max);
+  return { value: dragged ?? kept, ...SIDE, onInput: setDragged, onChange: commit, onCancel: () => setDragged(null) };
 }
