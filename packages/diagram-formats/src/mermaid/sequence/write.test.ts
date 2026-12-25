@@ -90,6 +90,17 @@ describe('writeMermaidSequence', () => {
     expect(write({ boxes: boxes(['A'], []) }).warnings).toEqual(['Mermaid draws a box around the participants it declares; boxes left with none were dropped.']);
   });
 
+  it('warns where a created participant, declared where it is created, reads back in another column', () => {
+    const created = (id: string): SequenceData => ({
+      participants: [{ id: 'A' }, { id: 'B' }, { id: 'C' }],
+      steps: [{ kind: 'create', participant: id }, { kind: 'message', id: 'm1', from: 'A', to: id, line: 'solid', head: 'arrow' }],
+    });
+    const moved = writeMermaidSequence(page(created('B')));
+    expect(moved.warnings).toEqual(['Mermaid places a participant a step creates after those declared before it; created participants were moved right of the rest.']);
+    expect(pageOf(moved.text).data.participants.map((p) => p.id)).toEqual(['A', 'C', 'B']);
+    expect(writeMermaidSequence(page(created('C'))).warnings).toEqual([]);
+  });
+
   it('declares a box\'s members together, those only its steps name too, with a warning where that moves one', () => {
     const data: SequenceData = {
       participants: [{ id: 'A' }, { id: 'B' }, { id: 'C' }],

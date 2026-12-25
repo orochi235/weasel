@@ -125,6 +125,10 @@ class SequenceWriter {
     const order = this.data.participants.map((p) => p.id).filter((id) => !created.has(id));
     const moved = written.filter((id) => declared.has(id));
     if (order.some((id, k) => moved[k] !== id)) this.warnings.add('Mermaid declares a box\'s members together; members declared apart were moved beside each other.');
+    // A created participant is declared where it is created, so it reads back after every one declared up front.
+    const all = this.data.participants.map((p) => p.id);
+    const read = [...order, ...[...created].filter((id) => declared.has(id))];
+    if (all.some((id, k) => read[k] !== id)) this.warnings.add('Mermaid places a participant a step creates after those declared before it; created participants were moved right of the rest.');
   }
 
   /** A box's or a rect's fill as Mermaid reads one back, or none, with a warning, for a fill it would not. */
