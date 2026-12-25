@@ -128,7 +128,7 @@ export function createRulers(opts: RulersOptions): Rulers {
     eligibility: { always: true },
     actions: [pointer, guide],
     bindings,
-    layers: [draftLayer, createRulersHitLayer(hitLayerId, size, opts.guides.getGuides)],
+    layers: [draftLayer, createRulersHitLayer(hitLayerId, size, () => opts.guides.getGuides())],
     attach: (canvas) => {
       if (api !== null) throw new Error(`[guides] rulers '${id}' are attached to a canvas already; createRulers serves one canvas, so build one per canvas`);
       api = canvas;

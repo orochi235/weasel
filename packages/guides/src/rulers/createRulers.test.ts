@@ -157,6 +157,20 @@ describe('createRulers', () => {
     expect(at(200, 130)).toBeNull();
   });
 
+  it('hit-tests guides held by a class-based store, keeping its receiver', () => {
+    class Store {
+      guides: Guide[] = [{ id: 'h', axis: 'y', offset: 100 }];
+      getGuides(): readonly Guide[] { return this.guides; }
+      addGuide(g: Guide): void { this.guides.push(g); }
+      removeGuide(id: string): void { this.guides = this.guides.filter((g) => g.id !== id); }
+    }
+    const { layers } = fixture({ guides: new Store() });
+    const hit = layers.find((l) => l.id === 'rulers-hit')!;
+    const w = screenToWorld(200, 120);
+    expect(() => hit.hitTest!(w.x, w.y, undefined, VIEW, { width: 400, height: 300 })).not.toThrow();
+    expect((hit.hitTest!(w.x, w.y, undefined, VIEW, { width: 400, height: 300 }) as { initialScratch?: { part: string } }).initialScratch?.part).toBe('guide');
+  });
+
   it('claims a press near a spanned guide only along the stretch it is drawn over', () => {
     const { guides, layers } = fixture();
     guides.addGuide({ id: 'v', axis: 'x', offset: 100, span: { min: 0, max: 50 } });
