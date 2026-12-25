@@ -114,7 +114,7 @@ test('a beneath probe passes a control in a slot that takes the pointer by its o
 
 test("what lies beneath a lens leaves out a control in a slot's shadow root", () => {
   const under = floor();
-  const { interior, slot, center } = lensOver(under);
+  const { slot, center } = lensOver(under);
   const shadow = el('div', 'lk-lens-test-shown', slot).attachShadow({ mode: 'open' });
   shadow.innerHTML =
     '<button style="position:absolute;inset:0;pointer-events:auto !important">x</button>';
