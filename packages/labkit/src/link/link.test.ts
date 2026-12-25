@@ -28,6 +28,13 @@ describe('base64url', () => {
     expect(fromBase64url('ab/c')).toBeNull();
     expect(fromBase64url('abcde')).toBeNull();
   });
+
+  it('answers null for padding that does not complete the last group', () => {
+    expect([...(fromBase64url('YQ==') ?? [])]).toEqual([0x61]);
+    for (const text of ['YQ=', 'YQ===', 'YWI==', 'YWJj=', 'YWJj====', '=']) {
+      expect(fromBase64url(text)).toBeNull();
+    }
+  });
 });
 
 interface Shape {
