@@ -274,7 +274,8 @@ function buildScene<TData, TLayer extends string, TPose>(
     setSelection: (ids) => selection.set([...ids]), selectable: selection.legal,
 
     loadState(json, opts) {
-      // Validate + map up front: throws on a bad version or registry key before live state is touched.
+      // Validate + map up front: throws on a bad shape, version or registry key before live state is touched.
+      assertSnapshotShape(json);
       const layers = json.systemLayers.map(layerFromSerialized);
       const specs = quantizedSpecs(
         foldable(specsFromSerialized(json, registry, { ...opts, composition: scene.composition }), options.composition),
