@@ -236,6 +236,6 @@ export interface SnapReadoutStyle {
   color?: string;
   /** Gap and distance marks. Default blue, as the guides. */
   gapColor?: string;
-  /** Stroke width in screen px. Default 1. */
+  /** Stroke width in screen px, of lines and point glyphs alike. Default 1 for a line, 1.5 for a glyph. */
   lineWidth?: number;
 }

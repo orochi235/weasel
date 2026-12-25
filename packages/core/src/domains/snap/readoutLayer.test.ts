@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSnapOutcomeStore } from './outcomeStore';
 import { createSnapReadoutLayer } from './readoutLayer';
-import type { SnapMark } from './types';
+import type { SnapMark, SnapReadoutStyle } from './types';
 
 // World (x, y) lands at (10 + 2x, 20 + 2y) on screen.
 const VIEW = { x: -5, y: -10, scale: { x: 2, y: 2 } } as never;
 const DIMS = { width: 400, height: 400, dpr: 1 } as never;
 
-function drawn(marks: readonly SnapMark[]) {
+function drawn(marks: readonly SnapMark[], style: SnapReadoutStyle = {}) {
   const store = createSnapOutcomeStore();
   store.set(marks);
-  return createSnapReadoutLayer(store).draw(undefined, VIEW, DIMS);
+  return createSnapReadoutLayer(store, style).draw(undefined, VIEW, DIMS);
 }
 
 const coords = (c: unknown) => Array.from((c as { path: { coords: ArrayLike<number> } }).path.coords);
@@ -29,6 +29,14 @@ describe('createSnapReadoutLayer', () => {
     expect(Math.max(...c.filter((_, i) => i % 2 === 1))).toBe(85);
     // The label sits above and right of the glyph, clear of it.
     expect(cmds[1]).toMatchObject({ kind: 'text', x: 58, y: 62, runs: [expect.objectContaining({ text: 'crossing' })] });
+  });
+
+  it('strokes point glyphs and lines at the style\'s lineWidth', () => {
+    const cmds = drawn([
+      { kind: 'point', at: { x: 0, y: 0 }, glyph: 'anchor' },
+      { kind: 'line', from: { x: 0, y: 0 }, to: { x: 0, y: 50 } },
+    ], { lineWidth: 3 });
+    expect(cmds.map((c) => (c as { stroke?: { width?: number } }).stroke?.width)).toEqual([3, 3]);
   });
 
   it('draws a line as one bare segment between the screen ends', () => {

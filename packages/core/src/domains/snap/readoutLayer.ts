@@ -16,6 +16,8 @@ export function createSnapReadoutLayer(
   style: SnapReadoutStyle = {},
 ): RenderLayer<unknown> {
   const width = style.lineWidth ?? 1;
+  // A glyph is drawn a little heavier than a line unless the style sets the width.
+  const glyphWidth = style.lineWidth ?? 1.5;
   const strokeOf = (c: string) => ({ paint: { kind: 'solid' as const, color: c }, width });
   return {
     id: 'snap-readout',
@@ -35,7 +37,7 @@ export function createSnapReadoutLayer(
         const c = m.color ?? (measured ? gapColor : color);
         if (m.kind === 'point') {
           const [x, y] = worldToScreen(m.at.x, m.at.y, t);
-          out.push(...glyphCommands(m.glyph, x, y, m.label, c));
+          out.push(...glyphCommands(m.glyph, x, y, m.label, c, undefined, undefined, glyphWidth));
           continue;
         }
         const [x0, y0] = worldToScreen(m.from.x, m.from.y, t);
