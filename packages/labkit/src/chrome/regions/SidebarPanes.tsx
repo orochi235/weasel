@@ -145,8 +145,10 @@ export interface SidebarPanesProps<TCtx extends SidebarSlotContext = TrialChrome
   extends SidebarRegionProps<TCtx> {
   /** The height in pixels a seam has given each section, by contribution id. */
   heights?: Readonly<Record<string, number>>;
-  /** Fires through a seam's drag with every height, the dragged one changed. */
-  onHeightsChange?: (heights: Record<string, number>) => void;
+  /** Fires through a seam's drag with the section it moved and that section's new height. Two sections can report
+   *  before the next render, so the owner merges each into its latest value rather than into `heights`, as
+   *  `setHeights((prev) => ({ ...prev, [id]: height }))` does. */
+  onHeightChange?: (id: string, height: number) => void;
   /**
    * Fixed extent. Omit in an app — the stack measures its own box. Supply it
    * where nothing measures, notably jsdom, or every pane lays out at zero.
@@ -165,7 +167,7 @@ export function SidebarPanes<TCtx extends SidebarSlotContext = TrialChromeContex
   ctx,
   region = 'sidebar',
   heights = {},
-  onHeightsChange,
+  onHeightChange,
   viewport,
 }: SidebarPanesProps<TCtx>) {
   // Measured as it changes: a density switch resizes the bars without rendering this.
@@ -211,7 +213,7 @@ export function SidebarPanes<TCtx extends SidebarSlotContext = TrialChromeContex
                 collapsed={!c.render && folded(c)}
                 fills={c.id === filler}
                 height={getOwn(heights, c.id)}
-                onHeight={(h) => onHeightsChange?.({ ...heights, [c.id]: h })}
+                onHeight={(h) => onHeightChange?.(c.id, h)}
                 openNext={foldedAfter(order)}
               />
             ))}

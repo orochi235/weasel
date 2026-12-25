@@ -1,5 +1,6 @@
 import { act, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { RegionContribution, SidebarSection, TrialChromeContext } from '../types';
 import { SidebarPanes } from './SidebarPanes';
@@ -83,20 +84,49 @@ describe('<SidebarPanes>', () => {
   });
 
   it('reports a seam’s move as that section’s height', async () => {
-    const onHeightsChange = vi.fn();
+    const onHeightChange = vi.fn();
     const { container } = await renderSettled(
       <SidebarPanes
         contributions={contributions}
         ctx={ctx}
         viewport={VIEWPORT}
         heights={{ a: 200 }}
-        onHeightsChange={onHeightsChange}
+        onHeightChange={onHeightChange}
       />,
     );
     const seam = container.querySelector('[role="separator"]') as HTMLElement;
     seam.focus();
     seam.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    expect(onHeightsChange).toHaveBeenCalledWith({ a: 208 });
+    expect(onHeightChange).toHaveBeenCalledWith('a', 208);
+  });
+
+  it('keeps both heights when two seams report before the next render', async () => {
+    let held: Record<string, number> = {};
+    function Owner() {
+      const [heights, setHeights] = useState<Record<string, number>>({ a: 200 });
+      held = heights;
+      return (
+        <SidebarPanes
+          contributions={contributions}
+          ctx={ctx}
+          viewport={VIEWPORT}
+          heights={heights}
+          onHeightChange={(id, h) => setHeights((prev) => ({ ...prev, [id]: h }))}
+        />
+      );
+    }
+    await renderSettled(<Owner />);
+    const [upper, lower] = screen.getAllByRole('separator');
+    if (!upper || !lower) throw new Error('no seams');
+    // One act, so neither report renders before the other is made.
+    act(() => {
+      upper.focus();
+      upper.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      lower.focus();
+      lower.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    expect(held.a).toBe(208);
+    expect(held.b).toEqual(expect.any(Number));
   });
 
   it('opens a folded section when the seam after it is dragged into the open one below', async () => {
