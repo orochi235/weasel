@@ -92,7 +92,7 @@ export function useViewAim(args: {
     controlledBy: held === 'aim' ? 'aim' : 'view',
   });
   const { getView, setViewFromInput, reclamp } = state;
-  // A commit can leave the view's rect another size, which no write reports.
+  // A commit can leave the view's rect another size, or its bounds elsewhere, which no write reports.
   useEffect(() => { reclamp(); });
 
   const aim = useCallback((): ViewAim => {

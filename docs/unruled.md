@@ -8331,3 +8331,9 @@ Calls the lanes made without a ruling:
   to `0` and the reopening after it included. One whose box is `0` at mount reports `{ width: 0, … }` at mount, which
   the contract ("every size the surface takes, once at mount") says; it used to wait for a nonzero measurement.
   Treating a measured `0` as unmeasured was the alternative (core.canvas.part4 D27).
+- 2026-12-25 (the ruling's direction, scour fix 1764): a camera reclamps after any commit whose size or `viewBounds`
+  numbers differ from those it last clamped for, a plain rect compared by its numbers, so new bounds at a fixed size
+  hold the view as a resize does. Function bounds (`'content'`) are left alone. A derived (thunk) camera is clamped
+  too: the clamped view for the current frame goes to `onViewChange` once per change of size or bounds, and with no
+  `onViewChange` nothing happens. Excluding derived cameras, as before, was the alternative (core.canvas.part4 D45,
+  D35).

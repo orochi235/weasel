@@ -43,7 +43,7 @@ import { useCanvasPaint, usePaintedVersion } from './useCanvasPaint';
 import { layerHover } from './layerHover';
 import { useClientToWorld } from './useClientToWorld';
 import { useCanvasWorker, type WorkerStack } from './renderWorker/useWorkerStack';
-import { useReclampOnResize } from './useCanvasView';
+import { useReclamp } from './useCanvasView';
 import { WorkerCanvasStack } from './renderWorker/WorkerCanvasStack';
 
 export type { CanvasProps, CanvasRetainOptions } from './canvasProps';
@@ -79,7 +79,7 @@ function CanvasInner<TPose>(
   const paintRef = useRef<() => boolean>(() => false);
   const chromeRef = useRef<CanvasChromeColors | null>(null);
   // Ahead of the surface, whose resize paint would otherwise show the view before it is held in its bounds.
-  useReclampOnResize(viewState.reclamp, width, height);
+  useReclamp(viewState.reclamp);
   const { lease, requestRedraw, subscribeFrame, subscribeBeforePaint, subscribeResume } = useCanvasSurface(
     useCallback(() => { chromeRef.current?.refresh(); return paintRef.current(); }, []),
     { syncPaint: props.syncPaint ?? false, target: canvasRef, dpr: props.dpr, redrawOn: props.redrawOn, shaders: props.shaders, onCommit: 'redraw', size: { width, height },

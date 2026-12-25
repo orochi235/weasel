@@ -27,9 +27,9 @@ export interface CameraProps {
   onViewChange?: (next: View) => void;
   /**
    * Optional world-space rect that constrains pan: every write to the view passes through
-   * `clampView` first, keeping the visible rect inside `viewBounds`, and so do `defaultView`
-   * and a resize of the canvas. An axis where the visible rect is larger than the bounds is
-   * centered. Has no effect on `scale`.
+   * `clampView` first, keeping the visible rect inside `viewBounds`, and so do `defaultView`,
+   * a resize of the canvas, and a change of the bounds themselves. An axis where the visible rect
+   * is larger than the bounds is centered. Has no effect on `scale`.
    */
   viewBounds?: Rect;
 }
@@ -81,8 +81,12 @@ export interface CanvasViewState {
   /** Drop every subscriber, on unmount. */
   clearSubscribers: () => void;
   /** Bring the view back inside `viewBounds` at the size the camera now looks
-   *  through, as an input write would. Call when that size changes: bounds
-   *  hold the visible rect, which a resize moves with no write. */
+   *  through, as an input write would, when that size or the bounds' numbers
+   *  differ from those it last clamped for: bounds hold the visible rect, which
+   *  a resize or new bounds move with no write. Cheap otherwise, so call it
+   *  after every commit. A controlled or derived camera forwards the clamped
+   *  view to `onViewChange`, and without one does nothing. Function bounds
+   *  (`'content'`) always hold what the view shows, so they are left alone. */
   reclamp: () => void;
 }
 
@@ -158,14 +162,24 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
   }, []);
   const clearSubscribers = useCallback(() => { viewSubsRef.current = createEmitter(); }, []);
 
+  /** The size and bounds the view was last clamped for; null while there was nothing to clamp for. */
+  const clampedForRef = useRef<string | null>(null);
   const reclamp = useCallback(() => {
-    const { viewBounds: bounds, dims: size, derived } = live.current;
+    const { viewBounds: bounds, dims: size, controlled, onViewChange: forward } = live.current;
     const dims = size();
     // An unmeasured canvas shows nothing to hold inside anything.
-    if (!bounds || derived || !(dims.width > 0 && dims.height > 0)) return;
+    if (!bounds || typeof bounds === 'function' || !(dims.width > 0 && dims.height > 0)) {
+      clampedForRef.current = null;
+      return;
+    }
+    // By numbers: a consumer passes an inline rect, a new object every render.
+    const key = `${dims.width},${dims.height},${bounds.x},${bounds.y},${bounds.width},${bounds.height},${bounds.rotation ?? 0},${String(bounds.transform ?? '')}`;
+    if (key === clampedForRef.current) return;
+    clampedForRef.current = key;
+    // A controlled or derived camera is moved only through its handler; with none, nothing can move it.
+    if (controlled && !forward) return;
     const view = getView();
-    const reach = typeof bounds === 'function' ? bounds(view, dims) : bounds;
-    if (reach && !sameView(clampView(view, reach, dims), view)) write(view, false);
+    if (!sameView(clampView(view, bounds, dims), view)) write(view, false);
   }, [live, getView, write]);
 
   return {
@@ -174,8 +188,8 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
   };
 }
 
-/** Run a camera's `reclamp` when the size it looks through changes. Call after whatever its `dims` reads
- *  through is current for the commit. */
-export function useReclampOnResize(reclamp: () => void, width: number, height: number): void {
-  useLayoutEffect(() => { reclamp(); }, [reclamp, width, height]);
+/** Run a camera's `reclamp` after every commit, which clamps when the size it looks through or its bounds changed.
+ *  Call after whatever its `dims` reads through is current for the commit. */
+export function useReclamp(reclamp: () => void): void {
+  useLayoutEffect(() => { reclamp(); });
 }

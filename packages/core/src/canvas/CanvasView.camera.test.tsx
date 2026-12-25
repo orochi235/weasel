@@ -107,6 +107,30 @@ describe('<CanvasView> camera', () => {
     expect(camera.getView().x).toBe(10);
   });
 
+  it('holds its view inside viewBounds replaced at the same size', () => {
+    const { camera, rerender } = mount({ viewBounds: { x: 0, y: 0, width: 400, height: 100 } });
+    act(() => { camera.setView(at(250)); });
+    expect(camera.getView().x).toBe(250);
+    // A new inline rect each render, the same numbers: nothing moves.
+    act(() => { rerender({ viewBounds: { x: 0, y: 0, width: 400, height: 100 } }); });
+    expect(camera.getView().x).toBe(250);
+    act(() => { rerender({ viewBounds: { x: 0, y: 0, width: 150, height: 100 } }); });
+    expect(camera.getView().x).toBe(50);
+  });
+
+  it('forwards the clamped view of a derived camera once when its rect leaves the bounds, and not again', () => {
+    const onViewChange = vi.fn();
+    const viewBounds = { x: 0, y: 0, width: 150, height: 100 };
+    const { rerender } = mount({ view: () => at(50), viewBounds, onViewChange });
+    expect(onViewChange).not.toHaveBeenCalled();
+    // 140 wide shows [50, 190], past the 150-wide bounds: the consumer is told x = 10.
+    act(() => { rerender({ view: () => at(50), viewBounds, onViewChange, bounds: { ...PANEL, width: 140 } }); });
+    expect(onViewChange.mock.calls.map(([v]) => v.x)).toEqual([10]);
+    // The consumer declines it: later commits at the same size and bounds ask nothing more.
+    act(() => { rerender({ view: () => at(50), viewBounds, onViewChange, bounds: { ...PANEL, width: 140 } }); });
+    expect(onViewChange).toHaveBeenCalledTimes(1);
+  });
+
   it('tells subscribers of a write an action made inside the view', () => {
     const { camera, viewDep } = mount();
     const seen = vi.fn();
