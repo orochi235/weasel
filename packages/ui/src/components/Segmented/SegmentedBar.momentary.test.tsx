@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act, render, fireEvent, screen } from '@testing-library/react';
 import { SegmentedBar } from './SegmentedBar';
+import { RunScope } from '../Run';
 
 function items(onAction = () => {}) {
   return [
@@ -39,6 +40,37 @@ describe('SegmentedBar momentary mode', () => {
     const { container } = render(<SegmentedBar mode="momentary" items={items(onAction)} />);
     fireEvent.keyDown(container.querySelectorAll('button')[2], { key: ' ' });
     expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the cross-axis arrows of a horizontal bar to the page', () => {
+    const { container } = render(<SegmentedBar mode="momentary" items={items()} aria-label="Edit" />);
+    const btns = container.querySelectorAll<HTMLButtonElement>('button');
+    act(() => btns[0].focus());
+    const down = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+    act(() => { btns[0].dispatchEvent(down); });
+    expect(document.activeElement).toBe(btns[0]);
+    expect(down.defaultPrevented).toBe(false);
+  });
+
+  it('walks a vertical bar with Up and Down and leaves Left and Right to the page', () => {
+    const { container } = render(<SegmentedBar mode="momentary" orientation="vertical" items={items()} aria-label="Edit" />);
+    const btns = container.querySelectorAll<HTMLButtonElement>('button');
+    act(() => btns[0].focus());
+    const right = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    act(() => { btns[0].dispatchEvent(right); });
+    expect(document.activeElement).toBe(btns[0]);
+    expect(right.defaultPrevented).toBe(false);
+    fireEvent.keyDown(btns[0], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(btns[1]);
+  });
+
+  it('takes the orientation of the run it sits in', () => {
+    const { container } = render(<RunScope orientation="vertical"><SegmentedBar mode="momentary" items={items()} aria-label="Edit" /></RunScope>);
+    const btns = container.querySelectorAll<HTMLButtonElement>('button');
+    fireEvent.keyDown(btns[0], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(btns[1]);
+    fireEvent.keyDown(btns[1], { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(btns[1]);
   });
 
   it('skips a disabled item when navigating', () => {

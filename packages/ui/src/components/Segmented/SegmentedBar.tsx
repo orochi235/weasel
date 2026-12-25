@@ -15,7 +15,7 @@ import {
 import { SWEEP_INDEX_ATTR, useSegmentSweepDrags, useSweepGuard, type SegmentSweep, type SegmentSweepEdit } from './segmentSweep';
 import s from './segmentedControl.module.css';
 import { SegmentCell, SLOT_ATTR } from './segmentCell';
-import { SegmentedRow, segmentClassName, segmentPlaceProps, useSegmentedTiling, type SegmentedGridProps, type SegmentState } from './segmentedRow';
+import { SegmentedRow, segmentClassName, segmentPlaceProps, useCurvedRun, useSegmentedTiling, type SegmentedGridProps, type SegmentState } from './segmentedRow';
 import type { SegmentedVariant } from './segmentedVariant';
 import { tilingRoving } from '../../tiling';
 import { selectionRoving } from '../../selectionRoving';
@@ -24,7 +24,7 @@ import { useRovingTabIndex, type UseRovingTabIndexOptions } from '../../useRovin
 import { FitScope, useFitScope } from '../FitLabel/FitLabel';
 import { ButtonTooltip, useButtonAccess, type TooltipFields } from '../Tooltip/buttonTooltip';
 import { holdScope, type DisableableProps, type ReadOnlyProps } from '../Disabled';
-import type { Orientation } from '../Run';
+import { useRun, type Orientation } from '../Run';
 import { useFieldControl } from '../Field/fieldSemantics';
 import { elementKeyFor } from '../../optionKey';
 
@@ -188,7 +188,11 @@ function behaviorOf<V extends string | number>(
  * `usePrefChoice(store, path)` (`@weasel-js/prefs/react`) onto it rather than holding the state yourself.
  */
 export function SegmentedBar<V extends string | number = string>(props: SegmentedBarProps<V>): ReactElement {
-  const { className, height, size, variant, orientation } = props;
+  const { className, height, size, variant } = props;
+  // The way the row runs, as it draws and announces it.
+  const enclosing = useRun();
+  const curved = useCurvedRun() !== undefined;
+  const orientation = props.orientation ?? enclosing.orientation;
   const naming = useFieldControl({ 'aria-label': props['aria-label'], 'aria-labelledby': props['aria-labelledby'], 'aria-describedby': props['aria-describedby'] });
   const { items, capped } = itemsOf(props);
   useWarnCapped(capped, props['aria-label']);
@@ -201,7 +205,10 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   const resolved = useControlSize(size);
   // One cell in a row makes every segment a cell, so the row's first and last stay the same kind of element.
   const cells = items.some((item) => 'after' in item);
-  const roving = useRovingTabIndex({ itemSelector: `button.${s.segment}, .${s.cellButton}`, ...(tiles ? tilingRoving(tiles) : {}), ...behavior.keys });
+  // A straight, untiled toolbar runs one way and leaves the cross-axis arrows to the page; a radiogroup answers all four,
+  // a tiled bar walks by its columns, and a curved row has no one axis.
+  const oneAxis = props.mode === 'momentary' && !tiles && !curved;
+  const roving = useRovingTabIndex({ itemSelector: `button.${s.segment}, .${s.cellButton}`, orientation: oneAxis ? orientation : 'both', ...(tiles ? tilingRoving(tiles) : {}), ...behavior.keys });
   // Segment labels drawn as `FitLabel`s shorten together when the bar is squeezed or will not fit where it sits.
   const fit = useFitScope(roving.rootRef);
 
