@@ -190,6 +190,21 @@ describe('ruleTargets', () => {
     expect(t.offsetFrom).toEqual([]);
   });
 
+  it("leaves out a surface whose own rule failed, though the parent's color resolves under its name, and measures nothing against it", () => {
+    const def: ThemeDefinition = {
+      name: 'sunk',
+      extends: 'weasel',
+      semantics: {
+        'surface-sunken': { ramp: 'gray', step: '55' },
+        probe: { value: '#123456', type: 'color', check: { contrast: 3, against: ['surface-sunken'] } },
+      },
+    } as unknown as ThemeDefinition;
+    expect(targetsIn(def, 'probe').surfaces).not.toContain('surface-sunken');
+    const probe = rowsOf(def).find((r) => r.name === 'probe')!;
+    expect(probe.cells.flatMap((c) => c.checks.map((k) => k.ratio))).toEqual(probe.cells.map(() => null));
+    expect(probe.worst?.pass).toBe(false);
+  });
+
   it('leaves out a surface that is not a solid color', () => {
     const def: ThemeDefinition = { name: 'clear', semantics: { a: { value: 'transparent', type: 'color' }, b: { value: '#eeeeee', type: 'color' } } };
     expect(targetsIn(def, 'b').surfaces).toEqual([]);

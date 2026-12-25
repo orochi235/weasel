@@ -101,6 +101,12 @@ export function rampStepsFor(chain: ThemeDefinition, name: string, where: Readon
   );
 }
 
+/** The resolved color of `name` in `v`, only where this draft derived a token for it: the baked theme leaves out a token
+ *  that failed, and the resolved one then falls through to what the parent theme gives, which derive never measures. */
+function derivedColor(v: ModeView, name: string): string | undefined {
+  return getOwn(v.result.tokens, name) === undefined ? undefined : (v.resolved as Readonly<Record<string, string>>)[`--wzl-${name}`];
+}
+
 /**
  * What a rule for `name` can point at, judged in `views`: the derivations at the selections where the rule applies. A
  * semantic that reads `name` is left out of every list, since naming it would make derive throw a cycle.
@@ -108,7 +114,7 @@ export function rampStepsFor(chain: ThemeDefinition, name: string, where: Readon
 export function ruleTargets(name: string, chain: ThemeDefinition, views: readonly ModeView[]): RuleTargets {
   const others = Object.keys(chain.semantics ?? {}).filter((n) => n !== name && !reaches(chain, n, name));
   const everywhere = (test: (v: ModeView, n: string) => boolean) => (views.length === 0 ? [] : others.filter((n) => views.every((v) => test(v, n))));
-  const resolved = (v: ModeView, n: string) => (v.resolved as Readonly<Record<string, string>>)[`--wzl-${n}`];
+  const resolved = (v: ModeView, n: string) => derivedColor(v, n);
   return {
     offsetFrom: everywhere((v, n) => stepOf(n, v.result) !== undefined),
     surfaces: everywhere((v, n) => {
@@ -226,7 +232,7 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
         const hex = final[`--wzl-${name}`] ?? text(token.value);
         const solid = solidHex(hex);
         const checks = wantedAt(rule, v.selection).map((w) => {
-          const other = final[`--wzl-${w.against}`];
+          const other = derivedColor(v, w.against);
           const otherSolid = other === undefined ? undefined : solidHex(other);
           return { ...w, ratio: solid !== undefined && otherSolid !== undefined ? contrast(solid, otherSolid) : null };
         });
