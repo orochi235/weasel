@@ -196,6 +196,20 @@ describe('commitLeaf — a declared field', () => {
     w.reset({ current: [asNodeId('f')] }, [clip], 'Clip');
     expect(f().pose).toEqual({ x: 0, settled: 1 });
   });
+
+  it('settles a declared field\'s edit under the entry the node was edited under, not the one its new value routes to', () => {
+    const scene = createScene<{ kind: string }, 'default', Record<string, number>>({
+      composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }],
+    });
+    scene.add({ id: asNodeId('f'), kind: 'group', layer: 'default', pose: { x: 0 }, data: { kind: 'thing' }, clip: 'outline' });
+    const by = (tag: string) => (next: { pose: unknown; data: unknown }) => ({ ...next, pose: { ...(next.pose as object), [tag]: 1 } });
+    // A host routes a clipped node to one entry and an unclipped one to another.
+    const w = leafWrites(scene, (node) => (node.clip != null ? by('clipped') : by('unclipped')));
+    const clip = { path: 'clip', leaf: { kind: 'string', name: 'Clip', description: '', default: '' } as PrefLeaf };
+    w.commit({ current: [asNodeId('f')] }, clip, () => null);
+    const f = scene.get(asNodeId('f'))!;
+    expect([f.clip ?? null, f.pose]).toEqual([null, { x: 0, clipped: 1 }]);
+  });
 });
 
 describe('leafWrites over an object whose field is bounded by another', () => {
