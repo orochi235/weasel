@@ -95,7 +95,7 @@ describe('the hash router', () => {
     go('#__get_started');
     renderWithIcons(<WeaselDemos />);
     await heading('Get started');
-    expect(within(screen.getByRole('main')).getByRole('heading', { level: 2, name: 'Install' })).toBeTruthy();
+    expect(within(screen.getByRole('main')).getByRole('heading', { level: 3, name: 'Install' })).toBeTruthy();
   });
 
   it('returns to the front page from the sidebar wordmark', async () => {

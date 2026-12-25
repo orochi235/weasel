@@ -633,9 +633,9 @@ only story runner in the repo.
   Closes when every Stoat caller passes a guard, a refused Open leaves the scene and its history unchanged, and a file
   saved by each step still opens there with its history restored.
 
-- **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
-  `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`
-  (`apps/site/releaseIcons.ts`) has no entry for them, so their chips draw no glyph; the badges are drawn in
+- **(P3) [maintainer] Eleven published packages have no badge on the site's Releases chips:** `export`, `lottie`,
+  `paint-kinds`, `prefs-editor`, `prefs-kernel`, `prefs-schema`, `replay`, `scale`, `text-tools`,
+  `tiles`, and `ui-canvas`. `PACKAGE_ICONS` (`apps/site/releaseIcons.ts`) has no entry for them, so their chips draw no glyph; the badges are drawn in
   `apps/site/icons/packages.mjs` and need the maintainer's sketch first. `releaseIcons.test.ts` holds the list
   and fails on a new package without one. Closes when every one has one.
 
