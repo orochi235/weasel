@@ -84,8 +84,7 @@ describe('TileCache throwing callbacks', () => {
 
   it('frees and uncounts a tile put at the same key from inside a release', () => {
     const freed: string[] = [];
-    let cache!: TileCache<typeof key, { name: string }>;
-    cache = new TileCache<typeof key, { name: string }>(createPlaneScheme(256), {
+    const cache: TileCache<typeof key, { name: string }> = new TileCache<typeof key, { name: string }>(createPlaneScheme(256), {
       bytesOf: (p) => p.name.length,
       release: (p) => {
         freed.push(p.name);
@@ -119,8 +118,7 @@ describe('TileCache trim', () => {
 
   it('frees each tile once when a release during trim replaces a tile the trim has yet to reach', () => {
     const freed: string[] = [];
-    let cache!: TileCache<typeof a, string>;
-    cache = new TileCache<typeof a, string>(scheme, {
+    const cache: TileCache<typeof a, string> = new TileCache<typeof a, string>(scheme, {
       bytesOf: () => 1, maxBytes: 0, minCount: 1,
       release: (p) => { freed.push(p); if (p === 'a') cache.put(b, 'd', 5, 0); },
     });
