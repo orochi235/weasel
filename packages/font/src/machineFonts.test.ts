@@ -222,4 +222,26 @@ describe('machine-font outlines', () => {
     disableMachineFontOutlines();
     expect(release).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps nothing from an enable still pending when switched off', async () => {
+    listCanvasFonts.mockReturnValue([{ family: 'Impact', enrollment: 'explicit' }]);
+    let grant!: (v: { families: string[]; faces: number }) => void;
+    enableLocalFontOutlines.mockReturnValue(new Promise((resolve) => { grant = resolve; }));
+    const pending = enableMachineFontOutlines();
+    disableMachineFontOutlines();
+    grant({ families: ['Impact'], faces: 1 });
+    await pending;
+    expect(release).toHaveBeenCalledTimes(1);
+    disableMachineFontOutlines();
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an enable that starts after a switch-off', async () => {
+    listCanvasFonts.mockReturnValue([{ family: 'Impact', enrollment: 'explicit' }]);
+    disableMachineFontOutlines();
+    await enableMachineFontOutlines();
+    expect(release).not.toHaveBeenCalled();
+    disableMachineFontOutlines();
+    expect(release).toHaveBeenCalledTimes(1);
+  });
 });

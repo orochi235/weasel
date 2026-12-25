@@ -158,8 +158,11 @@ export function registerAvailableFonts(
  * Resolves the families that gained outlines; rejects where the API is absent or the user refuses.
  */
 export async function enableMachineFontOutlines(): Promise<readonly string[]> {
+  const generation = outlineGeneration;
   const held = await holdMachineFontOutlines();
-  machineOutlineReleases.push(held.release);
+  // Switched off while the permission or the font files were awaited: the faces are not kept.
+  if (generation !== outlineGeneration) held.release();
+  else machineOutlineReleases.push(held.release);
   return held.result.families;
 }
 
@@ -170,6 +173,8 @@ export function holdMachineFontOutlines(): Promise<HeldLocalFontOutlines> {
 
 /** The releases of the faces each {@link enableMachineFontOutlines} call registered. */
 const machineOutlineReleases: (() => void)[] = [];
+/** Moved on by each {@link disableMachineFontOutlines}, so an enable still pending when it ran keeps nothing. */
+let outlineGeneration = 0;
 
 /** The families a `registerCanvasFont` call enrolled, leaving out those the `'canvas'` fallback policy enrolled on a
  *  miss, whose enrollment can lapse. */
@@ -178,7 +183,9 @@ function explicitFamilies(): string[] {
 }
 
 /** Return the families {@link enableMachineFontOutlines} upgraded to distance fields: every outline face it
- *  registered that nothing else holds. A face the app or `enableLocalFontOutlines` registered stays. */
+ *  registered that nothing else holds, including those of a call still pending, which it releases when it resolves.
+ *  A face the app or `enableLocalFontOutlines` registered stays. */
 export function disableMachineFontOutlines(): void {
+  outlineGeneration++;
   for (const release of machineOutlineReleases.splice(0)) release();
 }
