@@ -11,8 +11,9 @@ import { loadTestFont, outlineScene, registerTestFont, TEXT } from '../shared/te
 import { loadFontOutlines } from '@weasel-js/font';
 import { heldPathWarpOf } from './pathWarp';
 import {
-  configureWarpAction, createAddPinAction, createRemovePinAction, createWarpDragAction, expandWarpAction, type WarpHandleScratch,
+  configureWarpAction, createWarpDragAction, expandWarpAction, type WarpHandleScratch,
 } from './warpActions';
+import { createAddPinAction, createRemovePinAction } from './warpPinActions';
 import { createActionDeps, type Action } from '@weasel-js/routing';
 import type { DepRegistry } from '@weasel-js/routing/react';
 import { kneadAction } from '../knead/knead';

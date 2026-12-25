@@ -6,8 +6,9 @@ import { actionsTagged, PATH_GESTURE_TAGS, type FeaturePreset } from '@weasel-js
 import { sliceAction } from './slice/slice';
 import { pathToolsPreset } from './featurePresets';
 import {
-  createAddPinAction, createRemovePinAction, createWarpDragAction, createWarpGrabAction,
+  createWarpDragAction, createWarpGrabAction,
 } from './warp/warpActions';
+import { createAddPinAction, createRemovePinAction } from './warp/warpPinActions';
 import type { WarpKind } from './warp/warpTargets';
 import * as presets from '@weasel-js/editing/presets';
 

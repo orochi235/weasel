@@ -18,8 +18,9 @@ import { heldPathWarpOf, resolvePathWarp } from './pathWarp';
 import { splitByWarp } from './warpTargets';
 import { readWarpSettings, warpSettingsParams } from './warpSettingsForm';
 import {
-  configureWarpAction, createAddPinAction, createWarpDragAction, expandWarpAction, type WarpHandleScratch,
+  configureWarpAction, createWarpDragAction, expandWarpAction, type WarpHandleScratch,
 } from './warpActions';
+import { createAddPinAction } from './warpPinActions';
 import * as ops from '@weasel-js/core/ops';
 
 type S = AnyScene;
