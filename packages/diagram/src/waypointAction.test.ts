@@ -6,7 +6,8 @@ import { IDENTITY_POSE_COMPOSITION,
 import { createSnapSession2dForTests } from '@weasel-js/core/test-seams';
 import type { Vec2 } from '@weasel-js/core/math';
 import type { GraphNodeLike } from './graph';
-import { WAYPOINT_AFFORDANCE_KIND } from './waypointLayer';
+import { WAYPOINT_AFFORDANCE_KIND, routeStateOf } from './waypointLayer';
+import { createEdgeEnds } from './edgeEndLayer';
 import { createRemoveWaypointAction } from './routeCommands';
 import { createRouteEditAction, routedData, type RouteEdit, type RouteEditOptions } from './waypointAction';
 import { pinSegment, type RouteHandle } from './waypoints';
@@ -342,6 +343,45 @@ describe('createRemoveWaypointAction', () => {
     expect(enabledAt('ab', 200, 20)).not.toBe(true);
     expect(enabledAt('ac', 200, 120)).not.toBe(true);
     expect(enabledAt('ab', 230, 100, [{ x: 200, y: 100 }])).not.toBe(true);
+  });
+
+  describe('on a self-loop with no waypoints of its own', () => {
+    const looped = (router: string) => () => [
+      shape('A', 0, 0),
+      { node: { id: 'aa', kind: 'mark', dependsOn: ['A', 'A'], data: { diagram: { from: {}, to: {}, router } } } as GraphNodeLike, pose: { x: 0, y: 0, width: 0, height: 0 } },
+    ];
+    const handlesOf = (router: string) => routeStateOf(createEdgeEnds(looped(router))('aa')! as never).handles;
+
+    it('declines to remove the turning point the router made, which would come straight back', () => {
+      const vertex = handlesOf('straight').find((h) => h.kind === 'vertex');
+      expect(vertex).toBeDefined();
+      const commit = vi.fn();
+      const action = createRemoveWaypointAction<Rect>({ participants: looped('straight'), selected: () => ['aa'], commit });
+      (action.invoker as ImmediateInvoker).run({} as never, { world: vertex!.at, affordance: press('aa', vertex!) });
+      expect(commit).not.toHaveBeenCalled();
+      expect(action.enabled!({} as never, vertex!.at)).not.toBe(true);
+    });
+
+    it('declines to unpin a segment of an avoid loop', () => {
+      const segments = handlesOf('avoid').filter((h) => h.kind === 'segment');
+      expect(segments.length).toBeGreaterThan(0);
+      const commit = vi.fn();
+      const action = createRemoveWaypointAction<Rect>({ participants: looped('avoid'), selected: () => ['aa'], commit });
+      for (const h of segments) (action.invoker as ImmediateInvoker).run({} as never, { world: h.at, affordance: press('aa', h) });
+      expect(commit).not.toHaveBeenCalled();
+    });
+
+    it('still lets the turning point be dragged, which hands the loop to the author', () => {
+      const vertex = handlesOf('straight').find((h) => h.kind === 'vertex')!;
+      const commit = vi.fn();
+      const invoker = createRouteEditAction<Rect>({ participants: looped('straight'), selected: () => ['aa'], commit }).invoker!;
+      if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+      const h = invoker.start(ctxAt(vertex.at, vertex.at.x, vertex.at.y, { affordance: press('aa', vertex) }));
+      const to = { x: vertex.at.x + 20, y: vertex.at.y - 30 };
+      h.onMove!(ctxAt(vertex.at, to.x, to.y));
+      h.onEnd!(ctxAt(vertex.at, to.x, to.y), 'commit');
+      expect(commit.mock.calls[0]![0]).toEqual({ edgeId: 'aa', waypoints: [to] });
+    });
   });
 
   it('only removes the winning handle when selected routes overlap', () => {
