@@ -145,6 +145,8 @@ const NON_VALUE_KEYS: Record<string, ReadonlySet<string>> = {
   TSTypeAssertion: new Set(['typeAnnotation']),
   TSEnumMember: new Set(['id']),
   JSXAttribute: new Set(['name']),
+  // `A.icon` in a type or an `import x = A.icon` names a member of `A`, as a member expression's property does.
+  TSQualifiedName: new Set(['right']),
 };
 
 /** The value a JSX element name reads, if any: the root of a member name, or an identifier that is not an intrinsic tag. */

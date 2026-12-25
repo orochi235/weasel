@@ -123,6 +123,11 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     expect(warnings.join('\n')).toMatch(/w\.ts.*@app\/icons\.gen/);
   });
 
+  it('says nothing of a namespace member named icon in a qualified name, but warns on icon as its root', () => {
+    expect(warned(`import { icon } from './icons.gen';\nimport Glyph = Shapes.icon;\nlet t: Shapes.icon;\nicon('x');\n`)).toBe('');
+    expect(warned(`import { icon } from './icons.gen';\nimport Glyph = icon.x;\nicon('x');\n`)).toMatch(/used other than as a direct call in 1 place/);
+  });
+
   it('warns on icon used other than as a direct call', () => {
     for (const use of [`['undo'].map(icon);`, `const f = icon;\nf('undo');`, 'icon`undo`;', `const o = { icon };`, `call(icon as never);`]) {
       expect(warned(`import { icon } from './icons.gen';\n${use}\n`)).toMatch(/w\.ts.*used other than as a direct call/);
