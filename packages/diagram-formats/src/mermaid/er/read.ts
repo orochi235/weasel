@@ -44,6 +44,8 @@ export function readErDiagram(text: string): ImportResult {
     } else if (s.kind === 'relation') {
       entity(s.from);
       entity(s.to);
+      for (const name of s.fromClasses) styles.assign(s.from, name);
+      for (const name of s.toClasses) styles.assign(s.to, name);
       edges.push({
         from: s.from, to: s.to, ...(s.label !== '' ? { label: decodeEntities(s.label, true) } : {}),
         colors: { markerStart: CROWS[s.fromCard], markerEnd: CROWS[s.toCard], ...(s.dashed ? { dash: [4, 4] } : {}) },

@@ -248,12 +248,16 @@ naming the line on text it cannot read, and warns of what it drops.
 
 | Mermaid | Diagram |
 | --- | --- |
-| `A`, `A["Label"]` | a box of its name row |
+| `A`, `A["Label"]` | a box of its name row; a name is bare (letters and digits of any script, `_`, `-`, `*`) or double-quoted, `"Order Item"`, its id the text inside the quotes |
 | `A { type name PK, FK "comment" }` | a divider, then a `field` row per attribute: the type as its label; the name, keys, and comment as its value |
 | `\|o` `\|\|` `}o` `}\|` (and mirrored) | `crow-zero-one`, `crow-one`, `crow-zero-many`, `crow-one-many` at that end |
 | `--`, `..` | solid, dashed |
 | `A \|\|--o{ B : label` | the label |
-| `style`, `classDef`, `class` | colors |
+| `style`, `classDef`, `class`, `:::` | colors |
+
+The writer spells an id bare where Mermaid reads it bare, else quoted, its colors then by a `classDef` and `:::` since
+`style` takes no quoted name. An id no quote holds (a `"`, `%`, backslash, or line break in it) is written cleaned, with
+a warning.
 
 `mindmap`, notation `'mindmap'`:
 

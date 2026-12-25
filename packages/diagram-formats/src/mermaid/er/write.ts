@@ -4,12 +4,12 @@ import type { DataNode, LayoutDirection } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, type GraphOut } from '../../graphWrite';
-import { ACC_WORDS, readsAsStatement, titleLines } from '../common/lines';
+import { readsAsStatement, titleLines } from '../common/lines';
 import { dashed, markerKey, styleProps, warnDash } from '../common/styles';
-import { mermaidEscaped, mermaidIds, oneLine } from '../common/text';
+import { mermaidEscaped, mermaidIds, oneLine, unquote } from '../common/text';
 import { labelRows } from '../../rowLines';
 import { ER_COVERAGE } from './coverage';
-import { ATTRIBUTE } from './parse';
+import { ATTRIBUTE, ER_BARE_NAME, ER_QUOTED_NAME } from './parse';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
 
@@ -32,6 +32,23 @@ function entityParts(out: GraphOut, node: DataNode): { name: string; attributes:
   return { name, attributes };
 }
 
+/** A bare name Mermaid's ER lexer reads as a keyword before it reads a name, its rules being tried in order: a `u`
+ *  (a parent end), `to`, `one`, `many`, `1`, `--`, or a statement word, in any case. Such a name is written quoted. */
+const KEYWORD_LEAD = /^(?:u|to|one|many|class|style|erdiagram|acctitle|accdescr|1|--)/i;
+
+/** Each node's id as an ER diagram spells it: bare where Mermaid reads it bare, else in quotes, else, with a warning,
+ *  cleaned to a name no other id takes. */
+function erNames(out: GraphOut, ids: readonly string[]): Map<string, string> {
+  const held = ids.filter((id) => ER_QUOTED_NAME.test(id));
+  const cleaned = mermaidIds(ids.filter((id) => !ER_QUOTED_NAME.test(id)), {
+    unicode: true, keywords: [], reserved: held, id: ER_QUOTED_NAME,
+    renamed: () => out.warnings.add('Mermaid ER entity names hold no quote, %, backslash, or line break; ids with one were written cleaned.'),
+  });
+  const spelled = (name: string) =>
+    ER_BARE_NAME.test(name) && !KEYWORD_LEAD.test(name) ? name : `"${name}"`;
+  return new Map(ids.map((id) => [id, spelled(cleaned.get(id) ?? id)]));
+}
+
 function end(out: GraphOut, marker: MarkerRef | null | undefined, side: 0 | 1): string {
   const key = markerKey(marker, (m) => out.warnings.add(m));
   if (key === 'crow-many') {
@@ -49,13 +66,18 @@ export function writeErDiagram(doc: DiagramDocument, opts?: WriteOptions): Expor
   if (out === null) return { text: 'erDiagram\n', warnings: [] };
   const { page } = out;
   if (out.clusters.length > 0) out.warnings.add('Mermaid ER diagrams have no containers; they were dropped.');
-  const ids = mermaidIds(page.data.nodes.map((n) => n.id), { id: /^(?!.*--)[\w-]+$/, reserved: ACC_WORDS });
+  const ids = erNames(out, page.data.nodes.map((n) => n.id));
+  // `style` and `class` take no quoted name, so a quoted entity's colors go by a class of its own.
+  const styled = new Map<string, string>();
   const lines = [...titleLines(page.name), 'erDiagram'];
   if (page.direction !== undefined && page.direction !== 'down') lines.push(`  direction ${HEADER[page.direction]}`);
   for (const n of page.data.nodes) {
     const { name, attributes } = entityParts(out, n);
     const id = ids.get(n.id)!;
-    const head = name === id ? id : `${id}["${mermaidEscaped([name])}"]`;
+    const props = styleProps(out.own.node(n) ?? {});
+    const cls = props !== '' && id.startsWith('"') ? `es${styled.size + 1}` : undefined;
+    if (cls !== undefined) styled.set(cls, props);
+    const head = `${id}${name === unquote(id) ? '' : `["${mermaidEscaped([name])}"]`}${cls !== undefined ? `:::${cls}` : ''}`;
     if (attributes.length === 0) lines.push(`  ${head}`);
     else lines.push(`  ${head} {`, ...attributes.map((a) => `    ${a}`), '  }');
   }
@@ -69,9 +91,11 @@ export function writeErDiagram(doc: DiagramDocument, opts?: WriteOptions): Expor
     warnDash(style.dash, 'ER diagram', (m) => out.warnings.add(m));
     lines.push(`  ${ids.get(e.from)} ${end(out, style.markerStart, 0)}${body}${end(out, style.markerEnd, 1)} ${ids.get(e.to)} : "${mermaidEscaped([e.label ?? ''])}"`);
   }
+  for (const [cls, props] of styled) lines.push(`  classDef ${cls} ${props}`);
   for (const n of page.data.nodes) {
+    const id = ids.get(n.id)!;
     const props = styleProps(out.own.node(n) ?? {});
-    if (props !== '') lines.push(`  style ${ids.get(n.id)} ${props}`);
+    if (props !== '' && !id.startsWith('"')) lines.push(`  style ${id} ${props}`);
   }
   return { text: `${lines.join('\n')}\n`, warnings: out.warnings.all() };
 }

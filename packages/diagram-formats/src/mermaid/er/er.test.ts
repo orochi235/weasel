@@ -163,3 +163,53 @@ describe('writing a box whose name is its header row', () => {
     expect(text).toContain('int id');
   });
 });
+
+describe('ER entity names', () => {
+  const graph = (nodes: DataNode[], edges: { from: string; to: string }[] = []) =>
+    ({ pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, data: { nodes, edges } }] });
+
+  it('reads quoted and accented names at both ends of a relationship and in a declaration', () => {
+    const p = page('erDiagram\n  ÉTUDIANT ||--o{ "Order Item" : suit\n  "Order Item" ||--|| 課程 : x\n  "Order Item" {\n    string sku PK\n  }');
+    expect(p.data.nodes.map((n) => n.id)).toEqual(['ÉTUDIANT', 'Order Item', '課程']);
+    expect(p.data.edges.map((e) => [e.from, e.to])).toEqual([['ÉTUDIANT', 'Order Item'], ['Order Item', '課程']]);
+    expect(node('erDiagram\n  "Order Item" {\n    string sku PK\n  }', 'Order Item').rows).toHaveLength(3);
+  });
+
+  it('reads a quoted name with an alias, classes, and a block', () => {
+    const text = 'erDiagram\n  "a b"["Label"]:::red {\n    int id\n  }\n  classDef red fill:#ff0000';
+    expect(node(text, 'a b')).toMatchObject({ rows: [{ kind: 'label', text: 'Label' }, { kind: 'divider' }, { kind: 'field', label: 'int' }], colors: { fill: '#ff0000' } });
+    expect(node('erDiagram\n  "a b":::red\n  classDef red fill:#ff0000', 'a b').colors).toEqual({ fill: '#ff0000' });
+    expect(node('erDiagram\n  A:::red ||--o{ B : x\n  classDef red fill:#ff0000', 'A').colors).toEqual({ fill: '#ff0000' });
+  });
+
+  it('round-trips order--item, declared and related, under its own id', () => {
+    const doc = graph([{ id: 'order--item', rows: [{ kind: 'label', text: 'order--item' }, { kind: 'divider' }, { kind: 'field', label: 'int', value: 'id' }] }, { id: 'b' }], [{ from: 'order--item', to: 'b' }]);
+    const { text, warnings } = writeErDiagram(doc);
+    expect(text).toContain('  order--item {');
+    expect(text).toContain('  order--item ||--|| b');
+    expect(warnings).toEqual([]);
+    const back = page(text);
+    expect(back.data.nodes.map((n) => n.id)).toEqual(['order--item', 'b']);
+    expect(back.data.edges.map((e) => [e.from, e.to])).toEqual([['order--item', 'b']]);
+  });
+
+  it('round-trips a styled name holding a space, its colors by a class since style takes no quoted name', () => {
+    const doc = graph([{ id: 'my entity', colors: { fill: '#ff0000' } }, { id: 'b', colors: { fill: '#00ff00' } }], [{ from: 'my entity', to: 'b' }]);
+    const { text, warnings } = writeErDiagram(doc);
+    expect(text).toContain('  "my entity":::es1\n');
+    expect(text).toContain('  classDef es1 fill:#ff0000');
+    expect(text).toContain('  style b fill:#00ff00');
+    expect(warnings).toEqual([]);
+    const back = page(text);
+    expect(back.data.nodes.map((n) => [n.id, n.colors])).toEqual([['my entity', { fill: '#ff0000' }], ['b', { fill: '#00ff00' }]]);
+    expect(back.data.edges.map((e) => [e.from, e.to])).toEqual([['my entity', 'b']]);
+  });
+
+  it('quotes a bare name Mermaid would lex as a keyword, and cleans one no quote holds, with a warning', () => {
+    const { text, warnings } = writeErDiagram(graph([{ id: 'user' }, { id: 'say "hi"' }]));
+    expect(text).toContain('  "user"\n');
+    expect(text).toContain('  say_hi["say #quot;hi#quot;"]');
+    expect(warnings).toContain('Mermaid ER entity names hold no quote, %, backslash, or line break; ids with one were written cleaned.');
+    expect(page(text).data.nodes.map((n) => n.id)).toEqual(['user', 'say_hi']);
+  });
+});

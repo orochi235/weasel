@@ -16,7 +16,7 @@ export interface ErAttribute {
 
 export type ErStmt =
   | { kind: 'entity'; id: string; label?: string; attributes: ErAttribute[]; classes: string[]; line: number }
-  | { kind: 'relation'; from: string; to: string; fromCard: ErCardinality; toCard: ErCardinality; dashed: boolean; label: string; line: number }
+  | { kind: 'relation'; from: string; to: string; fromClasses: string[]; toClasses: string[]; fromCard: ErCardinality; toCard: ErCardinality; dashed: boolean; label: string; line: number }
   | { kind: 'direction'; value: MermaidDirection; line: number }
   | { kind: 'style'; text: string; line: number };
 
@@ -30,8 +30,21 @@ type LeftEnd = '|o' | '||' | '}o' | '}|';
 type RightEnd = 'o|' | '||' | 'o{' | '|{';
 const LEFT: Readonly<Record<LeftEnd, ErCardinality>> = { '|o': 'zero-one', '||': 'one', '}o': 'zero-many', '}|': 'one-many' };
 const RIGHT: Readonly<Record<RightEnd, ErCardinality>> = { 'o|': 'zero-one', '||': 'one', 'o{': 'zero-many', '|{': 'one-many' };
-const RELATION = /^([\w-]+)\s*(\|o|\|\||\}o|\}\|)(--|\.\.)(o\||\|\||o\{|\|\{)\s*([\w-]+)\s*:\s*(.*)$/s;
-const ENTITY = /^([\w-]+)(?:\s*\[\s*(?:"([^"]*)"|([^\]]*))\s*\])?(?::::([\w-]+(?:\s*,\s*[\w-]+)*))?\s*(\{\s*\}?)?$/;
+/** A name Mermaid's ER lexer reads bare: letters and digits of any script, `_`, `-`, and `*` (its `UNICODE_TEXT`). */
+export const ER_BARE_NAME = /^(?:[^\x00-\x7F]|[\w*-])+$/;
+/** What a quoted entity name may hold (its `ENTITY_NAME`, quotes aside): anything but a quote, `%`, a backslash, or a line end. */
+export const ER_QUOTED_NAME = /^[^"%\\\r\n\v\x08]+$/;
+const BARE = String.raw`(?:[^\x00-\x7F]|[\w*-])+`;
+/** An entity name, bare or quoted, as one capture. */
+const NAME = String.raw`("[^"%\\\r\n\v\x08]+"|${BARE})`;
+/** A `:::` list of classes, as one capture. */
+const CLASSES = String.raw`(?::::(${BARE}(?:\s*,\s*${BARE})*))?`;
+const RELATION = new RegExp(String.raw`^${NAME}${CLASSES}\s*(\|o|\|\||\}o|\}\|)(--|\.\.)(o\||\|\||o\{|\|\{)\s*${NAME}${CLASSES}\s*:\s*(.*)$`, 's');
+const ENTITY = new RegExp(String.raw`^${NAME}(?:\s*\[\s*(?:"([^"]*)"|([^\]]*))\s*\])?${CLASSES}\s*(\{\s*\}?)?$`);
+/** An entity's id as a name token spells it: the text inside the quotes of a quoted one. */
+const nameOf = (token: string): string => (token.startsWith('"') ? token.slice(1, -1) : token);
+const classesOf = (list: string | undefined): string[] => (list === undefined ? [] : list.split(/\s*,\s*/));
+
 /** An attribute line: a type, a name, keys, and a quoted comment. */
 export const ATTRIBUTE = /^(\S+)\s+(\S+)(?:\s+((?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*))?(?:\s+"([^"]*)")?$/;
 
@@ -45,7 +58,8 @@ function attributeOf({ text, line }: Statement): ErAttribute {
 }
 
 function entityOf(m: RegExpExecArray, lines: readonly Statement[], at: { i: number }, line: number): ErStmt {
-  const [, id, quoted, plain, classList, open] = m as unknown as (string | undefined)[];
+  const [, token, quoted, plain, classList, open] = m as unknown as (string | undefined)[];
+  const id = nameOf(token!);
   const attributes: ErAttribute[] = [];
   if (open !== undefined && !open.includes('}')) {
     for (;;) {
@@ -58,7 +72,7 @@ function entityOf(m: RegExpExecArray, lines: readonly Statement[], at: { i: numb
   // A quoted alias names the entity even when empty; a bare one only when it holds text.
   const label = quoted ?? (plain?.trim() || undefined);
   return {
-    kind: 'entity', id: id!, attributes, line, classes: classList === undefined ? [] : classList.split(/\s*,\s*/),
+    kind: 'entity', id, attributes, line, classes: classesOf(classList),
     ...(label !== undefined ? { label } : {}),
   };
 }
@@ -73,8 +87,12 @@ export function parseErDiagram(text: string): ErDiagram {
     const { text: t, line } = source.body[at.i++]!;
     const rel = RELATION.exec(t);
     if (rel !== null) {
-      const [, from, left, body, right, to, label] = rel as unknown as [string, string, LeftEnd, string, RightEnd, string, string];
-      stmts.push({ kind: 'relation', from: from!, to: to!, fromCard: LEFT[left], toCard: RIGHT[right], dashed: body === '..', label: unquote(label!.trim()), line });
+      const [, from, fromList, left, body, right, to, toList, label] =
+        rel as unknown as [string, string, string | undefined, LeftEnd, string, RightEnd, string, string | undefined, string];
+      stmts.push({
+        kind: 'relation', from: nameOf(from), to: nameOf(to), fromClasses: classesOf(fromList), toClasses: classesOf(toList),
+        fromCard: LEFT[left], toCard: RIGHT[right], dashed: body === '..', label: unquote(label.trim()), line,
+      });
       continue;
     }
     const dir = /^direction\s+(TB|TD|BT|LR|RL)$/.exec(t);
