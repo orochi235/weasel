@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A `ComboBox`'s failed-load row is drawn on the popover's surface, above its list, rather than over the page behind it

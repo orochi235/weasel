@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A `ComboBox` made read-only or disabled with its list open shuts the list and drops any pick, and a clicked link or action row commits nothing

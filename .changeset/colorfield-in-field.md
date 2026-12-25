@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A `ColorField` inside a `Field` takes the field's label, description and error on its swatch, and its opacity slider no longer takes them

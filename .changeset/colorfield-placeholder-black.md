@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A `ColorField` with no `value`, or one it cannot read, treats its black as a stand-in: the opacity is locked until a color is picked, a pick of black commits, and a cancel gives the original color back
