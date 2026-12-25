@@ -50,19 +50,23 @@ export function useFocusAfterCommit(
   const [, settle] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => {
     const want = pending.current;
-    if (!want || deepEqual(stops, want.from)) return;
+    // A list as long as the one the commit began from is not that commit yet: a caller applying commits one render
+    // each shows a typed position, committed just before an added stop, before it shows the stop.
+    if (!want || stops.length === want.from.length) return;
     pending.current = null;
     const index = correspondingStops(want.to, stops)?.[want.index];
     if (index !== undefined) land(index, want.how);
   });
   useEffect(() => {
-    const doc = root.current?.ownerDocument;
-    if (!doc) return;
-    const moved = (event: FocusEvent): void => {
+    const element = root.current;
+    if (!element) return;
+    // The root node as well as the document: focus moving within one shadow tree never leaves it.
+    const targets = new Set<Document | ShadowRoot>([element.ownerDocument, element.getRootNode() as Document | ShadowRoot]);
+    const moved = (event: Event): void => {
       if (!root.current?.contains(event.composedPath()[0] as Node)) pending.current = null;
     };
-    doc.addEventListener('focusin', moved);
-    return () => doc.removeEventListener('focusin', moved);
+    for (const target of targets) target.addEventListener('focusin', moved);
+    return () => { for (const target of targets) target.removeEventListener('focusin', moved); };
   }, [root]);
   return {
     during: (want: Intent, commit: () => void) => {

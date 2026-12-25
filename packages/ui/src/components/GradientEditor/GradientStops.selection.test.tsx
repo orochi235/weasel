@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { describe, it, expect, vi } from 'vitest';
-import { act, screen, fireEvent } from '@testing-library/react';
+import { act, screen, fireEvent, within } from '@testing-library/react';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
 import { stubRect } from '../Slider/testing/stubRect';
 import { GradientEditor } from './GradientEditor';
@@ -159,6 +159,42 @@ describe('GradientEditor selection', () => {
     const next = committed!;
     rerender(editor({ ...next, stops: next.stops.map((stop) => ({ ...stop, offset: Math.round(stop.offset * 100) / 100 })) }));
     expect(document.activeElement).toBe(handle(2));
+  });
+
+  it('lands an addition a late caller applies a render after the typed position committed before it', () => {
+    const commits: GradientPaint[] = [];
+    const editor = (value: GradientPaint) => (
+      <GradientEditor value={value} onChange={(next) => commits.push(next as GradientPaint)} />
+    );
+    const { rerender } = renderWithIcons(editor(THREE));
+    const position = screen.getByLabelText('Stop 1 position');
+    act(() => position.focus());
+    fireEvent.change(position, { target: { value: '20%' } });
+    pressTrackAt(75);
+    expect(commits.map((paint) => paint.stops.length)).toEqual([3, 4]);
+    rerender(editor(commits[0]!));
+    rerender(editor(commits[1]!));
+    expect(handle(2)).toHaveAttribute('aria-valuenow', '0.375');
+    expect(document.activeElement).toBe(handle(2));
+  });
+
+  it('keeps focus in a field of the same shadow root reached before a late addition', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'open' });
+    const container = shadow.appendChild(document.createElement('div'));
+    let committed: GradientPaint | undefined;
+    const editor = (value: GradientPaint) => (
+      <><GradientEditor value={value} onChange={(next) => { committed = next as GradientPaint; }} /><input aria-label="Other" /></>
+    );
+    const { rerender } = renderWithIcons(editor(THREE), { container });
+    const rail = container.querySelector<HTMLElement>('[data-slider-rail]')!;
+    stubRect(rail, { left: 0, width: 200 });
+    fireEvent.pointerDown(rail.parentElement!, { clientX: 75, clientY: 12, pointerId: 1, button: 0 });
+    const other = within(container).getByLabelText('Other');
+    act(() => other.focus());
+    rerender(editor(committed!));
+    expect(shadow.activeElement).toBe(other);
+    host.remove();
   });
 
   it('keeps focus in a field reached before a late addition', () => {
