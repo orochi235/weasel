@@ -1,5 +1,9 @@
 import { after } from '@weasel-js/registry';
 
+/** The longest a store remembers a name it wrote, to read back a change heard for it that may predate the write: past
+ *  it, a change is taken as it comes (ruled 2026-12-06), and the names stay bounded whatever the retry cap. */
+export const WRITTEN_MS = 30_000;
+
 /** The names added in the last `ms`, so the set stays bounded. */
 export interface Recent {
   has(name: string): boolean;

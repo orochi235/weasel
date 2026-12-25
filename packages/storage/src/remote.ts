@@ -1,6 +1,6 @@
 import { after } from '@weasel-js/registry';
 import { createBackoff, type Backoff } from './backoff';
-import { createRecent } from './recent';
+import { createRecent, WRITTEN_MS } from './recent';
 import type { RecordChange } from './records';
 import type { StorageChange } from './types';
 
@@ -51,10 +51,10 @@ export function createRemote(o: RemoteOptions): Remote {
   // Each read-back on its way, marked once another writer's change to its name is taken, so it does not undo that.
   const reading = new Map<string, { overtaken: boolean }>();
   const retries = createRetries(o.retryMs, o.retryMaxMs);
-  // Names a write of ours has reached storage for in the last `retryMaxMs`. A change heard for one may have been made
-  // before ours landed and reached us after, so storage, which holds whichever landed last, is read rather than the
-  // change taken. A notice delayed longer is taken as it comes (ruled 2026-12-06).
-  const written = createRecent(o.retryMaxMs);
+  // Names a write of ours has reached storage for in the last `retryMaxMs`, and at most `WRITTEN_MS`. A change heard
+  // for one may have been made before ours landed and reached us after, so storage, which holds whichever landed last,
+  // is read rather than the change taken. A notice delayed longer is taken as it comes (ruled 2026-12-06).
+  const written = createRecent(Math.min(o.retryMaxMs, WRITTEN_MS));
 
   const supersede = (name: string): void => {
     const read = reading.get(name);

@@ -2,7 +2,7 @@ import { after } from '@weasel-js/registry';
 import { createBackoff } from './backoff';
 import { cloneEqual } from './cloneEqual';
 import { createTransactions } from './indexedDbConnection';
-import { createRecent } from './recent';
+import { createRecent, WRITTEN_MS } from './recent';
 import type { StorageAdapter, StorageChange } from './types';
 
 /** Options for `createIndexedDbAdapter`. */
@@ -32,9 +32,6 @@ function prefixRange(prefix: string): IDBKeyRange {
 export function channelName(database: string, store: string): string {
   return `weasel-storage:${JSON.stringify([database, store])}`;
 }
-
-/** How long after its last write to a key an adapter takes a change heard for that key as possibly older. */
-const WRITTEN_MS = 30_000;
 
 /** An adapter's channel, named `name`: open while anything subscribes, and closed when the last subscriber stops. */
 interface AdapterChannel {
