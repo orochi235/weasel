@@ -205,6 +205,9 @@ export interface TrialChromeContext extends ToolSlotContext, SidebarSlotContext 
   setZoom: (z: number) => void;
   /** How far the trial's camera zooms, as `setZoom` clamps to it. Absent with no camera registered. */
   zoomRange?: ZoomRange;
+  /** `false` when `zoom` is not a scale of the world, as an orbit's magnification is not: the chrome then draws no
+   *  scale bar. Absent reads as `true`. */
+  zoomIsWorldScale?: boolean;
 
   canUndo: boolean;
   canRedo: boolean;

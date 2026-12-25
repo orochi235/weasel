@@ -180,13 +180,21 @@ describe('builtinContributions', () => {
     expect([el.props.min, el.props.max]).toEqual([0.25, 16]);
   });
 
-  it('gives an orbit trial reporting a zoom the zoom controls, and no scale bar', () => {
+  it('gives a trial whose zoom is no world scale, as an orbit’s is not, the zoom controls and no scale bar', () => {
     const withOrbit = { ...bare, orbit: {} } as unknown as Instrument;
-    const shown = ids(withOrbit, ctxWithZoom(2));
-    expect(shown).toEqual(
-      expect.arrayContaining(['zoom-out', 'zoom-in', 'actual-size', 'zoom-control']),
+    for (const instrument of [withOrbit, bare]) {
+      const shown = ids(instrument, { ...ctxWithZoom(2), zoomIsWorldScale: false });
+      expect(shown).toEqual(
+        expect.arrayContaining(['zoom-out', 'zoom-in', 'actual-size', 'zoom-control']),
+      );
+      expect(shown).not.toContain('scale');
+    }
+  });
+
+  it('gives a render-only instrument reporting a zoom the zoom controls and a scale bar', () => {
+    expect(ids(bare, ctxWithZoom(1))).toEqual(
+      expect.arrayContaining(['zoom-out', 'zoom-in', 'actual-size', 'zoom-control', 'scale']),
     );
-    expect(shown).not.toContain('scale');
   });
 
   it('meters a canvas’s frames whether or not its view reports a zoom', () => {

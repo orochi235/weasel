@@ -7,6 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand/react';
 import { f } from '../config/builder';
 import { icon } from '../icons.gen';
+import type { CameraView } from '../canvas/CameraInput';
+import { usePublishCamera } from '../canvas/cameraRegistry';
 import type { Instrument } from '../instrument/types';
 import { Lab } from '../lab/Lab';
 import { LabActions } from '../lab/LabActions';
@@ -424,6 +426,55 @@ describe('chrome regions in a mounted lab', () => {
   it('renders no viewport region for an instrument with no canvas', async () => {
     await renderLabWith(stubInstrument);
     expect(document.querySelector('.lk-viewport-controls')).toBeNull();
+  });
+
+  describe('zoom controls and the scale bar follow the camera the trial reports, not what it declares', () => {
+    const cameraOf = (extra: Partial<CameraView> = {}): CameraView => ({
+      get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }),
+      set: () => {},
+      zoomRange: () => ({ min: 0.1, max: 32 }),
+      zoomOf: () => 1,
+      ...extra,
+    });
+    const publishing = (camera: CameraView): Instrument => {
+      function Published() {
+        usePublishCamera(camera);
+        return null;
+      }
+      return { ...stubInstrument, render: () => <Published /> };
+    };
+    const zoomIn = () => {
+      const viewport = document.querySelector('.lk-viewport-controls');
+      return viewport ? within(viewport as HTMLElement).queryByRole('button', { name: 'Zoom in' }) : null;
+    };
+    const scaleBar = () => document.querySelector('.lk-scale-bar');
+
+    it('gives a render-only instrument publishing a 2D camera the controls and a scale bar', async () => {
+      await renderLabWith(publishing(cameraOf()));
+      expect(zoomIn()).toBeInTheDocument();
+      expect(scaleBar()).toBeInTheDocument();
+    });
+
+    it('gives a render-only instrument publishing a camera whose zoom is no world scale the controls alone', async () => {
+      await renderLabWith(publishing(cameraOf({ zoomIsWorldScale: false })));
+      expect(zoomIn()).toBeInTheDocument();
+      expect(scaleBar()).toBeNull();
+    });
+
+    it('gives a declared orbit the controls and no scale bar', async () => {
+      await renderLabWith({
+        ...stubInstrument,
+        orbit: { initialView: { distance: 20 } },
+      } as Instrument);
+      expect(zoomIn()).toBeInTheDocument();
+      expect(scaleBar()).toBeNull();
+    });
+
+    it('gives an instrument with no camera neither', async () => {
+      await renderLabWith(stubInstrument);
+      expect(zoomIn()).toBeNull();
+      expect(scaleBar()).toBeNull();
+    });
   });
 });
 
