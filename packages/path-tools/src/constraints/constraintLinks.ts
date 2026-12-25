@@ -128,7 +128,7 @@ function linkAt(ctx: LinkReader, id: string): Link | null {
   const constraint = constraintLinkOf(node?.data);
   const nodes = node?.dependsOn;
   if (!constraint || !Array.isArray(nodes)) return null;
-  const projections = (node?.data as ConstraintLinkData).constraintLinkFrame;
+  const projections = (node?.data as ConstraintLinkData | undefined)?.constraintLinkFrame;
   return { id, nodes, constraint, ...(Array.isArray(projections) ? { projections } : {}) };
 }
 
@@ -250,10 +250,14 @@ export interface BrokenConstraintLink {
   constraint: PathConstraint;
   /** Their anchors one after another in the link's reference frame, as its constraint numbers them; null when one of them has no path. */
   points: ConstraintPoint[] | null;
+  /** How many of `points` each of `nodes` holds, in order, which maps an index of `points` to a node and its own
+   *  anchor; null with `points`. */
+  anchorCounts: readonly number[] | null;
   /** The segments its constraint measures that the paths draw, numbered as `points` and in the order their path runs them; the rest are measured straight. */
   segments?: readonly AnchorPair[];
-  /** The node whose plane contains the reference frame of a cross-plane link. */
-  referenceNode?: string;
+  /** The node whose plane holds the link's reference frame, which `points` are in: its first node's, the frame
+   *  the link was made in, whether or not the nodes share a plane. */
+  referenceNode: string;
 }
 
 /** Whether a link holds on the paths of the nodes it ties, read in its creation frame. */
@@ -275,13 +279,15 @@ function pointsInLinkFrame(path: PolygonPath, map: ConstraintProjection | null |
   } : p);
 }
 
-/** The segments `c` measures that one of `paths` draws, numbered over them all. */
+/** The segments `c` measures that one of `paths` draws, numbered over them all: an `onPath` constraint's segment
+ *  among them, which its marks are not laid along. */
 function drawnSegments(paths: readonly PolygonPath[], c: PathConstraint): AnchorPair[] {
   let base = 0;
+  const measured = c.kind === 'onPath' ? [c.segment] : segmentsOf(c);
   return paths.flatMap((path) => {
     const from = base;
     base += pathAnchorPoints(path).length;
-    return segmentsOf(c).flatMap(([a, b]) => {
+    return measured.flatMap(([a, b]) => {
       const s = segmentBetween(path, a - from, b - from);
       return s ? [[from + s[0], from + s[1]] as const] : [];
     });
@@ -294,10 +300,11 @@ export function brokenConstraintLink(scene: AnyScene, id: string, extensions: re
   if (!link) return null;
   const paths = link.nodes.map((n) => pathEditPathOf(shownNodeOf(scene, n, 'document'), extensions));
   const present = paths.filter((p): p is PolygonPath => p !== null);
-  if (present.length !== paths.length) return { ...link, points: null };
+  if (present.length !== paths.length) return { ...link, points: null, anchorCounts: null, referenceNode: link.nodes[0] };
   if (linkHolds(present, link.constraint, link.projections)) return null;
   const points = present.flatMap((p, i) => pointsInLinkFrame(p, link.projections?.[i]));
-  return { ...link, points, segments: drawnSegments(present, link.constraint), ...(link.projections ? { referenceNode: link.nodes[0] } : {}) };
+  const anchorCounts = present.map((p) => pathAnchorPoints(p).length);
+  return { ...link, points, anchorCounts, segments: drawnSegments(present, link.constraint), referenceNode: link.nodes[0] };
 }
 
 /** Every link in `scene` whose constraint does not hold. */

@@ -3,7 +3,7 @@ import { ANCHOR_RADIUS_PX, createPenPreviewLayer } from './penPreviewLayer';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { boundsOfPath } from '@weasel-js/geom';
 import type { PenDraftAnchor, PenScratch } from './usePenTool';
-import { type PolygonPath, anchorsToPath } from '@weasel-js/geom';
+import { type PolygonPath, anchorsToPath, resolveCorners, transformPath } from '@weasel-js/geom';
 
 const DIMS = { width: 400, height: 400, dpr: 1 };
 
@@ -15,6 +15,7 @@ function setup(kitSettings?: ReturnType<typeof createKitSettingsStore>) {
     draggingHandleAt: null,
     closeHintActive: false,
     continuing: null,
+    plane: null,
   };
   const layer = createPenPreviewLayer({ state: scratch, ...(kitSettings ? { kitSettings: () => kitSettings } : {}) });
   return { scratch, layer };
@@ -68,8 +69,8 @@ describe('createPenPreviewLayer', () => {
     scratch.cursor = { x: 1, y: 1 };
     scratch.closeHintActive = true;
     const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS);
-    // current subpath + rubber-band + 3 anchor dots + close-hint = 6 paths.
-    expect(tree.length).toBeGreaterThanOrEqual(6);
+    // The subpath outlined closed + 3 anchor dots + close-hint = 5 paths; no rubber band.
+    expect(tree.length).toBe(5);
   });
 
   it('emits a mirrored in-handle line + dot for the latest anchor while dragging an outHandle', () => {
@@ -138,6 +139,19 @@ describe('createPenPreviewLayer', () => {
     expect((tree[0] as { path: PolygonPath }).path.corners).toEqual([null, { shape: 'round', radius: 20 }]);
   });
 
+  it('draws a corner under a view scaling its axes apart as the source corner resolved, then mapped', () => {
+    const { scratch, layer } = setup();
+    const corner = { shape: 'round' as const, radius: 10 };
+    const anchors = [{ x: 0, y: 0 }, { x: 100, y: 0, corner } as PenDraftAnchor, { x: 100, y: 100 }];
+    scratch.current = { anchors, closed: false };
+    const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 4, y: 1 } }, DIMS);
+    const drawn = (tree[0] as { path: PolygonPath }).path;
+    const expected = transformPath(resolveCorners(anchorsToPath([anchors], [false])), [4, 0, 0, 1, 0, 0]) as PolygonPath;
+    expect(drawn.corners ?? []).toEqual([]);
+    expect(Array.from(drawn.commands)).toEqual(Array.from(expected.commands));
+    expect(Array.from(drawn.coords)).toEqual(Array.from(expected.coords));
+  });
+
   it('draws the latest anchor\'s in-handle when it has no out-handle', () => {
     const { scratch, layer } = setup();
     // A picked-up cubic end: the curve into it shapes its in-handle, and nothing leaves it yet.
@@ -178,6 +192,21 @@ describe('createPenPreviewLayer', () => {
     expect(Array.from(drawn.coords).slice(-6)).toEqual([50, 80, -30, 40, 0, 0]);
   });
 
+  it('outlines the subpath closed while the close hint is up, through the first anchor\'s in-handle, with no rubber band', () => {
+    const { scratch, layer } = setup();
+    const anchors = [{ x: 0, y: 0, inHandle: { x: -30, y: 40 }, outHandle: { x: 30, y: -40 } }, { x: 100, y: 0 }, { x: 50, y: 80 }];
+    scratch.current = { anchors, closed: false };
+    scratch.cursor = { x: 0, y: 0 };
+    scratch.closeHintActive = true;
+    const tree = layer.draw(undefined, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS);
+    const drawn = (tree[0] as { path: PolygonPath }).path;
+    expect(Array.from(drawn.coords)).toEqual(Array.from(anchorsToPath([anchors], [true]).coords));
+    expect(Array.from(drawn.coords).slice(-6)).toEqual([50, 80, -30, 40, 0, 0]);
+    // No band runs from the last anchor to the cursor.
+    const paths = tree.map((c) => Array.from((c as { path: PolygonPath }).path.coords));
+    expect(paths.filter((coords) => coords[0] === 50 && coords[1] === 80 && coords.length <= 8)).toEqual([]);
+  });
+
   it('emits one path for each finished subpath', () => {
     const { scratch, layer } = setup();
     scratch.finishedSubpaths = [
@@ -191,5 +220,15 @@ describe('createPenPreviewLayer', () => {
       scratch.finishedSubpaths.map((sp) => Array.from(anchorsToPath([sp.anchors], [sp.closed]).coords)),
     );
     expect(drawn[1]).toEqual([20, 20, 40, 30]);
+  });
+
+  it('draws a draft held in a parallax plane through that plane\'s view, writing nothing to the draft', () => {
+    const { scratch, layer } = setup();
+    scratch.plane = { layer: 'back', parallax: () => ({ pan: 0.5 }) };
+    scratch.current = { anchors: [{ x: 0, y: 0 }, { x: 100, y: 0 }], closed: false };
+    // The camera at x 40 puts the half-pan plane's view at x 20.
+    const tree = layer.draw(undefined, { x: 40, y: 0, scale: { x: 1, y: 1 } }, DIMS);
+    expect(Array.from((tree[0] as { path: PolygonPath }).path.coords)).toEqual([-20, 0, 80, 0]);
+    expect(scratch.current.anchors).toEqual([{ x: 0, y: 0 }, { x: 100, y: 0 }]);
   });
 });

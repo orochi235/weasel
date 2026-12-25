@@ -5638,7 +5638,27 @@ Calls the lanes made without a ruling:
 - 2026-12-07 (the fixer's call): Bridge Anchors is unavailable above a tension of 0 on a node drawn through a path
   representation, such as a spiro, which rebuilds its curve from the anchors and keeps no handle the bridge adds; at
   0 it joins with a straight segment as before. Carrying the tension into the representation's own form was the
-  alternative.
+  alternative. Since scour fix 1710 (2026-12-24) it is refused only where the bridge would add a handle, read as the
+  join at its tension differing from the same join at 0: ends that meet merge with none, at any tension.
+## Audit scour fix 1710 (2026-12-24): path-tools' pen and constraints
+
+- 2026-12-24 (the ruling's direction, scour fix 1710): `EditPathEffectParams` is a union discriminated by `kind`: a
+  call naming a kind takes that kind's settings only, so `{ kind: 'repeatAlong', steps: 8 }` no longer typechecks; a
+  call naming none keeps every kind's settings together, for a mixed selection. Keeping one intersection with an
+  independent `kind` was the alternative (`path-tools.constraints` D25).
+- 2026-12-24 (the ruling's direction, scour fix 1710): `ConstrainAnchorsParams` is a type alias for a union in which
+  only `{ kind: 'length' }` takes a `length`, so `{ kind: 'horizontal', length: 40 }` no longer typechecks, and the
+  type can no longer be extended as an interface. Keeping `length` optional on every kind was the alternative
+  (`path-tools.constraints` D30).
+- 2026-12-24 (the ruling's direction, scour fix 1710): `PathEditMarksCtx.drawnPath` is the stroke the node paints,
+  beside `path`, what path edit edits; they differ only for a node shown through a representation such as a spiro, and
+  the field is worked out only when read. The curvature comb reads it; anchor-indexed marks stay on `path`. A spiro
+  case in the comb was the alternative (`path-tools.constraints` D34).
+- 2026-12-24 (the fixer's call, scour fix 1710): broken constraint links draw as their entry's `overlay` in every view,
+  and core gained `CanvasExtensionApi.canvasKey` with `canvasKeyFrom(data)` so one overlay installed in several canvases
+  finds each canvas's scene; a link is skipped in a view that does not paint every node it ties. Letting a registered
+  layer opt into view passes was the alternative (`path-tools.constraints` D26).
+
 ## Audit scour fix 347 (2026-12-07): symmetry
 
 - 2026-12-07 (the fixer's call): where a wallpaper's row handle sits on its step handle, a press takes the row, and

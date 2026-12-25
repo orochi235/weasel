@@ -176,6 +176,14 @@ export interface CanvasExtensionApi {
    *  Its `snapshot()` is what `renderDebugSnapshot` rasterizes. */
   getDebug(): CanvasDebugSink | null;
   /**
+   * An object naming this canvas, the same for its life, that every draw
+   * envelope it hands a layer carries too (`canvasKeyFrom(data)`), its views'
+   * included. A layer shared by several canvases, such as a contribution's
+   * `overlay`, keys what each canvas's `attach` gave it by this, and finds it
+   * again in `draw`. A pane over a shared surface has a key of its own.
+   */
+  readonly canvasKey: object;
+  /**
    * The `pickId` (`GroupDrawCommand.pickId`) of what the canvas last painted
    * at a point, CSS pixels from its surface's top-left; 0 where nothing that
    * carries one painted. `null` when there is no frame to read: before the

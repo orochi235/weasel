@@ -29,15 +29,32 @@ export type PathEffectParams<E> = { [K in Exclude<keyof E, 'kind' | 'foundHidden
 export type TweenParams = Omit<PathEffectParams<TweenEffect>, 'reverse'> & { reverse?: boolean | 'auto' };
 /** The `setFillets` action's params. Either field left out keeps that part of each selected corner. */
 export type SetFilletsParams = { shape?: CornerShape; radius?: number };
-/**
- * The `editPathEffect` action's params: the effects' settings, and which nodes and effect kind they edit. Not
- * `hideSources`, which only a new effect takes.
- */
-export type EditPathEffectParams = Omit<
-  TweenParams & PathEffectParams<BendAlongEffect> & PathEffectParams<RepeatAlongEffect> & PathEffectParams<TextAlongEffect>
-    & PathEffectParams<RoughenEffect> & PathEffectParams<ZigzagEffect> & PathEffectParams<PuckerBloatEffect>,
+/** The settings a path effect of `kind` takes as params, read for every kind there is: a tween's through
+ *  {@link TweenParams}, every other's through {@link PathEffectParams}. */
+export type PathEffectKindParams<K extends PathEffect['kind']> = K extends 'tween'
+  ? TweenParams
+  : PathEffectParams<Extract<PathEffect, { kind: K }>>;
+
+/** Edit Path Effect's params naming `kind`: which nodes, and that kind's settings only. */
+export type EditPathEffectKindParams<K extends PathEffect['kind']> =
+  Omit<PathEffectKindParams<K>, 'hideSources'> & { ids?: readonly string[]; kind: K };
+
+/** Edit Path Effect's params naming no kind, for a mixed selection: which nodes, and every kind's settings together,
+ *  each effect taking the fields it has. */
+export type EditPathEffectMixedParams = Omit<
+  // Every kind's settings intersected: a union turned into an intersection through contravariant inference.
+  (PathEffectKindParams<PathEffect['kind']> extends infer U ? (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? I : never : never),
   'hideSources'
-> & { ids?: readonly string[]; kind?: PathEffect['kind'] };
+> & { ids?: readonly string[]; kind?: undefined };
+
+/**
+ * The `editPathEffect` action's params: which nodes and effect kind they edit, and the settings. Naming a `kind`
+ * takes that kind's settings only. Naming none edits a mixed selection, each effect taking the fields it has, so
+ * every kind's settings are taken together. Not `hideSources`, which only a new effect takes.
+ */
+export type EditPathEffectParams =
+  | { [K in PathEffect['kind']]: EditPathEffectKindParams<K> }[PathEffect['kind']]
+  | EditPathEffectMixedParams;
 
 /** `offsetPath`'s params: how far to grow each outline (a negative distance shrinks it), and how its corners join. */
 export type OffsetPathParams = { distance?: number; join?: OffsetPathOptions['join']; miterLimit?: number };

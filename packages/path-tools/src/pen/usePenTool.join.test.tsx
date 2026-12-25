@@ -198,6 +198,25 @@ describe('usePenTool', () => {
       expect(p.scratch.current!.anchors[1].outHandle).toEqual({ x: 30, y: 30 });
     });
 
+    it('a drag-join whose target endpoint moved before the release declines, leaving the target as moved', () => {
+      const p = setup({ paths: { b: poly('M 100 0 L 200 0') } });
+      p.click(0, 0);
+      p.drag({ x: 100, y: 0 }, { x: 100, y: -50 }, {}, [], () => { p.scene.b = poly('M 100 40 L 200 0'); });
+      expect(p.applyOps).not.toHaveBeenCalled();
+      expect(p.adapter.addNode).not.toHaveBeenCalled();
+      expect(pointsOf(p.scene.b)).toEqual([[[100, 40], [200, 0]]]);
+      expect(p.scratch.current!.anchors.map((a) => [a.x, a.y])).toEqual([[0, 0], [100, 0]]);
+    });
+
+    it('a drag-join follows its target subpath when an earlier one is deleted before the release', () => {
+      const p = setup({ paths: { b: poly('M 500 500 L 600 500 M 100 0 L 200 0') } });
+      p.click(0, 0);
+      p.drag({ x: 100, y: 0 }, { x: 100, y: -50 }, {}, [], () => { p.scene.b = poly('M 100 0 L 200 0'); });
+      expect(p.applyOps).toHaveBeenCalledOnce();
+      expect(pointsOf(p.inserted[0].pose.path)).toEqual([[[0, 0], [100, 0], [200, 0]]]);
+      expect(p.scene.b).toBeUndefined();
+    });
+
     it('a continued path whose edit cannot be finished joins nothing and deletes nothing', () => {
       const p = setup({ paths: { a: poly('M 0 0 L 100 0'), b: poly('M 300 0 L 400 0') } });
       p.editOps.mockReturnValue([]);

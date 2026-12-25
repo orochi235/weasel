@@ -6,7 +6,7 @@
  * neither drawn nor pressed.
  */
 
-import { PATH_TOOL_COLORS } from '../chromeColors';
+import { laidOver, PATH_TOOL_COLORS } from '../chromeColors';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { circlePath, poiseLines, linePath, type AnchorSet, type Point } from '@weasel-js/geom';
 import { CHROME_COLORS, type PathEditExtension, type PathEditTarget } from '@weasel-js/core';
@@ -40,7 +40,7 @@ export function poiseCommands(set: AnchorSet, toScreen: (p: Point) => Point, sty
 function linesAndGrips(
   set: AnchorSet, toScreen: (p: Point) => Point, style: PathEditPoiseStyle, gripShows: (grip: Point) => boolean,
 ): DrawCommand[] {
-  const { color, gripFill, gripRadiusPx } = { ...POISE_DEFAULTS, ...style };
+  const { color, gripFill, gripRadiusPx } = laidOver(POISE_DEFAULTS, style);
   const paint = { kind: 'solid' as const, color };
   const out: DrawCommand[] = [];
   for (const line of poiseLines(set)) {
@@ -77,9 +77,9 @@ export function createPoiseExtension(style: PathEditPoiseStyle = {}): PathEditEx
   return {
     id: 'poise',
     marks: (ctx) => (ctx.isVisible(PATH_POISE_CHROME_ID)
-      ? linesAndGrips(ctx.anchors, ctx.toScreen, {
-        color: ctx.color(PATH_TOOL_COLORS.poise), gripFill: ctx.color(CHROME_COLORS.anchorFill), ...style,
-      }, gripReached(ctx, style.gripRadiusPx))
+      ? linesAndGrips(ctx.anchors, ctx.toScreen, laidOver<PathEditPoiseStyle>({
+        color: ctx.color(PATH_TOOL_COLORS.poise), gripFill: ctx.color(CHROME_COLORS.anchorFill),
+      }, style), gripReached(ctx, style.gripRadiusPx))
       : []),
     parts: (target) => {
       const reached = gripReached(target, style.gripRadiusPx);

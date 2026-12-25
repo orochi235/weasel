@@ -66,6 +66,33 @@ describe('bridgeAnchorsAction', () => {
     expect(bridgeAnchorsAction.enabled!(deps, undefined, undefined, { tension: 0 })).toBe(true);
   });
 
+  it('bridges ends that meet on a node drawn through a representation at any tension, the join adding no handle', () => {
+    const representation = { kind: 'controls', editPath: (p: PolygonPath) => p, store: (p: PolygonPath, form: { kind: string }) => ({ path: p, form }) };
+    const drawnThrough = (path: PolygonPath, selected: number[]) => {
+      const t = setup(path, selected);
+      Object.assign(t.dep, {
+        extensions: [{ id: 'controls', representation }],
+        getNodeShape: () => ({ pose: path, data: { representation: { kind: 'controls' } } }),
+      });
+      return t;
+    };
+    // Two subpaths whose ends meet at (10, 0).
+    const meeting = drawnThrough(new PathBuilder().moveTo(0, 0).lineTo(10, 0).moveTo(10, 0).lineTo(20, 10).build(), [1, 2]);
+    expect(bridgeAnchorsAction.enabled!(meeting.deps)).toBe(true);
+    run(bridgeAnchorsAction, meeting.deps);
+    expect(meeting.commits).toHaveLength(1);
+    expect(pathToAnchors(meeting.commits[0].path).anchors[0].map(({ x, y }) => [x, y])).toEqual([[0, 0], [10, 0], [20, 10]]);
+    // One subpath closing on itself, its ends meeting at (0, 0).
+    const ring = drawnThrough(new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).lineTo(0, 0).build(), [0, 3]);
+    expect(bridgeAnchorsAction.enabled!(ring.deps)).toBe(true);
+    run(bridgeAnchorsAction, ring.deps);
+    expect(ring.commits).toHaveLength(1);
+    expect(pathToAnchors(ring.commits[0].path).closed).toEqual([true]);
+    // Ends apart stay refused above a tension of 0.
+    const apart = drawnThrough(twoLines(), [1, 2]);
+    expect(bridgeAnchorsAction.enabled!(apart.deps, undefined, undefined, { tension: 0.4 })).not.toBe(true);
+  });
+
   it('marks the anchor a reversed two-anchor subpath leaves after merging its end away as reversed', () => {
     // (0,0)→(10,0), then (20,10)→(10,0): joining the two last anchors turns the second round and merges its end.
     const ends = () => new PathBuilder().moveTo(0, 0).lineTo(10, 0).moveTo(20, 10).lineTo(10, 0).build();

@@ -39,6 +39,7 @@ function makeApi(): CanvasExtensionApi & { _layer?: RenderLayer<unknown> } {
     paintedCursor: createPaintedCursorState(),
     cursorSink: { setBase() {}, setOverride() {} },
     getDebug: () => null,
+    canvasKey: {},
     pickAt: async () => 0,
     readIds: async () => ({ x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) }), readIdsSync: () => null, worker: null,
   };
@@ -233,6 +234,7 @@ describe('attachHud', () => {
         paintedCursor: createPaintedCursorState(),
         cursorSink: { setBase() {}, setOverride() {} },
         getDebug: () => null,
+        canvasKey: {},
         pickAt: async () => 0,
         readIds: async () => ({ x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) }), readIdsSync: () => null, worker: null,
       };
