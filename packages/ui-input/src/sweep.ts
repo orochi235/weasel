@@ -52,7 +52,8 @@ const plain = (n: number): string => String(shown(n));
 function wholeSteps(span: number, step: number, scale: number): { last: number; lands: boolean } {
   const q = tidy(span / step, scale / step);
   const last = Math.floor(q);
-  return { last, lands: Number.isFinite(q) && q === last };
+  // A span too small beside the step for the quotient to hold underflows to 0, which lands on no end but its own.
+  return { last, lands: Number.isFinite(q) && q === last && (last > 0 || span === 0) };
 }
 
 const fraction = (u: number): number => {
