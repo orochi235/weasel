@@ -57,4 +57,21 @@ describe('dev HUDs under a still pointer', () => {
     expect(container.textContent).toContain('pickEvery (0)');
     host.remove();
   });
+
+  it('count a point over the canvas as in it where a coordinate override maps nothing', async () => {
+    const { host, canvasRef, viewRef } = setup();
+    const pickEvery = vi.fn(() => [] as string[]);
+    const toWorld = (x: number, y: number): [number, number] | null => (x < 50 ? null : [x, y]);
+    let container!: HTMLElement;
+    await act(async () => {
+      ({ container } = render(<PickHud canvasRef={canvasRef} viewRef={viewRef} toWorld={toWorld} pickEvery={pickEvery} />));
+    });
+    await act(async () => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: 10, clientY: 20 })); });
+    expect(container.textContent).not.toContain('off-canvas');
+    expect(container.textContent).toContain('pickEvery (0)');
+    expect(pickEvery).not.toHaveBeenCalled();
+    await act(async () => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: 300, clientY: 20 })); });
+    expect(container.textContent).toContain('off-canvas');
+    host.remove();
+  });
 });

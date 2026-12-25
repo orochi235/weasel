@@ -5,7 +5,8 @@ import { commandFill, type DrawCommand } from '@weasel-js/renderer';
 import { resolveFill, resolveStroke, strokeHasInk, type PaintedFill } from '@weasel-js/paint';
 import { nodeMemo, type InheritedPaint, type Ladder, type RectPose } from '@weasel-js/core';
 import type { TextNodeData } from './textPainter';
-import { textBackdropOf, textBoxOf } from './textFrame';
+import { textBackdropOf, textBoxOf, textShadowBox } from './textFrame';
+import type { Rect } from '@weasel-js/geom';
 import { CHAR_WIDTH, greekRunsOf, greekSetOf, greekSizesOf, type GreekLine, type GreekSet } from './greekLines';
 
 /** Below this many device pixels of font size a text node draws its background, edge, and shadow, and no lines. */
@@ -138,11 +139,22 @@ function paintTextBackdrop(node: { data?: unknown }, pose: RectPose): DrawComman
   return nodeMemo(node, BACKDROP_SLOT, pose, () => textBackdropOf(node.data as TextNodeData, pose));
 }
 
+/** Where {@link paintTextBackdrop} paints: the pose box and its shadow, or nothing for a node with no background. */
+function textBackdropBounds(node: { data?: unknown }, pose: RectPose): Rect {
+  const d = node.data as TextNodeData;
+  if (!resolveFill(d.background)) return { x: pose.x, y: pose.y, width: 0, height: 0 };
+  const box = { x: Math.min(pose.x, pose.x + pose.width), y: Math.min(pose.y, pose.y + pose.height), width: Math.abs(pose.width), height: Math.abs(pose.height) };
+  const shadow = textShadowBox(d, box);
+  if (!shadow) return box;
+  const x = Math.min(box.x, shadow.x), y = Math.min(box.y, shadow.y);
+  return { x, y, width: Math.max(box.x + box.width, shadow.x + shadow.width) - x, height: Math.max(box.y + box.height, shadow.y + shadow.height) - y };
+}
+
 /** `kit:text`'s ladder: its `backdrop` alone below 3 px of its largest font size, after any shrink,
  *  `greek` bars to 6 px, glyphs from there. */
 export const TEXT_LADDER: Ladder<unknown, RectPose> = {
   rungs: [
-    { id: 'backdrop', fromPx: 0, children: 'skip', paint: (node, pose) => paintTextBackdrop(node, pose) },
+    { id: 'backdrop', fromPx: 0, children: 'skip', paint: (node, pose) => paintTextBackdrop(node, pose), bounds: (node, pose) => textBackdropBounds(node, pose) },
     { id: 'greek', fromPx: TEXT_GREEK_FROM_PX, paint: (node, pose, ctx) => paintGreekText(node, pose, ctx?.inherited) },
     { id: 'full', fromPx: TEXT_FULL_FROM_PX },
   ],

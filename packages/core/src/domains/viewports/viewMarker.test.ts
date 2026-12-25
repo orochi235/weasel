@@ -12,6 +12,7 @@ const host: ViewMarkerHost = {
     return null;
   },
   setAim: vi.fn(() => true),
+  canSetAim: (id: string | null) => id !== 'readonly',
 };
 const view: View = { x: 0, y: 0, scale: { x: 0.25, y: 0.25 } };
 const dims = { width: 140, height: 105, dpr: 1 };
@@ -101,6 +102,12 @@ describe('grabViewMarker', () => {
   it('does not grab a source with no writer, or a marker that is not interactive', () => {
     expect(grabViewMarker({ ...props, source: { aim: () => rectAim(null, R) } }, host, space, { x: 50, y: 40 })).toBeNull();
     expect(grabViewMarker({ ...props, interactive: false }, host, space, { x: 50, y: 40 })).toBeNull();
+  });
+
+  it('does not grab a view whose aim writes go nowhere, so the press falls through', () => {
+    const shown = { ...host, aimOf: (id: string | null) => rectAim(id, R) };
+    expect(grabViewMarker({ ...props, source: 'readonly' }, shown, space, { x: 50, y: 40 })).toBeNull();
+    expect(grabViewMarker({ ...props, source: 'other' }, shown, space, { x: 50, y: 40 })).not.toBeNull();
   });
 
   it('does not grab a source that names no view, or one that is its own target', () => {

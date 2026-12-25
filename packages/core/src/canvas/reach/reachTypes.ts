@@ -51,6 +51,10 @@ export interface ReachSource {
   /** Write the node's own box at `out[at…]` and say what it holds. */
   ownBox(id: string, out: Float64Array, at: number): BoxKind;
   tagsOf(id: string): number;
-  /** The copies a container paints its children in, or null for none. */
-  imagesOf?(id: string): readonly BoxImage[] | null;
+  /** The copies a container paints its children in, or null for none. `childTags` are the tags its descendants
+   *  carry, for a source whose copies of some of them no finite box holds. */
+  imagesOf?(id: string, childTags?: number): readonly BoxImage[] | null;
+  /** The tree no longer holds `id`, or with `null` any node: it is building from the whole scene or forgetting every
+   *  box. A source keeping a table per node beside the tree drops its entries here. */
+  dropped?(id: string | null): void;
 }

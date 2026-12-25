@@ -8576,3 +8576,31 @@ Calls the lanes made without a ruling:
   overrides leave out the nodes the sample's `alpha` names (the ones a gesture is ghosting) and every proposed node, so
   those read their stored pose, path, data and alpha; an animated pose or a rig stays as the last frame painted it.
   Clearing and restoring `scene.overrides` was the alternative; it notifies and stales tiles (core.canvas.renderWorker D23).
+
+## Audit scour fix 1764 (2026-12-25): canvas reach, views and paint
+
+- 2026-12-25 (the ruling's direction, scour fix 1764): `useElementSize` says whether it measured an element
+  (`ElementSize.measured`), and a filling canvas reports a measured `0` to `onResize` like any other size, a collapse
+  to `0` and the reopening after it included. One whose box is `0` at mount reports `{ width: 0, … }` at mount, which
+  the contract ("every size the surface takes, once at mount") says; it used to wait for a nonzero measurement.
+  Treating a measured `0` as unmeasured was the alternative (core.canvas.part4 D27).
+- 2026-12-25 (the ruling's direction, scour fix 1764): a camera reclamps after any commit whose size or `viewBounds`
+  numbers differ from those it last clamped for, a plain rect compared by its numbers, so new bounds at a fixed size
+  hold the view as a resize does. Function bounds (`'content'`) are left alone. A derived (thunk) camera is clamped
+  too: the clamped view for the current frame goes to `onViewChange` once per change of size or bounds, and with no
+  `onViewChange` nothing happens. Excluding derived cameras, as before, was the alternative (core.canvas.part4 D45,
+  D35).
+- 2026-12-25 (the ruling's direction, scour fix 1764): `ViewMarkerHost` gains a required `canSetAim(id)`, a
+  breaking change to an exported type, taken under "Correctness comes first" because without it a marker on a
+  read-only view captured drags that could not move it. The registry answers it from each view's registration (a
+  controlled or derived camera with no `onViewChange`, or a held aim with no `onAimChange`, is false) and from the
+  surface handle's `canSetView` for the root, read live; both `setAim` paths and `grabViewMarker` use it. To tell,
+  `useCanvasView` takes the glide's interrupt as a separate `onWrite` tap instead of a wrapped `onViewChange`
+  (core.canvas.part4 D39, D30).
+- 2026-12-25 (the ruling's direction, scour fix 1764): an id read (`readIds`, `readIdsSync`, `pickAt`) of a tiled
+  frame whose commands are not built yet, made while a content redraw is pending, paints that frame in place first
+  and reads it, so it answers for the pixels on the canvas; one that cannot paint now (hidden, context lost, or read
+  from inside a paint) answers `null`. Commands already built are the painted frame's own and are read without
+  painting. The frame loop tracks a paint's own follow-up frames (`repaint`: tiles baking or fading, a snapped view)
+  apart from content requests, so hover reads do not force a paint each. The worker drops `painting.last` when a
+  paint throws (core.canvas.part4 D25).

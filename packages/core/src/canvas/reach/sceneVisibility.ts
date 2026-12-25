@@ -21,10 +21,14 @@ import { defaultPaintBounds, defaultReachBounds } from '../defaultDrawOne';
 import type { PaintBoundsFn } from '../paintCull';
 import { ownCopiesOf, type CopyBearing } from '../copiesAbove';
 import { sceneCullPaintBounds } from '../sceneSlotWiring';
+import { effectiveShapes, nodeShapesOf } from '../nodeShapeRegistry';
+import { rungsNodeCanShow } from '../lod/lodWalk';
+import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { SubtreeCullFor } from '../buildSceneTree';
 import { affineImage, writeBounds } from './boxes2d';
 import { createReachTree, type ReachTree } from './reachTree';
-import { BOX_ALL, BOX_NONE, BOX_SOME, type BoxKind, type ReachQuery, type ReachRegion, type ReachSource } from './reachTypes';
+import { layerPlanes } from './planeCrossings';
+import { BOX_ALL, BOX_NONE, BOX_SOME, type BoxImage, type BoxKind, type ReachQuery, type ReachRegion, type ReachSource } from './reachTypes';
 
 type AnyNode = Node<unknown, string, unknown>;
 type AnyScene = Scene<unknown, string, unknown>;
@@ -34,12 +38,16 @@ type ToPose = (node: AnyNode) => unknown;
 const TAG_BITS = 30;
 
 /** A tag bit per layer, `layers` first in their order and any other as first asked, kept for the life of what the
- *  bits tag: a node's tags then still name its layer after the stack changes. Layers past the last bit share it. */
+ *  bits tag: a node's tags then still name its layer after the stack changes. Layers past the last bit share it,
+ *  and are not remembered, so the map holds at most one entry per bit however many layers come and go. */
 export function createLayerTags(layers: readonly { id: string }[]): (layer: string) => number {
   const bits = new Map<string, number>();
   const tagOf = (layer: string): number => {
     let bit = bits.get(layer);
-    if (bit === undefined) bits.set(layer, (bit = Math.min(bits.size, TAG_BITS)));
+    if (bit === undefined) {
+      if (bits.size >= TAG_BITS) return TAG_BITS;
+      bits.set(layer, (bit = bits.size));
+    }
     return bit;
   };
   for (const l of layers) tagOf(l.id);
@@ -131,23 +139,54 @@ class SceneVisibility {
   }
 
   private source(octaves: ReadonlyMap<string, View>): ReachSource {
-    return sceneReachSource(this.scene, this.paintBounds, this.toPose, octaves, this.tagOf);
+    return sceneReachSource(this.scene, this.paintBounds, this.toPose, octaves, this.tagOf, { crossPlaneCopies: true });
   }
 
 
 }
 
 /** A reach source over `scene`'s paint boxes, by `paintBounds` at each layer's view in `octaves`, its nodes tagged by
- *  `tagOf` their layer. */
+ *  `tagOf` their layer. With `crossPlaneCopies`, a container that draws copies of a descendant on another parallax
+ *  plane reaches everywhere: the walk conjugates such a copy by the camera's plane map, so its image moves with the
+ *  camera and no box kept across cameras holds it. A tiled layer draws any such node live, so its sources leave it off. */
 export function sceneReachSource(
   scene: AnyScene, paintBounds: PaintBoundsFn<AnyNode, unknown>, toPose: ToPose | undefined,
   octaves: ReadonlyMap<string, View>, tagOf: (layer: string) => number,
+  { crossPlaneCopies = false }: { crossPlaneCopies?: boolean } = {},
 ): ReachSource {
+  const otherPlanes = crossPlaneCopies ? otherPlaneTags(scene, tagOf) : null;
   const reachBounds = paintBounds === defaultPaintBounds ? defaultReachBounds : paintBounds;
   const bounds = sceneCullPaintBounds(scene, reachBounds, shownLookup(scene), toPose);
   const painted = scenePaintedPoseOf(scene, toPose as never) as (node: AnyNode) => unknown;
   const drawnAt = drawnPoseOf(scene);
   const fallback = octaves.values().next().value as View | undefined;
+  // Each view as `bounds` is handed it, noting a read of its origin: a box taken from the origin holds only for the
+  // view it was taken at, and the tree is kept across pans.
+  let originRead = false;
+  const probes = new Map<View, View>();
+  const probeOf = (v: View): View => {
+    let p = probes.get(v);
+    if (p === undefined) {
+      p = {
+        get x() { originRead = true; return v.x; },
+        get y() { originRead = true; return v.y; },
+        scale: v.scale,
+      };
+      probes.set(v, p);
+    }
+    return p;
+  };
+  // The node `ownBox` is boxing, read by `boundsAt` for each of its rungs.
+  let asked: AnyNode | undefined;
+  let askedPose: unknown;
+  let askedView: View | undefined;
+  const boundsAt = (rung: string | undefined): Bounds | null => {
+    try {
+      return bounds(asked!, askedPose, askedView!, rung === undefined ? undefined : { rung });
+    } catch {
+      return null;
+    }
+  };
   let markers = markerGeneration();
   // Where the walk draws a node, so a copy computed from its pose is boxed where it is painted.
   const drawnAtPose = (node: AnyNode): unknown => {
@@ -158,6 +197,8 @@ export function sceneReachSource(
     dim: 2,
     changesSince: (token) => {
       const changed = scene.changesSince(token);
+      // A layer's parallax changing names no node; every copy is asked again after it.
+      if (changed.ids === 'unknown') otherPlanes?.reset();
       // A marker's shape lands outside the scene, and moves every box that draws one.
       if (markerGeneration() === markers) return changed;
       markers = markerGeneration();
@@ -174,25 +215,85 @@ export function sceneReachSource(
       const drawn = drawnAtPose(node);
       const view = octaves.get(node.layer) ?? fallback;
       if (view === undefined) return BOX_ALL;
-      let b;
-      try {
-        b = bounds(node, drawn, view);
-      } catch {
-        b = null;
-      }
-      const kind = writeBounds(b, poseFrameOf(drawn), out, at);
+      originRead = false;
+      asked = node;
+      askedPose = drawn;
+      askedView = probeOf(view);
+      const rungs = rungsNodeCanShow(node, effectiveShapes(nodeShapesOf(scene)));
+      const kind = rungs === null ? writeBounds(boundsAt(undefined), poseFrameOf(drawn), out, at)
+        : overRungs(rungs, poseFrameOf(drawn), out, at, boundsAt);
+      // Bounds that read where the view is are unbounded here; the exact per-frame cull, handed the real view, judges them.
+      if (originRead) return BOX_ALL;
       return kind === BOX_SOME && node.consumesChildren !== true ? withStandIns(ownCopiesOf(node as CopyBearing<unknown>, drawn), out, at) : kind;
     },
     tagsOf: (id) => {
       const node = scene.get(asNodeId(id));
       return node === undefined ? 0 : 1 << tagOf(node.layer);
     },
-    imagesOf: (id) => {
+    imagesOf: (id, childTags = 0) => {
       const node = scene.get(asNodeId(id));
       if (node?.copiesFromPose === undefined) return null;
       const copies = ownCopiesOf(node as CopyBearing<unknown>, drawnAtPose(node));
-      return copies.length > 0 ? copies.map(affineImage) : null;
+      if (copies.length === 0) return null;
+      if (otherPlanes !== null && (childTags & otherPlanes.of(node.layer)) !== 0) return [UNBOUNDED_IMAGE];
+      return copies.map(affineImage);
     },
+  };
+}
+
+/** The box at `out[at…]` holding what a node paints at every rung of `rungs`, each taken
+ *  through `frame`: a rung that paints nothing adds nothing, and one `boundsAt` cannot bound makes the node unbounded.
+ *  The render walk picks a rung after the index has pruned, and exempts a coarser one from its exact cull, so the
+ *  index has to hold them all. */
+function overRungs(
+  rungs: readonly string[], frame: Affine | null, out: Float64Array, at: number,
+  boundsAt: (rung: string | undefined) => Bounds | null,
+): BoxKind {
+  let some = false;
+  const one = RUNG_BOX;
+  for (let i = 0; i < rungs.length; i++) {
+    const rung = rungs[i]!;
+    if (rung === 'none' || rungs.indexOf(rung) < i) continue;
+    const kind = writeBounds(boundsAt(rung === 'full' ? undefined : rung), frame, one, 0);
+    if (kind === BOX_ALL) return BOX_ALL;
+    if (kind !== BOX_SOME) continue;
+    for (const k of [0, 1]) {
+      out[at + k] = some ? Math.min(out[at + k]!, one[k]!) : one[k]!;
+      out[at + 2 + k] = some ? Math.max(out[at + 2 + k]!, one[2 + k]!) : one[2 + k]!;
+    }
+    some = true;
+  }
+  return some ? BOX_SOME : BOX_NONE;
+}
+
+const RUNG_BOX = new Float64Array(4);
+
+/** An image no finite box holds. */
+const UNBOUNDED_IMAGE: BoxImage = () => BOX_ALL;
+
+/** Per layer, the tags of the layers on another parallax plane than it, read again after `reset`: none while no layer
+ *  is a plane, and the shared overflow tag, and any tag no layer now holds, whenever one is. */
+function otherPlaneTags(scene: AnyScene, tagOf: (layer: string) => number): { of(layer: string): number; reset(): void } {
+  let masks: Map<string, number> | null = null;
+  return {
+    of(layer) {
+      if (masks === null) {
+        masks = new Map();
+        const planes = layerPlanes(scene.layers);
+        if (planes !== null) {
+          let held = 0;
+          for (const l of scene.layers) held |= 1 << tagOf(l.id);
+          const stray = ~held | (1 << TAG_BITS);
+          for (const l of scene.layers) {
+            let mask = stray;
+            for (const m of scene.layers) if (planes.get(m.id) !== planes.get(l.id)) mask |= 1 << tagOf(m.id);
+            masks.set(l.id, mask & ~(tagOf(l.id) < TAG_BITS ? 1 << tagOf(l.id) : 0));
+          }
+        }
+      }
+      return masks.get(layer) ?? (masks.size === 0 ? 0 : ~0);
+    },
+    reset() { masks = null; },
   };
 }
 
@@ -276,14 +377,15 @@ export function sceneSubtreeCull<TData, TLayer extends string, TPose>(
   if (once && !index.servesOnce()) return undefined;
   return (viewOf, wanted) => {
     const octaves = new Map<string, View>();
-    const keys: number[] = [];
+    // Each layer's octave under its own id: the same scales over reordered layers box each layer differently.
+    const keys: (string | number)[] = [];
     for (const l of scene.layers) {
       const v = viewOf(l.id);
       const sx = octave(v.scale.x), sy = octave(v.scale.y);
       octaves.set(l.id, { x: v.x, y: v.y, scale: { x: sx, y: sy } });
-      keys.push(sx, sy);
+      keys.push(l.id, sx, sy);
     }
-    const tree = index.treeFor(keys.join(','), octaves, coarser || once);
+    const tree = index.treeFor(keys.join('\u0000'), octaves, coarser || once);
     tree.ensure();
     const regions: (ReachRegion | undefined)[] = [];
     let bits = 0;

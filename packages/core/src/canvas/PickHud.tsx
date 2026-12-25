@@ -62,7 +62,7 @@ export function PickHud({ canvasRef, anchorRef, viewRef, toWorld, pickEvery, pic
 
   useHudPointer(canvasRef, viewRef, toWorld, ({ world, inCanvas }) => {
     if (!world || !inCanvas) {
-      setState({ ids: [], best: null, inCanvas: false });
+      setState({ ids: [], best: null, inCanvas });
       return;
     }
     let ids: readonly string[] = [];

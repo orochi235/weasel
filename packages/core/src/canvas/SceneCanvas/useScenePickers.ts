@@ -23,6 +23,7 @@ import type { WorldPoint } from '@weasel-js/routing';
 import type { CanvasExtensionApi } from '../canvasExtension';
 import { useOptionalViewRegistry, type ViewRegistry } from '../viewRegistry';
 import { useChromeBoxes } from './useChromeBoxes';
+import { gateSnapshot } from '../sceneLayerPaint';
 import { cameraOf, usePointPick } from './usePointPick';
 
 /**
@@ -59,7 +60,7 @@ export function declaredPickView(
   const surface = registry?.surface();
   if (!reg || !surface) return undefined;
   const { view } = reg.layer.resolvable(surface.view(), surface.dims());
-  return { x: view.x, y: view.y, scale: view.scale, layerIsPainted: (layer) => reg.layerIsPainted(layer), layerRanks: () => reg.layerRanks(), viewId: id };
+  return { x: view.x, y: view.y, scale: view.scale, layerIsPainted: gateSnapshot((layer) => reg.layerIsPainted(layer)), layerRanks: () => reg.layerRanks(), viewId: id };
 }
 
 /** The pick view for input routed to view `viewId`: the declared view's, or the surface camera under that id for one

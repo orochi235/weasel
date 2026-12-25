@@ -42,10 +42,25 @@ export function sceneLayerRank(drawn: readonly RenderLayer<unknown>[], layerId: 
   return at >= 0 ? at : undefined;
 }
 
+/** `gate` asked at most once per layer: one pick walk's or area query's snapshot of it, which the next walk takes
+ *  afresh. A walk asks its gate once per candidate, and a view's answers by reading what it draws. */
+export function gateSnapshot(gate: (layerId: string) => boolean): (layerId: string) => boolean {
+  const seen = new Map<string, boolean>();
+  return (layerId) => {
+    let painted = seen.get(layerId);
+    if (painted === undefined) {
+      painted = gate(layerId);
+      seen.set(layerId, painted);
+    }
+    return painted;
+  };
+}
+
 /**
- * A gate answering "does this scene layer reach the screen in this view",
- * rebuilt only when the surface's stack or the view's settings change — it is
- * asked once per pick candidate.
+ * The root's gate answering "does this scene layer reach the screen", rebuilt
+ * only when the surface's stack or its settings change — it is asked once per
+ * pick candidate. A view with a `layers` selector, which may read state of its
+ * own, cannot be keyed this way: its gate reads what it draws.
  *
  * A scene layer is painted when the render layer carrying it is: its own
  * `scene:<id>`, or the bundled `scene` layer an adapter without layers gets.
