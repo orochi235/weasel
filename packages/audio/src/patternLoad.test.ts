@@ -134,6 +134,8 @@ describe('patternVoicePeaks on a span that is not finite', () => {
     expect(() => patternVoicePeaks([hit], { ...base, hitMs: () => Infinity })).toThrow(RangeError);
     expect(() => patternVoicePeaks([hit], { ...base, hitMs: () => Number.NaN })).toThrow(RangeError);
     expect(() => patternVoicePeaks([{ step: 0, pitch: 220, length: Infinity }], base)).toThrow(RangeError);
+    expect(() => patternVoicePeaks([hit], base)).toThrow(RangeError);
+    expect(patternVoicePeaks([hit], { ...base, loop: false, hitMs: () => 100 })).toEqual({ sfx: 1 });
     expect(() => patternVoicePeaks([{ step: 0, noise: 'white', envelope: { release: Infinity } }], base)).toThrow(RangeError);
   });
 });
