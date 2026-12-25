@@ -7970,3 +7970,11 @@ Calls the lanes made without a ruling:
   change count (apps.guide-stoat.src.steps.34-lab-pages D14).
 - 2026-12-24 (the fixer's call): a settings change in the routing lab's scene trial reroutes a locked link too, since the
   settings are the trial's. Leaving a locked link on its old settings was the alternative (D6).
+
+## Audit scour fix 1715 (2026-12-24): the text edit overlay
+
+- 2026-12-24 (the ruling's direction, scour fix 1715): a text edit ends when focus lands, by `focusin`, on anything
+  outside its overlay and its editor chrome, as a blur from the overlay and a press outside already did, so tabbing from
+  a toolbar field to an unrelated field commits. A focused control unmounting or the window losing focus sends no
+  `focusin` and leaves the edit open. Leaving the edit open until a press or a blur from the overlay was the
+  alternative (text-dom.overlay D12).
