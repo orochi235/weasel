@@ -2,7 +2,7 @@
 '@weasel-js/animator': major
 ---
 
-`motionsFromRest` leaves out a joint singular at the bind pose instead of throwing, so a rig with one draws through `skinPath` as it does through `bindRig`
+`motionsFromRest` leaves out a joint singular at the bind pose instead of throwing, as `bindRig` already accepts one
 
 A skin that weighs such a joint still throws, from `skinPath`. Code that caught the throw from `motionsFromRest` to find singular joints has to check the map instead:
 
