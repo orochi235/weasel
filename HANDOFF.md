@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): fourth batch in its full run, start here
+## Merging weasel by hand (2026-12-25, msb account): fourth batch has three fixes left, start here
 
 Mike, word for word:
 
@@ -19,7 +19,7 @@ it, 8 after the third. Two of those are 1705's old `-b1` and `-b2` branches, whi
 with ledgers recorded and worktrees gone. The third's confirming run went red on one theme test, `tokens.test.ts`, that timed out on a crowded keiei; it takes 0.8 s,
 passed in the full run, and passed alone at the tip, so the batch landed on that.
 
-**Waiting on Mike:** whether to push `main`, asked at ~00:55 and again at ~01:10.
+**Waiting on Mike:** whether to push `main`, asked at ~00:55 and several times since. Also 1748's departure from the D15 ruling (below); I recommended accepting it.
 
 **Fourth batch**: `batch/2026-12-25-hand4`, worktree `.worktrees/batch-2026-12-25-hand4`, closed at 415d483cf3. It holds 1744, 1745, and `reorder-edge-scroll`
 (Mike's direct ask: a reorder drag scrolls its list at an edge). Before the full run, the changed tests (39 jsdom files, 3 browser files), both typechecks, and
@@ -51,12 +51,14 @@ in `packages/react/src/index.ts`: export both `borderBoxOf` and `observeLaidOut`
 d286b03835; two `major` changesets; merges clean onto the fourth; its lanes layout does about twice the scene builds, estimated and not measured, so it wants a
 `docs/PERF.md` entry or a benchmark), 1746 (green, `scour1746-group-b1` at 39850d000d; five `major` changesets; conflicts with the fourth: packages/core/src/canvas/deps/pathEditCommits.ts; packages/core/src/interactions/actions/transformFinish.ts; packages/editing/src/actions/resize/frame.ts; it adds core exports, `landedRootOf` and
 `CarriedWorld`, so run `npm run inventory:core -- --update` on the batch: its own run of that was on teitou and is not to be trusted), 1748 (green, `scour1748-group-b1` at 4c87c3669b; a `minor` labkit
-changeset; merges clean onto the fourth; its D15 departs from the ruling, which Mike is to look at: `docs/unruled.md` on the branch), 1750 (green, `scour1750-group-b1` at 677bea1d64; one `major` changeset, in prefs-kernel; merges clean onto the fourth), and whatever else is green by then. Message the guided-drive session for its list: it is holding further tips until asked. The guided-drive session ("Weasel skulkr guided fix rounds") sent these. It commits nothing more to a
+changeset; merges clean onto the fourth; its D15 departs from the ruling, which Mike is to look at: `docs/unruled.md` on the branch), 1750 (green, `scour1750-group-b1` at 677bea1d64; one `major` changeset, in prefs-kernel; merges clean onto the fourth), and whatever else is green by then. Message the guided-drive session for its list: it was told at ~02:05 to hold further tips until asked, and has since passed
+to a new session of the same name (started 03:22), so repeat the list of branches already spoken for. The guided-drive session ("Weasel skulkr guided fix rounds") sent these. It commits nothing more to a
 branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
 
-`ramps` (the shared color ramp; blits 3.1.0, so it changes `package-lock.json` and its batch gets a full run) joins that batch if its tip arrives in time, else the
-one after. Its session, "Weasel shared color ramp (Tasks 5-6)", was told at ~01:50 to merge `main` in once the fourth batch has landed, resolve the conflicts on its own
-branch, send the tip, and run no batch itself. Message it when the fourth lands.
+`ramps` is in that batch too (green and reviewed, tip 7547de4ca1; the shared color ramp; `major` changesets; merges clean onto the fourth). It moves blits to
+3.1.0 in `package-lock.json`, so the batch gets a full run. Not run on it: post-build, and the whole core and weasel-ui projects at the tip. Both it and the fourth change core's
+exports, so run `npm run inventory:core -- --update` once both are in. Its own section below lists what to clean up after it lands. Anything of its that goes red can go to
+its session, "Weasel shared color ramp (Tasks 5-6)". That session's trial merge called 1746 clean; it is not, it has the three conflicts above.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
 fleet job other than vitest can resolve `@weasel-js/*` to the node's own `~/src/weasel`, giving hundreds of false type errors or a missing export: count
@@ -111,34 +113,22 @@ Mike, word for word, in order:
   associated with color instead of directly to color) and add a todo if so"
 - "blits can release but it's going to be a minor. fresh agent per task. also let's hand off first" (his go on the plan)
 
-**Plan:** `docs/superpowers/plans/2026-12-24-ramps.md`, six tasks, with the design decisions in it. It is run with
-superpowers:subagent-driven-development, a fresh agent per task and a fresh reviewer after each. **The ledger is the record:**
-`.worktrees/ramps/.superpowers/sdd/2026-12-24-ramps/progress.md` holds the pre-flight table, the rulings, and each task's state.
-Read it before dispatching anything; the next task is the first one it has no "complete" line for.
+**All built and reviewed; ready to land.** Branch `ramps` at 7547de4ca1, worktree `.worktrees/ramps`. The session landing batches by hand (first
+section) lands it, in its fifth batch if it can, and nobody runs a batch for it separately. The plan is deleted; the ledger, with every
+ruling (A to AB), is `.worktrees/ramps/.superpowers/sdd/2026-12-24-ramps/progress.md` until the worktree goes.
 
-- **Branch `ramps`, worktree `.worktrees/ramps`.** Its install comes from `node scripts/link-workspaces.mjs`, never `npm ci`, and is
-  done, with blits 3.1.0 unpacked into its `node_modules/@msb235/blits`. A local test there needs `CI=1`, or it reads an old blits.
-- **Tasks 1 to 4 are done and reviewed:** `Ramp` in blits 3.1.0 (released), `ColorRamp` and the one color blend in paint, the
-  renderer drawing from it, and SVG, PDF, CSS, and the gradient editor carrying `hue` and `ease`. The branch is on blits 3.1.0:
-  core, animator, and paint take `^3.1.0` as a peer.
-- **Next: merge `main` into `ramps` again** (last merged 2026-12-24 ~22:15 EST, and main has taken hundreds of commits since), then
-  Task 5 (`rampScale`, `themeColorRamp`, the demo), whose dispatch carries the ledger's "Leftovers for Task 5" and "Task 5's dispatch
-  also needs" lines, then Task 6 (landing) with the final whole-branch review. Each task is a fresh implementer and then a fresh reviewer.
-- **`.superpowers/sdd/2026-12-24-ramps/agent-rules.md`** is the rules file every brief points to: this machine, the fleet, commits.
-- Mike, 2026-12-24 ~19:45 EST, word for word: "pass the baton as needed between steps". So hand off between tasks without asking.
-- **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp; OKLab and OKLCH
-  gradients may shift slightly (only a clear-to-translucent OKLCH one did, by up to 4 of 255); mesh gradients ignore `hue` and
-  `ease`; one OKLCH blend alone is dearer (about 0.36 to 0.63 us, rough); gradient frame time is unchanged within noise.
-- **Limits accepted in Task 4, told to Mike 2026-12-25 and unanswered so far:** a tween between two gradients can be off mid-way, by up
-  to 34 of 255 levels in narrow bands where a hue goes the longer way (91 before the branch), and visibly between complex gradients
-  (12 to 40 stops set apart, extreme easings). Its two ends are exact. Reasons are rulings T to X in the ledger.
+- **What it is:** `Ramp` in blits 3.1.0 (released), `ColorRamp` and one color blend in paint, the renderer, SVG, PDF, CSS, and the gradient
+  editor carrying `hue` and `ease`, `rampScale` in scale, `themeColorRamp` in theme, and a site demo.
+- **Ran green on the branch, on blits 3.1.0:** build, both typechecks, the site, draw, forge, and labkit projects (at 9eca9ecd82), 7,786 tests of the
+  packages it touches and 605 browser tests (at ea9e254fd4), and the core inventory, engine entry, fleet triggers, and changesets (at 2e5521a240).
+  **Not run:** the post-build half, and the whole core and weasel-ui projects since the last commits; the batch run covers both.
+- **Merges clean** in a trial onto the fourth batch, 1746, 1747, 1748, and 1750. 1742 conflicts only in `packages/react/src/index.ts`, with or without it.
+  Once the fourth is on `main`, merge `main` in and rerun `npm run inventory:core -- --update`, since the fourth adds core exports.
+- **Accepted, and in the report to Mike:** a tween between two gradients that blend differently can be off mid-way, by up to 34 of 255 levels in narrow bands (91 before
+  the branch), and more between wild ones of 12 to 40 stops; its two ends are exact. The first frame of such a pair costs about 1 ms (`docs/PERF.md`).
 - **The published 2.1.0 packages have a fault with blits 3.1.0,** whose `last()` copies a plain object, so `scene.overrides.read` answers
   a new pose each time. Fixed on the branch (6e2bdf2400), and out with weasel's next release.
-- **Not run yet on blits 3.1.0:** the site, draw, and forge projects. The batch run covers them.
-- **Pushing `main` needs Mike's word.** Merging to `main` goes through a batch whose fleet run is green.
-- Done elsewhere: skulkr has its TODO entry (`ab62cc53`); its code uses no `ColorRamp` as of 2026-12-24, so nothing breaks there when
-  `main` moves. `~/src/blits` belongs to another session ("Handoff status check"): leave that tree alone.
-- kouhai: t-1450 #build-the-ramps is this arc. Settle it when it lands.
+- **When it lands:** remove the worktree and branch, settle kouhai t-1450, and delete this section. skulkr's TODO already names what to use.
 
 ## Shared source for Stoat's guide steps, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
 
