@@ -107,7 +107,8 @@ and the connector takes whichever of its ports faces the other end. The `commit`
 
 `canConnect` decides whether a connector may join two ends, and answers with Chapter 23's drop verdict: `true` lands,
 `false` is a quiet no, and `{ refuse }` is a no with a reason, drawn at the target while the pointer is over it.
-Stoat keeps the package's rule and adds its own, one connector between any two boxes:
+Stoat keeps the package's rule and adds its own, one connector between any two boxes. A loop from one port of a box
+to another is the pair of that box with itself, so a box may have one loop beside its connectors to other boxes:
 
 ```ts
 --8<-- "stoat/src/steps/47-diagram/diagram.ts:can-connect-in"
