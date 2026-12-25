@@ -6,7 +6,7 @@ import { graphOut, type GraphOut } from '../../graphWrite';
 import { titleLines } from '../common/lines';
 import { fieldName, mermaidEscaped, mermaidIds, oneLine } from '../common/text';
 import { KANBAN_COVERAGE } from './coverage';
-import { CARD, COLUMN } from './read';
+import { CARD, CARD_WRAP, COLUMN, rowsFit, rowsWrapAsIs } from './read';
 import { freshId } from '@weasel-js/registry';
 
 type Lane = NonNullable<DataContainer['lanes']>[number];
@@ -92,11 +92,16 @@ class KanbanWriter {
   card(n: DataNode): void {
     this.written.add(n.id);
     const rows = n.rows ?? (n.lines ?? []).map((text) => ({ kind: 'label' as const, text }));
-    const text = rows.flatMap((r) => (r.kind === 'label' ? [r.text] : [])).join(' ');
+    const labels = rows.flatMap((r) => (r.kind === 'label' ? [r.text] : []));
+    // Joined by spaces where the reader's wrap gives the rows back, so a board read in writes the same text; else a
+    // line each, joined by `<br>`.
+    const asIs = rowsWrapAsIs(labels);
+    if (!asIs && !rowsFit(labels)) this.out.warnings.add(`Mermaid kanban cards wrap their text at ${CARD_WRAP} characters; rows that would not read back as they are were rewrapped.`);
     const warn = (m: string) => this.out.warnings.add(m);
     const meta = rows.flatMap((r) => (r.kind === 'field' ? [`${fieldName(r.label, /[^\w-]+/g, 'kanban', warn)}: ${metaValue(oneLine(r.value, 'kanban', warn), warn)}`] : []));
     if (rows.some((r) => r.kind !== 'label' && r.kind !== 'field')) this.out.warnings.add('Mermaid kanban cards hold text and metadata only; other rows were dropped.');
-    this.lines.push(`    ${this.head(this.cardIds.get(n.id)!)}${bracketed(text)}${meta.length > 0 ? `@{ ${meta.join(', ')} }` : ''}`);
+    const text = asIs ? bracketed(labels.join(' ')) : `[${mermaidEscaped(labels, { also: /\]/g })}]`;
+    this.lines.push(`    ${this.head(this.cardIds.get(n.id)!)}${text}${meta.length > 0 ? `@{ ${meta.join(', ')} }` : ''}`);
   }
 
   board(): void {

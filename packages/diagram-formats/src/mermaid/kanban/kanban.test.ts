@@ -187,6 +187,23 @@ describe('writing a Mermaid kanban board so its reader takes every item back', (
     expect(generated.data.nodes.map((n) => n.id)).toEqual(['card-1']);
   });
 
+  it('keeps a card\'s text rows and blank rows the wrap would not make, as lines joined by <br>', () => {
+    const rows = (lines: string[]) => page(writeKanban(doc([{ id: 'c', lines }], [{ id: 'todo', members: ['c'] }])).text).data.nodes[0]!.rows;
+    const labels = (lines: string[]) => lines.map((text) => ({ kind: 'label', text }));
+    const out = writeKanban(doc([{ id: 'c', lines: ['Design', 'Review'] }], [{ id: 'todo', members: ['c'] }]));
+    expect(out.text).toContain('c[Design<br>Review]');
+    expect(out.warnings).toEqual([]);
+    expect(rows(['Design', 'Review'])).toEqual(labels(['Design', 'Review']));
+    expect(rows(['A', '', 'B'])).toEqual(labels(['A', '', 'B']));
+    expect(writeKanban(doc([{ id: 'c', lines: ['Make the renderer work in', 'every case'] }], [{ id: 'todo', members: ['c'] }])).text)
+      .toContain('c[Make the renderer work in every case]');
+  });
+
+  it('warns of a card\'s row longer than the wrap, which reads back wrapped', () => {
+    const out = writeKanban(doc([{ id: 'c', lines: ['Make the renderer work in every case, with room'] }], [{ id: 'todo', members: ['c'] }]));
+    expect(out.warnings).toEqual(['Mermaid kanban cards wrap their text at 26 characters; rows that would not read back as they are were rewrapped.']);
+  });
+
   it('reads back a metadata value holding a closing bracket and an opening brace', () => {
     const card = { id: 'c', rows: [{ kind: 'label', text: 'x' }, { kind: 'field', label: 'k', value: 'a]@{b' }] };
     const back = page(writeKanban(doc([card], [{ id: 'todo', members: ['c'] }])).text);
