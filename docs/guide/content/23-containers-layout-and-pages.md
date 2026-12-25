@@ -69,8 +69,8 @@ group. Under a mark each box is pressed on its own.
 A file cannot hold the function in `layout`. The scene's `registry` lists it under a key, `toJSON` writes the
 node's `layoutKey: 'stoat:lane'` by finding the function in that table, and a load reads the key back to the
 function. `toJSON` throws on a layout the registry does not hold. Stoat's `file.ts` saves and loads through the
-scene, so it is unchanged. The end of `document.ts` has the lane, a box for the second page, and the options `useScene` makes the scene
-from:
+scene, so it is unchanged. The end of `document.ts` has everything the pages hold when Stoat opens, the lane and a box
+for the second page among it, and the options `useScene` makes the scene from:
 
 ```ts
 --8<-- "stoat/src/steps/23-containers/document.ts:create-stoat-scene"

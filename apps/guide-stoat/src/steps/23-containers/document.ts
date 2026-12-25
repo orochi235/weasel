@@ -47,6 +47,7 @@ const BACKDROP_SPEC: AddNodeSpec<StoatData, StoatLayer> = {
   id: ID.backdrop, kind: 'mark', layer: 'backdrop', pose: { x: 20, y: 20, width: 560, height: 140 }, data: { role: 'backdrop', fill: { paint: { color: BACKDROP } } },
 };
 
+// --8<-- [start:create-stoat-scene]
 /** What the pages hold when Stoat opens. Each node names its parent, and its pose is in that parent's frame: a page's,
  *  the group's, or a box's. */
 const CONTENT: AddNodeSpec<StoatData, StoatLayer>[] = [
@@ -58,7 +59,6 @@ const CONTENT: AddNodeSpec<StoatData, StoatLayer>[] = [
   label(ID.work, 'Work'),
   { id: ID.done, parent: ID.group, kind: 'mark', layer: 'boxes', pose: { x: 190, y: 10, width: 120, height: 80 }, data: { role: 'box', fill: { paint: DONE_FILL }, stroke: { paint: { color: '#e6550d' }, width: 2, dash: [6, 4] } } },
   label(ID.done, 'Done'),
-  // --8<-- [start:create-stoat-scene]
   // The lane: a mark with a layout, which places whatever becomes its child. Its unit scope has its children shown in
   // millimeters, each 4 world units long.
   {
