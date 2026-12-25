@@ -75,6 +75,27 @@ describe("useVisibleRaf phase: 'update'", () => {
     expect(seen).toEqual([1]);
   });
 
+  it('runs a paint it asked for in the same frame when it throws after asking', () => {
+    const clock = makeClock();
+    const seen: number[] = [];
+    const paint = { current: null as VisibleRaf | null };
+    const update = { current: null as VisibleRaf | null };
+    let value = 0;
+    render(
+      <>
+        <Loop handle={paint} frame={() => { seen.push(value); }} options={clock} />
+        <Loop
+          handle={update}
+          frame={() => { value++; paint.current!.request(); throw new Error('after asking'); }}
+          options={{ ...clock, phase: 'update' }}
+        />
+      </>,
+    );
+    act(() => { update.current!.request(); });
+    act(() => { expect(() => clock.flush()).toThrow('after asking'); });
+    expect(seen).toEqual([1]);
+  });
+
   it('leaves loops on another clock alone', () => {
     const paintClock = makeClock();
     const updateClock = makeClock();

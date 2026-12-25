@@ -53,7 +53,8 @@ function runDue(due: Set<DueFrame>, clock: FrameClock, time: number): void {
   }
 }
 
-/** Run an update loop's frame, then the paint loops it asked for. */
+/** Run an update loop's frame, then the paint loops it asked for: still this frame when the update throws after
+ *  asking, since what it wrote before the throw is written. */
 function runUpdate(clock: FrameClock, time: number, frame: () => void): void {
   const outer = updating;
   updating = clock;
@@ -61,8 +62,9 @@ function runUpdate(clock: FrameClock, time: number, frame: () => void): void {
     frame();
   } finally {
     updating = outer;
+    // `runDue` reports its own loops' throws, so this one stands.
+    if (outer === null) runDue(duePaints, clock, time);
   }
-  if (outer === null) runDue(duePaints, clock, time);
 }
 
 /** What a scheduled frame reads of its loop. */
