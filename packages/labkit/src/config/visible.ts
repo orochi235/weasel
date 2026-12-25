@@ -245,7 +245,10 @@ export function conditionedLeaf(
     leaf: underOwnName(drawn, leaf),
     disabledAt: (at) => disabled.has(at),
     entryAt: (item, at, value) =>
-      applyPrefEntryConditions(item, at, prefJudge(resolved.group, read, { item, value }, over), { aliasOver: group, aliasHolds: judge }),
+      applyPrefEntryConditions(item, at, prefJudge(resolved.group, read, { item, value }, over), {
+        aliasOver: group,
+        aliasHolds: judge,
+      }),
   };
 }
 
