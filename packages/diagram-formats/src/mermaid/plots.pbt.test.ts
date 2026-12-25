@@ -67,10 +67,10 @@ describe('Mermaid charts beyond pie, sankey, and timeline, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads back a packet\'s fields, bits and labels, a field with no label as the gap Mermaid writes the same way', async () => {
+  it('reads back a packet\'s fields, bits and labels, a field with a blank label as a field with none', async () => {
     await fc.assert(fc.property(packet, (data) => {
       const p = back(data) as PacketData;
-      expect(p.fields.map((f) => [f.start, f.end, f.label])).toEqual(data.fields.filter((f) => f.label !== '').map((f) => [f.start, f.end, f.label]));
+      expect(p.fields.map((f) => [f.start, f.end, f.label])).toEqual(data.fields.map((f) => [f.start, f.end, f.label.trim() === '' ? '' : f.label]));
     }), RUNS);
   }, TIMEOUT);
 
