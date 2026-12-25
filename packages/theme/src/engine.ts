@@ -3,6 +3,7 @@ export * from './engine/color/generate.ts';
 export { axisDependencies, type AxisDependency } from './engine/deps.ts';
 export { bake, bakeChain, type BakedTheme } from './engine/bake.ts';
 export { derive } from './engine/derive.ts';
+export { ThemeReferenceError } from './engine/referenceError.ts';
 export { mergeChain, type Lookup } from './engine/merge.ts';
 export { lightnessRamp, categoricalRamp, type LightnessParams } from './engine/ramps.ts';
 export { scale, type ScaleParams } from './engine/scales.ts';

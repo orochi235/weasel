@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { watchStyled } from './watchRunStyle';
 import { gapPx, layoutWidth } from './layoutWidth';
 import { compositeKey } from '@weasel-js/registry';
-import { useLatest, useListenOn, watchResize } from '@weasel-js/react';
+import { observeLaidOut, useLatest, useListenOn, watchResize } from '@weasel-js/react';
 
 export { watchStyled } from './watchRunStyle';
 
@@ -28,7 +28,7 @@ export interface Watch {
 export function rewatch(watch: Watch, items: Iterable<Element>): void {
   const seen = new Set(items);
   for (const child of watch.watched) if (!seen.has(child)) watch.observer.unobserve(child);
-  for (const child of seen) if (!watch.watched.has(child)) watch.observer.observe(child, { box: 'border-box' });
+  for (const child of seen) if (!watch.watched.has(child)) observeLaidOut(watch.observer, child, { box: 'border-box' });
   watch.watched = seen;
 }
 

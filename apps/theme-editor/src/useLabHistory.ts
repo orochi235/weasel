@@ -1,6 +1,6 @@
 import { createHistory, createSwapOp, type History, type SwapArgs } from '@weasel-js/history';
 import { deepEqual } from '@weasel-js/registry';
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { type LabHistoryStore, type SavedLabHistory, useSavedLabHistory } from './historyStorage';
 
 /** The adapter the ops mutate: one slot holding the whole editor state. */
@@ -35,9 +35,17 @@ function stepsBackTo<T>(saved: SavedLabHistory<T>, state: T, read: (stored: unkn
 export const HISTORY_LIMIT = 200;
 
 export interface LabHistory<T> {
+  /** What to draw: a preview in flight, else {@link committed}. */
   state: T;
-  /** Replace the state. `key` groups a drag into one undo entry. */
+  /** The state the history holds, which is what to persist: never a preview. */
+  committed: T;
+  /** Replace the state. `key` groups a drag into one undo entry. Drops a preview. */
   update: (next: T, key: string, label?: string) => void;
+  /** Draw `next` without entering history, as a color pick in flight does, until a commit, a cancel, an undo or redo,
+   *  or any other write drops it. Nothing saves it. */
+  preview: (next: T) => void;
+  /** Drop the preview, so the committed state is drawn again, untouched. */
+  cancelPreview: () => void;
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
@@ -82,24 +90,45 @@ export function useLabHistory<T>(initial: T, store?: LabHistoryStore<T>): LabHis
     return created;
   }, []);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
+  const [previewing, setPreviewing] = useState<{ readonly value: T } | null>(null);
 
-  useEffect(() => history.subscribe(rerender), [history]);
+  useEffect(
+    () =>
+      history.subscribe(() => {
+        // Whatever moved the history (a commit, an undo, a redo) leaves the preview drawn over a state it no longer is.
+        setPreviewing(null);
+        rerender();
+      }),
+    [history],
+  );
   useSavedLabHistory(history, holder, kept.current);
 
   const update = useCallback(
     (next: T, key: string, label = key) => {
+      setPreviewing(null);
       if (Object.is(holder.current.value, next)) return;
       history.apply(stateSwap(holder.current, { before: holder.current.value, after: next }, label, key), label);
     },
     [history],
   );
 
-  const undo = useCallback(() => history.undo(), [history]);
-  const redo = useCallback(() => history.redo(), [history]);
+  const preview = useCallback((next: T) => setPreviewing({ value: next }), []);
+  const cancelPreview = useCallback(() => setPreviewing(null), []);
+  const undo = useCallback(() => {
+    setPreviewing(null);
+    history.undo();
+  }, [history]);
+  const redo = useCallback(() => {
+    setPreviewing(null);
+    history.redo();
+  }, [history]);
 
   return {
-    state: holder.current.value,
+    state: previewing ? previewing.value : holder.current.value,
+    committed: holder.current.value,
     update,
+    preview,
+    cancelPreview,
     undo,
     redo,
     canUndo: history.canUndo(),

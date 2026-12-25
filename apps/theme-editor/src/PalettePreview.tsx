@@ -1,6 +1,5 @@
 import { trimNumber } from '@weasel-js/geom';
-import { copyText } from '@weasel-js/react';
-import { useFlash } from './useFlash';
+import { useCopyFlash } from './useCopyFlash';
 import { Button } from '@weasel-js/ui/components/Button';
 import styles from './PaletteLab.module.css';
 import { PinIcon } from './PinIcon';
@@ -89,8 +88,8 @@ function Marks({ palette, background }: { palette: Palette; background: string }
 
 export function PalettePreview({ palette, constraints }: { palette: Palette; constraints: Constraints }) {
   const { surface } = constraints;
-  // The text copied, so a palette that changes under the confirmation stops claiming the clipboard holds it.
-  const [copied, flashCopied] = useFlash<string | null>(null, 1400);
+  // Keyed by the text copied, so a palette that changes under the confirmation stops claiming the clipboard holds it.
+  const copying = useCopyFlash(1400);
   const { stats, swatches } = palette;
   const hexes = swatches.map((s) => s.hex).join(' ');
 
@@ -161,14 +160,10 @@ export function PalettePreview({ palette, constraints }: { palette: Palette; con
 
       <div className={styles.output}>
         <code className={styles.hexes}>{hexes}</code>
-        <Button
-          size="sm"
-          onClick={() => {
-            void copyText(tokenJson).then((took) => took && flashCopied(tokenJson));
-          }}
-        >
-          {copied === tokenJson ? 'Copied' : 'Copy as tokens'}
+        <Button size="sm" onClick={() => copying.copy(tokenJson, tokenJson)}>
+          {copying.outcome(tokenJson) === 'copied' ? 'Copied' : 'Copy as tokens'}
         </Button>
+        {copying.outcome(tokenJson) === 'failed' && <span role="status">The browser refused to copy the tokens.</span>}
       </div>
     </div>
   );

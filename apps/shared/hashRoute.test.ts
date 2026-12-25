@@ -1,8 +1,8 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { hashRoute, useHashRoute } from './hashRoute';
+import { hashRoute, useCanonicalHashRoute, useHashRoute } from './hashRoute';
 
 const ROUTES = ['palette', 'theme'] as const;
 
@@ -45,5 +45,25 @@ describe('useHashRoute', () => {
       return useHashRoute(ROUTES, 'palette');
     });
     expect(result.current).toBe('theme');
+  });
+});
+
+describe('useCanonicalHashRoute', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', window.location.pathname);
+  });
+
+  it('rewrites a hash naming the current route another way, or no route, while on that route', () => {
+    window.history.replaceState(null, '', '#/palette');
+    const { result } = renderHook(() => useCanonicalHashRoute(ROUTES, 'palette'));
+    expect(result.current).toBe('palette');
+    for (const hash of ['#palette', '#/nowhere']) {
+      act(() => {
+        window.history.replaceState(null, '', hash);
+        window.dispatchEvent(new Event('hashchange'));
+      });
+      expect(result.current).toBe('palette');
+      expect(window.location.hash).toBe('#/palette');
+    }
   });
 });

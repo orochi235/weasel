@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { observeLaidOut } from '@weasel-js/react';
 import { ownMatches } from '@weasel-js/gestures';
 import type { DisableableProps } from '../Disabled';
 import { ItemList, type ItemListRow } from '../ItemList';
@@ -66,8 +67,8 @@ export function HistoryList({
     if (typeof ResizeObserver === 'undefined') return;
     // A pane that turns visible, or rows that wrap anew, move the row with no change to the entries.
     const observer = new ResizeObserver(reveal);
-    observer.observe(box);
-    for (const r of rows) observer.observe(r);
+    observeLaidOut(observer, box);
+    for (const r of rows) observeLaidOut(observer, r);
     return () => observer.disconnect();
   }, [current, ids, count]);
   return (

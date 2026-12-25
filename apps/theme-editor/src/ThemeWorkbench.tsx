@@ -2,7 +2,7 @@ import { Lab, type LabContribution } from '@weasel-js/labkit';
 import { LABS, THEME_EDITOR_LAB } from '@shared/labs';
 import { fullAxisChoice, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
 import { deepEqual, getOwn } from '@weasel-js/registry';
-import type { IssueReport, Lookup, PutResult, StoredTheme } from '@weasel-js/theme/engine';
+import { ThemeReferenceError, type IssueReport, type Lookup, type PutResult, type StoredTheme } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Dialog } from '@weasel-js/ui/components/Dialog';
 import { Input } from '@weasel-js/ui/components/Input';
@@ -142,11 +142,12 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
 
   // A draft mid-edit can fail to derive (a reference typed half-way); the editor keeps showing the last one that did.
   const lastGood = useRef<DerivedDraft | null>(null);
-  const { derived, error } = useMemo(() => {
+  const { derived, error, fault } = useMemo(() => {
     try {
-      return { derived: deriveDraft(draft, lookup, axisValues), error: null };
+      return { derived: deriveDraft(draft, lookup, axisValues), error: null, fault: null };
     } catch (e) {
-      return { derived: lastGood.current, error: (e as Error).message };
+      // The names the engine knew were at fault, so the repair need not guess them from the message.
+      return { derived: lastGood.current, error: (e as Error).message, fault: e instanceof ThemeReferenceError ? e : null };
     }
   }, [draft, lookup, axisValues]);
   // Kept from a committed render only, so a draft that derived in a render
@@ -154,17 +155,32 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
   useEffect(() => {
     if (error === null) lastGood.current = derived;
   }, [derived, error]);
+  // A repair that settles closes the repair screen under its field: focus goes to the editor, not the page body.
+  const editorRef = useRef<HTMLElement>(null);
+  const repairing = useRef(false);
+  useEffect(() => {
+    if (!derived) {
+      repairing.current = true;
+      return;
+    }
+    if (!repairing.current) return;
+    repairing.current = false;
+    if (document.activeElement === null || document.activeElement === document.body) editorRef.current?.focus();
+  }, [derived]);
 
-  // Only a draft that derives is stored: the stored one is what a reload opens, with no last good one to show.
+  // Only a draft that derives is stored: the stored one is what a reload opens, with no last good one to show. A
+  // preview in flight (a color pick) is not stored; its commit or cancel runs this again.
   const [unkept, setUnkept] = useState(false);
+  const previewing = draft !== history.committed;
   useEffect(() => {
     let live = true;
+    if (previewing) return;
     if (!dirty) void clearDraft(draft.name);
     else if (error === null) void persistDraft({ definition: draft, baseHash }).then((ok) => live && setUnkept(!ok));
     return () => {
       live = false;
     };
-  }, [dirty, draft, baseHash, error]);
+  }, [dirty, draft, baseHash, error, previewing]);
 
   const contributions = useMemo<readonly LabContribution[]>(
     () => [
@@ -226,7 +242,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
             </div>
           </div>
           {reloadError && <p role="status" className={styles.status}>{reloadError}</p>}
-          <PinRepair draft={draft} error={error ?? ''} onChange={history.update} />
+          <PinRepair draft={draft} fault={fault} onChange={history.update} />
         </div>
       </Lab>
     );
@@ -270,7 +286,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
   const layerEditor = (() => {
     switch (layer) {
       case 'ramps':
-        return <RampsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} focused={focusRamp} onFocus={setFocusRamp} onChange={history.update} />;
+        return <RampsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} focused={focusRamp} onFocus={setFocusRamp} onChange={history.update} onPreview={history.preview} onCancelPreview={history.cancelPreview} />;
       case 'scales':
         return <ScalesLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={history.update} />;
       case 'semantics':
@@ -317,7 +333,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
       <HistorySlot history={history.history} />
       <div className={styles.workbench}>
         <LayerRail counts={counts.layers} selected={layer} onSelect={setLayer} />
-        <section className={styles.editor} aria-label={`${layerLabel} layer`}>
+        <section ref={editorRef} tabIndex={-1} className={styles.editor} aria-label={`${layerLabel} layer`}>
           {(report || reloadError) && (
             <div ref={statusRef} role="status" tabIndex={-1} className={styles.statusStack}>
               {reloadError && <p className={styles.status}>{reloadError}</p>}
