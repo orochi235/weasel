@@ -6,7 +6,11 @@ import type { Instrument } from '../instrument/types';
 import { Lab } from './Lab';
 import { LabContext, type LabContextValue } from './LabContext';
 
-const instrument = (name: string): Instrument => ({ name, initialState: () => ({}), render: () => <div>{name}</div> });
+const instrument = (name: string): Instrument => ({
+  name,
+  initialState: () => ({}),
+  render: () => <div>{name}</div>,
+});
 
 let labRef: LabContextValue | null = null;
 function CaptureLab() {
@@ -20,30 +24,44 @@ function CaptureLab() {
   );
 }
 
+/** The captured lab, which the test has waited for. */
+function lab(): LabContextValue {
+  if (!labRef) throw new Error('no lab yet');
+  return labRef;
+}
+
 describe('addTrial and swapTrial', () => {
   it('return the id of the trial they made, and null when they made none', async () => {
     renderWithIcons(
-      <Lab instruments={[instrument('A'), instrument('B')]} storageKey="ids" storage={createMemoryAdapter()}>
+      <Lab
+        instruments={[instrument('A'), instrument('B')]}
+        storageKey="ids"
+        storage={createMemoryAdapter()}
+      >
         <CaptureLab />
       </Lab>,
     );
     await waitFor(() => expect(labRef?.trials).toHaveLength(1));
-    const made: { added: string | null; swapped: string | null; none: string | null } = { added: null, swapped: null, none: 'unset' };
+    const made: { added: string | null; swapped: string | null; none: string | null } = {
+      added: null,
+      swapped: null,
+      none: 'unset',
+    };
     act(() => {
-      made.added = labRef!.addTrial('B');
+      made.added = lab().addTrial('B');
     });
     expect(made.added).not.toBeNull();
-    expect(labRef!.trials.find((trial) => trial.id === made.added)?.instrumentName).toBe('B');
+    expect(lab().trials.find((trial) => trial.id === made.added)?.instrumentName).toBe('B');
 
     act(() => {
-      made.swapped = labRef!.swapTrial(made.added!, 'A');
+      made.swapped = lab().swapTrial(made.added ?? '', 'A');
     });
     expect(made.swapped).not.toBeNull();
     expect(made.swapped).not.toBe(made.added);
-    expect(labRef!.trials.find((trial) => trial.id === made.swapped)?.instrumentName).toBe('A');
+    expect(lab().trials.find((trial) => trial.id === made.swapped)?.instrumentName).toBe('A');
 
     act(() => {
-      made.none = labRef!.swapTrial('no-such-trial', 'A');
+      made.none = lab().swapTrial('no-such-trial', 'A');
     });
     expect(made.none).toBeNull();
   });

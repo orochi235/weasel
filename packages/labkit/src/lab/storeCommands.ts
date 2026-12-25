@@ -64,7 +64,9 @@ export function useStoreCommands(
     return {
       instruments,
       addTrial: (instrumentName, options) =>
-        replaceAndFocusAdded(addTrialOp(store.getState().trials, instruments, instrumentName, options)),
+        replaceAndFocusAdded(
+          addTrialOp(store.getState().trials, instruments, instrumentName, options),
+        ),
       cloneTrial: (id) => {
         replaceAndFocusAdded(cloneTrialOp(store.getState().trials, id, instruments));
       },
