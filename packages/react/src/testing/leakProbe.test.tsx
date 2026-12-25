@@ -143,11 +143,11 @@ describe('installLeakProbe', () => {
   it('does not run a frame or a timeout canceled by one run before it in the same flush', () => {
     const late = vi.fn();
     let frame = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: number | undefined;
     requestAnimationFrame(() => cancelAnimationFrame(frame));
     frame = requestAnimationFrame(late);
     setTimeout(() => clearTimeout(timer), 60_000);
-    timer = setTimeout(late, 60_000);
+    timer = setTimeout(late, 60_000) as unknown as number;
     probe.flush();
     expect(late).not.toHaveBeenCalled();
   });
