@@ -1,13 +1,6 @@
 import type { PrefGroup, PrefLeaf, PrefList, PrefSection } from '@weasel-js/prefs';
 import { ReadOnly } from '@weasel-js/ui/components/Disabled';
-import {
-  entriesDisabled,
-  entryDisabledAt,
-  PrefControl,
-  PrefTextList,
-  prefListIsText,
-  prefListTexts,
-} from '@weasel-js/ui/components/Prefs';
+import { PrefControl } from '@weasel-js/ui/components/Prefs';
 import { withConfigValueAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
 import { aliasTargetsOf, conditionedLeaf } from '../config/visible';
@@ -21,7 +14,6 @@ function CompoundControl({
   leaf,
   resolved,
   config,
-  label,
   value,
   onChange,
   renderers,
@@ -36,7 +28,6 @@ function CompoundControl({
 
   /** The leaf is one of `over`, another schema an alias points into, which `resolved` holds no conditions for. */
   external: boolean;
-  label: string;
   value: unknown;
   onChange: (value: unknown) => void;
   renderers: Record<string, LeafRenderer> | undefined;
@@ -45,28 +36,15 @@ function CompoundControl({
   const inside = external
     ? externalLeaf(resolved, path, leaf, config, over)
     : conditionedLeaf(resolved, path, leaf, config, over);
-  // Plain text entries keep the list's own fields, and the placeholder only they have.
-  if (leaf.kind === 'list' && prefListIsText(leaf as PrefList, renderers?.string !== undefined)) {
-    const list = leaf as PrefList;
-    const texts = prefListTexts(value, list);
-    const ctx = { path, disabledAt: inside.disabledAt, entryAt: inside.entryAt };
-    return (
-      <PrefTextList
-        pref={list}
-        aria-label={list.item.name || label}
-        value={texts}
-        onChange={onChange}
-        minItems={list.minItems}
-        maxItems={list.maxItems}
-        placeholder={extra<string>(leaf, 'placeholder')}
-        disabled={entriesDisabled(ctx)}
-        entryDisabled={entryDisabledAt(ctx, list.item, texts)}
-      />
-    );
-  }
+  // A list's placeholder is its entries': handed to the item, over the item's own, as the list's control reads it.
+  const placeholder = leaf.kind === 'list' ? extra<string>(leaf, 'placeholder') : undefined;
+  const pref =
+    placeholder === undefined
+      ? inside.leaf
+      : { ...inside.leaf, item: { ...(inside.leaf as PrefList).item, placeholder } };
   return (
     <PrefControl
-      pref={inside.leaf}
+      pref={pref as PrefLeaf}
       path={path}
       value={value}
       values={config}

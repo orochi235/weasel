@@ -304,7 +304,6 @@ function LeafRow<TC extends Record<string, unknown>>({
             leaf,
             resolved,
             config,
-            label,
             renderers,
             over,
             external: inside !== undefined,
