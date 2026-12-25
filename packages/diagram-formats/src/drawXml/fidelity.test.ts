@@ -298,4 +298,12 @@ describe('draw-style XML placeholders', () => {
       + '<mxCell style="rounded=0;" vertex="1" parent="1"><mxGeometry width="80" height="40" as="geometry"/></mxCell></UserObject>');
     expect(node(data, 'u').lines).toEqual(['%owner%']);
   });
+
+  it('reports a tooltip a %tooltip% placeholder does not show', async () => {
+    const { data, warnings } = await readCells('<UserObject id="u" label="%tooltip% %owner%" tooltip="Hint" owner="Ana" placeholders="1">'
+      + '<mxCell style="rounded=0;" vertex="1" parent="1"><mxGeometry width="80" height="40" as="geometry"/></mxCell></UserObject>');
+    expect(node(data, 'u').lines).toEqual(['%tooltip% Ana']);
+    expect(warnings.join('\n')).toContain('tooltip');
+    expect(warnings.join('\n')).not.toContain('owner');
+  });
 });

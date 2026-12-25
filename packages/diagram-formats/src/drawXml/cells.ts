@@ -52,32 +52,36 @@ const escapeHtml = (text: string): string => text.replace(/&/g, '&amp;').replace
 
 /** A wrapper's label with each `%name%` its `placeholders="1"` asks for filled from the wrapper's own attribute of that
  *  name, as a draw app shows it; a name it has no attribute for, `label`, and `tooltip` stay as written. In an `html`
- *  label a value is text, so it is escaped. */
-function filled(outer: Element, label: string, html: boolean): string {
-  if (outer.getAttribute('placeholders') !== '1') return label;
-  return label.replace(/%([^%]+)%/g, (whole, name: string) => {
+ *  label a value is text, so it is escaped. `shown` is the names it filled. */
+function filled(outer: Element, label: string, html: boolean): { text: string; shown: ReadonlySet<string> } {
+  const shown = new Set<string>();
+  if (outer.getAttribute('placeholders') !== '1') return { text: label, shown };
+  const text = label.replace(/%([^%]+)%/g, (whole, name: string) => {
     const value = name === 'label' || name === 'tooltip' ? null : outer.getAttribute(name);
-    return value === null ? whole : html ? escapeHtml(value) : value;
+    if (value === null) return whole;
+    shown.add(name);
+    return html ? escapeHtml(value) : value;
   });
+  return { text, shown };
 }
 
 /** The attributes of a wrapper that its cell neither is named by nor shows. */
-function extrasOf(outer: Element): string[] {
-  const shown = outer.getAttribute('placeholders') === '1' ? outer.getAttribute('label') ?? '' : '';
+function extrasOf(outer: Element, shown: ReadonlySet<string>): string[] {
   return Array.from(outer.attributes, (a) => a.name)
-    .filter((name) => name !== 'id' && name !== 'label' && name !== 'placeholders' && !name.startsWith('xmlns') && !shown.includes(`%${name}%`));
+    .filter((name) => name !== 'id' && name !== 'label' && name !== 'placeholders' && !name.startsWith('xmlns') && !shown.has(name));
 }
 
 function rawCell(outer: Element, cell: Element, id: string, styleOf: (text: string) => ParsedStyle): RawCell {
   const wrapped = outer !== cell;
   const style = styleOf(cell.getAttribute('style') ?? '');
   const html = styleFlag(style, 'html');
-  const value = wrapped ? filled(outer, outer.getAttribute('label') ?? '', html) : cell.getAttribute('value') ?? '';
+  const label = wrapped ? filled(outer, outer.getAttribute('label') ?? '', html) : undefined;
+  const value = label?.text ?? cell.getAttribute('value') ?? '';
   return {
     id,
     parent: cell.getAttribute('parent'),
     value, lines: cellLines(value, html),
-    style, parsed: style, extras: wrapped ? extrasOf(outer) : [],
+    style, parsed: style, extras: label === undefined ? [] : extrasOf(outer, label.shown),
     vertex: cell.getAttribute('vertex') === '1',
     edge: cell.getAttribute('edge') === '1',
     source: cell.getAttribute('source'),
