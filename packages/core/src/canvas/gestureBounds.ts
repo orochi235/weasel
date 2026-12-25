@@ -22,6 +22,8 @@ export interface GesturePreviewSource {
   previewData?(id: string): unknown;
   /** The nodes the gesture would add, which no id in the scene names. */
   previewAdds?(): Iterable<ProposedNode> | null;
+  /** The nodes the gesture would delete, which the preview leaves out. */
+  previewRemoves?(): Iterable<string> | null;
   /** Subset of `previewIds` and `previewAdds` painted at full opacity rather than as a ghost —
    *  a layout sibling reflowing to its destination is not in flight. */
   previewOpaqueIds?(): Iterable<string> | null;

@@ -10,7 +10,7 @@ import { createSetPoseOp } from 'core/ops/setPose';
 import { createSetDataOp } from 'core/ops/setData';
 import { createDeleteOp } from 'core/ops/delete';
 import { writtenBy } from 'core/ops/writtenBy';
-import type { TransformFollower, TransformPreviewNode } from 'interactions/actions/transformFinish';
+import type { TransformFollower, TransformPreviewNode, TransformPreviewRemoval } from 'interactions/actions/transformFinish';
 import type { NodeId } from 'core/scene/types';
 import { sceneDependentsOf } from 'core/scene/dependents';
 import { pathEditPathOf, storeEditablePath } from 'domains/paths/editablePath';
@@ -190,14 +190,14 @@ export function transformOps(
  * {@link transformOps} would commit for that frame, read off the same
  * {@link otherOps}. `data` holds what earlier followers previewed, by id.
  * Empty when nothing changes with it, or an extension refuses it; a node an
- * extension removes is not in it.
+ * extension removes is in it as a removal.
  */
 export function createTransformPreview(
   sc: AnyScene,
   extensions: readonly PathEditExtension[],
   poses: ReadonlyMap<string, unknown>,
   data: ReadonlyMap<string, unknown> = new Map(),
-): TransformPreviewNode[] {
+): (TransformPreviewNode | TransformPreviewRemoval)[] {
   if (poses.size === 0 || !extensions.some((e) => e.finishTransform)) return [];
   const after = new Map<string, EditableNode>();
   for (const [id, pose] of poses) {
@@ -207,11 +207,12 @@ export function createTransformPreview(
   const others = transformOthers(sc, extensions, after);
   if (!others || others.size === 0) return [];
   const written = writtenBy(sc, otherOps(sc, others, 'preview', extensions));
-  return [...(written ?? [])].flatMap(([id, w]) => {
+  const removals = [...others.values()].flatMap((o): TransformPreviewRemoval[] => (o.remove ? [{ id: o.id, remove: true }] : []));
+  return [...[...(written ?? [])].flatMap(([id, w]): TransformPreviewNode[] => {
     const node = sc.get(id as NodeId);
     if (!node) return [];
     return [w.data === node.data ? { id, pose: w.pose } : { id, pose: w.pose, data: w.data }];
-  });
+  }), ...removals];
 }
 
 /** The transform follower `extensions` make: each one's `finishTransform`, as

@@ -13,6 +13,13 @@ export interface TransformPreviewNode {
   id: string;
   pose: unknown;
   data?: unknown;
+  remove?: false;
+}
+
+/** A node a transform frame's commit would delete, which its preview shows gone. */
+export interface TransformPreviewRemoval {
+  id: string;
+  remove: true;
 }
 
 /**
@@ -29,8 +36,11 @@ export interface TransformFollower {
    *  puts each transformed node in, and the nodes it adds, each a
    *  `ProposedNode` whose id the scene does not hold: what `finish` would
    *  commit for it. `data` holds the data the followers before this one
-   *  previewed, by id. A follower is shown no node another one adds. */
-  preview(frame: ReadonlyMap<string, unknown>, data: ReadonlyMap<string, unknown>): readonly (TransformPreviewNode | ProposedNode)[];
+   *  previewed, by id. A follower is shown no node another one adds. A node it would delete is a
+   *  `TransformPreviewRemoval`, and no later follower's answer for it is shown. */
+  preview(
+    frame: ReadonlyMap<string, unknown>, data: ReadonlyMap<string, unknown>,
+  ): readonly (TransformPreviewNode | TransformPreviewRemoval | ProposedNode)[];
   /** `ops`, the batch so far, with this follower's ops added after it; null
    *  when it refuses the transform. */
   finish(ops: readonly Op[], label: string): Op[] | null;
@@ -78,18 +88,20 @@ export function createTransformCommit(deps: ActionDeps): ((ops: Op[], label: str
   return (ops, label) => commitTransformOps(deps, ops, label);
 }
 
-/** What the followers preview of one frame: the scene's nodes it changes, by id, and those it adds. */
+/** What the followers preview of one frame: the scene's nodes it changes, by id, those it adds, and those it deletes. */
 interface FollowersPreview {
   others: ReadonlyMap<string, TransformPreviewNode>;
   adds: readonly ProposedNode[];
+  removes: ReadonlySet<string>;
 }
 
-const NOTHING_FOLLOWS: FollowersPreview = { others: new Map(), adds: [] };
+const NOTHING_FOLLOWS: FollowersPreview = { others: new Map(), adds: [], removes: new Set() };
 
 /** Every follower's preview of `frame`, each reading the frame with the poses and data the ones before it previewed. */
 function previewFollowers(followers: readonly TransformFollower[], frame: ReadonlyMap<string, unknown>, inScene: (id: string) => boolean): FollowersPreview {
   const out = new Map<string, TransformPreviewNode>();
   const adds: ProposedNode[] = [];
+  const removes = new Set<string>();
   let seen = frame;
   const data = new Map<string, unknown>();
   for (const follower of followers) {
@@ -101,6 +113,14 @@ function previewFollowers(followers: readonly TransformFollower[], frame: Readon
         adds.push(node);
         continue;
       }
+      if (removes.has(node.id)) continue;
+      if ('remove' in node && node.remove === true) {
+        removes.add(node.id);
+        out.delete(node.id);
+        data.delete(node.id);
+        continue;
+      }
+      if (!('pose' in node)) continue;
       const had = out.get(node.id);
       out.set(node.id, node.data === undefined && had?.data !== undefined ? { ...node, data: had.data } : node);
       if (node.data !== undefined) data.set(node.id, node.data);
@@ -108,7 +128,7 @@ function previewFollowers(followers: readonly TransformFollower[], frame: Readon
     }
     seen = next;
   }
-  return { others: out, adds };
+  return { others: out, adds, removes };
 }
 
 /** The preview half of a whole-node transform drag: its own previews, and
@@ -126,6 +146,8 @@ export interface TransformPreview {
   previewData(id: string): unknown | null;
   /** The handle's `previewAdds`: the nodes the followers would add. */
   previewAdds(): readonly ProposedNode[];
+  /** The handle's `previewRemoves`: the nodes the followers would delete. */
+  previewRemoves(): Iterable<string>;
 }
 
 /**
@@ -180,6 +202,10 @@ export function createTransformPreview(
     previewAdds: () => {
       const { adds } = read();
       return previews().size === 0 ? NOTHING_FOLLOWS.adds : adds;
+    },
+    previewRemoves: () => {
+      const { removes } = read();
+      return previews().size === 0 ? NOTHING_FOLLOWS.removes : removes;
     },
   };
 }

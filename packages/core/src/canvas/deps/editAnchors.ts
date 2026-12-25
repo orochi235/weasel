@@ -199,8 +199,11 @@ function pathAccess(
   | 'finishEdit'
   | 'store' | 'storedPose' | 'quantized'
 > {
-  // The ops committing an edit writes, or null when there is no node or an extension cannot finish the edit.
-  const frameOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] | null => {
+  // The ops committing an edit writes and the nodes they delete, or null when there is no node or an extension
+  // cannot finish the edit.
+  const frameOps = (
+    id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[],
+  ): { ops: Op[]; removed: string[] } | null => {
     const node = shownNodeOf(sc, id, 'document') as EditableNode | undefined;
     if (!node) return null;
     const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
@@ -208,19 +211,21 @@ function pathAccess(
     // A form's origins number the anchors of its edit path, not data.path's.
     const before = origins && !representationOf(extensions, node.data) ? resolveEditablePathOf(node, nodeShapesOf(sc)) : null;
     const patch = { ...(before && origins ? anchorDataPatch(node.data, before, done.path, origins) : {}), ...done.data };
-    return [
+    const ops = [
       ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins),
       ...otherOps(sc, done.others, label, extensions),
     ];
+    return { ops, removed: [...done.others.values()].flatMap((o) => (o.remove ? [o.id] : [])) };
   };
   const editOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] =>
-    frameOps(id, worldPath, label, origins) ?? [];
+    frameOps(id, worldPath, label, origins)?.ops ?? [];
   const editedShapes = (id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[]) => {
-    const ops = frameOps(id, worldPath, 'preview', origins);
-    const written = ops && writtenBy(sc, ops);
+    const frame = frameOps(id, worldPath, 'preview', origins);
+    const written = frame && writtenBy(sc, frame.ops);
     if (!written?.has(id)) return null;
-    const shapes = new Map<string, { pose: unknown; data: unknown }>();
+    const shapes = new Map<string, { pose: unknown; data: unknown } | null>();
     for (const [pid, w] of written) shapes.set(pid, { pose: w.pose, data: w.data });
+    for (const pid of frame!.removed) if (pid !== id && sc.get(pid as NodeId)) shapes.set(pid, null);
     return shapes;
   };
   return {
@@ -261,8 +266,7 @@ function pathAccess(
       if (!node) return { path: worldPath, others: [] };
       const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
       if (!done) return null;
-      const others = [...done.others.values()].flatMap((o) => (o.path && !o.remove ? [{ id: o.id, path: o.path }] : []));
-      return { path: done.path, others, ...(done.data ? { data: done.data } : {}) };
+      return { path: done.path, others: [...done.others.values()], ...(done.data ? { data: done.data } : {}) };
     },
     store(id, worldPath, label, data) {
       const ops = reshapeOps(sc, id, worldPath as PolygonPath, label, data ?? null, extensions);

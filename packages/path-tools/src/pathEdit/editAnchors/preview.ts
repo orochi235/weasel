@@ -1,5 +1,5 @@
 import type { OngoingHandle } from '@weasel-js/routing';
-import type { EditAnchorsDep, FinishedEditFrame } from '@weasel-js/core';
+import type { EditAnchorsDep, FinishedEditFrame, PathEditOther } from '@weasel-js/core';
 import { samePolygon, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { storeEditablePath, type EditableShape } from '@weasel-js/core';
 import { deepEqual, getOwn } from '@weasel-js/registry';
@@ -14,6 +14,7 @@ export interface PathEditPreview {
   previewIds: NonNullable<OngoingHandle['previewIds']>;
   previewPose: NonNullable<OngoingHandle['previewPose']>;
   previewData: NonNullable<OngoingHandle['previewData']>;
+  previewRemoves: NonNullable<OngoingHandle['previewRemoves']>;
 }
 
 /** One frame of a drag that reshapes the path in edit mode: the world-space
@@ -28,9 +29,11 @@ export interface PathEditFrame {
 
 type ShownFrame = {
   path: PolygonPath;
-  others: readonly { id: string; path: PolygonPath }[];
+  others: readonly PathEditOther[];
   origins?: readonly (PointOrigin | null)[];
 };
+
+const NO_IDS: readonly string[] = [];
 
 /** `path`, a frame of an edit of `id`, finished by the dep's `finishEdit` as
  *  committing it would be: its path and the other nodes' that move with it.
@@ -94,22 +97,23 @@ const isPolygon = (v: unknown): v is PolygonPath => (v as { kind?: unknown } | n
  * ({@link finishPathEditFrame}), so the node's constraints and the nodes
  * linked to it show as they will commit; a frame that cannot be finished
  * commits nothing, and shows nothing. A drag that finishes its own frames
- * passes `finished`, the world-space paths of the other nodes its frame
- * moves, and its frames are shown as they are. Null when the node stores its
+ * passes `finished`, the other nodes its frame changes, and its frames are
+ * shown as they are. A node the edit removes shows gone (`previewRemoves`). Null when the node stores its
  * path in neither supported place.
  *
  * The ghost is what committing the frame would store, so a path drawn from a
  * form is drawn again from the edited form on every move. A dep that answers
  * `editedShapes` gives it, data and all, from the code its commit runs, so
  * per-anchor data (stroke widths, vertex colors, a skin, constraints) shows
- * renumbered as it will commit; without it the ghost is
- * `storeEditablePath`'s.
+ * renumbered as it will commit, and another node's data as an extension sets
+ * it; without it the ghost is `storeEditablePath`'s, and another node shows
+ * only its new path.
  */
 export function createPathEditPreview(
   dep: EditAnchorsDep,
   id: string,
   current: () => PathEditFrame | null,
-  finished?: () => readonly { id: string; path: PolygonPath }[],
+  finished?: () => readonly PathEditOther[],
 ): PathEditPreview | null {
   const storageKind = dep.getStorageKind(id);
   if (storageKind !== 'pose' && storageKind !== 'data') return null;
@@ -130,7 +134,7 @@ export function createPathEditPreview(
     if (frame.path !== lastFrame) {
       lastFrame = frame.path;
       const done = finishPathEditFrame(dep, id, frame.path, frame.origins);
-      lastFinished = done && { path: done.path as PolygonPath, others: done.others as ShownFrame['others'], origins: frame.origins };
+      lastFinished = done && { path: done.path as PolygonPath, others: done.others, origins: frame.origins };
     }
     return lastFinished;
   };
@@ -176,8 +180,9 @@ export function createPathEditPreview(
     storageKind,
     previewIds: () => {
       const frame = shown();
-      return frame ? [id, ...frame.others.map((o) => o.id)] : null;
+      return frame ? [id, ...frame.others.flatMap((o) => (o.path ? [o.id] : []))] : null;
     },
+    previewRemoves: () => shown()?.others.flatMap((o) => (o.remove ? [o.id] : [])) ?? NO_IDS,
     previewPose: (pid: string): unknown | null =>
       (pid === id ? stored(pid)?.pose : storedOther(pid)?.to.pose) ?? null,
     previewData: (pid: string): unknown | null => {
@@ -197,6 +202,7 @@ function writtenPreview(
   dep: EditAnchorsDep, id: string, storageKind: PathStorageKind, current: () => PathEditFrame | null,
 ): PathEditPreview {
   type Shape = { pose: unknown; data: unknown };
+  type Written = ReadonlyMap<string, Shape | null>;
   // Each node as the press found it, which tells data a frame changed from data it leaves.
   const pressed = new Map<string, Shape | null>();
   const pressedShape = (pid: string): Shape | null => {
@@ -205,14 +211,14 @@ function writtenPreview(
   };
   pressedShape(id);
   let lastFrame: PathEditFrame | null = null;
-  let lastShapes: ReadonlyMap<string, Shape> | null = null;
-  const shapes = (): ReadonlyMap<string, Shape> | null => {
+  let lastShapes: Written | null = null;
+  const shapes = (): Written | null => {
     const frame = current();
     if (!frame) return null;
     if (frame.path !== lastFrame?.path || frame.origins !== lastFrame.origins || frame.committed !== lastFrame.committed) {
       lastFrame = frame;
       const written = dep.editedShapes!(id, frame.committed ?? frame.path, frame.origins);
-      const quantized = (pid: string, s: Shape): [string, Shape] => [pid, dep.quantized ? dep.quantized(pid, s) : s];
+      const quantized = (pid: string, s: Shape | null): [string, Shape | null] => [pid, s && dep.quantized ? dep.quantized(pid, s) : s];
       lastShapes = written && new Map([...written].map(([pid, s]) => quantized(pid, s)));
     }
     return lastShapes;
@@ -221,7 +227,11 @@ function writtenPreview(
     storageKind,
     previewIds: () => {
       const now = shapes();
-      return now ? [id, ...[...now.keys()].filter((pid) => pid !== id)] : null;
+      return now ? [id, ...[...now].flatMap(([pid, s]) => (pid !== id && s ? [pid] : []))] : null;
+    },
+    previewRemoves: () => {
+      const now = shapes();
+      return now ? [...now].flatMap(([pid, s]) => (s ? [] : [pid])) : NO_IDS;
     },
     previewPose: (pid: string): unknown | null => shapes()?.get(pid)?.pose ?? null,
     previewData: (pid: string): unknown | null => {

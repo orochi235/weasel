@@ -34,8 +34,10 @@ interface ShownData<TData> {
  * commits against the node as it then stands, and so does one the handle's data carries. Data that is not a plain
  * object is shown as it is.
  *
+ * A node a handle's `previewRemoves` names is shown hidden, as its commit will leave it gone.
+ *
  * A handle with `previewHidesSource: false` previews a copy rather than its
- * source, so its poses and data are left out. On an id another writer's override already holds —
+ * source, so its poses, data and removals are left out. On an id another writer's override already holds —
  * a transform's own frame, a live route — the preview is a ply over it, so a
  * field the handle does not propose shows what that writer says. The dispatcher
  * notifies after a handle's `onEnd`, so a commit has landed before its preview
@@ -71,6 +73,10 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
         return next.data;
       });
       if (own.size > 0) shown.set(handle, own);
+      for (const raw of handle.previewRemoves?.() ?? []) {
+        const id = raw as NodeId;
+        if (scene.get(id) !== undefined) frame.set(id, { ...frame.get(id), hidden: true });
+      }
     }
     shownData = shown;
     if (frame.size === 0 && proposed.length === 0) hold.drop();

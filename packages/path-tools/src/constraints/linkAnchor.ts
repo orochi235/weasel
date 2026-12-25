@@ -165,7 +165,9 @@ function linkOps(deps: ActionDeps, path: PolygonPath, anchor: number, target: Li
   const finished = dep.finishEdit ? dep.finishEdit(dep.editingId, finalPath, placed?.origins) : { path: finalPath, others: [] };
   if (!finished) return [];
   const editedPoints = pathAnchorPoints(finished.path as PolygonPath);
-  const targetPath = finished.others.find((other) => other.id === target.id)?.path ?? dep.getEditablePath(target.id);
+  const changed = finished.others.find((other) => other.id === target.id);
+  if (changed?.remove) return [];
+  const targetPath = changed?.path ?? dep.getEditablePath(target.id);
   if (!targetPath || (targetPath as PolygonPath).kind !== 'polygon') return [];
   const constraint = linkConstraint(anchor, editedPoints.length, target);
   const projections = target.projection ? [null, target.projection] : undefined;

@@ -104,6 +104,7 @@ function spiroInsertDrag(insert: SpiroInsertAt): OngoingHandle {
     previewIds: preview.previewIds,
     previewPose: preview.previewPose,
     previewData: preview.previewData,
+    previewRemoves: preview.previewRemoves,
   };
 }
 

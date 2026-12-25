@@ -222,7 +222,7 @@ export type { ClosingRun, OwnEndFields, RunLifecycle, RunLifecycleOptions } from
 export { allShapeSources, derivedSources, independentItems, moveSources, rootsAmong, shapeSources, storedDelta, subtreeIds, translateTargets, uncarried } from '../interactions/actions/selectionSubtree';
 export type { SnapBegin, SnapConstrain, SnapDep, SnapGeometry, SnapMods, SnapOutcome, SnapResizeBox, SnapSession } from '../interactions/actions/snapDep';
 export { commitTransformOps, createTransformCommit, createTransformPreview, finishTransformOps, transformFinisher } from '../interactions/actions/transformFinish';
-export type { TransformFinisher, TransformFollower, TransformPreview, TransformPreviewNode } from '../interactions/actions/transformFinish';
+export type { TransformFinisher, TransformFollower, TransformPreview, TransformPreviewNode, TransformPreviewRemoval } from '../interactions/actions/transformFinish';
 export { useActionSet, useStandardDeps } from '../interactions/actions/useActionSet';
 export type { StandardDeps } from '../interactions/actions/useActionSet';
 export type { GestureFrames } from '../interactions/gestures/frames';

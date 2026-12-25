@@ -126,6 +126,7 @@ export const moveAction: Action = inPlane(defineAction({
           previewIds: preview.previewIds,
           previewData: preview.previewData,
           previewAdds: preview.previewAdds,
+          previewRemoves: preview.previewRemoves,
           previewOpaqueIds: () => (frame.opaque.size === 0 ? null : frame.opaque),
           overlay: () => (frame.overlays.length === 0 ? null : frame.overlays),
         };

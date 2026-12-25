@@ -40,7 +40,7 @@ export interface PoseOverride<TPose, TData = unknown> {
 }
 
 /** What a writer publishing whole frames says about one node: see {@link PoseHold.show}. */
-export type ShownOverride<TPose, TData = unknown> = Pick<PoseOverride<TPose, TData>, 'pose' | 'data'>;
+export type ShownOverride<TPose, TData = unknown> = Pick<PoseOverride<TPose, TData>, 'pose' | 'data' | 'hidden'>;
 
 /**
  * The scene's ephemeral per-node overrides — see {@link PoseOverride}.

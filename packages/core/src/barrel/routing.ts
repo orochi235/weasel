@@ -117,6 +117,7 @@ export type {
   FinishedEditFrame,
   TransformFollower,
   TransformPreviewNode,
+  TransformPreviewRemoval,
   IngestionDep,
   InsertDep,
   InsertEnds,
