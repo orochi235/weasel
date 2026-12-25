@@ -109,19 +109,20 @@ function moveOf(p: RoutePress, session: SnapSession | null, ctx: InvocationCtx):
   return { x: at.x - p.handle.at.x, y: at.y - p.handle.at.y };
 }
 
-/** The waypoints the handle proposes moved by `d`, or null for none. A
- *  segment reads only the axis it slides across. */
+/** The waypoints the handle proposes moved by `d`, or null for none: where
+ *  it does not move, or they would be the waypoints the edge already has. A
+ *  segment reads only the axis it slides across, so a drag along it moves nothing. */
 function waypointsAt(p: RoutePress, d: Vec2): readonly Vec2[] | null {
-  if (d.x === 0 && d.y === 0) return null;
   const { handle, route } = p;
   let next: Vec2[];
   if (handle.kind === 'segment') {
-    const across = handle.axis === 'x' ? 'y' : 'x';
-    const offset = d[across];
+    const offset = d[handle.axis === 'x' ? 'y' : 'x'];
+    if (offset === 0) return null;
     next = route.router === avoid
       ? pinSegment(route.drawn, route.stops, handle.index, offset)
       : dragSegment(route.drawn, handle.index, offset);
   } else {
+    if (d.x === 0 && d.y === 0) return null;
     const point = { x: handle.at.x + d.x, y: handle.at.y + d.y };
     next = handle.kind === 'vertex' ? dragVertex(route.stops, handle.index, point) : insertWaypoint(route.stops, handle.leg, point);
   }

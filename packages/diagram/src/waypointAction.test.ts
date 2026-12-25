@@ -159,6 +159,11 @@ describe('createRouteEditAction', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
+  it('writes nothing for a segment dragged along its length, which it does not slide', () => {
+    expect(dragTo('ac', AC_UPRIGHT, { x: 200, y: 160 })).toBeUndefined();
+    expect(dragTo('ac', { kind: 'segment', index: 0, axis: 'x', at: { x: 150, y: 20 } }, { x: 180, y: 20 })).toBeUndefined();
+  });
+
   it('drops the route the obstacle router stored for the old waypoints with any route edit', () => {
     const trait = { from: { port: 'e' }, to: { port: 'w' }, router: 'avoid', waypoints: [{ x: 150, y: -100 }], route: [{ x: 150, y: 20 }, { x: 150, y: -100 }] };
     expect(routedData({ diagram: trait }, trait as never, [])).toEqual({ diagram: { from: { port: 'e' }, to: { port: 'w' }, router: 'avoid' } });
