@@ -297,7 +297,7 @@ describe('variants replaced from inside a replacement\'s notice', () => {
       if (heard.length > 1) expect(heard[1]).toEqual([...nested].sort());
       expect(heard.length).toBeLessThanOrEqual(react ? 2 : 1);
       expect(known()).toEqual([...final].sort());
-      for (const n of ['a', 'b', 'c', '__proto__', 'toString']) {
+      for (const n of ['a', 'b', 'c', '__proto__', 'toString'] as const) {
         // A loaded variant keeps its tables only while every replacement names it.
         expect(r.get(`v:${n}`)?.body).toBe(first.includes(n) && outer.includes(n) && final.includes(n) ? n : undefined);
       }
