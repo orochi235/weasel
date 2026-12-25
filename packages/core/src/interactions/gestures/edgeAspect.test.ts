@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgeAspect } from './aspect';
+import { edgeAspect } from './resizeHandles';
 
 describe('edgeAspect', () => {
   it('keeps a box stored flipped flipped on the axis an edge drag leaves free', () => {

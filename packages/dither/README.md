@@ -87,6 +87,13 @@ must still read true after the grid changes belongs in `stored`, so W and H
 show what prints; a position that moves with the grid's origin belongs in
 `drawn`.
 
+The example snaps from the pose it is handed, which after a grid change is the
+size the last grid snapped it to: a 0.25 pt rule stored as one 180 dpi dot
+(0.4 pt) becomes two 300 dpi dots, where 0.25 pt makes one. To snap from the
+size the mark was given on every grid, keep that size and the size last snapped
+from it in the node's data, and take a pose whose size differs from the snapped
+one as resized. The site's dither demo does this.
+
 A barcode stores its module as a whole number of dots, and its width as that
 module times its modules: every module then prints alike wherever the code
 sits, and its W is the width it prints, which can be well off the width it was

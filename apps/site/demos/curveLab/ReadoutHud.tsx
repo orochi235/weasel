@@ -39,8 +39,7 @@ function computeStats(rep: CurveRepresentation, anchors: SharedAnchor[]): CurveS
   const rms = Math.sqrt(sumSq / (SAMPLES + 1));
   return {
     anchorCount: anchors.length,
-    // From the anchors, not the drawn path, which NURBS flattens to many lines.
-    segmentCount: anchors.length - 1,
+    segmentCount: rep.segmentCount(anchors),
     maxAbsCurvature: maxAbs,
     rmsCurvature: rms,
     arcLength: arc,

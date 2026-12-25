@@ -1,7 +1,7 @@
 import type { CurveRepresentation, Discriminator, SharedAnchor } from './types';
 import { polygonPathFrom } from '../paths/pathOrigin';
 import { PATH_M, PATH_Q } from '../commands';
-import { smoothInHandle, smoothOutHandle, segmentAt } from './anchorHandles';
+import { smoothInHandle, smoothOutHandle, segmentAt, segmentsThroughAnchors } from './anchorHandles';
 import { curvatureFromDerivatives } from '../paths/curvature';
 
 function quadControl(anchors: SharedAnchor[], i: number): { x: number; y: number } {
@@ -58,6 +58,7 @@ export const bezierQuadratic: CurveRepresentation = {
     const b = anchors[segIdx + 1];
     return quadEval(a, quadControl(anchors, segIdx), b, localT);
   },
+  segmentCount: segmentsThroughAnchors,
   toPath(anchors) {
     if (anchors.length < 2) {
       return { kind: 'polygon', commands: new Uint8Array(), coords: new Float32Array(), fillRule: 'nonzero' };

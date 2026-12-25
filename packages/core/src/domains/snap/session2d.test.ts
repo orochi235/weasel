@@ -3,9 +3,12 @@ import type { View, Point } from '@weasel-js/geom';
 import type { SnapBegin, SnapMods } from 'interactions/actions/snapDep';
 import { createSnapOutcomeStore } from './outcomeStore';
 import { createSession2d, DEFAULT_SNAP_PX } from './session2d';
+import { resizeProbes, resizeSubject } from './resizeBox';
+import type { DebugSink } from '@weasel-js/routing';
 import type { SnapMark, SnapProbeAt, SnapSource } from './types';
 
 const FREE: SnapMods = { suspend: false, constrain: false };
+const SHIFT: SnapMods = { suspend: false, constrain: true };
 const STEP = 10;
 
 /** Lines every `STEP` on both axes through each pointer probe's cell. */
@@ -242,4 +245,65 @@ describe('createSession2d', () => {
     const landed = s.at({ x: 30, y: 18 }, { suspend: false, constrain: true }).point;
     near(asked[0]!, landed);
   });
+
+  it('records debug candidates from where the input holds the probe, not from the raw pointer', () => {
+    const seen: Point[] = [];
+    const debug = { clearSnap: () => {}, recordSnapCandidate: (p: Point) => { seen.push(p); } } as unknown as DebugSink;
+    const guide: SnapSource = {
+      id: 'guide', roles: ['pointer'],
+      *collect(q) {
+        for (const p of q.probes) yield { probe: p.id, locus: { at: { x: 102, y: 0 }, dirs: [{ x: 0, y: 1 }] } };
+      },
+    };
+    const req: SnapBegin = { gesture: 'point', press: { x: 0, y: 0 }, constrain: 'axis' };
+    const s = createSession2d({
+      req, sources: [guide], probes: [{ id: 'pointer', at: req.press, role: 'pointer' }],
+      view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), reachPx: DEFAULT_SNAP_PX, store: createSnapOutcomeStore(), debug,
+    });
+    const out = s.at({ x: 100, y: 30 }, { suspend: false, constrain: true });
+    near(out.point, { x: 102, y: 0 });
+    expect(seen).toHaveLength(1);
+    near(seen[0]!, { x: 102, y: 0 });
+  });
+
+  it('draws no mark for a met candidate whose holds the resolved move breaks, member or not', () => {
+    const line = (id: string, at: Point, dir: Point, extra: object = {}): SnapSource => ({
+      id, roles: ['pointer'],
+      *collect(q) {
+        for (const p of q.probes) yield { probe: p.id, locus: { at, dirs: [dir] }, ...extra };
+      },
+    });
+    const gapMark: SnapMark = { kind: 'gap', from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, value: 10 };
+    const sources = [
+      line('x', { x: 10, y: 0 }, { x: 0, y: 1 }),
+      line('y', { x: 0, y: 10 }, { x: 1, y: 0 }),
+      // An equal gap on x that holds only while the subject stays below y = 5.
+      line('gap', { x: 10, y: 0 }, { x: 0, y: 1 }, { mark: gapMark, holds: (d: Point) => d.y < 5 }),
+    ];
+    const out = session({ sources }).s.at({ x: 11, y: 11 }, FREE);
+    near(out.point, { x: 10, y: 10 });
+    expect(out.marks).not.toContainEqual(gapMark);
+    // Below y = 5 the gap holds, and its mark shows.
+    expect(session({ sources }).s.at({ x: 11, y: 1 }, FREE).marks).toContainEqual(gapMark);
+  });
+
+  it('hands sources an edge resize\'s aspect-locked box only while Shift holds the lock', () => {
+    const boxes: unknown[] = [];
+    const spy: SnapSource = { id: 'spy', roles: ['box'], gestures: ['resize'], collect(q) { boxes.push(q.box); return []; } };
+    const bounds = { x: 0, y: 0, width: 100, height: 40 };
+    const handle = { x: 'min', y: 'free' } as const;
+    const resize = resizeSubject({ bounds }, handle);
+    const s = createSession2d({
+      req: { gesture: 'resize', press: { x: 100, y: 20 }, handle, constrain: 'aspect', box: { bounds } },
+      sources: [spy], probes: resizeProbes(resize), resize,
+      view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), reachPx: DEFAULT_SNAP_PX, store: createSnapOutcomeStore(),
+    });
+    s.at({ x: 120, y: 20 }, FREE);
+    s.at({ x: 120, y: 20 }, SHIFT);
+    s.at({ x: 120, y: 20 }, FREE);
+    expect(boxes).toEqual([
+      { x: 0, y: 0, width: 120, height: 40 }, { x: 0, y: -4, width: 120, height: 48 }, { x: 0, y: 0, width: 120, height: 40 },
+    ]);
+  });
 });
+

@@ -74,7 +74,8 @@ export interface SnapDetail {
    *  drawn as one item. Absent in a host with no level of detail. */
   drawnAs?(id: string): RungId | null;
   /** Moves whenever an answer of `drawnAs` may have: what a source that keeps its targets between frames keys on
-   *  beside the scene's version. */
+   *  beside the scene's version. `NaN` where the view's record keeps no generation, so compare it with `===`, which
+   *  never matches `NaN`; `Object.is` would keep stale targets. */
   drawnGeneration?: number;
 }
 
@@ -235,6 +236,6 @@ export interface SnapReadoutStyle {
   color?: string;
   /** Gap and distance marks. Default blue, as the guides. */
   gapColor?: string;
-  /** Stroke width in screen px. Default 1. */
+  /** Stroke width in screen px, of lines and point glyphs alike. Default 1 for a line, 1.5 for a glyph. */
   lineWidth?: number;
 }

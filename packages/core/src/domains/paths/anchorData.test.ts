@@ -20,4 +20,9 @@ describe('anchorDataPatch on stroke widths', () => {
       .toEqual({ left: Number.NaN, right: 2 });
     expect(widthsAfter([8, Number.NaN, 6])[1]).toBe(6);
   });
+
+  it('blends against width 1 when the stroke sets no width, as the stroke draws an unset entry', () => {
+    const patch = anchorDataPatch({ stroke: { vertexWidths: [5, Number.NaN, 6] } }, before, after, origins);
+    expect((patch.stroke as { vertexWidths: unknown[] }).vertexWidths[1]).toBe(3);
+  });
 });

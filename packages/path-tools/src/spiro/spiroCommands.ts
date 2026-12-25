@@ -5,7 +5,7 @@
 import { ActionDisabledReason, defineAction, type Action, type ActionDeps, type ImmediateInvoker } from '@weasel-js/routing';
 import { SPIRO_KINDS, isSpiroKind, type SpiroKind } from '@weasel-js/geom';
 import {
-  commitOps, pathOperationTags, reshapeTo, resolveEditablePathOf, storeEditablePath,
+  commitOps, nodeShapesOf, pathOperationTags, reshapeTo, resolveEditablePathOf, storeEditablePath,
   type AnyNode, type NodeId, type Op,
 } from '@weasel-js/core';
 import { respiroWithKind, spiroOf, withoutSpiro } from './spiroShape';
@@ -40,11 +40,12 @@ function editedSpiro(deps: ActionDeps | undefined): AnyNode | null {
 function setKindOps(deps: ActionDeps | undefined, kind: SpiroKind, label: string): Op[] | null {
   const node = editedSpiro(deps);
   const selected = deps?.editAnchors?.selectedAnchors;
-  const world = node ? resolveEditablePathOf(node) : null;
+  const shapes = deps?.scene ? nodeShapesOf(deps.scene) : undefined;
+  const world = node ? resolveEditablePathOf(node, shapes) : null;
   if (!node || !world || !selected || selected.size === 0) return null;
   const solved = respiroWithKind(world, spiroOf(node.data)!, selected, kind);
   if (!solved) return null;
-  const stored = storeEditablePath({ pose: node.pose, data: withoutSpiro(node.data) }, solved.path);
+  const stored = storeEditablePath({ pose: node.pose, data: withoutSpiro(node.data) }, solved.path, undefined, undefined, shapes);
   if (!stored) return null;
   return reshapeTo(node, { pose: stored.pose, data: { ...(stored.data as object), representation: solved.spiro } }, label);
 }

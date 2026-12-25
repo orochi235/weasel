@@ -300,6 +300,13 @@ export interface OngoingHandle<P = Record<string, unknown>> {
   previewPose?(id: string): unknown | null;
 
   /**
+   * Ids of nodes the gesture's commit would delete, shown gone while it is in flight: the preview ghost leaves
+   * them out, and `<SceneCanvas>` hides them in the scene (core's `publishPreviews`), so nothing paints, picks or
+   * measures them until the gesture ends. A canceled gesture shows them again.
+   */
+  previewRemoves?(): Iterable<string> | null;
+
+  /**
    * Hear that what the handle shows changed with no input to carry it, as a
    * behavior's dwell elapsing with the pointer held still does. The
    * dispatcher listens while the handle is in flight and notifies its own

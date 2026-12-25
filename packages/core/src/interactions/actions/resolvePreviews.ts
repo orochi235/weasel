@@ -67,18 +67,22 @@ function firstNonNull<T>(
  * A node a source would add (`previewAdds`) is an entry too, marked `added`:
  * under its parent's entry, in its place among the children, where the parent
  * is previewing, and otherwise a root, in its place among the roots previewed
- * from the same parent. An id with no node is skipped.
+ * from the same parent. An id with no node is skipped, and so is one a source
+ * would delete (`previewRemoves`), with its subtree.
  */
 export function resolvePreviews<TData, TLayer extends string, TPose>(
   sources: Iterable<GesturePreviewSource>,
   scene: Scene<TData, TLayer, TPose>,
 ): PreviewNode<TData, TLayer, TPose>[] {
   const list = [...sources];
+  // What a gesture's commit deletes it shows gone, however another previews it.
+  const removed = new Set<string>();
+  for (const source of list) for (const id of source.previewRemoves?.() ?? []) removed.add(id);
   const ids = new Set<string>();
   for (const source of list) {
     const previewing = source.previewIds?.();
     if (!previewing) continue;
-    for (const id of previewing) ids.add(id);
+    for (const id of previewing) if (!removed.has(id)) ids.add(id);
   }
   const proposed: ProposedNode[] = [];
   for (const source of list) {
@@ -111,7 +115,7 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
   // children share with it.
   const build = (id: string, carriedOpaque = false, riding = false): PreviewNode<TData, TLayer, TPose> | null => {
     const node = nodeOf(id);
-    if (!node) return null;
+    if (!node || removed.has(id)) return null;
     const added = adds?.get(id) !== undefined;
     const data = added ? null : firstNonNull<TData>(list, id, (s, i) => s.previewData?.(i));
     const isOpaque = carriedOpaque || opaque.has(id);

@@ -10,7 +10,9 @@ import { useLatest } from '@weasel-js/react';
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { REORDER_SKIP } from '../../useReorderDragList';
 import { inlineDirection } from '../../useRovingTabIndex';
-import { canDragCut, startCutDrag, type CutDrag, type CutDragHost } from './cutDragSession';
+import { canDragCut, cutWall, startCutDrag, type CutDrag, type CutDragHost } from './cutDragSession';
+import { edgeScrollBoxes } from '../../edgeScrollBoxes';
+import { useEdgeAutoScroll, type EdgeAutoScrollRun } from '../../useEdgeAutoScroll';
 
 export type { CutPreview } from './cutDragSession';
 
@@ -40,6 +42,7 @@ export function slotOf(surface: Element, element: Element): number | null {
 export function CutDragger(props: CutDraggerProps): null {
   const latest = useLatest(props);
   const ownsPointer = useRef(false);
+  const autoScroll = useEdgeAutoScroll(props.rootRef);
   const drags = useMemo((): ControlDrag[] => [{
     id: CUT_MOVE_ACTION,
     label: 'Move cut',
@@ -53,20 +56,49 @@ export function CutDragger(props: CutDraggerProps): null {
       ownsPointer.current = true;
       let drag: CutDrag | null = null;
       let canceled = false;
+      let last: { x: number; y: number } | null = null;
+      // Scrolls the list's boxes while the cut dwells at an edge; started once the cut moves.
+      let scroll: EdgeAutoScrollRun | null = null;
+      // A scroll of the list or a box holding it, by the edge or by a wheel, moves the gaps under the pointer.
+      const onScroll = ({ target }: Event): void => {
+        if (target instanceof Node && (target.contains(surface) || surface.contains(target))) drag?.sync();
+      };
+      const stopScroll = (): void => {
+        scroll?.stop();
+        surface.ownerDocument.removeEventListener('scroll', onScroll, true);
+      };
+      const startScroll = (): EdgeAutoScrollRun => {
+        surface.ownerDocument.addEventListener('scroll', onScroll, true);
+        const { axis } = latest.current;
+        const boxes = edgeScrollBoxes(surface, axis);
+        return autoScroll({
+          boxes: () => boxes,
+          pointer: () => (canceled || !last ? null : last[axis]),
+          wall: () => cutWall(latest.current, cut),
+          onScroll: () => drag?.sync(),
+        });
+      };
       const { cancelRef, activeRef } = latest.current;
       cancelRef.current = () => {
         canceled = true;
+        stopScroll();
         drag?.end('cancel');
       };
-      const follow = (at: { x: number; y: number }): void => {
+      /** `final` for the release, which starts no scroll. */
+      const follow = (at: { x: number; y: number }, final = false): void => {
         if (canceled) return;
         drag ??= activeRef.current = startCutDrag(() => latest.current, cut, inlineDirection(surface));
         drag.follow(at);
+        last = at;
+        if (final) return;
+        scroll ??= startScroll();
+        scroll.poke();
       };
       return {
-        move: follow,
+        move: (at) => follow(at),
         end(how, release) {
-          if (release) follow(release.at);
+          stopScroll();
+          if (release) follow(release.at, true);
           activeRef.current = null;
           ownsPointer.current = false;
           cancelRef.current = null;
@@ -75,7 +107,7 @@ export function CutDragger(props: CutDraggerProps): null {
         live: () => !canceled && canDragCut(latest.current, cut),
       };
     },
-  }], [latest]);
+  }], [latest, autoScroll]);
   const { activeRef } = props;
   useLayoutEffect(() => () => { activeRef.current = null; }, [activeRef]);
   useControlDrags(props.rootRef, drags);

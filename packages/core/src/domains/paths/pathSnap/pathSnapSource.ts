@@ -3,7 +3,7 @@ import type { WorldPoint } from '@weasel-js/routing';
 import type { Scene } from 'core/scene/types';
 import { DEFAULT_SNAP_PX } from 'domains/snap/session2d';
 import type { SnapExtent } from 'domains/snap/reach';
-import type { SnapSource } from 'domains/snap/types';
+import type { SnapDetail, SnapSource } from 'domains/snap/types';
 import { PATH_SNAP_LABELS } from './glyphs';
 import { sceneSnapIndex } from './sceneIndex';
 
@@ -36,10 +36,7 @@ export function pathSnapSource(opts: PathSnapSourceOptions = {}): SnapSource {
       const skip = (i: number) => {
         const id = ids[i];
         if (id === null) return false;
-        if (exclude.has(id)) return true;
-        // Drawn as its box, or not at all, it shows none of its path.
-        const rung = q.drawnAs?.(id);
-        return rung === null || rung === 'box';
+        return exclude.has(id) || drawsNoPath(q.drawnAs, id);
       };
       for (const p of q.probes) {
         const hits = findPathSnaps(index, p.at, { ...reachAbout(q.reachBounds(p)), kinds, skip, ...(q.origin ? { origin: q.origin } : {}) });
@@ -66,15 +63,22 @@ function reachAbout({ min, max }: SnapExtent): { radius: number; scale?: Point }
   return radius === Infinity || Math.min(x, y) >= radius * (1 - 1e-6) ? { radius } : { radius, scale: { x: radius / x, y: radius / y } };
 }
 
+/** Whether the view, as `drawnAs` reads it, shows none of `id`'s path: it draws the node as its box, or not at all. */
+export function drawsNoPath(drawnAs: SnapDetail['drawnAs'], id: string): boolean {
+  const rung = drawnAs?.(id);
+  return rung === null || rung === 'box';
+}
+
 /** The point of the nodes `ids`' own geometry nearest `press`, within
- *  `reachPx` screen px, or null: where a move's `geometry` probe sits. Leaves
- *  no mark. */
+ *  `reachPx` screen px, or null: where a move's `geometry` probe sits. A node
+ *  `drawnAs` shows no path of (`drawsNoPath`) offers none, as path targets do. Leaves no mark. */
 export function ownGeometryAt(
   scene: Scene<unknown, string, unknown>,
   press: WorldPoint,
   ids: readonly string[],
   scale: { x: number; y: number },
   reachPx = DEFAULT_SNAP_PX,
+  drawnAs?: SnapDetail['drawnAs'],
 ): WorldPoint | null {
   const { ids: owners, index } = sceneSnapIndex(scene);
   const own = new Set(ids);
@@ -83,7 +87,7 @@ export function ownGeometryAt(
     scale,
     skip: (i) => {
       const id = owners[i];
-      return id !== null && !own.has(id);
+      return id !== null && (!own.has(id) || drawsNoPath(drawnAs, id));
     },
   });
   return hit ? { x: hit.x, y: hit.y } : null;

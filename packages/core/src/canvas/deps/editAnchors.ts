@@ -23,6 +23,7 @@ import { anchorDataPatch } from 'domains/paths/anchorData';
 import { anchorIndexUnder } from 'domains/paths/anchorUnder';
 import { classifyPathStorage, pathEditPathOf, resolveEditablePathOf } from 'domains/paths/editablePath';
 import { documentFramesOf, shownNodeOf } from 'domains/paths/nodeFrame';
+import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import { representationOf } from 'domains/paths/pathRepresentation';
 import type { PathEditExtension } from 'domains/paths/pathEditExtension';
 import {
@@ -140,6 +141,7 @@ export function useEditAnchorsDepSource(
         live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, live.getEditingId())));
       },
       extensions: state.getExtensions(),
+      shapes: nodeShapesOf(sc),
       marquee,
       setMarquee(rect) {
         const live = stateRef.current;
@@ -182,7 +184,7 @@ export function editablePathIn(
 ): PolygonPath | null {
   // Read and stored as the document holds the node, as the commit stores it.
   return (documentFramesOf(sc)(sc.get(id as NodeId))?.inverts ?? true)
-    ? pathEditPathOf(shownNodeOf(sc, id, 'document'), extensions)
+    ? pathEditPathOf(shownNodeOf(sc, id, 'document'), extensions, nodeShapesOf(sc))
     : null;
 }
 
@@ -197,44 +199,50 @@ function pathAccess(
   | 'finishEdit'
   | 'store' | 'storedPose' | 'quantized'
 > {
-  // The ops committing an edit writes, or null when there is no node or an extension cannot finish the edit.
-  const frameOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] | null => {
+  // The ops committing an edit writes and the nodes they delete, or null when there is no node or an extension
+  // cannot finish the edit.
+  const frameOps = (
+    id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[],
+  ): { ops: Op[]; removed: string[] } | null => {
     const node = shownNodeOf(sc, id, 'document') as EditableNode | undefined;
     if (!node) return null;
     const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
     if (!done) return null;
     // A form's origins number the anchors of its edit path, not data.path's.
-    const before = origins && !representationOf(extensions, node.data) ? resolveEditablePathOf(node) : null;
+    const before = origins && !representationOf(extensions, node.data) ? resolveEditablePathOf(node, nodeShapesOf(sc)) : null;
     const patch = { ...(before && origins ? anchorDataPatch(node.data, before, done.path, origins) : {}), ...done.data };
-    return [
+    const ops = [
       ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins),
       ...otherOps(sc, done.others, label, extensions),
     ];
+    return { ops, removed: [...done.others.values()].flatMap((o) => (o.remove ? [o.id] : [])) };
   };
   const editOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] =>
-    frameOps(id, worldPath, label, origins) ?? [];
+    frameOps(id, worldPath, label, origins)?.ops ?? [];
   const editedShapes = (id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[]) => {
-    const ops = frameOps(id, worldPath, 'preview', origins);
-    const written = ops && writtenBy(sc, ops);
+    const frame = frameOps(id, worldPath, 'preview', origins);
+    const written = frame && writtenBy(sc, frame.ops);
     if (!written?.has(id)) return null;
-    const shapes = new Map<string, { pose: unknown; data: unknown }>();
+    const shapes = new Map<string, { pose: unknown; data: unknown } | null>();
     for (const [pid, w] of written) shapes.set(pid, { pose: w.pose, data: w.data });
+    for (const pid of frame!.removed) if (pid !== id && sc.get(pid as NodeId)) shapes.set(pid, null);
     return shapes;
   };
   return {
     getEditablePath: (id: string) => editablePathIn(sc, id, extensions),
     getOutlinePath(id: string): PolygonPath | null {
-      return resolveEditablePathOf(shownNodeOf(sc, id));
+      return resolveEditablePathOf(shownNodeOf(sc, id), nodeShapesOf(sc));
     },
     getStorageKind(id: string): 'pose' | 'data' | null {
       const node = sc.get(id as NodeId);
-      const storage = classifyPathStorage(node as { pose: unknown; data: unknown });
+      const storage = classifyPathStorage(node as { pose: unknown; data: unknown }, nodeShapesOf(sc));
       return storage?.kind ?? null;
     },
     getNodeShape(id: string): { pose: unknown; data: unknown } | null {
       const node = shownNodeOf(sc, id);
       if (!node) return null;
-      return { pose: node.pose, data: node.data };
+      // The shown pose with the stored data: an edit made from it commits, and an override must not be written.
+      return { pose: node.pose, data: sc.get(id as NodeId)!.data };
     },
     storedPose(id: string, worldPose: unknown): unknown {
       // The frame the commit stores through (`reshapeOps`), so the preview is the commit.
@@ -258,8 +266,7 @@ function pathAccess(
       if (!node) return { path: worldPath, others: [] };
       const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
       if (!done) return null;
-      const others = [...done.others.values()].flatMap((o) => (o.path && !o.remove ? [{ id: o.id, path: o.path }] : []));
-      return { path: done.path, others, ...(done.data ? { data: done.data } : {}) };
+      return { path: done.path, others: [...done.others.values()], ...(done.data ? { data: done.data } : {}) };
     },
     store(id, worldPath, label, data) {
       const ops = reshapeOps(sc, id, worldPath as PolygonPath, label, data ?? null, extensions);

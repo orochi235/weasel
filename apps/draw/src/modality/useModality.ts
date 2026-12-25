@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import {
   asNodeId,
   hasEditablePath,
+  nodeShapesOf,
   createModeDecorationLayer,
   type RenderLayer,
   type Scene,
@@ -70,7 +71,7 @@ export function useModality(
   const decorationLayer = useMemo(() => createModeDecorationLayer(decorations), [decorations]);
 
   const pathEdit = useMemo(
-    () => createMachinePathEditHost(machine, { editable: (id) => hasEditablePath(scene.get(asNodeId(id))) }),
+    () => createMachinePathEditHost(machine, { editable: (id) => hasEditablePath(scene.get(asNodeId(id)), nodeShapesOf(scene)) }),
     [machine, scene],
   );
 

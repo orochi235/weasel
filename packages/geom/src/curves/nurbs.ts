@@ -15,6 +15,12 @@ const FLATTEN_SAMPLES = 64;
  *  knot vector length is n + p + 1: the first p+1 knots are 0, the last
  *  p+1 knots are 1, intermediate knots are evenly spaced. Standard
  *  "clamped" form so the curve passes through first and last anchors. */
+/** The degree NURBS draws `n` anchors at, and its nonempty knot spans: the curve's pieces. */
+function spansOf(n: number): { degree: number; spans: number } {
+  const degree = Math.min(DEGREE, n - 1);
+  return { degree, spans: n - degree };
+}
+
 function openUniformKnots(n: number, p = DEGREE): number[] {
   const m = n + p + 1;
   const knots: number[] = [];
@@ -192,9 +198,8 @@ export const nurbs: CurveRepresentation = {
     }
     const cmds: number[] = [PATH_M];
     const xs: number[] = [];
-    const degree = Math.min(DEGREE, anchors.length - 1);
+    const { degree, spans } = spansOf(anchors.length);
     const knots = openUniformKnots(anchors.length, degree);
-    const spans = anchors.length - degree;
     const perSpan = Math.max(2, Math.ceil(FLATTEN_SAMPLES / spans));
     const samples = spans * perSpan;
     for (let s = 0; s <= samples; s++) {
@@ -207,6 +212,9 @@ export const nurbs: CurveRepresentation = {
     }
     while (cmds.length < xs.length / 2) cmds.push(PATH_L);
     return polygonPathFrom(cmds, xs, 'nonzero');
+  },
+  segmentCount(anchors) {
+    return anchors.length < 2 ? 0 : spansOf(anchors.length).spans;
   },
   curvatureAt(anchors, t) {
     if (anchors.length < 2) return 0;

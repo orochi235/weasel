@@ -40,7 +40,7 @@
 
 import type { Action } from '@weasel-js/routing';
 import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingOverlay, WorldPoint } from '@weasel-js/routing';
-import type { EditAnchorsDep, PathEditDrag } from '@weasel-js/core';
+import type { EditAnchorsDep, PathEditDrag, PathEditOther } from '@weasel-js/core';
 import {
   type EditAnchorsParams, editingLayer, finiteThroughout, inPlane, locksOf, pathOperationTags, SNAP_ROLES, snapMods,
 } from '@weasel-js/core';
@@ -115,7 +115,7 @@ interface EditAnchorsScratch {
   /** Where each point of `currentPose` came from in `originPose`. */
   origins?: readonly (PointOrigin | null)[];
   /** Other nodes' world paths the finished edit moves with it. */
-  others: readonly { id: string; path: PolygonPath }[];
+  others: readonly PathEditOther[];
 }
 
 const paramsOf = (opts: BindingOptions | undefined): EditAnchorsParams =>
@@ -130,7 +130,7 @@ function track(scratch: EditAnchorsScratch, next: ReturnType<typeof editAnchorSe
   if (!done) return;
   scratch.frame = next.path;
   scratch.currentPose = done.path as PolygonPath;
-  scratch.others = done.others as EditAnchorsScratch['others'];
+  scratch.others = done.others;
   scratch.origins = next.origins;
 }
 
@@ -370,6 +370,7 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
         previewIds: preview.previewIds,
         previewPose: preview.previewPose,
         previewData: preview.previewData,
+        previewRemoves: preview.previewRemoves,
       };
       return handle;
     },

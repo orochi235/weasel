@@ -195,10 +195,13 @@ export {
   type PathEditMark,
   type PathEditMarksCtx,
   type PathEditOther,
+  type PathEditOtherRemoval,
+  type PathEditOtherUpdate,
   type PathEditPart,
   type PathEditCommit,
   type PathEditStore,
   type PathEditTarget,
+  pathEditTarget,
 } from './pathEditExtension';
 export type { AnchorMarkerShape, PathForm, PathInsertion, PathRepresentation } from './pathRepresentation';
 export {

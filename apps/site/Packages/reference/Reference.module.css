@@ -16,16 +16,9 @@
 
 /* ---------- A module's exports ---------- */
 .entries {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wzl-space-2) var(--wzl-space-md);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--wzl-font-size-sm);
+  composes: inlineList from '../Packages.module.css';
 }
 
-.entries code,
 .exportName,
 .symbolName,
 .moduleName {

@@ -6,7 +6,7 @@
  * pose alone reads as a rect `data.path` the size of its pose, and gains one
  * on the first edit.
  */
-import { scopedShapeClaims } from 'canvas/nodeShapeRegistry';
+import { scopedShapeClaims, type NodeShapes } from 'canvas/nodeShapeRegistry';
 import {
   asPolygonPath, pathInWorld, rectPath, worldEditToStorage, type Path, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
@@ -32,23 +32,31 @@ export interface EditableShape {
 }
 
 /** Whether `node` is a leaf whose only geometry is its rect pose, drawn by
- *  the kit's rect fallback. Asked with no scene, a node some scene's own
- *  painter claims is not, so path edit never flattens a custom kind to a box. */
-function drawsPoseAlone(node: EditableShape): boolean {
+ *  the kit's rect fallback. Asked with `shapes`, the painters of the scene
+ *  holding it, it is when those draw it so. Asked with no scene, a node some
+ *  scene's own painter claims is not, so path edit never flattens a custom
+ *  kind to a box. */
+function drawsPoseAlone(node: EditableShape, shapes: NodeShapes | undefined): boolean {
   if (node.kind !== 'mark' || (node.data as { path?: unknown } | null)?.path != null) return false;
+  if (shapes) return findNodeShape(node as never, shapes) === RECT_FALLBACK_PAINTER;
   return findNodeShape(node as never) === RECT_FALLBACK_PAINTER && !scopedShapeClaims(node as never);
 }
 
 /** Resolve where a node's editable polygon lives. Returns null when the
  *  node has neither a polygon pose nor a polygon or rect on `data.path`.
- *  A rect comes back as the polygon it draws. */
+ *  A rect comes back as the polygon it draws. `shapes` is the painter
+ *  registry of the scene holding `node` (`nodeShapesOf(scene)`), which
+ *  says whether a bare rect pose is drawn as that rect; every function
+ *  over this one takes it the same way, and a read and its store must
+ *  pass the same one. */
 export function classifyPathStorage(
   node: EditableShape | undefined | null,
+  shapes?: NodeShapes,
 ): { kind: 'pose' } | { kind: 'data'; pose: RectPose; data: { path: PolygonPath } } | null {
   if (!node) return null;
   const pose = node.pose as { kind?: string } | undefined;
   if (pose?.kind === 'polygon') return { kind: 'pose' };
-  if (isRectPose(node.pose) && drawsPoseAlone(node)) {
+  if (isRectPose(node.pose) && drawsPoseAlone(node, shapes)) {
     const { width, height } = node.pose;
     return { kind: 'data', pose: node.pose, data: { ...(node.data as object), path: asPolygonPath(rectPath(0, 0, width, height)) } };
   }
@@ -64,17 +72,18 @@ export function classifyPathStorage(
 }
 
 /** Whether `node` has a path that path edit can show anchors for. */
-export function hasEditablePath(node: EditableShape | undefined | null): boolean {
-  return classifyPathStorage(node) !== null;
+export function hasEditablePath(node: EditableShape | undefined | null, shapes?: NodeShapes): boolean {
+  return classifyPathStorage(node, shapes) !== null;
 }
 
 /** A node's editable polygon in world coords. Does NOT consult any preview state —
  *  callers that want live state read in-flight handles themselves. */
 export function resolveEditablePathOf(
   node: EditableShape | undefined | null,
+  shapes?: NodeShapes,
 ): PolygonPath | null {
   if (!node) return null;
-  const storage = classifyPathStorage(node);
+  const storage = classifyPathStorage(node, shapes);
   if (!storage) return null;
   // Pose-as-polygon: the pose IS the polygon (polygon poses can't carry
   // rotation), so it's already world.
@@ -93,8 +102,9 @@ export function resolveEditablePathOf(
 export function pathEditPathOf(
   node: EditableShape | undefined | null,
   extensions: readonly PathEditExtension[] = [],
+  shapes?: NodeShapes,
 ): PolygonPath | null {
-  return formInUse(node, extensions)?.editPath ?? resolveEditablePathOf(node);
+  return formInUse(node, extensions, shapes)?.editPath ?? resolveEditablePathOf(node, shapes);
 }
 
 /** The representation path edit shows `node` through, and the edit path it gives;
@@ -102,8 +112,9 @@ export function pathEditPathOf(
 function formInUse(
   node: EditableShape | undefined | null,
   extensions: readonly PathEditExtension[],
+  shapes: NodeShapes | undefined,
 ): { representation: PathRepresentation; form: PathForm; editPath: PolygonPath } | null {
-  const path = resolveEditablePathOf(node);
+  const path = resolveEditablePathOf(node, shapes);
   const held = path ? representationOf(extensions, node!.data) : null;
   const editPath = held?.representation.editPath(path!, held.form) ?? null;
   return held && editPath ? { ...held, editPath } : null;
@@ -124,14 +135,15 @@ export function storeEditablePath(
   worldPath: PolygonPath,
   extensions: readonly PathEditExtension[] = [],
   origins?: readonly (PointOrigin | null)[],
+  shapes?: NodeShapes,
 ): EditableShape | null {
-  const storage = classifyPathStorage(node);
+  const storage = classifyPathStorage(node, shapes);
   if (!storage) return null;
   let path = worldPath;
   let data = node!.data;
   if (pathFormOf(data)) {
     const held = representationOf(extensions, data);
-    const solved = held ? held.representation.store(resolveEditablePathOf(node)!, held.form, worldPath, origins) : null;
+    const solved = held ? held.representation.store(resolveEditablePathOf(node, shapes)!, held.form, worldPath, origins) : null;
     path = solved?.path ?? worldPath;
     data = solved ? { ...(data as object), representation: solved.form } : withoutPathForm(data);
   }
@@ -173,11 +185,12 @@ export function liveEditablePath(
   plane: PlaneMap | null,
   extensions: readonly PathEditExtension[] = [],
   toWorld: { world(stored: unknown): unknown } | null = null,
+  shapes?: NodeShapes,
 ): PolygonPath | null {
   if (!node) return null;
   const shape = previewedShape(id, node, previews);
   const shown = toWorld ? { ...shape, pose: toWorld.world(shape.pose) } : shape;
-  return pathFromPlane(pathEditPathOf(shown, extensions), plane);
+  return pathFromPlane(pathEditPathOf(shown, extensions, shapes), plane);
 }
 
 /**
@@ -194,11 +207,12 @@ export function liveDrawnPath(
   plane: PlaneMap | null,
   extensions: readonly PathEditExtension[],
   toWorld: { world(stored: unknown): unknown } | null = null,
+  shapes?: NodeShapes,
 ): PolygonPath | null {
   if (!node) return null;
   const shape = previewedShape(id, node, previews);
   const shown = toWorld ? { ...shape, pose: toWorld.world(shape.pose) } : shape;
-  return formInUse(shown, extensions) ? pathFromPlane(resolveEditablePathOf(shown), plane) : null;
+  return formInUse(shown, extensions, shapes) ? pathFromPlane(resolveEditablePathOf(shown, shapes), plane) : null;
 }
 
 /** The marker of each anchor {@link liveEditablePath} shows for node `id`, as
@@ -211,9 +225,10 @@ export function liveAnchorMarkers(
   previews: readonly GesturePreviewSource[],
   extensions: readonly PathEditExtension[],
   toWorld: { world(stored: unknown): unknown } | null = null,
+  shapes?: NodeShapes,
 ): readonly (AnchorMarkerShape | null)[] | null {
   if (!node) return null;
   const shape = previewedShape(id, node, previews);
-  const held = formInUse(toWorld ? { ...shape, pose: toWorld.world(shape.pose) } : shape, extensions);
+  const held = formInUse(toWorld ? { ...shape, pose: toWorld.world(shape.pose) } : shape, extensions, shapes);
   return held?.representation.anchorMarkers?.(held.form) ?? null;
 }

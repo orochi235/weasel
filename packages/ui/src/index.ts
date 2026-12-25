@@ -160,6 +160,8 @@ export type { AsyncOption, AsyncOptionsResult, UseAsyncOptionsOptions } from './
 export { I18nProvider, useFieldLocale } from './useFieldLocale';
 export { IDLE_SETTLE_MS, useIdleSettle } from './useIdleSettle';
 export { heirOf, type FocusRow } from './useRemovedRowFocus';
+export { edgeScrollBoxes, scrollAxisOf } from './edgeScrollBoxes';
+export { useEdgeAutoScroll, type EdgeAutoScrollRun, type StartEdgeAutoScroll } from './useEdgeAutoScroll';
 export { useReorderDragList } from './useReorderDragList';
 export type {
   ReorderItem,

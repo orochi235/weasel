@@ -139,6 +139,81 @@ describe('createPathEditState', () => {
   });
 });
 
+describe('createPathEditState: what belongs to which path', () => {
+  const MARK = { owner: 'ext', index: 0 };
+
+  it('hides and drops the anchors, mark and marquee made on a path when a host switches to another by itself', () => {
+    let hosted = 'a';
+    const state = createPathEditState({ host: () => ({ editingId: () => hosted, setEditingId: () => {} }) });
+    state.setSelectedAnchors(new Set([2]));
+    state.setMarquee({ x: 0, y: 0, width: 1, height: 1 });
+    hosted = 'b';
+    expect(state.getSelectedAnchors().size).toBe(0);
+    expect(state.getMarquee()).toBeNull();
+    hosted = 'a';
+    expect(state.getSelectedAnchors().size).toBe(0);
+    state.setSelectedMark(MARK);
+    hosted = 'b';
+    expect(state.getSelectedMark()).toBeNull();
+  });
+
+  it('keeps anchors written after a request the host applies later for the path it asked for', () => {
+    let hosted = 'a';
+    let asked: string | null = null;
+    const state = createPathEditState({ host: () => ({ editingId: () => hosted, setEditingId: (id) => { asked = id; } }) });
+    state.setEditingId('b');
+    state.setSelectedAnchors(new Set([1]));
+    expect(state.getSelectedAnchors().size).toBe(0);
+    hosted = asked!;
+    expect([...state.getSelectedAnchors()]).toEqual([1]);
+  });
+
+  it('keeps the selection through a mode that briefly forbids editing', () => {
+    let allowed = true;
+    const state = createPathEditState({ isAllowed: () => allowed });
+    state.setEditingId('a');
+    state.setSelectedAnchors(new Set([1]));
+    allowed = false;
+    state.getSelectedAnchors();
+    allowed = true;
+    expect([...state.getSelectedAnchors()]).toEqual([1]);
+  });
+
+  it('never holds a mark and anchors at once, and leaves a mark through an empty anchor set', () => {
+    const state = createPathEditState();
+    state.setEditingId('a');
+    state.setSelectedMark(MARK);
+    state.setSelectedAnchors(new Set());
+    expect(state.getSelectedMark()).toEqual(MARK);
+    state.setSelectedAnchors(new Set([0]));
+    expect(state.getSelectedMark()).toBeNull();
+    state.setSelectedMark(MARK);
+    expect(state.getSelectedAnchors().size).toBe(0);
+  });
+
+  it('drops anchors a host owns when a mark is selected', () => {
+    let held: ReadonlySet<number> = new Set([3]);
+    const state = createPathEditState({
+      host: () => ({ editingId: () => 'a', setEditingId: () => {}, selectedAnchors: () => held, setSelectedAnchors: (n) => { held = n; } }),
+    });
+    state.setSelectedMark(MARK);
+    expect(held.size).toBe(0);
+  });
+
+  it('drops a mark with its owner, keeps it while one of that id stays, and revives none on reinstalling', () => {
+    const ext = { id: 'ext' };
+    const state = createPathEditState({ extensions: [ext] });
+    state.setEditingId('a');
+    state.setSelectedMark(MARK);
+    state.setExtensions([{ id: 'ext' }]);
+    expect(state.getSelectedMark()).toEqual(MARK);
+    state.setExtensions([]);
+    expect(state.getSelectedMark()).toBeNull();
+    state.setExtensions([ext]);
+    expect(state.getSelectedMark()).toBeNull();
+  });
+});
+
 describe('isSelectedNode', () => {
   const sceneWith = (hideSources: boolean) => createScene<unknown, 'main', RectPose>({
     systemLayers: [{ id: 'main' }],

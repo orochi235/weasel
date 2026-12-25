@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import {
-  countPathAnchors, measurePath, pathToD, resolveEditablePathOf, shownNodeOf, type Scene, type SelectionApi,
+  countPathAnchors, measurePath, nodeShapesOf, pathToD, resolveEditablePathOf, shownNodeOf, type Scene, type SelectionApi,
 } from '@weasel-js/core';
 import type { PathEditStore } from '@weasel-js/path-tools';
 import { DetailList, DetailRow } from '@weasel-js/ui/components/DetailList';
@@ -23,7 +23,7 @@ export function PathReadout({ scene, selection, pathEdit }: PathReadoutProps) {
   const picked = useSyncExternalStore(pathEdit.subscribe, pathEdit.selectedAnchors);
   const id = selection.current[0];
   // The node's path in world units, whatever group holds the node; null for a node with none.
-  const path = id === undefined ? null : resolveEditablePathOf(shownNodeOf(scene, id, 'document'));
+  const path = id === undefined ? null : resolveEditablePathOf(shownNodeOf(scene, id, 'document'), nodeShapesOf(scene));
   if (id === undefined || path === null) {
     return <p className="paths-hint">Select a shape, or draw one with the pen.</p>;
   }

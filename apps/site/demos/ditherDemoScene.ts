@@ -17,7 +17,13 @@ export interface DitherNodeData {
   path?: Path;
   /** A barcode's width in modules. */
   modules?: number;
+  /**
+   * Marks only, written by {@link DOT_RULE}: the size the mark was given, and the size last snapped from
+   * it, so each grid snaps from the given size rather than from another grid's dots.
+   */
+  dots?: { authored: Size; snapped: Size };
 }
+interface Size { width: number; height: number }
 export type DitherNode = SceneNode<DitherNodeData, DitherLayer, RectPose>;
 
 /** A grid every dot of which is `72 / dpi` points, from the page's corner. */
@@ -146,15 +152,30 @@ export function protectedRect(n: DitherNode): Rect | null {
  * modules, in the document, so W shows the size it prints. A rule is a whole
  * number of dots each way, at least one, so a hairline prints. Both are drawn
  * with their corner on a dot. The art is left to the dither.
+ *
+ * Each grid snaps from the size the mark was given, kept in its data, never from
+ * the size another grid snapped it to: a 0.25 pt rule is one dot at 300 dpi
+ * whether or not it was 0.4 pt at 180 first. A pose whose size is not the one last
+ * snapped was resized, so that size is the one given now.
  */
 export const DOT_RULE: QuantizeRule<DitherNodeData, RectPose> = {
   stored({ data, pose }, grid, anchor) {
     if (!data.mark) return null;
+    const last = data.dots;
+    const authored = {
+      width: last && pose.width === last.snapped.width ? last.authored.width : pose.width,
+      height: last && pose.height === last.snapped.height ? last.authored.height : pose.height,
+    };
     const width = data.modules
-      ? data.modules * snapToPitch(pose.width / data.modules, grid.pitch)
-      : snapToPitch(pose.width, grid.pitch);
-    const height = snapToPitch(pose.height, grid.pitch);
-    return width === pose.width && height === pose.height ? null : { pose: quantizeSize(pose, width, height, anchor) };
+      ? data.modules * snapToPitch(authored.width / data.modules, grid.pitch)
+      : snapToPitch(authored.width, grid.pitch);
+    const height = snapToPitch(authored.height, grid.pitch);
+    const next = width === pose.width && height === pose.height ? pose : quantizeSize(pose, width, height, anchor);
+    const dots = { authored, snapped: { width: next.width, height: next.height } };
+    const same = (a: Size, b: Size) => a.width === b.width && a.height === b.height;
+    const dataSame = last !== undefined && same(last.authored, dots.authored) && same(last.snapped, dots.snapped);
+    if (next === pose && dataSame) return null;
+    return { pose: next, data: dataSame ? data : { ...data, dots } };
   },
   drawn: ({ data, pose }, grid) => (data.mark ? alignToGrid(pose, grid) : pose),
 };

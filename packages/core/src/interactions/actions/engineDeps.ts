@@ -24,7 +24,7 @@ import type { GeometryProjection } from './geometryProjection';
 import type { DebugSink, LongPressState } from '@weasel-js/routing';
 import type { SnapDep } from './snapDep';
 import type { EnteredGroupApi } from 'canvas/deps/enteredGroup';
-import type { TransformFollower, TransformPreviewNode } from './transformFinish';
+import type { TransformFollower, TransformPreviewNode, TransformPreviewRemoval } from './transformFinish';
 import type { ColorAtDep, NodeAtPointDep, AreaSelectDep, LassoSelectDep } from './regionSelectDeps';
 import type { PickingView } from 'core/adapters/types';
 import type { InsertDep, InsertEnds, InsertExtras, PathSymmetryDep, InsertIntoDep, InsertLive } from './insertDeps';
@@ -34,7 +34,7 @@ import type { CanSwapDep } from './canSwap';
 import type { ClipboardDep } from './editDeps';
 import type { OperandsDep } from './operands';
 
-export type { EnteredGroupApi, TransformFollower, TransformPreviewNode };
+export type { EnteredGroupApi, TransformFollower, TransformPreviewNode, TransformPreviewRemoval };
 export type { SnapDep, SnapGeometry } from './snapDep';
 export type { ColorAtDep, PickingView, NodeAtPointDep, AreaSelectDep, LassoSelectDep };
 export type { InsertDep, InsertEnds, InsertExtras, CommitSelection, PathSymmetryDep, InsertIntoDep, InsertLive };

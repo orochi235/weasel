@@ -5,6 +5,9 @@ import {
   classifyPathStorage, liveAnchorMarkers, liveDrawnPath, liveEditablePath, pathEditPathOf, resolveEditablePathOf, storeEditablePath,
 } from './editablePath';
 import type { PathEditExtension } from './pathEditExtension';
+import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
+import { createScene } from 'core/scene/scene';
+import type { RectPose } from 'core/scene/types';
 
 /** A triangle filling a 10x10 box, with its apex at `apexX` along the bottom edge. */
 const tri = (apexX = 10): PolygonPath =>
@@ -183,5 +186,27 @@ describe('a leaf drawn as its rect pose alone', () => {
   it('is not a container, nor a leaf another painter draws', () => {
     expect(classifyPathStorage({ ...node, kind: 'group' })).toBeNull();
     expect(classifyPathStorage({ ...node, data: { shape: 'ellipse' } })).toBeNull();
+  });
+});
+
+describe('a rect leaf in one of two scenes', () => {
+  it('is editable where its scene draws it as its rect, whatever painter another scene holds', () => {
+    const scene = () => createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const claimed = scene();
+    const plain = scene();
+    const node = { kind: 'mark', pose: { x: 0, y: 0, width: 20, height: 10 }, data: { tag: 1 } };
+    const release = nodeShapesOf(claimed).register({ id: 'test:tagged', matches: (n) => (n.data as { tag?: number } | null)?.tag === 1, paint: () => [] });
+    try {
+      expect(classifyPathStorage(node, nodeShapesOf(plain))?.kind).toBe('data');
+      expect(resolveEditablePathOf(node, nodeShapesOf(plain))).not.toBeNull();
+      const stored = storeEditablePath(node, resolveEditablePathOf(node, nodeShapesOf(plain))!, [], undefined, nodeShapesOf(plain));
+      expect(stored).not.toBeNull();
+      expect(classifyPathStorage(node, nodeShapesOf(claimed))).toBeNull();
+      // With no scene to ask, a rect some scene's painter claims is not taken for one.
+      expect(classifyPathStorage(node)).toBeNull();
+    } finally {
+      release();
+    }
+    expect(classifyPathStorage(node)?.kind).toBe('data');
   });
 });

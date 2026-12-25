@@ -46,17 +46,18 @@ export const PATH_OVERLAY_SIZES = {
 export function pathOverlayStyleOf(source: unknown, style: PathEditingOverlayStyle = {}): Required<PathEditingOverlayStyle> {
   const color = (role: ChromeColorRole): string => chromeColorFrom(source, role);
   const anchor = color(CHROME_COLORS.anchor);
+  const anchorStroke = style.anchorStroke ?? anchor;
   return {
     ...PATH_OVERLAY_SIZES,
     anchorFill: color(CHROME_COLORS.anchorFill),
-    anchorStroke: anchor,
     handleStroke: color(CHROME_COLORS.control),
     handleDotFill: color(CHROME_COLORS.controlFill),
-    anchorFillSelected: anchor,
     outlineStroke: anchor,
     marqueeStroke: anchor,
     marqueeFill: color(CHROME_COLORS.anchorMarqueeFill),
     ...style,
+    anchorStroke,
+    anchorFillSelected: style.anchorFillSelected ?? anchorStroke,
   };
 }
 

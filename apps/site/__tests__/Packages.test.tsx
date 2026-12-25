@@ -8,6 +8,8 @@ import { PACKAGES, PACKAGES_BY_NAME, demosOf } from '../Packages/catalog';
 import '../Packages/Packages';
 import '../Shell';
 import { renderWithIcons } from '../testIcons';
+import { PROJECT } from '../../../scripts/lib/reference/fixture';
+import { readProject } from '../../../scripts/lib/reference/project';
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -66,6 +68,21 @@ describe('the package pages', () => {
     expect(main().getByRole('link', { name: 'Guides' }).getAttribute('aria-current')).toBe('page');
   });
 
+  it('scrolls to the README section an address names once the README has loaded', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+    go('#pkg/labkit/overview/auto');
+    renderWithIcons(<WeaselDemos />);
+    await waitFor(() => expect(scrolled.mock.contexts.map((el) => (el as Element).id)).toContain('pkg/labkit/overview/auto'), { timeout: 5000 });
+    expect(main().getByRole('link', { name: 'Overview' }).getAttribute('aria-current')).toBe('page');
+    scrolled.mockRestore();
+  });
+
+  it('opens an address naming a section the README lacks at the page', async () => {
+    go('#pkg/geom/overview/no-such-section');
+    renderWithIcons(<WeaselDemos />);
+    await heading(3, 'Install');
+  });
+
   it('lists the demos that import a package, each a link to the demo', async () => {
     const filed = DEMOS.find((demo) => demo.package === 'geom')!;
     go('#pkg/geom/demos');
@@ -81,6 +98,18 @@ describe('the package pages', () => {
     await heading(2, bare.name);
     expect(main().queryByRole('link', { name: 'Guides' })).toBeNull();
     expect(main().getByRole('link', { name: 'Reference' })).toBeTruthy();
+  });
+
+  it('says the reference is loading while it is fetched, in the status that later reports the outcome', async () => {
+    let answer!: (response: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { answer = resolve; })));
+    go('#pkg/gestures/reference');
+    renderWithIcons(<WeaselDemos />);
+    const status = await waitFor(() => main().getByRole('status'), { timeout: 5000 });
+    expect(status.textContent).toBe('The reference is loading.');
+    answer(new Response('busy', { status: 503 }));
+    await waitFor(() => expect(main().getByRole('status').textContent).toMatch(/could not be loaded/), { timeout: 5000 });
+    expect(main().getByRole('status')).toBe(status);
   });
 
   it('says the reference is not built when the site has none to fetch', async () => {
@@ -115,6 +144,42 @@ describe('the package pages', () => {
       await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2), { timeout: 5000 });
       cleanup();
     }
+  });
+
+  it('says a reference could not be loaded when it is another package\'s, or malformed deep inside', async () => {
+    const [geom] = readProject(PROJECT);
+    const noDoc = structuredClone(geom!) as { modules: { doc?: unknown }[] };
+    delete noDoc.modules[0]!.doc;
+    const bodies = { core: geom, geom: noDoc };
+    for (const [pkg, body] of Object.entries(bodies)) {
+      vi.stubGlobal('fetch', vi.fn(async () => Response.json(body)));
+      go(`#pkg/${pkg}/reference`);
+      renderWithIcons(<WeaselDemos />);
+      await waitFor(() => expect(main().getByRole('status').textContent, pkg).toMatch(/could not be loaded/), { timeout: 5000 });
+      cleanup();
+    }
+  });
+
+  it('shows a rebuilt reference when the page reopens', async () => {
+    const [geom] = readProject(PROJECT);
+    const said = (text: string) => {
+      const json = structuredClone(geom!);
+      json.modules[0]!.doc = [{ kind: 'html', html: `<p>${text}</p>` }];
+      return json;
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(said('Before the rebuild.'))));
+    go('#pkg/geom/reference');
+    renderWithIcons(<WeaselDemos />);
+    await waitFor(() => expect(main().getByText('Before the rebuild.')).toBeTruthy(), { timeout: 5000 });
+    cleanup();
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(said('After the rebuild.'))));
+    renderWithIcons(<WeaselDemos />);
+    await waitFor(() => expect(main().getByText('After the rebuild.')).toBeTruthy(), { timeout: 5000 });
+    cleanup();
+    // A refetch that finds nothing says so rather than showing the reference it replaced.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('not built', { status: 404 })));
+    renderWithIcons(<WeaselDemos />);
+    await waitFor(() => expect(main().getByRole('status').textContent).toMatch(/has not been built/), { timeout: 5000 });
   });
 
   it('fetches a reference again once the page reopens after it was not built', async () => {

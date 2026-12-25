@@ -97,6 +97,7 @@ export const bendSegmentAction: Action & { requires: string[] } = inPlane({
         previewIds: preview.previewIds,
         previewPose: preview.previewPose,
         previewData: preview.previewData,
+        previewRemoves: preview.previewRemoves,
       };
     },
   },

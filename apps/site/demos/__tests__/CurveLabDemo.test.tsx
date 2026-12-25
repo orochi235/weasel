@@ -60,6 +60,13 @@ describe('CurveLabDemo', () => {
     expect(anchors()[0]).toMatchObject({ x: 100, y: 260 });
   });
 
+  it('takes no press on an anchor while the anchors overlay is off', async () => {
+    const { container } = await renderSettled(<CurveLabDemo />, { wrapper: withIcons });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'anchors' }));
+    drag(container.querySelectorAll('canvas')[2]!, [START.x, START.y], [100, 260]);
+    expect(anchors()[0]).toMatchObject(START);
+  });
+
   it('shows one overlay alone on Alt-click, and every overlay on a second', async () => {
     await renderSettled(<CurveLabDemo />, { wrapper: withIcons });
     const box = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement;

@@ -3,13 +3,14 @@
  * extension, the other nodes the extensions change with it, and the same for
  * a whole-node transform's batch.
  */
+import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
 import type { Op } from 'core/ops/types';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { createSetDataOp } from 'core/ops/setData';
 import { createDeleteOp } from 'core/ops/delete';
 import { writtenBy } from 'core/ops/writtenBy';
-import type { TransformFollower, TransformPreviewNode } from 'interactions/actions/transformFinish';
+import type { TransformFollower, TransformPreviewNode, TransformPreviewRemoval } from 'interactions/actions/transformFinish';
 import type { NodeId } from 'core/scene/types';
 import { sceneDependentsOf } from 'core/scene/dependents';
 import { pathEditPathOf, storeEditablePath } from 'domains/paths/editablePath';
@@ -37,21 +38,22 @@ export function finishCtx(sc: AnyScene, id: string, extensions: readonly PathEdi
       const node = shownNodeOf(sc, nid, 'document');
       return node ?? null;
     },
-    path: (nid) => pathEditPathOf(shownNodeOf(sc, nid, 'document') as EditableNode | undefined, extensions),
+    path: (nid) => pathEditPathOf(shownNodeOf(sc, nid, 'document') as EditableNode | undefined, extensions, nodeShapesOf(sc)),
     dependents: (nid) => sceneDependentsOf(sc, nid as NodeId),
     locked: (nid) => sc.isLocked(nid as NodeId),
   };
 }
 
-/** `o` laid over what `others` already holds for its node. */
-function addOther(others: Map<string, PathEditOther>, o: PathEditOther): void {
+/** `o` laid over what `others` already holds for its node: updates merged, and a removal from either winning. */
+export function addOther(others: Map<string, PathEditOther>, o: PathEditOther): void {
   const had = others.get(o.id);
-  others.set(o.id, {
-    id: o.id,
-    path: o.path ?? had?.path,
-    data: o.data || had?.data ? { ...had?.data, ...o.data } : undefined,
-    remove: o.remove || had?.remove,
-  });
+  if (o.remove || had?.remove) {
+    others.set(o.id, { id: o.id, remove: true });
+    return;
+  }
+  const path = o.path ?? had?.path;
+  const data = o.data || had?.data ? { ...had?.data, ...o.data } : undefined;
+  others.set(o.id, { id: o.id, ...(path ? { path } : {}), ...(data ? { data } : {}) });
 }
 
 /** `worldPath` finished by each of `extensions` in turn, the data they set
@@ -110,7 +112,7 @@ export function reshapeOps(
   // The document's frame: the path is in the document's world (`finishCtx`), and the op writes the document.
   const frame = documentFramesOf(sc)(node);
   if (frame?.inverts === false) return [];
-  const next = storeEditablePath(shownIn(frame, drawnNodeOf(sc, node, 'document')), worldPath, extensions, origins);
+  const next = storeEditablePath(shownIn(frame, drawnNodeOf(sc, node, 'document')), worldPath, extensions, origins, nodeShapesOf(sc));
   if (!next) return [];
   const reshape = createSetPoseOp({ id, from: node.pose, to: frame ? frame.local(next.pose) : next.pose, label });
   // A path edited by hand is no longer what its generator or warp makes: it becomes plain geometry.
@@ -156,8 +158,8 @@ function transformOthers(
   const ctx: PathTransformFinishCtx = {
     ids: [...touched],
     node: nodeAfter,
-    path: (id) => pathEditPathOf(nodeAfter(id) ?? undefined, extensions),
-    before: (id) => pathEditPathOf(shownNodeOf(sc, id, 'document') as EditableNode | undefined, extensions),
+    path: (id) => pathEditPathOf(nodeAfter(id) ?? undefined, extensions, nodeShapesOf(sc)),
+    before: (id) => pathEditPathOf(shownNodeOf(sc, id, 'document') as EditableNode | undefined, extensions, nodeShapesOf(sc)),
     dependents: (id) => sceneDependentsOf(sc, id as NodeId),
     locked: (id) => sc.isLocked(id as NodeId),
   };
@@ -188,14 +190,14 @@ export function transformOps(
  * {@link transformOps} would commit for that frame, read off the same
  * {@link otherOps}. `data` holds what earlier followers previewed, by id.
  * Empty when nothing changes with it, or an extension refuses it; a node an
- * extension removes is not in it.
+ * extension removes is in it as a removal.
  */
 export function createTransformPreview(
   sc: AnyScene,
   extensions: readonly PathEditExtension[],
   poses: ReadonlyMap<string, unknown>,
   data: ReadonlyMap<string, unknown> = new Map(),
-): TransformPreviewNode[] {
+): (TransformPreviewNode | TransformPreviewRemoval)[] {
   if (poses.size === 0 || !extensions.some((e) => e.finishTransform)) return [];
   const after = new Map<string, EditableNode>();
   for (const [id, pose] of poses) {
@@ -205,11 +207,12 @@ export function createTransformPreview(
   const others = transformOthers(sc, extensions, after);
   if (!others || others.size === 0) return [];
   const written = writtenBy(sc, otherOps(sc, others, 'preview', extensions));
-  return [...(written ?? [])].flatMap(([id, w]) => {
+  const removals = [...others.values()].flatMap((o): TransformPreviewRemoval[] => (o.remove ? [{ id: o.id, remove: true }] : []));
+  return [...[...(written ?? [])].flatMap(([id, w]): TransformPreviewNode[] => {
     const node = sc.get(id as NodeId);
     if (!node) return [];
     return [w.data === node.data ? { id, pose: w.pose } : { id, pose: w.pose, data: w.data }];
-  });
+  }), ...removals];
 }
 
 /** The transform follower `extensions` make: each one's `finishTransform`, as
