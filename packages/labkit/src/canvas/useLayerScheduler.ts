@@ -35,10 +35,11 @@ interface SchedulerOptions {
 function resetContext(ctx: CanvasRenderingContext2D): void {
   if (typeof ctx.reset === 'function') ctx.reset();
   else {
-    const { canvas } = ctx;
-    // Reassigning the width resets the context, the clip and the state stack with it, as `reset` does.
+    const canvas: HTMLCanvasElement | undefined = ctx.canvas;
+    // Reassigning the width resets the context, the clip and the state stack with it, as `reset` does. Guarded: this
+    // runs in a catch, and a throw from it would cost the layers after it their frame.
     // biome-ignore lint/correctness/noSelfAssign: the assignment is the reset
-    canvas.width = canvas.width;
+    if (canvas) canvas.width = canvas.width;
   }
 }
 

@@ -314,16 +314,19 @@ describe('the lab loupe and the trial camera', () => {
   const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
   // A layer draws only into a context, so this case hands the canvases a 2D one that records nothing.
   beforeEach(() => {
-    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
-      save: vi.fn(),
-      restore: vi.fn(),
-      beginPath: vi.fn(),
-      setTransform: vi.fn(),
-      clearRect: vi.fn(),
-      translate: vi.fn(),
-      scale: vi.fn(),
-      drawImage: vi.fn(),
-    })) as never;
+    HTMLCanvasElement.prototype.getContext = vi.fn(function (this: HTMLCanvasElement) {
+      return {
+        canvas: this,
+        save: vi.fn(),
+        restore: vi.fn(),
+        beginPath: vi.fn(),
+        setTransform: vi.fn(),
+        clearRect: vi.fn(),
+        translate: vi.fn(),
+        scale: vi.fn(),
+        drawImage: vi.fn(),
+      };
+    }) as never;
   });
   afterEach(() => {
     HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never;
