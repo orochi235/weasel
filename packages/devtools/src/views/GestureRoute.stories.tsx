@@ -78,6 +78,15 @@ const SECTIONS: readonly { title: string; routes: readonly string[] }[] = [
     ],
   },
   {
+    title: 'Hover — with a pointer button held',
+    routes: [
+      '[*] hover',
+      '[*] hover +held',
+      '[*] hover ?held',
+      '[*] hover +shift +held',
+    ],
+  },
+  {
     title: 'Multi-touch tap — finger counts',
     routes: [
       '[initial] multiTouchTap(2)',

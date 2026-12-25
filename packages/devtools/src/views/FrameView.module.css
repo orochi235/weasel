@@ -8,12 +8,6 @@
   gap: var(--wzl-space-6);
 }
 
-.figure {
-  composes: numeric from '@weasel-js/theme/numeric.module.css';
-  text-align: end;
-  white-space: pre;
-}
-
 .layers {
   font-family: var(--wzl-font-mono);
 }

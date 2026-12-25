@@ -16,12 +16,12 @@ export const escapeInPathEdit: DispatchRecord = {
   kind: 'dispatch',
   ts: 53527310,
   input: { eventKind: 'key', key: 'Escape', modifiers: NO_MODS, viewId: 'main', mode: 'path-edit' },
-  matched: [escape, leavePathEdit, resetToDefault],
+  matched: [escape, resetToDefault, leavePathEdit],
   dropped: [],
   ranked: [
-    { candidate: escape, placedBy: { step: 'first' }, walk: { kind: 'declined', reason: 'not-applicable' } },
-    { candidate: leavePathEdit, placedBy: { step: 'specificity', part: 'phase' }, walk: { kind: 'fired' } },
-    { candidate: resetToDefault, placedBy: { step: 'context' }, walk: { kind: 'not-asked' } },
+    { candidate: escape, pass: 'all', placedBy: { step: 'first' }, walk: { kind: 'declined', reason: 'not-applicable' } },
+    { candidate: leavePathEdit, pass: 'all', placedBy: { step: 'specificity', part: 'phase' }, walk: { kind: 'fired' } },
+    { candidate: resetToDefault, pass: 'all', placedBy: { step: 'context' }, walk: { kind: 'not-asked' } },
   ],
   predicted: false,
   fired: 'leavePathEdit',
@@ -56,9 +56,9 @@ export const bareDragSelect: DispatchRecord = {
   matched: [selectAreaSelect, ambientAreaSelect, dragPan],
   dropped: [],
   ranked: [
-    { candidate: selectAreaSelect, placedBy: { step: 'first' }, walk: { kind: 'fired' } },
-    { candidate: ambientAreaSelect, placedBy: { step: 'tier' }, walk: { kind: 'duplicate' } },
-    { candidate: dragPan, placedBy: { step: 'specificity', part: 'target' }, walk: { kind: 'not-asked' } },
+    { candidate: selectAreaSelect, pass: 'all', placedBy: { step: 'first' }, walk: { kind: 'fired' } },
+    { candidate: ambientAreaSelect, pass: 'all', placedBy: { step: 'tier' }, walk: { kind: 'duplicate' } },
+    { candidate: dragPan, pass: 'all', placedBy: { step: 'specificity', part: 'target' }, walk: { kind: 'not-asked' } },
   ],
   predicted: false,
   fired: 'areaSelect',
@@ -89,7 +89,7 @@ export const claimDropped: DispatchRecord = {
     { candidate: moveBody, filter: 'claim', owner: 'layer:diagram-ports' },
     { candidate: dragPan, filter: 'claim', owner: 'layer:diagram-ports' },
   ],
-  ranked: [{ candidate: portsConnect, placedBy: { step: 'first' }, walk: { kind: 'fired' } }],
+  ranked: [{ candidate: portsConnect, pass: 'all', placedBy: { step: 'first' }, walk: { kind: 'fired' } }],
   predicted: false,
   fired: 'ports.connect',
   outcome: 'handled',
@@ -117,11 +117,64 @@ export const predictedHover: DispatchRecord = {
   matched: [moveAnchors, transformSelection, dragPan],
   dropped: [{ candidate: transformSelection, filter: 'ineligible', rule: 'capability: has-selection' }],
   ranked: [
-    { candidate: moveAnchors, placedBy: { step: 'first' }, walk: { kind: 'would-fire' } },
-    { candidate: dragPan, placedBy: { step: 'tier' }, walk: { kind: 'not-asked' } },
+    { candidate: moveAnchors, pass: 'all', placedBy: { step: 'first' }, walk: { kind: 'would-fire' } },
+    { candidate: dragPan, pass: 'all', placedBy: { step: 'tier' }, walk: { kind: 'not-asked' } },
   ],
   predicted: true,
   fired: 'moveAnchors',
+  outcome: 'handled',
+};
+
+const snapGuides = candidate({ actionId: 'snap.guides', routes: ['[*] hover'], ownerId: 'snap' });
+const hoverHighlight = candidate({ actionId: 'hover.highlight', routes: ['[*] hover'], ownerId: 'select' });
+
+/** A hover heard by two bindings: a hover broadcasts, so both actions run. */
+export const broadcastHover: DispatchRecord = {
+  kind: 'dispatch',
+  ts: 53528500,
+  input: { eventKind: 'hover', modifiers: NO_MODS, viewId: 'main', world: { x: 64, y: 96 }, mode: 'normal' },
+  matched: [snapGuides, hoverHighlight],
+  dropped: [],
+  ranked: [
+    { candidate: snapGuides, pass: 'all', placedBy: { step: 'first' }, walk: { kind: 'fired' } },
+    { candidate: hoverHighlight, pass: 'all', placedBy: { step: 'order' }, walk: { kind: 'fired' } },
+  ],
+  predicted: false,
+  fired: 'snap.guides',
+  outcome: 'handled',
+};
+
+const loupeInside = candidate({ actionId: 'loupe.zoom', routes: ['[*:*] keyDown(3)'], ownerId: 'loupe' });
+const zoomPreset = candidate({ actionId: 'viewport.zoomPreset', routes: ['[*:*] keyDown(3)'] });
+
+/** 3 pressed with a cascading keymap open: the keymap's own binding declines, and the key passes on to a fresh
+ *  ranking of the bindings outside it, where the ambient action fires. */
+export const cascadingKeymap: DispatchRecord = {
+  kind: 'dispatch',
+  ts: 53529400,
+  input: { eventKind: 'key', key: '3', modifiers: NO_MODS, viewId: 'main', mode: 'normal' },
+  matched: [loupeInside, zoomPreset],
+  dropped: [],
+  ranked: [
+    { candidate: loupeInside, pass: 'keymap', placedBy: { step: 'first' }, walk: { kind: 'declined', reason: 'off' } },
+    { candidate: zoomPreset, pass: 'outside', placedBy: { step: 'first' }, walk: { kind: 'fired' } },
+  ],
+  predicted: false,
+  fired: 'viewport.zoomPreset',
+  outcome: 'handled',
+};
+
+/** What a press would do while a drag is in flight: the drag takes it, so no binding is walked. */
+export const takenInFlight: DispatchRecord = {
+  kind: 'dispatch',
+  ts: 53529700,
+  input: { eventKind: 'pointerdown', modifiers: NO_MODS, viewId: 'main', world: { x: 200, y: 40 }, mode: 'normal' },
+  matched: [moveBody, dragPan],
+  dropped: [],
+  ranked: [],
+  skipped: 'in-flight',
+  predicted: true,
+  fired: null,
   outcome: 'handled',
 };
 

@@ -1,23 +1,29 @@
 import { routesForSpec } from '../../tools/routing/reflection/registry';
 import type { DispatcherContext } from './dispatcherApi';
-import type { DispatchRecord, DroppedCandidate, RankedCandidate, RecordCandidate } from './dispatchRecord';
+import type { DispatchRecord, DroppedCandidate, RankedCandidate, RankedPass, RecordCandidate, WalkSkipped } from './dispatchRecord';
 import { modifierStateOf, worldPointOf } from './inputFacts';
 import { specificity, type InputEvent, type MatchResult } from './matcher';
 import { describeEligible, namesView, placedBy, type Ranking, type Walked } from './ranking';
 
-/** One walk an input took: a keymap pass's, or the whole input's. */
+/** One walk an input took: a keymap pass's, or the whole input's, by the `keymapPass` its context names. */
 export interface RecordPass {
   r: Ranking;
   walked: Walked;
+  ctx: Pick<DispatcherContext, 'keymapPass'>;
 }
 
-/** Project the walks one input took, pass by pass, into a plain {@link DispatchRecord}: a keymap's own pass first. */
+const rankedPassOf = (keymapPass: DispatcherContext['keymapPass']): RankedPass =>
+  keymapPass === 'only' ? 'keymap' : keymapPass === 'none' ? 'outside' : 'all';
+
+/** Project the walks one input took, pass by pass, into a plain {@link DispatchRecord}: a keymap's own pass first.
+ *  `skipped` says why its passes were not walked, for a record of candidates no walk reached. */
 export function buildDispatchRecord(
   passes: readonly RecordPass[],
   event: InputEvent,
   ctx: DispatcherContext,
   predicted: boolean,
   outcome: 'handled' | 'unhandled',
+  skipped?: WalkSkipped,
 ): DispatchRecord {
   const view = ctx.viewId ?? null;
   const candidates = new Map<MatchResult, RecordCandidate>();
@@ -54,7 +60,9 @@ export function buildDispatchRecord(
     },
     matched: passes.flatMap(({ r }) => r.matched.map((m) => candidateOf(r, m))),
     dropped: passes.flatMap(({ r }) => droppedOf(r, (m) => candidateOf(r, m))),
-    ranked: passes.flatMap(({ r, walked }) => rankedOf(r, walked, view, (m) => candidateOf(r, m))),
+    ranked: passes.flatMap(({ r, walked, ctx: passCtx }) =>
+      rankedOf(r, walked, rankedPassOf(passCtx.keymapPass), view, (m) => candidateOf(r, m))),
+    ...(skipped !== undefined ? { skipped } : {}),
     predicted,
     fired: passes.find(({ walked }) => walked.winner)?.walked.winner?.action.id ?? null,
     outcome,
@@ -78,13 +86,14 @@ function droppedOf(r: Ranking, candidateOf: (m: MatchResult) => RecordCandidate)
 
 /** A pass's survivors, best first, each with why it sits below the one before and what the walk did. */
 function rankedOf(
-  r: Ranking, walked: Walked, view: string | null, candidateOf: (m: MatchResult) => RecordCandidate,
+  r: Ranking, walked: Walked, pass: RankedPass, view: string | null, candidateOf: (m: MatchResult) => RecordCandidate,
 ): RankedCandidate[] {
   const gated = (m: MatchResult): boolean => r.actionMap.get(m.binding.actionId)?.eligible !== undefined;
   return walked.steps.map(({ match, step }, i) => {
     const prev = walked.steps[i - 1]?.match;
     return {
       candidate: candidateOf(match),
+      pass,
       placedBy: prev ? placedBy(prev, match, view, r.ruleCtx !== undefined && gated(prev) && !gated(match), r.apple) : { step: 'first' },
       walk: step,
     };

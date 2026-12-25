@@ -76,6 +76,7 @@ export function TraceTable({ entries, live, now, showHandled, showUnhandled, emp
       id: 'age',
       header: 'Age',
       sortable: false,
+      numeric: true,
       className: s.age,
       render: ({ id, entry }) => (id === LIVE_ID ? 'live' : formatAge(Math.max(0, now - entry.ts))),
     },
@@ -85,7 +86,7 @@ export function TraceTable({ entries, live, now, showHandled, showUnhandled, emp
       id: 'matched',
       header: 'Matched',
       sortable: false,
-      className: s.count,
+      numeric: true,
       render: ({ entry }) => (entry.kind === 'mode' ? '—' : entry.matched.length),
     },
   ];

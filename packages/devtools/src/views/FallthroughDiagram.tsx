@@ -5,7 +5,9 @@ import type {
   DroppedCandidate,
   PlacedBy,
   RankedCandidate,
+  RankedPass,
   RecordCandidate,
+  WalkSkipped,
   WalkStep,
 } from '@weasel-js/core/routing';
 import { Badge } from '@weasel-js/ui/components/Badge';
@@ -88,6 +90,22 @@ function Routes({ candidate }: { candidate: RecordCandidate }) {
   );
 }
 
+/** The heads of {@link Identity}'s cells. */
+function IdentityHeads() {
+  return <><th>Action</th><th>Owner</th></>;
+}
+
+/** Which binding a row is: its action and the tool or contribution that declared it. Every stage leads with these
+ *  cells, since two contributions binding one action differ only by owner and a later stage can reorder them. */
+function Identity({ candidate }: { candidate: RecordCandidate }) {
+  return (
+    <>
+      <td><Code size="sm">{candidate.actionId}</Code></td>
+      <td className={candidate.ownerId === null ? s.muted : undefined}>{candidate.ownerId ?? 'action'}</td>
+    </>
+  );
+}
+
 function Stage({ title, note, filter, children }: {
   title: string;
   note?: ReactNode;
@@ -96,7 +114,7 @@ function Stage({ title, note, filter, children }: {
 }) {
   const id = useId();
   return (
-    <section className={s.stage} aria-labelledby={id} data-filter={filter}>
+    <section className={s.stage} aria-labelledby={id} data-filter={filter} tabIndex={0}>
       <h3 className={s.stageTitle}>
         <span id={id}>{title}</span>
         {note && <span className={s.note}>{note}</span>}
@@ -111,14 +129,13 @@ function MatchedStage({ matched }: { matched: readonly RecordCandidate[] }) {
     <Stage title="Matched" note="every binding that fits the input">
       <table className={s.table}>
         <thead>
-          <tr><th>Action</th><th>Route</th><th>Owner</th><th>Tier</th></tr>
+          <tr><IdentityHeads /><th>Route</th><th>Tier</th></tr>
         </thead>
         <tbody>
           {matched.map((c, i) => (
             <tr key={i}>
-              <td><Code size="sm">{c.actionId}</Code></td>
+              <Identity candidate={c} />
               <td><Routes candidate={c} /></td>
-              <td className={c.ownerId === null ? s.muted : undefined}>{c.ownerId ?? 'action'}</td>
               <td>{c.scope}</td>
             </tr>
           ))}
@@ -146,12 +163,12 @@ function FilterBand({ title, filter, dropped }: {
     <Stage title={title} filter={filter} note="dropped">
       <table className={s.table}>
         <thead>
-          <tr><th>Action</th><th>Route</th><th>Why</th></tr>
+          <tr><IdentityHeads /><th>Route</th><th>Why</th></tr>
         </thead>
         <tbody>
           {mine.map((d, i) => (
             <tr key={i}>
-              <td><Code size="sm">{d.candidate.actionId}</Code></td>
+              <Identity candidate={d.candidate} />
               <td><Routes candidate={d.candidate} /></td>
               <td>{dropReason(d)}</td>
             </tr>
@@ -162,14 +179,43 @@ function FilterBand({ title, filter, dropped }: {
   );
 }
 
-function RankedStage({ ranked }: { ranked: readonly RankedCandidate[] }) {
-  if (ranked.length === 0) return <Stage title="Ranked" note="nothing survived the filters" />;
+const PASS_TITLES: Record<RankedPass, string> = {
+  all: 'Ranked',
+  keymap: 'Ranked in the keymap',
+  outside: 'Ranked outside the keymap',
+};
+
+const SKIPPED_NOTES: Record<WalkSkipped, string> = {
+  'in-flight': 'not walked: a gesture in flight took the input',
+  keymap: 'not walked: the open keymap settled the input',
+};
+
+/** The ranked candidates split into the passes that ranked them, in walk order. */
+function passesOf(ranked: readonly RankedCandidate[]): { pass: RankedPass; rows: RankedCandidate[] }[] {
+  const out: { pass: RankedPass; rows: RankedCandidate[] }[] = [];
+  for (const r of ranked) {
+    const last = out.at(-1);
+    if (last && last.pass === r.pass) last.rows.push(r);
+    else out.push({ pass: r.pass, rows: [r] });
+  }
+  return out;
+}
+
+function RankedStage({ ranked, skipped }: { ranked: readonly RankedCandidate[]; skipped: WalkSkipped | undefined }) {
+  if (ranked.length === 0) {
+    return <Stage title="Ranked" note={skipped !== undefined ? SKIPPED_NOTES[skipped] : 'nothing survived the filters'} />;
+  }
+  return <>{passesOf(ranked).map(({ pass, rows }, i) => <RankedPassStage key={i} pass={pass} ranked={rows} />)}</>;
+}
+
+/** One pass's ranking, numbered from 1: each pass ranks afresh. */
+function RankedPassStage({ pass, ranked }: { pass: RankedPass; ranked: readonly RankedCandidate[] }) {
   return (
-    <Stage title="Ranked" note="highest first, with what the walk did at each">
+    <Stage title={PASS_TITLES[pass]} note="highest first, with what the walk did at each">
       <table className={s.table}>
         <thead>
           <tr>
-            <th className={s.num}>#</th><th>Action</th><th>Placed by</th><th>Walk</th>
+            <th className={s.num}>#</th><IdentityHeads /><th>Placed by</th><th>Walk</th>
             <th>Tier</th><th>Specificity<span className={s.srOnly}> (target, modifiers, phase, exact)</span></th><th>Rule</th><th>Route</th>
           </tr>
         </thead>
@@ -183,10 +229,9 @@ function RankedStage({ ranked }: { ranked: readonly RankedCandidate[] }) {
                 className={winner ? s.winner : undefined}
                 data-walk={r.walk.kind}
                 data-winner={winner || undefined}
-                aria-current={winner || undefined}
               >
                 <td className={s.num}>{i + 1}</td>
-                <td><Code size="sm">{c.actionId}</Code></td>
+                <Identity candidate={c} />
                 <td>
                   <Badge size="xs" variant="outline" emphasis={r.placedBy.step === 'first' ? 'low' : undefined} grade={r.placedBy.step === 'first' ? undefined : 'warn'}>
                     {placedByLabel(r.placedBy)}
@@ -215,8 +260,8 @@ export interface FallthroughDiagramProps {
 /**
  * One dispatch drawn top to bottom: the input, every binding it matched, what
  * the claim and eligibility filters dropped, and the ranked survivors with the
- * step that placed each one and what the walk did with it. The winner's row
- * carries `data-winner`.
+ * step that placed each one and what the walk did with it. Each row that fired
+ * (several, where a hover broadcasts) carries `data-winner`.
  */
 export function FallthroughDiagram({ record, className }: FallthroughDiagramProps) {
   const cls = className ? `${s.diagram} ${className}` : s.diagram;
@@ -230,7 +275,7 @@ export function FallthroughDiagram({ record, className }: FallthroughDiagramProp
           <MatchedStage matched={record.matched} />
           <FilterBand title="Claim" filter="claim" dropped={record.dropped} />
           <FilterBand title="Eligibility" filter="ineligible" dropped={record.dropped} />
-          <RankedStage ranked={record.ranked} />
+          <RankedStage ranked={record.ranked} skipped={record.skipped} />
         </>
       )}
     </div>
