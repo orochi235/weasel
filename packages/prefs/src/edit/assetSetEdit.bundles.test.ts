@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PresetDescription } from '@weasel-js/prefs-schema';
 import { assetOf, bundlesAsset, type AssetSet } from './assetSet';
-import { editAsset, moveInAsset, NO_MOVES, renameInAsset } from './assetSetEdit';
+import { copyInAsset, editAsset, moveInAsset, NO_MOVES, renameInAsset } from './assetSetEdit';
 import { bundleChanges } from './bundleExport';
 import { freeBundleKey } from './bundleEdit';
 import { bundleParts, readBundles } from './bundleTree';
@@ -28,6 +28,33 @@ describe('renameInAsset on a Bundles asset', () => {
     const back = renameInAsset(away, 'bundles', 'pkg/pick', 'toolsSelect');
     expect(readBundles(rootOf(away)).map((b) => b.id)).toEqual(['pick']);
     expect(readBundles(rootOf(back)).map((b) => b.id)).toEqual(['tools:select']);
+  });
+});
+
+describe('copyInAsset on a Bundles asset', () => {
+  it('gives a bundle copied beside itself an id of its own, which the export reads as a new bundle', () => {
+    const start = setOf([d('edit', { actions: ['x'] })]);
+    const copied = copyInAsset(start, 'bundles', ['pkg/edit'], { parentPath: 'pkg', index: 1 });
+    expect(copied.paths).toEqual(['pkg/edit2']);
+    expect(readBundles(rootOf(copied.assetSet)).map((b) => b.id)).toEqual(['edit', 'edit2']);
+    expect(bundleChanges(rootOf(start), rootOf(copied.assetSet))).toEqual([
+      { op: 'create', kind: 'bundle', id: 'edit2', package: 'pkg', label: 'edit' },
+      { op: 'include', kind: 'action', id: 'x', bundle: 'edit2' },
+    ]);
+  });
+
+  it('gives each bundle of a copied package an id of its own', () => {
+    const start = setOf([d('a', { package: 'p' }), d('b', { package: 'p' })]);
+    const copied = copyInAsset(start, 'bundles', ['p'], { parentPath: null, index: 1 });
+    expect(new Set(readBundles(rootOf(copied.assetSet)).map((b) => b.id)).size).toBe(4);
+  });
+});
+
+describe('freeBundleKey and atoms', () => {
+  it('takes no id an atom holds, placed or only recorded', () => {
+    const root = rootOf(setOf([d('resize', { atom: true }), d('loose', { atom: true }), d('top', { includes: ['resize'] })]));
+    expect(freeBundleKey(root, 'resize')).toBe('resize2');
+    expect(freeBundleKey(root, 'loose')).toBe('loose2');
   });
 });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { describePresets, type PresetDescription } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
 import { FEATURE_PRESETS } from '@weasel-js/editing';
-import { addNode, aliasNodes, BUNDLE_LINKS, bundleLoads, bundleProblems, bundleTree, copyNodes, removeNodes, renameKey } from '@weasel-js/prefs/edit';
+import { addNode, aliasNodes, BUNDLE_LINKS, bundleLoads, bundleProblems, bundleTree, copyNodes, nodeAt, removeNodes, renameBundle } from '@weasel-js/prefs/edit';
 
 const d = (id: string, more: Partial<PresetDescription> = {}): PresetDescription =>
   ({ id, label: id, package: 'pkg', atom: false, actions: [], tools: [], includes: [], ...more });
@@ -37,6 +37,23 @@ describe('bundleProblems', () => {
     const problems = bundleProblems(looped);
     expect(problems.get('pkg/draw')).toEqual({ cycle: true });
     expect(problems.get('pkg/draw/at')).toEqual({ cycle: true });
+  });
+
+  it('keeps a cycle on the copy that closes it, where a copy still shares its original\'s id', () => {
+    const tree = bundleTree([d('a', { actions: ['x'] })]);
+    const copied = copyNodes(tree, ['pkg/a'], { parentPath: 'pkg', index: 1 }).root;
+    const looped = aliasNodes(copied, ['pkg/a2'], { parentPath: 'pkg/a2', index: 0 }, BUNDLE_LINKS).root;
+    const problems = bundleProblems(looped);
+    expect(problems.get('pkg/a2')).toMatchObject({ cycle: true });
+    expect(problems.get('pkg/a')?.cycle).toBeUndefined();
+    expect(problems.get('pkg/a')?.sameId).toBeDefined();
+  });
+
+  it('keeps what an atom row loads when a bundle is renamed to the atom\'s id, which is taken', () => {
+    const tree = bundleTree([d('resize', { atom: true, actions: ['r'] }), d('top', { includes: ['resize'] }), d('other', { actions: ['o'] })]);
+    const renamed = renameBundle(tree, 'pkg/other', 'resize');
+    expect(nodeAt(renamed, 'pkg/resize2')).toBeDefined();
+    expect(bundleLoads(renamed, 'top').names).toEqual(['atom:resize', 'action:r']);
   });
 
   it('marks two bundles in different packages that hold one id', () => {
@@ -94,7 +111,7 @@ describe('bundleLoads', () => {
 
   it('follows an atom\'s include of a bundle to the id that bundle was renamed to', () => {
     const tree = bundleTree([d('c', { actions: ['x'] }), d('atom', { atom: true, includes: ['c'] }), d('a', { includes: ['atom'] })]);
-    const loads = bundleLoads(renameKey(tree, 'pkg/c', 'd'), 'a');
+    const loads = bundleLoads(renameBundle(tree, 'pkg/c', 'd'), 'a');
     expect(loads.holders).toEqual(['a', 'atom', 'd']);
     expect(loads.names).toContain('action:x');
   });

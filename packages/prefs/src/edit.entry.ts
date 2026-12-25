@@ -21,7 +21,7 @@ export {
   membership, readBundles, type Bundle, type BundleMember, type PrefAtom,
 } from './edit/bundleTree';
 export { bundleTakes } from './edit/bundleShape';
-export { freeBundleKey } from './edit/bundleEdit';
+export { freeBundleKey, renameBundle, withOwnBundleIds } from './edit/bundleEdit';
 export {
   CONDITION_FLOW_END, CONDITION_FLOW_START, prefConditionFlow, type ConditionFlow, type ConditionFlowEdge,
   type ConditionFlowCluster, type ConditionFlowNode, type ConditionFlowOptions,
@@ -83,4 +83,4 @@ export {
 } from './edit/assetSet';
 export { changedAsset, assetSetChanges, type AssetChanges } from './edit/assetSetChanges';
 export { assetSetCodec } from './edit/assetSetCodec';
-export { editAsset, moveInAsset, NO_MOVES, removeInAsset, renameInAsset } from './edit/assetSetEdit';
+export { copyInAsset, editAsset, moveInAsset, NO_MOVES, removeInAsset, renameInAsset } from './edit/assetSetEdit';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { describePresets, type PresetDescription } from '@weasel-js/core';
 import { FEATURE_PRESETS } from '@weasel-js/editing';
 import {
-  addNode, bundleChanges, bundlesDocument, bundleTree, moveNodes, nodeAt, presetsHash, removeNodes, renameKey, type SchemaNode,
+  addNode, bundleChanges, bundlesDocument, bundleTree, moveNodes, nodeAt, presetsHash, removeNodes, renameBundle, type SchemaNode,
   setAttribute,
 } from '@weasel-js/prefs/edit';
 
@@ -63,7 +63,7 @@ describe('bundleChanges', () => {
   const base = bundleTree(all);
 
   it('says a bundle was renamed, relabeled, made, and removed', () => {
-    let tree = renameKey(base, 'pkg/a', 'alpha');
+    let tree = renameBundle(base, 'pkg/a', 'alpha');
     tree = setAttribute(tree, 'pkg/c', 'name', 'Sea');
     tree = addNode(tree, 'pkg', 'fresh', { name: 'Fresh', description: '', children: {} });
     tree = removeNodes(tree, ['pkg/b']);
@@ -76,12 +76,12 @@ describe('bundleChanges', () => {
   });
 
   it('says a bundle given both a new key and a new label was renamed, with no origins to go by', () => {
-    const tree = setAttribute(renameKey(base, 'pkg/a', 'alpha'), 'pkg/alpha', 'name', 'Alpha');
+    const tree = setAttribute(renameBundle(base, 'pkg/a', 'alpha'), 'pkg/alpha', 'name', 'Alpha');
     expect(bundleChanges(base, tree)).toEqual([{ op: 'rename', kind: 'bundle', id: 'a', to: 'alpha', label: 'Alpha' }]);
   });
 
   it('says a member joined or left a bundle, and an include of a renamed bundle by its new id', () => {
-    let tree = renameKey(base, 'pkg/a', 'alpha');
+    let tree = renameBundle(base, 'pkg/a', 'alpha');
     tree = removeNodes(tree, ['pkg/c/rect']);
     expect(bundleChanges(base, tree)).toEqual([
       { op: 'rename', kind: 'bundle', id: 'a', to: 'alpha' },
@@ -90,7 +90,7 @@ describe('bundleChanges', () => {
   });
 
   it('takes a bundle made at a renamed bundle\'s old key for a new one, where origins say which is which', () => {
-    const renamed = renameKey(base, 'pkg/a', 'b2');
+    const renamed = renameBundle(base, 'pkg/a', 'b2');
     const tree = addNode(renamed, 'pkg', 'a', { name: 'a', description: '', children: {} });
     const moved = nodeAt(tree, 'pkg/b2');
     const originOf = (node: SchemaNode) => (node === moved ? 'pkg/a' : undefined);

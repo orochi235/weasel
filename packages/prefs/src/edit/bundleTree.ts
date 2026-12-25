@@ -3,7 +3,7 @@ import type { PresetDescription } from '@weasel-js/prefs-schema';
 import { isPrefLeaf, isPrefSection, type PrefAction, type PrefAlias, type PrefGroup, type PrefLeaf } from '../index';
 import { actionLeafKey } from './actionLeaves';
 import type { CustomKinds } from './kindSchemas';
-import { childrenOf, joinPath, keysOf, nodeAt, pathOf, uniqueKey, valuePathOf, type ChildMap, type LinkRule, type SchemaNode, type SchemaRoot } from './schemaEdit';
+import { childrenOf, joinPath, keyOf, keysOf, nodeAt, pathOf, uniqueKey, valuePathOf, type ChildMap, type LinkRule, type SchemaNode, type SchemaRoot } from './schemaEdit';
 
 /** What a bundle holds, by id: another bundle, or an action, a tool, or an atom. */
 export interface BundleMember {
@@ -34,13 +34,10 @@ export const BUNDLE_KINDS: CustomKinds = {
 /** The tree key a bundle with id `id` sits under: an id like `tools:select` is no key. */
 export const bundleKey = (id: string): string => actionLeafKey(id);
 
-/** The id of the bundle group keyed `key`: its `bundle` id, until it is given a key that id would not take. A number
- *  after the id's key is one it takes, where another bundle's id took the key itself. */
+/** The id of the bundle group keyed `key`: the `bundle` id it holds, which making, copying, and renaming it write;
+ *  its key for a group that holds none. */
 export function bundleIdOf(key: string, group: SchemaNode): string {
-  const held = (group as { bundle?: string }).bundle;
-  if (held === undefined) return key;
-  const base = bundleKey(held);
-  return key === base || (key.startsWith(base) && /^([2-9]|[1-9]\d+)$/.test(key.slice(base.length))) ? held : key;
+  return (group as { bundle?: string }).bundle ?? key;
 }
 
 /** The id of the preset a bundle group was made from, which no edit changes; `undefined` for one made in the editor. */
@@ -51,16 +48,6 @@ export type AtomRecord = Pick<PresetDescription, 'id' | 'actions' | 'tools' | 'i
 
 /** Every atom the presets `root` was made from describe, placed in the tree or not. */
 export const atomRecordsOf = (root: SchemaRoot): readonly AtomRecord[] => (root as { atoms?: readonly AtomRecord[] }).atoms ?? [];
-
-/** The edited id of each bundle group made from a preset, by that preset's id. */
-export function editedIds(root: SchemaRoot): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const [key, group] of bundleGroupsOf(root)) {
-    const preset = presetOf(group);
-    if (preset !== undefined && !out.has(preset)) out.set(preset, bundleIdOf(key, group));
-  }
-  return out;
-}
 
 /** The tree path of each bundle group made from a preset, by that preset's id: the first, where a copy holds it too. */
 export function presetPaths(root: SchemaRoot): Map<string, string> {
@@ -178,10 +165,16 @@ export function bundleTree(presets: readonly PresetDescription[]): PrefGroup {
  *  one reaching no bundle names none. */
 export function memberOf(root: SchemaRoot, leaf: SchemaNode): BundleMember | undefined {
   const part = partOf(leaf);
-  if (part !== undefined || !isPrefLeaf(leaf) || leaf.kind !== 'alias') return part;
-  const keys = String((leaf as PrefAlias).of).split('.');
-  const path = pathOf(keys);
-  return path !== null && isBundleAt(root, path) ? { kind: 'bundle', id: bundleIdOf(keys.at(-1)!, nodeAt(root, path)!) } : undefined;
+  if (part !== undefined) return part;
+  const path = linkedBundlePath(root, leaf);
+  return path === undefined ? undefined : { kind: 'bundle', id: bundleIdOf(keyOf(path), nodeAt(root, path)!) };
+}
+
+/** The tree path of the bundle a link leaf of `root` reaches; `undefined` for any other node, or a link reaching none. */
+export function linkedBundlePath(root: SchemaRoot, leaf: SchemaNode): string | undefined {
+  if (!isPrefLeaf(leaf) || leaf.kind !== 'alias') return undefined;
+  const path = pathOf(String((leaf as PrefAlias).of).split('.'));
+  return path !== null && isBundleAt(root, path) ? path : undefined;
 }
 
 /** The action, tool, or atom a leaf names, read from the leaf alone; `undefined` for any other node. */
