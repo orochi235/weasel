@@ -1,12 +1,13 @@
 import { isPrefLeaf, type PrefLeaf, prefFitsHeading } from '@weasel-js/prefs';
 import { drawsOwn } from './drawsOwn';
 import { schemaNodeAt } from './path';
-import { stutters, warnOfStutter, warnOnce } from './stutter';
+import { repeatsExactly, stutters, warnOfStutter, warnOnce } from './stutter';
 import type { LeafRenderer, ResolvedConfig } from './types';
 
 /** The leaf heading a run of rows: the first marked `.heading()` whose
- *  control fits there, as prefs picks it, or a first row that repeats
- *  `heading`, which is warned about as the authoring mistake it is. Undefined
+ *  control fits there, as prefs picks it, or a first row whose label is
+ *  `heading`'s exactly, which is warned about as the authoring mistake it is
+ *  (one that only looks like a form of it is warned about and stays a row). Undefined
  *  when neither applies, or the leaf's control is too big to sit beside a
  *  title — only a switch, a checkbox, a select or segments fit, on a leaf that
  *  cannot go auto. */
@@ -46,7 +47,7 @@ export function headingLeaf(
   const leaf = path === undefined ? undefined : leafAt(path);
   if (path === undefined || leaf === undefined) return undefined;
   if (typeof heading !== 'string' || !stutters(heading, leaf.name)) return undefined;
-  const compact = fits(path, leaf);
-  warnOfStutter(resolved, heading, path, leaf.name, compact);
-  return compact ? { path, leaf } : undefined;
+  const lifted = repeatsExactly(heading, leaf.name) && fits(path, leaf);
+  warnOfStutter(resolved, heading, path, leaf.name, lifted);
+  return lifted ? { path, leaf } : undefined;
 }
