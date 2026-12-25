@@ -23,6 +23,9 @@ export interface PointerSample extends EventModifiers, PointerSampleStylus {
    * widen them. Read as the clock's `now()` when absent, 0, or ahead of it.
    */
   timeStamp?: number;
+  /** On a release: one the page never saw, read off a later move with no button held, so where the button came up is
+   *  unknown and the point is where the pointer came back. */
+  unseen?: boolean;
 }
 
 /** A pointer going down, with what the host found under it. */
@@ -76,5 +79,5 @@ export function pointerMoveEvent(s: PointerSample, world: Point): InputEvent {
 }
 
 export function pointerUpEvent(s: PointerSample, world: Point): InputEvent {
-  return { kind: 'pointerup', ...at(s, world) };
+  return { kind: 'pointerup', ...at(s, world), ...(s.unseen === true ? { unseen: true } : {}) };
 }

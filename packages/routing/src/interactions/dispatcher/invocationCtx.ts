@@ -174,6 +174,7 @@ export function buildInvocationCtx(
     Object.assign(base, pressDrag(event));
   } else if (event.kind === 'pointermove' || event.kind === 'pointerup') {
     Object.assign(base, pumpDrag(event, facts, toLocal));
+    if (event.kind === 'pointerup' && event.unseen === true) base.unseenRelease = true;
   } else if (event.kind === 'pointercancel') {
     Object.assign(base, cancelDrag(facts));
   } else if (event.kind === 'multitouch') {

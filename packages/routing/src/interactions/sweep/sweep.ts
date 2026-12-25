@@ -210,10 +210,12 @@ export function createSweepAction<K>(opts: SweepOptions<K>): Action {
           driver.end('cancel');
           throw error;
         }
+        // A release the page never saw says nothing of where the pointer was let go: the sweep ends at its last held
+        // point, as the control drag's does, rather than crossing to where the pointer came back.
         return {
           kind: 'sweep',
-          onMove: (move) => { driver.move(move.world); },
-          onEnd: (end, how) => { driver.end(how, end.world); },
+          onMove: (move) => { if (move.unseenRelease !== true) driver.move(move.world); },
+          onEnd: (end, how) => { driver.end(how, end.unseenRelease === true ? undefined : end.world); },
         };
       },
     },

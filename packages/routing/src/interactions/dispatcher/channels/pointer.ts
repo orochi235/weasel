@@ -251,12 +251,13 @@ function pointerEnding(
   const onUp = (e: PointerEvent, session: PointerSession | undefined): void => {
     // Released before it moved, and the item's own session took the press: it clicks, not this surface.
     if (claims.yielded(e, session)) { onCancel(e.pointerId); hover.released(e); return; }
-    if (e.type !== 'pointerup') endsBy?.(e.pointerId, 'missed');
+    const unseen = e.type !== 'pointerup';
+    if (unseen) endsBy?.(e.pointerId, 'missed');
     routeAt(e.pointerId, e.clientX, e.clientY);
     drop(e.pointerId);
     menus.ended(e.pointerId, e);
     try {
-      doubles.released(recognizer.release(sampleOf(e)));
+      doubles.released(recognizer.release(unseen ? { ...sampleOf(e), unseen } : sampleOf(e)));
     } finally {
       routeRelease(e.pointerId);
     }

@@ -36,3 +36,12 @@ describe('buildInvocationCtx drag', () => {
     expect(ctx.drag?.points).not.toBe(points);
   });
 });
+
+describe('buildInvocationCtx unseenRelease', () => {
+  it('marks a release the page never saw, and no other event', () => {
+    const up = { kind: 'pointerup', pointerId: 1, x: 5, y: 6, ...MODS } as const;
+    expect(buildInvocationCtx({ ...up, unseen: true }, {}, undefined).unseenRelease).toBe(true);
+    expect(buildInvocationCtx(up, {}, undefined)).not.toHaveProperty('unseenRelease');
+    expect(buildInvocationCtx({ kind: 'pointermove', pointerId: 1, x: 5, y: 6, ...MODS }, {}, undefined)).not.toHaveProperty('unseenRelease');
+  });
+});

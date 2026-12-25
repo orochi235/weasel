@@ -9128,3 +9128,8 @@ Calls the lanes made without a ruling:
   or transformed box counts as its axis-aligned extent and a flipped one as made positive. For a resize, `moving`'s
   `'min'`/`'max'` then name the lower and upper side of the box `bounds` covers, and `dx`/`dy` move that side
   (guides.guides D42, D37).
+- 2026-12-25 (scour fix 1824, the ruling's direction): a dispatcher sweep (`createSweepAction`) whose release the page missed commits
+  at its last held point, as `createSweepDrag` does, rather than entering the items across the gap to where the pointer came back.
+  The fact reaches the action as `InvocationCtx.unseenRelease`, set on the ending (and on that release where it is fed to the drag
+  as a move first), from a `pointerup` the pointer channel marks `unseen`. Every other dispatcher drag still ends at the returning
+  move (2026-11-24); the flag only lets an action tell the two apart (routing.interactions D79).
