@@ -36,6 +36,15 @@ export interface SceneTouchesMembers {
    * it would on its first read.
    */
   changesSince(token?: number): SceneTouches;
+  /**
+   * A count that moves whenever a child of `parent` (`null` for the roots) can have changed, or the list of them: a
+   * child added, removed, moved in or out or reordered, or a child's own pose, data, flag or field written, or shown
+   * otherwise by a preview or a scroll. Two equal answers mean every child reads as it did, so a reader of many
+   * children can hold what it made of them between the two. It can move with nothing changed (a change the scene
+   * cannot place moves every parent's), never the other way. Costs nothing on a write; a read catches up with the
+   * changes since the last one.
+   */
+  childrenVersion(parent: NodeId | null): number;
 }
 
 /** The view state one session holds: its pose previews and its scroll offsets. */
@@ -114,6 +123,35 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
     }
   }
 
+  /** The journal token {@link childrenVersion} last caught up to, the version each parent last moved at, and the
+   *  version every parent moved at when the journal could not say which. */
+  let versionToken = journal.token();
+  let clock = 0;
+  let everyParent = 0;
+  const versions = new Map<NodeId | null, number>();
+
+  function childrenVersion(parent: NodeId | null): number {
+    poll();
+    const now = journal.token();
+    if (now !== versionToken) {
+      const span = journal.since(versionToken);
+      versionToken = now;
+      clock++;
+      if (span === 'unknown') {
+        versions.clear();
+        everyParent = clock;
+      } else {
+        for (const id of span.content) {
+          const node = nodes.get(id);
+          // An id the scene no longer holds left its parent's list, which the journal names as a parent.
+          if (node !== undefined) versions.set(node.parent, clock);
+        }
+        for (const p of span.parents) versions.set(p, clock);
+      }
+    }
+    return Math.max(versions.get(parent) ?? 0, everyParent);
+  }
+
   function noteLeaving(kind: string, payload: unknown): void {
     if (kind !== 'kit:add' && kind !== 'kit:move' && kind !== 'kit:remove') return;
     const p = payload as { id?: NodeId; detached?: readonly { id: NodeId }[] };
@@ -180,6 +218,7 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
   return {
     noteOp,
     noteLeaving,
+    childrenVersion,
     changesSince(token) {
       poll();
       const now = journal.token();

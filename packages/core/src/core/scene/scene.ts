@@ -301,6 +301,7 @@ function buildScene<TData, TLayer extends string, TPose>(
 
     ...sceneChanges(notifier, selection),
     changesSince: touches.changesSince,
+    childrenVersion: touches.childrenVersion,
   };
   sessions.serve(scene);
   registerLayoutBracket(scene, poseWrites.layout);
