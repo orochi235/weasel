@@ -42,8 +42,11 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
     const n = disabled ? null : idleValue(typing.current?.text ?? null, read, bounds);
     if (n !== null) pause(n);
   }, settleWhenIdle);
-  // An input method's text is no one's yet: it may still be replaced or canceled, so no pause in it commits.
+  // An input method's text is no one's yet: it may still be replaced or canceled, so nothing reads it as typed — no
+  // pause commits it, no step starts from it, and a removal or `settle` mid-composition settles the text as it stood
+  // when the composition began (`before`), or cancels the edit where there was none.
   const composing = useRef(false);
+  const before = useRef<string | null>(null);
 
   // The last step sent, until a render brings `value` up to it. A wheel's notches can arrive before that render, so
   // they step on from it; a key or a stepper waits for it, and never runs ahead of a caller that kept its value.
@@ -55,7 +58,7 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   const step = (key: string, text: string | null, at: number): FieldStep | null =>
     disabled ? null : stepFor(key, text === null ? Number.NaN : read(text), at, bounds, mixed && onOffset !== undefined);
   const next = (key: string, carry: boolean): FieldStep | null =>
-    step(key, typing.current?.text ?? null, (carry ? stepped.current : null) ?? value);
+    composing.current ? null : step(key, typing.current?.text ?? null, (carry ? stepped.current : null) ?? value);
   /** Steps by `key`'s name; `carry` steps on from a step not yet rendered, as a wheel's notches do. */
   const spin = (key: string, carry = false): boolean => {
     const to = next(key, carry);
@@ -74,12 +77,13 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
     return true;
   };
 
-  const leave = () => {
+  /** Settles the typing as blur does: its own text, or `own` in its place. */
+  const leave = (own?: string | null) => {
     idle.stop();
     const typed = take();
     const { edit, at } = typed;
     // A field that came to refuse input while holding a draft drops it, as Escape does.
-    const text = canceled.current || disabled ? null : typed.text;
+    const text = canceled.current || disabled ? null : own === undefined ? typed.text : own;
     const by = text === null ? null : offsetIn(text, readOffset);
     if (text?.trim() === '' && !Number.isNaN(at) && onClear) {
       edit?.cancel();
@@ -94,9 +98,9 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
       else commit(typed, n);
     }
   };
-  /** Settle typing still held as blur would; nothing once it has settled. */
+  /** Settle typing still held as blur would, less any text an input method has yet to finish; nothing once it has settled. */
   const settle = () => {
-    if (typing.current !== null) leave();
+    if (typing.current !== null) leave(composing.current ? before.current : undefined);
   };
   useLayoutEffect(() => {
     settleNow.current = settle;
@@ -114,6 +118,7 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
     composition: {
       onCompositionStart: () => {
         composing.current = true;
+        before.current = typing.current?.text ?? null;
         idle.stop();
       },
       onCompositionEnd: () => {
