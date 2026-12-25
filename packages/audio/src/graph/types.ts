@@ -36,9 +36,9 @@ export interface AudioGraphOptions extends Partial<Timers> {
 
 /** A patchable graph of nodes that can be added, wired and set while it plays. */
 export interface AudioGraph {
-  add(id: string, def: GraphNodeDef): void; // throws on a live duplicate id or a def any graph holds; added even when its start throws
+  add(id: string, def: GraphNodeDef): void; // throws on a live duplicate id, a def any graph holds, or one that cannot be attached (see `check`); added even when its start throws
   remove(id: string): void; // no-op on an unknown id
-  replace(id: string, def: GraphNodeDef): void; // keeps connections and taps; throws on unknown id or a def any graph holds
+  replace(id: string, def: GraphNodeDef): void; // keeps connections and taps; throws on unknown id, a def any graph holds, or one that cannot be attached
   connect(from: string, to: GraphTarget): void; // idempotent; throws on unknown id/port or a cycle
   disconnect(from: string, to: GraphTarget): void; // no-op when not connected
   set(id: string, param: string, value: number, rampMs?: number): void; // throws on unknown id/param
@@ -47,7 +47,8 @@ export interface AudioGraph {
    *  A param write or a source's start that throws is skipped; the rest apply, then the first error is rethrown. */
   apply(patches: readonly GraphPatch[]): void;
   /** Throws the structural error `apply` would throw for `patches`, and changes nothing: an `apply` that throws after a
-   *  passing `check` has landed every patch. */
+   *  passing `check` has landed every patch. A def that cannot be attached is a structural error: one whose output or
+   *  input nodes belong to another context, whose output node has no output, or whose input node takes none. */
   check(patches: readonly GraphPatch[]): void;
   /** Start every source now, and every source added later, until `stop`. A source whose start
    *  throws is left stopped while the rest start, and the first error is rethrown. While playing, it

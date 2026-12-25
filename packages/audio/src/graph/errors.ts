@@ -10,3 +10,5 @@ export const defInUse = (id: string): Error =>
   graphError(`the def given for "${id}" is already in a graph; each node takes a def of its own`);
 export const closesCycle = (from: string, to: string): Error =>
   graphError(`connecting "${from}" to "${to}" would close a cycle`);
+export const cannotAttach = (id: string, why: string): Error =>
+  graphError(`the def given for "${id}" cannot be attached: ${why}`);

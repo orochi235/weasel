@@ -1,4 +1,4 @@
-import { defInUse } from './errors';
+import { cannotAttach, defInUse } from './errors';
 import type { GraphNodeDef } from './types';
 
 /** Every def a graph holds, live or fading out, in any graph on any context. A def is wired into one node of one
@@ -21,4 +21,17 @@ export function claim(def: GraphNodeDef): void {
 /** Free `def` once it is released, whether or not its stop or dispose threw. */
 export function unclaim(def: GraphNodeDef): void {
   claimed.delete(def);
+}
+
+/** Throw a structural error for `id` if `def` cannot be wired into a graph on `ctx`: its output and every input must
+ *  belong to `ctx`, its output must have an output, and each input node must take one. */
+export function checkAttach(ctx: BaseAudioContext, id: string, def: GraphNodeDef): void {
+  const out = def.output;
+  if (out.context !== ctx) throw cannotAttach(id, 'its output belongs to another context');
+  if (!(out.numberOfOutputs > 0)) throw cannotAttach(id, 'its output node has no output');
+  for (const port of Object.keys(def.inputs)) {
+    const node = def.inputs[port];
+    if (node.context !== ctx) throw cannotAttach(id, `its input "${port}" belongs to another context`);
+    if (!(node.numberOfInputs > 0)) throw cannotAttach(id, `its input "${port}" takes no input`);
+  }
 }

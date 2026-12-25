@@ -1,5 +1,6 @@
 import { hasOwnKey } from '@weasel-js/registry';
 import { checkParam } from '../param';
+import { checkAttach } from './claims';
 import { closesCycle, defInUse, duplicateNode, noNode, noParam, noPort } from './errors';
 import { reaches } from './edges';
 import type { GraphNodeDef, GraphPatch, GraphTarget } from './types';
@@ -18,6 +19,8 @@ export interface ViewEdge {
 }
 
 export interface GraphView {
+  /** The graph's context, which every def's nodes must belong to. */
+  readonly context: BaseAudioContext;
   readonly nodes: ReadonlyMap<string, ViewNode>;
   /** Whether some graph holds `def`: live, leaving or fading out from a replace, in this graph or another. */
   held(def: GraphNodeDef): boolean;
@@ -42,6 +45,7 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
   const taken = new Set<GraphNodeDef>();
   const take = (id: string, def: GraphNodeDef): void => {
     if (view.held(def) || taken.has(def)) throw defInUse(id);
+    checkAttach(view.context, id, def);
     taken.add(def);
   };
   const live = (id: string): ViewNode => {

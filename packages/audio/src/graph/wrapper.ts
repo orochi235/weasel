@@ -34,23 +34,58 @@ export interface Outgoing {
   running: boolean;
 }
 
+/** A def's faders: one per input port, from that port's stable gain into the def, and one from its output. */
+export interface DefFaders {
+  readonly ins: Map<string, GainNode>;
+  readonly inFaders: Map<string, Fader>;
+  readonly outFader: Fader;
+}
+
+/**
+ * Build every fader `def` needs, from the port gains `ins` already has (a new gain for a port it lacks) and into
+ * `out`. All or nothing: if any fails, the ones built are cut, the new gains disconnected, and the error rethrown,
+ * so the caller changes nothing until this returns.
+ */
+export function buildFaders(
+  ctx: BaseAudioContext,
+  timers: Timers,
+  def: GraphNodeDef,
+  ins: ReadonlyMap<string, GainNode>,
+  out: GainNode,
+): DefFaders {
+  const made: Fader[] = [];
+  const fresh: GainNode[] = [];
+  const nextIns = new Map<string, GainNode>();
+  const inFaders = new Map<string, Fader>();
+  try {
+    for (const port of Object.keys(def.inputs)) {
+      let gain = ins.get(port);
+      if (!gain) {
+        gain = ctx.createGain();
+        fresh.push(gain);
+      }
+      nextIns.set(port, gain);
+      const fader = createFader(ctx, timers, gain, def.inputs[port]);
+      made.push(fader);
+      inFaders.set(port, fader);
+    }
+    return { ins: nextIns, inFaders, outFader: createFader(ctx, timers, def.output, out) };
+  } catch (error) {
+    for (const f of made) f.cut();
+    for (const g of fresh) g.disconnect();
+    throw error;
+  }
+}
+
 export function createWrapper(
   ctx: BaseAudioContext,
   timers: Timers,
   id: string,
   def: GraphNodeDef,
 ): NodeWrapper {
-  const ins = new Map<string, GainNode>();
-  const inFaders = new Map<string, Fader>();
-  for (const port of Object.keys(def.inputs)) {
-    const gain = ctx.createGain();
-    const fader = createFader(ctx, timers, gain, def.inputs[port]);
-    ins.set(port, gain);
-    inFaders.set(port, fader);
-    fader.open(0);
-  }
   const out = ctx.createGain();
-  const outFader = createFader(ctx, timers, def.output, out);
+  const { ins, inFaders, outFader } = buildFaders(ctx, timers, def, new Map(), out);
+  for (const f of inFaders.values()) f.open(0);
   outFader.open(0);
   claim(def);
   return { id, def, ins, inFaders, out, outFader, taps: new Set(), running: false, failed: false, outgoing: new Set() };

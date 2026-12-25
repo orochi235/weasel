@@ -215,3 +215,96 @@ describe('createAudioGraph connections that cannot be wired', () => {
     expect(() => graph.dispose()).not.toThrow();
   });
 });
+
+describe('createAudioGraph defs that cannot attach', () => {
+  /** A def built on another context, as one kept across a context rebuild is. */
+  const foreign = () => testNode(createFakeAudioContext(), ['in'], true);
+
+  it('check and apply refuse a def from another context before anything changes', () => {
+    const { ctx, graph, settle, dest } = harness();
+    const a = testNode(ctx, [], true);
+    graph.add('a', a.def);
+    graph.connect('a', { output: true });
+    settle();
+    const patches = [
+      { kind: 'remove', id: 'a' },
+      { kind: 'add', id: 'b', def: foreign().def },
+    ] as const;
+    expect(() => graph.check(patches)).toThrow(/"b" cannot be attached: its output belongs to another context/);
+    expect(() => graph.apply(patches)).toThrow(/another context/);
+    expect(graph.ids()).toEqual(['a']);
+    expect(allPaths(a.output, dest)).toHaveLength(1);
+  });
+
+  it('add and replace refuse a def whose input or output cannot be wired, leaving the node playing', async () => {
+    const { ctx, graph, settle, dest } = harness();
+    const a = testNode(ctx);
+    graph.add('a', a.def);
+    graph.connect('a', { output: true });
+    graph.start();
+    settle();
+    const input = testNode(ctx);
+    input.inputs.in.context = createFakeAudioContext();
+    expect(() => graph.add('b', input.def)).toThrow(/input "in" belongs to another context/);
+    expect(() => graph.replace('a', foreign().def)).toThrow(/another context/);
+    const silent = testNode(ctx);
+    silent.output.numberOfOutputs = 0;
+    expect(() => graph.replace('a', silent.def)).toThrow(/has no output/);
+    const deaf = testNode(ctx);
+    deaf.inputs.in.numberOfInputs = 0;
+    expect(() => graph.replace('a', deaf.def)).toThrow(/takes no input/);
+    expect(allPaths(a.output, dest)).toHaveLength(1);
+    await expect(graph.settled()).resolves.toBeUndefined();
+    input.inputs.in.context = ctx;
+    graph.replace('a', input.def);
+  });
+
+  it('a replace whose faders fail partway leaves the old def live, connected and not leaving', async () => {
+    const { ctx, graph, settle, dest } = harness();
+    const up = testNode(ctx, []);
+    const b = testNode(ctx, ['x', 'y']);
+    graph.add('up', up.def);
+    graph.add('b', b.def);
+    graph.connect('up', { node: 'b', port: 'x' });
+    graph.connect('b', { output: true });
+    settle();
+    const createGain = ctx.createGain;
+    let calls = 0;
+    ctx.createGain = () => {
+      calls += 1;
+      if (calls === 3) throw new Error('wire');
+      return createGain();
+    };
+    expect(() => graph.replace('b', testNode(ctx, ['x', 'z']).def)).toThrow('wire');
+    ctx.createGain = createGain;
+    expect(allPaths(up.output, dest)).toHaveLength(1);
+    expect(allPaths(up.output, dest)[0]).toContain(b.output);
+    await expect(graph.settled()).resolves.toBeUndefined();
+    graph.remove('b');
+    settle();
+    expect(b.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('an add whose second port fails leaves the first port unwired', () => {
+    const { ctx, graph } = harness();
+    const n = testNode(ctx, ['x', 'y']);
+    const createGain = ctx.createGain;
+    const made: ReturnType<typeof createGain>[] = [];
+    let calls = 0;
+    ctx.createGain = () => {
+      calls += 1;
+      // 1: out; 2: port x's gain; 3: x's fader; 4: port y's gain; 5: y's fader.
+      if (calls === 5) throw new Error('wire');
+      const g = createGain();
+      made.push(g);
+      return g;
+    };
+    expect(() => graph.add('n', n.def)).toThrow('wire');
+    ctx.createGain = createGain;
+    expect(graph.has('n')).toBe(false);
+    expect(n.inputs.x.connectedFrom).toHaveLength(0);
+    expect(n.inputs.y.connectedFrom).toHaveLength(0);
+    for (const g of made) expect(g.connectedTo).toHaveLength(0);
+    expect(() => graph.add('n', n.def)).not.toThrow();
+  });
+});

@@ -4,7 +4,7 @@ import { blocked, drop, findLive, logical, reaches, touches, type Edge } from '.
 import { createFader } from './fader';
 import { replaceDef } from './replace';
 import type { GraphNodeDef, GraphTarget } from './types';
-import { checkFree, held } from './claims';
+import { checkAttach, checkFree, held } from './claims';
 import { closesCycle, duplicateNode, noNode, noParam, noPort } from './errors';
 import type { GraphView } from './validate';
 import { createWrapper, releaseWrapper, runEach, type NodeWrapper } from './wrapper';
@@ -30,8 +30,9 @@ function target(live: (id: string) => NodeWrapper, to: GraphTarget): [NodeWrappe
   return [w, to.port];
 }
 
-function viewOf(nodes: ReadonlyMap<string, NodeWrapper>, edges: readonly Edge[]): GraphView {
+function viewOf(ctx: BaseAudioContext, nodes: ReadonlyMap<string, NodeWrapper>, edges: readonly Edge[]): GraphView {
   return {
+    context: ctx,
     held,
     nodes: new Map([...nodes].map(([id, w]) => [id, { ports: new Set(w.ins.keys()), params: w.def.params }])),
     edges: edges.filter(logical).map((e) => ({ from: e.from.id, to: e.to?.id ?? null, port: e.port })),
@@ -106,7 +107,7 @@ export function createEdits(deps: EditsDeps) {
     /** Live and leaving: every wrapper whose def has not been released. */
     allNodes: () => [...nodes.values(), ...leaving],
     /** The live nodes and the edges a caller can see, by id, for `validatePatches`. */
-    view: (): GraphView => viewOf(nodes, edges),
+    view: (): GraphView => viewOf(ctx, nodes, edges),
     /** An edge is fading in or out or waiting to be wired, or a replaced def is fading out. */
     busy: () =>
       edges.some((e) => e.state !== 'open' || e.fader!.opening()) ||
@@ -114,6 +115,7 @@ export function createEdits(deps: EditsDeps) {
     add(id: string, def: GraphNodeDef): void {
       if (nodes.has(id)) throw duplicateNode(id);
       checkFree(id, def);
+      checkAttach(ctx, id, def);
       const w = createWrapper(ctx, timers, id, def);
       nodes.set(id, w);
       deps.onAdd(w);
@@ -130,6 +132,7 @@ export function createEdits(deps: EditsDeps) {
     replace(id: string, def: GraphNodeDef, playing: boolean): void {
       const w = live(id);
       checkFree(id, def);
+      checkAttach(ctx, id, def);
       try {
         replaceDef(ctx, timers, w, def, fade(), playing, {
           closePort: (port) => {

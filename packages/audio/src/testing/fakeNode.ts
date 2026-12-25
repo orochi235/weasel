@@ -42,6 +42,10 @@ export interface FakeNode {
   connectedFrom: FakeNode[];
   /** True once `disconnect` has succeeded on this node in any form. */
   disconnected: boolean;
+  /** The fake context that made it; unset on a node made outside one. */
+  context?: unknown;
+  numberOfInputs: number;
+  numberOfOutputs: number;
   connect(target: FakeNode): FakeNode;
   disconnect(target?: FakeNode): void;
 }
@@ -52,6 +56,8 @@ export function node<E extends Record<string, unknown>>(kind: string, extra?: E)
     connectedTo: [] as FakeNode[],
     connectedFrom: [] as FakeNode[],
     disconnected: false,
+    numberOfInputs: 1,
+    numberOfOutputs: 1,
     // A second connection between the same pair is ignored, as the
     // specification ignores it, so one `disconnect(target)` cuts it.
     connect(target: FakeNode) {

@@ -1,8 +1,7 @@
 import type { Timers } from '../audioTime';
 import { claim } from './claims';
-import { createFader, type Fader } from './fader';
 import type { GraphNodeDef } from './types';
-import { releaseOutgoing, runEach, startWrapper, type NodeWrapper, type Outgoing } from './wrapper';
+import { buildFaders, releaseOutgoing, runEach, startWrapper, type NodeWrapper, type Outgoing } from './wrapper';
 
 export interface ReplaceHooks {
   /** Close every edge into `w.ins.get(port)`; called before the port is dropped. */
@@ -28,24 +27,8 @@ export function replaceDef(
   playing: boolean,
   hooks: ReplaceHooks,
 ): void {
-  const ins = new Map<string, GainNode>();
-  const inFaders = new Map<string, Fader>();
-  const made: Fader[] = [];
-  let outFader: Fader;
-  try {
-    for (const port of Object.keys(next.inputs)) {
-      const gain = w.ins.get(port) ?? ctx.createGain();
-      ins.set(port, gain);
-      const f = createFader(ctx, timers, gain, next.inputs[port]);
-      made.push(f);
-      inFaders.set(port, f);
-    }
-    outFader = createFader(ctx, timers, next.output, w.out);
-    made.push(outFader);
-  } catch (error) {
-    for (const f of made) f.cut();
-    throw error;
-  }
+  const { ins, inFaders, outFader } = buildFaders(ctx, timers, next, w.ins, w.out);
+  const made = [...inFaders.values(), outFader];
   claim(next);
 
   const old: Outgoing = {

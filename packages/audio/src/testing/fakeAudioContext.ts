@@ -115,11 +115,17 @@ export function createFakeAudioContext(): FakeAudioContext {
     if (ctx.state === 'closed') throw new Error(`InvalidStateError: ${call} on a closed context`);
   };
 
+  /** Mark `n` as this context's, as a real node's `context` names the context that made it. */
+  const own = <N extends FakeNode>(n: N): N => {
+    n.context = ctx;
+    return n;
+  };
+
   const ctx: FakeAudioContext = {
     state: 'suspended',
     currentTime: 0,
     sampleRate: 48000,
-    destination: node('destination'),
+    destination: null as unknown as FakeNode,
     // A closed context rejects all three and stays closed; `_setState` is the
     // test hook that can still move it.
     async resume() { refuseClosed('resume'); ctx._setState('running'); },
@@ -127,39 +133,39 @@ export function createFakeAudioContext(): FakeAudioContext {
     async close() { refuseClosed('close'); ctx._setState('closed'); },
     addEventListener(_type, fn) { listeners.add(fn); },
     removeEventListener(_type, fn) { listeners.delete(fn); },
-    createGain: () => node('gain', { gain: param(1) }),
-    createStereoPanner: () => node('panner', { pan: param(0) }),
-    createAnalyser: () => createFakeAnalyser(() => ctx._analyserBytes),
+    createGain: () => own(node('gain', { gain: param(1) })),
+    createStereoPanner: () => own(node('panner', { pan: param(0) })),
+    createAnalyser: () => own(createFakeAnalyser(() => ctx._analyserBytes)),
     createBufferSource() {
-      const s = createFakeBufferSource(now);
+      const s = own(createFakeBufferSource(now));
       sources.push(s);
       return s;
     },
     createOscillator() {
-      const o = createFakeOscillator(now);
+      const o = own(createFakeOscillator(now));
       oscillators.push(o);
       return o;
     },
     createPeriodicWave: (real, imag) => ({ real, imag }),
     createBiquadFilter() {
-      const f = node('biquad', {
+      const f = own(node('biquad', {
         type: 'lowpass', frequency: param(350), Q: param(1), gain: param(0), detune: param(0),
-      });
+      }));
       filters.push(f);
       return f;
     },
-    createConvolver: () => node('convolver', { buffer: null as unknown, normalize: true }),
-    createDelay: (maxDelayTime = 1) => node('delay', { delayTime: param(0), maxDelayTime }),
-    createDynamicsCompressor: () => node('compressor', {
+    createConvolver: () => own(node('convolver', { buffer: null as unknown, normalize: true })),
+    createDelay: (maxDelayTime = 1) => own(node('delay', { delayTime: param(0), maxDelayTime })),
+    createDynamicsCompressor: () => own(node('compressor', {
       threshold: param(-24), knee: param(30), ratio: param(12),
       attack: param(0.003), release: param(0.25),
-    }),
+    })),
     createMediaElementSource(element) {
       if (routed.has(element)) {
         throw new Error('InvalidStateError: the element already has a MediaElementAudioSourceNode');
       }
       routed.add(element);
-      return node('mediaSource', { mediaElement: element });
+      return own(node('mediaSource', { mediaElement: element, numberOfInputs: 0 }));
     },
     createBuffer(channels, length, sampleRate) {
       const buffer = createFakeBuffer(channels, length, sampleRate);
@@ -194,5 +200,6 @@ export function createFakeAudioContext(): FakeAudioContext {
     _listenerCount: () => listeners.size,
     _analyserBytes: (i, length) => Math.round((255 * i) / length),
   };
+  ctx.destination = own(node('destination', { numberOfOutputs: 0 }));
   return ctx;
 }
