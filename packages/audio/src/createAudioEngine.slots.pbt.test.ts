@@ -137,7 +137,8 @@ describe('the voice limit of a bus, over every voice\'s interval', () => {
           const cutAt = span ? span.to - Q / 2 : Math.max(v.when, played[i]) + Q / 2;
           if (end - cutAt < 2 * Q || cutAt > END - 2 * Q) return;
           seen.count('cut');
-          const others = spans.filter((o, j) => j !== i && o !== null && o.from <= cutAt && cutAt < o.to).length;
+          // A quantum more each way: a voice posted for now can begin a quantum after the one it cut ended.
+          const others = spans.filter((o, j) => j !== i && o !== null && o.from - Q <= cutAt && cutAt < o.to + Q).length;
           expect(others).toBeGreaterThanOrEqual(voiceLimit);
         });
         if (Math.max(...counts) === voiceLimit) seen.count('full');
