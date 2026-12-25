@@ -350,7 +350,7 @@ const near = (p: Vec2 | undefined, q: Vec2) => p !== undefined && Math.abs(p.x -
  *  ranks and the node gap along them, as the ELK options laying it out give them. */
 function roomOf(options: Readonly<Record<string, string>>): Room {
   const gap = (key: string, fallback: number) => {
-    const value = Number(options[key]);
+    const value = Object.hasOwn(options, key) ? Number(options[key]) : Number.NaN;
     return Number.isFinite(value) && value >= 0 ? value : fallback;
   };
   const node = gap('elk.spacing.nodeNode', DEFAULT_NODE_GAP) / 4;
