@@ -11,7 +11,7 @@ import { prefSectionLeaves } from '../index';
 import type { PrefList } from '../index';
 import type { PrefMap } from '../index';
 import type { PrefBoolean, PrefColor, PrefEnum, PrefField, PrefLeaf, PrefNumber, PrefObject, PrefPaint, PrefString } from '../index';
-import { prefStringHeld } from '../index';
+import { prefObjectField, prefObjectWithField, prefStringHeld, prefTaggedAs, prefVariantOf } from '../index';
 import type { PrefUnion } from '../index';
 
 export { runs, tally, timeoutFor } from '@weasel-js/prefs-kernel/testing/pbt.fixture';
@@ -168,9 +168,8 @@ export function admits(leaf: PrefLeaf, value: unknown): boolean {
       return isPlainObject(value) && Object.values(value).every((v) => admits((leaf as PrefMap).item, v));
     case 'union': {
       const u = leaf as PrefUnion;
-      if (!isPlainObject(value)) return false;
-      const tag = value[u.tag];
-      return typeof tag === 'string' && Object.hasOwn(u.variants, tag) && fieldsAdmit(u.variants[tag]!, value);
+      const held = isPlainObject(value) ? prefVariantOf(u, value) : undefined;
+      return held !== undefined && fieldsAdmit(held[1], value as Record<string, unknown>);
     }
     case 'list': {
       const l = leaf as PrefList;
@@ -181,8 +180,12 @@ export function admits(leaf: PrefLeaf, value: unknown): boolean {
   }
 }
 
+/** Whether every field of `leaf` that `value` holds is one the field admits, a dotted key read as a field of a field. */
 const fieldsAdmit = (leaf: PrefObject, value: Record<string, unknown>): boolean =>
-  prefSectionLeaves(leaf.children).every(([k, f]) => !Object.hasOwn(value, k) || value[k] === undefined || admits(f, value[k]));
+  prefSectionLeaves(leaf.children).every(([k, f]) => {
+    const held = prefObjectField(value, k);
+    return held === undefined || admits(f, held);
+  });
 
 /** A value `leaf` admits, other than its default where one is easy to make. */
 export function valueOf(leaf: PrefLeaf): fc.Arbitrary<unknown> {
@@ -216,7 +219,7 @@ export function valueOf(leaf: PrefLeaf): fc.Arbitrary<unknown> {
       return fc.array(fc.tuple(key, valueOf((leaf as PrefMap).item)), { maxLength: 3 }).map(own);
     case 'union': {
       const u = leaf as PrefUnion;
-      return fc.constantFrom(...Object.keys(u.variants)).chain((tag) => fieldsOf(u.variants[tag]!).map((v) => own([...Object.entries(v), [u.tag, tag]])));
+      return fc.constantFrom(...Object.keys(u.variants)).chain((tag) => fieldsOf(u.variants[tag]!).map((v) => prefTaggedAs(u, v, tag)));
     }
     case 'list': {
       const l = leaf as PrefList;
@@ -227,9 +230,10 @@ export function valueOf(leaf: PrefLeaf): fc.Arbitrary<unknown> {
   }
 }
 
+/** Values for some of `leaf`'s fields, each written where the schema reads it: `nib.angle` and `nib.width` into one `nib`. */
 const fieldsOf = (leaf: PrefObject): fc.Arbitrary<Record<string, unknown>> =>
   fc.tuple(...prefSectionLeaves(leaf.children).map(([k, f]) => fc.option(valueOf(f), { nil: undefined }).map((v) => [k, v] as const)))
-    .map((pairs) => own(pairs.filter(([, v]) => v !== undefined)));
+    .map((pairs) => pairs.reduce<Record<string, unknown>>((held, [k, v]) => (v === undefined ? held : prefObjectWithField(leaf, held, k, v)), {}));
 
 /** Equality that reads `-0` as `0`, as JSON storage does. */
 export function sameValue(a: unknown, b: unknown): boolean {
