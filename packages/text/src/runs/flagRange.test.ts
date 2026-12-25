@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clearScriptOverRange, setFlagOverRange, styleHasFlag } from './flagRange';
+import { clearScriptOverRange, setFlagOverRange, styleHasFlag, unboldOverRange } from './flagRange';
 import { styleAtRange } from './rangeStyle';
 import type { StyledRun } from '../runs';
 import type { TextStyle } from '../textStyle';
@@ -194,5 +194,34 @@ describe('clearScriptOverRange', () => {
     const r = clearScriptOverRange([{ text: 'ab', script: 'sub' }], style, 0, 2);
     expect(r.style).toBe(style);
     expect(r.runs).toEqual([{ text: 'ab' }]);
+  });
+});
+
+describe('unboldOverRange', () => {
+  it('keeps the high half’s regular weight across a split emoji in a bold node', () => {
+    // 😀 is \uD83D\uDE00, its high half at 300 and its low half at 500: it draws at 300.
+    const runs: StyledRun[] = [{ text: 'a\uD83D', fontWeight: 300 }, { text: '\uDE00b', fontWeight: 500 }];
+    const out = unboldOverRange(runs, { fontWeight: 700 }, 1, 3);
+    expect(out).toEqual([{ text: 'a\uD83D\uDE00', fontWeight: 300 }, { text: 'b', fontWeight: 500 }]);
+  });
+
+  it('matches a run-by-run write where no pair is split', () => {
+    const runs: StyledRun[] = [
+      { text: 'ab', fontWeight: 300 }, { text: 'cd', bold: true }, { text: 'ef' }, { text: 'gh', fontWeight: 800 },
+    ];
+    expect(unboldOverRange(runs, { fontWeight: 700 }, 1, 7)).toEqual([
+      { text: 'ab', fontWeight: 300 },
+      { text: 'cdefg', fontWeight: 400 },
+      { text: 'h', fontWeight: 800 },
+    ]);
+  });
+
+  it('lowers thousands of alternating runs in one pass', () => {
+    const runs: StyledRun[] = Array.from({ length: 20_000 }, (_, i) =>
+      i % 2 === 0 ? { text: 'ab', bold: true } : { text: 'cd', fontWeight: 300 });
+    const out = unboldOverRange(runs, {}, 0, 40_000);
+    expect(out).toHaveLength(20_000);
+    expect(out[0]).toEqual({ text: 'ab' });
+    expect(out[1]).toEqual({ text: 'cd', fontWeight: 300 });
   });
 });

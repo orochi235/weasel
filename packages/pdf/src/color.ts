@@ -32,13 +32,36 @@ export function composeMatrix(outer: readonly number[] | null, inner: readonly n
  */
 export function foldsBeforeBlend(m: readonly number[] | null): boolean {
   if (!m) return true;
-  if (m[15] !== 0 || m[16] !== 0 || m[17] !== 0 || m[18] !== 1 || m[19] !== 0) return false;
-  // Rows meant to sum to 1 can pass it by rounding.
-  const slack = 1e-6;
+  if (!leavesAlpha(m)) return false;
   return [0, 5, 10].every((r) => {
     const [least, most] = [m[r], m[r + 1], m[r + 2]].reduce(([lo, hi], k) => [lo + Math.min(k, 0), hi + Math.max(k, 0)], [m[r + 4], m[r + 4]]);
-    return m[r + 3] === 0 && least >= -slack && most <= 1 + slack;
+    return least >= -SLACK && most <= 1 + SLACK;
   });
+}
+
+/** How far past 0..1 a mapped channel may land and still count as inside: rows meant to sum to 1 pass it by rounding. */
+const SLACK = 1e-6;
+
+/** Whether `m` neither reads alpha into a color nor changes alpha, so colors blended by their alpha blend the same. */
+function leavesAlpha(m: readonly number[]): boolean {
+  return m[3] === 0 && m[8] === 0 && m[13] === 0 && m[15] === 0 && m[16] === 0 && m[17] === 0 && m[18] === 1 && m[19] === 0;
+}
+
+/**
+ * Whether texels `data` (straight RGBA) put through `m` and then blended give what blending them and then applying
+ * `m` gives, as the renderer does: a PDF image holds texels already through the matrix, and the viewer smooths
+ * between them. An affine map commutes with that blend unless it clamps, so it holds where `m` leaves alpha alone
+ * and maps no texel's channel outside 0..1. The decision for an enlarged, smoothed image or texture.
+ */
+export function foldsBeforeSampling(data: Uint8ClampedArray, m: readonly number[] | null): boolean {
+  if (!m) return true;
+  if (!leavesAlpha(m)) return false;
+  if (foldsBeforeBlend(m)) return true;
+  for (let i = 0; i + 3 < data.length; i += 4) {
+    const [r, g, b] = foldUnclamped([data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, data[i + 3] / 255], m);
+    if (Math.min(r, g, b) < -SLACK || Math.max(r, g, b) > 1 + SLACK) return false;
+  }
+  return true;
 }
 
 /** `m` as an alpha to fade a finished surface by and a matrix `foldsBeforeBlend` passes, or `null` where it is not that. */

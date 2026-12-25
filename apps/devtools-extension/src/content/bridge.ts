@@ -14,7 +14,12 @@ export function createContentBridge(win: Window, port: PortLike, onClose?: () =>
 
   const fromPage = (e: MessageEvent): void => {
     if (e.source !== win || !envelopeFrom(e.data, 'page') || !isPageMessage(e.data.message)) return;
-    port.postMessage(e.data.message);
+    try {
+      port.postMessage(e.data.message);
+    } catch {
+      // The port went before its disconnect was heard.
+      end();
+    }
   };
   const fromPanel = (message: unknown): void => {
     if (!isPanelMessage(message)) return;
@@ -22,23 +27,25 @@ export function createContentBridge(win: Window, port: PortLike, onClose?: () =>
     else if (message.type === 'bye') yo = null;
     win.postMessage(wrap(message), '*');
   };
-  const stop = (): void => {
+  // However the bridge ends, by a stop, the panel, the background, or the whole extension going, the page should not
+  // keep the panel's session and its overlays.
+  let ended = false;
+  const end = (): void => {
+    if (ended) return;
+    ended = true;
     win.removeEventListener('message', fromPage);
     port.onMessage.removeListener(fromPanel);
-    port.onDisconnect.removeListener(lost);
-    onClose?.();
-  };
-  // The panel, the background, or the whole extension went: the page should not keep its overlays.
-  const lost = (): void => {
-    stop();
+    port.onDisconnect.removeListener(end);
     if (yo !== null) win.postMessage(wrap({ type: 'bye', ...yo }), '*');
+    yo = null;
+    onClose?.();
   };
 
   win.addEventListener('message', fromPage);
   port.onMessage.addListener(fromPanel);
-  port.onDisconnect.addListener(lost);
+  port.onDisconnect.addListener(end);
   return () => {
-    stop();
+    end();
     port.disconnect();
   };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pathFromD } from '@weasel-js/geom';
-import { registerProgram, type DrawCommand } from '@weasel-js/renderer';
+import { getImageBitmap, registerProgram, type DrawCommand } from '@weasel-js/renderer';
+import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import { reportCommandLosses, settleReporting, type RenderDiagnostic } from './renderDiagnostics';
 
 const INK = { kind: 'solid', color: '#000' } as const;
@@ -26,6 +27,16 @@ describe('reportCommandLosses', () => {
     reportCommandLosses(commands, [], (d) => found.push(d));
     expect(found).toEqual([expect.objectContaining({ kind: 'shader', subject: blur.id })]);
   });
+
+  it('reports a picture still loading when it is drawn, as drawn without it', () => {
+    _resetImageCacheForTests();
+    __setImageLoaderForTests(() => new Promise<ImageBitmap>(() => {}));
+    getImageBitmap('pending.png');
+    const found: RenderDiagnostic[] = [];
+    reportCommandLosses([], ['pending.png'], (d) => found.push(d));
+    _resetImageCacheForTests();
+    expect(found).toEqual([expect.objectContaining({ kind: 'image', subject: 'pending.png', message: expect.stringMatching(/had not loaded/) })]);
+  });
 });
 
 describe('settleReporting', () => {
@@ -36,7 +47,7 @@ describe('settleReporting', () => {
       started.push(item);
       if (item === 'bad') throw new Error('no loader');
       return Promise.resolve();
-    }, (item, err) => ({ kind: 'font', subject: item, message: String(err) }), (d) => found.push(d));
+    }, (item, err) => ({ kind: 'font', subject: item, message: String(err) }), (d) => { found.push(d); });
     expect(started).toEqual(['bad', 'good']);
     expect(found).toEqual([{ kind: 'font', subject: 'bad', message: 'Error: no loader' }]);
   });

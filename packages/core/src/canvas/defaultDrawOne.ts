@@ -17,7 +17,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { overChildren } from './overChildren';
 import { overlaidLabelOf } from './overlaidLabel';
 import { INHERIT } from '@weasel-js/paint';
-import { boundsOfPath, poseFrameOf } from '@weasel-js/geom';
+import { boundsOfPath, poseFrameOf, unionRects } from '@weasel-js/geom';
 import { isPathLike } from 'core/geometry/autoPoseDescriptor';
 import { pixelScaleCtx } from './pixelScale';
 import { groupBoxBounds, paintGroupBox } from './nodeShapes/groupBoxPainter';
@@ -60,7 +60,12 @@ export function defaultDrawOne<TData, TLayer extends string, TPose>(
     // A group paints itself, but its ladder is the one its own kind's painter declares.
     const own = (painter ?? findNodeShape(node, ctx?.shapes))?.ladder?.rungs.find((r) => r.id === rung);
     if (rung === 'none') return [];
-    if (own?.paint) return own.paint(node, pose, paintCtx) as DrawCommand[];
+    if (own?.paint) {
+      const drawn = own.paint(node, pose, paintCtx) as DrawCommand[];
+      // A group's own box is its, at every rung: what the rung draws goes over it.
+      const box = node.kind === 'group' ? paintGroupBox(node, pose) : [];
+      return box.length === 0 ? drawn : [...box, ...drawn];
+    }
   }
   const primary = painter ? painter.paint(node, pose, paintCtx) : node.kind === 'group' ? paintGroupBox(node, pose) : [];
 
@@ -125,7 +130,10 @@ export function defaultPaintBounds<TData, TLayer extends string, TPose>(
     }
     const own = findNodeShape(node, ctx?.shapes)?.ladder?.rungs.find((r) => r.id === rung);
     if (own?.paint) {
-      return own.bounds?.(node as never, pose, { ...screenScalesOf(view, pose), inherited: ctx?.inherited, shapes: ctx?.shapes, derivedPath: ctx?.derivedPath }) ?? null;
+      const scales = screenScalesOf(view, pose);
+      const drawn = own.bounds?.(node as never, pose, { ...scales, inherited: ctx?.inherited, shapes: ctx?.shapes, derivedPath: ctx?.derivedPath }) ?? null;
+      const box = node.kind === 'group' && drawn !== null ? groupBoxBounds(node.data, pose, scales) : null;
+      return box === null || drawn === null ? drawn : unionRects([drawn, box]);
     }
   }
   const data = node.data as { stroke?: unknown } | null;

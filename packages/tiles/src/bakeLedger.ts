@@ -13,20 +13,19 @@ interface Out<K> {
   dirtiedAt: number;
 }
 
-/** How many times the bound on bakes out `forgotten` holds: each is an id and a number. */
-const FORGOTTEN_SCALE = 8;
-
-/** The bakes a pyramid is waiting on, by tile id. */
+/**
+ * The bakes a pyramid is waiting on, by tile id.
+ *
+ * A bake trimmed from the bakes out is not dropped: its id and the frame it was first asked in are
+ * kept until it is asked for again or restarted, since it may still arrive holding content from before
+ * an edit. A baker that cancels a bake says so through `restart`, which is what lets go of that record.
+ */
 export class BakeLedger<K> {
   private readonly out = new Map<string, Out<K>>();
-  /** Bakes no longer tracked that may still arrive, with the frame each was first asked in. */
+  /** Bakes no longer polled that may still arrive, with the frame each was first asked in. */
   private readonly forgotten = new Map<string, number>();
-  /** The earliest frame a bake was asked in whose record `forgotten` could not keep. */
-  private forgottenAt = Infinity;
   /** The last frame an edit was made in. */
   private editedAt = -1;
-  /** Tiles presumed stale once because a bake past `forgotten`'s bound may have held them: the next is fresh. */
-  private readonly presumed = new Set<string>();
 
   /** An edit in `frame` met the bakes out whose keys `meets`, or every one without it. */
   edit(frame: number, meets?: (key: K) => boolean): void {
@@ -42,19 +41,9 @@ export class BakeLedger<K> {
       return;
     }
     const was = this.forgotten.get(id);
-    let dirtiedAt = -1;
-    if (was !== undefined) {
-      // The bake answering may be the one forgotten, asked before an edit since.
-      this.forgotten.delete(id);
-      if (was <= this.editedAt) {
-        dirtiedAt = this.editedAt;
-        this.presumed.add(id);
-      }
-    } else if (this.forgottenAt <= this.editedAt && !this.presumed.delete(id)) {
-      // It may be a bake dropped past the bound, asked before the edit: rebake once to be sure.
-      this.presumed.add(id);
-      dirtiedAt = this.editedAt;
-    } else this.presumed.delete(id);
+    // The bake answering may be the one forgotten, asked before an edit since: it arrives stale once.
+    const dirtiedAt = was !== undefined && was <= this.editedAt ? this.editedAt : -1;
+    this.forgotten.delete(id);
     this.out.set(id, { key, askedAt: was ?? frame, polledAt: frame, dirtiedAt });
   }
 
@@ -70,33 +59,23 @@ export class BakeLedger<K> {
   restart(id: string): void {
     this.out.delete(id);
     this.forgotten.delete(id);
-    this.presumed.delete(id);
   }
 
-  /** Forget the bakes asked for longest ago past `max`, and the oldest memories of them past it. */
+  /**
+   * Stop polling the bakes asked for longest ago past `max`, which bounds the bakes `edit` walks. Each
+   * keeps a record of its id and first-asked frame until it is asked for again or restarted.
+   */
   trim(max: number): void {
-    if (this.out.size > max) {
-      const old = [...this.out].sort((a, b) => a[1].polledAt - b[1].polledAt);
-      for (const [id, b] of old.slice(0, this.out.size - max)) {
-        this.out.delete(id);
-        this.forgotten.delete(id);
-        this.forgotten.set(id, b.askedAt);
-      }
-    }
-    for (const [id, askedAt] of this.forgotten) {
-      if (this.forgotten.size <= FORGOTTEN_SCALE * max) break;
-      this.forgottenAt = Math.min(this.forgottenAt, askedAt);
-      this.forgotten.delete(id);
-    }
-    for (const id of this.presumed) {
-      if (this.presumed.size <= max) break;
-      this.presumed.delete(id);
+    if (this.out.size <= max) return;
+    const old = [...this.out].sort((a, b) => a[1].polledAt - b[1].polledAt);
+    for (const [id, b] of old.slice(0, this.out.size - max)) {
+      this.out.delete(id);
+      this.forgotten.set(id, b.askedAt);
     }
   }
 
   /** Everything was cleared in `frame`: a bake still out holds content from before it. */
   clear(frame: number): void {
     this.edit(frame);
-    this.presumed.clear();
   }
 }

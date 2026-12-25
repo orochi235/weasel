@@ -65,6 +65,40 @@ describe('TileCache throwing callbacks', () => {
     expect(cache.bytes).toBe(0);
     expect(cache.isFloor('0/0/0')).toBe(false);
   });
+
+  it('holds and counts the new tile when releasing the one it replaces throws', () => {
+    const freed: string[] = [];
+    const cache = new TileCache<typeof key, { name: string }>(createPlaneScheme(256), {
+      bytesOf: (p) => p.name.length,
+      release: (p) => { freed.push(p.name); if (p.name === 'a') throw new Error('release'); },
+    });
+    cache.put(key, { name: 'a' }, 1, 0);
+    expect(() => cache.put(key, { name: 'bb' }, 2, 0)).toThrow('release');
+    expect(cache.get('0/0/0')?.payload.name).toBe('bb');
+    expect(cache.bytes).toBe(2);
+    expect(cache.count).toBe(1);
+    cache.clear();
+    expect(freed).toEqual(['a', 'bb']);
+    expect(cache.bytes).toBe(0);
+  });
+
+  it('frees and uncounts a tile put at the same key from inside a release', () => {
+    const freed: string[] = [];
+    const cache: TileCache<typeof key, { name: string }> = new TileCache<typeof key, { name: string }>(createPlaneScheme(256), {
+      bytesOf: (p) => p.name.length,
+      release: (p) => {
+        freed.push(p.name);
+        if (p.name === 'a') cache.put(key, { name: 'ccc' }, 2, 0);
+      },
+    });
+    cache.put(key, { name: 'a' }, 1, 0);
+    const held = cache.put(key, { name: 'bb' }, 2, 0);
+    expect(held.payload.name).toBe('ccc');
+    expect(cache.get('0/0/0')?.payload.name).toBe('ccc');
+    expect(cache.bytes).toBe(3);
+    expect(cache.count).toBe(1);
+    expect(freed).toEqual(['a', 'bb']);
+  });
 });
 
 describe('TileCache trim', () => {
@@ -82,4 +116,18 @@ describe('TileCache trim', () => {
     expect(cache.get('0/1/0')).toBeUndefined();
   });
 
+  it('frees each tile once when a release during trim replaces a tile the trim has yet to reach', () => {
+    const freed: string[] = [];
+    const cache: TileCache<typeof a, string> = new TileCache<typeof a, string>(scheme, {
+      bytesOf: () => 1, maxBytes: 0, minCount: 1,
+      release: (p) => { freed.push(p); if (p === 'a') cache.put(b, 'd', 5, 0); },
+    });
+    cache.put(a, 'a', 1, 0);
+    cache.put(b, 'b', 2, 0);
+    cache.trim(5, 0);
+    expect(freed).toEqual(['a', 'b']);
+    expect(cache.get('0/1/0')?.payload).toBe('d');
+    expect(cache.count).toBe(1);
+    expect(cache.bytes).toBe(1);
+  });
 });

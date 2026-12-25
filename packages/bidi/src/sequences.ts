@@ -10,7 +10,6 @@
  */
 
 import { keptIndices, type ExplicitResult } from './explicit';
-import { isIsolateInitiator, pairIsolates } from './paragraph';
 
 /** Direction a boundary is treated as having, per X10. */
 export type Boundary = 'L' | 'R';
@@ -29,19 +28,19 @@ function boundaryOf(a: number, b: number): Boundary {
 }
 
 export function buildSequences(r: ExplicitResult): IsolatingRunSequence[] {
-  const { classes, levels, removed, paragraphLevel } = r;
+  const { classes, levels, removed, paragraphLevel, isolates } = r;
   const n = classes.length;
 
   const kept = keptIndices(r);
   if (kept.length === 0) return [];
 
-  // Match initiators to their PDIs once, over the original text — the pairing
-  // is positional and does not care which characters X9 dropped.
-  const paired = pairIsolates(classes);
+  // Initiators and their PDIs as X5a–X6a matched them, over the original
+  // classes: an override has rewritten an isolate's own class in `classes`, and
+  // the pairing is positional, not caring which characters X9 dropped.
   const pdiOf = new Map<number, number>();
   const initiatorOf = new Map<number, number>();
   for (let i = 0; i < n; i++) {
-    const m = paired[i];
+    const m = isolates[i];
     if (m >= 0 && m < n) {
       pdiOf.set(i, m);
       initiatorOf.set(m, i);
@@ -69,7 +68,7 @@ export function buildSequences(r: ExplicitResult): IsolatingRunSequence[] {
     // A run opening with a PDI that closes an isolate is a continuation of an
     // earlier sequence, never the start of one.
     const first = runs[k].indices[0];
-    if (classes[first] === 'PDI' && initiatorOf.has(first)) continue;
+    if (initiatorOf.has(first)) continue;
 
     const indices: number[] = [];
     let cur = k;
@@ -77,7 +76,6 @@ export function buildSequences(r: ExplicitResult): IsolatingRunSequence[] {
       consumed[cur] = true;
       for (const i of runs[cur].indices) indices.push(i);
       const lastIdx = runs[cur].indices[runs[cur].indices.length - 1];
-      if (!isIsolateInitiator(classes[lastIdx])) break;
       const pdi = pdiOf.get(lastIdx);
       if (pdi === undefined) break;
       const next = runStartingAt.get(pdi);
@@ -99,7 +97,7 @@ export function buildSequences(r: ExplicitResult): IsolatingRunSequence[] {
     // An unmatched initiator ends its sequence against the paragraph rather
     // than against whatever text happens to follow it.
     let after: number = paragraphLevel;
-    if (classes[end] !== 'B' && !(isIsolateInitiator(classes[end]) && !pdiOf.has(end))) {
+    if (classes[end] !== 'B' && isolates[end] !== n) {
       for (let i = end + 1; i < n; i++) {
         if (!removed[i]) { after = levels[i]; break; }
       }

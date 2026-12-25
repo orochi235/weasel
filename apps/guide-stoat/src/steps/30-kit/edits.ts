@@ -39,8 +39,9 @@ export function canAddBox(scene: StoatScene): true | string {
 
 /** Adds a box and its label to the lane, as one undo entry, named and colored by its number. The box is posed past the
  *  lane's right edge, in the lane's frame. Before the entry closes, the lane's layout moves it into the last slot and
- *  spaces the others to make room. */
+ *  spaces the others to make room. Adds nothing where `canAddBox` refuses, which the action's `enabled` reads too. */
 export function addBox(scene: StoatScene): void {
+  if (canAddBox(scene) !== true) return;
   const lane = laneOf(scene);
   if (!lane) return;
   const number = freeNumber(scene);

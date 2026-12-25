@@ -82,21 +82,26 @@ export class TileStream<K, V, P> {
     const shown = this.wantedAt(view);
     for (const w of shown) if (!w.ring) want(w.key);
     for (const w of shown) if (w.ring) want(w.key);
-    if (ahead !== undefined) for (const w of this.wantedAt(ahead)) want(w.key);
+    // Where a fling lands is wanted for what it shows, not for the ring around it.
+    if (ahead !== undefined) for (const w of this.wantedAt(ahead)) if (!w.ring) want(w.key);
     for (const k of wanted) {
       const h = this.held.get(scheme.idOf(k));
       if (h) h.wantedAt = n;
     }
-    // An aborted load still counts against the cap until it settles: the source is still busy with it.
-    for (const [id, l] of this.loading) if (!seen.has(id)) l.abort.abort();
-    // An abort listener may have disposed the stream.
-    if (this.disposed) return;
+    // The view is installed before any caller code runs, so an update from an abort listener replaces it.
     this.wanted = wanted;
     this.wantedIds = seen;
     this.queue = wanted.filter((k) => {
       const id = scheme.idOf(k);
       return !this.held.has(id) && !this.loading.has(id);
     });
+    // An aborted load still counts against the cap until it settles: the source is still busy with it.
+    for (const [id, l] of [...this.loading]) {
+      if (this.disposed || this.update_ !== n) break;
+      if (!seen.has(id)) l.abort.abort();
+    }
+    // An abort listener may have disposed the stream, or updated it to a newer view, which has done the rest.
+    if (this.disposed || this.update_ !== n) return;
     this.pump();
     this.trim();
     this.opts.onChange?.();
@@ -157,10 +162,14 @@ export class TileStream<K, V, P> {
       const id = this.opts.scheme.idOf(key);
       const abort = new AbortController();
       this.loading.set(id, { key, abort });
-      const done = () => {
+      // Off the in-flight map before any caller code runs, so an update made from it can queue the key again.
+      const settle = () => {
         if (this.loading.get(id)?.abort === abort) this.loading.delete(id);
+      };
+      const done = () => {
         // Wanted again while its aborted load was settling: the update that wanted it skipped it.
-        if (abort.signal.aborted && !this.disposed && this.wantedIds.has(id) && !this.held.has(id)) this.requeue(key, id);
+        if (abort.signal.aborted && !this.disposed && this.wantedIds.has(id) && !this.held.has(id)
+          && !this.loading.has(id) && !this.queue.some((k) => this.opts.scheme.idOf(k) === id)) this.requeue(key, id);
         this.pump();
         // A load settling after dispose changes nothing a reader sees: dispose already said so.
         if (!this.disposed) this.opts.onChange?.();
@@ -172,6 +181,7 @@ export class TileStream<K, V, P> {
         loaded = Promise.reject(error);
       }
       loaded.then((payload) => {
+        settle();
         try {
           if (this.disposed || (abort.signal.aborted && !this.wantedIds.has(id))) {
             this.opts.release(key, payload);
@@ -183,6 +193,7 @@ export class TileStream<K, V, P> {
           done();
         }
       }, (error: unknown) => {
+        settle();
         try {
           if (!abort.signal.aborted) this.opts.onError?.(key, error);
         } finally {
@@ -200,12 +211,15 @@ export class TileStream<K, V, P> {
     this.queue.splice(i < 0 ? this.queue.length : i, 0, key);
   }
 
+  /** Release held tiles past the bound, the longest unwanted first. A release may update the stream, so
+   *  each step reads the bound and the entry afresh, and skips one a nested update already let go of. */
   private trim(): void {
-    const max = Math.max(this.opts.maxHeld ?? 256, this.wanted.length);
-    if (this.held.size <= max) return;
+    const bound = () => Math.max(this.opts.maxHeld ?? 256, this.wanted.length);
+    if (this.held.size <= bound()) return;
     const order = [...this.held.entries()].sort((a, b) => a[1].wantedAt - b[1].wantedAt);
     for (const [id, h] of order) {
-      if (this.held.size <= max) break;
+      if (this.held.size <= bound()) break;
+      if (this.held.get(id) !== h) continue;
       if (h.wantedAt === this.update_) break;
       this.held.delete(id);
       this.opts.release(h.key, h.payload);

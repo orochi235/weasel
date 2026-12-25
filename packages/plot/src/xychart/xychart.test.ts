@@ -141,6 +141,15 @@ describe('xychart edits', () => {
     expect(xyValueAt(layout.value, layout.value.position(42.3))).toBe(42);
     expect(xyValueAt(layout.value, layout.value.position(57.8))).toBe(58);
   });
+
+  it('xyValueAt reaches a set end off the rounding grid exactly, on it or past it', () => {
+    const odd: XyChartData = { ...SALES, y: { min: 0.07, max: 9.81 } };
+    const { layout } = byKey(odd);
+    for (const v of [9.81, 12]) expect(xyValueAt(layout.value, layout.value.position(v), odd.y)).toBe(9.81);
+    for (const v of [0.07, -2]) expect(xyValueAt(layout.value, layout.value.position(v), odd.y)).toBe(0.07);
+    // An end not set lets the value run past it.
+    expect(xyValueAt(layout.value, layout.value.position(12), { min: 0.07 })).toBe(12);
+  });
 });
 
 describe('xyScales', () => {
@@ -199,6 +208,29 @@ describe('xyScales', () => {
     const grow = xyEditor.drag(open, fitted.get('bar:0:2')!.data.plotMark, SIZE, PLOT_THEME, measure)!;
     expect(grow({ x: 0, y: fitted.layout.value.position(130) }).series[0]!.values[2]).toBe(130);
     expect(grow({ x: 0, y: fitted.layout.value.position(-30) }).series[0]!.values[2]).toBe(0);
+  });
+
+  it('a held preview draws a point past a fitted value end on that end, and hides one past a set end', () => {
+    const line: XyChartData = { kind: 'xychart', series: [{ kind: 'line', values: [10, 60, 40] }] };
+    const held = { domain: [0, 60] as const };
+    const pointOf = (data: XyChartData, hold?: { domain: readonly [number, number] }) => {
+      const { marks, layout } = compileXyChart(data, SIZE, PLOT_THEME, measure, hold);
+      return { layout, point: marks.find((m) => m.key === 'point:0:1') };
+    };
+    // Mid-drag past the fitted top: the point stays, on the held end, its datum still the proposed value.
+    const preview = pointOf(setXyValue(line, 0, 1, 90), held);
+    expect(preview.point!.pose.y + preview.point!.pose.height / 2).toBeCloseTo(preview.layout.value.position(60));
+    expect(preview.point!.data.plotMark.datum).toMatchObject({ value: 90 });
+    // Past the fitted bottom too.
+    const below = pointOf(setXyValue(line, 0, 1, -20), held);
+    expect(below.point!.pose.y + below.point!.pose.height / 2).toBeCloseTo(below.layout.value.position(0));
+    // The commit refits the axis and draws the point where it is.
+    const commit = pointOf(setXyValue(line, 0, 1, 90));
+    expect(commit.point!.pose.y + commit.point!.pose.height / 2).toBeCloseTo(commit.layout.value.position(90));
+    // Past a set end the point is hidden, held or not.
+    const capped: XyChartData = { ...line, y: { max: 60 } };
+    expect(pointOf(setXyValue(capped, 0, 1, 90), held).point).toBeUndefined();
+    expect(pointOf(setXyValue(capped, 0, 1, 90)).point).toBeUndefined();
   });
 
   it('the editor puts a handle on a bar\'s end and on each point, and a drag proposes the value under the pointer', () => {

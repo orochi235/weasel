@@ -92,6 +92,15 @@ describe('pairedBracket', () => {
     expect(pairedBracket(0x003c)).toBeNull(); // LESS-THAN SIGN mirrors but does not pair
     expect(pairedBracket(0x05d0)).toBeNull();
   });
+
+  it('returns a frozen record, so a caller cannot change later lookups', () => {
+    const record = pairedBracket(0x0028)!;
+    expect(Object.isFrozen(record)).toBe(true);
+    expect(() => {
+      (record as { pair: number }).pair = 0x005d;
+    }).toThrow(TypeError);
+    expect(pairedBracket(0x0028)).toEqual({ pair: 0x0029, kind: 'open' });
+  });
 });
 
 describe('mirrorOf', () => {

@@ -7,6 +7,7 @@ import {
 import { exportPages } from './exportPages';
 import { exportBackgroundOf, type ExportFormat, type ExportOptions, type ExportRegion, type ExportScene } from './exportTypes';
 import { exportRegionsOf } from './captureExport';
+import { PNG_EXPORT, type PngExportOptions } from './regionPng';
 import { selectionRegion } from './selectionRegion';
 
 const calls: { id: string; regions: readonly ExportRegion[]; opts: ExportOptions }[] = [];
@@ -72,7 +73,9 @@ describe('exportRegions', () => {
     const regions = [pages[0]!, { x: -10, y: -10, width: 500, height: 130, name: 'Everything' }];
     const blob = await exportRegions(scene, regions, 'many', { background: '#fff', extra: 3 });
     expect(blob.type).toBe('test/many');
-    expect(calls).toEqual([{ id: 'many', regions, opts: { background: '#fff', extra: 3 } }]);
+    // Each region as its declared fields: a page's id and index are not part of a region.
+    const declared = [{ x: 0, y: 0, width: 200, height: 100 }, regions[1]];
+    expect(calls).toEqual([{ id: 'many', regions: declared, opts: { background: '#fff', extra: 3 } }]);
   });
 
   it('exports the region a view shows, which is no page', async () => {
@@ -228,5 +231,55 @@ describe('selectionRegion', () => {
     const { scene } = plainScene();
     await exportRegions(scene, [selectionRegion(scene, ['e'])!], 'one');
     expect(calls[0]!.regions).toEqual([{ x: 100, y: 30, width: 40, height: 30 }]);
+  });
+});
+
+describe('registerExportFormat', () => {
+  it('compiles only for a format whose own options are all optional, as exportRegions hands them', () => {
+    // Never called: the types are what is checked (`npm run typecheck`).
+    const typed = (): void => {
+      type Required = ExportOptions & { dpi: number };
+      // @ts-expect-error exportRegions may call it with `{}`, which has no `dpi`.
+      registerExportFormat(fake('one', false) as ExportFormat<Required>);
+      registerExportFormat(fake('one', false) as ExportFormat<ExportOptions & { dpi?: number }>);
+      registerExportFormat(PNG_EXPORT);
+    };
+    expect(typeof typed).toBe('function');
+    const drop = registerExportFormat(PNG_EXPORT);
+    expect(exportFormatRegistry.get('png')).toBe(PNG_EXPORT);
+    drop();
+  });
+});
+
+describe('exportRegions and exportPages options', () => {
+  it('take a value typed as a format\'s own options interface, and refuse a shared option of the wrong type', () => {
+    // Never called: the types are what is checked (`npm run typecheck`).
+    const typed = (scene: ExportScene, pages: Parameters<typeof exportPages>[1]): void => {
+      const png: PngExportOptions = { scale: 2 };
+      const shared: ExportOptions = { strict: true };
+      void exportRegions(scene, [pages[0]!], 'png', png);
+      void exportRegions(scene, [pages[0]!], 'png', shared);
+      void exportRegions(scene, [pages[0]!], 'png', { scale: 2 });
+      void exportRegions(scene, [pages[0]!], 'png', {});
+      void exportRegions(scene, [pages[0]!], 'png');
+      // @ts-expect-error `strict` is a boolean.
+      void exportRegions(scene, [pages[0]!], 'png', { strict: 'x' });
+      void exportPages(scene, pages, 'png', png);
+      void exportPages(scene, pages, 'png', shared);
+      void exportPages(scene, pages, 'png', { scale: 2 });
+      void exportPages(scene, pages, 'png', {});
+      void exportPages(scene, pages, 'png');
+      // @ts-expect-error `strict` is a boolean.
+      void exportPages(scene, pages, 'png', { strict: 'x' });
+    };
+    expect(typeof typed).toBe('function');
+  });
+
+  it('hand a format the options interface value it was given', async () => {
+    const { scene, pages } = plainScene();
+    registerExportFormat(fake('one', false));
+    const opts: ExportOptions & { level?: number } = { level: 2 };
+    await exportRegions(scene, [pages[0]!], 'one', opts);
+    expect(calls[0]!.opts).toBe(opts);
   });
 });

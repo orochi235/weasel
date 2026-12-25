@@ -1,0 +1,50 @@
+import { expect, it } from 'vitest';
+import type { DerivedDep, RectPose } from '@weasel-js/core';
+import { linkPath, linkPose } from './link';
+
+/** A box centered at (x, y), 120 by 80 unless given a size, as the scene hands a link its end. */
+const boxAt = (x: number, y = 0, rotation = 0, width = 120, height = 80) => (
+  { pose: { x: x - width / 2, y: y - height / 2, width, height, rotation } } as unknown as DerivedDep<RectPose>
+);
+
+it.each([
+  ['overlapping, each center outside the other', 90],
+  ['touching', 120],
+  ['on one spot', 0],
+])('draws no link between boxes %s', (_, apart) => {
+  expect(linkPath(null, [boxAt(0), boxAt(apart)])).toBeNull();
+  expect(linkPose(null, [boxAt(0), boxAt(apart)])).toBeNull();
+});
+
+it("runs a level link across the gap between two boxes, to a turned box's own edge", () => {
+  expect(linkPath(null, [boxAt(0), boxAt(130)])).not.toBeNull();
+  expect(linkPose(null, [boxAt(0), boxAt(130)])).toEqual({ x: 60, y: 0, width: 10, height: 0 });
+  // Turned a quarter, a box reaches 40 toward the other, so the gap is there at 110 apart and gone at 95.
+  const turned = linkPose(null, [boxAt(0), boxAt(110, 0, Math.PI / 2)])!;
+  expect(turned.x).toBeCloseTo(60);
+  expect(turned.width).toBeCloseTo(10);
+  expect(linkPose(null, [boxAt(0), boxAt(95, 0, Math.PI / 2)])).toBeNull();
+});
+
+it('ends a corner-to-corner link on the rounded corners, not on the square ones outside them', () => {
+  const { x, y, width, height } = linkPose(null, [boxAt(0), boxAt(240, 160)])!;
+  // On the circle of radius 10 around (50, 30), which rounds the corner at (60, 40).
+  expect(Math.hypot(x - 50, y - 30)).toBeCloseTo(10);
+  expect(x).toBeGreaterThan(50);
+  expect(y).toBeGreaterThan(30);
+  // The far end is the same distance in from the other box's corner.
+  expect(x + width).toBeCloseTo(240 - x);
+  expect(y + height).toBeCloseTo(160 - y);
+});
+
+it('meets the rounded corner of a turned box in that box\'s own frame', () => {
+  // The first box turned a quarter: its corner toward the other is at (40, 60), rounded about (30, 50).
+  const { x, y } = linkPose(null, [boxAt(0, 0, Math.PI / 2), boxAt(160, 240)])!;
+  expect(Math.hypot(x - 30, y - 50)).toBeCloseTo(10);
+});
+
+it('rounds a box smaller than twice the radius by half its smaller side', () => {
+  // 12 by 12 is a circle of radius 6.
+  const { x, y } = linkPose(null, [boxAt(0, 0, 0, 12, 12), boxAt(200, 200)])!;
+  expect(Math.hypot(x, y)).toBeCloseTo(6);
+});

@@ -1,7 +1,7 @@
 /**
  * Both ends of a fake `runtime.Port`. Delivery is synchronous; as with a real
- * port, `disconnect` fires `onDisconnect` on the other end only, and a closed
- * port drops what is posted to it.
+ * port, `disconnect` fires `onDisconnect` on the other end only, and posting to
+ * a port either end disconnected throws, as Chromium's does.
  */
 import type { ExtEvent, PortLike } from '../browserApi';
 
@@ -36,7 +36,10 @@ export function portPair(name: string, sender?: PortLike['sender']): [FakePort, 
     const end: End = {
       name, sender: s, received, onMessage, onDisconnect,
       get closed() { return closed; },
-      postMessage: (m) => { if (!closed) ends[1 - index]!.deliver(m); },
+      postMessage: (m) => {
+        if (closed) throw new Error('Attempting to use a disconnected port object');
+        ends[1 - index]!.deliver(m);
+      },
       disconnect: () => {
         if (closed) return;
         closed = true;

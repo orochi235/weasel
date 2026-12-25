@@ -12,3 +12,8 @@ it('names a label character the embedded face has no glyph for', () => {
 it('passes text the face covers, line breaks and spaces included', () => {
   expect(() => assertGlyphsCovered(svgOf('Café\n  déjà vu'), latin1)).not.toThrow();
 });
+
+it('checks a typographic space against the face like any other character', () => {
+  expect(() => assertGlyphsCovered(svgOf('« Bonjour\u202f! »'), latin1)).toThrow('(U+202F)');
+  expect(() => assertGlyphsCovered(svgOf('10\u00a0km'), latin1)).not.toThrow();
+});

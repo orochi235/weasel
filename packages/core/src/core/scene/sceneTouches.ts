@@ -2,6 +2,7 @@
  * The scene's touched-ids feed: which nodes its changes reached since a
  * reader's last look, so an index over the scene updates those alone.
  */
+import { createChildrenVersions } from './childrenVersions';
 import type { DependentsIndex } from './dependents';
 import { nodeMemoGeneration } from './nodeMemo';
 import { outsideGeneration } from './outsideReads';
@@ -36,6 +37,15 @@ export interface SceneTouchesMembers {
    * it would on its first read.
    */
   changesSince(token?: number): SceneTouches;
+  /**
+   * A count that moves whenever a child of `parent` (`null` for the roots) can have changed, or the list of them: a
+   * child added, removed, moved in or out or reordered, a child's own pose, data, flag or field written, or shown
+   * otherwise by a preview or a scroll, or what a child derives from changed. Two equal answers mean every child
+   * reads as it did, so a reader of many children can hold what it made of them between the two. It can move with
+   * nothing changed (a change the scene cannot place moves every parent's), never the other way. Costs nothing on a
+   * write; a read catches up with the changes since the last one.
+   */
+  childrenVersion(parent: NodeId | null): number;
 }
 
 /** The view state one session holds: its pose previews and its scroll offsets. */
@@ -46,8 +56,8 @@ interface ShownSource {
 
 export interface SceneTouchesEnv {
   journal: TouchJournal;
-  nodes: ReadonlyMap<NodeId, { parent: NodeId | null; children?: readonly NodeId[] }>;
-  dependents: Pick<DependentsIndex, 'dependentsOf' | 'isEmpty'>;
+  nodes: ReadonlyMap<NodeId, { parent: NodeId | null; children?: readonly NodeId[]; dependsOn?: unknown }>;
+  dependents: Pick<DependentsIndex, 'dependentsOf' | 'isEmpty' | 'links' | 'version'>;
   childDerived: ReadonlySet<NodeId>;
   /** Call `fn` with each session's previews and scroll. */
   eachShown(fn: (source: ShownSource) => void): void;
@@ -68,6 +78,7 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
   /** Each preview or scroll table's generation and ids when last looked at. */
   const shown = new WeakMap<ShownSource, { at: number; ids: NodeId[] }>();
   let ambient = [nodeMemoGeneration(), outsideGeneration()];
+  const versionOf = createChildrenVersions(env);
 
   function noteOp(kind: string, payload: unknown): void {
     const p = (payload ?? {}) as {
@@ -180,6 +191,10 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
   return {
     noteOp,
     noteLeaving,
+    childrenVersion(parent) {
+      poll();
+      return versionOf(parent);
+    },
     changesSince(token) {
       poll();
       const now = journal.token();

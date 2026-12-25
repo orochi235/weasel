@@ -43,7 +43,7 @@ its high half. A run whose face has no metrics lays out nothing, warns, and stil
 | `direction` | `'auto'` | Base direction of bidi analysis, and what `start` and `end` resolve against. `'auto'` is each paragraph's first strong character, which only a bidi engine finds; with none it reads left to right. |
 | `tabSize` | 8 (`DEFAULT_TAB_SIZE`) | Spaces between tab stops, as CSS `tab-size` counts them. |
 | `bidi` | The engine given to `registerBidi` | A `BidiEngine`. With none, lines stay in logical order, and right-to-left text warns once. |
-| `shaper` | The engine given to `registerShaper` | A `TextShaper`. With none, each code point is its own glyph and pairs are kerned, which is wrong for joining and reordering scripts, and they warn once. |
+| `shaper` | The engine given to `registerShaper` | A `TextShaper`. With none, each code point is its own glyph and pairs are kerned, which is wrong for joining and reordering scripts, and they warn once. Small caps are settled earlier, by `resolveRuns`: pass it the same shaper ([§7.1](01-runs-and-styles.md#resolving-runs)). |
 
 There is no wrap flag and no kerning switch. A layout wraps when `maxWidth` is finite; a text style's `wrap`
 decides that one level up, in `textPoseLayoutInput` below. Kerning is always the face's.

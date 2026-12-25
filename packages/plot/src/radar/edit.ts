@@ -1,15 +1,16 @@
 /** Edits to a radar, as plain data in and out. */
-import { decimalsOf } from '@weasel-js/scale';
 import type { PlotPoint } from '../marks/types';
+import { snapToDomain } from '../valueSnap';
 import type { RadarLayout } from './compile';
 import type { RadarData } from './types';
 
-/** `data` with curve `curve`'s value on axis `axis` set to `value`. Throws on a curve or axis it does not hold. */
+/** `data` with curve `curve`'s value on axis `axis` set to `value`. A short curve grows only as far as `axis`, any value
+ *  it skips missing (`NaN`), drawn as no point. Throws on a curve or axis it does not hold. */
 export function setRadarValue(data: RadarData, curve: number, axis: number, value: number): RadarData {
   const target = data.curves[curve];
   if (target === undefined || !Number.isInteger(axis) || axis < 0 || axis >= data.axes.length) throw new Error(`setRadarValue: curve ${curve} holds no value on axis ${axis}`);
   if (target.values[axis] === value) return data;
-  const values = data.axes.map((_, i) => (i === axis ? value : target.values[i] ?? 0));
+  const values = Array.from({ length: Math.max(target.values.length, axis + 1) }, (_, i) => (i === axis ? value : target.values[i] ?? Number.NaN));
   return { ...data, curves: data.curves.map((c, i) => (i === curve ? { ...c, values } : c)) };
 }
 
@@ -36,14 +37,12 @@ export function setRadarCurveLabel(data: RadarData, curve: number, text: string)
   return curves === null ? data : { ...data, curves };
 }
 
-/** The value on axis `axis` nearest `at`, rounded to a tenth of the scale's tick step; with `open`, a point past the
- *  rim reads past the rim's value, as it should where the rim fits the largest value rather than a set `max`. */
+/** The value on axis `axis` nearest `at`, rounded to a tenth of the scale's tick step, the center's value and (without
+ *  `open`) the rim's reached exactly; with `open`, a point past the rim reads past the rim's value, as it should where
+ *  the rim fits the largest value rather than a set `max`. */
 export function radarValueAt(layout: RadarLayout, axis: number, at: PlotPoint, open = false): number {
   const raw = layout.scale.valueAt(axis, at, open);
-  const step = layout.scale.tickStep() / 10;
-  const rounded = Number((Math.round(raw / step) * step).toFixed(decimalsOf(step)));
   const [inner, outer] = layout.scale.domain;
-  return inner <= outer
-    ? Math.max(inner, open ? rounded : Math.min(outer, rounded))
-    : Math.min(inner, open ? rounded : Math.max(outer, rounded));
+  const forward = inner <= outer;
+  return snapToDomain(raw, layout.scale.domain, layout.scale.tickStep() / 10, { lo: forward || !open, hi: !forward || !open });
 }

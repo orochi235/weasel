@@ -17,5 +17,6 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
     void badges.probe(message.tabId).then(respond);
     return true;
   }
-  return answerProbe(api, message, respond);
+  // A devtools page probes while its panel is open, which tells the relay about frames whose hook came late.
+  return answerProbe(api, message, respond, (id, frameIds) => relay.hooks(id, frameIds));
 });

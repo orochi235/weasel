@@ -31,7 +31,7 @@ export interface Rung<TData = unknown, TPose = unknown> {
   /** Under `'skip'`: which of the node's children this rung draws all the same, over its `paint`, as a container
    *  drawn as its header keeps its title. Each draws at its own rung and is part of the node: it cannot be picked or
    *  snapped to, and where it is drawn the node answers. Asked every frame, so one with many children names them
-   *  without reading them all. Default none. */
+   *  without reading them all, or holds its answer while `reads.childrenVersion` stands. Default none. */
   keeps?(node: Node<TData, string, TPose>, children: readonly string[], reads: KeepReads<TData, TPose>): readonly string[];
 }
 
@@ -41,6 +41,9 @@ export interface KeepReads<TData = unknown, TPose = unknown> {
   get(id: string): Node<TData, string, TPose> | undefined;
   /** What is selected in the view drawing it: empty for a view with no selection, and for a render that is no view. */
   readonly selected: readonly string[];
+  /** The node's `Scene.childrenVersion`: while it stands, its children and each child read as they did when it was
+   *  last this, so what was made of them holds. Absent where the walk's source keeps none: read them. */
+  readonly childrenVersion?: number;
 }
 
 /** How far past a threshold the on-screen size must go before the rung changes. */

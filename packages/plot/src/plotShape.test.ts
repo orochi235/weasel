@@ -57,12 +57,34 @@ const boxesIn = (cmds: readonly DrawCommand[]) =>
   (cmds[0] as Extract<DrawCommand, { kind: 'group' }>).children.map((c) => boundsOfPath((c as { path: Path }).path));
 
 describe('a plot’s aggregate rung', () => {
-  it('shows below 2 device pixels a value, and every mark from there', () => {
-    const scene = sceneOf(chart());
-    // 1000 units over 4000 values: a quarter of a unit each.
-    const at = (px: number) => draw(scene, px * 4);
-    expect(at(PLOT_AGGREGATE_BELOW_PX * 0.9).painted.filter((id) => /plot\/(bar|line|point):/.test(id))).toEqual([]);
-    expect(at(PLOT_AGGREGATE_BELOW_PX).painted.length).toBeGreaterThan(2 * N);
+  /** How far apart neighboring values stand in the plot's units, as the layout places them. */
+  const spacing = (data: XyChartData) => {
+    const { slots } = compileXyChart(data, SIZE, PLOT_THEME, measure).layout;
+    return Math.abs(slots[1]! - slots[0]!);
+  };
+  const seriesPainted = (d: Drawn) => d.painted.filter((id) => /plot\/(bar|line|point):/.test(id));
+
+  it('shows below 2 device pixels a value, and every mark from there, on either orientation', () => {
+    for (const orientation of ['vertical', 'horizontal'] as const) {
+      const data = chart({ orientation });
+      const scene = sceneOf(data);
+      const at = (px: number) => draw(scene, px / spacing(data));
+      expect(seriesPainted(at(PLOT_AGGREGATE_BELOW_PX * 0.9))).toEqual([]);
+      expect(at(PLOT_AGGREGATE_BELOW_PX * 1.01).painted.length).toBeGreaterThan(2 * N);
+    }
+  });
+
+  it('measures the spacing between the slots the marks stand in, inside the axes and across every band', () => {
+    // 100 values over 250 bands in 1000 px: the bands, not the values, set how close the marks stand.
+    const banded = chart({
+      x: { kind: 'band', categories: Array.from({ length: 250 }, (_, i) => `c${i}`) },
+      series: [{ kind: 'line', name: 'a', values: Array.from({ length: 100 }, (_, i) => wave(i)) }],
+    } as Partial<XyChartData>);
+    const gap = spacing(banded);
+    expect(gap).toBeLessThan(SIZE.width / 250);
+    const scene = sceneOf(banded);
+    expect(seriesPainted(draw(scene, (PLOT_AGGREGATE_BELOW_PX * 0.9) / gap))).toEqual([]);
+    expect(seriesPainted(draw(scene, (PLOT_AGGREGATE_BELOW_PX * 1.01) / gap)).length).toBeGreaterThan(100);
   });
 
   it('keeps the title and the axes', () => {
@@ -101,6 +123,59 @@ describe('a plot’s aggregate rung', () => {
     const kept = rung.keeps!(root as never, root.children!, { get: get as never, selected: ['plot/point:1:1234', 'elsewhere'] });
     expect(kept).toContain('plot/point:1:1234');
     expect(kept).not.toContain('plot/point:1:1235');
+  });
+
+  it('keeps a child added between series marks, and reads the marks again only when a child changes', () => {
+    const scene = sceneOf(chart());
+    const children = scene.childrenOf(asNodeId('plot'));
+    const at = children.indexOf(asNodeId('plot/bar:0:2000'));
+    const note = scene.add({ kind: 'mark', layer: 'main', parent: asNodeId('plot'), index: at + 1, data: {} as PlotSceneData, pose: { x: 0, y: 0, width: 5, height: 5 } });
+    // Count every read of a node through `get`.
+    let reads = 0;
+    const get = (id: string) => { reads++; return scene.get(asNodeId(id)); };
+    const root = scene.get(asNodeId('plot'))!;
+    const rung = registered(root).ladder!.rungs[0]!;
+    const keep = () => rung.keeps!(root as never, scene.childrenOf(asNodeId('plot')), {
+      get: get as never, selected: [], childrenVersion: scene.childrenVersion(asNodeId('plot')),
+    });
+    const first = keep();
+    expect(first).toContain(note);
+    expect(first.indexOf(note)).toBeGreaterThan(0);
+    expect(reads).toBeGreaterThan(2 * N);
+    reads = 0;
+    expect(keep()).toBe(first);
+    expect(reads).toBe(0);
+    // A frame drawn takes the same answer, and draws the added child over the summary.
+    expect(draw(scene, 1).painted).toContain(note);
+    expect(keep()).toBe(first);
+    // A write elsewhere in the scene leaves the plan standing.
+    scene.add({ kind: 'mark', layer: 'main', data: {} as PlotSceneData, pose: { x: 0, y: 0, width: 5, height: 5 } });
+    expect(keep()).toBe(first);
+    expect(reads).toBe(0);
+    // A child that loses its series trait with the list standing is noticed.
+    scene.update(asNodeId('plot/bar:0:7'), { data: {} as PlotSceneData });
+    expect(keep()).toContain('plot/bar:0:7');
+  });
+
+  it('draws a series mark that loses its trait over the summary, the frame after', () => {
+    const scene = sceneOf(chart());
+    const state = createLodState();
+    expect(draw(scene, 1, state).painted).not.toContain('plot/bar:0:7');
+    scene.update(asNodeId('plot/bar:0:7'), { data: {} as PlotSceneData });
+    expect(draw(scene, 1, state).painted).toContain('plot/bar:0:7');
+  });
+
+  it('keeps a background and border a host gives the root under its summary, as at full zoom', () => {
+    const scene = sceneOf(chart());
+    const root = scene.get(asNodeId('plot'))!;
+    const styled = { ...(root.data as object), background: { paint: { color: '#f4f4f4' } }, border: { paint: { color: '#333333' }, width: 2 } };
+    scene.update(asNodeId('plot'), { data: styled as unknown as PlotSceneData });
+    const rect = { kind: 'rect', x: 100, y: 50, ...SIZE };
+    const far = draw(scene, 1).summary;
+    expect(far[0]).toMatchObject({ kind: 'path', path: rect, fill: expect.anything(), stroke: expect.anything() });
+    expect(far[1]).toMatchObject({ kind: 'group' });
+    const near = draw(scene, 1000).summary;
+    expect(near).toEqual([far[0]]);
   });
 
   it('writes nothing to the scene', () => {

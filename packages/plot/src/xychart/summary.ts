@@ -7,6 +7,7 @@ import type { DrawCommand } from '@weasel-js/core';
 import { lerp, PathBuilder, type Path } from '@weasel-js/geom';
 import type { PlotPoint } from '../marks/types';
 import type { PlotMeasure } from '../measure';
+import type { PlotHold } from '../hold';
 import { seriesColor, type PlotTheme } from '../theme';
 import { binXySeries, XyBinStream, type XyBins } from './bins';
 import { xyBaseline, xyFrame, type XyLayout } from './compile';
@@ -174,11 +175,12 @@ function binClippedLine(run: readonly PlotPoint[], layout: XyLayout, stream: XyB
 }
 
 /** `data` in a box of `size` as its series' summaries, binned `bin` apart, in the plot's own coordinates: where its marks
- *  would stand, between the axes they would stand between. */
+ *  would stand, between the axes they would stand between; its value axis over `hold`'s domain where given, as a drag's
+ *  preview lays its marks out. */
 export function xySummary(
-  data: XyChartData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure, bin: number,
+  data: XyChartData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure, bin: number, hold?: PlotHold,
 ): DrawCommand[] {
-  const { layout } = xyFrame(data, size, theme, measure);
+  const { layout } = xyFrame(data, size, theme, measure, hold);
   const { value, slots } = layout;
   const at: Place = layout.orientation === 'vertical' ? (along, across) => [along, across] : (along, across) => [across, along];
   const bars = data.series.filter((s) => s.kind === 'bar').length;

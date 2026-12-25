@@ -18,7 +18,8 @@
 import type { StyledRun } from '../runs';
 import type { TextStyle } from '../textStyle';
 import { isBoldWeight } from './resolveRuns';
-import { applyStyleToRange } from './rangeStyle';
+import { rejoinSplitPairs } from './codePointCuts';
+import { applyPatchesToRange, applyStyleToRange } from './rangeStyle';
 import type { RunStylePatch } from './rangeStyle';
 
 /** The boolean run flags; all but `italic` are additive. */
@@ -49,8 +50,11 @@ export function unboldPatch(style: TextStyle): RunStylePatch {
 }
 
 /**
- * Take bold off `[start, end)` run by run: a run with a regular weight of its
- * own keeps it and loses only the flag; the rest take {@link unboldPatch}.
+ * Take bold off `[start, end)` run by run, in one pass: a run with a regular
+ * weight of its own keeps it and loses only the flag; the rest take
+ * {@link unboldPatch}. Runs are first rejoined as layout draws them, so a
+ * surrogate pair split across runs keeps the weight of the run holding its
+ * high half.
  */
 export function unboldOverRange(
   runs: readonly StyledRun[],
@@ -59,18 +63,10 @@ export function unboldOverRange(
   end: number,
 ): StyledRun[] {
   const lowered = unboldPatch(style);
-  let next = applyStyleToRange(runs, 0, 0, {});
-  let pos = 0;
-  for (const run of runs) {
-    const a = Math.max(pos, start);
-    const b = Math.min(pos + run.text.length, end);
-    pos += run.text.length;
-    if (!(a < b)) continue;
+  return applyPatchesToRange(rejoinSplitPairs(runs), start, end, (run) => {
     const own = run.fontWeight;
-    const patch = own !== undefined && !isBoldWeight(own) ? { bold: false, fontWeight: own } : lowered;
-    next = applyStyleToRange(next, a, b, patch);
-  }
-  return next;
+    return own !== undefined && !isBoldWeight(own) ? { bold: false, fontWeight: own } : lowered;
+  });
 }
 
 /** The node style with `key` cleared. */

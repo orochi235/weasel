@@ -5,7 +5,7 @@ const pad4 = (n: number) => (n + 3) & ~3;
 
 /**
  * A minimal TrueType sfnt of `count` glyphs whose first records are `glyphs` and the rest empty, with
- * one advance for every glyph, long `loca` offsets, and any `extra` tables.
+ * one advance for every glyph, long `loca` offsets, a version 1.0 `maxp`, and any `extra` tables.
  */
 export function tinySfnt(glyphs: Uint8Array[], count = glyphs.length, extra: Record<string, TableSpec> = {}): ArrayBuffer {
   const head = new Uint8Array(54);
@@ -13,9 +13,14 @@ export function tinySfnt(glyphs: Uint8Array[], count = glyphs.length, extra: Rec
   new DataView(head.buffer).setInt16(50, 1);
   const hhea = new Uint8Array(36);
   new DataView(hhea.buffer).setUint16(34, 1);
-  const maxp = new Uint8Array(6);
-  new DataView(maxp.buffer).setUint32(0, 0x00005000);
-  new DataView(maxp.buffer).setUint16(4, count);
+  const maxp = new Uint8Array(32);
+  const mv = new DataView(maxp.buffer);
+  mv.setUint32(0, 0x00010000);
+  mv.setUint16(4, count);
+  // Maxima stated generously, past any record a test writes: points, contours, composite points and
+  // contours, zones, twilight points, storage, function and instruction defs, stack, instruction size,
+  // component elements, and component depth.
+  [4096, 512, 4096, 512, 2, 0, 0, 0, 0, 256, 0xffff, 64, 16].forEach((n, i) => mv.setUint16(6 + i * 2, n));
   const hmtx = new Uint8Array(4 + (count - 1) * 2);
   new DataView(hmtx.buffer).setUint16(0, 500);
   const loca = new Uint8Array((count + 1) * 4);

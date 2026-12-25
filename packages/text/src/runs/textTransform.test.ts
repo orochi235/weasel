@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { transformRunTexts, type TextTransform } from './textTransform';
+import { caseLocale, transformRunTexts, type TextTransform } from './textTransform';
 
 function one(text: string, transform: TextTransform) {
   return transformRunTexts([text], [transform])[0];
@@ -99,6 +99,34 @@ describe('transformRunTexts', () => {
 
   it('maps a tag Intl rejects as no language', () => {
     expect(transformRunTexts(['i'], ['uppercase'], ['not a tag!'])[0].text).toBe('I');
+  });
+
+  it('maps untagged text under the root locale, never the host default', () => {
+    for (const lang of [undefined, '', 'not a tag!']) {
+      expect(caseLocale(lang)).toBe('und');
+      expect(transformRunTexts(['i'], ['uppercase'], [lang])[0].text).toBe('I');
+    }
+  });
+
+  it('keeps final sigma in a Greek run beside a run in another language', () => {
+    const out = transformRunTexts(['ΟΣ', ' ABC'], ['lowercase', 'lowercase'], ['el', 'en']);
+    expect(out.map((o) => o.text)).toEqual(['ος', ' abc']);
+  });
+
+  it('drops a Turkish dot after I beside a run in another language, source map included', () => {
+    const out = transformRunTexts(['I\u0307', ' X'], ['lowercase', 'lowercase'], ['tr', 'en']);
+    expect(out).toEqual([{ text: 'i', srcMap: { length: 2, starts: [0], ends: [2] } }, { text: ' x' }]);
+  });
+
+  it('titlecases an uppercase digraph', () => {
+    expect(one('\u01C4ungla', 'capitalize').text).toBe('\u01C5ungla');
+    expect(one('\u01C7ubljana', 'capitalize').text).toBe('\u01C8ubljana');
+    expect(one('\u01CAegos', 'capitalize').text).toBe('\u01CBegos');
+    expect(one('\u01F1ilan', 'capitalize').text).toBe('\u01F2ilan');
+  });
+
+  it('leaves a Georgian Mkhedruli word as it is, its titlecase being itself', () => {
+    expect(one('ქართული ენა', 'capitalize').text).toBe('ქართული ენა');
   });
 });
 

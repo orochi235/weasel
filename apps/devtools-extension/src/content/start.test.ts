@@ -24,8 +24,9 @@ function fakeApi(panelOpen: Promise<unknown>) {
       },
     },
   } as unknown as ExtensionApi;
-  const ask = (m: unknown) => { for (const l of [...listeners]) l(m, undefined, () => {}); };
-  return { api, ports, sent, ask };
+  const answers: unknown[] = [];
+  const ask = (m: unknown) => { for (const l of [...listeners]) l(m, undefined, (x) => answers.push(x)); };
+  return { api, ports, sent, ask, answers };
 }
 
 const tick = () => new Promise((r) => setTimeout(r));
@@ -72,6 +73,54 @@ describe('the content script', () => {
     f.ports[0]!.disconnect();
     f.ask(CONNECT_REQUEST);
     expect(f.ports).toHaveLength(2);
+  });
+});
+
+describe('a content script whose connection fails', () => {
+  it('answers a connect request false, stays unconnected, and connects on the next request', () => {
+    const f = fakeApi(Promise.resolve(false));
+    const connect = f.api.runtime.connect;
+    f.api.runtime.connect = () => { throw new Error('Extension context invalidated.'); };
+    startContentScript(f.api, window);
+    f.ask(CONNECT_REQUEST);
+    expect(f.answers).toEqual([false]);
+    f.api.runtime.connect = connect;
+    f.ask(CONNECT_REQUEST);
+    expect(f.answers).toEqual([false, true]);
+    expect(f.ports).toHaveLength(1);
+  });
+
+  it('stays unconnected, rejecting nothing, when the hello says to connect and the connection throws', async () => {
+    // vitest fails the run on an unhandled rejection.
+    const f = fakeApi(Promise.resolve(true));
+    f.api.runtime.connect = () => { throw new Error('Extension context invalidated.'); };
+    startContentScript(f.api, window);
+    await tick();
+    expect(f.ports).toEqual([]);
+  });
+});
+
+describe('a connect request heard while a port is open', () => {
+  it('connects once more when that port is refused', async () => {
+    const f = fakeApi(Promise.resolve(true));
+    startContentScript(f.api, window);
+    await tick();
+    f.ask(CONNECT_REQUEST);
+    expect(f.ports).toHaveLength(1);
+    // The background refuses the port that the hello's answer opened, after the request reached the script.
+    f.ports[0]!.disconnect();
+    expect(f.ports).toHaveLength(2);
+    // Only once: the second port going brings no third.
+    f.ports[1]!.disconnect();
+    expect(f.ports).toHaveLength(2);
+  });
+
+  it('does not reconnect when its port goes with no request heard meanwhile', async () => {
+    const f = fakeApi(Promise.resolve(true));
+    startContentScript(f.api, window);
+    await tick();
+    f.ports[0]!.disconnect();
+    expect(f.ports).toHaveLength(1);
   });
 });
 

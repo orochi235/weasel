@@ -56,6 +56,8 @@ function walkOver<TNode extends { pose: TPose }, TPose>(tree: ProposedTree<TNode
       ...(a.composePose ? { composePose: a.composePose.bind(a) } : {}),
       ...(a.childFrame ? { childFrame: a.childFrame.bind(a) } : {}),
       ...(a.pickIdOf ? { pickIdOf: (id: string) => (tree.get(id) === undefined ? a.pickIdOf!(id) : undefined) } : {}),
+      // The proposed nodes are this frame's: a container holding one answers no version.
+      ...(a.childrenVersion ? { childrenVersion: (id: string) => (tree.holds(id) || tree.get(id) !== undefined ? undefined : a.childrenVersion!(id)) } : {}),
     }),
     only: () => (_parent, children) => children.filter((id) => tree.get(id) !== undefined || tree.holds(id)),
     has: (id) => tree.get(id) !== undefined,

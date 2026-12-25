@@ -5,9 +5,11 @@
  */
 import type { Action, InvocationCtx, NodeId, OngoingHandle, ProposedNode, RectPose, Scene, AnyScene } from '@weasel-js/core';
 import type { PlotPoint } from '../marks/types';
-import { textMeasure, type PlotMeasure } from '../measure';
+import type { PlotMeasure } from '../measure';
 import { compilePlot, type PlotData } from '../plotData';
-import { plotMarkOf, plotRootOf, plotSizeOf, redrawSpecs, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
+import {
+  plotMarkOf, plotMeasureOf, plotRootOf, plotSizeOf, previewPlotTrait, redrawSpecs, replacePlotData, type PlotSceneData, type PlotSpec,
+} from '../plotScene';
 import { plotEditorOf } from './editors';
 import { createPlotFrame, isPlotNodeEditable, plotHandleScratchOf, type PlotFrame } from './handleLayer';
 import { redrawnMarks } from './redrawn';
@@ -25,7 +27,7 @@ export interface PlotEdit {
  *  where `createPlotEditingContribution` hands these on to the handle layer. */
 export interface PlotDragOptions extends PlotFrame {
   id?: string;
-  /** Default {@link textMeasure}. */
+  /** Default the one each plot's root was compiled with ({@link plotMeasureOf}). */
   measure?: PlotMeasure;
   /** Defaults to {@link replacePlotData} against `deps.scene`, labeled "Edit value". */
   commit?: (edit: PlotEdit, ctx: InvocationCtx) => void;
@@ -41,11 +43,14 @@ interface PlotPress {
   /** From the world to the plot's coordinates, the grab offset included. */
   toPlot: (world: PlotPoint) => PlotPoint;
   redraw: (data: PlotData) => PlotSpec<string>[];
+  /** The root's data as shown while `data` is proposed: its trait carrying the proposal and the held axis, so the
+   *  summary a dense chart paints reads what the marks read. Shown only, never stored. */
+  previewRoot: (data: PlotData) => PlotSceneData;
   isCurrent: () => boolean;
   deps: InvocationCtx['deps'];
 }
 
-function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): PlotPress | null {
+function pressOf(ctx: InvocationCtx, explicit: PlotMeasure | undefined, frame: PlotFrame): PlotPress | null {
   const pressed = plotHandleScratchOf(ctx.drag?.affordance);
   const scene = ctx.deps.scene as AnyScene | undefined;
   const root = pressed === null ? undefined : scene?.get(pressed.rootId as NodeId);
@@ -55,6 +60,7 @@ function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): Pl
   if (pressed === null || scene === undefined || root === undefined || trait === null || mark === null || editor === null) return null;
   const rootId = root.id;
   const markId = pressed.markId as NodeId;
+  const measure = plotMeasureOf(trait, explicit);
   const editable = () => isPlotNodeEditable(scene, rootId) && isPlotNodeEditable(scene, markId)
     && scene.get(markId)?.parent === rootId;
   if (!editable()) return null;
@@ -81,21 +87,22 @@ function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): Pl
     toPlot: (w) => { const p = at(w); return { x: p.x + grab.x, y: p.y + grab.y }; },
     // Drawn on the axis the pointer is read through, held from the press; the commit fits it afresh.
     redraw: (data) => redrawSpecs(scene, pressed.rootId, compilePlot(data, size, trait.theme, measure, hold)),
+    previewRoot: (data) => ({ ...(root.data as object), plot: previewPlotTrait(trait, data, measure, hold) }) as PlotSceneData,
     isCurrent,
     deps: ctx.deps,
   };
 }
 
 /** The default commit: the spec into the root, its marks rebuilt, as one history entry, "Edit value". */
-export function commitPlotToScene(edit: PlotEdit, ctx: InvocationCtx, measure: PlotMeasure = textMeasure): void {
+export function commitPlotToScene(edit: PlotEdit, ctx: InvocationCtx, measure?: PlotMeasure): void {
   const scene = ctx.deps.scene as AnyScene | undefined;
   if (scene === undefined || plotRootOf(scene.get(edit.rootId as NodeId)) === null) return;
-  replacePlotData(scene as Scene<unknown, string, RectPose>, edit.rootId, edit.data, { label: 'Edit value', measure });
+  replacePlotData(scene as Scene<unknown, string, RectPose>, edit.rootId, edit.data, { label: 'Edit value', ...(measure ? { measure } : {}) });
 }
 
 /** The `plot.editValue` action: an ongoing drag that moves one value of a plot, previewing the marks it redraws. */
 export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
-  const measure = opts.measure ?? textMeasure;
+  const measure = opts.measure;
   const commit = opts.commit ?? ((edit: PlotEdit, ctx: InvocationCtx) => commitPlotToScene(edit, ctx, measure));
   return {
     id: opts.id ?? EDIT_PLOT_VALUE_ACTION_ID,
@@ -115,6 +122,8 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
         let dropped = new Map<string, PlotSceneData>();
         // The marks only the proposed spec draws.
         let added: ProposedNode[] = [];
+        // The root, shown with the proposal so the summary it paints when dense follows the drag.
+        let rootShown: PlotSceneData | null = null;
         let open = true;
         const scene = ctx.deps.scene as AnyScene;
         const previewing = () => (open && next !== null && p.isCurrent() ? shown : null);
@@ -124,13 +133,18 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
             if (!p.isCurrent()) return;
             next = p.propose(p.toPlot(moveCtx.world));
             ({ shown, dropped, added } = redrawnMarks(scene, p.rootId, p.redraw(next)));
+            rootShown = p.previewRoot(next);
           },
           previewIds: () => {
             const specs = previewing();
-            return specs === null ? null : [...specs.keys(), ...dropped.keys()];
+            return specs === null ? null : [...specs.keys(), ...dropped.keys(), p.rootId];
           },
           previewPose: (id) => previewing()?.get(id)?.pose ?? null,
-          previewData: (id) => (previewing() === null ? null : shown.get(id)?.data ?? dropped.get(id) ?? null),
+          previewData: (id) => {
+            if (previewing() === null) return null;
+            if (id === p.rootId) return rootShown;
+            return shown.get(id)?.data ?? dropped.get(id) ?? null;
+          },
           previewAdds: () => (previewing() === null ? null : added),
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;

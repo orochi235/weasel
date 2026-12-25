@@ -98,13 +98,15 @@ class Painter<K, P> {
     let key: K | null = area;
     while (key !== null && scheme.levelOf(key) > z) key = scheme.parentOf(key);
     const lead = key === null || key === spot ? undefined : this.held(key);
-    if (lead === undefined) return this.fill(area, area, weight, pass, undefined);
-    const own = lead.stale ? this.held(spot) : undefined;
-    // An edit the wanted level has baked and this one has not shows at once, with no fade.
+    // An edit the wanted level has baked and what this level shows has not shows at once, with no fade:
+    // what this level shows is its own tile, or where that is missing, the stand-in found for it.
+    const shown = lead ?? (key === null || key === spot ? undefined : this.standIn(area));
+    const own = shown?.stale ? this.held(spot) : undefined;
     if (own !== undefined && !own.stale) {
       this.draw(area, own, weight, pass, true);
       return pass + 1;
     }
+    if (lead === undefined) return this.fill(area, area, weight, pass, undefined);
     const left = this.draw(area, lead, weight, pass);
     return left > 0 ? this.fill(area, area, left, pass + 1, lead) : pass + 1;
   }
@@ -134,22 +136,32 @@ class Painter<K, P> {
     return pass;
   }
 
+  /** The coarser tile `fill` would stand in for `area` first, where no finer tile is held for it. */
+  private standIn(area: K): HeldTile<K, P> | undefined {
+    const { scheme, upTo } = this.in_;
+    if (this.paths().has(scheme.idOf(area))) return undefined;
+    return this.heldAbove(area, Math.max(0, Math.min(upTo, scheme.levelOf(area) - this.coarsest))) ?? undefined;
+  }
+
   /** Draw `tile`'s part of `area` at as much of `weight` as it has faded in to, `whole` for all of it, and answer
    *  what is left. */
   private draw(area: K, tile: HeldTile<K, P>, weight: number, pass: number, whole = false): number {
     const { scheme, frame, now, fadeMs } = this.in_;
-    if (tile.stale && !this.listed.has(tile.id)) {
-      this.listed.add(tile.id);
-      this.stale.push(tile.key);
-    }
     tile.drawnAt = frame;
     const a = !whole && fadeMs > 0 && tile.bornAt > this.since ? Math.min(1, Math.max(0, (now - tile.bornAt) / fadeMs)) : 1;
     if (a < 1) this.fading = true;
     const share = weight * a;
     if (share > 0) {
-      const id = `${scheme.idOf(area)} ${tile.id}`;
+      // Only a tile that puts a quad on screen is listed as a stale one drawn.
+      if (tile.stale && !this.listed.has(tile.id)) {
+        this.listed.add(tile.id);
+        this.stale.push(tile.key);
+      }
+      // The area's id is length-prefixed, so no two pairs of ids, whatever characters they hold, share a key.
+      const areaId = scheme.idOf(area);
+      const id = `${areaId.length}:${areaId}${tile.id}`;
       const was = this.draws.get(id);
-      const all = scheme.idOf(area) === tile.id;
+      const all = areaId === tile.id;
       this.draws.set(id, was ? { ...was, alpha: was.alpha + share } : {
         at: area, tile, source: all ? new Float64Array(2 * scheme.dim).fill(1, scheme.dim) : subRect(scheme, tile.key, area), alpha: share, pass,
       });

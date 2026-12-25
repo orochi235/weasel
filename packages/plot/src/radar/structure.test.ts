@@ -21,12 +21,17 @@ describe('radar structure', () => {
     compiles(d);
   });
 
-  it('carries each curve\'s values with the axes as they come, go and move', () => {
-    expect(insertRadarAxis(R, 1, { id: 'n' }).curves.map((c) => c.values)).toEqual([[1, 0, 2, 3], [4, 0, 0, 0]]);
-    expect(removeRadarAxis(R, 0).curves.map((c) => c.values)).toEqual([[2, 3], [0, 0]]);
+  it('carries each curve\'s values with the axes as they come, go and move, a short curve staying short', () => {
+    // The new axis takes 0 in each curve that reaches it; curve y stops at axis a, so it gains no value past it.
+    expect(insertRadarAxis(R, 1, { id: 'n' }).curves.map((c) => c.values)).toEqual([[1, 0, 2, 3], [4, 0]]);
+    expect(insertRadarAxis(R, 3, { id: 'n' }).curves.map((c) => c.values)).toEqual([[1, 2, 3, 0], [4]]);
+    expect(removeRadarAxis(R, 0).curves.map((c) => c.values)).toEqual([[2, 3], []]);
+    expect(removeRadarAxis(R, 2).curves.map((c) => c.values)).toEqual([[1, 2], [4]]);
     const moved = moveRadarAxis(R, 0, 2);
     expect(moved.axes.map((a) => a.id)).toEqual(['b', 'c', 'a']);
-    expect(moved.curves[0]!.values).toEqual([2, 3, 1]);
+    expect(moved.curves.map((c) => c.values)).toEqual([[2, 3, 1], [NaN, NaN, 4]]);
+    expect(moveRadarAxis(R, 2, 0).curves[1]!.values).toEqual([NaN, 4]);
+    expect(moveRadarAxis(R, 1, 2).curves[1]!.values).toEqual([4]);
   });
 
   it('moves and removes curves and sets ids, refusing one already held', () => {
