@@ -301,10 +301,7 @@ describe("a replaced instrument's 3D mark", () => {
   });
 
   it('stays for a three.js renderer still drawing in the trial, which announced only when built', async () => {
-    await swap(
-      solid('Kept', undefined, <ThreeScene />),
-      solid('Kept', undefined, <ThreeScene />),
-    );
+    await swap(solid('Kept', undefined, <ThreeScene />), solid('Kept', undefined, <ThreeScene />));
     expect(badge()).not.toBeNull();
   });
 });

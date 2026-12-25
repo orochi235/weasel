@@ -55,7 +55,12 @@ export function answersOf(instruments: InstrumentList): Record<string, AnswerSou
 export function toolIdsOf(instruments: InstrumentList): Record<string, readonly string[]> {
   const out: Record<string, readonly string[]> = {};
   for (const { name, tools } of instruments) {
-    if (tools) setOwn(out, name, tools.tools.map((t) => t.id));
+    if (tools)
+      setOwn(
+        out,
+        name,
+        tools.tools.map((t) => t.id),
+      );
   }
   return out;
 }

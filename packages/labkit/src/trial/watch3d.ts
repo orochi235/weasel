@@ -201,9 +201,7 @@ function wrapGpuPipelines(g: Global): void {
 
 /** `descriptor`, or where it has a depth attachment and color attachments in an iterable other than an array, a copy
  *  holding them in one: WebGPU consumes the iterable, which may be one-shot, and the watch reads it too. */
-function withListedAttachments(
-  descriptor: PassDescriptor | undefined,
-): PassDescriptor | undefined {
+function withListedAttachments(descriptor: PassDescriptor | undefined): PassDescriptor | undefined {
   const listed = descriptor?.colorAttachments;
   if (!descriptor?.depthStencilAttachment || !listed || Array.isArray(listed)) return descriptor;
   return { ...descriptor, colorAttachments: [...listed] };

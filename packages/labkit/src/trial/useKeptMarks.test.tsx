@@ -39,7 +39,7 @@ describe('useKeptMarks', () => {
   it.each([
     ['still pending', false],
     ['finished', true],
-  ])('loads A again on returning to it from B, with B\'s load %s', async (_, bFinishes) => {
+  ])("loads A again on returning to it from B, with B's load %s", async (_, bFinishes) => {
     let docA = 'before';
     const a: AnnotationStorage = { load: vi.fn(async () => docA as never), save: vi.fn() };
     let finishB: (v: unknown) => void = () => {};

@@ -1,3 +1,4 @@
+import { useLatest } from '@weasel-js/core';
 import {
   isPrefLeaf,
   isPrefSection,
@@ -7,7 +8,6 @@ import {
   prefReader,
   prefSchemaHolding,
 } from '@weasel-js/prefs';
-import { useLatest } from '@weasel-js/core';
 import {
   createContext,
   createElement,

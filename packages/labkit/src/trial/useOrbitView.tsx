@@ -94,7 +94,8 @@ export function TrialOrbitProvider({
     const el = root.current;
     return undeclared && el ? watch3d(el, declare) : undefined;
   }, [undeclared, root, declare]);
-  const missing = holders > 0 ? 'useOrbitView' : found?.instrument === instrument ? found.how : null;
+  const missing =
+    holders > 0 ? 'useOrbitView' : found?.instrument === instrument ? found.how : null;
   return (
     <TrialOrbitContext.Provider value={orbit}>
       <OrbitViewContext.Provider value={hold}>

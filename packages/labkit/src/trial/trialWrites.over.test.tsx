@@ -104,9 +104,11 @@ describe("the lab's record of writes to its `over` its values have not taken yet
     expect(heard).toEqual([100, 100]);
   });
 
-  it('has a second trial writing the same path in the same event start from the first one\'s value', () => {
+  it("has a second trial writing the same path in the same event start from the first one's value", () => {
     const store = createLabStore({ instruments: [instrument] });
-    store.setState({ trials: addTrial(addTrial([], [instrument], 'Sized'), [instrument], 'Sized') });
+    store.setState({
+      trials: addTrial(addTrial([], [instrument], 'Sized'), [instrument], 'Sized'),
+    });
     const [a, b] = store.getState().trials.map((t) => t.id);
     const schema = unruledConfigSchema(instrument);
     if (!schema || !a || !b) throw new Error('two trials with a schema');

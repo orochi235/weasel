@@ -100,7 +100,10 @@ function LabZoomControls() {
     () => (cameras && focusedTrialId ? cameras.get(focusedTrialId) : null),
     noCamera,
   );
-  const stored = useStore(storeCtx.store, (s) => s.trials.find((t) => t.id === focusedTrialId)?.view);
+  const stored = useStore(
+    storeCtx.store,
+    (s) => s.trials.find((t) => t.id === focusedTrialId)?.view,
+  );
   const instrument = useStore(storeCtx.store, (s) => {
     const name = s.trials.find((t) => t.id === focusedTrialId)?.instrumentName;
     return s.instruments?.find((i) => i.name === name);

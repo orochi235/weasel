@@ -54,7 +54,10 @@ export function useWriteGestures({
 
   /** How a gesture whose first write found `before` tells it is back there: `back` where the write gave one. */
   const backOf = useCallback(
-    (before: TrialRecord | undefined, back: (() => boolean) | undefined): (() => boolean) | null => {
+    (
+      before: TrialRecord | undefined,
+      back: (() => boolean) | undefined,
+    ): (() => boolean) | null => {
       if (back) return back;
       if (!before) return null;
       const start = readTrialEdit(before);

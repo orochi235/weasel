@@ -95,9 +95,7 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
       }
       const s = get();
       const trials = s.trials.map((w) =>
-        changed.has(w.instrumentName)
-          ? rehydratedTrial(w, hooks.serializers, next)
-          : w,
+        changed.has(w.instrumentName) ? rehydratedTrial(w, hooks.serializers, next) : w,
       );
       const savedSnapshots = s.savedSnapshots.map((sn) =>
         changed.has(sn.instrumentName) ? rehydrated('snapshot', sn, next) : sn,

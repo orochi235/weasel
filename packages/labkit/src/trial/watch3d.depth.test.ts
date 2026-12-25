@@ -24,7 +24,9 @@ class FakeGpuPass {
 let begunWith: unknown[] = [];
 class FakeGpuEncoder {
   beginRenderPass(descriptor: unknown): FakeGpuPass {
-    begunWith = [...((descriptor as { colorAttachments?: Iterable<unknown> }).colorAttachments ?? [])];
+    begunWith = [
+      ...((descriptor as { colorAttachments?: Iterable<unknown> }).colorAttachments ?? []),
+    ];
     return new FakeGpuPass();
   }
 }

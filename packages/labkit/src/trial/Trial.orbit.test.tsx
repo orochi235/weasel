@@ -121,7 +121,7 @@ describe("an orbit trial whose instrument's maximum distance drops below its sto
         initialState: () => ({}),
         render: ({ trial }) => <output data-testid="zoom">{trial.zoom}</output>,
         orbit: { initialView: { distance: home }, limits: { minDistance: 1, ...limits } },
-      });
+      }) as Instrument;
     const lab = (instrument: Instrument) => (
       <Lab instruments={[instrument]}>
         <Capture />
