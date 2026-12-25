@@ -156,4 +156,21 @@ describe('strokeKey', () => {
     ].map(strokeKey);
     expect(new Set(keys).size).toBe(keys.length);
   });
+
+  it('keys a stroke that draws only its heads apart from no stroke, and by its heads', () => {
+    const none = strokeKey(undefined);
+    expect(strokeKey({ markerEnd: 'arrow' })).not.toBe(none);
+    expect(strokeKey({ markerEnd: 'arrow' })).not.toBe(strokeKey({ markerEnd: 'circle' }));
+    expect(strokeKey({ markerEnd: 'arrow' })).not.toBe(strokeKey({ markerStart: 'arrow' }));
+    // A dash that draws no line still leaves the heads, in the stroke's paint.
+    expect(strokeKey({ ...red, dash: [Infinity, 1], markerEnd: 'arrow' })).not.toBe(none);
+    expect(strokeKey({ ...red, dash: [Infinity, 1], markerEnd: 'arrow' })).not.toBe(strokeKey({ dash: [Infinity, 1], markerEnd: 'arrow', width: 2 }));
+  });
+
+  it('keys heads at a width nothing draws at as no stroke', () => {
+    const none = strokeKey(undefined);
+    expect(strokeKey({ markerEnd: 'arrow', width: 0 })).toBe(none);
+    expect(strokeKey({ markerEnd: 'arrow', width: Infinity })).toBe(none);
+    expect(strokeKey({ ...red, markerEnd: 'arrow', width: { px: 0 } })).toBe(none);
+  });
 });
