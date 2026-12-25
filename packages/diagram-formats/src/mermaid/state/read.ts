@@ -31,6 +31,8 @@ class StateReader {
   readonly edges: DataEdge[] = [];
   readonly notes: DataNode[] = [];
   readonly noteEdges: DataEdge[] = [];
+  /** The states notes stand beside, and each note's scope: a note places its state only where nothing else does. */
+  readonly noted: [id: string, scope: string | null][] = [];
   direction: MermaidDirection | undefined;
 
   constructor(readonly compositeIds: ReadonlySet<string>, readonly mint: IdMint) {}
@@ -44,14 +46,14 @@ class StateReader {
     return comp;
   }
 
-  draft(id: string, scope: string | null): StateDraft {
+  draft(id: string, scope: string | null, place = true): StateDraft {
     if (this.compositeIds.has(id)) return { lines: [], named: false, described: false };
     let d = this.states.get(id);
     if (d === undefined) {
       d = { lines: [id], named: false, described: false };
       this.states.set(id, d);
     }
-    this.membership.place(id, scope);
+    if (place) this.membership.place(id, scope);
     return d;
   }
 
@@ -128,8 +130,16 @@ class StateReader {
     const id = this.mint.next('note');
     if (s.side === 'left') this.warnings.add('Mermaid note sides were dropped.');
     this.notes.push({ id, outline: 'note', lines: s.text.split('\n').map((l) => decodeEntities(l, true)) });
-    this.draft(s.id, scope);
+    this.membership.place(id, scope);
+    this.draft(s.id, scope, false);
+    this.noted.push([s.id, scope]);
     this.noteEdges.push({ from: id, to: s.id, colors: { dash: [4, 4], markerEnd: null } });
+  }
+
+  /** Places each state a note stands beside that nothing else placed, in the note's scope, once every statement is read,
+   *  so a note inside a composite never pulls in a state declared outside it, even one declared later. */
+  placeNoted(): void {
+    for (const [id, scope] of this.noted) if (!this.compositeIds.has(id) && !this.membership.has(id)) this.membership.place(id, scope);
   }
 
   node(id: string, d: StateDraft, direction: LayoutDirection | undefined): DataNode {
@@ -161,6 +171,7 @@ export function readStateDiagram(text: string): ImportResult {
   const { source, stmts } = parseStateDiagram(text);
   const r = new StateReader(compositeIdsOf(stmts), new IdMint(namedIds(stmts)));
   r.walk(stmts, null);
+  r.placeNoted();
   const direction = r.direction !== undefined ? DIRECTIONS[r.direction] : undefined;
   const nodes = [...r.states].map(([id, d]) => r.node(id, d, direction));
   const containers: DataContainer[] = [...r.composites].map(([id, c]) => {

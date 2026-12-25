@@ -97,6 +97,29 @@ describe('reading a Mermaid state diagram', () => {
     expect(label('state "Old" as Run\nstate "New" as Run {\n a\n}')).toBe('New');
     expect(page('stateDiagram-v2\nstate "Order processing" as Run\nstate Run {\n a\n}').data.nodes.map((n) => n.id)).toEqual(['a']);
   });
+
+  it('keeps a note in the scope it is written in, read, written, and read again, without pulling in a state from outside', () => {
+    /** Each container's or lane's members, and which hold the note's id. */
+    const scopes = (text: string) => {
+      const p = page(text);
+      const note = p.data.nodes.find((n) => n.outline === 'note')!.id;
+      const of = (members: readonly string[] | undefined) => (members ?? []).map((m) => (m === note ? 'NOTE' : m)).filter((m) => !/region/.test(m));
+      return (p.data.containers ?? []).flatMap((c) => (c.lanes !== undefined ? c.lanes.map((l) => [l.id.replace(/-\d+$/, ''), of(l.members)]) : [[c.id, of(c.members)]]));
+    };
+    const cases: [string, unknown[]][] = [
+      ['state Run {\n  A\n  note right of A : Retry here\n}', [['Run', ['A', 'NOTE']]]],
+      ['state Run {\n  state Inner {\n    A\n    note right of A : x\n  }\n}', [['Run', ['Inner']], ['Inner', ['A', 'NOTE']]]],
+      ['state Run {\n  A\n  note right of A : x\n  --\n  B\n}', [['Run-region', ['A', 'NOTE']], ['Run-region', ['B']]]],
+      ['state Run {\n  A\n}\nnote right of A : x', [['Run', ['A']]]],
+      ['X\nstate Run {\n  A\n  note right of X : x\n}', [['Run', ['A', 'NOTE']]]],
+      ['state Run {\n  A\n  note right of X : x\n}\nstate Other {\n  X\n}', [['Run', ['A', 'NOTE']], ['Other', ['X']]]],
+    ];
+    for (const [body, expected] of cases) {
+      const text = `stateDiagram-v2\n${body}`;
+      expect(scopes(text)).toEqual(expected);
+      expect(scopes(writeStateDiagram(readStateDiagram(text).document).text)).toEqual(expected);
+    }
+  });
 });
 
 describe('writing a Mermaid state diagram', () => {
