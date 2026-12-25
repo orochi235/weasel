@@ -137,7 +137,8 @@ describe('extractShapes', () => {
   });
 
   it("gives a pencil's path by type, whichever branch built it", () => {
-    expect(index.shapes.pencil!.data.find((p) => p.name === 'path')?.type).toBe('PolygonPath | RectPath');
+    const type = index.shapes.pencil!.data.find((p) => p.name === 'path')!.type;
+    expect(type.split(' | ').sort()).toEqual(['PolygonPath', 'RectPath']);
   });
 
   it('labels no expression as a default', () => {
@@ -154,7 +155,7 @@ describe('extractShapes', () => {
     ].join('\n'));
     const blob = extractShapes(project, '/repo').blob!;
     expect(blob.data).toEqual([
-      { name: 'a', type: 'number | string', optional: false },
+      { name: 'a', type: expect.stringMatching(/^(number \| string|string \| number)$/), optional: false },
       { name: 'b', type: 'string', optional: true },
       { name: 'c', type: expect.any(String), optional: true },
     ]);
