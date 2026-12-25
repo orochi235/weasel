@@ -50,10 +50,10 @@ export interface MermaidFlowchart {
   stmts: MermaidStmt[];
 }
 
-function metaRecord(text: string, line: number): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [k, v] of metaOf(text, line)) setOwn(out, k, v);
-  return out;
+/** `text`'s fields laid over `into`, a later field over an earlier one of its name. */
+function metaRecord(text: string, line: number, into: Record<string, string> = {}): Record<string, string> {
+  for (const [k, v] of metaOf(text, line)) setOwn(into, k, v);
+  return into;
 }
 
 const KEYWORDS = new Set(['subgraph', 'direction', 'classDef', 'class', 'style', 'linkStyle', 'click', 'accTitle', 'accDescr']);
@@ -158,7 +158,7 @@ export function parseFlowchart(text: string): MermaidFlowchart {
     }
     for (let m = peek(); m?.kind === 'meta' || m?.kind === 'class'; m = peek()) {
       i++;
-      if (m.kind === 'meta') ref.meta = metaRecord(m.value, m.line);
+      if (m.kind === 'meta') ref.meta = metaRecord(m.value, m.line, ref.meta);
       else ref.classes.push(m.value);
     }
     return ref;
