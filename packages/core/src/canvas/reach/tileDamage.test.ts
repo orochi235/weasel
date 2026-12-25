@@ -3,6 +3,7 @@ import { boxesMeet, createPlaneScheme, TilePyramid, type PlaneTileKey, type Plan
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
 import { defaultPaintBounds } from '../defaultDrawOne';
+import { createColorOverrideRegistry } from '@weasel-js/animator';
 import { createSceneTileSources } from './tileDamage';
 
 const fill = { fill: { paint: { kind: 'solid' as const, color: 'red' } } };
@@ -96,5 +97,22 @@ describe('a tiled scene layer\'s damage', () => {
     scene.setPose(a, { x: 5, y: 0, width: 10, height: 10 });
     expect((again.damage.since() as ArrayLike<number>[]).length).toBeGreaterThan(0);
     expect(first.damage.since()).toEqual([]);
+  });
+
+  it('stales a node whose color is a function of time on every read, until the function is cleared', () => {
+    const scene = createScene<typeof fill, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 10, y: 10, width: 20, height: 20 }, data: fill });
+    const colorOverrides = createColorOverrideRegistry();
+    const src = createSceneTileSources(scene, defaultPaintBounds as never, undefined, () => ({ colorOverrides }))('main');
+    expect(src.damage.since()).toEqual([]);
+    colorOverrides.set(a, 'fill', (base, t) => base.map((v) => v * (t % 2)));
+    const at = (boxes: ReturnType<typeof src.damage.since>) => (boxes === 'all' ? 'all' : boxes.map((b) => Array.from(b)));
+    expect(at(src.damage.since())).toContainEqual([10, 10, 30, 30]);
+    // No version moved, but the next frame resolves the color at a new time.
+    expect(at(src.damage.since())).toContainEqual([10, 10, 30, 30]);
+    expect(at(src.damage.since())).toContainEqual([10, 10, 30, 30]);
+    colorOverrides.clear(a, 'fill');
+    expect(at(src.damage.since())).toContainEqual([10, 10, 30, 30]);
+    expect(src.damage.since()).toEqual([]);
   });
 });
