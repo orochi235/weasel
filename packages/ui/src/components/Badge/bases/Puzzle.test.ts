@@ -28,6 +28,14 @@ describe('the puzzle base', () => {
     }
   });
 
+  it('leaves a neck between two opposite sockets at the largest tab size', () => {
+    const verts = vertices(Puzzle.build({ top: 'flat', right: 'in', bottom: 'flat', left: 'in', tabSize: 40, arcSamples: 18 }, 100, 100).bodyPath);
+    // The left socket reaches right from x = 0, the right socket left from x = 100.
+    const leftReach = Math.max(...verts.filter(([x, y]) => x < 50 && y > 5 && y < 95).map(([x]) => x));
+    const rightReach = Math.min(...verts.filter(([x, y]) => x > 50 && y > 5 && y < 95).map(([x]) => x));
+    expect(rightReach - leftReach).toBeGreaterThanOrEqual(4 - 1e-9);
+  });
+
   it('draws a 40 tab where no two sockets could meet', () => {
     const at = (tabSize: number) => Puzzle.build({ top: 'out', right: 'flat', bottom: 'out', left: 'in', tabSize }, 80, 80).bodyPath;
     expect(at(40)).not.toBe(at(30));
