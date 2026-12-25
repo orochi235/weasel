@@ -80,16 +80,14 @@ const RELEASE_LABEL = 'Release';
 /** What releasing `effects` does: their sources, the ops showing those they hid, and everything it removes. */
 function releasePlan(scene: AnyScene, effects: readonly AnyNode[]) {
   const leaving = effects.map((n) => n.id);
+  // Every effect the batch removes, those reading a released one included: none of them still hides a source.
+  const going = scene.removalClosure(leaving).flatMap((id) => scene.get(id) ?? []);
   const sources = new Set(effects.flatMap((e) => sourcesOf(e).filter((id) => scene.get(id) !== undefined)));
   const show: Op[] = [];
-  const shown = new Set<NodeId>();
-  for (const source of sources) {
-    const ops = releasedOps(scene, source, effects, RELEASE_LABEL);
-    if (ops.length > 0) shown.add(source);
-    show.push(...ops);
-  }
-  const removes = [...leaving, ...hiddenSourcesTakenWith(scene, leaving, shown)];
-  return { leaving, sources, show, shown, removes };
+  for (const source of sources) show.push(...releasedOps(scene, source, going, RELEASE_LABEL, effects));
+  // A released effect's own sources stay, whatever else hid them; a cascaded effect's other hidden sources go with it.
+  const removes = [...leaving, ...hiddenSourcesTakenWith(scene, leaving, sources)];
+  return { leaving, sources, show, removes };
 }
 
 /**
@@ -109,7 +107,7 @@ export const releasePathEffectAction: Action & { requires: string[] } = {
       const scene = deps.scene as AnyScene | undefined;
       const effects = selectedEffects(deps);
       if (!scene || effects.length === 0) return;
-      const { leaving, sources, show, shown, removes } = releasePlan(scene, effects);
+      const { leaving, sources, show, removes } = releasePlan(scene, effects);
       if (reachesLocked(scene, removes)) return;
       const taken = new Set<NodeId>();
       const ops: Op[] = [...show];
@@ -118,7 +116,7 @@ export const releasePathEffectAction: Action & { requires: string[] } = {
         for (const id of scene.removalClosure([effect.id])) taken.add(id);
         ops.push(coreOps.deleteNode(scene, effect, RELEASE_LABEL));
       }
-      ops.push(...hiddenSourceDeleteOps(scene, leaving, RELEASE_LABEL, shown));
+      ops.push(...hiddenSourceDeleteOps(scene, leaving, RELEASE_LABEL, sources));
       // What the batch removes, worked out before it runs: the effects and the hidden sources they take.
       const gone = new Set(scene.removalClosure(removes));
       commitOps(deps, ops, RELEASE_LABEL, { select: [...sources].filter((id) => !gone.has(id)) });

@@ -127,6 +127,28 @@ describe('Release', () => {
     expect(hidden(scene, bend)).toBe(true);
   });
 
+  it('shows and keeps a source of the released effect that an effect deleted along the way also hid', () => {
+    const { scene, deps, select, selected } = setup(['r', 'p']);
+    run(bendAlongAction, deps);
+    const bend = selected()[0]!;
+    select([bend, 'p']);
+    run(bendAlongAction, deps);
+    const second = selected()[0]!;
+    expect(second).not.toBe(bend);
+    select([bend]);
+    run(releasePathEffectAction, deps);
+    expect(scene.get(bend as NodeId)).toBeUndefined();
+    expect(scene.get(second as NodeId)).toBeUndefined();
+    expect(scene.get('p' as NodeId)).toBeDefined();
+    expect(hidden(scene, 'p')).toBe(false);
+    expect(hidden(scene, 'r')).toBe(false);
+    expect(selected()).toEqual(['r', 'p']);
+    scene.undo();
+    expect(scene.get(second as NodeId)).toBeDefined();
+    expect(hidden(scene, 'p')).toBe(true);
+    expect(hidden(scene, bend)).toBe(true);
+  });
+
   it('keeps a source hidden that another effect still hides', () => {
     const { scene, deps, select, fx } = textAlong();
     select(['t2', 'p']);
