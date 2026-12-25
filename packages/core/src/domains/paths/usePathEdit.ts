@@ -7,7 +7,7 @@ import type { PathEditHost, PathEditOpening } from 'canvas/SceneCanvas/pathEditH
 import type { RenderLayer } from 'core/layers/render';
 import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
-import { liveAnchorMarkers, liveEditablePath, type EditableShape } from './editablePath';
+import { liveAnchorMarkers, liveDrawnPath, liveEditablePath, type EditableShape } from './editablePath';
 import { shownIn, type NodeFrame } from './nodeFrame';
 import { createPathEditingOverlayLayer } from './pathEditingOverlayLayer';
 import type { PathEditingOverlaySlotConfig } from 'canvas/layerSlots';
@@ -87,6 +87,11 @@ export function usePathEditOverlayLayer(
       },
       getPose: (id, previews, view) =>
         liveEditablePath(
+          id, live.current.nodeOf(id), previews, live.current.planeOfNode(id, view), state.getExtensions(),
+          live.current.frameOf?.(id) ?? null,
+        ),
+      getDrawnPose: (id, previews, view) =>
+        liveDrawnPath(
           id, live.current.nodeOf(id), previews, live.current.planeOfNode(id, view), state.getExtensions(),
           live.current.frameOf?.(id) ?? null,
         ),

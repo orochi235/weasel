@@ -5510,6 +5510,15 @@ Calls the lanes made without a ruling:
   only `{ kind: 'length' }` takes a `length`, so `{ kind: 'horizontal', length: 40 }` no longer typechecks, and the
   type can no longer be extended as an interface. Keeping `length` optional on every kind was the alternative
   (`path-tools.constraints` D30).
+- 2026-12-24 (the ruling's direction, scour fix 1710): `PathEditMarksCtx.drawnPath` is the stroke the node paints,
+  beside `path`, what path edit edits; they differ only for a node shown through a representation such as a spiro, and
+  the field is worked out only when read. The curvature comb reads it; anchor-indexed marks stay on `path`. A spiro
+  case in the comb was the alternative (`path-tools.constraints` D34).
+- 2026-12-24 (the fixer's call, scour fix 1710): broken constraint links draw as their entry's `overlay` in every view,
+  and core gained `CanvasExtensionApi.canvasKey` with `canvasKeyFrom(data)` so one overlay installed in several canvases
+  finds each canvas's scene; a link is skipped in a view that does not paint every node it ties. Letting a registered
+  layer opt into view passes was the alternative (`path-tools.constraints` D26).
+
 ## Audit scour fix 347 (2026-12-07): symmetry
 
 - 2026-12-07 (the fixer's call): where a wallpaper's row handle sits on its step handle, a press takes the row, and

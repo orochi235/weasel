@@ -32,7 +32,7 @@ function colorsOf(cmds: readonly DrawCommand[]): string[] {
 
 function marksOf(ext: PathEditExtension, path: PolygonPath, data: object = {}): DrawCommand[] {
   return ext.marks!({
-    id: 'p', node: { pose: path, data }, path, anchors: pathToAnchors(path) as AnchorSet,
+    id: 'p', node: { pose: path, data }, path, drawnPath: path, anchors: pathToAnchors(path) as AnchorSet,
     view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, toScreen: (p) => p, color: themed, isVisible: () => true, selected: null,
   } as PathEditMarksCtx) as DrawCommand[];
 }

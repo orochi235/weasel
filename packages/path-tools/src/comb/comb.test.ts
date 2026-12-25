@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { pathFromD, type View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { createPathEditingOverlayLayer } from '@weasel-js/core';
+import { createPathEditingOverlayLayer, pathEditPathOf } from '@weasel-js/core';
 import { createCombExtension, type PathEditCombOptions } from './comb';
+import { spiroNodeData } from '../spiro/spiroShape';
+import { spiroExtension } from '../spiro/spiroRepresentation';
 
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 // One curved segment, with both handles off their anchors, and one straight.
@@ -21,6 +23,31 @@ function draw(shown: readonly string[], comb?: PathEditCombOptions) {
 }
 
 describe('path-edit overlay curvature comb', () => {
+  it('combs a spiro\'s drawn curve, not the straight-sided control polygon path edit shows', () => {
+    const data = spiroNodeData([{
+      points: [{ x: 0, y: 0, kind: 'smooth' }, { x: 60, y: 40, kind: 'smooth' }, { x: 120, y: 0, kind: 'smooth' }],
+      closed: false,
+    }]);
+    const node = { pose: data.path, data: { representation: data.representation } };
+    const controls = pathEditPathOf(node, [spiroExtension])!;
+    expect(controls.coords).toHaveLength(6);
+    const extensions = [createCombExtension(() => ({ scale: 100, samplesPerSegment: 5 }))];
+    const envelope = { getIsVisible: () => (id: string) => id === 'path-edit.anchors' || id === 'path-edit.comb' };
+    const drawWith = (getDrawnPose?: () => typeof data.path) => createPathEditingOverlayLayer({
+      getEditingId: () => 'p',
+      getPose: () => controls,
+      ...(getDrawnPose ? { getDrawnPose } : {}),
+      getNode: () => node,
+      getExtensions: () => extensions,
+    }).draw(envelope as never, VIEW, { width: 400, height: 400, dpr: 1 }) as DrawCommand[];
+    const without = createPathEditingOverlayLayer({
+      getEditingId: () => 'p', getPose: () => controls, getNode: () => node, getExtensions: () => [],
+    }).draw(envelope as never, VIEW, { width: 400, height: 400, dpr: 1 }).length;
+    // Through the control polygon, the comb finds no curve.
+    expect(drawWith().length).toBe(without);
+    expect(drawWith(() => data.path).length).toBeGreaterThan(without);
+  });
+
   it('draws the comb only while chrome-caps shows it', () => {
     const plain = draw([], { scale: 100, samplesPerSegment: 5 }).length;
     // Teeth plus the line through their tips, for the one curved segment.

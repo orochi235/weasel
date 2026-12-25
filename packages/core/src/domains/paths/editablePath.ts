@@ -176,6 +176,27 @@ export function liveEditablePath(
   return pathFromPlane(pathEditPathOf(shown, extensions), plane);
 }
 
+/**
+ * The stroke node `id` paints right now, where it is not what path edit edits:
+ * the drawn path of a node shown through a representation (a spiro's curve,
+ * where path edit shows its control points), following `previews`, `toWorld`
+ * and `plane` as {@link liveEditablePath} does. Null where no representation
+ * is in use, as path edit then edits the drawn path itself.
+ */
+export function liveDrawnPath(
+  id: string,
+  node: EditableShape | undefined | null,
+  previews: readonly GesturePreviewSource[],
+  plane: PlaneMap | null,
+  extensions: readonly PathEditExtension[],
+  toWorld: { world(stored: unknown): unknown } | null = null,
+): PolygonPath | null {
+  if (!node) return null;
+  const shape = previewedShape(id, node, previews);
+  const shown = toWorld ? { ...shape, pose: toWorld.world(shape.pose) } : shape;
+  return formInUse(shown, extensions) ? pathFromPlane(resolveEditablePathOf(shown), plane) : null;
+}
+
 /** The marker of each anchor {@link liveEditablePath} shows for node `id`, as
  *  the representation reading its form draws them; null where path edit shows
  *  the drawn path, as it does for a form none reads or one that no longer
