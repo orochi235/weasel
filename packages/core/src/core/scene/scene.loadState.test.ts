@@ -85,4 +85,32 @@ describe('Scene — loadState', () => {
     expect(scene.toJSON()).toEqual(good);
     expect(scene.history.undoDepth()).toBe(2);
   });
+
+  it('clears history once the loaded document is built, so a history listener edits that document', () => {
+    const { scene, add } = makeScene();
+    add('a');
+    add('b');
+    const json = scene.toJSON();
+    scene.remove(asNodeId('b'));
+    const seen: boolean[] = [];
+    let armed = true;
+    scene.history.subscribe(() => {
+      if (!armed) return;
+      armed = false;
+      seen.push(scene.get(asNodeId('b')) !== undefined);
+      if (scene.get(asNodeId('b')) === undefined) add('b');
+      add('extra');
+    });
+    let notified = 0;
+    scene.subscribe(() => { notified++; });
+
+    expect(() => scene.loadState(json)).not.toThrow();
+    expect(seen).toEqual([true]);
+    expect(scene.get(asNodeId('extra'))).toBeDefined();
+    expect(scene.history.undoDepth()).toBe(1);
+    expect(notified).toBe(1);
+    scene.undo();
+    expect(scene.get(asNodeId('extra'))).toBeUndefined();
+    expect(scene.get(asNodeId('b'))).toBeDefined();
+  });
 });

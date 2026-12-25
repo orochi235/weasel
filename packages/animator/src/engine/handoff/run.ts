@@ -1,5 +1,5 @@
 import type { ElementAnimation, ElementBinding } from '../../elementTarget';
-import type { TargetState } from '../../target';
+import { discards, type TargetState } from '../../target';
 import type { AnimationHandle } from '../../types';
 import type { ActiveAnimation, AnimationSeed } from '../context';
 import type { Handoffs, Placed } from './handoffs';
@@ -135,7 +135,7 @@ export function launch(
   /** Commits `value`, then lets go showing `shown()`, even past a setter that throws. */
   const commitAndLetGo = (value: readonly number[] | null, shown: () => readonly number[]): void => {
     try {
-      if (value && !s.discard) s.set(s.axes.from(value));
+      if (value && !discards(s as never)) s.set(s.axes.from(value));
     } finally {
       letGo(shown());
     }
@@ -187,7 +187,7 @@ export function launch(
     if (child) { child.cancel({ commit }); return; }
     if (gone) return;
     const value = motion.at(local());
-    commitAndLetGo(commit ? value : null, () => (s.discard || !commit ? s.axes.to(s.get()) : value));
+    commitAndLetGo(commit ? value : null, () => (discards(s as never) || !commit ? s.axes.to(s.get()) : value));
   };
   // Once taken back, its continuation holds its key and answers for both.
   seed.stopsAt = (at) => (gone ? at : motion.at(local()));

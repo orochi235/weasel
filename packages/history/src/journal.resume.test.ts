@@ -85,3 +85,25 @@ describe('history.resumeJournal', () => {
     expect(inner.isActive()).toBe(true);
   });
 });
+
+describe('journal.resumeJournal', () => {
+  it('resumes a journal opened inside it and suspended', () => {
+    const adapter = { values: [] as number[] };
+    const outer = createHistory(adapter).beginJournal({ label: 'outer' });
+    const inner = outer.beginJournal({ label: 'inner' });
+    inner.applyOps([pushOp(1)], 'a');
+    inner.suspend();
+    outer.resumeJournal(inner);
+    expect(inner.isActive()).toBe(true);
+    inner.applyOps([pushOp(2)], 'b');
+    expect(adapter.values).toEqual([1, 2]);
+  });
+
+  it('throws when it is not active itself', () => {
+    const outer = createHistory({ values: [] as number[] }).beginJournal({ label: 'outer' });
+    const inner = outer.beginJournal({ label: 'inner' });
+    inner.suspend();
+    outer.suspend();
+    expect(() => outer.resumeJournal(inner)).toThrow(/not active/);
+  });
+});

@@ -32,6 +32,9 @@ export interface SceneHistoryEnv {
   restoring<T>(restore: () => T): T;
   notify(): void;
   refuseUntracked(verb: string): void;
+  /** Throw, naming `verb`, while a `scene.batch` is collecting its entry: for a step that moves a stack or a
+   *  journal's lifecycle beneath it. */
+  refuseInBatch(verb: string): void;
   /** Apply ops as part of the open `batch`'s entry, where a throw takes them back with it; false, applying none, outside one. */
   joinApplying(ops: Op[]): boolean;
   /** Put already-applied ops in the open `batch`'s entry; false, taking none, outside one. */
@@ -106,7 +109,7 @@ function createRestoredIds(engine: History) {
 }
 
 export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
-  const { engine, replay, notify, refuseUntracked } = env;
+  const { engine, replay, notify, refuseUntracked, refuseInBatch } = env;
 
   const journals = createSceneJournals(env);
   const restored = createRestoredIds(engine);
@@ -137,10 +140,12 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
   const methods: SceneHistoryMethods = {
     // Through the raw journal, so one installed by the accessor replays and notifies as the engine's steps do.
     undo() {
+      refuseInBatch('undo');
       const s = journals.target() ?? engine;
       return step(() => s.canUndo(), () => s.undo());
     },
     redo() {
+      refuseInBatch('redo');
       const s = journals.target() ?? engine;
       return step(() => s.canRedo(), () => s.redo());
     },
@@ -153,6 +158,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     },
     historyIndex: () => engine.undoDepth(),
     jumpToHistoryIndex(index) {
+      refuseInBatch('jumpToHistoryIndex');
       if (Number.isNaN(index) || (Number.isFinite(index) && !Number.isInteger(index))) return false;
       // The journal's edits are applied over this stack's top, so stepping under them would rewrite what they edit.
       if (env.activeJournal()) return dwarn('scene', 'jumpToHistoryIndex: refused while a journal is open'), false;
@@ -191,10 +197,11 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     },
     undo: () => { methods.undo(); },
     redo: () => { methods.redo(); },
-    goto: (n) => { methods.jumpToHistoryIndex(strictDepth(n, engine, env.activeJournal() !== null)); },
+    goto: (n) => { refuseInBatch('history.goto'); methods.jumpToHistoryIndex(strictDepth(n, engine, env.activeJournal() !== null)); },
     // Stack-only: nothing applies, but what `canUndo()` answers changes.
     clear: stackOnly(clear),
     recordEntry: stackOnly((ops: Op[], label: string, opts?: RecordEntryOptions) => {
+      refuseUntracked('history.recordEntry');
       if (!env.joinApplied(ops)) (journals.target() ?? engine).recordEntry(ops, label, opts);
     }),
     prune: dropping<[number]>((t) => engine.prune(t)),

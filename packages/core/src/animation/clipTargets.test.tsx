@@ -8,6 +8,8 @@ import type { RectPose } from '../core/scene/types';
 import { sceneClipTargets } from './clipTargets';
 import { scenePoseTarget } from './poseTarget';
 import { bindRig } from './rig';
+import { sceneDataTarget, type DataLens } from './dataTarget';
+import { nodeAsShown } from '../core/scene/nodeAsShown';
 
 const ARM: Skeleton = {
   joints: [
@@ -96,6 +98,44 @@ describe('sceneClipTargets', () => {
     expect(target?.committed()).toBe(1);
     expect(targets(`data:${box}.color`)).toBeUndefined();
     expect(sceneClipTargets(scene)(`data:${box}.opacity`)).toBeUndefined();
+  });
+
+  it('splits a data name where its field is a lens and its id a node, dots on either side', () => {
+    const { scene } = setup();
+    const lens = (key: string) => ({ key, get: () => 1, with: (d: object) => d });
+    const plain = scene.add({ id: 'card' as never, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
+    const dotted = scene.add({ id: 'a.b' as never, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
+    const both = scene.add({ id: 'c.d' as never, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
+    const targets = sceneClipTargets(scene, { lenses: { 'style.opacity': lens('style.opacity'), opacity: lens('opacity'), 'e.f': lens('e.f') } });
+    // A dotted lens on a plain id.
+    expect(targets(`data:${plain}.style.opacity`)).toBe(sceneDataTarget(scene, plain, lens('style.opacity')));
+    // A dotted id with a plain lens.
+    expect(targets(`data:${dotted}.opacity`)).toBe(sceneDataTarget(scene, dotted, lens('opacity')));
+    // Both dotted.
+    expect(targets(`data:${both}.e.f`)).toBe(sceneDataTarget(scene, both, lens('e.f')));
+    // Nothing matches.
+    expect(targets('data:nope.style.opacity')).toBeUndefined();
+    expect(targets(`data:${plain}.style.color`)).toBeUndefined();
+    expect(targets('data:.opacity')).toBeUndefined();
+  });
+
+  it('plays a clip on a string-valued field through a lens that gives its axes', () => {
+    const { animator, frame, scene, box } = setup();
+    type Sized = { size?: string };
+    const size: DataLens<Sized, string> = {
+      key: 'size',
+      get: (d) => d.size ?? '0px',
+      with: (d, v) => ({ ...d, size: v }),
+      axes: () => ({ count: 1, to: (v) => [parseFloat(v)], from: (a) => `${a[0]!}px` }),
+    };
+    const clip: Clip = {
+      version: 1,
+      tracks: [{ kind: 'sampled', target: `data:${box}.size`, keys: [{ t: 0, value: '0px' }, { t: 1000, value: '100px', easing: 'linear' }] }],
+    };
+    const live = bindClip(clip, { target: sceneClipTargets(scene, { lenses: { size } }) });
+    act(() => { animator().timeline({ ...live, autoplay: false }).seek(500); });
+    frame(16);
+    expect(parseFloat((nodeAsShown(scene.overrides, scene.get(box)!).data as Sized).size!)).toBeCloseTo(50, 3);
   });
 
   it('moves only the axes of a pose a track names', () => {

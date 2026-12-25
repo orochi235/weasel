@@ -28,6 +28,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1774): `LensRegionProps` is a union in which `render` and `sceneView`
   exclude each other (`?: never` on the other arm), so passing both no longer types; `source` stays allowed beside
   either. No precedence between the two was picked, and both are never drawn.
+## Audit scour fix 1775 (2026-12-25): momentum's bounds
+
+- 2026-12-25 (the ruling's direction, scour fix 1775): a flick released with its corner outside `MomentumOptions.bounds`
+  starts with the corner on the nearest edge, on both coast paths and under both boundary policies. A velocity
+  component heading back in is kept and coasts in from there; one heading out has met that edge, so under 'stop' the
+  node rests there at once and under 'continue' that axis stays on it. Stopping an inward flick at once under 'stop'
+  was the alternative; it would hold a node outside the area the bounds promise.
 
 ## Audit scour fix 1747 (2026-12-25): effect symbols and the runner
 

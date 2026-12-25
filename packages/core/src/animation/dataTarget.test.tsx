@@ -6,7 +6,7 @@ import { nodeAsShown } from '../core/scene/nodeAsShown';
 import type { RectPose } from '../core/scene/types';
 import { useAnimator } from '@weasel-js/animator/react';
 import type { Animator } from '@weasel-js/animator';
-import { sceneDataTarget, type DataLens } from './dataTarget';
+import { heldDataTargets, sceneDataTarget, type DataLens } from './dataTarget';
 
 type Data = { opacity: number; color: [number, number, number]; label: string };
 
@@ -100,5 +100,58 @@ describe('sceneDataTarget once another node has the id', () => {
     expect(shown().opacity).toBeCloseTo(0.5);
     frame(150);
     expect(shown().opacity).toBe(1);
+  });
+});
+
+describe('sceneDataTarget over a node deleted or replaced mid-move', () => {
+  it('shows nothing for a node deleted mid-tween, and still finishes the tween', () => {
+    const { animator, frame, scene, a } = setup();
+    let done = false;
+    act(() => {
+      animator().tween({ target: sceneDataTarget(scene, a, field('opacity'))!, to: 0, ms: 100, easing: linear, onDone: () => { done = true; } });
+    });
+    frame(0);
+    frame(30);
+    expect(scene.overrides.has(a)).toBe(true);
+    act(() => { scene.remove(a); });
+    frame(50);
+    expect(scene.overrides.has(a)).toBe(false);
+    frame(80);
+    expect(scene.overrides.has(a)).toBe(false);
+    frame(100);
+    expect(done).toBe(true);
+    expect(scene.overrides.has(a)).toBe(false);
+  });
+
+  it('shows a node loaded under the id its own fields, not the old node\'s, from the first move on it', () => {
+    const { animator, frame, scene, a, shown } = setup();
+    act(() => {
+      animator().tween({ target: sceneDataTarget(scene, a, field('opacity'))!, to: 0, ms: 100, easing: linear });
+      animator().tween({ target: sceneDataTarget(scene, a, field('color'))!, to: [1, 1, 1], ms: 100, easing: linear });
+    });
+    frame(0);
+    frame(50);
+    const json = scene.toJSON();
+    act(() => { scene.loadState(json); });
+    act(() => { scene.update(a, { data: { ...scene.get(a)!.data, color: [0.2, 0.2, 0.2] } }); });
+    act(() => { animator().tween({ target: sceneDataTarget(scene, a, field('opacity'))!, to: 1, ms: 100, easing: linear }); });
+    expect(shown().color).toEqual([0.2, 0.2, 0.2]);
+    frame(60);
+    expect(shown().color).toEqual([0.2, 0.2, 0.2]);
+  });
+
+  it('keeps its table bounded as nodes are animated to rest and deleted, and a live node keeps its target', () => {
+    const { animator, frame, scene, a } = setup();
+    const kept = sceneDataTarget(scene, a, field('opacity'))!;
+    let t = 0;
+    for (let i = 0; i < 300; i++) {
+      const id = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { opacity: 1, color: [0, 0, 0], label: '' } });
+      act(() => { animator().tween({ target: sceneDataTarget(scene, id, field('opacity'))!, to: 0, ms: 10, easing: linear }); });
+      frame(t += 1);
+      frame(t += 20);
+      act(() => { scene.remove(id); });
+    }
+    expect(heldDataTargets(scene.overrides)).toBeLessThan(140);
+    expect(sceneDataTarget(scene, a, field('opacity'))).toBe(kept);
   });
 });

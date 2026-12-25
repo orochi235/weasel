@@ -240,6 +240,10 @@ export interface RecordEntryOptions {
    *  happened since: no other push, step, or `seal`. Undo then returns to the state before the
    *  first of them. Unlike an op's own key this needs no coalesce window; `seal` ends the run. */
   coalesceKey?: string;
+  /** Fold these ops into the entry on top as an `applyOps` push of them would: when its ops carry the same
+   *  coalesce keys and the history's coalesce window is still open. Recorded on their own, they leave that window
+   *  open for the next push. Ignored when `coalesceKey` is given. */
+  coalesceByOpKeys?: boolean;
 }
 
 /** Options for `createHistory`. */

@@ -36,6 +36,14 @@ function pushStep(entry: Entry, retired: readonly Entry[]): HistoryStep {
   return retired.length > 0 ? { ...step, retired: stepOf('push', retired).entries } : step;
 }
 
+/** A new entry of `ops` pushed once, its two halves the same. */
+function plainEntry(id: number, ops: Op[], label: string, timestamp: number, selectionBefore: readonly string[] | undefined): Entry {
+  return {
+    id, forwardOps: ops, baseOps: ops, label, timestamp, pushes: 1, touchedIds: touchedIdsOf(ops),
+    ...(selectionBefore ? { selectionBefore } : {}),
+  };
+}
+
 export function createRecorder(env: RecorderEnv) {
   const { undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger, writes } = env;
   let nextEntryId = 1;
@@ -91,10 +99,7 @@ export function createRecorder(env: RecorderEnv) {
       return;
     }
     logger.log(`push '${label}' (${ops.length} ops)`);
-    const entry: Entry = {
-      id: nextEntryId++, forwardOps: ops, baseOps: ops, label, timestamp: now(), pushes: 1, touchedIds: touchedIdsOf(ops),
-      ...(selectionBefore ? { selectionBefore } : {}),
-    };
+    const entry = plainEntry(nextEntryId++, ops, label, now(), selectionBefore);
     if (writes) logBatch(writes, changed, entry);
     push(entry, true);
   }
@@ -102,8 +107,26 @@ export function createRecorder(env: RecorderEnv) {
   /** `record` for ops that wrote to the adapter just now, outside the history. */
   function recordRan(ran: Op[], label: string, options?: RecordEntryOptions): void {
     const { ops } = recordedOps(ran, undefined, false);
+    if (options?.coalesceByOpKeys && options.coalesceKey === undefined) return void recordAsPushed(ops, label, options);
     if (writes) logBatch(writes, ops);
     record({ forwardOps: ops, baseOps: ops }, label, options);
+  }
+
+  /** Record ops that already ran under the rule a push of them follows: folded into the top entry when
+   *  `canCoalesce` allows, else pushed with the coalesce window open. */
+  function recordAsPushed(ops: Op[], label: string, options: RecordEntryOptions): void {
+    if (ops.length === 0) return;
+    const top = undoStack[undoStack.length - 1];
+    if (top && canCoalesce(top, ops)) {
+      coalesceEntry(top, ops, now());
+      if (writes) logCoalesce(writes, top, ops, ops);
+      logger.log(`coalesce recorded '${label}' into entry id=${top.id} (${ops.length} ops)`);
+      clock.bump(clock.observed() ? coalesceStep(top, ops) : undefined, true);
+      return;
+    }
+    const entry = plainEntry(nextEntryId++, ops, label, now(), options.selectionBefore && [...options.selectionBefore]);
+    if (writes) logBatch(writes, ops, entry);
+    push(entry, true);
   }
 
   /** Record ops that already ran and any log already holds, folding them into the top entry when it

@@ -122,6 +122,28 @@ export interface MoveEnd extends BehaviorEnd {
   /** Where the pointer was let go, in world coordinates; without one on the
    *  release, the last move's. `ctx.pointer` always holds the last move's. */
   pointer: { x: number; y: number };
+  /** Every node the move carries, by id: the dragged roots and the
+   *  descendants that follow them, less any a moving frame carries. For a
+   *  behavior that carries the drag on past the release, as `momentum` does.
+   *  An action without frames may leave it out; a behavior then takes each
+   *  dragged id in `ctx.current` as a root of its own whose stored pose is
+   *  its world pose. */
+  moved?: ReadonlyMap<string, MovedNode>;
+}
+
+/** One node a move carries, as {@link MoveEnd.moved} gives it. */
+export interface MovedNode<TPose = unknown> {
+  /** The dragged root it travels with: its own id for a root. */
+  readonly root: string;
+  /** Its pose as it stored it at press. */
+  readonly origin: TPose;
+  /** The pose it stores once the drag is carried a further world travel
+   *  `(dx, dy)` past the release, through its frame and its layer's plane:
+   *  `stored(0, 0)` is where the release leaves it. */
+  stored(dx: number, dy: number): TPose;
+  /** Its world pose after the same further travel, for measuring it against
+   *  something in world, as bounds are. */
+  world(dx: number, dy: number): TPose;
 }
 
 /** A behavior on a move — shapes the proposed transform during a drag.

@@ -63,6 +63,15 @@ export interface ArrivalWindow<TPose> {
   mark(): ArrivalMark | null;
   /** Put back what `mark` took, while the window it was taken in is open. */
   restore(mark: ArrivalMark | null): void;
+  /** Open a window of its own over the open one, for an untracked run inside another edit: answers what the
+   *  enclosing window had collected, for `settleNested` and `unnest`; `null`, opening nothing, while none is open. */
+  nest(): ArrivalMark | null;
+  /** Close the nested window and ask the handler what its arrivals get, as `settle` does, for every container but
+   *  those `outer` had already noted: those are answered in `carry`, for `unnest` to hand back to the enclosing
+   *  edit's settle. */
+  settleNested(outer: ArrivalMark): { poses: ArrangedPose[]; carry: ArrivalMark };
+  /** Put the enclosing window `nest` answered back exactly as it was, with what `settleNested` carried added. */
+  unnest(outer: ArrivalMark, carry?: ArrivalMark): void;
   /** Run an op-driven edit that may carry arrivals: a refusal reverts it and
    *  is swallowed, the way a drop onto a full container is — nothing lands.
    *  Returns whether the edit landed. */
@@ -159,6 +168,8 @@ function runArrivalEdit(
 }
 
 const NOTHING_BEFORE: ReadonlyMap<NodeId, unknown> = new Map<NodeId, unknown>();
+/** A window that has collected nothing yet. */
+const EMPTY_MARK: ArrivalMark = { arrivals: new Map(), departures: new Map(), changed: new Set(), before: null };
 
 export function createArrivalWindow<TData, TLayer extends string, TPose>(
   env: ArrivalWindowEnv<TData, TLayer, TPose>,
@@ -223,6 +234,45 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     before = null;
   }
 
+  /** Make the window hold what `mark` copied, open or not. */
+  function put(mark: ArrivalMark): void {
+    arrivals = copyLists(mark.arrivals);
+    departures = copyLists(mark.departures);
+    changed = new Set(mark.changed);
+    before = mark.before === null ? null : new Map(mark.before as ReadonlyMap<NodeId, TPose>);
+  }
+
+  /** Take every note about a container `outer` holds notes of out of the open window, and answer them. */
+  function carveOut(outer: ArrivalMark): ArrivalMark {
+    const held = (id: NodeId): boolean => outer.changed.has(id) || outer.arrivals.has(id) || outer.departures.has(id);
+    const carry = { arrivals: new Map<NodeId, NodeId[]>(), departures: new Map<NodeId, NodeId[]>(), changed: new Set<NodeId>(), before: new Map<NodeId, unknown>() };
+    for (const [from, into] of [[arrivals!, carry.arrivals], [departures, carry.departures]] as const) {
+      for (const [id, ids] of [...from]) {
+        if (!held(id)) continue;
+        into.set(id, ids);
+        from.delete(id);
+      }
+    }
+    for (const id of [...changed]) {
+      if (!held(id)) continue;
+      carry.changed.add(id);
+      changed.delete(id);
+      if (before?.has(id)) carry.before.set(id, before.get(id));
+    }
+    return carry;
+  }
+
+  /** Note in the open window what `carry` holds, as though made there. */
+  function mergeIn(carry: ArrivalMark): void {
+    for (const [parent, ids] of carry.arrivals) for (const id of ids) if (!takeOut(departures, parent, id)) noteIn(arrivals!, parent, id);
+    for (const [from, ids] of carry.departures) for (const id of ids) if (!takeOut(arrivals!, from, id)) noteIn(departures, from, id);
+    for (const id of carry.changed) {
+      changed.add(id);
+      before ??= new Map();
+      if (!before.has(id) && carry.before?.has(id)) before.set(id, carry.before.get(id) as TPose);
+    }
+  }
+
   /** Note `id` as changed, keeping the stored pose it had when the edit first changed it. */
   function change(id: NodeId): void {
     changed.add(id);
@@ -274,6 +324,19 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
       departures = copyLists(mark.departures);
       changed = new Set(mark.changed);
       before = mark.before === null ? null : new Map(mark.before as ReadonlyMap<NodeId, TPose>);
+    },
+    nest() {
+      const outer = self.mark();
+      if (outer !== null) put(EMPTY_MARK);
+      return outer;
+    },
+    settleNested(outer) {
+      const carry = arrivals === null ? EMPTY_MARK : carveOut(outer);
+      return { poses: settle(), carry };
+    },
+    unnest(outer, carry) {
+      put(outer);
+      if (carry !== undefined) mergeIn(carry);
     },
     runEdit: (ops, run) => runArrivalEdit(self, ownWrites, ops, run),
   };

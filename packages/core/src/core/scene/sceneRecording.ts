@@ -52,7 +52,10 @@ export interface SceneRecordingEnv {
 export interface SceneRecording {
   ops: Pick<OpTable, 'register' | 'run'>;
   recorder: Recorder;
+  /** Empty the undo stacks, telling history's subscribers, and forget the ids a restored history named. */
   clearHistory(): void;
+  /** Forget what the node lineage knows of the document being replaced. */
+  forgetLineage(): void;
   /** Whether a restored history adds or removes node `id`. */
   namesNode(id: string): boolean;
   /** Whether a journal is open: active through the accessor, or opened on `history` and not yet closed. */
@@ -74,14 +77,15 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
 
   /** Run an op-driven edit with its arrivals settled and its passes run at
    *  its end, in the same entry, when this call owns them. */
-  const runEdit = (ops: Op[], run: (ops: Op[]) => void): boolean => arrivals.runEdit(ops, (all) => {
+  // Held, so the reflow its settle reports reaches listeners before the scene's subscribers hear of the edit.
+  const runEdit = (ops: Op[], run: (ops: Op[]) => void): boolean => notifier.deferred(() => arrivals.runEdit(ops, (all) => {
     if (!passes.open()) return run(all);
     try {
       run([...all, passes.op()]);
     } finally {
       passes.abandon();
     }
-  });
+  }));
 
   const ops = createOpTable({
     driven: mode.open,
@@ -97,7 +101,13 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     recorder: () => recorder,
     // Deferred rather than muted, so a throwing op cannot strand subscribers
     // after earlier ops in the batch already mutated state.
-    driving: (step) => notifier.deferred(() => mode.during('engine', () => atomically(step, () => true))),
+    driving(step, stack) {
+      const version = notifier.version();
+      const stackVersion = stack.getVersion();
+      notifier.deferred(() => mode.during('engine', () => atomically(step, () => true)));
+      // An entry of adapter ops alone wrote nothing that notified, but `canUndo` answers differently now.
+      if (notifier.version() === version && stack.getVersion() !== stackVersion) notify();
+    },
     getActiveJournal: config.getActiveJournal ?? null, openJournal: () => openJournal(),
   });
 
@@ -115,10 +125,14 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     lifted,
     eachSelection: env.eachSelection,
     notify, touched: env.touched, touching: env.touching,
+    // One savepoint for everything the open edit has collected: its batch's ops and outside writes, its arrivals,
+    // its passes' summary.
     savepoint() {
+      const restoreBatch = recorder.savepoint();
       const arrivalMark = arrivals.mark();
       const passMark = passes.mark();
       return () => {
+        restoreBatch();
         arrivals.restore(arrivalMark);
         passes.restore(passMark);
       };
@@ -157,6 +171,11 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   }
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };
+  // A batch is one entry on one stack: it cannot straddle a journal opening or closing, or collect over writes an
+  // undo or a cancel takes away beneath it.
+  const refuseInBatch = (verb: string): void => {
+    if (recorder.collecting()) throw new Error(`Scene: cannot ${verb} inside scene.batch — the batch's entry is still collecting`);
+  };
 
   const { history, methods, openJournal, targetJournal, namesNode, clear } = createSceneHistory({
     engine,
@@ -168,6 +187,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     restoring: lineage.adopting,
     notify,
     refuseUntracked,
+    refuseInBatch,
     runArrivalEdit: runEdit,
     labeled: (label, fn) => poseWrites.labeled(label, 'ops', fn),
     activeJournal: outer.activeJournal,
@@ -176,7 +196,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   return {
     ops,
     recorder,
-    clearHistory: () => { clear(); lineage.forget(); }, namesNode,
+    clearHistory: clear, forgetLineage: lineage.forget, namesNode,
     journalOpen: () => history.openJournals().length > 0,
     methods: {
       registerOp(kind, handler, options) {
