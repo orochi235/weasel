@@ -89,6 +89,8 @@ export const CHARACTER_OPTIONS = {
       description: 'Weight of the range, from the faces its family has.',
       default: undefined,
     },
+    // Size pins an absolute size and wins over Scale, the relative one: setting either clears the other
+    // (`supersededKeys`), as Bold and Weight do.
     fontSize: { kind: 'number', name: 'Size', description: 'Type size.', min: 1, step: 1, default: 16 },
     letterSpacing: {
       kind: 'number',
