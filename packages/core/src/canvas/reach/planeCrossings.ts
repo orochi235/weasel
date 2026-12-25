@@ -13,10 +13,15 @@ type AnyNode = Node<unknown, string, unknown>;
 export interface PlaneCrossings {
   /** Take in what `id` is now. Costs nothing while no layer is a plane. */
   check(id: string): void;
-  /** The scene's layers may have changed: read them again before the next check. */
+  /** The scene's layers may have changed: read them again before the next check. Every node is checked again after
+   *  it, so the crossings found so far are dropped. */
   layersMoved(): void;
+  /** `id` left the scene, or with `null` every node did: forget it. */
+  dropped(id: string | null): void;
   /** Whether a node on `layer` crosses planes. */
   on(layer: string): boolean;
+  /** How many nodes it holds as crossing, for a memory reading. */
+  size(): number;
 }
 
 const xy = (v: ScalarOrXY): { x: number; y: number } => (typeof v === 'number' ? { x: v, y: v } : v);
@@ -68,16 +73,19 @@ export function createPlaneCrossings<TData, TLayer extends string, TPose>(scene:
       if (node && crossesPlanes(node, by, nodeAt)) crossing.add(id);
       else crossing.delete(id);
     },
-    layersMoved() { planes = undefined; },
+    layersMoved() {
+      planes = undefined;
+      crossing.clear();
+    },
+    dropped(id) {
+      if (id === null) crossing.clear();
+      else crossing.delete(id);
+    },
     on(layer) {
-      const by = planesNow();
-      if (by === null || crossing.size === 0) return false;
-      for (const id of crossing) {
-        const node = nodeAt(id);
-        if (!node || !crossesPlanes(node, by, nodeAt)) crossing.delete(id);
-        else if (node.layer === layer) return true;
-      }
+      if (planesNow() === null) return false;
+      for (const id of crossing) if (nodeAt(id)?.layer === layer) return true;
       return false;
     },
+    size: () => crossing.size,
   };
 }

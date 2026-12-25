@@ -6,7 +6,7 @@
  */
 import type { TileBox } from '@weasel-js/tiles';
 import type { View } from 'core/viewport/view';
-import { asNodeId, type Node, type Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
 import type { TileDamage } from 'core/layers/tiles';
 import type { PaintBoundsFn } from '../paintCull';
 import type { PaintOverrides } from '../paintOverrides';
@@ -94,7 +94,6 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
         since: () => {
           asked.add(animated(paintOverrides?.(), () => scene.nodes.keys()));
           tree.ensure();
-          reach.prune((id) => scene.get(asNodeId(id)) !== undefined);
           const boxes = queue.splice(0);
           return boxes[0] === 'all' ? 'all' : (boxes as Float64Array[]);
         },
@@ -111,8 +110,8 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   return Object.assign((layer: string) => made.get(layer) ?? made.set(layer, sourceFor(layer)).get(layer)!, { repaint: asked.add });
 }
 
-/** `source`, telling `crossings` of each node the tree boxes. */
-function withCrossings(source: ReachSource, crossings: PlaneCrossings): ReachSource {
+/** `source`, telling `crossings` of each node the tree boxes and drops. */
+export function withCrossings(source: ReachSource, crossings: PlaneCrossings): ReachSource {
   return {
     ...source,
     changesSince: (token) => {
@@ -124,6 +123,10 @@ function withCrossings(source: ReachSource, crossings: PlaneCrossings): ReachSou
     ownBox: (id, out, at) => {
       crossings.check(id);
       return source.ownBox(id, out, at);
+    },
+    dropped: (id) => {
+      crossings.dropped(id);
+      source.dropped?.(id);
     },
   };
 }
@@ -153,7 +156,6 @@ function withAsked(source: ReachSource): { source: ReachSource; add(ids: Iterabl
 function withReachPx(coarse: ReachSource, fine: ReachSource) {
   const pxOf = new Map<string, number>();
   let widest = 0;
-  let kept = 0;
   const scratch = new Float64Array(2 * coarse.dim);
   const perPx = 1 / BOX_SCALE - 1 / FINE_SCALE;
   const source: ReachSource = {
@@ -174,16 +176,19 @@ function withReachPx(coarse: ReachSource, fine: ReachSource) {
       widest = Math.max(widest, px);
       return kind;
     },
+    dropped(id) {
+      if (id === null) {
+        pxOf.clear();
+        widest = 0;
+      } else {
+        pxOf.delete(id);
+      }
+      coarse.dropped?.(id);
+    },
   };
   return {
     source,
     of: (id: string): number => pxOf.get(id) ?? 0,
     widest: (): number => widest,
-    /** Forget nodes `has` no longer holds, once the map has doubled since it last did. */
-    prune(has: (id: string) => boolean): void {
-      if (pxOf.size <= Math.max(64, 2 * kept)) return;
-      for (const id of pxOf.keys()) if (!has(id)) pxOf.delete(id);
-      kept = pxOf.size;
-    },
   };
 }

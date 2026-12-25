@@ -53,4 +53,7 @@ export interface ReachSource {
   tagsOf(id: string): number;
   /** The copies a container paints its children in, or null for none. */
   imagesOf?(id: string): readonly BoxImage[] | null;
+  /** The tree no longer holds `id`, or with `null` any node: it is building from the whole scene or forgetting every
+   *  box. A source keeping a table per node beside the tree drops its entries here. */
+  dropped?(id: string | null): void;
 }

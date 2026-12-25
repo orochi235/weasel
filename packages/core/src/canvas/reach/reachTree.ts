@@ -91,6 +91,7 @@ class Tree implements ReachTree {
   private forget(): void {
     this.token = null;
     this.boxes = new ReachBoxes(this.source, this.wideAt);
+    this.source.dropped?.(null);
   }
 
   /** Report where the nodes a change names paint, run before it applies and after: a kit op names every node it
@@ -140,6 +141,7 @@ class Tree implements ReachTree {
     this.builds++;
     totalBuilds++;
     this.boxes = new ReachBoxes(this.source, this.wideAt, Math.max(64, this.boxes.recs.size + 1));
+    this.source.dropped?.(null);
     this.boxes.build();
   }
 
@@ -157,7 +159,10 @@ class Tree implements ReachTree {
       const parent = source.parentOf(id);
       const rec = boxes.recs.get(id);
       if (parent === undefined) {
-        if (rec) boxes.drop(rec);
+        if (rec) {
+          boxes.drop(rec);
+          source.dropped?.(id);
+        }
         continue;
       }
       live.push(rec ?? boxes.create(id));

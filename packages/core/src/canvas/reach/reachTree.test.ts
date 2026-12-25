@@ -257,3 +257,26 @@ describe('coalesced reparenting', () => {
     expect(tree.reachOf('A')).toEqual(Float64Array.of(0, 0, 10, 10));
   });
 });
+
+describe('a reach tree telling its source what it drops', () => {
+  it('names each removed node, and null when it builds from the whole scene or forgets', () => {
+    const setup = movableSource(1000);
+    const dropped: (string | null)[] = [];
+    let gone = false;
+    const source: ReachSource = {
+      ...setup.source,
+      parentOf: (id) => (gone && id === 'c' ? undefined : setup.source.parentOf(id)),
+      childrenOf: (id) => (gone && id === 'g' ? [] : setup.source.childrenOf(id)),
+      dropped: (id) => dropped.push(id),
+    };
+    const tree = createReachTree(source);
+    tree.ensure();
+    expect(dropped).toEqual([null]);
+    gone = true;
+    setup.moveChild(0);
+    tree.ensure();
+    expect(dropped).toEqual([null, 'c']);
+    tree.invalidate();
+    expect(dropped).toEqual([null, 'c', null]);
+  });
+});

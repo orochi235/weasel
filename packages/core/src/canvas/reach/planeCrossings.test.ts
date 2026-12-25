@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
-import { layerPlanes, planeKey } from './planeCrossings';
-import { createSceneTileSources } from './tileDamage';
+import { createPlaneCrossings, layerPlanes, planeKey } from './planeCrossings';
+import { createReachTree } from './reachTree';
+import type { ReachSource } from './reachTypes';
+import { createLayerTags, sceneReachSource } from './sceneVisibility';
+import { createSceneTileSources, withCrossings } from './tileDamage';
 import { defaultPaintBounds } from '../defaultDrawOne';
 
 const fill = { fill: { paint: { kind: 'solid' as const, color: 'red' } } };
@@ -38,3 +41,53 @@ describe('a layer\'s plane', () => {
     expect(src.crossesPlanes!()).toBe(true);
   });
 });
+
+describe('the crossing set', () => {
+  type L = 'sky' | 'kid';
+  function clipped() {
+    const scene = createScene<typeof fill, L, RectPose>({ systemLayers: [{ id: 'sky', parallax: { pan: 0.5 } }, { id: 'kid' }] });
+    const g = scene.add({
+      kind: 'group', layer: 'sky', pose: { x: 0, y: 0, width: 50, height: 50 }, data: fill,
+      clipFromPose: () => ({ kind: 'rect', x: 0, y: 0, width: 50, height: 50 }),
+    } as never);
+    const kid = (id: string) => scene.add({ id, kind: 'mark', layer: 'kid', parent: g, pose: { x: 10, y: 10, width: 10, height: 10 }, data: fill } as never);
+    return { scene, g, kid };
+  }
+
+  it('forgets a deleted crossing even when a live crossing on its layer is found first', () => {
+    const { scene, kid } = clipped();
+    const crossings = createPlaneCrossings(scene);
+    const tree = createReachTree(crossingSource(scene, crossings));
+    kid('keep');
+    tree.ensure();
+    for (let i = 0; i < 20; i++) {
+      const id = kid(`k${i}`);
+      tree.ensure();
+      expect(crossings.on('kid')).toBe(true);
+      scene.remove(id);
+      tree.ensure();
+    }
+    expect(crossings.size()).toBe(1);
+  });
+
+  it('forgets deleted crossings after the last plane goes', () => {
+    const { scene, kid } = clipped();
+    const crossings = createPlaneCrossings(scene);
+    const tree = createReachTree(crossingSource(scene, crossings));
+    const ids = Array.from({ length: 10 }, (_, i) => kid(`k${i}`));
+    tree.ensure();
+    expect(crossings.size()).toBe(10);
+    scene.setLayerParallax('sky', undefined);
+    tree.ensure();
+    for (const id of ids) scene.remove(id);
+    tree.ensure();
+    expect(crossings.size()).toBe(0);
+    expect(crossings.on('kid')).toBe(false);
+  });
+});
+
+/** The scene's paint boxes, wired to `crossings` as the tile sources wire them. */
+function crossingSource(scene: Parameters<typeof createPlaneCrossings>[0], crossings: ReturnType<typeof createPlaneCrossings>): ReachSource {
+  const octaves = new Map(scene.layers.map((l) => [l.id, { x: 0, y: 0, scale: { x: 1, y: 1 } }]));
+  return withCrossings(sceneReachSource(scene as never, defaultPaintBounds as never, undefined, octaves, createLayerTags(scene.layers)), crossings);
+}
