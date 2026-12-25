@@ -1,4 +1,4 @@
-import { stripComments } from './shaders/glslSource';
+import { expandedGlsl, stripComments } from './shaders/glslSource';
 import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type CommandStroke, type Paint, type Stroke } from '@weasel-js/paint';
 import { markerGeneration, markerOf, markerReach, widestStrokeWidth } from '@weasel-js/stroke';
@@ -136,8 +136,12 @@ function plainPositionOperand(before: string, closing: string): boolean {
 const glslCorrection = /^\s*((?:\)\s*)*)-\s*((?:\(\s*)*)u_fragOrigin\b(?:\s*\.\s*([xy])\b)?\s*((?:\)\s*)*)/;
 const wgslCorrection = /^\s*((?:\)\s*)*)-\s*((?:\(\s*)*)kit\s*\.\s*fragOrigin\b(?:\s*\.\s*([xy])\b)?\s*((?:\)\s*)*)/;
 
+/** Judged on what the compiler sees, after the preprocessor: a macro can hide a scale or an operator beside a read,
+ *  or stand for `u_fragOrigin` itself. A source whose expansion is not exact for the position reads it raw. */
 function glslRawFragPosition(glsl: ShaderSource): boolean {
-  const frag = stripComments(glsl.frag);
+  if (!/\bgl_FragCoord\b/.test(stripComments(glsl.frag))) return false;
+  const frag = expandedGlsl(glsl.frag);
+  if (frag === null) return true;
   const code = frag.replace(/\buniform\b[^;]*;/g, ' ');
   return readsRawPosition(code, /\bgl_FragCoord\b/g, glslCorrection);
 }

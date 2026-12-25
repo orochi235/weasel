@@ -159,3 +159,54 @@ export function scanGlsl(source: string): GlslToken[] | null {
   }
   return stack.length ? null : tokens;
 }
+
+const POSITION_NAMES = /\b(?:gl_FragCoord|u_fragOrigin)\b/;
+
+/**
+ * The active tokens of `source` as the compiler sees them, object-like macros expanded, joined by spaces: what a
+ * check reading the fragment's position has to judge, since a macro can hide an operator or a whole read. `null`
+ * where the expansion is not exact for the position: `scanGlsl` cannot follow the source, an object-like macro's
+ * expansion names a function-like macro, or a function-like macro whose body or arguments name `gl_FragCoord` or
+ * `u_fragOrigin`, or that sits beside one, is used. Other function-like macros are kept as written.
+ */
+export function expandedGlsl(source: string): string | null {
+  const tokens = scanGlsl(source);
+  if (!tokens) return null;
+  const bodies = new Map<string, string>();
+  for (const m of stripComments(source).matchAll(/^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)\(([^\r\n]*)$/gm)) {
+    bodies.set(m[1], (bodies.get(m[1]) ?? '') + m[2]);
+  }
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const { text, macros } = tokens[i];
+    const macro = macros.get(text);
+    if (macro === undefined) {
+      out.push(text);
+      continue;
+    }
+    if (macro !== null) {
+      const words = expand([text], macros, new Set(), false);
+      if (words.includes('?')) return null;
+      out.push(...words);
+      continue;
+    }
+    // A function-like macro: a use only where a `(` follows.
+    if (tokens[i + 1]?.text !== '(') {
+      out.push(text);
+      continue;
+    }
+    let depth = 0;
+    let j = i + 1;
+    for (; j < tokens.length; j++) {
+      if (tokens[j].text === '(') depth++;
+      else if (tokens[j].text === ')' && --depth === 0) break;
+    }
+    if (j >= tokens.length) return null;
+    const args = tokens.slice(i + 2, j).map((t) => t.text).join(' ');
+    const beside = [tokens[i - 1]?.text, tokens[j + 1]?.text].join(' ');
+    if (POSITION_NAMES.test(bodies.get(text) ?? '') || POSITION_NAMES.test(args) || POSITION_NAMES.test(beside)) return null;
+    for (let k = i; k <= j; k++) out.push(tokens[k].text);
+    i = j;
+  }
+  return out.join(' ');
+}

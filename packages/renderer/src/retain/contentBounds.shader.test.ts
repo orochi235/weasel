@@ -120,3 +120,26 @@ it('rechecks a retained path when a registered paint starts reading raw fragment
     releaseCorrected();
   }
 });
+
+describe('a fragment position read hidden behind a GLSL macro', () => {
+  const read = (id: string, frag: string) => holdsRawFragShader([shader(id, '', frag)]);
+  const ORIGIN = 'uniform vec2 u_fragOrigin; out vec4 o;\n';
+
+  it.each([
+    ['a scaled object-like macro over the subtraction', '#define X gl_FragCoord.x - u_fragOrigin.x\nvoid main() { o = vec4(2.0 * X); }'],
+    ['a function-like macro given the corrected read', '#define TWICE(x) 2.0 * x\nvoid main() { o = vec4(TWICE(gl_FragCoord.x - u_fragOrigin.x)); }'],
+    ['a macro standing for an operator beside the read', '#define SCALE 2.0 *\nvoid main() { o = vec4(SCALE gl_FragCoord.x - u_fragOrigin.x); }'],
+    ['a macro redefining u_fragOrigin', '#define u_fragOrigin vec2(0.0)\nvoid main() { o = vec4(gl_FragCoord.x - u_fragOrigin.x); }'],
+  ])('reads raw for %s', (_, body) => {
+    expect(read(`macro-${body.length}`, ORIGIN + body)).toBe(true);
+  });
+
+  it('stays corrected for a parenthesized macro', () => {
+    expect(read('macro-paren', `${ORIGIN}#define X (gl_FragCoord.x - u_fragOrigin.x)\nvoid main() { o = vec4(2.0 * X); }`)).toBe(false);
+  });
+
+  it('ignores a raw read inside an inactive branch', () => {
+    const frag = `${ORIGIN}#if 0\nfloat raw() { return gl_FragCoord.x; }\n#endif\nvoid main() { o = vec4(gl_FragCoord.x - u_fragOrigin.x); }`;
+    expect(read('macro-inactive', frag)).toBe(false);
+  });
+});
