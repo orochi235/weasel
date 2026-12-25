@@ -46,8 +46,9 @@ interface Lattice {
  * declaring snap anchors (`SceneCanvasSnap.anchors`) lands those instead of
  * its box. Nodes spread over containers snap on the lattice they all run,
  * along the world's axes, and on none where those differ. Its reach is unlimited and it is a fallback,
- * so it holds every axis no target claims and never displaces one. Its lines
- * are the camera's, carried into the plane a gesture runs in.
+ * so it holds every axis no target claims and never displaces one. The root's
+ * lines are the camera's, carried into the plane a gesture runs in; a
+ * container's are its own, carried by its frame.
  */
 export function gridSnapSource(opts: GridSnapSourceOptions): SnapSource {
   const { scopes, gridOf } = opts;
@@ -88,9 +89,9 @@ export function gridSnapSource(opts: GridSnapSourceOptions): SnapSource {
       const anchored = q.probes.some((p) => p.role === 'anchor');
       const skip = frame && turns(frame) ? 'box' : 'origin';
       const probes = q.probes.filter((p) => (anchored ? p.role === 'anchor' || p.role === 'pointer' : p.role !== skip));
+      // A container's lines are in its own coordinates already; its frame carries them to the probes'.
       if (frame) {
-        const local = { x: lines.x && mapLines(lines.x, scale('x'), 0), y: lines.y && mapLines(lines.y, scale('y'), 0) };
-        for (const p of probes) yield* framedLines(p.id, p.at, local, frame);
+        for (const p of probes) yield* framedLines(p.id, p.at, lines, frame);
         return;
       }
       // Root lines run through `origin`, in the camera's world, carried into the plane.

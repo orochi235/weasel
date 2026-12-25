@@ -129,6 +129,13 @@ describe('gridSnapSource — a container\'s own frame', () => {
     expectNear(drive({ sources: [grid], scene, parent: g }).at({ x: 4, y: 4.2 }).point, { x: 3, y: 3 });
   });
 
+  it('runs a container\'s lattice in its own units on a scaled parallax plane, as the grid layer draws it', () => {
+    const { scene, g } = framed({ x: 3, y: 3, width: 40, height: 40 });
+    const plane = { scale: { x: 2, y: 2 }, offset: { x: 0, y: 0 } };
+    const at = (p: { x: number; y: number }, on?: typeof plane) => drive({ sources: [grid], scene, parent: g, ...(on ? { plane: on } : {}) }).at(p).point;
+    for (const p of [{ x: 7.6, y: 8.9 }, { x: 11.2, y: 4.1 }, { x: 16.4, y: 21.7 }]) expectNear(at(p, plane), at(p));
+  });
+
   it('keeps the world lattice for a subject spread over two containers', () => {
     const scene = createScene<object, 'default', Bounds>({ systemLayers: [{ id: 'default', visible: true, locked: false }] });
     const ids = [3, 1].map((at) => {
