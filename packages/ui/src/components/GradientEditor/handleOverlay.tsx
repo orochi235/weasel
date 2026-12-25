@@ -66,7 +66,8 @@ function nearestHandle(offered: OfferedDrags, p: OverlayPoint): Element | undefi
   let best = Infinity;
   for (const [element, { at }] of offered) {
     const distance = Math.hypot(p.x - at.x, p.y - at.y);
-    const focused = element.ownerDocument.activeElement;
+    // Read from the point's own root: inside a shadow root the document's active element is the host.
+    const focused = (element.getRootNode() as Document | ShadowRoot).activeElement;
     if (distance < best || (distance === best && chosen !== focused)) {
       chosen = element;
       best = distance;

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import type { GradientPaint } from '@weasel-js/paint';
 import { GradientHandles } from './GradientHandles';
 
@@ -187,4 +187,21 @@ it.each([
   fireEvent.pointerMove(end, { clientX: 24, clientY: 20, pointerId: 1 });
   fireEvent.pointerUp(end, { clientX: 24, clientY: 20, pointerId: 1 });
   expect(onChange.mock.calls[0][0][chosen === 'start' ? 'from' : 'to'].x).toBe(7 + (chosen === 'end' ? offset : 0));
+});
+
+it('routes a press on overlapping endpoints to the focused one inside a shadow root', () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  const container = shadow.appendChild(document.createElement('div'));
+  const value = { ...LINEAR, to: { x: 0, y: 0 } };
+  const onChange = vi.fn();
+  render(<GradientHandles value={value} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />, { container });
+  const start = within(container).getByLabelText('Gradient start');
+  const end = within(container).getByLabelText('Gradient end');
+  start.focus();
+  fireEvent.pointerDown(end, { clientX: 10, clientY: 20, pointerId: 1 });
+  fireEvent.pointerMove(end, { clientX: 24, clientY: 20, pointerId: 1 });
+  fireEvent.pointerUp(end, { clientX: 24, clientY: 20, pointerId: 1 });
+  expect(onChange.mock.calls[0][0].from.x).toBe(7);
+  host.remove();
 });
