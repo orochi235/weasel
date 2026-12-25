@@ -46,7 +46,7 @@ export function installLiteralProperties(): void {
   for (const lang of LANGUAGES) {
     const grammar = Prism.languages[lang];
     if (!grammar) continue;
-    delete grammar['literal-property'];
+    delete (grammar as Record<string, unknown>)['literal-property'];
     grammars.add(grammar);
   }
   installed = grammars;
