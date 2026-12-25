@@ -88,12 +88,15 @@ export function bodyAt<TPose>(
   return hit;
 }
 
-/** A refused end's marks: its shape's box outlined refused, and the reason at the pointer. */
-function refusalMarks(box: Rect | null, at: Vec2, reason: string): OngoingOverlay[] {
+/** A refused end's marks: its shape's box outlined refused, turned as the shape is, and the reason at the pointer. */
+function refusalMarks(shape: { box: Rect; rotation: number } | null, at: Vec2, reason: string): OngoingOverlay[] {
   const out: OngoingOverlay[] = [];
-  if (box !== null) {
-    const { x, y, width, height } = box;
-    out.push({ kind: 'polyline', points: [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }, { x, y }], role: 'refused' });
+  if (shape !== null) {
+    const { box: { x, y, width, height }, rotation } = shape;
+    const cx = x + width / 2, cy = y + height / 2;
+    const corners = [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }]
+      .map((p) => (rotation === 0 ? p : rotatePoint(p.x, p.y, cx, cy, rotation)));
+    out.push({ kind: 'polyline', points: [...corners, corners[0]!], role: 'refused' });
   }
   out.push({ kind: 'reason', at: { x: at.x, y: at.y }, text: reason });
   return out;
@@ -128,7 +131,7 @@ export interface Landing {
  *  to, shared by the preview and the commit, with what it paints on the way. */
 export function createTargets<TPose>(opts: TargetOptions<TPose>) {
   const resolver = createResolver(opts);
-  const { landing, preview, boxOf } = resolver;
+  const { landing, preview, shapeOf } = resolver;
 
   /**
    * What a connect paints with the pointer at `at`: the run `preview` routes,
@@ -146,7 +149,7 @@ export function createTargets<TPose>(opts: TargetOptions<TPose>) {
     const hit = landing(fixed, at, view);
     const run: OngoingOverlay[] = points.length < 2 ? [] : [{ kind: 'polyline', points, role: hit?.refuse != null ? 'refused' : 'connector' }];
     if (hit === null || hit.refuse === null) return run;
-    return [...run, ...refusalMarks(boxOf(hit.end.nodeId), at, hit.refuse)];
+    return [...run, ...refusalMarks(shapeOf(hit.end.nodeId), at, hit.refuse)];
   }
 
   return { ...resolver, overlays };
@@ -267,12 +270,13 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
       : route({ from: free, to: anchored, waypoints, toBox: fixedBox });
   }
 
-  /** The box of `nodeId`'s participant on the plane, or `null`. */
-  function boxOf(nodeId: string): Rect | null {
+  /** The box of `nodeId`'s participant on the plane, unrotated, and the turn about its center it is drawn at; or `null`. */
+  function shapeOf(nodeId: string): { box: Rect; rotation: number } | null {
     const participant = participantOf(nodeId);
-    return participant === undefined ? null : frame.box(participant.pose);
+    return participant === undefined ? null
+      : { box: frame.box(participant.pose), rotation: frame.rotation?.(participant.pose) ?? 0 };
   }
 
-  return { target, landing, bodyEndAt, preview, boxOf };
+  return { target, landing, bodyEndAt, preview, shapeOf };
 }
 

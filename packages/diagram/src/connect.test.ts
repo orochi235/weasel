@@ -162,6 +162,19 @@ describe('createConnectAction', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
+  it('outlines a refused body as it is turned', () => {
+    const turned = (p: Rect & { turn?: number }) => p.turn ?? 0;
+    const frame = { box: (p: Rect) => p, translate: (p: Rect) => p, fromBox: (b: Rect) => b, rotation: turned };
+    const participants = () => PARTICIPANTS().map((p) => (p.node.id === 'b' ? { ...p, pose: { ...p.pose, turn: Math.PI / 2 } } : p));
+    const handle = open({ participants, commit: vi.fn(), bodies: true, frame, canConnect: () => ({ refuse: 'no' }) });
+    // Inside `b` as it is drawn, standing upright, and below its unturned box.
+    handle.onMove!(ctxAt(350, 50));
+    const outline = overlaysOf(handle).find((o) => o.kind === 'polyline' && o.points.length === 5);
+    if (outline === undefined || outline.kind !== 'polyline') throw new Error('expected a refused outline');
+    const corners = outline.points.slice(0, 4).map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).sort();
+    expect(corners).toEqual(['330,-30', '330,70', '370,-30', '370,70']);
+  });
+
   it('will not snap to or commit on a port `showsPort` hides', () => {
     const commit = vi.fn();
     const handle = open({ participants: PARTICIPANTS, commit, showsPort: (port) => port.id !== 'w' });
