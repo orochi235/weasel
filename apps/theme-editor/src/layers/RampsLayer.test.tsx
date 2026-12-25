@@ -142,6 +142,17 @@ describe('<RampsLayer>', () => {
     expect(gray.queryByRole('button', { name: 'Compare in preview' })).toBeNull();
   });
 
+  it('keeps Hue and Chroma peak for a ramp whose only anchor is white', () => {
+    const tint = { kind: 'lightness', steps: ['a', 'b'], lightness: [0.9, 0.3], hue: 200, chroma: { peak: 0.05 }, anchor: { a: '#ffffff' } };
+    const draft = { ...weasel, ramps: { ...weasel.ramps!, tint } } as unknown as ThemeDefinition;
+    const lookup = lookupOf(draft);
+    renderWithIcons(<RampsLayer draft={draft} derived={deriveDraft(draft, lookup, {})} lookup={lookup} highlight={[]} focused={null} onFocus={vi.fn()} onChange={vi.fn()} />);
+    const ramp = within(screen.getByRole('region', { name: 'tint ramp' }));
+    expect(ramp.getByRole('slider', { name: 'Hue' })).toBeInTheDocument();
+    expect(ramp.getByRole('slider', { name: 'Chroma peak' })).toBeInTheDocument();
+    expect(ramp.queryByText(/come from the anchor/)).toBeNull();
+  });
+
   it("pins each mode's own color", async () => {
     const tint = { kind: 'lightness', steps: ['a', 'b'], lightness: { by: 'mode', dark: [0.3, 0.5], light: [0.8, 0.6] }, hue: 200, chroma: { peak: 0.05 } };
     const draft = { ...weasel, ramps: { ...weasel.ramps!, tint } } as unknown as ThemeDefinition;

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { deriveDraft } from './draft';
 import { lookupOf, weasel } from './fixtures';
 import { countTokens, setPin } from './model';
-import { rampView, readParam, writeParam } from './ramps';
+import { anchorSetsHueAndPeakEverywhere, rampView, readParam, writeParam } from './ramps';
 
 describe('rampView', () => {
   const d = deriveDraft(weasel, lookupOf(), {});
@@ -120,5 +120,27 @@ describe('a parameter that varies as a whole', () => {
   it('is not written into', () => {
     expect(() => writeParam(varying, 'lightness.0', 0.4)).toThrow();
     expect(() => writeParam(varying, 'chroma.peak', 0.2)).toThrow();
+  });
+});
+
+describe('anchorSetsHueAndPeakEverywhere', () => {
+  const MODES = { mode: { default: 'dark', values: { dark: {}, light: {} } } } as const;
+  const ramp = (anchor: unknown) => ({ kind: 'lightness', steps: ['50', '500', '900'], lightness: [0.95, 0.2], hue: 200, chroma: { peak: 0.1 }, anchor }) as unknown as LightnessRampDef;
+  const chain = { name: 'x', axes: MODES, seeds: { brand: { by: 'mode', dark: '#2e1f7a', light: '#ffffff' } } } as unknown as ThemeDefinition;
+
+  it('says no for a white anchor alone and for an empty map, which leave hue and peak in use', () => {
+    expect(anchorSetsHueAndPeakEverywhere(ramp({ '50': '#ffffff' }), chain)).toBe(false);
+    expect(anchorSetsHueAndPeakEverywhere(ramp({}), chain)).toBe(false);
+    expect(anchorSetsHueAndPeakEverywhere(ramp(undefined), chain)).toBe(false);
+  });
+
+  it('says yes for a chromatic anchor beside a neutral one', () => {
+    expect(anchorSetsHueAndPeakEverywhere(ramp({ '50': '#fff', '500': '#2e1f7a' }), chain)).toBe(true);
+  });
+
+  it('says no where only some selections have a chromatic anchor, by axis or through a seed', () => {
+    expect(anchorSetsHueAndPeakEverywhere(ramp({ by: 'mode', dark: { '500': '#2e1f7a' }, light: { '500': '#ffffff' } }), chain)).toBe(false);
+    expect(anchorSetsHueAndPeakEverywhere(ramp({ '500': '{seeds.brand}' }), chain)).toBe(false);
+    expect(anchorSetsHueAndPeakEverywhere(ramp({ '500': { by: 'mode', dark: '#2e1f7a', light: '#7a1f2e' } }), chain)).toBe(true);
   });
 });

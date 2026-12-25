@@ -22,7 +22,7 @@ import { infeasibility } from '../palette/unmetGates';
 import { draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
 import { issuesAt } from '../theme/issues';
 import { adoptGenerated, removePin, setPin, setRamp } from '../theme/model';
-import { rampView, readParam, writeParam, type StepView } from '../theme/ramps';
+import { anchorSetsHueAndPeakEverywhere, rampView, readParam, writeParam, type StepView } from '../theme/ramps';
 
 export interface RampsLayerProps {
   readonly draft: ThemeDefinition;
@@ -74,8 +74,9 @@ interface EditorProps<T> {
   readonly readOnly: boolean;
 }
 
-function LightnessParams({ name, entry, draft, lookup, onChange, readOnly }: EditorProps<LightnessRampDef>) {
-  const anchored = entry.anchor !== undefined;
+function LightnessParams({ name, entry, draft, merged, lookup, onChange, readOnly }: EditorProps<LightnessRampDef> & { readonly merged: ThemeDefinition }) {
+  // Only a chromatic anchor, at every selection, supplies hue and peak; a neutral one or none leaves them in use.
+  const anchored = anchorSetsHueAndPeakEverywhere(entry, merged);
   return (
     <PropertyPanel title={`${name} parameters`}>
       <PropertyGroup title="Walk">
@@ -332,7 +333,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
                 </tbody>
               </table>
             </div>
-            {entry.kind === 'lightness' && <LightnessParams name={name} entry={entry} draft={draft} lookup={lookup} onChange={onChange} readOnly={!own} />}
+            {entry.kind === 'lightness' && <LightnessParams name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} readOnly={!own} />}
             {entry.kind === 'categorical' && editingGates === name && (
               <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onPreview={onPreview} onCancelPreview={onCancelPreview} readOnly={!own} infeasible={infeasible} />
             )}

@@ -5,7 +5,7 @@ export { bake, bakeChain, type BakedTheme } from './engine/bake.ts';
 export { derive } from './engine/derive.ts';
 export { ThemeReferenceError } from './engine/referenceError.ts';
 export { mergeChain, type Lookup } from './engine/merge.ts';
-export { lightnessRamp, categoricalRamp, type LightnessParams } from './engine/ramps.ts';
+export { anchorSetsHueAndPeak, lightnessRamp, categoricalRamp, type LightnessParams } from './engine/ramps.ts';
 export { scale, type ScaleParams } from './engine/scales.ts';
 export type { DeriveResult, Issue, Layer, Provenance } from './engine/types.ts';
 export type * from './model/definition.ts';
