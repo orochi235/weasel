@@ -119,6 +119,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4582367,
+   "minutes": 2.0720666666666667,
+   "at": "2026-12-24T08:23:03.710Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.35778219999999994,
+   "minutes": 1.4333166666666668,
+   "at": "2026-12-24T08:24:35.155Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3789977,
+   "minutes": 1.5886,
+   "at": "2026-12-24T08:26:12.374Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4184018,
+   "minutes": 1.7442166666666667,
+   "at": "2026-12-24T08:28:02.453Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.519487,
+   "minutes": 2.308,
+   "at": "2026-12-24T08:30:22.426Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -289,6 +344,342 @@
      9
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "Flick retarget timers are not cleared on landing or teardown, so they can still fire afterwards",
+   "where": "apps/site/demos/animation/FlickSnapPanel.tsx:112 (flickToGrid)",
+   "severity": "low",
+   "scenario": "Release the block and leave the demo before the 180 ms coast delay ends. Cleanup cancels the physics and clears the flight ref, but the browser still holds the timer and its flight closure and wakes to run the callback. Ending the flight should also cancel its pending retarget.",
+   "fix": [
+    "apps/site/demos/animation/FlickSnapPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "timeout handle discarded",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Curve Lab leaves anchor drag targets active while they are invisible",
+   "where": "apps/site/demos/curveLab/RepresentationPanel.tsx:135 (RepresentationPanel)",
+   "severity": "medium",
+   "scenario": "Turn off the Anchors overlay and drag where an anchor was drawn. The invisible exclusive region still claims the press and moves the curve. The anchor overlay and its hit regions should disappear together.",
+   "fix": [
+    "apps/site/demos/curveLab/RepresentationPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "handle registration ignores overlay visibility",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "NURBS readout counts control polygon edges as curve segments",
+   "where": "apps/site/demos/curveLab/ReadoutHud.tsx:43 (computeStats)",
+   "severity": "low",
+   "scenario": "Select Near-circle. The NURBS panel reports three segments from its four control points, even though its clamped cubic has one nonempty knot span. The displayed segment count should describe the representation's curve.",
+   "fix": [
+    "packages/geom/src/curves/nurbs.ts",
+    "apps/site/demos/curveLab/ReadoutHud.tsx",
+    "packages/geom/src/curves/types.ts"
+   ],
+   "size": "design",
+   "cause": "representation-independent anchor subtraction",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The Smooth S-curve preset opens as an arch rather than an S-curve",
+   "where": "apps/site/demos/curveLab/presets.ts:13 (CURVE_PRESETS)",
+   "severity": "low",
+   "scenario": "Open the default preset and inspect the NURBS panel. Its three symmetric control points produce a single quadratic arch with curvature of one sign throughout. The preset labeled S-curve should demonstrate a reversal of curvature or carry a label that matches the curve.",
+   "fix": [
+    "apps/site/demos/curveLab/presets.ts"
+   ],
+   "size": "line",
+   "cause": "symmetric three-point arch fixture",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Ripple falloff passes negative bases to shader pow, whose result is undefined",
+   "where": "apps/site/demos/customShaderPrograms.ts:39 (RIPPLE_FRAG), apps/site/demos/customShaderPrograms.ts:97 (RIPPLE_WGSL)",
+   "severity": "medium",
+   "scenario": "Press the ripple panel and wait for the ring to expand. Every sample inside the ring has distance less than radius, so the exponentiation receives a negative base. Shader pow has an undefined result there even for exponent 2, which can break the UV displacement and image sample. The squared distance from the ring should stay finite on both sides.",
+   "fix": [
+    "apps/site/demos/customShaderPrograms.ts"
+   ],
+   "size": "line",
+   "cause": "pow used to square a signed distance",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Oscillator preview places the current-value dot at the wrong time coordinate",
+   "where": "apps/site/demos/effectChartPictures.ts:49 (oscillator)",
+   "severity": "low",
+   "scenario": "Watch the blur radius rise through its midpoint. The scope trace puts the current value at the right edge, but the highlighted dot uses that value four bitmap pixels to the left, where the trace represents a value from 62.5 ms earlier on the demo's 128-pixel bitmap. The current-value dot should sit on the trace at the same time coordinate.",
+   "fix": [
+    "apps/site/demos/effectChartPictures.ts"
+   ],
+   "size": "line",
+   "cause": "inconsistent horizontal mapping for the trace and marker",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Coinciding endpoints permanently couple an open curve's anchors",
+   "where": "apps/site/demos/curveLab/curveScene.ts:56 (closesOnSeam)",
+   "severity": "medium",
+   "scenario": "In Near-circle, drag its first anchor exactly onto its last anchor. Coordinate equality now labels the open preset as having a seam, so the panel removes the last handle and future drags of the first move both endpoints. The open preset's endpoints should remain independently editable.",
+   "fix": [
+    "apps/site/demos/curveLab/curveScene.ts",
+    "apps/site/demos/curveLab/RepresentationPanel.tsx",
+    "apps/site/demos/curveLab/presets.ts"
+   ],
+   "size": "design",
+   "cause": "coordinate coincidence used as topology",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Shrinking the flick stage can strand the block off-canvas",
+   "where": "apps/site/demos/animation/FlickSnapPanel.tsx:153 (FlickSnapPanel)",
+   "severity": "medium",
+   "scenario": "Let the block snap near the right edge, then shrink the stage from the right until the block is beyond the new width. Landing cleared the flight ref and the resize callback only updates active flights, so the only draggable block disappears. The settled block should stay on a reachable grid cell.",
+   "size": "function",
+   "cause": "resize refits only active flights",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A flick loses its original snap destination after a temporary resize",
+   "where": "apps/site/demos/animation/FlickSnapPanel.tsx:108 (flickToGrid)",
+   "severity": "low",
+   "scenario": "Start a snap toward a cell near the right edge, narrow the browser enough to exclude the cell, then widen it again while the spring is still running. The first refit replaces the intended cell with the clamped cell, so the second refit cannot restore the original destination even though it fits again.",
+   "size": "function",
+   "cause": "refit overwrites the unclamped destination",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The flick switches to its spring while animations are paused",
+   "where": "apps/site/demos/animation/FlickSnapPanel.tsx:112 (flickToGrid)",
+   "severity": "medium",
+   "scenario": "Use Pause animations, flick the block, wait more than 180 ms, and resume. The wall-clock timer selects the cell while the physics clock has had no time to coast, so the block heads for a cell picked from the release position. The coast and snap should advance with the animator's clock.",
+   "size": "function",
+   "cause": "coast duration measured on wall clock",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Changing printer resolution thickens the one-dot rule",
+   "where": "apps/site/demos/ditherDemoScene.ts:156 (DOT_RULE.stored)",
+   "severity": "low",
+   "scenario": "Open Snapped to dots at 180 dpi and select 300 dpi. The 0.25 pt middle rule was stored as 0.4 pt at 180 dpi. Requantizing that stored height at 300 dpi gives two 0.24 pt dots, while snapping the original 0.25 pt height gives one. The printed hairline should be derived from its original dimensions on each grid.",
+   "fix": [
+    "apps/site/demos/ditherDemoScene.ts",
+    "apps/site/demos/DitherDemo.tsx"
+   ],
+   "size": "design",
+   "cause": "regridding already rounded dimensions",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The viewport hint gives Mac-only zoom shortcuts on every platform",
+   "where": "apps/site/demos/ViewportDemo.tsx:92 (ViewportDemo)",
+   "severity": "low",
+   "scenario": "On Windows or Linux, follow the displayed Command zoom shortcuts. The default bindings use the platform primary modifier, so the working shortcuts there use Ctrl.",
+   "size": "line",
+   "cause": "hard-coded modifier label",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Screen-grid mask mode uses different protection in preview and export",
+   "where": "apps/site/demos/ditherDemoExport.ts:105 (exportPage)",
+   "severity": "medium",
+   "scenario": "Select Screen, Bayer, and By mask. The live demo disables protection because there is no printer grid, while the export uses a mask on its one-point grid and thresholds the protected marks. The two panes should agree on whether By mask protects the marks at this grid setting.",
+   "fix": [
+    "apps/site/demos/DitherDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "preview and export use different mask eligibility conditions",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Crisp layer export can print dots in the barcode's quiet zone",
+   "where": "apps/site/demos/ditherDemoExport.ts:97 (exportPage)",
+   "severity": "medium",
+   "scenario": "Leave the method on Bayer and Keep marks crisp on Layer, then set Threshold to 160. The art render's opaque white background includes the barcode and its quiet zones. The highest Bayer cutoff is 280, so some white pixels become ink there. OR-ing the marks mask adds bars but cannot remove that ink. The separated marks should keep their blank quiet zones even when the art dithering threshold is raised.",
+   "size": "function",
+   "cause": "art pass dithers blank space under the marks before masks are combined",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -307,7 +698,8 @@
     "at": "2026-11-25T21:13:04.149Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4120
  },
  "lines": 1395,
  "spotFixes": [
@@ -320,6 +712,23 @@
    "to": "0816181b247fe5f79df4409147f847b9167bf448"
   }
  ],
- "reviewAt": "0816181b247fe5f79df4409147f847b9167bf448",
- "firstArea": "apps.site.demos.part6_2"
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "firstArea": "apps.site.demos.part6_2",
+ "fixMoves": [
+  {
+   "run": 652,
+   "after": 9,
+   "from": "0816181b247fe5f79df4409147f847b9167bf448",
+   "to": "885bb9e1daaeed51b40dbe7b8bc83270d1af6efd",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "885bb9e1daaeed51b40dbe7b8bc83270d1af6efd",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.992
+  }
+ ]
 }

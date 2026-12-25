@@ -4,13 +4,16 @@
  "files": [
   "packages/core/src/domains/snap/angle2d.ts",
   "packages/core/src/domains/snap/debugCandidates.ts",
+  "packages/core/src/domains/snap/detail.ts",
   "packages/core/src/domains/snap/gather.ts",
   "packages/core/src/domains/snap/inputSubspace.ts",
   "packages/core/src/domains/snap/lazySession.ts",
   "packages/core/src/domains/snap/marks.ts",
   "packages/core/src/domains/snap/outcomeStore.ts",
   "packages/core/src/domains/snap/pointSnap.ts",
+  "packages/core/src/domains/snap/pointerSession.ts",
   "packages/core/src/domains/snap/probes2d.ts",
+  "packages/core/src/domains/snap/reach.ts",
   "packages/core/src/domains/snap/readoutDep.ts",
   "packages/core/src/domains/snap/readoutDraw.ts",
   "packages/core/src/domains/snap/readoutLayer.ts",
@@ -49,6 +52,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3462252,
+   "minutes": 1.2812166666666667,
+   "at": "2026-12-24T03:34:07.500Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.39168179999999997,
+   "minutes": 1.5617833333333333,
+   "at": "2026-12-24T03:35:44.409Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3888352,
+   "minutes": 1.6711333333333334,
+   "at": "2026-12-24T03:37:28.204Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3854396,
+   "minutes": 1.6272,
+   "at": "2026-12-24T03:39:09.472Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3721277,
+   "minutes": 1.3890833333333332,
+   "at": "2026-12-24T03:40:34.130Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -90,7 +148,330 @@
    ],
    "size": "line",
    "confidence": "likely"
+  },
+  {
+   "id": "D3",
+   "claim": "Rotation targets go stale when a draw record has no generation",
+   "where": "packages/core/src/domains/snap/rotationSource.ts:17 (nodeAngles)",
+   "severity": "medium",
+   "scenario": "A host supplies a DrawnRungs record with rungOf and skips and no generation. During a rotate, zoom changes a nearby 33° node from full to none without changing the scene. The next angle frame can still snap to 33° even though the target is no longer drawn.",
+   "fix": [
+    "packages/core/src/domains/snap/detail.ts"
+   ],
+   "size": "line",
+   "cause": "Object.is treats the NaN cache-miss sentinel as equal to itself",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Debug markers project from the unconstrained pointer",
+   "where": "packages/core/src/domains/snap/session2d.ts:85 (createSession2d)",
+   "severity": "low",
+   "scenario": "Shift holds a drag from (0,0) to (100,30) along x. A vertical guide at x=102 can snap the point to (102,0), but its accepted debug marker is plotted at (102,30). Both candidate collection and reach measurement start from the constrained point at (100,0).",
+   "size": "line",
+   "cause": "debug projection receives raw delta instead of constrained delta",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Shift-resizing an edge offers snap targets for the wrong box",
+   "where": "packages/core/src/domains/snap/resizeBox.ts:59 (movedBox)",
+   "severity": "medium",
+   "scenario": "Shift-drag the right edge of an axis-aligned 100×50 box right by 20. The resize action scales the height to 60 about its center, but the snap session offers a 120×50 box and leaves the top and bottom out of the moving sides. Box probes for the moved edge's corners are also 5 units off. Alignment and spacing sources consequently miss targets on the actual growing edges or snap to a corner the preview never reaches.",
+   "fix": [
+    "packages/core/src/domains/snap/session2d.ts",
+    "packages/core/src/domains/snap/types.ts",
+    "packages/editing/src/actions/resize/aspect.ts"
+   ],
+   "size": "design",
+   "cause": "snap geometry models only the pointer-driven axis",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A required rotate source can override Shift's angle constraint",
+   "where": "packages/core/src/domains/snap/angle2d.ts:67 (collectAngles)",
+   "severity": "medium",
+   "scenario": "Set a 15° Shift step and register a rotate source that requires 20°. At an unsnapped 20° with Shift held, the resolver prefers the exact 20° target over the 15° step. A required candidate makes the resolver select at least one required target, so marking the step and source that way does not enforce the step.",
+   "size": "function",
+   "cause": "mandatory input steps and source targets share one disjunctive constraint",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A new span can expose its previous end's landing",
+   "where": "packages/core/src/domains/snap/spanSnap.ts:69 (place)",
+   "severity": "low",
+   "scenario": "Start a span and snap its end at (5,6) with an exact host landing. Start again at (5,6) with snapping suspended so the new start has no landing. Before the new end snaps, landingAt({x:5,y:6}) returns the previous span's host landing through endOut, even though the new span has no landing there.",
+   "size": "line",
+   "cause": "a new start keeps the previous end outcome",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The outcome store notifies with mismatched marks and held state",
+   "where": "packages/core/src/domains/snap/session2d.ts:89 (createSession2d)",
+   "severity": "low",
+   "scenario": "A store subscriber reads marks and held when a point first snaps to a marked target. The first notification exposes the new mark with held still false. Teardown similarly notifies that marks are empty while held is still true. A subscriber that records or reacts to each notification sees states that never occurred in the gesture.",
+   "fix": [
+    "packages/core/src/domains/snap/outcomeStore.ts",
+    "packages/core/src/domains/snap/angle2d.ts"
+   ],
+   "size": "design",
+   "cause": "the two fields of one outcome publish independently",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A Shift-constrained rotate with zero press radius chooses the previous step",
+   "where": "packages/core/src/domains/snap/angle2d.ts:39 (snapAngle)",
+   "severity": "medium",
+   "scenario": "Begin a rotate with the documented default pivot at the press and a 15° constraint. With Shift held and theta at 16°, the candidates are 0°, 15° and 30°. The zero-radius screen mapping gives all three required candidates infinite distance, so the resolver keeps the first, 0°, instead of the nearest, 15°.",
+   "size": "function",
+   "cause": "zero-radius reach rejection also removes required-angle distance ranking",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A rejected equal-gap target can still appear in the snap readout",
+   "where": "packages/core/src/domains/snap/gather.ts:107 (resolveHolding)",
+   "severity": "medium",
+   "scenario": "An extension source offers an equal-gap snap with a static line mark and a holds predicate like the built-in spacing source. An x guide imposes the same constraint, and a y guide moves the subject out of overlap with the neighbors that defined the gap. The resolver can select the guides as members and return the spacing candidate only in satisfied. Its static mark still draws even though its holds predicate would reject the gap at the final position.",
+   "size": "function",
+   "cause": "dependent candidates in satisfied bypass holds validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Placing a point clears the active trail's readout",
+   "where": "packages/core/src/domains/snap/pointSnap.ts:38 (pointSnap)",
+   "severity": "low",
+   "scenario": "Call trail with a marked target, then call place against the same dep while the trail remains active. The short placement session overwrites the shared canvas store and its end clears it. The live trail still exists, but its mark and held state disappear before stop or another trail update.",
+   "size": "function",
+   "cause": "placement and trail sessions share a store without coordinated teardown",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Standalone resize sessions never offer a probe to their sources",
+   "where": "packages/core/src/domains/snap/pointerSession.ts:31 (createPointerSnapSession)",
+   "severity": "medium",
+   "scenario": "A standalone host starts a resize with a box and a right-edge handle and supplies a pointer-role guide source for resize. Dragging the edge within reach of the guide cannot snap, since the constructor computes a resize subject but supplies an empty probe list. The dragged midpoint and corners are available from the supplied box and handle.",
+   "size": "function",
+   "cause": "probe construction limited to point gestures",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A move can snap from an outline hidden by level of detail",
+   "where": "packages/core/src/domains/snap/sceneSession2d.ts:49 (createSceneSession2d)",
+   "severity": "medium",
+   "scenario": "Move a container drawn as one box with path snapping enabled for moves. A descendant's hidden path runs near the press. The default geometry probe searches the whole subtree without the current view's drawn-rung filter, so alignment can snap from that invisible outline. Path targets already honor the asking view's drawn rungs.",
+   "fix": [
+    "packages/core/src/domains/paths/pathSnap/pathSnapSource.ts"
+   ],
+   "size": "function",
+   "cause": "drawn-rung filter omitted from subject outline query",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Snap readout stroke width is ignored for point glyphs",
+   "where": "packages/core/src/domains/snap/readoutLayer.ts:36 (createSnapReadoutLayer)",
+   "severity": "low",
+   "scenario": "Set readoutStyle.lineWidth to 3 and snap to a target with both a line and a point mark. The line uses 3 px while the point keeps the 1.5 px hardcoded by glyphCommands, despite the readout-wide stroke option.",
+   "fix": [
+    "packages/core/src/domains/snap/readoutDraw.ts"
+   ],
+   "size": "function",
+   "cause": "Point rendering omits the configured width",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A geometry source's wider reach is ignored when placing the move probe",
+   "where": "packages/core/src/domains/snap/sceneSession2d.ts:49 (createSceneSession2d)",
+   "severity": "medium",
+   "scenario": "A move source takes the geometry role and overrides the canvas's 8px reach with 20px. A press 12px inside a filled shape has an outline point within the source's reach, but ownGeometryAt is called with the canvas's 8px and misses it. buildProbes falls back to the press, so dragging the outline within range of a target can snap the interior press point to the target instead.",
+   "size": "function",
+   "cause": "probe search uses canvas reach for all geometry sources",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 1689
+ "lines": 1689,
+ "reviewAt": "84f7958d009981f01ed27b2b0da3e2dfb2a32a8f",
+ "fixMoves": [
+  {
+   "run": 574,
+   "after": 2,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "to": "84f7958d009981f01ed27b2b0da3e2dfb2a32a8f",
+   "kept": 0.888,
+   "gained": 3
+  }
+ ]
 }
