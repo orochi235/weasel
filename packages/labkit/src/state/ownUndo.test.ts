@@ -107,6 +107,20 @@ describe("an instrument history's last saved form, kept once it unmounts", () =>
     expect(adopt).not.toHaveBeenCalled();
   });
 
+  it('subscribes nothing when the history cannot be serialized as it unmounts', () => {
+    const store = storeWithTrial();
+    const release = holdOwnUndo(store, 't', {
+      ...source,
+      serialize: () => {
+        throw new Error('cannot encode');
+      },
+    });
+    const subscribe = vi.spyOn(store, 'subscribe');
+    expect(release).toThrow('cannot encode');
+    expect(subscribe).not.toHaveBeenCalled();
+    expect(ownUndoOf(store, 't')).toBeUndefined();
+  });
+
   it('is not kept for a trial closed before its history unmounted', () => {
     const store = storeWithTrial();
     const release = holdOwnUndo(store, 't', source);

@@ -83,12 +83,14 @@ export function holdOwnUndo(
     if (h.sources.get(trialId) !== source) return;
     h.sources.delete(trialId);
     if (!source.serialize || !store.getState().trials.some((t) => t.id === trialId)) return;
+    // Serialized before anything is subscribed, so a serializer that throws leaves no listener behind.
+    const data = source.serialize();
     const offRestart = onTrialRestart(store, trialId, () => unpark(h, trialId));
     const offClose = store.subscribe((s) => {
       if (!s.trials.some((t) => t.id === trialId)) unpark(h, trialId);
     });
     h.parked.set(trialId, {
-      data: source.serialize(),
+      data,
       from: source,
       off: () => {
         offRestart();
