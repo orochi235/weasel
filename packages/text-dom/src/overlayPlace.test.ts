@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { resolveTextStyle } from '@weasel-js/text';
-import { mountOverlayBoxes, placeOverlay } from './overlayPlace';
+import { mountOverlayBoxes, placeOverlay, unwrappedWidth } from './overlayPlace';
 
 it('lets presses through a clipping node\'s scroll box once its pose goes null', () => {
   const container = document.createElement('div');
@@ -44,4 +44,10 @@ it('cuts the overlay to the clip\'s path while it has one', () => {
   placeOverlay(overlay, boxes, pose, box, style);
   expect(boxes.clip.style.clipPath).toBe('');
   boxes.remove();
+});
+
+it('sets unwrapped lines across a width no rounding of the longest line can wrap', () => {
+  expect(unwrappedWidth(100, 130)).toBe(130);
+  expect(unwrappedWidth(130, 130.3)).toBe(131);
+  expect(unwrappedWidth(150, 130)).toBe(151);
 });

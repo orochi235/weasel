@@ -198,8 +198,9 @@ function placeScrolled(
     width: style.wrap ? `${pose.width}px` : 'max-content',
   });
   el.style.setProperty(ZOOM_PROPERTY, String(pose.pxScale ?? zoom));
-  // Lines are aligned across the wider of the box and the longest unwrapped line.
-  const line = style.wrap ? pose.width : Math.max(el.offsetWidth, pose.width);
+  // Lines are aligned across the wider of the box and the longest unwrapped line. `offsetWidth` is rounded to a
+  // whole pixel, so a line wider than the box is given a pixel more than it reads, or `pre-wrap` would wrap it.
+  const line = style.wrap ? pose.width : unwrappedWidth(el.offsetWidth, pose.width);
   const anchor = style.wrap ? 0 : ALIGN_ANCHOR[overlayAlignEdge(el, style)];
   el.style.width = `${line}px`;
   const slack = verticalAlignOffset(pose.verticalAlign, pose.height, isAligned(pose) ? el.offsetHeight : pose.height);
@@ -213,6 +214,12 @@ function placeScrolled(
   scroll.rebase(anchor * (line - pose.width), Math.max(-slack, 0), {
     width, height, inset, zoom, frame: pose.frame, lineHeight: pose.fontSize * type.lineHeight,
   });
+}
+
+/** The width to set unwrapped lines across: the box's, or the longest line's where that may be wider, from its
+ *  rounded `measured` width rounded up past what the line can be. */
+export function unwrappedWidth(measured: number, box: number): number {
+  return measured + 0.5 <= box ? box : measured + 1;
 }
 
 function isAligned(pose: TextEditScreenPose): boolean {

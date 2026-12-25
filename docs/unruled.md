@@ -8981,3 +8981,8 @@ Calls the lanes made without a ruling:
   into layout; `resolveRuns`, `resolveRunsInto` and `hasOwnSmallCaps` take an optional last `shaper`, defaulting to the
   registered one as `layoutRuns` does, and a caller overriding `layoutRuns`' shaper is told to pass the same one to
   both (text.runs D21).
+- 2026-12-25 (the ruling's direction, scour fix 1796): the edit overlay sets unwrapped text `white-space: pre-wrap`, as
+  it does wrapped text, in a box at least as wide as its longest line, so the browser hangs trailing spaces and tabs
+  as the canvas does and the words of a right-aligned or centered label stay put while spaces are typed after them. A
+  clipping node's box reads the line's rounded `offsetWidth` and sets it a pixel wider where the line may be wider
+  than the box, so no line wraps (text-dom.overlay D14).

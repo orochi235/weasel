@@ -46,8 +46,11 @@ export function applyOverlayStyle(el: HTMLDivElement, style: ResolvedTextStyle):
       : '',
   );
   // Line breaks follow the node's declared `wrap`, as the canvas's do. Layout
-  // breaks only between words, never inside one.
-  el.style.whiteSpace = style.wrap ? 'pre-wrap' : 'pre';
+  // breaks only between words, never inside one. Unwrapped text is `pre-wrap`
+  // too, in a box `placeOverlay` keeps at least as wide as its longest line so
+  // nothing wraps: the canvas aligns a line on its ink and lets trailing spaces
+  // and tabs hang, which `pre-wrap` does and `pre` does not.
+  el.style.whiteSpace = 'pre-wrap';
   el.style.overflowWrap = 'normal';
   el.style.wordBreak = 'normal';
 }
