@@ -8212,3 +8212,11 @@ Calls the lanes made without a ruling:
   fields `cellToPose` gives the same value when applied to its own result. A field that moves on every mapping (a
   rotation a `cellToPose` adds 90 to) is the arrival's own. Comparing centers alone was the old rule, and kept the
   size of a child inserted exactly at a cell's center (tiles D20).
+## Audit scour fix 1733 (2026-12-24): the platformer demo's run control
+
+- 2026-12-24 (the ruling's direction, scour fix 1733): the side-scroller's run is one phase, `ready`, `running`,
+  `paused` or `over`. Canvas focus starts a run only from `ready` and never resumes a pause, and starting or resuming
+  from the toolbar moves focus to the canvas (apps.site.demos_12 D4, D5).
+- 2026-12-24 (the ruling's direction, scour fix 1733): once a run is won or lost the toggle reads "run over" and is
+  disabled, `restart` being the way on; the flagpole slide and the ending card keep moving, as `frameWorld` and
+  `stepEnding` are documented to. Letting pause freeze the ending was the alternative (apps.site.demos_12 D10, D13).
