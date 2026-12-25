@@ -8339,3 +8339,7 @@ Calls the lanes made without a ruling:
   own handle, or a live loop whose passes in flight lead back to it, with an `Error` that cancels the loop as any
   failed pass does. Rings through a stagger are still allowed. Letting such a loop wait, as before, was the
   alternative; it never advanced, and pausing or rescaling the ring recursed until the stack overflowed.
+- 2026-12-25 (the ruling's direction, scour fix 1756): `ElementTargetOptions<T>` is a union of `ElementTargetHeld<T>`
+  (`value`) and `ElementTargetKept<T>` (`get` and `set`) over `ElementTargetBase<T>`, and `createElementTarget`
+  throws for `value` given beside `get` and `set`, which it used to ignore. Leaving the independent optional fields
+  with only the runtime refusals was the alternative.

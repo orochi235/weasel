@@ -13,8 +13,12 @@ describe('createElementTarget', () => {
   it('refuses `get` without `set`, and `set` without `get`', () => {
     const element = fakeElement();
     const style = (v: number) => ({ opacity: v });
+    // @ts-expect-error -- `get` needs `set`.
     expect(() => createElementTarget({ element, style, get: () => 0 })).toThrow(/together/);
+    // @ts-expect-error -- `set` needs `get`, and neither goes with `value`.
     expect(() => createElementTarget({ element, style, value: 0, set: () => {} })).toThrow(/together/);
+    // @ts-expect-error -- `value` goes without `get` and `set`.
+    expect(() => createElementTarget({ element, style, value: 1, get: () => 0, set: () => {} })).toThrow(/not both/);
     let kept = 0;
     const t = createElementTarget({ element, style, get: () => kept, set: (v) => { kept = v; } });
     t.commit(3);
