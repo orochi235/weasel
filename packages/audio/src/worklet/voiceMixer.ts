@@ -18,6 +18,8 @@ export interface VoiceMixer {
   render(left: Float32Array, right: Float32Array, frame: number): readonly number[];
   /** Voices the last block started past the limit: see `VoiceGuard.over`. */
   readonly over: readonly number[];
+  /** Those of the last block's ended voices that were cut before their first sample. Reused by the next call. */
+  readonly unheard: readonly number[];
   /** Voices started or waiting to start. */
   size(): number;
 }
@@ -46,6 +48,7 @@ export function createVoiceMixer(
   const voices: Voice[] = [];
   const guard = createVoiceGuard(limit, steal);
   const ended: number[] = [];
+  const unheard: number[] = [];
   let scratch = new Float32Array(128);
   const frameOf = (seconds: number): number => Math.round(seconds * sampleRate);
 
@@ -112,6 +115,7 @@ export function createVoiceMixer(
       const n = left.length;
       if (scratch.length < n) scratch = new Float32Array(n);
       if (ended.length > 0) ended.length = 0;
+      if (unheard.length > 0) unheard.length = 0;
       guard.begin(voices, frame, n);
       let kept = 0;
       for (const v of voices) {
@@ -134,6 +138,8 @@ export function createVoiceMixer(
         if (!alive || v.stop <= frame + n) {
           byId.delete(v.id);
           ended.push(v.id);
+          // Stopped on or before the frame it was to begin on: a steal on its first frame, or a stop before it.
+          if (v.stop <= (v.begin >= 0 ? v.begin : v.start)) unheard.push(v.id);
         } else {
           voices[kept] = v;
           kept += 1;
@@ -144,6 +150,12 @@ export function createVoiceMixer(
     },
 
     over: guard.over,
+    unheard,
     size: () => voices.length,
   };
+}
+
+/** What the processor posts for voice `id`, which the last `render` of `mixer` ended. */
+export function endedMessage(mixer: VoiceMixer, id: number): FromProcessor {
+  return mixer.unheard.includes(id) ? { kind: 'ended', id, unheard: true } : { kind: 'ended', id };
 }

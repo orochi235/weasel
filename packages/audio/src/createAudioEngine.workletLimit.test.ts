@@ -46,6 +46,33 @@ describe('the voice limit on the audio clock, while the main thread is stalled',
       expect(notes.map((n) => n.isPlaying())).toEqual([true, false, false, true]);
     });
 
+    it(`drops, not ends, a voice cut on its first frame by one due with it; ${order}`, async () => {
+      const { engine, stall, wake, processor } = await harness({ voiceLimit: 1 });
+      const first = { onDone: vi.fn(), onDrop: vi.fn() };
+      const second = { onDone: vi.fn(), onDrop: vi.fn() };
+      engine.playNote(held({ when: 300, ...first }));
+      const last = engine.playNote(held({ when: 300, ...second }));
+      stall(400);
+      expect(processor().sounding()).toEqual([2]);
+      await wake(order);
+      expect(first.onDone).not.toHaveBeenCalled();
+      expect(first.onDrop).toHaveBeenCalledWith('stopped');
+      expect(second.onDrop).not.toHaveBeenCalled();
+      expect(last.isPlaying()).toBe(true);
+      expect(engine.activeVoices()).toBe(1);
+    });
+
+    it(`ends, not drops, a zero-length note nobody cut; ${order}`, async () => {
+      const { engine, stall, wake } = await harness({ voiceLimit: 1 });
+      const onDone = vi.fn();
+      const onDrop = vi.fn();
+      engine.playNote(held({ when: 300, duration: 0, onDone, onDrop }));
+      stall(400);
+      await wake(order);
+      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(onDrop).not.toHaveBeenCalled();
+    });
+
     it(`steals no second voice for a note whose room a finished one had made; ${order}`, async () => {
       const { engine, stall, wake, run, processor } = await harness({ voiceLimit: 2 });
       const long = engine.playNote(held({}));

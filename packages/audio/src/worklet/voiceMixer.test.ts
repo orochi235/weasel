@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createNoteKernel } from '../voiceKernel';
 import type { ToProcessor } from './protocol';
-import { createVoiceMixer } from './voiceMixer';
+import { createVoiceMixer, endedMessage } from './voiceMixer';
 
 const RATE = 48000;
 const BLOCK = 128;
@@ -32,6 +32,39 @@ describe('createVoiceMixer', () => {
     mixer.receive(note({ patch: { pitch: 440, duration: 12, envelope: { attack: 0, release: 0 } } }), 0);
     expect(run(mixer, 4).ended).toEqual([{ id: 1, block: 2 }]);
     expect(mixer.size()).toBe(0);
+  });
+
+  it('marks a voice cut on the frame it was to begin as unheard, and one that played as heard', () => {
+    const mixer = createVoiceMixer(RATE, { limit: 1, steal: 'oldest' });
+    const held = { pitch: 440, envelope: { attack: 0, release: 0 } };
+    mixer.receive(note({ id: 1, at: 0.001, patch: held }), 0);
+    mixer.receive(note({ id: 2, at: 0.001, patch: held }), 0);
+    expect([...mixer.render(new Float32Array(BLOCK), new Float32Array(BLOCK), 0)]).toEqual([1]);
+    expect(endedMessage(mixer, 1)).toEqual({ kind: 'ended', id: 1, unheard: true });
+    mixer.receive({ kind: 'stop', id: 2, at: 0 }, BLOCK);
+    expect([...mixer.render(new Float32Array(BLOCK), new Float32Array(BLOCK), BLOCK)]).toEqual([2]);
+    expect(endedMessage(mixer, 2)).toEqual({ kind: 'ended', id: 2 });
+  });
+
+  it('reports a voice ended in the quantum that held its last sample', () => {
+    // 12 ms at 32 kHz is 384 frames, exactly: the third quantum's last frame is the note's last.
+    const mixer = createVoiceMixer(32000);
+    mixer.receive(note({ patch: { pitch: 440, duration: 12, envelope: { attack: 0, release: 0 } } }), 0);
+    expect(run(mixer, 4).ended).toEqual([{ id: 1, block: 2 }]);
+    expect(mixer.size()).toBe(0);
+  });
+
+  it('marks a voice cut on the frame it was to begin as unheard, and one that played as heard', () => {
+    const mixer = createVoiceMixer(RATE, { limit: 1, steal: 'oldest' });
+    const held = { pitch: 440, envelope: { attack: 0, release: 0 } };
+    mixer.receive(note({ id: 1, at: 0.001, patch: held }), 0);
+    mixer.receive(note({ id: 2, at: 0.001, patch: held }), 0);
+    mixer.receive(note({ id: 3, at: 0, patch: { ...held, duration: 1 } }), 0);
+    const ended = mixer.render(new Float32Array(BLOCK), new Float32Array(BLOCK), 0);
+    expect([...ended].sort()).toEqual([1]);
+    expect(endedMessage(mixer, 1)).toEqual({ kind: 'ended', id: 1, unheard: true });
+    const later = mixer.render(new Float32Array(BLOCK), new Float32Array(BLOCK), BLOCK);
+    expect([...later]).toEqual([]);
   });
 
   it('starts a voice on the frame its time names, in the middle of a block', () => {

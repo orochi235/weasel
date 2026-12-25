@@ -1,4 +1,4 @@
-import { createVoiceMixer } from '../worklet/voiceMixer';
+import { createVoiceMixer, endedMessage } from '../worklet/voiceMixer';
 import type { FromProcessor } from '../worklet/protocol';
 import type { FakeAudioContext } from './fakeAudioContext';
 import type { FakeWorkletNode } from './fakeWorklet';
@@ -48,7 +48,7 @@ export function createFakeProcessor(ctx: FakeAudioContext, node: FakeWorkletNode
         }
         for (const id of mixer.render(left, right, frame)) {
           starts.delete(id);
-          outbox.push({ kind: 'ended', id });
+          outbox.push(endedMessage(mixer, id));
         }
         for (const id of mixer.over) outbox.push({ kind: 'over', id });
         peak = Math.max(peak, [...starts.values()].filter((at) => at < frame + QUANTUM).length);

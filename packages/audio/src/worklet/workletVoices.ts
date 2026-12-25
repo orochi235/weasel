@@ -36,16 +36,18 @@ interface Bus {
   booked: Map<number, { voice: LiveVoice; source: WorkletSource }>;
 }
 
-type WorkletSource = SourceLike & { end(): void };
+type WorkletSource = SourceLike & { end(unheard?: boolean): void };
 
 /** A booked voice as a source: `stop` posts the stop, and the processor's
  *  `ended` is its `onended`, however early that comes. */
 function workletSource(post: (event: ToProcessor) => void, id: number): WorkletSource {
   let onended: SourceLike['onended'] = null;
   let ended = false;
+  let unheard = false;
   const fire = (): void => { (onended as (() => void) | null)?.(); };
   return {
     get ended() { return ended; },
+    get unheard() { return unheard; },
     get onended() { return onended; },
     set onended(fn) {
       onended = fn;
@@ -55,9 +57,10 @@ function workletSource(post: (event: ToProcessor) => void, id: number): WorkletS
     cede(when, by) { post({ kind: 'stop', id, at: when, by }); },
     disconnect() {},
     // Queued, as a source node's `onended` is: `dispose` ends every voice from inside the engine's teardown.
-    end() {
+    end(cut = false) {
       if (ended) return;
       ended = true;
+      unheard = cut;
       queueMicrotask(fire);
     },
   };
@@ -112,7 +115,7 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
         else if (kind === 'kept') deps.kept(entry.voice);
         else {
           booked.delete(id);
-          entry.source.end();
+          entry.source.end(e.data.unheard === true);
         }
       };
       try {

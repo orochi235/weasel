@@ -41,7 +41,8 @@ export interface VoicesDeps {
 }
 
 interface VoiceOps {
-  teardown(voice: LiveVoice, reason?: VoiceDropReason): void;
+  /** `unheard` says the voice made no sound, whatever the clock says. */
+  teardown(voice: LiveVoice, reason?: VoiceDropReason, unheard?: boolean): void;
   applySpatial(voice: LiveVoice): void;
   /** Pan `voice` explicitly, dropping its position and the distance gain that came with it. */
   setPan(voice: LiveVoice, pan: number): void;
@@ -145,7 +146,14 @@ function startVoice(
   voice.unbook = null;
   voice.catchUp = null;
   voice.source = source;
-  source.onended = () => { teardown(voice); onDone?.(); };
+  source.onended = () => {
+    // Cut on the audio thread before its first sample: dropped, as a node voice stolen before it sounds is.
+    if (source.unheard) teardown(voice, 'stopped', true);
+    else {
+      teardown(voice);
+      onDone?.();
+    }
+  };
   // Already ended on the worklet: it must not evict a sounding voice.
   if (source.ended) return;
 
@@ -335,9 +343,9 @@ export function createVoices(deps: VoicesDeps): Voices {
     else voice.out.pan(pan);
   };
 
-  const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped'): void => {
+  const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped', silent = false): void => {
     // Started ahead of its time by the scheduler's lookahead, but not yet heard: dropped, as before it started.
-    const unheard = voice.source !== null && !voice.canceled && ctx.currentTime * 1000 < voice.when;
+    const unheard = voice.source !== null && (silent || (!voice.canceled && ctx.currentTime * 1000 < voice.when));
     if (unheard && voice.source) voice.source.onended = null;
     teardownVoice(voice, reason, live);
     if (unheard) reportDrop(voice.onDrop, reason);

@@ -30,6 +30,8 @@ export type VoiceOptions = Omit<PlayOptions, 'loop'>;
 export type SourceLike = Pick<AudioScheduledSourceNode, 'onended' | 'stop' | 'disconnect'> & {
   /** Whether a booked worklet voice has already finished on the audio thread. */
   readonly ended?: boolean;
+  /** Whether it finished cut before its first sample, so it was never heard. */
+  readonly unheard?: boolean;
   /** `stop(when)`, for voice `by` to take its place: a worklet voice plays on
    *  if its processor has already made room for that one. */
   cede?(when: number, by: number): void;

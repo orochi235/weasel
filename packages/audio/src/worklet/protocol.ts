@@ -46,8 +46,9 @@ export type ToProcessor =
 /** What a voice processor posts back about voice `id`. */
 export type FromProcessor =
   /** It has stopped making sound, for good: it played out, reached its stop,
-   *  or was stolen as another started. */
-  | { kind: 'ended'; id: number }
+   *  or was stolen as another started. `unheard` when it was cut before its
+   *  first sample, which the engine reports as a drop rather than an end. */
+  | { kind: 'ended'; id: number; unheard?: true }
   /** It started past the voice limit, because node voices fill the bus and
    *  only the main thread can stop one. */
   | { kind: 'over'; id: number }
