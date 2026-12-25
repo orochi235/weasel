@@ -436,6 +436,26 @@ describe('setInstruments', () => {
     expect(store.getState().trials[0]?.activeToolId).toBeUndefined();
   });
 
+  it('drops a declared tool when the replaced instrument declares no list or an empty one', () => {
+    const tool = (id: string): TrialTool => ({ id, label: id, icon: id as TrialTool['icon'] });
+    const tooled = { ...small, tools: { tools: [tool('box')] } } as Instrument;
+    for (const next of [{ ...small }, { ...small, tools: { tools: [] } } as Instrument]) {
+      const store = createLabStore({ instruments: [tooled] });
+      store.getState().addTrial(trial('a', 'Grid', { size: 4 }));
+      store.getState().setTrialTool('a', 'box');
+      store.getState().setInstruments([next]);
+      expect(store.getState().trials[0]?.activeToolId).toBeUndefined();
+    }
+  });
+
+  it('keeps a tool id no definition declared', () => {
+    const store = createLabStore({ instruments: [small] });
+    store.getState().addTrial(trial('a', 'Grid', { size: 4 }));
+    store.getState().setTrialTool('a', 'own');
+    store.getState().setInstruments([{ ...small }]);
+    expect(store.getState().trials[0]?.activeToolId).toBe('own');
+  });
+
   it('serializes an instrument added after the store was built', () => {
     const store = createLabStore({ instruments: [small] });
     const mapped: Instrument = {
