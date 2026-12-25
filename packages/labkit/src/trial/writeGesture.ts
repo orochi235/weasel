@@ -26,12 +26,12 @@ export interface WriteGesture {
   key: string;
 }
 
-/** `last` after a write to `path`, which found `before`: a settled write ends the drafts that ran there before it. */
+/** `last` after a write that found `before`: a settled write ends the run of drafts it continued. One that began a
+ *  gesture of its own, because something was recorded since the drafts, leaves that gesture open to the next write. */
 export function settledGesture(
   last: WriteGesture | null,
   before: WriteGesture | null,
-  path: GesturePath,
   draft: boolean,
 ): WriteGesture | null {
-  return !draft && before?.open && before.path === path && last?.path === path ? null : last;
+  return !draft && before?.open && last?.key === before.key ? null : last;
 }
