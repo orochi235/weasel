@@ -1300,6 +1300,13 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   room on both sides. Closes when a browser test finds overflowing LTR and RTL paragraphs at the canvas's line positions
   for `start` and `end`, clipped and not.
 
+- **(P2) [agent] The tree layout moves nodes again on a second run when one has two parents** (2026-12-25).
+  `forestOf` (`packages/diagram/src/tree.ts`) gives a shared node to the parent its walk reaches first, and walks
+  siblings in the order of their centers, which the layout itself changes. With n1 → n2, n1 → n4, and n4 → n2, the first
+  run puts n2 under n4 at the same center; that ties, graph order breaks the tie, and the second run gives n2 to n1. A
+  new tiebreak is not enough: under a sibling with two children, the shared node's center can fall before its parent's.
+  The choice of parent needs a rule the layout's own result keeps. Closes when `layout.pbt.test.ts`'s tree case passes
+  with `WEASEL_PBT=1` (it fails at seed 24301) and a named test covers the sibling with two children.
 - **(P3) [agent] Containers take an outline (scour diagram.stencils D6).** `ContainerStencil` and the container trait draw
   only a titled box, so the UML package is a plain shape that holds no classes. Give both an `outline`, drawn by the
   renderer and kept by the Mermaid and draw XML writers. Closes when uml-package is a folder-tabbed container that
