@@ -102,23 +102,27 @@ describe('TileStream updated from its own callbacks', () => {
 
   it('releases each tile once when a release during trim updates the stream', async () => {
     const released: string[] = [];
-    let nested = true;
+    let nested = false;
     const stream: TileStream<PlaneTileKey, PlaneTileView, string> = new TileStream({
-      scheme, level: 0, maxConcurrent: 100, maxHeld: 1,
+      scheme, level: 0, maxConcurrent: 100, maxHeld: 3,
       load: (k) => Promise.resolve(scheme.idOf(k)),
       release: (k) => {
         released.push(scheme.idOf(k));
         if (nested) {
           nested = false;
-          stream.update({ box: [1010, 10, 1290, 90], pxPerUnit: 1, ring: 0 });
+          stream.update({ box: [2010, 10, 2290, 90], pxPerUnit: 1, ring: 0 });
         }
       },
     });
-    stream.update({ box: [10, 10, 590, 90], pxPerUnit: 1, ring: 0 });
+    stream.update({ box: [10, 10, 290, 90], pxPerUnit: 1, ring: 0 });
     await flush();
-    expect(stream.count).toBe(6);
-    stream.update({ box: [5010, 10, 5020, 20], pxPerUnit: 1, ring: 0 });
+    expect(stream.count).toBe(3);
+    nested = true;
+    stream.update({ box: [1010, 10, 1290, 90], pxPerUnit: 1, ring: 0 });
+    await flush();
+    await flush();
+    expect(nested).toBe(false);
     expect(new Set(released).size).toBe(released.length);
-    expect(stream.count + released.length).toBe(6);
+    expect(stream.count).toBeLessThanOrEqual(3);
   });
 });

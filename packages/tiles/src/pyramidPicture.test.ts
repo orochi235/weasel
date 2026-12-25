@@ -33,7 +33,7 @@ describe('pictureOf', () => {
     const pic = pictureOf(input(scheme, cache, [{ z: 1, x: 0, y: 0 }, { z: 1, x: 2, y: 0 }], 1,
       { from: 1, to: 1, mix: 1, fromSince: -Infinity, toSince: -Infinity }));
     expect(pic.draws.map((d) => `${scheme.idOf(d.at)} | ${scheme.idOf(d.tile.key)}`).sort())
-      .toEqual(['west | upper sheet', 'west upper | sheet']);
+      .toEqual(['west upper | sheet', 'west | upper sheet']);
   });
 
   it('shows a fresh tile whole over a stale stand-in when the old level\'s tile is missing', () => {

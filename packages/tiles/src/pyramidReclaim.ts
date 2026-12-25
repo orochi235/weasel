@@ -28,22 +28,32 @@ export function reclaimableBytes<K>(input: ReclaimInput<K>): number {
   const { scheme, onScreen, ring, frame, upTo, downTo } = input;
   const spots = new Set(onScreen.map((k) => scheme.idOf(k)));
   const used = new Set([...spots, ...ring.map((k) => scheme.idOf(k))]);
+  const tiles = [...input.tiles];
+  // No walk goes past the levels held or the spots' own, so an `Infinity` of `upTo` or `downTo` ends.
+  let coarsest = Infinity;
+  for (const t of tiles) coarsest = Math.min(coarsest, scheme.levelOf(t.key));
+  let spotLevel = Infinity;
   for (const k of onScreen) {
+    spotLevel = Math.min(spotLevel, scheme.levelOf(k));
     let p = scheme.parentOf(k);
-    for (let i = 0; p !== null && (i < Math.max(1, upTo)); i++, p = scheme.parentOf(p)) used.add(scheme.idOf(p));
+    for (let i = 0; p !== null && i < Math.max(1, upTo) && scheme.levelOf(p) >= coarsest; i++, p = scheme.parentOf(p)) {
+      used.add(scheme.idOf(p));
+    }
   }
   let bytes = 0;
-  for (const t of input.tiles) {
+  for (const t of tiles) {
     if (t.drawnAt >= frame - 1 || used.has(t.id) || input.isFloor(t.id)) continue;
-    if (underSpot(scheme, t.key, spots, downTo)) continue;
+    if (underSpot(scheme, t.key, spots, downTo, spotLevel)) continue;
     bytes += t.bytes;
   }
   return bytes;
 }
 
-/** Whether `key` lies within `levels` below one of `spots`. */
-function underSpot<K>(scheme: TileScheme<K, unknown>, key: K, spots: ReadonlySet<string>, levels: number): boolean {
+/** Whether `key` lies within `levels` below one of `spots`, none of which is coarser than `top`. */
+function underSpot<K>(scheme: TileScheme<K, unknown>, key: K, spots: ReadonlySet<string>, levels: number, top: number): boolean {
   let p = scheme.parentOf(key);
-  for (let i = 0; p !== null && i < levels; i++, p = scheme.parentOf(p)) if (spots.has(scheme.idOf(p))) return true;
+  for (let i = 0; p !== null && i < levels && scheme.levelOf(p) >= top; i++, p = scheme.parentOf(p)) {
+    if (spots.has(scheme.idOf(p))) return true;
+  }
   return false;
 }
