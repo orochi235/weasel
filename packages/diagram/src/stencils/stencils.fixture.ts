@@ -2,7 +2,8 @@
 import { expect, vi } from 'vitest';
 import { RIGID_POSE_COMPOSITION, boundsOfPath, worldPosesOf } from '@weasel-js/core';
 import { headerBandBox, type MeasureRowText, type Row } from '../body';
-import type { ContainerStencil } from '../containers/containerStencils';
+import { containerBounds, containerBuild, type ContainerStencil } from '../containers/containerStencils';
+import { titleIdOf } from '../containers/trait';
 import type { StencilGroup } from '../diagramTypes/types';
 import { contentBox, outlinePath } from '../outline';
 import { resolveOutline } from '../outlines/table';
@@ -43,16 +44,53 @@ export function builtNodes(stencil: DiagramStencil, at: { x: number; y: number }
 }
 
 /** Every shape stencil names a registered outline, places at its own size, and lays one node per text row
- *  inside its content box and wide enough for its text, with no warning on the way and a palette glyph. */
+ *  inside its content box and wide enough for its text; every container places at its size with its title, and a
+ *  pool with its lanes; all with no warning on the way and a palette glyph. */
 export function expectStencilsBuild(group: StencilGroup): void {
-  const shapes = group.stencils.filter((s): s is DiagramStencil => !('role' in (s as ContainerStencil)));
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   try {
-    for (const stencil of shapes) expectStencilBuilds(stencil);
+    for (const stencil of group.stencils) {
+      if ('role' in stencil) expectContainerBuilds(stencil);
+      else expectStencilBuilds(stencil);
+    }
     expect(warn).not.toHaveBeenCalled();
   } finally {
     warn.mockRestore();
   }
+}
+
+/** A container placed by a click at the origin: at its size (a pool's grown to hold its lanes), titled `title`, else
+ *  its label, else `Pool` for a pool, and a pool with one titled lane per `lanes` entry (default two) stacked along
+ *  its axis. */
+function expectContainerBuilds(stencil: ContainerStencil): void {
+  const click = { x: 0, y: 0, width: 0, height: 0 };
+  let n = 0;
+  const { id, ops } = containerBuild(stencil, click, { layer: 'main', newId: () => `${stencil.id}${++n}` });
+  const nodes = ops.map((op) => (op.args as { node: Built & { data: { diagram?: { container?: { role?: string } } } } }).node);
+  const world = worldPosesOf(nodes as never, RIGID_POSE_COMPOSITION);
+  const region = nodes.find((node) => node.id === id)!;
+  const placed = containerBounds(stencil, click);
+  expect(world.get(id), stencil.id).toMatchObject({ width: placed.width, height: placed.height });
+  // Only a pool grows, and only along its stack.
+  const grows = stencil.role === 'pool' ? stencil.axis ?? 'y' : null;
+  expect(placed.width, `${stencil.id} places at its width`)[grows === 'x' ? 'toBeGreaterThanOrEqual' : 'toBe'](stencil.size.width);
+  expect(placed.height, `${stencil.id} places at its height`)[grows === 'y' ? 'toBeGreaterThanOrEqual' : 'toBe'](stencil.size.height);
+  expect(region.data.diagram?.container?.role, stencil.id).toBe(stencil.role);
+  const title = stencil.title ?? (stencil.role === 'pool' ? 'Pool' : stencil.label);
+  expect(nodes.find((node) => node.id === titleIdOf(id))?.data.text, `${stencil.id}'s title`).toBe(title);
+  if (stencil.role === 'pool') {
+    const lanes = nodes.filter((node) => node.parent === id && node.data.diagram?.container?.role === 'lane');
+    const titles = stencil.lanes ?? ['Lane 1', 'Lane 2'];
+    expect(lanes.map((lane) => nodes.find((node) => node.id === titleIdOf(lane.id))?.data.text), `${stencil.id}'s lanes`).toEqual(titles);
+    const along = (lane: { id: string }) => {
+      const p = world.get(lane.id) as Rect;
+      return stencil.axis === 'x' ? p.x : p.y;
+    };
+    for (let k = 1; k < lanes.length; k++) {
+      expect(along(lanes[k]!), `${stencil.id}'s lanes stack along ${stencil.axis ?? 'y'}`).toBeGreaterThan(along(lanes[k - 1]!));
+    }
+  }
+  expect(stencil.icon, `${stencil.id}'s glyph`).toBeDefined();
 }
 
 /** One node per row `stencilInsertOps` writes text for: a label, a field, a header, and a header's aside. */
