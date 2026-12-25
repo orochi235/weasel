@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { polygonFromPoints } from '@weasel-js/core/math';
 import { boxForContent, contentBox, outlinePath, registerOutline } from '../outline';
 import { outlinePolyline, portsOnOutline } from '../onOutline';
+import { estimatedLineHeight, estimatedWidth } from '../rowMeasure';
 import { turnedOutline } from '../outlines/table';
 import { BRANCH_SYMBOLS, branchNode, symbolNameFor, thrownToSecond } from './symbols';
 import type { EffectPipeline, EffectStage } from './types';
@@ -249,6 +250,63 @@ describe('branch symbols', () => {
       expect(cut.self!.v, choice).toBe(1);
       expect(cut.offset!.y, choice).toBeLessThan(0);
     }
+  });
+
+  it('lays a banded symbol\'s cut labels clear of every signal inlet and of one another, along a row or down a column', () => {
+    const formats: readonly ((k: number) => string)[] = [(k) => (0.1 * (k + 1)).toFixed(1), (k) => `${10000 + 2000 * k}.25`];
+    for (const choice of ['bar', 'crossover'] as const) {
+      for (const direction of ['right', 'down'] as const) {
+        for (let n = 2; n <= 7; n++) {
+          for (let signals = 1; signals <= 4; signals++) {
+            for (const format of formats) {
+              const at = Array.from({ length: n - 1 }, (_, k) => Number(format(k)));
+              const steer = signals > 1 ? [{ id: 'x', type: 'number' }] : [];
+              const stage: EffectStage = {
+                id: 'b', title: 'Band', kind: 'decision',
+                inputs: [...steer, ...Array.from({ length: signals }, (_, i) => ({ id: `s${i}`, type: 'number' }))],
+                outputs: Array.from({ length: n }, (_, i) => ({ id: `o${i}`, type: 'number' })),
+                split: { input: signals > 1 ? 'x' : 's0', at },
+              };
+              const node = branchNode(stage, P, choice, { direction });
+              const down = direction === 'down';
+              const length = down ? node.width! : node.height!;
+              const along = (a: { u: number; v: number }) => (down ? a.u : a.v);
+              const across = (a: { u: number; v: number }) => (down ? a.v : a.u);
+              const inlets = node.ports!.filter((p) => p.id.startsWith('s') && across(p.at) === 0).map((p) => along(p.at) * length);
+              expect(inlets, `${choice} ${direction} ${n} ${signals}`).toHaveLength(signals);
+              const spans = node.marks!.flatMap((m) => {
+                if (!('text' in m) || m.text === 'Band') return [];
+                const extent = down ? estimatedWidth(m.text, undefined) : estimatedLineHeight(undefined);
+                const from = along(m.at) * length + (down ? m.offset!.x : m.offset!.y) - along(m.self!) * extent;
+                return [[from, from + extent] as const];
+              });
+              expect(spans).toHaveLength(n - 1);
+              const where = `${choice} ${direction}, ${n} bands, ${signals} inlets, ${at.join(' ')}`;
+              for (const [lo, hi] of spans) {
+                for (const y of inlets) expect(y <= lo + 1e-9 || y >= hi - 1e-9, `${where}: inlet ${y} in ${lo}..${hi}`).toBe(true);
+              }
+              const sorted = [...spans].sort((a, b) => a[0] - b[0]);
+              for (let i = 1; i < sorted.length; i++) expect(sorted[i]![0], where).toBeGreaterThan(sorted[i - 1]![1]);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('moves a cut label clear of every inlet, not only the nearest (two bands, three inlets and a steering input)', () => {
+    const stage: EffectStage = {
+      id: 'b', title: 'Band', kind: 'decision',
+      inputs: [{ id: 'x', type: 'number' }, { id: 'a', type: 'number' }, { id: 'b', type: 'number' }, { id: 'c', type: 'number' }],
+      outputs: [{ id: 'lo', type: 'number' }, { id: 'hi', type: 'number' }],
+      split: { input: 'x', at: [0.5] },
+    };
+    const node = branchNode(stage, P, 'bar');
+    const cut = node.marks!.find((m) => 'text' in m && m.text === '0.5')!;
+    if (!('at' in cut)) throw new Error('no cut label');
+    const top = cut.at.v * node.height! + cut.offset!.y - cut.self!.v * estimatedLineHeight(undefined);
+    const inlets = ['a', 'b', 'c'].map((id) => node.ports!.find((p) => p.id === id)!.at.v * node.height!);
+    for (const y of inlets) expect(y <= top || y >= top + estimatedLineHeight(undefined)).toBe(true);
   });
 
   it('draws a demux as a trapezoid with its exits down the wide side', () => {

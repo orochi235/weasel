@@ -7,6 +7,7 @@ import { splitProblem } from './check';
 import { isControl, stageStyle } from './draw';
 import type { EffectPipeline, EffectPort, EffectStage } from './types';
 import { lerp } from '@weasel-js/geom';
+import { estimatedLineHeight, estimatedWidth } from '../rowMeasure';
 
 /** What a branch symbol draws: a data node without its id or style, which the look adds. */
 export type BranchNode = Pick<DataNode, 'outline' | 'lines' | 'rows' | 'ports' | 'marks' | 'width' | 'height' | 'padding'>;
@@ -28,6 +29,11 @@ export interface BranchOptions {
    *  `style.stroke` for every band; an empty list is taken as left out. */
   tints?: readonly string[];
 }
+/** The options `flowing` hands the row form of a symbol it turns down a column: marked `turned`, so what stays
+ *  upright through the turn, its text, is laid out for the column it will run down. */
+export type RowOptions = BranchOptions & { readonly turned?: true };
+/** Whether `options` draw the row form of a symbol about to be turned down a column. */
+export const isTurned = (options: BranchOptions | undefined): boolean => (options as RowOptions | undefined)?.turned === true;
 /** Draws one decision stage, with a port for each of its inputs and outputs. */
 export type BranchSymbol = (stage: EffectStage, pipeline: EffectPipeline, options?: BranchOptions) => BranchNode;
 
@@ -143,23 +149,80 @@ export const twoExits = (stage: EffectStage): boolean => (stage.outputs ?? []).l
 export const bandExits = (exits: readonly EffectPort[]): PortSpec[] =>
   exits.map((p, i) => ({ id: p.id, type: p.type, at: { u: 1, v: 1 - (i + 0.5) / exits.length } }));
 
-/** How tall a cut label stands, its line box, in px. */
-const CUT_LABEL = 17;
-/** Between a cut label moved off its cut and the cut. */
+/** Between a cut label moved off its cut and the cut, in px. */
 const CUT_LIFT = 2;
+/** The least room between two cut labels along the cut axis, in px. */
+const CUT_SPACE = 2;
+/** How much longer a banded symbol grows each time its cut labels find no clear arrangement. */
+const CUT_GROWTH = 1.125;
 
-/** A banded symbol `height` px tall's cut values, at the left edge beside each cut: across it, or
- *  above or below it where that would cover a signal inlet among `ports`, whose wire meets the edge there. */
-export const cutLabels = (cuts: readonly number[], n: number, height: number, ports: readonly PortSpec[]): DataMark[] => {
-  const inlets = ports.filter((p) => p.at.u === 0).map((p) => p.at.v * height);
-  const clear = (top: number) => inlets.every((y) => y < top || y > top + CUT_LABEL);
-  return cuts.map((cut, k) => {
-    const v = 1 - (k + 1) / n;
-    const y = v * height;
-    const [self, dy] = clear(y - CUT_LABEL / 2) ? [0.5, 0] : clear(y - CUT_LIFT - CUT_LABEL) ? [1, -CUT_LIFT] : [0, CUT_LIFT];
-    return { text: String(cut), at: { u: 0, v }, self: { u: 1, v: self }, offset: { x: -10, y: dy } };
+/** A banded symbol's length along its cut axis and its cut labels. */
+export interface BandLayout {
+  /** The box's length along the axis its bands stack on: its height along a row. */
+  length: number;
+  labels: DataMark[];
+}
+
+/** A cut label's placement: where on its cut it is pinned (`self`, 0.5 centered, 1 ending at it, 0 starting at it)
+ *  and how far along the axis it is moved off. */
+type CutPlace = readonly [self: number, shift: number];
+const CUT_PLACES: readonly CutPlace[] = [[0.5, 0], [1, -CUT_LIFT], [0, CUT_LIFT]];
+
+/** The span a label `extent` long covers along the axis, pinned to `y` by `place`. */
+const spanOf = (y: number, extent: number, [self, shift]: CutPlace): readonly [number, number] =>
+  [y + shift - self * extent, y + shift + (1 - self) * extent];
+
+/** The first placement of each label, centered tried first, whose spans clear every inlet and one another. */
+function placeCuts(ys: readonly number[], extents: readonly number[], inlets: readonly number[]): CutPlace[] | null {
+  const chosen: CutPlace[] = [];
+  const spans: (readonly [number, number])[] = [];
+  const fits = (span: readonly [number, number]) =>
+    inlets.every((y) => y <= span[0] || y >= span[1])
+    && spans.every(([lo, hi]) => span[1] + CUT_SPACE <= lo || span[0] >= hi + CUT_SPACE);
+  const search = (k: number): boolean => {
+    if (k === ys.length) return true;
+    for (const place of CUT_PLACES) {
+      const span = spanOf(ys[k]!, extents[k]!, place);
+      if (!fits(span)) continue;
+      chosen.push(place);
+      spans.push(span);
+      if (search(k + 1)) return true;
+      chosen.pop();
+      spans.pop();
+    }
+    return false;
+  };
+  return search(0) ? chosen : null;
+}
+
+/**
+ * A banded symbol's cut values, at its signal edge beside each cut, and the length along the cut axis that leaves
+ * them clear: each centered on its cut where that is clear, else just above or below it, so that no label covers a
+ * signal inlet among `ports` (whose wire meets the edge there) or another label. Where no arrangement is clear at a
+ * length, the box grows, which spreads cuts and inlets apart in proportion while the labels keep their size, so one
+ * always is. `least` is the shortest the box may be. A label's extent along the axis is its line height along a
+ * row; on a symbol turned down a column (`turned`) its text stays upright, so it is the text's width. Text is
+ * measured by estimate, at the default size, since a symbol has no measurer.
+ */
+export function bandLayout(
+  cuts: readonly number[], n: number, least: number, ports: readonly PortSpec[], turned: boolean,
+): BandLayout {
+  const texts = cuts.map(String);
+  const extents = texts.map((t) => (turned ? estimatedWidth(t, undefined) : estimatedLineHeight(undefined)));
+  const fractions = ports.filter((p) => p.at.u === 0).map((p) => p.at.v);
+  const vs = cuts.map((_, k) => 1 - (k + 1) / n);
+  let length = least;
+  let places = placeCuts(vs.map((v) => v * length), extents, fractions.map((f) => f * length));
+  while (places === null) {
+    length = Math.ceil(length * CUT_GROWTH);
+    places = placeCuts(vs.map((v) => v * length), extents, fractions.map((f) => f * length));
+  }
+  const labels = texts.map((text, k): DataMark => {
+    const [self, shift] = places[k]!;
+    return { text, at: { u: 0, v: vs[k]! }, self: { u: 1, v: self }, offset: { x: -10, y: shift } };
   });
-};
+  return { length, labels };
+}
 
 /** A filled dot of radius `r` at (`cx`, `cy`), in the unit square. */
 export const dot = (cx: number, cy: number, r: number): string =>

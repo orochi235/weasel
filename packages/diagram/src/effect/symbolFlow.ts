@@ -6,7 +6,7 @@ import type { DataMark } from '../marks';
 import type { Outline } from '../outline';
 import { turnedOutline } from '../outlines/table';
 import type { PortAnchor, PortSpec } from '../types';
-import type { BranchNode, BranchOptions, BranchSymbol } from './symbolParts';
+import type { BranchNode, BranchSymbol, RowOptions } from './symbolParts';
 
 const DIAGONAL: Affine = [0, 1, 1, 0, 0, 0];
 
@@ -59,6 +59,8 @@ function transpose(node: BranchNode): BranchNode {
  *  `'right'`, then turned. */
 export const flowing = (symbol: BranchSymbol): BranchSymbol => (stage, pipeline, options) => {
   if (options?.direction !== 'down') return symbol(stage, pipeline, options);
-  const row: BranchOptions = { ...options, direction: 'right', controlSide: options.controlSide === 'right' ? 'bottom' : 'top' };
+  const row: RowOptions = {
+    ...options, direction: 'right', controlSide: options.controlSide === 'right' ? 'bottom' : 'top', turned: true,
+  };
   return transpose(symbol(stage, pipeline, row));
 };
