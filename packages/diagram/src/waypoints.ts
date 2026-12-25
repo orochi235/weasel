@@ -238,14 +238,18 @@ export function unpinSegment(drawn: readonly Vec2[], stops: readonly Vec2[], ind
 
 /**
  * The waypoints with segment `index` straightened away: its neighbors run in
- * parallel, and the one touching no port slides onto the other's line. Null
- * when it is the first or last segment, or both neighbors touch a port.
+ * parallel, across it, and the one touching no port slides onto the other's
+ * line. Null where there is no jog to straighten: the first or last segment,
+ * a neighbor running along it rather than across, or both neighbors touching
+ * a port.
  */
 export function removeSegment(drawn: readonly Vec2[], index: number): Vec2[] | null {
   const last = drawn.length - 2;
   if (index <= 0 || index >= last) return null;
   const axis = segmentAxis(drawn[index]!, drawn[index + 1]!);
   if (axis === null) return null;
+  const crossing = axis === 'x' ? 'y' : 'x';
+  if (segmentAxis(drawn[index - 1]!, drawn[index]!) !== crossing || segmentAxis(drawn[index + 1]!, drawn[index + 2]!) !== crossing) return null;
   const across = (p: Vec2) => (axis === 'x' ? p.x : p.y);
   const prev = index - 1;
   const next = index + 1;

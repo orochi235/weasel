@@ -119,6 +119,12 @@ describe('removeSegment', () => {
     expect(removeSegment(z, 1)).toBeNull();
   });
 
+  it('declines a run with no jog: its neighbors run along it, not across', () => {
+    const straightRun = [{ x: 100, y: 20 }, { x: 150, y: 20 }, { x: 200, y: 20 }, { x: 250, y: 20 }, { x: 300, y: 20 }];
+    expect(removeSegment(straightRun, 1)).toBeNull();
+    expect(removeSegment(straightRun, 2)).toBeNull();
+  });
+
   it('refuses a segment at either end of the route', () => {
     const z = [{ x: 100, y: 20 }, { x: 200, y: 20 }, { x: 200, y: 120 }, { x: 300, y: 120 }];
     expect(removeSegment(z, 0)).toBeNull();
