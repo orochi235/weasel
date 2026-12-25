@@ -79,6 +79,19 @@ describe('GradientHandles conic arm', () => {
     drag('Gradient angle', toScreen(conic.center));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('keeps the angle the drag reached when the arm is then dropped on the center', () => {
+    const onChange = vi.fn();
+    const conic: GradientPaint = { kind: 'conic-gradient', center: { x: 50, y: 50 }, angle: 0, stops: STOPS };
+    render(<GradientHandles value={conic} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+    const arm = press('Gradient angle', 1);
+    const center = toScreen(conic.center);
+    fireEvent.pointerMove(arm, { clientX: center.x, clientY: center.y + 60, pointerId: 1 });
+    fireEvent.pointerMove(arm, { clientX: center.x, clientY: center.y, pointerId: 1 });
+    fireEvent.pointerUp(arm, { clientX: center.x, clientY: center.y, pointerId: 1 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0].angle).toBeCloseTo(Math.PI / 2);
+  });
 });
 
 describe('GradientHandles under a transform that stretches one axis', () => {

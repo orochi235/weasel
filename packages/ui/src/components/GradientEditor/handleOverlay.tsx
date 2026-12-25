@@ -138,8 +138,8 @@ export function DragPoint<V, P>({
   axis?: OverlayPoint;
   edits: ControlEdits<V>;
   part: EditPart<V, P>;
-  /** `from` is the part as the edit found it. */
-  place: (p: OverlayPoint, from: P) => P;
+  /** `from` is the part as the edit found it, `last` as this edit last placed it (`from` before it has placed any). */
+  place: (p: OverlayPoint, from: P, last: P) => P;
   /** A drag of this point began. */
   onStart?: () => void;
   onEnd?: () => void;
@@ -163,10 +163,12 @@ export function DragPoint<V, P>({
     // Where the pointer last was over the overlay, which a scroll moves under a still one. A point that
     // maps nowhere, as while a transform flattens the overlay, leaves it be.
     let last = start;
+    let lastPlaced = edit.from;
     const local = (p: OverlayPoint): OverlayPoint => boxPoint(svg, p.x, p.y) ?? last;
     const placed = (p: { x: number; y: number }): P => {
       last = local(p);
-      return live.current.place({ x: at.x + (last.x - start.x), y: at.y + (last.y - start.y) }, edit.from);
+      lastPlaced = live.current.place({ x: at.x + (last.x - start.x), y: at.y + (last.y - start.y) }, edit.from, lastPlaced);
+      return lastPlaced;
     };
     const letGo = holdPointer(element, event.pointerId);
     return editRun(edit, placed, {
@@ -202,7 +204,7 @@ export function DragPoint<V, P>({
     const next = axis
       ? { x: at.x + axis.x * along, y: at.y + axis.y * along }
       : { x: at.x + move.dx * KEY_STEP, y: at.y + move.dy * KEY_STEP };
-    edit.commit(place(next, edit.from));
+    edit.commit(place(next, edit.from, edit.from));
   };
   return (
     <circle
