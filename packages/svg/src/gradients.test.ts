@@ -294,12 +294,12 @@ describe('gradient attributes read to the letter', () => {
     expect(radial.radius).toBeCloseTo(79.057, 3);
   });
 
-  it('leaves the defaults alone when there is no viewport', () => {
+  it('reads the defaults against the replaced-element default of 300 by 150 where nothing sizes the root', () => {
     const r = parseSvg(
       `<svg xmlns="http://www.w3.org/2000/svg"><linearGradient id="g" gradientUnits="userSpaceOnUse">${stops}</linearGradient>${RECT}</svg>`,
     );
     expect(r.warnings).toEqual([]);
-    expect((r.nodes[0] as { fill: { paint: unknown } }).fill.paint).toMatchObject({ to: { x: 1, y: 0 } });
+    expect((r.nodes[0] as { fill: { paint: unknown } }).fill.paint).toMatchObject({ to: { x: 300, y: 0 } });
   });
 
   it('still reads a percentage on a bounding-box gradient as a fraction', () => {

@@ -8,10 +8,11 @@
 
 import { absolutePx } from './absoluteUnits';
 import { ConditionSyntaxError, evaluateCondition, triAnd, triNot, type Tri } from './condition';
-import { parseDeclarations, splitTopLevel } from './cssScan';
+import { splitTopLevel } from './cssScan';
 import { fontSizeOf } from './fontSize';
 import { outerViewportOf } from './lengths';
-import { isDeclarationInvalid, presentationAttribute } from './properties';
+import { presentationAttribute } from './properties';
+import { rootStyleOf } from './rootStyle';
 import { viewportUnitPx } from './viewportUnits';
 import { FEATURES, type Feature, type RangeType } from './mediaFeatures';
 import { getOwn } from '@weasel-js/registry';
@@ -73,8 +74,8 @@ export const DEFAULT_MEDIA_ENVIRONMENT: SvgMediaEnvironment = {
 
 /**
  * The environment a parse of this `<svg>` evaluates media against: the
- * defaults, with the viewport its percentages read (`outerViewportOf`), and
- * the 300 × 150 replaced-element default for a side it leaves unsized. `overrides` win over all of it.
+ * defaults, with the viewport its percentages read (`outerViewportOf`), which
+ * is 300 × 150 on a side nothing sizes. `overrides` win over all of it.
  */
 export function mediaEnvironmentFor(
   root: Element,
@@ -83,26 +84,14 @@ export function mediaEnvironmentFor(
   const { width, height } = outerViewportOf(root, fontSizeOf({ 'font-size': rootFontSize(root) ?? undefined }));
   return {
     ...DEFAULT_MEDIA_ENVIRONMENT,
-    width: Number.isNaN(width) ? DEFAULT_MEDIA_ENVIRONMENT.width : width,
-    height: Number.isNaN(height) ? DEFAULT_MEDIA_ENVIRONMENT.height : height,
+    width,
+    height,
     ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined)),
   };
 }
 
-/**
- * The root's own `font-size`, from its `style` attribute over its presentation attribute. The cascade
- * reads this environment, so stylesheet rules, which hang on media queries, cannot size it.
- */
-function rootFontSize(root: Element): string | null {
-  let normal: string | null = null;
-  let important: string | null = null;
-  for (const d of parseDeclarations(root.getAttribute('style') ?? '')) {
-    if (d.prop !== 'font-size' || isDeclarationInvalid(d.prop, d.value) || /^revert/i.test(d.value.trim())) continue;
-    if (d.important) important = d.value;
-    else normal = d.value;
-  }
-  return important ?? normal ?? presentationAttribute(root, 'font-size');
-}
+/** The root's own `font-size`, from its `style` attribute over its presentation attribute. */
+const rootFontSize = (root: Element): string | null => rootStyleOf(root, 'font-size') ?? presentationAttribute(root, 'font-size');
 
 type Op = '<' | '<=' | '>' | '>=' | '=';
 

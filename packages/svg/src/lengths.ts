@@ -16,6 +16,7 @@ import { parseViewBoxAttr } from './viewBox';
 import { isViewportUnit, viewportUnitPx } from './viewportUnits';
 import { tagOf } from './svgTag';
 import { drawingUseOf, instanceParentOf } from './useInstances';
+import { rootStyleOf } from './rootStyle';
 
 const LENGTH = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*([a-z%]*)\s*$/i;
 
@@ -72,9 +73,11 @@ function hasSvgAbove(el: Element): boolean {
 
 /**
  * The outermost `<svg>`'s viewport, which its percentages and its media and
- * container queries all read: its `width` and `height` as lengths, a side left
- * out taken from the `viewBox`'s aspect ratio, and `NaN` for a side neither gives.
- * A percentage or `auto` gives none, with nothing outside the document to be of.
+ * container queries all read: its `width` and `height` as lengths, a CSS one in
+ * its `style` attribute over the attribute, a side left out taken from the
+ * `viewBox`'s aspect ratio, and the replaced-element default of 300 × 150 for a
+ * side still unsized. A percentage or `auto` sizes no side, with nothing outside
+ * the document to be of.
  * `fontSize` is the root's, for an `em` side; without it, read from its computed style.
  */
 export function outerViewportOf(root: Element, fontSize?: number): Viewport {
@@ -86,13 +89,20 @@ export function outerViewportOf(root: Element, fontSize?: number): Viewport {
     else if (Number.isNaN(width)) width = height * (vb.width / vb.height);
     else if (Number.isNaN(height)) height = width * (vb.height / vb.width);
   }
-  return { width, height };
+  return { width: Number.isNaN(width) ? REPLACED_WIDTH : width, height: Number.isNaN(height) ? REPLACED_HEIGHT : height };
 }
+
+/** CSS's default size for a replaced element nothing sizes. */
+const REPLACED_WIDTH = 300;
+const REPLACED_HEIGHT = 150;
 
 const SIDE = /^[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?\s*[a-z]*$/i;
 
+/** A side of the root as a length: its `style` attribute's `width` or `height` where that states one, else the attribute. */
 function outerSide(root: Element, name: 'width' | 'height', fontSize?: number): number {
-  const raw = root.getAttribute(name)?.trim();
+  const css = rootStyleOf(root, name)?.trim();
+  const stated = css && !/^(?:auto|inherit|initial|unset)$/i.test(css) ? css : null;
+  const raw = stated ?? root.getAttribute(name)?.trim();
   if (raw == null || !SIDE.test(raw)) return NaN;
   // The root's sides size the viewport, so a viewport unit there has nothing to be of.
   if (isViewportUnit(LENGTH.exec(raw)?.[2].toLowerCase() ?? '')) return NaN;

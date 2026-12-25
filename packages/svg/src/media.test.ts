@@ -220,6 +220,12 @@ describe('mediaEnvironmentFor', () => {
   });
   it('falls back to the replaced-element default of 300 by 150', () => {
     expect(mediaEnvironmentFor(root('<svg/>'))).toMatchObject({ width: 300, height: 150 });
+    expect(mediaEnvironmentFor(root('<svg width="400"/>'))).toMatchObject({ width: 400, height: 150 });
+  });
+
+  it('takes the viewport from a width and height in the style attribute over the attributes', () => {
+    expect(mediaEnvironmentFor(root('<svg width="10" height="10" style="width:200px;height:100px"/>'))).toMatchObject({ width: 200, height: 100 });
+    expect(mediaEnvironmentFor(root('<svg width="10" style="width:auto"/>'))).toMatchObject({ width: 10, height: 150 });
   });
 
   it('sizes an em root as its percentages read it', () => {
