@@ -3,7 +3,7 @@ import { derive, mergeChain, type DeriveResult, type Lookup } from '@weasel-js/t
 import { runtimeTheme } from './model';
 
 export interface ModeView {
-  /** `undefined` when the theme declares no mode axis. */
+  /** `undefined` when the theme declares no mode axis, or one with no values. */
   readonly mode: string | undefined;
   readonly selection: AxisChoice;
   readonly result: DeriveResult;
@@ -26,7 +26,9 @@ export function deriveDraft(def: ThemeDefinition, lookup: Lookup, axisValues: Ax
   const merged = mergeChain(def, lookup);
   const axes = merged.axes ?? {};
   const theme = runtimeTheme(def, lookup, `draft-${def.name}`);
-  const modes = axes.mode ? Object.keys(axes.mode.values) : [undefined];
+  const declared = axes.mode ? Object.keys(axes.mode.values) : [];
+  // A mode axis with no values derives once, as no axis does, so its issue reaches the editor and `primary` exists.
+  const modes = declared.length > 0 ? declared : [undefined];
   const views = modes.map((mode) => {
     const selection = fullAxisChoice(axes, mode === undefined ? axisValues : { ...axisValues, mode });
     return { mode, selection, result: derive(def, selection, lookup), resolved: resolveTheme(theme, selection) };

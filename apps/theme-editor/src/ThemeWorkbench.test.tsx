@@ -129,6 +129,13 @@ describe('<ThemeWorkbench>', () => {
     });
   });
 
+  it('opens a theme whose mode axis lists no values, showing that issue', () => {
+    const empty: ThemeDefinition = { name: 'empty', axes: { mode: { default: 'dark', values: {} } } };
+    const emptyStored: StoredTheme = { name: 'empty', hash: 'e1', emits: true, definition: empty };
+    renderBench({ themes: [emptyStored], stored: emptyStored, start: { definition: empty, baseHash: 'e1' } });
+    expect(screen.getByText(/axis "mode" has no values/)).toBeInTheDocument();
+  });
+
   it('reports how many own tokens a pin overrides, and each layer in the rail', () => {
     renderBench();
     expect(screen.getByText('23 of 199 overridden')).toBeInTheDocument();
