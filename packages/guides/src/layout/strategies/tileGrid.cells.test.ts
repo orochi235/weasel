@@ -82,14 +82,14 @@ describe('tileGrid cells', () => {
     expect(layout.arrive!(box, [inserted], new Set(['d']))!.poses.get('d')).toEqual({ x: 50, y: 0, width: 50, height: 50, rotation: 90 });
   });
 
-  it('maps an arrival inserted at its cell's center to the cell, size and all', () => {
+  it("maps an arrival inserted at its cell's center to the cell, size and all", () => {
     const layout = tileGrid<P>({ cols: 1, rows: 1 });
     const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 100 } };
     expect(layout.arrive!(box, [at('d', 40, 40, 20, 20)], new Set(['d']))!.poses.get('d')).toEqual({ x: 0, y: 0, width: 100, height: 100 });
     expect(layout.arrive!(box, [at('d', 0, 0, 100, 100)], new Set(['d']))!.poses.has('d')).toBe(false);
   });
 
-  it('leaves an arrival a drop put in a turned container's cell alone, and maps one that only shares its center', () => {
+  it("leaves an arrival a drop put in a turned container's cell alone, and maps one that only shares its center", () => {
     type R = P & { rotation: number };
     // The cell writes the container's turn over the child's: x, y, width, height and rotation are all the cell's.
     const layout = tileGrid<R>({ cols: 2, rows: 1, cellToPose: (cell, d) => ({ ...d, ...cell, rotation: 30 }) });

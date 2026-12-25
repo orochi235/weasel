@@ -88,8 +88,13 @@ describe('sequenceWithArrivals', () => {
 
   it('spends at most its budget of place calls searching, and none for a single arrival', () => {
     let calls = 0;
-    const seq = shelves(() => void calls++);
-    const refusing: Sequencer<P> = { ...seq, place: (c, q) => (seq.place(c, q), null) };
+    const refusing: Sequencer<P> = {
+      ...shelves(),
+      place() {
+        calls++;
+        return null;
+      },
+    };
     const held = Array.from({ length: 5000 }, (_, i) => child(`h${i}`, 1, 1));
     expect(sequenceWithArrivals(refusing, box(10, 10), held, [child('a', 1, 1)])).toBeNull();
     expect(calls).toBe(5001);

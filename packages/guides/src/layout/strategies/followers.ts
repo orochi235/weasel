@@ -40,24 +40,33 @@ export interface Landing<TPose, P> {
   followers: P[];
 }
 
+/** One follower's offers with nothing held, and the place each target offers. */
+interface FreeOffers<TPose, P> {
+  offers: readonly Offer<TPose, P>[];
+  at: Map<DropTarget<TPose>, P>;
+}
+
 /** The followers' picks among `free`, each follower's offers with nothing held, less those clashing with `taken` and
  *  every earlier pick: the picks made, and whether every follower made one. */
 function pickAmong<TPose, P>(
   snap: LayoutSnap<TPose>,
   followers: ReadonlyArray<LayoutDropMember<TPose>>,
-  free: ReadonlyArray<readonly Offer<TPose, P>[]>,
+  free: ReadonlyArray<FreeOffers<TPose, P>>,
   taken: readonly P[],
   clashes: (a: P, b: P) => boolean,
 ): { picked: P[]; whole: boolean } {
   const held = [...taken];
   const picked: P[] = [];
   for (const [i, m] of followers.entries()) {
-    const offers = held.length === 0 ? free[i]! : free[i]!.filter((o) => !held.some((h) => clashes(o.at, h)));
-    const target = snap.pickTarget(offers.map((o) => o.target), m.probe);
-    const offer = target && offers.find((o) => o.target === target);
-    if (!offer) return { picked, whole: false };
-    held.push(offer.at);
-    picked.push(offer.at);
+    const { offers, at } = free[i]!;
+    const targets: DropTarget<TPose>[] = [];
+    for (const o of offers) if (!held.some((h) => clashes(o.at, h))) targets.push(o.target);
+    const target = snap.pickTarget(targets, m.probe);
+    // Only a target it was given counts: not a copy of one, nor one of the offers held back.
+    const place = target ? at.get(target) : undefined;
+    if (place === undefined || held.some((h) => clashes(place, h))) return { picked, whole: false };
+    held.push(place);
+    picked.push(place);
   }
   return { picked, whole: true };
 }
@@ -80,7 +89,10 @@ export function wholeDropLandings<TPose, P>(
   offered: OffersFor<TPose, P>,
   clashes: ((a: P, b: P) => boolean) | null,
 ): Landing<TPose, P>[] {
-  const free = followers.map((m) => offered(m, []));
+  const free = followers.map((m): FreeOffers<TPose, P> => {
+    const offers = offered(m, []);
+    return { offers, at: new Map(offers.map((o) => [o.target, o.at])) };
+  });
   const clash = clashes ?? (() => false);
   const first = pickAmong(snap, followers, free, [], clash);
   const keeps = keepsPicksOnFewerOffers(snap);
@@ -88,7 +100,7 @@ export function wholeDropLandings<TPose, P>(
   for (const lead of leadOffers) {
     const stands = clashes === null || (keeps
       ? !first.picked.some((p) => clash(lead.at, p))
-      : !free.some((offers) => offers.some((o) => clash(lead.at, o.at))));
+      : !free.some(({ offers }) => offers.some((o) => clash(lead.at, o.at))));
     const got = stands ? first : pickAmong(snap, followers, free, [lead.at], clash);
     if (got.whole) out.push({ lead, followers: got.picked });
   }
