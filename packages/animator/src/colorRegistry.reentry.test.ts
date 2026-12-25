@@ -64,4 +64,13 @@ describe('ColorOverrideRegistry and subscribers that write back', () => {
     expect(r.target('other', 'fill', 8)).not.toBe(target);
   });
 
+  it('resolves a function override that releases the node it paints', () => {
+    const r = createColorOverrideRegistry();
+    r.target('n', 'fill', 4).commit(red);
+    r.set('n', 'fill', (base) => {
+      r.release('n', 'fill');
+      return base.map(() => 0.5);
+    });
+    expect(r.resolve('n', 'fill', red, 0)).toEqual([0.5, 0.5, 0.5, 0.5]);
+  });
 });

@@ -206,9 +206,13 @@ export class ColorOverrideRegistry {
     tMs: number,
   ): readonly number[] | undefined {
     const override = this.map.get(id)?.[channel];
-    const slot = this.slots.get(id)?.[channel];
-    if (override === undefined) return paints(slot) ? shownOf(slot) : base;
+    if (override === undefined) {
+      const slot = this.slots.get(id)?.[channel];
+      return paints(slot) ? shownOf(slot) : base;
+    }
     const under = typeof override === 'function' ? this.apply(override, base, tMs) : override;
+    // Looked up after the override ran: it may have released the slot or asked for another.
+    const slot = this.slots.get(id)?.[channel];
     if (!paints(slot) || under?.length !== slot.length || !slot.table.target(slot.row).active) return under;
     const { shown, committed } = slot.table;
     const at = slot.row * slot.length;
