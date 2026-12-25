@@ -77,3 +77,65 @@ describe('the first retry wait, with retryMs above retryMaxMs', () => {
     remote.stop();
   });
 });
+
+describe('the warning for a rejected write', () => {
+  let warn: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** A cache whose every write rejects once `answer` is called with false, landing when it is called with true. */
+  const refusing = (retryMs: number | false = 1000) => {
+    const memory = createMemoryAdapter(new Map());
+    const answers: ((landed: boolean) => void)[] = [];
+    const set = vi.fn(
+      () => new Promise<void>((resolve, reject) => answers.push((ok) => (ok ? resolve() : reject(new Error('full'))))),
+    );
+    const cache = createRecordCache({ storage: { ...memory, set }, prefix: 'p:', debounceMs: 0, maxWaitMs: 0, retryMs });
+    return { cache, answers };
+  };
+  const said = (): string => String(warn.mock.calls[0]?.[0]);
+
+  it('says it is trying again where a retry is due', async () => {
+    const { cache, answers } = refusing();
+    cache.set('a', 1);
+    await vi.advanceTimersByTimeAsync(0);
+    answers[0]!(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(said()).toContain('trying again');
+    cache.stopWriting();
+  });
+
+  it('says the write waits for the next flush with retryMs: false', async () => {
+    const { cache, answers } = refusing(false);
+    cache.set('a', 1);
+    await vi.advanceTimersByTimeAsync(0);
+    answers[0]!(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(said()).toContain('stays queued for the next flush');
+    cache.stopWriting();
+  });
+
+  it('says the write will not be sent again once the cache is closing or has stopped writing', async () => {
+    const closing = refusing();
+    closing.cache.set('a', 1);
+    await vi.advanceTimersByTimeAsync(0);
+    const closed = closing.cache.close();
+    closing.answers[0]!(false);
+    expect(await closed).toBe(false);
+    expect(said()).toContain('will not be sent again');
+    warn.mockClear();
+    const stopping = refusing();
+    stopping.cache.set('a', 1);
+    await vi.advanceTimersByTimeAsync(0);
+    stopping.cache.stopWriting();
+    stopping.answers[0]!(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(said()).toContain('will not be sent again');
+  });
+});

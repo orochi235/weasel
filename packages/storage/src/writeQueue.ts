@@ -184,11 +184,17 @@ type SendOutcome = 'landed' | 'failed' | 'absent';
 
 /** Sends single writes, warning about the first of a run that storage rejects. */
 function createWriter(
-  { storage, prefix, stopped }: WriteQueueOptions,
+  { storage, prefix, stopped, closed, retryMs }: WriteQueueOptions,
   { queued, inFlight, release }: WriteState,
   landed: (name: string, revision: number) => void,
 ): { send(name: string, entry: PendingWrite): Promise<SendOutcome>; warnAgain(): void } {
   let warned = false;
+  /** What becomes of a write storage rejected with `error`, as the queue's retry decides it. */
+  const whatNext = (error: unknown): string => {
+    if (closed() || stopped()) return 'it will not be sent again';
+    if (retryMs === false || isStorageAbsent(error)) return 'it stays queued for the next flush';
+    return 'trying again';
+  };
   return {
     warnAgain: () => {
       warned = false;
@@ -205,7 +211,7 @@ function createWriter(
       } catch (error) {
         if (!warned) {
           warned = true;
-          console.warn(`[storage] could not write "${key}"; trying again`, error);
+          console.warn(`[storage] could not write "${key}"; ${whatNext(error)}`, error);
         }
         // A write queued or sent since is newer, and stands. One that fails once the cache is closing is never sent
         // again, but stays queued so the cache still says it did not land.
