@@ -71,7 +71,10 @@ export function listenToOverlay(
 
   // A drop reaches the overlay ahead of the inputs it makes: the deletion of a move within the overlay and the
   // insertion after it join one step, and a drag out of it that came before starts no step this drop's text joins.
-  const onDrop = () => history.seal();
+  const onDrop = (e: DragEvent) => {
+    history.seal();
+    typing.onDrop(e);
+  };
 
   const onSelectionChange = () => {
     history.moved(readSelectionOffsets(overlay));
@@ -81,6 +84,7 @@ export function listenToOverlay(
   const listeners = Object.entries({
     keydown: onKeyDown, blur: onBlur, input: typing.onInput, beforeinput: typing.onBeforeInput,
     compositionstart: typing.onCompositionStart, compositionend: typing.onCompositionEnd, drop: onDrop,
+    paste: typing.onPaste,
   }) as Array<[string, EventListener]>;
   for (const [type, fn] of listeners) overlay.addEventListener(type, fn);
   const doc = overlay.ownerDocument;
