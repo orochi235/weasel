@@ -44,12 +44,14 @@ export const CONSTRAINT_KIND_LABELS: Readonly<Record<PathConstraintKind, string>
   onPath: 'On path',
 };
 
-/** Params for `constrainAnchors`. */
-export interface ConstrainAnchorsParams {
-  kind: PathConstraintKind;
-  /** For `length`: the length to hold. Default: each pair's length now. */
-  length?: number;
-}
+/** Params for `constrainAnchors`: the kind, and for `length` alone, the length to hold. */
+export type ConstrainAnchorsParams =
+  | {
+    kind: 'length';
+    /** The length to hold. Default: each pair's length now. */
+    length?: number;
+  }
+  | { kind: Exclude<PathConstraintKind, 'length'>; length?: undefined };
 
 const pairsOf = (anchors: readonly number[]): AnchorPair[] =>
   anchors.slice(1).map((b, i) => [anchors[i], b] as const);
@@ -69,8 +71,8 @@ function segmentPair(anchors: readonly number[]): readonly [AnchorPair, AnchorPa
  * `vertical`, `length`, and `coincident`; and for the kinds relating two
  * segments, three anchors as two segments sharing the middle one or four as
  * two pairs. Empty when the anchors cannot make that kind, or when one is not
- * an anchor of `path`. A `length` that is not a finite number at or above zero
- * is ignored for the pair's measured one.
+ * an anchor of `path`. Only the `length` kind reads `length`; one that is not
+ * a finite number at or above zero is ignored for the pair's measured one.
  */
 export function constraintsForAnchors(
   kind: PathConstraintKind,
@@ -208,8 +210,8 @@ export const deleteConstraintAction: Action & { requires: string[] } = {
 };
 
 /**
- * Constrain the selected anchors: params `{ kind, length? }`, read as
- * {@link constraintsForAnchors} reads them. The path moves the least that
+ * Constrain the selected anchors: params `{ kind }`, and `length` with the
+ * `length` kind, read as {@link constraintsForAnchors} reads them. The path moves the least that
  * makes every constraint hold; a constraint that conflicts with the rest is
  * kept all the same, left unsolved, and shown as a conflict.
  */

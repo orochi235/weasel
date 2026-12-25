@@ -21,6 +21,14 @@ describe('path-tools action params', () => {
     expectTypeOf<Extract<ActionParamsOf<'editPathEffect'>, { kind: 'tween' }>>().toHaveProperty('steps');
   });
 
+  it('takes a length for Constrain Anchors\' length kind only', () => {
+    expectTypeOf<{ kind: 'length'; length: 40 }>().toMatchTypeOf<ActionParamsOf<'constrainAnchors'>>();
+    expectTypeOf<{ kind: 'horizontal' }>().toMatchTypeOf<ActionParamsOf<'constrainAnchors'>>();
+    // @ts-expect-error -- a horizontal constraint holds no length.
+    const horizontal: ActionParamsOf<'constrainAnchors'> = { kind: 'horizontal', length: 40 };
+    void horizontal;
+  });
+
   it('takes, for Edit Path Effect naming a kind, that kind\'s settings only', () => {
     expectTypeOf<{ kind: 'tween'; steps: 5; reverse: 'auto' }>().toMatchTypeOf<ActionParamsOf<'editPathEffect'>>();
     expectTypeOf<{ kind: 'repeatAlong'; spacing: 10; ids: string[] }>().toMatchTypeOf<ActionParamsOf<'editPathEffect'>>();

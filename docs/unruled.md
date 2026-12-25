@@ -5505,6 +5505,10 @@ Calls the lanes made without a ruling:
   call naming a kind takes that kind's settings only, so `{ kind: 'repeatAlong', steps: 8 }` no longer typechecks; a
   call naming none keeps every kind's settings together, for a mixed selection. Keeping one intersection with an
   independent `kind` was the alternative (`path-tools.constraints` D25).
+- 2026-12-24 (the ruling's direction, scour fix 1710): `ConstrainAnchorsParams` is a type alias for a union in which
+  only `{ kind: 'length' }` takes a `length`, so `{ kind: 'horizontal', length: 40 }` no longer typechecks, and the
+  type can no longer be extended as an interface. Keeping `length` optional on every kind was the alternative
+  (`path-tools.constraints` D30).
 ## Audit scour fix 347 (2026-12-07): symmetry
 
 - 2026-12-07 (the fixer's call): where a wallpaper's row handle sits on its step handle, a press takes the row, and
