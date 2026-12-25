@@ -190,6 +190,20 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     expect(frame(scene, view).ids).toContain(n);
   });
 
+  it('boxes each layer at its own octave after the layers are reordered, not at the octave its place had', () => {
+    const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
+    for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 5000 + i * 10, y: 5000, width: 5, height: 5 }, data: { shape: 'rect' } });
+    // Its fill is past the view's right edge; only its screen-sized stroke reaches in, and twice as far at scale 1 as at 2.
+    const edge = scene.add({ kind: 'mark', layer: 'b', pose: { x: 420, y: 100, width: 50, height: 50 }, data: { shape: 'rect', stroke: { paint: { color: '#000000' }, width: { px: 40 } } } });
+    const rect = { x: 0, y: 0, width: 400, height: 300 };
+    const at = (scales: Record<Layer, number>) => (layer: string) => ({ x: 0, y: 0, scale: { x: scales[layer as Layer], y: scales[layer as Layer] } });
+    const cull = sceneSubtreeCull(scene, defaultPaintBounds, rect)!;
+    expect(cull(at({ a: 1, b: 2 }), ['b'])(null, scene.roots)).not.toContain(edge);
+    scene.moveLayer('b', 0);
+    // The same scales in place order, now with b at 1: b's boxes must be the ones taken at 1.
+    expect(cull(at({ a: 2, b: 1 }), ['b'])(null, scene.roots)).toContain(edge);
+  });
+
   it('keeps a bounded number of indexes when each render brings a new paintBounds', () => {
     const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
     for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: i, y: 0, width: 5, height: 5 }, data: { shape: 'rect' } });

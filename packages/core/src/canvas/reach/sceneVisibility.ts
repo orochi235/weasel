@@ -280,14 +280,15 @@ export function sceneSubtreeCull<TData, TLayer extends string, TPose>(
   if (once && !index.servesOnce()) return undefined;
   return (viewOf, wanted) => {
     const octaves = new Map<string, View>();
-    const keys: number[] = [];
+    // Each layer's octave under its own id: the same scales over reordered layers box each layer differently.
+    const keys: (string | number)[] = [];
     for (const l of scene.layers) {
       const v = viewOf(l.id);
       const sx = octave(v.scale.x), sy = octave(v.scale.y);
       octaves.set(l.id, { x: v.x, y: v.y, scale: { x: sx, y: sy } });
-      keys.push(sx, sy);
+      keys.push(l.id, sx, sy);
     }
-    const tree = index.treeFor(keys.join(','), octaves, coarser || once);
+    const tree = index.treeFor(keys.join('\u0000'), octaves, coarser || once);
     tree.ensure();
     const regions: (ReachRegion | undefined)[] = [];
     let bits = 0;
