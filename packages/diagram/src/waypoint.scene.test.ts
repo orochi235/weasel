@@ -180,7 +180,7 @@ describe('waypointFollower with derived and regrouped ends', () => {
       return [id, { ...p, x: p.x + d.x, y: p.y + d.y }] as const;
     }));
   const previewed = (scene: ReturnType<typeof load>, ids: string[]) =>
-    new Map(waypointFollower(scene).preview(shifted(scene, ids)).map((n) => [n.id, (n.data as { diagram: DiagramEdge }).diagram.waypoints]));
+    new Map(waypointFollower(scene).preview(shifted(scene, ids), new Map()).map((n) => [n.id, (n.data as { diagram: DiagramEdge }).diagram.waypoints]));
   const finished = (scene: ReturnType<typeof load>, ids: string[]) => {
     const frame = shifted(scene, ids);
     const ops = [...frame].map(([id, to]) => coreOps.setPose({ id, from: scene.get(id as never)!.pose, to }));
