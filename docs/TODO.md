@@ -527,6 +527,10 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ### WeaselDraw app follow-ups (defer)
 
+- **(P3) [maintainer] Give Draw's "Snap to grid" its own glyph.** "Snapping" (all snapping) and "Snap to grid" (the
+  grid as a target) both draw `ui:snap` in `apps/draw/src/appCommands/actions.tsx`, so the two buttons look the same.
+  Wants a sketch, or a go for a first draft (offered 2026-12-24). Closes when the two draw different glyphs.
+
 - **(P3) [maintainer] draw's SVG Save drops the measurements.** A saved file keeps pages, title, groups,
   names and locks under the kit's `wzs:` namespace (`packages/svg/src/sceneMeta.ts`), but no layer list and
   no layer id on a shape, which it reports where shapes are on more than one, and `exportDocumentSvg` (`packages/svg/src/documentSvg.ts`) leaves out everything on

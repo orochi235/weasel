@@ -17,7 +17,9 @@ Mike, word for word:
 
 **The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -cE ' scour1[78]'` (the pattern was ` scour17` until the 1800s began): 27 before the fifth batch, 7 after the tenth,
 7 after the eleventh,
-8 after the twelfth, 7 after the thirteenth, 7 after the fourteenth, 11 after the fifteenth, 8 after the sixteenth, 7 after the seventeenth, 10 after the eighteenth, 7 after the nineteenth, 3 after the twentieth, and 2 after the twenty-first, both of them 1705's. 1705's old `-b1` and `-b2` never merge.
+8 after the twelfth, 7 after the thirteenth, 7 after the fourteenth, 11 after the fifteenth, 8 after the sixteenth, 7 after the seventeenth, 10 after the eighteenth, 7 after the nineteenth, 3 after the twentieth, and 2 after the twenty-first, both of them 1705's, replaced by its repair and deleted in the tidy below.
+
+**Tidied 2026-12-25 ~12:30 (Mike: "tidy"):** 43 merged worktrees, 77 merged branches, and 15 replaced ones (1316, 1331, 1411, 1696, 1705, and seven old batches) are deleted; names and shas are in `~/.local/state/weasel-skulkr/deleted-branches-2026-12-25.txt`.
 
 **On `main`, pushed through the twenty-first:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
 1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), the fourteenth (3ae3ec4fde: 1782 and 1783), the fifteenth (1dcc9039da: 1784 and 1785), the sixteenth (e2e249087c: 1786, 1763, 1789, and 1787), the seventeenth (1aa903fff8: 1791), the eighteenth (d1af4b5903: 1793, 1794, and 1792), the nineteenth (dfefe74bdf: 1790, 1796, 1795, and 1798), the twentieth (96b0e25c81: 1797, 1801, and 1799), and the twenty-first (5f8114256c: 1800), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
@@ -313,26 +315,6 @@ land (kouhai t-1448).
 
 The automatic fix drain runs (pid 19347, 4 lanes, started ~14:16 EST by another session) and pushes what it lands.
 
-## Second session's guided rounds (2026-12-24, msb account): 1665 and 1666
-
-Mike, word for word: "push. start running guided fix rounds. note that the other account is also running them; make sure you
-don't overlap". Pushed `main` at c8b3a17fdb. 1665 and 1666 landed by hand (batch `msb1`, fleet green, recorded at
-fae980ac14). This session (the msb account) holds 1668 (draw recording, shell: fixed, ready), 1669 (draw replay, surfaces),
-and 1670 (site demos_10, _13); the other account holds 1657, 1658, and batch `hand2`. Pick with
-`hybrid.mjs --open`, which skips held areas; never touch the other's runs or batch. Land ours by hand in our own `batch/<date>-msb`.
-The windease 3 upgrade is landed and pushed (labkit and ui take `^3.0.0`).
-
-## This account's guided rounds (2026-12-24, pw account, from 12:25 EST): 1686 and 1687
-
-Mike: "let's start doing guided fix sessions, making sure we're not stepping on the other account's". 1678 and 1679 landed and are
-recorded (968c8fbd69). 1686 (pdf.objects, pdf.resources) and 1687 (labkit.undo, labkit.dragging) landed and are recorded
-(8e559514fd). This account holds no guided run. `skulkr scour drive ls --json` names each run's holder. `hybrid.mjs --open` offers guide chapters first, which
-the msb account is unifying on `guide-shared`, so pick areas by hand with `group.sh`. To record a hand-landed guided run:
-`record-guided.mjs <session> <run>:<first area>` (path under "Open" below), then `skulkr scour land --hand`.
-
-Delves are paused (`skulkr scour pause delve`, 12:27 EST): Codex is out of quota, by its own log until 2026-12-26 22:11 UTC. Clear with
-`skulkr scour pause delve --clear` once it is back.
-
 ## Failing tests and guided rounds (2026-12-24, from about 09:45 EST): shared source next, start here
 
 Mike's requests, word for word: "fix the failing tests"; "it also looks like we have some orphaned guided fixes. keep driving guided
@@ -378,8 +360,6 @@ leaves them alone). Open no guided rounds on guide chapters before then. Its tes
 - `diagram.releaseMembers` reads `deps.canDropInto` without declaring it in `requires`. A selected box inside a collapsed group keeps live
   rotate and resize zones (core).
 - Seen once in CI, not looked at: `growOffset.test.ts`, `NodeShape.dash.test.ts`, and the `Motion`, `LabFit`, and `presentation` browser tests.
-- Branches left because they hold commits not on `main`: `batch/2026-12-24-scour1628`, `scour1331-editing.actions-b1`, `scour1411-svg.smil-b1` and
-  `-b2`. Worktree `.claude/worktrees/upstream-majors` is landed; `subscribe-blits` landed in batch msb6.
 - The drain is on, with 4 fix lanes, and pushes what it lands; that carries any unpushed commits on `main` with it. Don't push otherwise unless
   Mike says. The msb account's session is running guided rounds 1668 to 1670: leave them alone.
 
@@ -404,113 +384,6 @@ These change an approved spec, a public contract or how something feels. None of
 | 11 | How do you reorder tree rows by touch? | From a grip only |
 | 12 | Can pages be rotated? | No, pages stay upright |
 | 13 | Should the devtools extension request `webNavigation` to reach every frame? | No, document the limit |
-
-## Hand-landing again (2026-12-24): batch landed; two records and cleanup left
-
-Mike, word for word (2026-12-24 ~04:45 EST): "are merges all back up again? if so, let's just do them manually again". Earlier
-(12-23 ~21:20): "yes to restart, then do the two filed items", then (~22:55) "let's do a dep upgrade sweep".
-
-- **Why landings stalled:** a stale `.git/index.lock` in the main checkout (mtime 02:16, no holder) blocked every commit to `main` from
-  02:11 to 04:55, and three auto batches had gone red on keiei noise or on the two failures fixed in 386e005acd (dashed pick region kept)
-  and afb20b7ad6 (KeyBank.perf counts the fitter's reads only).
-- **The drain runs with `--ready`** (pid 71202, log `~/.local/state/weasel-skulkr/fix-drain-ready.log`): fixes stop at ready; land them
-  by hand in batches. Runs 1483 girth, 1487 outlines, 1508 Tree, 1512 dither, 1519 instrument, and 1531 surface died mid-verify when
-  the old drain was killed and are the new drain's to redo.
-- **Landed:** batch `batch/2026-12-23-upstream` (windease 3, blits 3, the deps sweep, and scour 1411, 1435, 1444, 1449, 1454, 1466, 1471,
-  1475) went green in run 5 (48,067 passed, postbuild passed, teitou) and `main` fast-forwarded to it (3bfe81e741). `scour land --hand`
-  recorded six runs (e98f0a8b7f).
-- **Not recorded: 1471 and 1475.** Their capstone repairs rewrote the branches after their auto batches, so `main` holds their content
-  (every commit but one is patch-equivalent: `git cherry main scour1471-core.core.scene.history-b2`) but not their tips. The extra commit on
-  each is redundant: 1471's 77cae8b3d7 duplicates 386e005acd, and 1475's ec7b4e2fbc duplicates 18924be8ac. Record them as landed some
-  other way (skulkr's `land --hand` matches tips only; fix it there, or reset each branch to the batch commit `main` merged:
-  a114fb9a7e^ and 8bcef3e808^), then delete the branches.
-- **KeyBank.perf's cap is back at two measurements a key** (8d4d3c40d3, green alone on teitou), now that 18924be8ac fixed the
-  sub-pixel font re-measure.
-- **Cleanup owed:** worktrees `batch-upstream`, `deps-sweep`, `.claude/worktrees/upstream-majors`, the five `batch-2026-12-24-scour*`;
-  branches `upstream-majors`, `deps-2026-12-23`, `batch/2026-12-23-upstream`, `batch/2026-12-24-scour*`, and the landed `scour*` branches.
-  Then retire the "Ready and waiting on those two" paragraph below, and merge `subscribe-blits` (alpo 0.5), which waited on windease 3.
-- **The 1471 merge** conflicted with 1411 in `core/scene/nodeAsShown.ts`: 1411 added `hidden` overrides, 1471 `nodeAsStored`. Kept both;
-  the shown copy's marker is the stored node itself, and `nodeAsStored` restores the stored `hidden` too (new test in nodeAsShown.test.ts).
-- **Pin batch runs off keiei.** It timed out `forge/.../CssVarsPanel.test.tsx` and site demos twice, and its DNS failed a postbuild.
-- **upstream-majors merge:** the one conflict was `ui/src/components/FloatingPanel/dragPlacement.ts`: `main` used windease 2's
-  `meta`, windease 3 reads `placement`; `main`'s `NEVER_SNAPS` guard kept (windease 3 still reads an empty `snapCorners` as every corner).
-- **The sweep** (commit messages have the list): rolldown held at `~1.5.1` to match vite's own pin (`^` resolved a second copy at 1.6).
-  Held: typescript 7, `@types/node` 26, jsdom 31.3 (vitest still 5.1.2). Dependabot alerts 1 and 5 (minimatch, via typedoc) stay open:
-  an override to minimatch 11 broke typedoc (`Minimatch#matchOne` is gone; run 3's postbuild died in the demo build) and neither has a
-  10.x fix, so they wait for typedoc to move. Run 4 log: `/private/tmp/claude-501/s/213985268066/scratchpad/batch-upstream-4.log`.
-- **t-1429 done:** skulkr `3d5354c0`. The scour queue's ghost rule `[inert]:has(.scope)` matched the whole page a modal leaves inert.
-- **Draw's snap buttons:** "Snapping" (all snapping) and "Snap to grid" (the grid as a target) share the `ui:snap` glyph. Offered Mike
-  a distinct glyph for Snap to grid (his sketch, or a first draft); no answer yet.
-- Nothing pushed by me; auto landings before 02:11 pushed themselves.
-
-## Hand-landing the scour backlog (2026-12-23): done; automated landing has it
-
-Mike, word for word (2026-12-23, about 08:50 EST): "this is so fucking stupid. stop all the merge work. pick it up in this
-session and just fucking do it that way", then "time how long it takes". The clock started 08:55:11 EST
-(`/private/tmp/claude-501/s/272394542801/scratchpad/merge-start`, epoch). Report the total once every ready branch is on `main`.
-
-- **skulkr fixes run again, landings stay manual** (Mike, 2026-12-23 ~10:45 EST: "restart it for fixes; it's landings that i want to
-  keep manual"). The drain runs as `scour fix drain --ready --config .skulkr/config.mjs` (log
-  `~/.local/state/weasel-skulkr/fix-drain-ready.log`): fixes stop at ready, and I land them by hand in batches.
-- **Batch 1** landed at c36441cb34 (45 min). 78a6962eb0 on `main` fixed a `landing.test.ts` typecheck error that 17680a4654 left.
-- **Batch 2 (routing)** landed at eb39e2f580 (118 min): 1138, 1146, 1147, 1148, and 1149-b2-v. Fixes: the drop preview again sees
-  pending items (`inputFacts.ts`), and scopeNode.test's helper no longer shadows the node's new `leave()`.
-- **Batch 3** landed at 298eebb73a (123 min, the total reported): 1153 geom.paths.simplify-b2 (its train landed every branch but
-  this one) and 1166 ui.components.part4_2. The branches still unmerged are earlier versions of ones that landed (1126-b1, 1149-b1,
-  1160-b1, and the rest) or were dropped.
-- **Pushed** 2026-12-23 ~11:20 EST at 5cd25e20e7 (Mike: "tidy. push. keep landing fixes. pass the baton as necessary"). Tidied:
-  every batch worktree and `batch/2026-12-23-*` branch removed; skulkr's `audit-scour-fix*` and `.spare-*` are its own, left alone.
-- **Hand loop ended (2026-12-23 ~21:10 EST):** every held and ready fix is on `main`; automated landing (the drain, no `--ready`)
-  has the rest. Batch 21 (1273, 1285, 1292, held 1184) merged at de5b6e5025, recorded at 5815ea40ac; batch 22 (held 1175 and 1107)
-  merged at 69df338817, recorded at 52067a5df7. All `held/*` and `batch/*-hand-*` worktrees and branches are removed. Fixed at batch 21:
-  1184's `useBarReorderKeys` shortcut `WeakMap` allowlisted in `check:part-caches` (4624d5374e). Unexplained: batch 21's two pre-runs failed
-  `Keycaps/KeyBank.perf.browser.test.tsx` at exactly 2.0808 reads per key (limit 2, 126 reads over), yet it passed alone on the fleet at
-  `main`+1184, `main`+the other three, and the batch tip, and passed in the batch run. If it fails again, it is real and suite-only. Not pushed.
-- **The held-fix calls (mine, per Mike's ~20:45 "you decide whether those versions are better and/or worth partially adopting"):**
-  1175 adopt the branch's `PasteRun` (main's re-snapshot design fails on a partial paste, a React-state adapter's late flush, and edits to
-  or deletion of the pasted nodes), keeping main's rule that an OS drop neither reads nor writes the run. 1184 adopt, keeping both sides'
-  changes (main's later edits were additive). 1081 dropped as a branch: it is inside 1184 (its branches deleted, shas in
-  `deleted-branches.txt`). 1107 adopt the GLSL tokenizer and unique injected uniform names, keeping main's 942e466405 rule that a shader
-  declaring `u_weaselId` writes its own ids (`kitUniform` falls back to the plain name). Full reasoning:
-  `/private/tmp/claude-501/s/932583107991/scratchpad/held-fixes-verdicts.md`.
-- **Pushed by Mike** 2026-12-23 ~21:15 EST (`git push` himself, up to 0d20fe1c1b): batches 4–20 are on origin. Push nothing yourself.
-- **Filed, not started:** t-1429 #skulkr-prefs-modal-aspect (Mike: "opening the prefs modal in skulkr changes the viewport's aspect ratio
-  somehow") and t-1430 #finish-windease-three-arc (Mike: "windease 3.0 is out so we can finally finish that arc"; branch `upstream-majors`,
-  worktree `.claude/worktrees/upstream-majors`). GitHub reports 2 moderate Dependabot alerts on origin; not looked at.
-- **Automated landing is back on** (Mike, 2026-12-23 ~20:25 EST: "let's try turning the automated landing back on"). The drain runs as
-  `scour fix drain --config .skulkr/config.mjs`, without `--ready` (pid 40868, log `~/.local/state/weasel-skulkr/fix-drain.log`). Three runs the
-  old `--ready` drain started (cursor, prefs.store, forge.shell.cssVars) still stop at ready: land them by hand with the loop below, then the
-  loop ends. 
-- **The held fixes are mine to decide** (Mike, ~20:45 EST: "you decide whether those versions are better and/or worth partially adopting"):
-  1175 editing.booleans, 1184 and 1081 ui.components.Bar, 1107 renderer.shaders.glsl. A read-only comparison of each against `main` writes
-  `/private/tmp/claude-501/s/932583107991/scratchpad/held-fixes-verdicts.md`; act on its verdicts (adopt, port pieces, redo on `main`, or drop)
-  through a batch.
-- **Tidied** ~20:35 EST: the 104 merged scour branches deleted, and 40 unmerged ones whose runs skulkr records as landed (plus 1064, which
-  never reached ready); their names and shas are in `/private/tmp/claude-501/s/932583107991/scratchpad/deleted-branches.txt`.
-- **Batches 4–20** landed 11:35–20:50 EST (pushed by Mike at ~21:15), 46 fixes, 1171 through 1277 less 1175 and 1184; batch 20 (1251, 1262, 1277) merged
-  at f4db76d3d2, recorded at 9336ee5989. Batch 19 (1230, 1240,
-  1247) merged at 18842839e0, recorded at 891b11dec6. 1230's merge with `main` was fixed at the batch: `main`'s pick-walk gate (`layerIsPainted`,
-  `layerRanks`) and 1230's `ChromeState.layerRank` sit side by side in `useViewLayerGate`, and `useScenePicking` keeps `main`'s whole-gate
-  read. b0fb9e3fae gave `headless/protocol.test.ts`'s million-node test 30 s; it timed out on keiei twice. Batch 18 (1238 alone,
-  after 30 min) merged at e65faab442, recorded at c7e0efada5. Batch 17 (1222, 1227, 1233)
-  merged at f643b07281, recorded at c2771414c4. Batch 16 (1204, 1209, 1217,
-  1218) merged at 71c128ca90, recorded at ce790c6185, with 1209's import clash in `text-dom/src/overlayOpen.ts` joined at the batch. Its first pre-run died silently on teitou beside a 31 GB verify job; the rerun passed. `git log --grep 'batch/2026-12-23-hand-'` lists them. Fixes made at the batch: core's exports inventory twice
-  (`StorePath` in 9, `SceneHistory` in 10), and 1193's merge with `main` in `devtools/src/page/session.ts` in 11 (`main`'s `refuse` and its
-  `served()` guard kept, given 1193's optional `code`). Since 7d8a689ead the fixers' verify runs `scripts/core-inventory.test.ts`.
-- **Left out of batch 8: 1184 ui.components.Bar-b2.** It conflicts with `main` in six Bar/Along files. Its `useBarReorder` drag rewrite (`unitAt`, `fold`, each unit's `center` and `turned`) overlaps changes `main` made meanwhile (`measure` answering null while a transform flattens the bar, `dir` as a thunk, `past` on run items, and `hold.focus` on the popover trigger). That's a redesign, not a merge fix, like 1175.
-- **Skulkr's records of hand landings** (e9eeb3714b): 45 fix runs whose branches `main` held read as open in skulkr, because a hand landing writes no record. Each run's state `record.json` now says `main merged <sha> by hand`, and their records, ledgers, and registry lines are committed, as skulkr's own landing would. After each batch lands, run `node ~/src/skulkr/bin/skulkr.mjs scour land --hand --config .skulkr/config.mjs` on `main` (skulkr 325baf8; c3c6f80 also sets `landedAt`). It commits the records and fast-forwards `main` itself, and never pushes; `--dry` lists what it would record.
-- **Left out of batch 5: 1175 editing.booleans-b2.** It reworks paste cascades with its own `PasteRun` (`clipboard/pasteRun.ts`),
-  against the `pasteAgainSource`/`rememberPaste` design already on `main` in `clipboardOps.ts` and `weaselJsonHandler.ts`.
-  That's a redesign, not a merge fix: one of the two designs has to be picked, or the fix redone on `main`.
-- **The hand loop, retired 2026-12-23 (kept for when landing stops):** `bash /private/tmp/claude-501/s/932583107991/scratchpad/ready.sh` lists ready branches not on `main`
-  (from the `ready:` lines in `~/.local/state/weasel-skulkr/scour/fix-*.log`); leave out 1175 and 1184. At 3 ready, or 30 min:
-  `bash /private/tmp/claude-501/s/932583107991/scratchpad/mkbatch.sh <N> <branch>…` makes `.worktrees/batch-hand-<N>` off `main` (next N is
-  21), run `scripts/core-inventory.test.ts` there, then `npm run test:fleet -- HEAD --since main` and `npm run test:batch`, each to its own log
-  and only with a clean tree. Green → `git merge --no-edit batch/…` on `main`, confirm with `git merge-base --is-ancestor` before removing
-  anything (another process often holds the index lock: retry), remove the worktree and branch, then `skulkr scour land --hand`. Push only
-  when Mike says to. Dropped and waiting on Mike: 1081 ui.components.Bar and 1107 renderer.shaders.glsl, both stale against `main`.
-- **Landed today:** skulkr 5fb60dd (a landing train frees the fleet gate when it closes), and weasel 13b0a6a902 (skulkr's
-  verify sets `WEASEL_RELATED_AS_SOURCE`, so a change to a config-loaded module runs its importers, not the whole suite).
 
 ## Left from three TODO picks, and Codex's permissions (2026-12-20)
 
@@ -751,16 +624,6 @@ Calls made without a ruling:
 Left open, with no entry yet: no test starts a spring part-way (`handle.seek`). The paste channel's shadow-root read
 is tested only through `inModalOver`. `docs/unruled.md` (`loop` and `tweenLoop` drop each pass's leftover time)
 could use the new `ahead` argument on `starting`.
-
-## Draw migration: done and pushed (2026-12-04)
-
-What stayed in draw, and why, is in `docs/retained.md`. Raise with Mike: path-tools `usePathEditMode` breaks (major changeset); 3e renamed
-color actions (`color.swapFocus`, `color.toggleNone`); 3b renamed `record.*` ids to `replay.record`/`replay.play`;
-`@weasel-js/replay` is my naming; unmounting `useModeMachine` now leaves the machine in its
-mode (StrictMode fix, `bfaa5aa918`). Delete this section once he has.
-
-**Load rules Mike restated 2026-12-04, hard:** no test, typecheck or build runs on this machine; at most two agents at
-once, asking before more than one; `npm install` always takes `--ignore-scripts`.
 
 ## Open from the animation import (2026-12-03)
 
