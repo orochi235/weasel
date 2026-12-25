@@ -1,5 +1,5 @@
 import { MINUS_SIGN } from './number';
-import { convertUnitValue, entryScale, unitScale, withSpellings, type Unit, type UnitSystem } from './units';
+import { addDecimals, convertUnitValue, entryScale, unitScale, withSpellings, type Unit, type UnitSystem } from './units';
 
 /**
  * Arithmetic over values in different units, as plain data: `50% + 2ft`
@@ -253,9 +253,9 @@ function inRange(r: Resolved): Resolved {
 function combine(op: BinaryExpr['op'], l: Resolved, r: Resolved): Resolved {
   switch (op) {
     case 'add':
-      return { n: l.n + r.n, measure: l.measure || r.measure, offset: false };
+      return { n: addDecimals(l.n, r.n), measure: l.measure || r.measure, offset: false };
     case 'sub':
-      return { n: l.n - r.n, measure: l.measure || r.measure, offset: false };
+      return { n: addDecimals(l.n, -r.n), measure: l.measure || r.measure, offset: false };
     case 'mul':
       if (l.measure && r.measure) throw new Error('unitExpr: cannot multiply two measures');
       return { n: l.n * r.n, measure: l.measure || r.measure, offset: false };

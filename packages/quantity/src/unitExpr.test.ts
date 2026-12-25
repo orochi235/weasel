@@ -195,3 +195,12 @@ describe('a unit name spelled like an exponent', () => {
     expect(resolveUnitExpr('1.5E3 + 1e3', { unitSystem: SYSTEM })).toBe(1003);
   });
 });
+
+describe('a sum of decimal measures', () => {
+  it('stores the number the same compound text parses to, without binary noise', () => {
+    const ctx = { unitSystem: IMPERIAL_INCHES };
+    expect(resolveUnitExpr('0.1in 0.2in', ctx)).toBe(0.3);
+    expect(resolveUnitExpr('0.1in + 0.2in', ctx)).toBe(0.3);
+    expect(resolveUnitExpr('0.3in - 0.1in', ctx)).toBe(0.2);
+  });
+});
