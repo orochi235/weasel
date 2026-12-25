@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { NumberField } from './NumberField';
+import { UnitField } from './UnitField';
 
 const inputOf = (c: HTMLElement, name = 'Width') => c.querySelector(`input[aria-label="${name}"]`) as HTMLInputElement;
 const type = (input: HTMLInputElement, text: string) => {
@@ -52,5 +53,21 @@ describe('NumberField in a form it names', () => {
     expect(new FormData(outer!).has('width')).toBe(false);
     expect(other!.checkValidity()).toBe(false);
     expect(new FormData(other!).get('width')).toBe('');
+  });
+});
+
+describe('a required field standing for mixed values', () => {
+  it.each([
+    ['NumberField', (mixed: boolean) => <NumberField aria-label="Width" name="w" required mixed={mixed} value={Number.NaN} onChange={() => {}} />],
+    ['UnitField', (mixed: boolean) => <UnitField aria-label="Width" name="w" required mixed={mixed} value={Number.NaN} onChange={() => {}} />],
+  ] as const)('%s passes validation and is not announced as required until mixed clears', (_, field) => {
+    const { container, rerender } = render(<form>{field(true)}</form>);
+    const form = container.querySelector('form')!;
+    expect(form.checkValidity()).toBe(true);
+    expect(inputOf(container)).not.toHaveAttribute('aria-required');
+    expect(inputOf(container).required).toBe(false);
+    rerender(<form>{field(false)}</form>);
+    expect(form.checkValidity()).toBe(false);
+    expect(inputOf(container).required || inputOf(container).getAttribute('aria-required') === 'true').toBe(true);
   });
 });

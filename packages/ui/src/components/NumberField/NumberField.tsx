@@ -90,7 +90,8 @@ export const NumberField = forwardRef(function NumberField(
   const { locale } = useLocale();
   const labels = useMemo(() => stepperLabelsFor(locale), [locale]);
   const sized = useFieldSizeClass(size, className);
-  const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
+  // A mixed field stands for values, so it is not missing one: neither validated nor announced as required.
+  const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required: required && !mixed, labeled: shows(label) });
   return hold.wrap(
     <RACNumberField
       {...rest}

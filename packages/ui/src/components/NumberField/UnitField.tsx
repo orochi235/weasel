@@ -210,7 +210,9 @@ function UnitFieldBody({
     callbacks: callbacks({ onChange, onInput, onCancel, onOffset, onClear }),
   });
 
-  useRequiredValue(input, !!required && !mixed && Number.isNaN(value) && !!typing.draft);
+  // A mixed field stands for values, so it is not missing one: neither validated nor announced as required.
+  const needed = !!required && !mixed;
+  useRequiredValue(input, needed && Number.isNaN(value) && !!typing.draft);
   useImperativeHandle(settleRef, () => typing.settle);
 
   const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = field;
@@ -240,9 +242,8 @@ function UnitFieldBody({
         inputMode={keypadReads({ accepts, onOffset, minValue, endless, display }) ? 'decimal' : 'text'}
         autoComplete="off"
         autoFocus={autoFocus}
-        aria-required={required || undefined}
-        // Mixed shows empty while it stands for values, so it never blocks a submit.
-        required={(required && !mixed) || undefined}
+        aria-required={needed || undefined}
+        required={needed || undefined}
         aria-valuenow={Number.isFinite(value) ? value : undefined}
         aria-valuetext={shown?.spoken}
         aria-valuemin={minValue}
