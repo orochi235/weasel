@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 // forge gives a story controls only when its `render` takes args, so a story whose harness holds state still has to
 // pass them through to the instance it draws, and a story drawing several applies them to each, under each cell's own
@@ -170,6 +170,7 @@ describe('a story drawing one instance of a generic or union-typed component pas
     ['DataGrid', 'Default', () => import('./DataGrid/DataGrid.stories')],
     ['ListEditor', 'Default', () => import('./ListEditor/ListEditor.stories')],
     ['ListEditor', 'EntryKinds', () => import('./ListEditor/ListEditor.stories')],
+    ['TokenField', 'Default', () => import('./TokenField/TokenField.stories')],
     ['TokenField', 'Records', () => import('./TokenField/TokenField.stories')],
     ['ActionBar', 'Default', () => import('./ActionBar/ActionBar.stories')],
     ['PageTabs', 'Editable', () => import('./PageTabs/PageTabs.stories')],
@@ -177,5 +178,14 @@ describe('a story drawing one instance of a generic or union-typed component pas
   ])('%s %s', async (_, name, load) => {
     draw((await load() as Record<string, Story>)[name], { className: 'arg-here' });
     expect(document.querySelector('.arg-here')).not.toBeNull();
+  });
+});
+
+describe('a story drawing an instance whose harness sets a prop takes that prop from its args', () => {
+  it('TokenField Default, reorderable when its args say so', async () => {
+    const { Default } = await import('./TokenField/TokenField.stories');
+    draw(Default as Story, { reorder: true });
+    fireEvent.keyDown(screen.getByRole('button', { name: '*.ts' }), { key: 'ArrowRight', altKey: true });
+    expect(document.querySelector('[data-token]')).toHaveTextContent('*.tsx');
   });
 });
