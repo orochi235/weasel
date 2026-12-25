@@ -486,4 +486,10 @@
     outline: 1px dashed CanvasText;
     outline-offset: -1px;
   }
+
+  /* Focus thickens a mixed segment's outline in Highlight and keeps it dashed, so it still reads as mixed. */
+  .segmentMixed:focus-visible {
+    outline: 2px dashed Highlight;
+    outline-offset: -2px;
+  }
 }
