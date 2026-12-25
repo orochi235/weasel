@@ -264,3 +264,21 @@ describe('createNoiseNode color check', () => {
     expect(() => createNoiseNode({} as BaseAudioContext, { color: 'blue' as never })).toThrow(RangeError);
   });
 });
+
+describe('a source disposed while a node is told to stop later', () => {
+  it.each([
+    ['oscillator', (ctx: ReturnType<typeof setup>) => createOscillatorNode(ctx as never, {}), (ctx: ReturnType<typeof setup>) => ctx._oscillators],
+    ['file', (ctx: ReturnType<typeof setup>) => createFileSourceNode(ctx as never, { buffer: ctx.createBuffer(1, 100, 100) as never }), (ctx: ReturnType<typeof setup>) => ctx._sources],
+    ['noise', (ctx: ReturnType<typeof setup>) => createNoiseNode(ctx as never, { color: 'white' }), (ctx: ReturnType<typeof setup>) => ctx._sources],
+  ] as const)('the %s stops and disconnects that node now, and drops its handler', (_name, make, made) => {
+    const ctx = setup();
+    const node = make(ctx);
+    node.start!(0);
+    node.stop!(1);
+    node.dispose!();
+    const [n] = made(ctx);
+    expect(n.stopped).toEqual([1, 0]);
+    expect(n.connectedTo).toHaveLength(0);
+    expect(n.onended).toBeNull();
+  });
+});

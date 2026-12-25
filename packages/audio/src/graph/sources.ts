@@ -48,11 +48,15 @@ function sourceShell<N extends Scheduled>(ctx: BaseAudioContext, make: () => N) 
       };
       node.stop(when);
     },
+    /** Stop and disconnect every node now, the live one and those told to stop later, dropping their handlers. */
     dispose(): void {
-      if (live) {
-        live.stop();
-        live.disconnect();
-        live = null;
+      const nodes = live ? [live, ...ending] : [...ending];
+      live = null;
+      ending.clear();
+      for (const node of nodes) {
+        node.onended = null;
+        node.stop();
+        node.disconnect();
       }
       output.disconnect();
     },
