@@ -23,6 +23,8 @@ const MOVES: Array<[string, Partial<View>]> = [
 /** Where the camera-world point `p` lands in the world of a layer drawn with `parallax` under `camera`. */
 const into = (camera: View, parallax: ParallaxOptions | undefined, p: { x: number; y: number }) =>
   (parallax ? toPlane(planeMap(camera, parallax), p) : p);
+/** `p` as a path stores it, in single precision. */
+const stored = (p: { x: number; y: number }) => [Math.fround(p.x), Math.fround(p.y)];
 
 describe('usePenTool holds its draft in the plane it lands on', () => {
   describe.each([['a parallax layer', BACK], ['a plain layer', undefined]] as const)('on %s', (_name, parallax) => {
@@ -35,7 +37,7 @@ describe('usePenTool holds its draft in the plane it lands on', () => {
       p.click(170, 30);
       p.enter();
       const at = into(p.camera, parallax, { x: 170, y: 30 });
-      expect(pointsOf(p.scene.n1)).toEqual([[[0, 0], [100, 0], [at.x, at.y]]]);
+      expect(pointsOf(p.scene.n1)).toEqual([[[0, 0], [100, 0], stored(at)]]);
     });
 
     it.each(MOVES)('a new drawing takes clicks either side of %s in the insert layer\'s world', (_move, move) => {
@@ -46,7 +48,7 @@ describe('usePenTool holds its draft in the plane it lands on', () => {
       const second = into(p.camera, parallax, { x: 100, y: 20 });
       p.click(100, 20);
       p.enter();
-      expect(pointsOf(p.adapter.added[0].path)).toEqual([[[first.x, first.y], [second.x, second.y]]]);
+      expect(pointsOf(p.adapter.added[0].path)).toEqual([[stored(first), stored(second)]]);
     });
 
     it.each(MOVES)('a handle drag follows the pointer through %s mid-drag', (_move, move) => {

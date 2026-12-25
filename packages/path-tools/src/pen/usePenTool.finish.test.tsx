@@ -231,7 +231,7 @@ describe('usePenTool', () => {
     });
 
     it('a double-click near the last anchor reads the anchor dot from targets.penAnchorRadiusPx', () => {
-      const p = setup({ closeHitRadius: 8, kitSettings: { 'targets.penAnchorRadiusPx': 6 } });
+      const p = setup({ closeHitRadius: 8, kitSettings: { targets: { penAnchorRadiusPx: 6 } } });
       p.click(0, 0); p.click(100, 0);
       p.doubleClick(105, 0);
       expect(pathToAnchors(p.adapter.added[0].path).anchors[0].map((a) => [a.x, a.y])).toEqual([[0, 0], [100, 0]]);
