@@ -4,10 +4,10 @@
 
 import type { MarkerPaint, MarkerRef, Stroke } from '@weasel-js/paint';
 import {
-  type Path, type PolygonPath, asPolygonPath, boundsOfPath, transformPath, worldCoords,
+  type Path, type PolygonPath, asPolygonPath, transformPath, worldCoords,
 } from '@weasel-js/geom';
 import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
-import { createPart, createWarnOnce } from '@weasel-js/registry';
+import { createWarnOnce } from '@weasel-js/registry';
 import { markerOf, type MarkerEntry } from './strokeMarkers';
 import { markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
 import { markerSitesOnCut } from './markerSites';
@@ -222,40 +222,6 @@ export function markerReadsKey(entry: MarkerEntry, stroke: Stroke): string | nul
   return key;
 }
 
-/** Distinct stroke readings kept per entry before its map is dropped. */
-const READINGS_PER_ENTRY = 64;
-
-/** Each entry's farthest reach from its anchor at `size` 1, outline included,
- *  per value of the fields it reads — or per stroke object, when it does not
- *  say which. */
-const reachByReading = createPart<MarkerEntry, Map<string, number>>(() => new Map());
-const reachByStroke = createPart<MarkerEntry, WeakMap<Stroke, number>>(() => new WeakMap());
-
-function measureUnitReach(entry: MarkerEntry, stroke: Stroke): number {
-  const b = boundsOfPath(entry.path({ size: 1, stroke }));
-  // A head turns to its segment's direction, so it reaches as far as its box's farthest corner, whichever way.
-  const x = Math.max(Math.abs(b.x), Math.abs(b.x + b.width));
-  const y = Math.max(Math.abs(b.y), Math.abs(b.y + b.height));
-  return Math.hypot(x, y) + (entry.outline ? entry.outline.width / 2 : 0);
-}
-
-function unitReach(entry: MarkerEntry, stroke: Stroke): number {
-  const key = markerReadsKey(entry, stroke);
-  if (key === null) {
-    const byStroke = reachByStroke(entry);
-    let reach = byStroke.get(stroke);
-    if (reach === undefined) byStroke.set(stroke, (reach = measureUnitReach(entry, stroke)));
-    return reach;
-  }
-  const byReading = reachByReading(entry);
-  let reach = byReading.get(key);
-  if (reach === undefined) {
-    if (byReading.size >= READINGS_PER_ENTRY) byReading.clear();
-    byReading.set(key, (reach = measureUnitReach(entry, stroke)));
-  }
-  return reach;
-}
-
 /** The parts of a head {@link paintedMarkerParts} says paint. */
 export interface PaintedMarkerParts {
   readonly fill: boolean;
@@ -269,26 +235,4 @@ export interface PaintedMarkerParts {
 export function paintedMarkerParts(entry: MarkerEntry, stroke: Stroke): PaintedMarkerParts {
   const paints = (paint: MarkerPaint = 'line') => (paint === 'line' ? stroke.paint != null : paint !== 'none');
   return { fill: paints(entry.fill), outline: !!entry.outline && paints(entry.outline.paint) };
-}
-
-/**
- * How far `stroke`'s markers can paint from the vertex each sits on, split by
- * where each is built: `world` in world units for a head with a world size,
- * `px` in screen pixels for one with a `{ px }` size. A head with no size
- * takes the stroke width, and with it the width's units. Culling and a path
- * node's grab reach both measure through here.
- */
-export function markerReach(stroke: Stroke): { world: number; px: number } {
-  const reach = { world: 0, px: 0 };
-  const width = stroke.width ?? 1;
-  for (const ref of [stroke.markerStart, stroke.markerMid, stroke.markerEnd]) {
-    if (ref === undefined) continue;
-    const entry = markerOf(ref);
-    if (entry === undefined) continue;
-    const size = typeof ref === 'string' || ref.size === undefined ? width : ref.size;
-    const unit = unitReach(entry, stroke);
-    if (typeof size === 'number') reach.world = Math.max(reach.world, unit * size);
-    else reach.px = Math.max(reach.px, unit * size.px);
-  }
-  return reach;
 }

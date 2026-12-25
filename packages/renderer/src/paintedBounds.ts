@@ -335,7 +335,7 @@ export function strokeReachAt(stroke: Stroke, scale: number, least = scale): num
   const stretch = px && least > 0 ? (scale / least) ** 2 : 1;
   const width = Math.max(Math.abs(base), widestStrokeWidth(0, stroke.vertexWidths) * stretch);
   const spike = Math.max(stroke.miterLimit ?? DEFAULT_MITER_LIMIT, Math.SQRT2);
-  const heads = markerReach(stroke);
+  const heads = markerReach(stroke, scale);
   return Math.max(Math.abs(width) * spike, heads.world, resolveScreenLength({ px: heads.px }, at));
 }
 

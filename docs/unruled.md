@@ -1065,6 +1065,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Ruled 2026-11-10 (my call, overnight sweep): `markerReach` is a head's farthest box corner from its vertex in
   any direction, since a head turns with its segment. Grab reach and paint boxes for marked strokes grow to
   match; an axis-aligned head reads larger than before by up to √2.
+- 2026-12-25 (scour fix 1786, stroke.markers D5, cleared): `markerReach(stroke, scale = 1)` measures each head at
+  the size it is drawn, not at size 1 times its size, since `MarkerCtx` lets an entry ignore `size`. A `{ px }`
+  head is measured both as a uniform view at `scale` builds it (in world, at `px / scale`) and as a stretching view
+  does (on screen, at `px`), the larger taken. `strokeReachAt` and `inkReach` pass their scale. Its caches key on
+  size as well as the reading. The farthest-corner rule above stands.
 - Open (2026-11-10, property tests): an ellipse a few pixels across flattens, at the renderer's half-pixel
   tolerance, to a few facets whose miters stand off its even outset by up to a pixel, and its drawn box follows
   the true curve instead. Whether the drawn box should follow the mesh at that size is unsettled; the property

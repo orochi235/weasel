@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { PathBuilder, boundsOfPath, pathFromD, rectPath } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
-import { markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerReach, markerShape } from './markerHeads';
+import { markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerShape } from './markerHeads';
+import { markerReach } from './markerReach';
 import { registerMarker, type MarkerEntry } from './strokeMarkers';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
 
