@@ -19,7 +19,7 @@ import { storyConfig, writeStoryConfig } from './globals';
 import { forgetFrameScroll, reportFrameScroll } from './loupe/frameScroll';
 import { type FrameReady, readyKey } from './readyKey';
 import type { A11yOutcome, TrialFrames } from './trialFrames';
-import { setRoute } from './useRoute';
+import { swapInPlace } from './useRoute';
 
 const START_TIMEOUT_MS = 10_000;
 /** Distinguishes one frame request from the next; only ever compared, never read. */
@@ -235,8 +235,7 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
     case 'open': {
       const { lab: liveLab } = latestRef.current;
       if (!trialId || !liveLab.instruments.some((instrument) => instrument.name === msg.id)) break;
-      liveLab.swapTrial(trialId, msg.id);
-      setRoute(msg.id, { inPlace: true });
+      swapInPlace(liveLab, trialId, msg.id);
       break;
     }
     case 'fault':

@@ -81,13 +81,14 @@ export function useStoreCommands(
       swapTrial: (id, instrumentName, options) => {
         const current = store.getState();
         const next = swapTrialOp(current.trials, instruments, id, instrumentName, options);
-        if (next === current.trials) return;
+        if (next === current.trials) return null;
         const record = next[current.trials.findIndex((w) => w.id === id)] as TrialRecord;
         // Written before the tile registers, which is when the grid reads it.
         const { [id]: extent, ...layoutRest } = current.layout as TrialLayout;
         if (extent) current.setLayout({ ...layoutRest, [record.id]: extent });
         replaceTrials(next);
         if (focusedTrialId === id) focus(record.id);
+        return record.id;
       },
       focusedTrialId,
       focusTrial: focus,

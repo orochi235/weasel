@@ -41,7 +41,7 @@ function Harness() {
     closeTrial: noop,
     resetTrial: noop,
     reorderTrials: noop,
-    swapTrial: noop,
+    swapTrial: () => null,
     focusedTrialId: record.id,
     focusTrial: noop,
     savedSnapshots: [],

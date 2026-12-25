@@ -19,8 +19,9 @@ export interface LabContextValue {
   resetTrial: (id: string) => void;
   reorderTrials: (ids: readonly string[]) => void;
   /** Put a fresh trial running `instrumentName` in trial `id`'s place, at its
-   *  size. The replacement has a new id, and takes the focus if `id` had it. */
-  swapTrial: (id: string, instrumentName: string, options?: AddTrialOptions) => void;
+   *  size. The replacement has a new id, which it returns, and takes the focus
+   *  if `id` had it; null when there is no trial `id` to swap. */
+  swapTrial: (id: string, instrumentName: string, options?: AddTrialOptions) => string | null;
   /** The trial last pointed at or focused, counting focus that moved into a
    *  frame inside it. A trial `addTrial` or `cloneTrial` opens takes it. Falls
    *  back to the first trial; null only when there are none. */

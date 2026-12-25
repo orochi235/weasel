@@ -1,7 +1,7 @@
 import type { LabChromeContext } from '@weasel-js/labkit';
 import type { IndexEntry } from '../../story/types';
 import { revealTrial } from '../revealTrial';
-import { setRoute } from '../useRoute';
+import { setRoute, swapInPlace } from '../useRoute';
 
 /** Runs `entry` in the lab's focused trial, or with `another` in a new one, and names it in the URL. */
 export function openStory(ctx: LabChromeContext, entry: IndexEntry, another: boolean): void {
@@ -13,8 +13,7 @@ export function openStory(ctx: LabChromeContext, entry: IndexEntry, another: boo
     setRoute(entry.id, { fromTrial: true });
     return;
   } else {
-    ctx.swapTrial(focused.id, entry.id);
-    setRoute(entry.id, { inPlace: true });
+    swapInPlace(ctx, focused.id, entry.id);
     return;
   }
   setRoute(entry.id);
