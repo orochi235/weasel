@@ -6,7 +6,7 @@ import { fail, iconCatalog } from './catalog.ts';
 import { createDevTables, unreadableBy } from './dev.ts';
 import { refsIn } from './collect.ts';
 import { SOURCE, genFiles, readGens } from './gens.ts';
-import { buildLoaders, type PluginBuild } from './loaders.ts';
+import { buildLoaders, langOfModuleType, moduleTypeIn, type PluginBuild } from './loaders.ts';
 import { buildOutputs } from './outputs.ts';
 import { rewriteIconCalls } from './rewrite.ts';
 import { namespaceIn } from './namespace.ts';
@@ -129,10 +129,11 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
     if (stripped) fail(this, stripped);
   }
 
-  async function transform(this: UnpluginBuildContext & UnpluginContext, code: string, id: string) {
+  async function transform(this: UnpluginBuildContext & UnpluginContext, code: string, id: string, hookMeta?: unknown) {
     const file = id.split('?')[0]!;
-    const lang = meta.framework === 'esbuild' ? loaders.langOf(id) : undefined;
-    if (meta.framework === 'esbuild' && !lang) return null;
+    // esbuild's loaders, else the module type the bundler gives, else the extension, as the bundler reads the module.
+    const lang = meta.framework === 'esbuild' ? loaders.langOf(id) ?? false : langOfModuleType(moduleTypeIn(hookMeta));
+    if (lang === false) return null;
     const source = readGens(code, file, lang);
     const found = await genFiles(this, source, file, id);
     const namespaces = new Map<string, string | undefined>();

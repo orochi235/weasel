@@ -37,3 +37,19 @@ export function buildLoaders() {
     },
   };
 }
+
+/**
+ * The grammar a module type the build names sets: `ts`, `tsx` or `jsx`. `js` sets none, no better than the extension's
+ * guess (a later plugin may compile JSX in it), nor does no type at all; `false` is a type that is not code (`text`,
+ * `json`, `css`, `asset` and the like), a module to skip.
+ */
+export function langOfModuleType(type: string | undefined): Lang | undefined | false {
+  if (type === undefined || type === 'js') return undefined;
+  return type === 'ts' || type === 'tsx' || type === 'jsx' ? type : false;
+}
+
+/** The module type a transform hook's third argument names, as rolldown and vite give one. */
+export function moduleTypeIn(hookMeta: unknown): string | undefined {
+  const type = hookMeta !== null && typeof hookMeta === 'object' && 'moduleType' in hookMeta ? hookMeta.moduleType : undefined;
+  return typeof type === 'string' ? type : undefined;
+}
