@@ -1,4 +1,4 @@
-import type { CommandOptions } from '@weasel-js/core';
+import type { BindingOptions, KeyHeldSpec, KeySpec } from '@weasel-js/core';
 import type { ReactNode } from 'react';
 import type { LabContextValue } from '../lab/LabContext';
 import type {
@@ -38,12 +38,20 @@ export const commandIdPart = (key: string): string =>
 export const labItemCommandId = (contributionId: string): string =>
   `lab.item.${commandIdPart(contributionId)}`;
 
+/** A gesture the lab's own keys hear: a key pressed or held, alone or with its binding's options. The lab's
+ *  dispatcher has no surface under a pointer, so a click, drag or wheel bound to a header command would never run
+ *  it; bind those under a canvas instead. */
+export type LabKeyGesture =
+  | KeySpec
+  | KeyHeldSpec
+  | { spec: KeySpec | KeyHeldSpec; opts?: BindingOptions };
+
 /** A header button that is also a lab command, which `keys` can bind. With `keys`, its tooltip shows the key its
  *  command answers to now, a rebound one included, and `shortcut` is for a key bound elsewhere. */
 export interface LabHeaderItem<TCtx = LabChromeContext> extends ToolbarItem<TCtx> {
   /** The keys that run it, wherever focus is in the lab but in an editable field, which keeps the keys typed into
    *  it, a Ctrl or Cmd chord included, unless the binding declares `inFields`. */
-  keys?: CommandOptions['keys'];
+  keys?: LabKeyGesture | readonly LabKeyGesture[];
 }
 
 /**

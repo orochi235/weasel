@@ -12,7 +12,7 @@ import type { MenuEntry, MenuItemEntry } from '@weasel-js/menu';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import type { LabContribution } from '../chrome';
+import type { LabContribution, LabHeaderItem } from '../chrome';
 import { icon } from '../icons.gen';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from './Lab';
@@ -169,6 +169,41 @@ describe('a lab’s header commands', () => {
       fireEvent.keyDown(field, { key: 'j', ...MOD });
     });
     expect(onActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs a header item from a held key', async () => {
+    const onActivate = vi.fn();
+    const labChrome: LabContribution[] = [
+      {
+        id: 'x-held',
+        region: 'header',
+        item: { icon: icon('ui:add'), label: 'Held', onActivate, keys: { kind: 'keyHeld', key: 'F8' } },
+      },
+    ];
+    await renderSettled(<Lab instruments={[Staged]} labChrome={labChrome} />, {
+      wrapper: withIcons,
+    });
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: 'F8' });
+      fireEvent.keyUp(document.body, { key: 'F8' });
+    });
+    expect(onActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes only key gestures as a header item’s keys, the ones the lab’s dispatcher hears', () => {
+    const keysOf = (keys: LabHeaderItem['keys']) => keys;
+    // @ts-expect-error -- the lab's dispatcher has no surface to hear a click on
+    keysOf({ kind: 'click' });
+    // @ts-expect-error -- nor a drag, in the `{ spec, opts }` form either
+    keysOf({ spec: { kind: 'drag' }, opts: { id: 'x.drag' } });
+    // @ts-expect-error -- nor a wheel in a list beside a key
+    keysOf([{ kind: 'key', key: 'a' }, { kind: 'wheel' }]);
+    expect(
+      keysOf([
+        { kind: 'key', key: 'a' },
+        { spec: { kind: 'keyHeld', key: 'b' }, opts: { inFields: true } },
+      ]),
+    ).toHaveLength(2);
   });
 
   it('shows a header item’s key in its tooltip as its command binds it, a rebind included', async () => {
