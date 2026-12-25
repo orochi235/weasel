@@ -79,4 +79,9 @@ describe('withEdgeIds', () => {
     const edges = withEdgeIds([{ from: 'a', to: 'b' }, { from: 'a', to: 'b' }, { from: 'b', to: 'c' }], ['b-c']);
     expect(edges.map((e) => e.id)).toEqual(['a-b', 'a-b-2', 'b-c-2']);
   });
+
+  it('keeps an edge object listed twice under its id once, minting the second occurrence its own', () => {
+    const e = { id: 'x', from: 'a', to: 'b' };
+    expect(withEdgeIds([e, e], []).map((d) => d.id)).toEqual(['x', 'a-b']);
+  });
 });

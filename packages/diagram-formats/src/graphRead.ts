@@ -114,14 +114,15 @@ export class IdMint {
  *  `from-to-2` and on. */
 export function withEdgeIds(edges: readonly DataEdge[], taken: Iterable<string>): DataEdge[] {
   const used = new Set(taken);
-  const own = new Set<DataEdge>();
-  for (const e of edges) {
-    if (e.id === undefined || used.has(e.id)) continue;
+  // Kept by place, not by object: one edge object listed twice is two occurrences, and only the first keeps its id.
+  const own = new Set<number>();
+  edges.forEach((e, i) => {
+    if (e.id === undefined || used.has(e.id)) return;
     used.add(e.id);
-    own.add(e);
-  }
-  return edges.map((e) => {
-    if (own.has(e)) return e;
+    own.add(i);
+  });
+  return edges.map((e, i) => {
+    if (own.has(i)) return e;
     const id = freshId(`${e.from}-${e.to}`, used, { from: 2, bare: true });
     used.add(id);
     return { ...e, id };
