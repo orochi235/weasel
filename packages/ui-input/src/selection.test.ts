@@ -51,6 +51,21 @@ describe('selection — multiple', () => {
     expect(seen).toEqual([['c', 'a'], ['c', 'a', 'b'], ['c']]);
   });
 
+  it('goes on from what a revert put back, so the same change after it reports again', () => {
+    const seen: string[][] = [];
+    const edit = createSelectionModel<string>({ mode: 'multiple', value: [], onChange: (v) => seen.push(v) }, VALUES).edit();
+    edit.set(0, true);
+    edit.revert();
+    edit.set(0, true);
+    expect(seen).toEqual([['a'], [], ['a']]);
+    const single: (string | null)[] = [];
+    const one = createSelectionModel<string>({ value: 'b', onChange: (v) => single.push(v) }, VALUES).edit();
+    one.set(0, true);
+    one.revert();
+    one.set(0, true);
+    expect(single).toEqual(['a', 'b', 'a']);
+  });
+
   it('leaves the arrows to focus, Space and Enter pressing', () => {
     const keys = selectionKeys(createSelectionModel<string>({ mode: 'multiple', value: [], onChange: () => {} }, VALUES), 3, (i) => i !== 2);
     expect(keys.tabStop).toBeUndefined();

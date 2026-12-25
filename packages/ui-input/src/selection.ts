@@ -130,7 +130,12 @@ export function createSelectionModel<V>(spec: SelectionSpec<V>, values: readonly
             working = next;
             spec.onChange([...next]);
           },
-          revert: () => { if (working !== initial) spec.onChange([...initial]); },
+          // The edit goes on from what it put back, so a later `set` is measured against that.
+          revert: () => {
+            if (working === initial) return;
+            working = initial;
+            spec.onChange([...initial]);
+          },
         }, 'multiple', initial);
       },
     };
@@ -164,7 +169,11 @@ export function createSelectionModel<V>(spec: SelectionSpec<V>, values: readonly
           working = next;
           choose(next);
         },
-        revert: () => { if (!same(working, initial)) choose(initial); },
+        revert: () => {
+          if (same(working, initial)) return;
+          working = initial;
+          choose(initial);
+        },
       }, 'single', initial);
     },
   };
