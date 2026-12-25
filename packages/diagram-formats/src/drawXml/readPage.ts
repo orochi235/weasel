@@ -9,7 +9,7 @@ import { DODGE_KEY, geometryOf, hasText, pointsOf, type RawCell } from './cells'
 import { pageCells, type PageCells } from './pageCells';
 import { shapeOf, styleNumber } from './style';
 import { BOX_NAMES } from './mapping';
-import { EDGE_KEYS, LABEL_KEYS, REGION_KEYS, VERTEX_KEYS, styleAs } from './vocabulary';
+import { EDGE_KEYS, EDGE_LABEL_KEYS, END_LABEL_KEYS, GROUP_KEYS, REGION_KEYS, VERTEX_KEYS, styleAs } from './vocabulary';
 import {
   colorOf, edgeColorsOf, labelPlacementOf, nodeColorsOf, outlineOf, regionColorsOf, portAt, routerOf, textOf, valueLines, verticalAlignOf, type Warn,
 } from './readStyle';
@@ -112,7 +112,7 @@ function keptGroups(page: PageCells, warn: Warn): Set<RawCell> {
 }
 
 function readGroup({ page, idOf, groups, warn, warnings }: Reader, cell: RawCell): DataCluster {
-  const color = colorOf(styleAs(LABEL_KEYS, cell, warnings), 'fontColor', warn);
+  const color = colorOf(styleAs(GROUP_KEYS, cell, warnings), 'fontColor', warn);
   if (color !== undefined && hasText(cell)) warn('Colors of groups\' titles were dropped.');
   return {
     id: idOf.get(cell)!, members: groupMembers(page, cell, (c) => groups.has(c)).map((c) => idOf.get(c)!), ...optional('label', labelOf(cell)),
@@ -163,7 +163,10 @@ function readEdge({ page, idOf, groups, claimId, warn, warnings }: Reader, cell:
   // Each label in a cell of its own may be colored apart; a connector's labels share one color: the middle label's, else
   // the first an end label names, else the connector's own.
   const own = edgeColorsOf(style, warn);
-  const labelColors = children.map((c) => ({ c, color: colorOf(styleAs(LABEL_KEYS, c, warnings), 'fontColor', warn) }));
+  const labelColors = children.map((c) => {
+    const at = endOf(c);
+    return { c, color: colorOf(styleAs(at === null ? EDGE_LABEL_KEYS : END_LABEL_KEYS[at], c, warnings), 'fontColor', warn) };
+  });
   const endColors = labelColors.filter(({ c }) => ends.includes(c));
   const named = holder === undefined ? endColors.find(({ color }) => color !== undefined)?.color ?? own?.label
     : labelColors.find(({ c }) => c === holder)?.color ?? own?.label;

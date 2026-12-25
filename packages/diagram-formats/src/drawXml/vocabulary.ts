@@ -124,12 +124,28 @@ export const EDGE_KEYS = cellVocabulary({
 });
 
 const BARE = lost('Boxes drawn around groups and connectors\' labels were left out.', 'none', 'default');
-/** A connector's label in a cell of its own, and a group, which a draw app draws nothing for but its text. */
-export const LABEL_KEYS = cellVocabulary({
-  ...EDITING, ...WRAPPING, ...ROUTING, ...EFFECTS, ...TEXT, ...LABEL_FACE, shape: 'read', html: 'read', fontColor: 'read', container: { inert: 'a group holds its cells anyway' },
+/** What a cell a draw app draws nothing for but its text says. */
+const TEXT_CELL = {
+  ...EDITING, ...WRAPPING, ...ROUTING, ...EFFECTS, ...TEXT, ...LABEL_FACE, html: 'read', fontColor: 'read',
   verticalAlign: BESIDE, verticalLabelPosition: BESIDE, rotation: lost('Rotated shapes were drawn unrotated.', '0', '360'),
   fillColor: BARE, strokeColor: BARE, ...inert('outlines a box, which is reported', 'strokeWidth', 'dashed', 'dashPattern', 'fixDash', 'rounded', 'arcSize'),
-});
+} as const;
+
+/** A group, which is told by its `shape`. */
+export const GROUP_KEYS = cellVocabulary({ ...TEXT_CELL, shape: 'read', container: { inert: 'a group holds its cells anyway' } });
+
+const EDGE_LABEL = {
+  ...TEXT_CELL, shape: lost('Connectors\' labels drawn as a figure were drawn as text.'),
+  container: { inert: 'a connector\'s label holds no cells a diagram reads' },
+} as const;
+/** A connector's label in a cell of its own, along it. */
+export const EDGE_LABEL_KEYS = cellVocabulary(EDGE_LABEL);
+/** A label at a connector's source or target. The place the writer puts one, text set toward the line and above it, is
+ *  that end's own; any other warns. */
+export const END_LABEL_KEYS = {
+  from: cellVocabulary({ ...EDGE_LABEL, align: lost(TEXT.align.lost, 'left'), verticalAlign: lost(BESIDE.lost, 'bottom') }),
+  to: cellVocabulary({ ...EDGE_LABEL, align: lost(TEXT.align.lost, 'right'), verticalAlign: lost(BESIDE.lost, 'bottom') }),
+};
 
 type Rules<V> = V extends Vocabulary<infer R> ? R : never;
 export type VertexStyle = CellStyle<ReadKey<Rules<typeof VERTEX_KEYS>>>;

@@ -6,7 +6,7 @@ import { EDGE_SAMPLES } from '../testing/graphSamples';
 import { sweepGraph } from '../testing/sweepGraph';
 import { DRAW_COVERAGE } from './coverage';
 import { DIAGRAM_DRAW_XML } from './format';
-import { EDGE_KEYS, LABEL_KEYS, REGION_KEYS, VERTEX_KEYS } from './vocabulary';
+import { EDGE_KEYS, EDGE_LABEL_KEYS, REGION_KEYS, VERTEX_KEYS } from './vocabulary';
 
 it('the draw-style XML writer does what its tables say', () => {
   expect(sweepGraph(DRAW_COVERAGE, DIAGRAM_DRAW_XML.write!, {
@@ -104,10 +104,10 @@ it('the draw-style XML reader does what its vocabulary says with a connector\'s 
 });
 
 it('the draw-style XML reader does what its vocabulary says with a label in a cell of its own', async () => {
-  expect(await faultsOf(LABEL_KEYS, {
+  expect(await faultsOf(EDGE_LABEL_KEYS, {
     ...DEFAULTS, html: { changes: ['1'], same: ['0'] }, fontColor: COLOR, shape: { changes: ['group'] },
     fillColor: { changes: ['#123456'], same: ['none'] }, strokeColor: { changes: ['#123456'], same: ['none'] },
   }, (p) => vertex('a', '', 'width="80" height="60"') + vertex('b', '', 'x="200" width="80" height="60"')
     + '<mxCell id="e" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>'
-    + vertex('&lt;b&gt;l&lt;/b&gt;', styled(p), 'relative="1"', 'e'))).toEqual(['shape = "group" is lost without a word.']);
+    + vertex('&lt;b&gt;l&lt;/b&gt;', styled(p), 'relative="1"', 'e'))).toEqual([]);
 });

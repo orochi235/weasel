@@ -332,4 +332,12 @@ describe('draw-style XML labels at a connector\'s ends', () => {
       + vertex('m', 'edgeLabel;fontColor=#ff0000;', 'x="-1" relative="1"', '1', 'e') + vertex('n', 'edgeLabel;fontColor=#0000ff;', 'x="1" relative="1"', '2', 'e'));
     expect(warnings).toContain('Labels at a connector\'s ends colored apart were drawn in one color.');
   });
+
+  it('warns of a label at an end set another way than that end sets it, and of a connector label drawn as a figure', async () => {
+    const { warnings } = await readCells(vertex('a', '', 'width="40" height="20"') + vertex('b', '', 'x="200" width="40" height="20"')
+      + '<mxCell id="e" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>'
+      + vertex('m', 'edgeLabel;align=right;', 'x="-1" relative="1"', '1', 'e') + vertex('n', 'shape=group;', 'x="0" relative="1"', 'mid', 'e'));
+    expect(warnings).toContain('Text set to one side was centered.');
+    expect(warnings.join('\n')).toContain('Connectors\' labels drawn as a figure were drawn as text.');
+  });
 });
