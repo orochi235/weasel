@@ -19,14 +19,25 @@ export interface PlaneCrossings {
   on(layer: string): boolean;
 }
 
-const pair = (v: ScalarOrXY): string => (typeof v === 'number' ? `${v},${v}` : `${v.x},${v.y}`);
-/** A name equal for two layers that move together under every camera. */
-const planeKey = (p: ParallaxOptions | undefined): string =>
-  (p === undefined ? '' : `${pair(p.pan)} ${pair(p.zoom ?? 1)} ${pair(p.anchor ?? 0)}`);
+const xy = (v: ScalarOrXY): { x: number; y: number } => (typeof v === 'number' ? { x: v, y: v } : v);
 
-/** Each layer's plane, or null while none is one. */
-export const layerPlanes = (layers: readonly Pick<LayerRecord<string>, 'id' | 'parallax'>[]): ReadonlyMap<string, string> | null =>
-  (layers.some((l) => l.parallax) ? new Map(layers.map((l) => [l.id, planeKey(l.parallax)])) : null);
+/** A name equal for two layers that move together under every camera: '' for one that follows the camera
+ *  exactly, configured or not. An anchor counts only on an axis whose pan is not 1, since a plane that pans
+ *  with the camera never reads it. */
+export function planeKey(p: ParallaxOptions | undefined): string {
+  if (p === undefined) return '';
+  const pan = xy(p.pan), zoom = xy(p.zoom ?? 1), anchor = p.anchor ?? { x: 0, y: 0 };
+  const axis = (k: 'x' | 'y'): string => (pan[k] === 1 && zoom[k] === 1 ? '' : `${pan[k]},${zoom[k]},${pan[k] === 1 ? 0 : anchor[k]}`);
+  const x = axis('x'), y = axis('y');
+  return x === '' && y === '' ? '' : `${x} ${y}`;
+}
+
+/** Each layer's plane, or null while every layer follows the camera. */
+export function layerPlanes(layers: readonly Pick<LayerRecord<string>, 'id' | 'parallax'>[]): ReadonlyMap<string, string> | null {
+  const planes = new Map(layers.map((l) => [l.id, planeKey(l.parallax)]));
+  for (const k of planes.values()) if (k !== '') return planes;
+  return null;
+}
 
 /** Whether a container above `node` on another plane clips or copies it; `nodeAt` looks a parent up. */
 export function crossesPlanes(node: AnyNode, planes: ReadonlyMap<string, string>, nodeAt: (id: string) => AnyNode | undefined): boolean {
