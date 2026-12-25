@@ -1,5 +1,5 @@
 import type { NodeId } from '@weasel-js/routing';
-import { asNodeId, type Scene } from '@weasel-js/core';
+import { asNodeId, isEditingSession, type Scene } from '@weasel-js/core';
 import { prefStoredReset } from '@weasel-js/prefs';
 import { deepEqual } from '@weasel-js/registry';
 import type { LeafWrites, PanelLeaf } from '@weasel-js/ui/components/PanelCells';
@@ -48,6 +48,10 @@ export function leafWrites<TData, TLayer extends string, TPose>(
     return roots;
   };
 
+  // A draft is put back through the document, as `unlocked` lifts node locks: an editing session turned read-only
+  // partway through refuses the gesture's commit, so its drafts have to come back out.
+  const doc: Scene<TData, TLayer, TPose> = isEditingSession(scene) ? scene.document : scene;
+
   // Each path still holding what the last draft left goes back; a path changed since keeps that change.
   const putBack = (id: NodeId, head: string | undefined, changes: readonly Change[]): void => {
     const at = rootsOf(id, head);
@@ -60,9 +64,9 @@ export function leafWrites<TData, TLayer extends string, TPose>(
       next.set(root, putAt(next.has(root) ? next.get(root) : at[root], path.slice(1), before));
     }
     for (const [root, value] of next) {
-      if (root === 'pose') scene.setPose(id, value as TPose);
-      else if (root === 'data') scene.update(id, { data: value as TData });
-      else declaredField(root)?.write(scene, id, value);
+      if (root === 'pose') doc.setPose(id, value as TPose);
+      else if (root === 'data') doc.update(id, { data: value as TData });
+      else declaredField(root)?.write(doc, id, value);
     }
   };
 
@@ -72,7 +76,7 @@ export function leafWrites<TData, TLayer extends string, TPose>(
     drafted.delete(path);
     const head = path.split('.')[0];
     // What a draft wrote over was legal when it was written, so it goes back to a node locked since, as undo does.
-    scene.unlocked(() => scene.untracked(() => {
+    doc.unlocked(() => doc.untracked(() => {
       for (const [id, changes] of edit.held) putBack(id, head, changes);
     }));
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, asNodeId, createEditingSession, createScene } from '@weasel-js/core';
 import { pref, type PrefLeaf } from '@weasel-js/prefs';
 import { warnUnwritable } from './commitLeaf';
 import { leafWrites } from './leafWrites';
@@ -167,6 +167,21 @@ describe('leafWrites', () => {
       else w.commit(selection, leaf, () => 0.9);
       expect(pose().opacity).toBe(0.5);
       expect(scene.isLocked(asNodeId('a'))).toBe(true);
+    }
+  });
+
+  it('puts back a draft through an editing session turned read-only partway through, and commits nothing', () => {
+    for (const end of ['cancel', 'commit', 'cancelAll'] as const) {
+      const { scene, selection, pose } = setup();
+      const session = createEditingSession(scene);
+      const w = leafWrites(session);
+      w.draft(selection, leaf, () => 0.7);
+      expect(pose().opacity).toBe(0.7);
+      session.setReadOnly(true);
+      if (end === 'cancel') w.cancel!(leaf);
+      else if (end === 'cancelAll') w.cancelAll();
+      else w.commit(selection, leaf, () => 0.9);
+      expect(pose().opacity).toBe(0.5);
     }
   });
 
