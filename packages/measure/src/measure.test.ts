@@ -10,7 +10,7 @@ import { currentMeasureId, measureIds } from './measurements';
 import { measureCommands } from './measureCommands';
 import { measureEndSource } from './measureHit';
 import { gridSource, sessionDep } from './testing/snapDep';
-import { setup } from './testing/rig';
+import { onHit, setup } from './testing/rig';
 import type { DepRegistry } from '@weasel-js/routing/react';
 
 type Pt = { x: number; y: number };
@@ -212,6 +212,38 @@ describe('transform by the measurement', () => {
     expect(lastTransform(rig.scene)).toMatchObject({ kind: 'translate', dx: 30, dy: 40, lead: { to: { x: 30, y: 40 } } });
     rig.scene.undo();
     expect(rig.pose(rig.box)).toMatchObject({ x: 0, y: 0 });
+  });
+
+  it('moves and turns by a measurement as shown mid-edit, not as stored', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 30, y: 0 });
+    const [id] = rig.ids();
+    // An end drag in flight shows the horizontal measurement as a diagonal.
+    const g = rig.press(MEASURE_ACTION_IDS.drag, { x: 30, y: 0 }, { affordance: onHit({ id: id!, part: 'end' }) });
+    g.move({ x: 30, y: 40 });
+    const data = g.handle.previewData?.(id!);
+    const shown = { pose: g.handle.previewPose?.(id!), data: () => data };
+    rig.scene.overrides.hold().show([[id as never, shown as never]]);
+    expect(rig.enabled(MEASURE_ACTION_IDS.rotateBy).enabled).toBe(true);
+    rig.run(MEASURE_ACTION_IDS.moveBy);
+    expect(rig.pose(rig.box)).toMatchObject({ x: 30, y: 40 });
+  });
+
+  it('leaves Move by, Rotate by, and Delete unavailable while a drawing shows, and Delete to no other measurement', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 30, y: 40 });
+    const g = rig.press(MEASURE_ACTION_IDS.measure, { x: 100, y: 100 });
+    g.move({ x: 100, y: 150 });
+    for (const id of [MEASURE_ACTION_IDS.moveBy, MEASURE_ACTION_IDS.rotateBy, MEASURE_ACTION_IDS.delete]) {
+      expect(rig.enabled(id)).toMatchObject({ enabled: false, reason: ActionDisabledReason.NotApplicable });
+    }
+    rig.run(MEASURE_ACTION_IDS.moveBy);
+    rig.run(MEASURE_ACTION_IDS.delete);
+    expect(rig.pose(rig.box)).toMatchObject({ x: 0, y: 0 });
+    expect(rig.ids()).toHaveLength(1);
+    g.end({ x: 100, y: 150 });
+    expect(rig.ids()).toHaveLength(2);
+    expect(rig.enabled(MEASURE_ACTION_IDS.delete).enabled).toBe(true);
   });
 
   it('turns the selection the way the measured line goes', () => {

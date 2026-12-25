@@ -28,8 +28,24 @@ export function fieldLocale(requested?: string): string {
     settled.clear();
     settledAt = kinds;
   }
+  // A display kind the probes read through may ask for the locale itself; it is told the tag under trial.
+  if (trial !== undefined && trial.requested === requested) return trial.tag;
   return remembered(settled, requested, () =>
-    [requested, latinOf(requested)].find((tag) => tag !== undefined && roundTrips(tag)) ?? 'en-US');
+    [requested, latinOf(requested)].find((tag) => tag !== undefined && tried(requested, tag)) ?? 'en-US');
+}
+
+/** The tag being probed for a request, while its probes run. */
+let trial: { requested: string; tag: string } | undefined;
+
+/** {@link roundTrips} of `tag` for `requested`, with `tag` the answer to a request for it from inside the probes. */
+function tried(requested: string, tag: string): boolean {
+  const outer = trial;
+  trial = { requested, tag };
+  try {
+    return roundTrips(tag);
+  } finally {
+    trial = outer;
+  }
 }
 
 function latinOf(tag: string): string | undefined {

@@ -9,6 +9,7 @@ export {
   type InfinityText,
   type Quantity,
   type Retagged,
+  type WithInfinity,
   type Tagged,
 } from './quantity';
 export {
@@ -108,7 +109,12 @@ export {
   relative,
   relativeKind,
   secondsPer,
+  type InstantComponentField,
+  type InstantComponentFields,
   type InstantDisplay,
+  type InstantFields,
+  type InstantSharedFields,
+  type InstantStyleFields,
   type RelativeDisplay,
   type RelativeUnit,
 } from './kinds/time';

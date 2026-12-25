@@ -88,11 +88,26 @@ export function sameMeasure(a: MeasureData['measure'], b: MeasureData['measure']
     && (a.frames?.end ?? null) === (b.frames?.end ?? null);
 }
 
-/** The ends `node` measures between, or null when it is not a measurement. */
+const isPoint = (p: unknown): p is MeasurePoint =>
+  typeof p === 'object' && p !== null
+  && Number.isFinite((p as { x?: unknown }).x) && Number.isFinite((p as { y?: unknown }).y);
+
+const isFrame = (f: unknown): boolean => f === null || typeof f === 'string';
+
+/** The ends `node` measures between, or null when it is not a measurement: its `data.measure` must hold `start`
+ *  and `end` points with finite numeric `x` and `y`, and `frames`, when present, a node id or null for each end.
+ *  Anything else under `measure` is some other data, and the node is left to its own painter. */
 export function measureEndsOf(node: Pick<SceneNode<unknown, string, unknown>, 'data'> | undefined): MeasureData['measure'] | null {
-  const m = (node?.data as Partial<MeasureData> | null | undefined)?.measure;
-  if (!m || typeof m !== 'object' || !m.start || !m.end) return null;
-  return m;
+  const m: unknown = (node?.data as { measure?: unknown } | null | undefined)?.measure;
+  if (typeof m !== 'object' || m === null) return null;
+  const { start, end, frames } = m as { start?: unknown; end?: unknown; frames?: unknown };
+  if (!isPoint(start) || !isPoint(end)) return null;
+  if (frames !== undefined) {
+    if (typeof frames !== 'object' || frames === null) return null;
+    const f = frames as { start?: unknown; end?: unknown };
+    if (!isFrame(f.start) || !isFrame(f.end)) return null;
+  }
+  return m as MeasureData['measure'];
 }
 
 /** The measurement `node` holds, or null when it is not one. */

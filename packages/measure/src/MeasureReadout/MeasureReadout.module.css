@@ -1,29 +1,38 @@
+/* Centered and never wider than the canvas host, wrapping its commands and values onto more rows rather than
+   reaching past an edge that may clip it. */
 .readout {
   position: absolute;
   bottom: var(--wzl-space-6);
-  left: 50%;
-  translate: -50% 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--wzl-space-5));
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: var(--wzl-space-5);
+  gap: var(--wzl-space-2) var(--wzl-space-5);
   padding: var(--wzl-space-2) var(--wzl-space-5);
   border-radius: var(--wzl-radius-md);
   background: color-mix(in srgb, var(--wzl-surface-raised) 78%, transparent);
   backdrop-filter: blur(var(--wzl-glass-blur));
   color: var(--wzl-fg);
   font-size: var(--wzl-font-size-sm);
-  white-space: nowrap;
   z-index: var(--wzl-z-overlay);
 }
 
 .actions {
-  flex: none;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
   gap: var(--wzl-space-2);
 }
 
 .cell {
   display: inline-flex;
+  white-space: nowrap;
   gap: var(--wzl-space-2);
   align-items: baseline;
 }

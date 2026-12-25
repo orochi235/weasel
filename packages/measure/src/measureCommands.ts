@@ -1,8 +1,8 @@
 import type { Action, ActionDeps } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { type AnyScene, commitOps, type NodeId, reachesLocked, requiresOperands } from '@weasel-js/core';
-import { measurementOf, type Measurement } from './measurement';
-import { currentMeasureId, isMeasureOf, shownMeasureIds, type Measurements } from './measurements';
+import type { Measurement } from './measurement';
+import { currentMeasureId, isMeasureOf, shownMeasureIds, shownMeasurement, type Measurements } from './measurements';
 import { deleteMeasureOps, MEASURE_LABELS } from './measureEdits';
 import { MEASURE_ACTION_IDS } from './actionIds';
 import { selectionTransformAnswer, type SelectionTransform, transformSelection } from '@weasel-js/editing';
@@ -10,12 +10,12 @@ import { selectionTransformAnswer, type SelectionTransform, transformSelection }
 const MOVE_LABEL = 'Move by Measurement';
 const ROTATE_LABEL = 'Rotate by Measurement';
 
+/** The saved measurement shown now, its ends as shown, so a command acts on what the readout displays. None while
+ *  a measure drag draws one: that is not a node yet, and acting on an older one would act on what is not shown. */
 function current(deps: ActionDeps | undefined, ms: Measurements): { id: NodeId; m: Measurement } | null {
   const scene = deps?.scene as AnyScene | undefined;
-  if (!scene) return null;
-  const id = currentMeasureId(scene, ms);
-  const m = id === null ? null : measurementOf(scene.get(id));
-  return id !== null && m ? { id, m } : null;
+  const shown = scene ? shownMeasurement(scene, ms) : null;
+  return shown?.kind === 'node' ? { id: shown.id, m: shown.measurement } : null;
 }
 
 /** Enabled with a measurement `transform` reads as a change and a selection it changes, none of it locked. */
@@ -145,8 +145,9 @@ function unpick(ms: Measurements): Action {
     requires: ['scene'],
     // Declining with nothing picked, or a pick no longer drawn, leaves Escape to the ambient `escape`.
     enabled: (deps) => {
-      const c = current(deps, ms);
-      return c !== null && c.id === ms.picked.get() ? true : ActionDisabledReason.NotApplicable;
+      const scene = deps?.scene as AnyScene | undefined;
+      const picked = ms.picked.get();
+      return scene && picked !== null && currentMeasureId(scene, ms) === picked ? true : ActionDisabledReason.NotApplicable;
     },
     invoker: { timing: 'immediate', run: () => ms.picked.set(null) },
   };
@@ -157,8 +158,9 @@ function unpick(ms: Measurements): Action {
  * the current measurement's offset, or turn it about its center by the
  * measured angle — each one undo step Transform Again can repeat — delete the
  * current measurement, or the one an `id` param names, clear them all, and drop the pick. The current
- * measurement is the picked one, else the newest. All but the pick's are in
- * the `measure` group.
+ * measurement is the picked one, else the newest, with its ends as shown mid-edit. While a measure drag draws a
+ * new one, which is what a readout shows, Move by, Rotate by, and Delete with no `id` are unavailable. All but
+ * the pick's are in the `measure` group.
  */
 export function measureCommands(ms: Measurements): Action[] {
   return [moveBy(ms), rotateBy(ms), remove(ms), clearAll(ms), unpick(ms)];

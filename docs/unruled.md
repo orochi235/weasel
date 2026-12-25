@@ -34,6 +34,29 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   clock's run before the earliest time its mix's history keeps makes the mix again on a fresh transport, placed inside
   the new run with the rate and any ramp carried over, as `reset` already did; what was cued on the old mix is lost.
   Landing on the earliest time kept, past the new run's end, was what it did (clock D24).
+## Audit scour fix 1791 (2026-12-25): quantity.format
+
+- 2026-12-25 (the ruling's direction, scour fix 1791): where a compound amount's digits could close either of two
+  terms, the longest number before each unit wins, and a term takes a shorter one only when the longest would leave
+  text before it that is neither empty nor ends in an accepted unit: `2m23cm2` with `m2` and `cm2` is 2 m2 + 3 cm2,
+  `2m2 300cm2` in `fr-FR` is 2 m2 + 300 cm2, and `5'300"` in `de-CH` stays 5,300 inches. NaN for every such text but
+  the last, as it was, was the alternative.
+
+- 2026-12-25 (the ruling's direction, scour fix 1791): an instant's wall time that a clock change repeats, read from
+  text naming no offset or zone, is the earlier of its two instants on either side of UTC, as `Date` and Temporal's
+  `'compatible'` take it; text naming a zone no candidate writes is NaN. The instant the offset in force at the wall
+  time pointed to, which was the later one east of UTC, was what it did.
+
+- 2026-12-25 (the ruling's direction, scour fix 1791): an instant display reads a plain number back only where it
+  writes one, a time past a `Date`'s reach (616974e692): text reading as no date that is a decimal number whose time,
+  with the display's origin and unit, lies past `MAX_DATE_MS` reads as that number, and any other bare number (`2026`,
+  `1700000000`) stays NaN. NaN for every bare number, so the display could not read its own text, was what it did.
+
+- 2026-12-25 (the ruling's direction, scour fix 1791): `retag` stays a spread, and `Retagged<Q>` says so: a tagged
+  quantity comes back typed as the plain data the spread copies, its function-valued and private members left out,
+  so a class instance's result is not typed as the class. Copying the prototype at runtime was the alternative, and
+  was refused: `#private` fields would still be missing, and `Tagged` is plain data that survives JSON and
+  `structuredClone`. `withInfinity` likewise widens a literal `infinity` to `InfinityText` (`WithInfinity<D>`).
 
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
@@ -499,9 +522,15 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-07 (my call, scour fix 350): the dispatcher asks every action's `enabled` gate for a double-click at its
   press point, where the recognizer classified its target, rather than at its release; a click's gate still gets the
   release. Its run's `world` stays the release, with the press in `press`.
-- 2026-12-10 (my call, scour fix 749): Shift on a measurement end drag holds the end to 15° steps about the other end,
-  as drawing one does. Its step is the drag binding's own `angleStep` param, not `useMeasureTool`'s `angleStep`, which
-  `createMeasurementsContribution` cannot see: a tool given another step draws at that step and edits at 15°.
+- 2026-12-25 (the ruling's direction, scour fix 1791): the measurement commands act on the measurement the readout
+  shows (`shownMeasurement`): a saved one with its ends as shown, so mid-edit Move by and Rotate by use the edited ends.
+  While a measure drag draws a new one, Move by, Rotate by, and Delete with no `id` are unavailable rather than acting
+  on an older node; Clear all and Deselect still act on the saved measurements. A Delete key mid-draft reaches no
+  content delete: the ambient `delete` binds between gestures only.
+- 2026-12-25 (the ruling's direction, scour fix 1791): Shift on a measurement end drag holds the end to the step it
+  was drawn at, about the other end: the binding's own `angleStep` param, else `Measurements.angleStep`, which
+  `useMeasureTool` writes from its `angleStep` and clears when that is undefined, else 15°. The step is read on every
+  event of the end drag, as it is when drawing.
 - 2026-12-07 (my call, scour fix 346): a pointer pinned to a view that unmounts mid-gesture is routed to the root for
   the rest of that gesture (`createViewResolver`'s `at`), as the dispatcher's `views` option says, rather than hit-tested
   afresh, which sent its release to whatever view lay under it.

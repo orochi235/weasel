@@ -11,12 +11,13 @@ export function pixelScaleAt(view: View, dpr: number): number {
 let lastView: View | undefined;
 let lastCtx: NodePaintCtx = {};
 
-/** The paint ctx carrying only `pixelScale` and `scale` for `view` at `dpr`, reused while neither changes. */
+/** The paint ctx carrying only `pixelScale`, `scale`, and `viewScale` for `view` at `dpr`, reused while neither
+ *  changes. */
 export function pixelScaleCtx(view: View, dpr: number): NodePaintCtx {
   const pixelScale = pixelScaleAt(view, dpr);
   if (view !== lastView || lastCtx.pixelScale !== pixelScale) {
     lastView = view;
-    lastCtx = { pixelScale, scale: meanScale(view.scale) };
+    lastCtx = { pixelScale, scale: meanScale(view.scale), viewScale: { x: view.scale.x, y: view.scale.y } };
   }
   return lastCtx;
 }

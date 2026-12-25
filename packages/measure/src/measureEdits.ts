@@ -1,5 +1,5 @@
 import {
-  type AnyNode, type AnyScene, type NodeId, type Op,
+  type AnyNode, type AnyScene, type NodeId, type Op, type RectPose,
 } from '@weasel-js/core';
 import {
   measureEndsOf, measureNode, measurePose, sameMeasure, samePoint, withMeasureEnd,
@@ -15,6 +15,20 @@ export const MEASURE_LABELS = {
   delete: 'Delete Measurement',
   clear: 'Clear Measurements',
 } as const;
+
+/** What a measurement edit writes to: an existing measurement by id, or the layer a new one is added to. */
+export type MeasureEditTarget = { readonly id: NodeId } | { readonly layer: string };
+
+/** Whether an edit may write to `target` now: the measurement is still in the scene and not locked, by its own
+ *  flag, a group holding it, or its layer; or the layer a new one goes on is not locked. Asked when a gesture
+ *  commits, as well as when it starts, since a lock can land while it runs. */
+export function measureEditAllowed(
+  scene: Pick<AnyScene, 'get' | 'isLocked' | 'layers'>,
+  target: MeasureEditTarget,
+): boolean {
+  if ('id' in target) return scene.get(target.id) !== undefined && !scene.isLocked(target.id);
+  return scene.layers.find((l) => l.id === target.layer)?.locked !== true;
+}
 
 /** The op adding a measurement from `start` to `end` on `layer`, at the top,
  *  its ends landed in `frames`. */
@@ -40,11 +54,22 @@ function changeOps(node: AnyNode, next: { data: MeasureData; pose: unknown }, la
   ];
 }
 
+/** `node` with its `which` end moved to `to`, landed in `frame`: the edit an end move allows, which its preview
+ *  shows and its commit writes. Null when that puts the end on the other end, a measurement with no length. */
+export function endMovedMeasure(
+  node: AnyNode,
+  which: MeasureEnd,
+  to: MeasurePoint,
+  frame?: NodeId | null,
+): { data: MeasureData; pose: RectPose } | null {
+  const next = withMeasureEnd(node, which, to, frame);
+  return next && !samePoint(next.data.measure.start, next.data.measure.end) ? next : null;
+}
+
 /** The ops moving `node`'s `which` end to `to`, landed in `frame`; none when that puts it on the other end. */
 export function moveEndOps(node: AnyNode, which: MeasureEnd, to: MeasurePoint, frame?: NodeId | null): Op[] {
-  const next = withMeasureEnd(node, which, to, frame);
-  if (!next || samePoint(next.data.measure.start, next.data.measure.end)) return [];
-  return changeOps(node, next, MEASURE_LABELS.moveEnd);
+  const next = endMovedMeasure(node, which, to, frame);
+  return next ? changeOps(node, next, MEASURE_LABELS.moveEnd) : [];
 }
 
 /** `node` carried by `(dx, dy)`, both ends together, each landing where
