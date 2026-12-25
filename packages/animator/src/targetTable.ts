@@ -6,13 +6,10 @@ import { createTarget, readTargetInto, stateOf, type RowTable, type Target, type
 /** The arrays a table can keep its rows' values on screen in. */
 export type ShownArray = Float64Array | Float32Array;
 
-/** What {@link createTargetTable} takes. */
-export interface TargetTableOptions<S extends ShownArray = Float64Array> {
+/** What every {@link TargetTableOptions} takes, whichever array keeps `shown`. */
+export interface TargetTableBase {
   /** How many numbers a row holds. */
   axes: number;
-  /** The kind of array to keep `shown` in. Default `Float64Array`. Pass `Float32Array` for a
-   *  painter that uploads it: the table then fills that each frame, and no copy is made. */
-  shown?: new (length: number) => S;
   /** Rows to make room for at first, a whole number. The table grows past it. Default 64. */
   capacity?: number;
   /** Called after `row` is committed: by `set`, by an animation starting on it, and by one
@@ -21,6 +18,15 @@ export interface TargetTableOptions<S extends ShownArray = Float64Array> {
   /** Called once a frame, after the animator has filled `shown` for the rows it is moving. */
   show?(): void;
 }
+
+/** What {@link createTargetTable} takes: `shown`, the kind of array to keep `shown` in, may be
+ *  left out only for the default `Float64Array`. Pass `Float32Array` for a painter that uploads
+ *  it: the table then fills that each frame, and no copy is made. */
+export type TargetTableOptions<S extends ShownArray = Float64Array> = TargetTableBase & (
+  [S] extends [Float64Array]
+    ? { shown?: new (length: number) => Float64Array }
+    : { shown: new (length: number) => S }
+);
 
 /**
  * Many like values an animator can move, kept as rows of numbers in flat arrays: for thousands
@@ -200,9 +206,15 @@ function rowsAtFirst(capacity = 64): number {
   return Math.max(capacity, 1);
 }
 
-/** Make a {@link TargetTable} whose rows each hold `axes` numbers. */
-export function createTargetTable<S extends ShownArray = Float64Array>(opts: TargetTableOptions<S>): TargetTable<S> {
+/** Make a {@link TargetTable} whose rows each hold `axes` numbers, `shown` a `Float64Array`. */
+export function createTargetTable(opts: TargetTableOptions): TargetTable<Float64Array>;
+/** Make a {@link TargetTable} whose rows each hold `axes` numbers, `shown` the array `opts.shown` makes. */
+export function createTargetTable<S extends ShownArray>(opts: TargetTableBase & { shown: new (length: number) => S }): TargetTable<S>;
+export function createTargetTable<S extends ShownArray>(
+  opts: TargetTableBase & { shown?: new (length: number) => S },
+): TargetTable<S> {
   const n = opts.axes;
+  // With no `shown`, the overloads have made `S` the default's.
   const Shown = opts.shown ?? (Float64Array as unknown as new (length: number) => S);
   if (!Number.isInteger(n) || n < 1) throw new Error('createTargetTable: `axes` is a whole number of at least 1');
   let committed = new Float64Array(rowsAtFirst(opts.capacity) * n);

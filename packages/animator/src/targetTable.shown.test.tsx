@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { linear } from '@weasel-js/geom';
-import { createTargetTable } from './targetTable';
+import { createTargetTable, type TargetTable, type TargetTableOptions } from './targetTable';
 import { useAnimator } from './useAnimator';
 
 function setup() {
@@ -93,5 +93,19 @@ describe('a Float32 table row moved by several animations at once', () => {
     frame(0);
     frame(50);
     expect(t.shown[row]).toBe(Math.fround(target.read()[0]!));
+  });
+});
+
+describe("a target table's type", () => {
+  it('names the array `shown` really is', () => {
+    expectTypeOf(createTargetTable({ axes: 2 })).toEqualTypeOf<TargetTable<Float64Array>>();
+    expectTypeOf(createTargetTable({ axes: 2, shown: Float32Array }).shown).toExtend<Float32Array>();
+    // @ts-expect-error -- a Float32Array table needs the constructor that makes one.
+    createTargetTable<Float32Array>({ axes: 2 });
+    // @ts-expect-error -- as an options value, too.
+    const options: TargetTableOptions<Float32Array> = { axes: 2 };
+    void options;
+    const kept: TargetTableOptions<Float32Array> = { axes: 2, shown: Float32Array };
+    expect(createTargetTable(kept).shown).toBeInstanceOf(Float32Array);
   });
 });
