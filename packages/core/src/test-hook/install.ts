@@ -6,10 +6,9 @@ import { isDev } from '@weasel-js/react';
 /** Hooks of the canvases mounted now, oldest first; `window.__weaselTest` is the first. Kept on `window` under a
  *  registry symbol, so a hot-reloaded copy of this module shares the list rather than starting an empty one. */
 const LIVE = Symbol.for('weasel.testHook.live');
-const liveList = (): WeaselTestHook[] => {
-  const w = window as Window & { [LIVE]?: WeaselTestHook[] };
-  return (w[LIVE] ??= []);
-};
+type LiveWindow = Window & { [LIVE]?: WeaselTestHook[] };
+const liveList = (): readonly WeaselTestHook[] => (window as LiveWindow)[LIVE] ?? [];
+const ownLiveList = (): WeaselTestHook[] => ((window as LiveWindow)[LIVE] ??= []);
 
 /** Make a hook for this canvas and return it iff
  *    - `isDev()`, so never in a production build, AND
@@ -25,9 +24,9 @@ export function installTestHookIfRequested(refs: TestHookRefs): WeaselTestHook |
   if (!isDev()) return null;
   const params = new URLSearchParams(window.location.search);
   if (params.get('test') !== '1') return null;
-  const live = liveList();
-  if (window.__weaselTest && window.__weaselTest !== live[0]) return null;
+  if (window.__weaselTest && window.__weaselTest !== liveList()[0]) return null;
   const hook = createTestHook(refs);
+  const live = ownLiveList();
   live.push(hook);
   window.__weaselTest = live[0];
   return hook;
@@ -36,9 +35,9 @@ export function installTestHookIfRequested(refs: TestHookRefs): WeaselTestHook |
 /** Drop `hook`; if it held `window.__weaselTest`, the next canvas's hook takes over. */
 export function releaseTestHook(hook: WeaselTestHook): void {
   if (typeof window === 'undefined') return;
-  const live = liveList();
-  const i = live.indexOf(hook);
-  if (i < 0) return;
+  const live = (window as LiveWindow)[LIVE];
+  const i = live ? live.indexOf(hook) : -1;
+  if (!live || i < 0) return;
   const owned = window.__weaselTest === hook;
   live.splice(i, 1);
   if (!owned) return;

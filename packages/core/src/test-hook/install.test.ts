@@ -80,4 +80,12 @@ describe('installTestHookIfRequested', () => {
     expect(install('a')).toBeNull();
     expect(window.__weaselTest).toBe(foreign);
   });
+
+  it('leaves window without the live list when it refuses', () => {
+    const LIVE = Symbol.for('weasel.testHook.live');
+    delete (window as unknown as Record<symbol, unknown>)[LIVE];
+    window.__weaselTest = { foreign: true } as unknown as WeaselTestHook;
+    expect(install('a')).toBeNull();
+    expect(Object.getOwnPropertySymbols(window)).not.toContain(LIVE);
+  });
 });
