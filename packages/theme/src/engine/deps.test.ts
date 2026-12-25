@@ -111,6 +111,15 @@ describe('axisDependencies', () => {
     expect(got.hover.all).toEqual(['mode']);
   });
 
+  it('counts an offset from a literal semantic alias along the ramp it names', () => {
+    const got = axisDependencies({
+      ...D,
+      semantics: { base: { value: '{gray-50}', type: 'color' }, hover: { from: 'base', offset: 1, dir: 'darker' } },
+      pins: { 'gray-900': { by: 'mode', dark: '#000000', light: '#111111' } },
+    });
+    expect(got.hover.all).toEqual(['mode']);
+  });
+
   it('follows a reference written with its type group, as resolveTheme reads it', () => {
     const grouped = axisDependencies({ ...D, pins: { ...D.pins, rim: '{color.surface}' } });
     expect(grouped.rim).toEqual({ own: [], all: ['mode'] });

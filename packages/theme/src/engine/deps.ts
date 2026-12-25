@@ -190,7 +190,7 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
     for (const step of declaredSteps(s)) if (!replaced.scales.has(stepKey(name, step))) produce(`${name}-${step}`, n, settles(`${name}-${step}`, always.has(step)));
   }
 
-  /** Every ramp a token could sit on: its own, or the ones its semantic rule leaves, pins, or components lead to. */
+  /** Every ramp a token could sit on: its own, or the ones its semantic rule, an alias it holds, its pin, or its component lead to. */
   const rampsOf = (name: string, seen = new Set<string>()): Set<string> => {
     const out = new Set<string>(stepRamps.get(name));
     if (seen.has(name)) return out;
@@ -203,6 +203,12 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
       if ('ramp' in l) out.add(l.ramp);
       else if ('from' in l) add(l.from);
       else if ('ref' in l) add(l.ref);
+      else if ('value' in l) {
+        // A literal that is an alias sits where its target does.
+        const n = node();
+        scanEntry(l.value, n);
+        for (const e of n.edges) add(e);
+      }
     }
     for (const v of [getOwn(def.pins ?? {}, name), getOwn(def.components ?? {}, name)]) {
       if (v === undefined) continue;

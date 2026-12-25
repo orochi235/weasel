@@ -378,3 +378,95 @@ describe('hex forms', () => {
     expect(r.issues).toContainEqual(expect.objectContaining({ kind: 'invalid', path: 'semantics.x' }));
   });
 });
+
+describe('one walk to where a name ends', () => {
+  const ramps = {
+    blue: { kind: 'lightness', steps: ['400', '500', '600'], lightness: [0.8, 0.3], hue: 260 },
+    green: { kind: 'lightness', steps: ['400', '500', '600'], lightness: [0.8, 0.3], hue: 150 },
+  } as const;
+
+  it('follows a chain of aliases of any length to a solid color', () => {
+    const chain = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`a${i + 1}`, { ref: `a${i}` }]));
+    const { issues, tokens } = derive({
+      name: 'long',
+      ramps,
+      semantics: { a0: { value: '#ffffff', type: 'color' }, ...chain, x: { ramp: 'blue', contrast: { min: 3, against: ['a40'] } } },
+    });
+    expect(issues).toEqual([]);
+    expect(tokens.x).toBeDefined();
+  });
+
+  it('counts an alpha of 1 as opaque, in a contrast rule and a check', () => {
+    const { issues } = derive({
+      name: 'one',
+      ramps,
+      pins: { bg: { value: '#ffffff', type: 'color' } },
+      semantics: {
+        surface: { ref: 'bg', alpha: 1 },
+        x: { ramp: 'blue', contrast: { min: 3, against: ['surface'] } },
+        y: { ramp: 'blue', step: '600', check: { contrast: 3, against: ['surface'] } },
+      },
+    });
+    expect(issues).toEqual([]);
+  });
+
+  it('still counts an alpha below 1 as not solid', () => {
+    const { issues } = derive({
+      name: 'one',
+      ramps,
+      pins: { bg: { value: '#ffffff', type: 'color' } },
+      semantics: { surface: { ref: 'bg', alpha: 0.5 }, x: { ramp: 'blue', contrast: { min: 3, against: ['surface'] } } },
+    });
+    expect(issues).toEqual([{ kind: 'invalid', path: 'semantics.x', message: 'contrast needs solid colors on both sides' }]);
+  });
+
+  it('offsets from a literal semantic alias as from a ref', () => {
+    const { issues, tokens } = derive({
+      name: 'lit',
+      ramps,
+      semantics: { base: { value: '{blue-500}', type: 'color' }, hover: { from: 'base', offset: 1, dir: 'darker' } },
+    });
+    expect(issues).toEqual([]);
+    expect(tokens.hover.value).toBe('{blue-600}');
+  });
+
+  it('starts an offset where a ramp step pinned to an alias ends, from the step or a step rule on it', () => {
+    const { issues, tokens } = derive({
+      name: 'pinned',
+      ramps,
+      pins: { 'blue-500': '{green-500}' },
+      semantics: {
+        hover: { from: 'blue-500', offset: 1, dir: 'darker' },
+        accent: { ramp: 'blue', step: '500' },
+        deeper: { from: 'accent', offset: 1, dir: 'darker' },
+      },
+    });
+    expect(issues).toEqual([]);
+    expect(tokens.hover.value).toBe('{green-600}');
+    expect(tokens.deeper.value).toBe('{green-600}');
+  });
+
+  describe('a scale named like a ramp that failed', () => {
+    const def = (semantics: ThemeDefinition['semantics']): ThemeDefinition => ({
+      name: 'clash',
+      axes: { mode: { default: 'dark', values: { dark: {}, light: {} } } },
+      seeds: { hue: { by: 'mode', dark: 260 } },
+      ramps: { brand: { kind: 'lightness', steps: ['soft', 'strong'], lightness: [0.8, 0.3], hue: '{seeds.hue}' } },
+      scales: { brand: { steps: ['soft', 'strong'], base: 4, step: 4 } },
+      semantics,
+    }) as unknown as ThemeDefinition;
+    const missing = { kind: 'missing-axis-value', path: 'seeds.hue', axis: 'mode', value: 'light' };
+
+    it('gives an offset no ramp position from the scale step', () => {
+      const { issues, tokens } = derive(def({ x: { from: 'brand-soft', offset: 1, dir: 'away' } }), { mode: 'light' });
+      expect(tokens.x).toBeUndefined();
+      expect(issues).toEqual([missing, { kind: 'invalid', path: 'semantics.x', message: '"brand-soft" does not end on a ramp step' }]);
+    });
+
+    it('refuses a step rule naming the scale step', () => {
+      const { issues, tokens } = derive(def({ x: { ramp: 'brand', step: 'soft' } }), { mode: 'light' });
+      expect(tokens.x).toBeUndefined();
+      expect(issues).toEqual([missing, { kind: 'invalid', path: 'semantics.x', message: '"brand-soft" is not produced by ramp "brand"' }]);
+    });
+  });
+});
