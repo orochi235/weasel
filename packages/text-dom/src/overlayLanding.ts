@@ -1,5 +1,6 @@
 /** Where text entering the edit overlay lands, the style it takes there, and whether the browser would give it that. */
 import { runsToPlainText, supersededKeys, type RunStylePatch, type StyledRun } from '@weasel-js/text';
+import { setOwn } from '@weasel-js/registry';
 import { withArmed } from './armedStyle';
 import { domPositionToCharOffset, domToRuns } from './domRuns';
 import { inBreakStandIn } from './overlayBreaks';
@@ -88,7 +89,7 @@ function strays(caret: Range, at: TextEditSelection): boolean {
 export function styledFor(style: RunStylePatch, runs: readonly StyledRun[]): StyledRun[] {
   return runs.map((run) => {
     const own: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(run)) if (value !== undefined) own[key] = value;
+    for (const [key, value] of Object.entries(run)) if (value !== undefined) setOwn(own, key, value);
     const styled: Record<string, unknown> = { ...style, ...own };
     for (const key of supersededKeys(own as RunStylePatch)) delete styled[key];
     return styled as unknown as StyledRun;
