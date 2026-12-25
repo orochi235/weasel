@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { cssPx } from '@weasel-js/react';
+import { cssPx, observeLaidOut } from '@weasel-js/react';
 import { watchStyled } from '../Along/useItemLengths';
 import { swatchesIn } from './SwatchButton';
 
@@ -59,7 +59,7 @@ export function useSwatchMetrics(root: RefObject<HTMLElement | null>): SwatchMet
       const watch = observer.current;
       if (watch === null) return;
       watch.disconnect();
-      for (const el of read) watch.observe(el);
+      for (const el of read) observeLaidOut(watch, el);
     };
     measure();
   });

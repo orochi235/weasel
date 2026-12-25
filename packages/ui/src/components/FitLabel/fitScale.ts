@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
+import { observeLaidOut } from '@weasel-js/react';
 
 /** What a member of a {@link FitScale} measured: the largest scale its form fits its room at, and whether it prints
  *  at the scope's shared scale or at its own. */
@@ -120,7 +121,7 @@ export class ScaleStage implements FitScale {
     this.host = host;
     if (typeof ResizeObserver !== 'undefined') {
       this.resize = new ResizeObserver(this.resized);
-      for (const el of this.ids.keys()) this.resize.observe(el);
+      for (const el of this.ids.keys()) observeLaidOut(this.resize, el);
     }
     this.fonts = host.ownerDocument.fonts;
     this.fonts?.addEventListener?.('loadingdone', this.fontsLoaded);
@@ -175,7 +176,7 @@ export class ScaleStage implements FitScale {
     if (!ids) {
       ids = new Set();
       this.ids.set(el, ids);
-      this.resize?.observe(el);
+      if (this.resize) observeLaidOut(this.resize, el);
     }
     ids.add(id);
     return { el, measured: false, scale: null };
@@ -263,7 +264,7 @@ export class ScaleStage implements FitScale {
       // an observation after this measurement, which then needs no other. Chromium ignores a second `observe` alone.
       for (const w of m.watched) {
         this.resize?.unobserve(w.el);
-        this.resize?.observe(w.el);
+        if (this.resize) observeLaidOut(this.resize, w.el);
         w.measured = true;
       }
     }

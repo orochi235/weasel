@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
+import { observeLaidOut } from '@weasel-js/react';
 
 const TWO_UP_REM = 20;
 
@@ -33,8 +34,8 @@ export function useTwoUp(list: HTMLElement | null, enabled: boolean): boolean {
     });
     const observeContent = () => {
       resize.disconnect();
-      resize.observe(list);
-      for (const child of Array.from(list.querySelectorAll(':scope > * > :is(dt, dd) > *'))) resize.observe(child);
+      observeLaidOut(resize, list);
+      for (const child of Array.from(list.querySelectorAll(':scope > * > :is(dt, dd) > *'))) observeLaidOut(resize, child);
     };
     const mutation = new MutationObserver((records) => {
       if (records.some(({ type }) => type === 'childList')) observeContent();
