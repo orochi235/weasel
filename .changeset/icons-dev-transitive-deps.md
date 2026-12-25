@@ -1,5 +1,5 @@
 ---
-"@weasel-js/icons-plugin": patch
+"@weasel-js/icons-plugin": major
 ---
 
 The dev server serves the icon tables of dependencies that are not hoisted, as under pnpm, so icons from a package the app only depends on through another are no longer missing in dev.
