@@ -17,6 +17,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   eyedropper, the Lite loupe and the Difference view supply it. With none given and no cell attached, a routed source
   hit-tests the page's own document.
 
+- 2026-12-25 (the ruling's direction, scour fix 1774): `LensSource.status` takes an optional `at: LensSampler`, and
+  a routed source answers for the delegate it would hand that lens to, with the innermost region's refusal or
+  `noRegionOffers(kind)` where none answers. `sourceStatus`, `captureStatus`, `readoutStatus`, `resolveSource`,
+  `shownSource`, `useLensResolution` and `useShownSource` pass it on. A new optional `producesAt(at)` says what a
+  source makes for one lens; a routed Revision or Reference source answers for its delegate, so a DOM delegate gets
+  one cell and no capture. A routed Live source stays `produces: 'dom'` with no capture. Region routing walks out past a
+  source whose `status()` is not `true`, and re-places attached cells when an offered source's status changes.
+
 ## Audit scour fix 1747 (2026-12-25): effect symbols and the runner
 
 - 2026-12-25 (the ruling's direction, scour fix 1747): `many` moved off `EffectPort` onto a new `EffectInputPort`,

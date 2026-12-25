@@ -17,10 +17,17 @@ import { elementsBeneath } from './probeUnderLens';
 /** Why a routed source has nothing to show: no region offers its kind, and it has no fallback. */
 export const noRegionOffers = (kind: LensSourceKind): string => `nothing here offers ${kind}`;
 
+/** What a region route found: the source that answers, and the innermost region's reason for refusing on the way. */
+interface Route<C> {
+  source: LensSource<C> | null;
+  refusal: string | null;
+}
+
 /**
  * The source of `kind` that the region under `client` offers: the innermost region holding the topmost element
- * there that is in no lens layer and no lens's copy, walking out past regions that do not offer
- * `kind`. A region holding the slot itself is skipped, since a lens would show its own interior.
+ * there that is in no lens layer and no lens's copy, walking out past regions that do not offer `kind` or whose source
+ * cannot answer now, keeping the innermost such refusal. A region holding the slot itself is skipped, since a lens
+ * would show its own interior.
  */
 function chooseAt<C>(
   regions: LensRegions<C>,
@@ -28,13 +35,17 @@ function chooseAt<C>(
   doc: Document,
   slot: HTMLElement | null,
   client: LoupePoint,
-): LensSource<C> | null {
+): Route<C> {
   const top = elementsBeneath(doc, client)[0] ?? null;
+  let refusal: string | null = null;
   for (let r = regions.regionOf(top); r; r = regions.regionOf(composedParentOf(r.element))) {
     const source = r.sources[kind];
-    if (source && !(slot && holds(r.element, slot))) return source;
+    if (!source || (slot && holds(r.element, slot))) continue;
+    const status = source.status();
+    if (status === true) return { source, refusal: null };
+    refusal ??= status;
   }
-  return null;
+  return { source: null, refusal };
 }
 
 /** Whether `outer` holds `el` as the page draws it, through any shadow root between them. */
@@ -65,8 +76,18 @@ export function createRoutedSource<C>(
   const cells = new Set<RoutedCell<C>>();
   // Client px name a point only within one document: a lens's slot says which, else the caller does. A lab spanning an
   // opener and a popout has regions in both, so no registered region can stand in for that.
+  const route = (slot: HTMLElement | null, client: LoupePoint, doc?: Document): Route<C> => {
+    const found = chooseAt(regions, kind, slot?.ownerDocument ?? doc ?? document, slot, client);
+    return found.source ? found : { source: fallback, refusal: found.refusal };
+  };
   const choose = (slot: HTMLElement | null, client: LoupePoint, doc?: Document) =>
-    chooseAt(regions, kind, slot?.ownerDocument ?? doc ?? document, slot, client) ?? fallback;
+    route(slot, client, doc).source;
+  const slotOf = (lensId: string) => {
+    for (const cell of cells) if (cell.request.lensId === lensId) return cell.slot;
+    return null;
+  };
+  /** The route for what a lens aims at: through its cell's slot where it has one, as its cell was placed. */
+  const routeFor = ({ lensId, reticle, doc }: LensSampler) => route(slotOf(lensId), reticle, doc);
 
   /**
    * Hands `cell` to the source under its reticle; true when that is a different source than before. The cell names a
@@ -99,12 +120,43 @@ export function createRoutedSource<C>(
     return choose(null, reticle, doc);
   };
 
+  const placeAll = () => {
+    let changed = false;
+    for (const cell of cells) changed = place(cell) || changed;
+    return changed;
+  };
+  const offeredNow = () => [
+    ...new Set([...regions.all().flatMap((r) => r.sources[kind] ?? []), ...(fallback ? [fallback] : [])]),
+  ];
+  // An offered source that starts or stops answering changes where a still lens routes. A stack source tells its
+  // subscribers on every paint and each placement is a hit test, so cells are placed again only when a status moved.
+  let offStatuses: (() => void)[] = [];
+  let statuses = '';
+  const statusKey = () => offeredNow().map((s) => String(s.status())).join('|');
+  const watchStatuses = () => {
+    for (const off of offStatuses) off();
+    statuses = statusKey();
+    offStatuses =
+      cells.size > 0
+        ? offeredNow().map((s) =>
+            s.subscribe(() => {
+              const now = statusKey();
+              if (now === statuses) return;
+              statuses = now;
+              if (placeAll()) told.emit();
+            }),
+          )
+        : [];
+  };
+
   // A region mounting or leaving under a still lens changes what it shows.
   let unwatch: (() => void) | null = null;
+  let watchingStatuses = false;
   const watch = () => {
     if (cells.size > 0 || listening > 0)
       unwatch ??= regions.subscribe(() => {
-        for (const cell of cells) place(cell);
+        placeAll();
+        if (cells.size > 0) watchStatuses();
         reoffered.emit();
         told.emit();
       });
@@ -112,19 +164,30 @@ export function createRoutedSource<C>(
       unwatch?.();
       unwatch = null;
     }
+    if ((cells.size > 0) !== watchingStatuses) {
+      watchingStatuses = cells.size > 0;
+      watchStatuses();
+    }
   };
 
   const source: Omit<LensSource<C>, 'produces' | 'capture'> & Remeasurable = {
     kind,
     remeasure() {
-      let changed = false;
-      for (const cell of cells) changed = place(cell) || changed;
+      const changed = placeAll();
       // What lies under a still reticle may have moved, which only a new capture shows: a Difference view or Pixel grid
       // captures with no cell attached, so a pixels kind tells its subscribers every time.
       if (changed || kind !== 'live') told.emit();
     },
     label: (request) => shownFor(request)?.label(request) ?? '',
-    status(): LensSourceStatus {
+    status(at): LensSourceStatus {
+      if (at) {
+        // What the lens at `at` would be handed: a region's source only when it answers, else the fallback.
+        const { source: shown, refusal } = routeFor(at);
+        if (shown && shown !== fallback) return true;
+        const own = fallback ? fallback.status(at) : null;
+        if (own === true) return true;
+        return refusal ?? own ?? noRegionOffers(kind);
+      }
       if (fallback?.status() === true) return true;
       return regions.all().some((r) => r.sources[kind]?.status() === true)
         ? true
@@ -134,10 +197,7 @@ export function createRoutedSource<C>(
       let offs: (() => void)[] = [];
       const rewatch = () => {
         for (const off of offs) off();
-        const offered = regions.all().flatMap((r) => r.sources[kind] ?? []);
-        offs = [...new Set([...offered, ...(fallback ? [fallback] : [])])].map((s) =>
-          s.subscribe(listener),
-        );
+        offs = offeredNow().map((s) => s.subscribe(listener));
       };
       rewatch();
       const offReoffered = reoffered.subscribe(rewatch);
@@ -189,16 +249,20 @@ export function createRoutedSource<C>(
       };
     },
   };
+  // A routed Live source draws DOM wherever it routes, and has no capture of its own to offer.
   if (kind === 'live') return { ...source, produces: 'dom' };
   return {
     ...source,
     produces: 'pixels',
+    // What the delegate under a lens makes: a DOM Revision or Reference gets one cell, not one per DPR.
+    producesAt(at) {
+      const shown = routeFor(at).source;
+      return shown ? (shown.producesAt?.(at) ?? shown.produces) : 'pixels';
+    },
     async capture(request): Promise<LensCapture | { reason: string }> {
       // A capture carries its own reticle, which may be ahead of the cell's last update: route at that point.
-      let slot: HTMLElement | null = null;
-      for (const cell of cells) if (cell.request.lensId === request.lensId) slot = cell.slot;
-      const shown = choose(slot, request.reticle, request.doc);
-      if (!shown) return { reason: noRegionOffers(kind) };
+      const { source: shown, refusal } = routeFor(request);
+      if (!shown) return { reason: refusal ?? noRegionOffers(kind) };
       return shown.capture ? shown.capture(request) : { reason: NO_CAPTURE };
     },
   };

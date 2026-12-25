@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { LensSource, LensSourceRequest } from '../sources/lensSource';
+import { LENS_DEFAULTS } from '../lens/lensTypes';
+import {
+  captureStatus,
+  type LensSource,
+  type LensSourceRequest,
+  NO_CAPTURE,
+  requestsOf,
+  resolveSource,
+  unavailableText,
+} from '../sources/lensSource';
 import { createLensRegions } from './lensRegions';
 import { LENS_COPY_ATTR } from './probeUnderLens';
 import { createRoutedSource, noRegionOffers } from './routedSource';
@@ -285,6 +294,84 @@ describe('createRoutedSource', () => {
     const routed = createRoutedSource(regions, 'pixels', null);
     routed.attach(slot, request(10, 10));
     expect(await routed.capture?.(request(150, 10))).toEqual({ reason: 'from b' });
+  });
+
+  it('walks out past a region whose source cannot answer, to the enclosing one, and says why where none can', () => {
+    const { left, leaf, slot } = page();
+    const regions = createLensRegions<null>();
+    const outer = fakeSource('outer');
+    const inner = { ...fakeSource('inner'), status: () => 'inner is down' };
+    regions.register(left, { live: outer });
+    regions.register(leaf, { live: inner });
+    const routed = createRoutedSource(regions, 'live', null);
+    routed.attach(slot, request(10, 60));
+    expect(outer.attached).toEqual([slot]);
+    expect(routed.status({ lensId: 'a', reticle: { x: 10, y: 60 } })).toBe(true);
+    outer.status = () => 'outer is down';
+    expect(routed.status({ lensId: 'b', reticle: { x: 10, y: 60 } })).toBe('inner is down');
+  });
+
+  it('answers status for the region under a lens, so a Pixels lens over a DOM trial falls back to Live', () => {
+    const { left, right } = page();
+    const regions = createLensRegions<null>();
+    regions.register(left, { pixels: fakeSource('canvas', 'pixels'), live: fakeSource('canvas-live') });
+    regions.register(right, { live: fakeSource('dom') });
+    const pixels = createRoutedSource(regions, 'pixels', null);
+    const live = createRoutedSource(regions, 'live', null);
+    expect(pixels.status()).toBe(true);
+    const overDom = { lensId: 'a', reticle: { x: 150, y: 10 } };
+    expect(pixels.status(overDom)).toBe(noRegionOffers('pixels'));
+    expect(resolveSource('pixels', { live, pixels }, overDom)).toEqual({
+      source: live,
+      reason: unavailableText('pixels', noRegionOffers('pixels')),
+    });
+    expect(resolveSource('pixels', { live, pixels }, { lensId: 'a', reticle: { x: 10, y: 10 } }).source).toBe(
+      pixels,
+    );
+  });
+
+  it('makes one cell and offers no capture for a DOM Revision delegate', () => {
+    const { left, right } = page();
+    const regions = createLensRegions<null>();
+    const dom = { ...fakeSource('dom'), kind: 'revision' as const };
+    regions.register(left, { revision: dom });
+    regions.register(right, { revision: { ...fakeSource('shot', 'pixels'), kind: 'revision' as const } });
+    const routed = createRoutedSource(regions, 'revision', null);
+    const settings = { ...LENS_DEFAULTS, dprs: [1, 2] };
+    const lens = { lensId: 'a' } as Parameters<typeof requestsOf>[1];
+    const size = { width: 40, height: 40 };
+    const scale = { x: 1, y: 1 };
+    expect(requestsOf(routed, lens, settings, { x: 10, y: 10 }, size, scale)).toHaveLength(1);
+    expect(requestsOf(routed, lens, settings, { x: 150, y: 10 }, size, scale)).toHaveLength(2);
+    expect(captureStatus(routed, { lensId: 'a', reticle: { x: 10, y: 10 } })).toBe(NO_CAPTURE);
+    expect(captureStatus(routed, { lensId: 'a', reticle: { x: 150, y: 10 } })).toBe(true);
+  });
+
+  it('routes a still lens again when an offered source starts answering, and only on a change', () => {
+    const { left, slot } = page();
+    const regions = createLensRegions<null>();
+    let up = false;
+    const listeners = new Set<() => void>();
+    const stack: Fake = {
+      ...fakeSource('stack'),
+      status: () => (up ? true : 'not painted yet'),
+      subscribe: (fn) => {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+    };
+    regions.register(left, { live: stack });
+    const clone = fakeSource('clone');
+    const routed = createRoutedSource(regions, 'live', clone);
+    routed.attach(slot, request(10, 10));
+    expect(clone.attached).toEqual([slot]);
+    const probe = vi.mocked(document.elementsFromPoint);
+    const before = probe.mock.calls.length;
+    for (const fn of listeners) fn();
+    expect(probe.mock.calls.length).toBe(before);
+    up = true;
+    for (const fn of [...listeners]) fn();
+    expect(clone.detached).toBe(1);
   });
 
   it('uses the fallback over no region', () => {

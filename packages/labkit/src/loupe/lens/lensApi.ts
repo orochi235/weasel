@@ -14,7 +14,7 @@ import {
 } from '@weasel-js/core';
 import { clamp } from '@weasel-js/geom';
 import { type RefObject, useCallback, useRef } from 'react';
-import { type LensSources, readoutStatus, sourceStatus } from '../sources/lensSource';
+import { type LensSampler, type LensSources, readoutStatus, sourceStatus } from '../sources/lensSource';
 import type { LensAttachment } from './LensOverlay';
 import { closeLens, type LensActionApi, MAX_LENSES, openGlass } from './lensActionDefs';
 import { addLensOps, aimAt, lensesOf, lensIdsOf, settingsOf } from './lensScene';
@@ -312,6 +312,13 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     if (focused !== null && settingsOf(scene, focused)) return focused;
     return lensesOf(scene).at(-1)?.lensId ?? null;
   };
+  /** The lens the actions act on and where it aims, for a source that answers for what lies under a lens. */
+  const aimOf = (): LensSampler | undefined => {
+    const lensId = current();
+    const frame = frameOf();
+    const at = lensId === null ? null : lensClient(scene, lensId, frame, refs.attachment);
+    return lensId !== null && at ? { lensId, reticle: at.reticle, doc: frame?.ownerDocument } : undefined;
+  };
   const latch = createLatch(
     scene,
     () => openGlass(api),
@@ -344,9 +351,9 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     },
     heldPose: holds.heldPose,
     unfollow: holds.release,
-    sourceAvailable: (kind: LensSourceKind) => sourceStatus(refs.sources.current[kind]),
+    sourceAvailable: (kind: LensSourceKind) => sourceStatus(refs.sources.current[kind], aimOf()),
     readoutAvailable: (readout: LensReadout) =>
-      readoutStatus(readout, refs.readouts ?? false, refs.sources.current),
+      readoutStatus(readout, refs.readouts ?? false, refs.sources.current, aimOf()),
     // Read on each use: a host's menu ref is null while its menu is unmounted.
     get openCompareMenu() {
       return refs.compare?.current

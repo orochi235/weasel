@@ -14,6 +14,7 @@ import {
   LENS_SOURCE_KINDS,
   type LensCapture,
   type LensResolution,
+  type LensSampler,
   type LensSlotProps,
   type LensSource,
   type LensSourceHandle,
@@ -33,10 +34,12 @@ import { joinLabels, LensCellsContext } from './lensCells';
 import type { LensSettings, LensSourceKind } from './lensTypes';
 import { messageOf, useCaptures } from './useCaptures';
 
-/** Which source a lens shows, re-resolved whenever any source's availability changes. */
+/** Which source a lens shows, re-resolved whenever any source's availability changes. `at` names the lens, so a source
+ *  routing by region answers for what lies under its reticle. */
 export function useLensResolution<C>(
   wanted: LensSourceKind,
   sources: LensSources<C>,
+  at?: LensSampler,
 ): LensResolution<C> {
   const subscribe = useCallback(
     (listener: () => void) => {
@@ -49,18 +52,21 @@ export function useLensResolution<C>(
   );
   // The snapshot only drives a re-render when availability changes; the
   // resolution is read fresh from the sources themselves.
-  const statuses = () => LENS_SOURCE_KINDS.map((k) => String(sourceStatus(sources[k]))).join('|');
+  const statuses = () =>
+    LENS_SOURCE_KINDS.map((k) => String(sourceStatus(sources[k], at))).join('|');
   useSyncExternalStore(subscribe, statuses, statuses);
-  return resolveSource(wanted, sources);
+  return resolveSource(wanted, sources, at);
 }
 
-/** What a lens shows (`shownSource`), re-resolved whenever any source's availability changes. */
+/** What a lens shows (`shownSource`), re-resolved whenever any source's availability changes. `at` names the lens, as
+ *  {@link useLensResolution} takes it. */
 export function useShownSource<C>(
   settings: LensSettings<C>,
   sources: LensSources<C>,
+  at?: LensSampler,
 ): LensResolution<C> {
-  useLensResolution(settings.source, sources);
-  return shownSource(settings, sources);
+  useLensResolution(settings.source, sources, at);
+  return shownSource(settings, sources, at);
 }
 
 export function requestsForSide<C>(requests: readonly LensSourceRequest<C>[], side: LensSide) {
@@ -173,10 +179,11 @@ function LensDifference<C>(props: LensSlotProps<C>) {
   const { lens, settings, sources, reticle, size, slotScale } = props;
   const pixels = sources.pixels;
   const subscribe = useCallback((fn: () => void) => pixels?.subscribe(fn) ?? (() => {}), [pixels]);
+  const at = { lensId: lens.lensId, reticle };
   const status = useSyncExternalStore(
     subscribe,
-    () => captureStatus(pixels),
-    () => captureStatus(pixels),
+    () => captureStatus(pixels, at),
+    () => captureStatus(pixels, at),
   );
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [said, say] = useState<string | null>(null);
@@ -289,7 +296,10 @@ function LensDifference<C>(props: LensSlotProps<C>) {
  */
 export function LensSlot<C>(props: LensSlotProps<C>) {
   const { lens, settings, sources, reticle, size, slotScale } = props;
-  const { source, reason } = useLensResolution(settings.source, sources);
+  const { source, reason } = useLensResolution(settings.source, sources, {
+    lensId: lens.lensId,
+    reticle,
+  });
   if (settings.compare !== null && settings.view === 'difference')
     return <LensDifference {...props} />;
   const requests = requestsOf(source, lens, settings, reticle, size, slotScale);
