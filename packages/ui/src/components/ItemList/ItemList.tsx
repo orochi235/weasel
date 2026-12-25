@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { attachRef } from '@weasel-js/react';
+import { relayRef } from '@weasel-js/react';
 import { dropSide } from '@weasel-js/ui-input';
 import { LIST_ROLES, listMode } from '@weasel-js/ui-logic';
 import { REORDER_SKIP, type ReorderGhost } from '../../useReorderDragList';
@@ -146,9 +146,7 @@ export const ItemList = forwardRef(function ItemList(
     (el: HTMLDivElement | null) => {
       root.current = el;
       setContainer(el);
-      if (!el) return undefined;
-      const detach = attachRef(ref, el);
-      return () => { root.current = null; setContainer(null); detach(); };
+      return relayRef(ref, el, () => { root.current = null; setContainer(null); });
     },
     [ref],
   );
