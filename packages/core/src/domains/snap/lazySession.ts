@@ -8,7 +8,7 @@ export function createLazySnapSession(dep: SnapDep | undefined, req: SnapBegin):
   const session = () => (begun ??= dep.begin(req));
   return {
     at: (p, mods) => session().at(p, mods),
-    angle: (theta, mods) => session().angle(theta, mods),
+    angle: (theta, mods, radius) => session().angle(theta, mods, radius),
     end: () => begun?.end(),
   };
 }

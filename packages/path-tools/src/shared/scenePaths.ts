@@ -68,12 +68,17 @@ export function leavesOf(
 
 const drawn = (scene: OrderedScene | undefined, id: string) => !scene?.isHidden?.(id as NodeId);
 
-/** Every leaf of the scene holding an editable path that is drawn and not
- *  locked, back to front: what a gesture with nothing selected may change. */
+/** A node whose drawn path or pose a derivation computes, so an edit to its stored path never shows. */
+const derived = (n: AnyNode) => !!(n as { derivePath?: unknown }).derivePath || !!(n as { derivePose?: unknown }).derivePose;
+
+/** Every leaf of the scene holding an editable path that is drawn, not
+ *  locked, and not computed by a derivation, back to front: what a gesture
+ *  with nothing selected may change. A derived mark is still drawn, so it
+ *  stays in {@link strokeOutlines}. */
 export function scenePathNodes(deps: ActionDeps | undefined): PathNode[] {
   const scene = deps?.scene as OrderedScene | undefined;
   if (!scene) return [];
-  const ids = renderOrder(deps).flatMap((n) => (drawn(scene, n.id) && !scene.isLocked?.(n.id) ? [n.id] : []));
+  const ids = renderOrder(deps).flatMap((n) => (drawn(scene, n.id) && !scene.isLocked?.(n.id) && !derived(n) ? [n.id] : []));
   return pathNodesOf(scene, ids);
 }
 

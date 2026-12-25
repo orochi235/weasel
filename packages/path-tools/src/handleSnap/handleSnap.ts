@@ -25,7 +25,7 @@ export type HandleSnapOptionsInput = HandleSnapOptions | (() => HandleSnapOption
 
 const DEFAULT_ANGLE_STEP = 45 * DEG_TO_RAD;
 const DEFAULT_REACH_RAD = 6 * DEG_TO_RAD;
-/** How far a guide reaches past the handle, as a share of its length at the press. */
+/** How far a guide reaches past the handle, as a share of its length at the press or now, whichever is longer. */
 const LINE_OVERSHOOT = 1.25;
 
 const reader = (options: HandleSnapOptionsInput) => (typeof options === 'function' ? options : () => options);
@@ -47,7 +47,7 @@ export function handleSnapSource(options: HandleSnapOptionsInput = {}): SnapSour
       const opts = read();
       if (!opts) return;
       const { pivot } = q;
-      const reach = Math.hypot(q.press.x - pivot.x, q.press.y - pivot.y) * LINE_OVERSHOOT;
+      const reach = Math.max(Math.hypot(q.press.x - pivot.x, q.press.y - pivot.y), q.radius ?? 0) * LINE_OVERSHOOT;
       // Yielded first, so the opposite handle wins a tie with a step.
       for (const other of opts.opposite === false ? [] : q.also?.anchors ?? []) {
         if (other.x === pivot.x && other.y === pivot.y) continue;
@@ -99,7 +99,7 @@ export function createHandleSnapExtension(options: HandleSnapOptionsInput = {}):
           const dy = to.y - anchor.y;
           const len = Math.hypot(dx, dy);
           const off = !read() || len === 0;
-          const { theta } = session.angle(Math.atan2(dy, dx), { suspend: off, constrain: false, hold: locks.angle });
+          const { theta } = session.angle(Math.atan2(dy, dx), { suspend: off, constrain: false, hold: locks.angle }, len);
           if (off || locks.angle) return to;
           return along(anchor, theta, len);
         },

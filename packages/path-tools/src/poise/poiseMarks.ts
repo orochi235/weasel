@@ -61,6 +61,13 @@ function linesAndGrips(
   return out;
 }
 
+/** How far from its center a grip takes a press: its drawn radius, and never less than the anchors' reach, so a grip
+ *  is pressed alike whether its radius is the default or given as it. Left to the host without the anchors' reach. */
+function gripHitPx(target: Pick<PathEditTarget, 'anchorHitPx'>, style: PathEditPoiseStyle): number | undefined {
+  const drawn = style.gripRadiusPx ?? POISE_DEFAULTS.gripRadiusPx;
+  return target.anchorHitPx !== undefined ? Math.max(drawn, target.anchorHitPx) : style.gripRadiusPx;
+}
+
 /** Whether a grip pressed out to `gripPx`, the anchors' own reach when left out, takes a press anywhere past the
  *  anchors and handles of `target`. */
 function gripReached(target: PathEditTarget, gripPx: number | undefined): (grip: Point) => boolean {
@@ -79,14 +86,15 @@ export function createPoiseExtension(style: PathEditPoiseStyle = {}): PathEditEx
     marks: (ctx) => (ctx.isVisible(PATH_POISE_CHROME_ID)
       ? linesAndGrips(ctx.anchors, ctx.toScreen, laidOver<PathEditPoiseStyle>({
         color: ctx.color(PATH_TOOL_COLORS.poise), gripFill: ctx.color(CHROME_COLORS.anchorFill),
-      }, style), gripReached(ctx, style.gripRadiusPx))
+      }, style), gripReached(ctx, gripHitPx(ctx, style)))
       : []),
     parts: (target) => {
-      const reached = gripReached(target, style.gripRadiusPx);
+      const hitRadiusPx = gripHitPx(target, style);
+      const reached = gripReached(target, hitRadiusPx);
       return poiseLines(target.anchors).filter((line) => reached(line.grip)).map((line) => ({
         x: line.grip.x,
         y: line.grip.y,
-        hitRadiusPx: style.gripRadiusPx,
+        hitRadiusPx,
         hitKind: `poise:${line.flat}`,
         chromeId: PATH_POISE_CHROME_ID,
       }));

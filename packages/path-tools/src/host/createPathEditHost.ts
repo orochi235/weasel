@@ -43,19 +43,19 @@ export interface PathEditModeTarget {
 
 /** Options for {@link createPathEditHost}. */
 export type PathEditHostOptions = {
-  /** The path open at the start. Default none. Ignored with `target`. */
-  id?: string | null;
   /** Flat indices of the anchors selected in it at the start. */
   anchors?: Iterable<number>;
   /** The path-edit mode's id. Default `'path-edit'`, as `@weasel-js/modes`' `PATH_EDIT`. */
   mode?: string;
-  /** Where closing the open path leaves the registry. Default `'normal'`. */
-  exitMode?: string;
   /** Whether `id` has anchors to edit. The mode can sit on a node that has none, and then no
    *  path is open. Default every id. */
   editable?: (id: string) => boolean;
 } & (
   | {
+    /** The path open at the start. Default none. */
+    id?: string | null;
+    /** Where closing the open path leaves the registry. Default `'normal'`. */
+    exitMode?: string;
     /**
      * Makes path edit a mode: a path counts as open only while `modes` is in `mode`, opening one
      * enters it, and closing the open one leaves it for `exitMode`. A mode left some other way
@@ -65,6 +65,10 @@ export type PathEditHostOptions = {
     target?: undefined;
   }
   | {
+    /** The target holds the open path; give none here. */
+    id?: never;
+    /** The target decides where closing leaves the machine; give none here. */
+    exitMode?: never;
     /** Says when the machine is in `mode`; `target` is what enters and leaves it. */
     modes?: PathEditModeReader;
     /** Takes the open path from a mode machine instead of holding it; it then enters and leaves
@@ -83,8 +87,17 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
   const changed = createEmitter();
   const inMode = () => !modes || modes.current().id === mode;
   const held = () => (target ? target.get() : id);
-  // The path the anchor selection counts the anchors of.
-  let owner = held();
+  /** The path open now, read through the target only while in the mode. */
+  const openNow = () => (inMode() ? held() : null);
+  // The path the anchor selection counts the anchors of. A held id is the host's own, readable in any mode.
+  let owner = target ? openNow() : id;
+  /** Drop the anchor selection once a path other than its owner is open, however it opened. */
+  function reconcile(): void {
+    const open = openNow();
+    if (open === null || open === owner) return;
+    owner = open;
+    if (anchors.size > 0) anchors = new Set();
+  }
   /** Open `next`, or close the open path for null, through the target or the registry. */
   function retarget(next: string | null, wasOpen: boolean): void {
     if (target) {
@@ -104,33 +117,32 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
   }
   return {
     editingId: () => {
-      const open = inMode() ? held() : null;
+      const open = openNow();
       return open !== null && (editable?.(open) ?? true) ? open : null;
     },
     setEditingId(next) {
+      reconcile();
       // Without a registry, only the held path says whether one is open.
       const wasOpen = modes ? inMode() : held() !== null;
       if (target && next === null && !wasOpen) return;
-      const kept = { anchors, owner };
-      if (next !== null && next !== owner) {
-        owner = next;
-        if (anchors.size > 0) anchors = new Set();
-      }
       let switched = false;
       const heard = modes?.subscribe(() => { switched = true; });
       try {
         retarget(next, wasOpen);
-      } catch (err) {
-        ({ anchors, owner } = kept);
-        throw err;
       } finally {
         heard?.();
       }
+      // After the retarget, so one that is refused, or throws, keeps the selection.
+      reconcile();
       // A mode switch has told every subscriber already.
       if (!switched) changed.emit();
     },
-    selectedAnchors: () => anchors,
+    selectedAnchors: () => {
+      reconcile();
+      return anchors;
+    },
     setSelectedAnchors(next) {
+      reconcile();
       anchors = new Set(next);
       changed.emit();
     },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath, rectPath } from '@weasel-js/geom';
-import type { ImmediateInvoker, InvocationCtx } from '@weasel-js/routing';
+import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx } from '@weasel-js/routing';
 import {
   createScene, derivedDepOf, type NodeId, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, PATH_EFFECT_DERIVATIONS,
   type RectPose, type Scene, sourcesHiddenBy, withPathEffectsRegistry,
@@ -68,6 +68,20 @@ describe('setting a tween\'s spine', () => {
     expect(selected()).toEqual(['tween']);
     scene.undo();
     expect(scene.get('tween' as NodeId)!.dependsOn).toEqual(['a', 'b']);
+  });
+
+  it('refuses a path with no length to lay the steps along, however the tween spaces them', () => {
+    for (const effect of [{ kind: 'tween', steps: 1 }, { kind: 'tween', steps: 1, spaceBy: 'distance', distance: 20 }] as PathEffect[]) {
+      const { scene, deps } = setup(['tween', 'dot'], ['a', 'b'], effect);
+      scene.add({
+        ...line('dot', 0),
+        pose: { x: 10, y: 10, width: 0, height: 0 },
+        data: { path: { kind: 'polygon', commands: new Uint8Array([0, 1]), coords: new Float32Array([0, 0, 0, 0]), fillRule: 'nonzero' } },
+      } as never);
+      expect(setTweenSpineAction.enabled!(deps)).toBe(ActionDisabledReason.NotApplicable);
+      run(setTweenSpineAction, deps);
+      expect(scene.get('tween' as NodeId)!.dependsOn).toEqual(['a', 'b']);
+    }
   });
 
   it('takes the path whichever order the two were selected in', () => {

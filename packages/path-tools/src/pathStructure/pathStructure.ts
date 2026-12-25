@@ -121,6 +121,8 @@ export const reversePathAction: Action & { requires: string[] } = {
     }
     const paths = selectedPaths(deps);
     if (paths.length === 0) return ActionDisabledReason.SelectionRequired;
+    // The batch commits through editOps, which a dep may leave out.
+    if (!deps?.editAnchors?.editOps) return ActionDisabledReason.NotApplicable;
     return paths.some(({ path }) => editAnchorSetTracked(path, (set) => reverseSubpaths(set)) !== null)
       ? true : ActionDisabledReason.NotApplicable;
   },

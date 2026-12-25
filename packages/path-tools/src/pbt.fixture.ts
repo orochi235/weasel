@@ -61,7 +61,8 @@ export function checkPath(p: PolygonPath): void {
       expect(cmds[i + 1], `no empty subpath at ${i}`).not.toBe(PATH_M);
       drawn = false;
     } else if (c === PATH_Z) {
-      expect(drawn, `a close at ${i} closes a subpath that drew something`).toBe(true);
+      expect(drawn, `a close at ${i} closes a subpath that drew something since the last close`).toBe(true);
+      drawn = false;
     } else {
       expect([PATH_L, PATH_C, PATH_Q]).toContain(c);
       drawn = true;

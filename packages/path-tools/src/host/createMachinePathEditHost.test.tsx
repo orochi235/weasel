@@ -9,7 +9,7 @@ import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { ActionsProvider, DepRegistryProvider, SceneCanvas, asNodeId, createScene, hasEditablePath, pathFromD, rectPath, useActionsRegistry, useDepRegistry, type Path, type PolygonPath } from '@weasel-js/core';
 import * as pathTools from '../presets';
 import { useMemo } from 'react';
-import { DEFAULT_MODES, createModeMachine } from '@weasel-js/modes';
+import { DEFAULT_MODES, PATH_EDIT, createModeMachine, type ModeDefinition } from '@weasel-js/modes';
 import { createMachinePathEditHost } from './createMachinePathEditHost';
 import * as presets from '@weasel-js/editing/presets';
 
@@ -157,5 +157,21 @@ describe('createMachinePathEditHost', () => {
     host.subscribe(heard);
     host.setEditingId('a');
     expect(heard).toHaveBeenCalled();
+  });
+  it('closes a strict path-edit mode by committing it', () => {
+    const history = fakeHistory();
+    const strict: ModeDefinition = {
+      id: 'strict-edit', label: 'Strict Path Edit', description: PATH_EDIT.description, kind: 'strict',
+      allows: ['anchors.edit'], scoping: true, commit: { shortcut: 'Enter' }, cancel: { shortcut: 'Escape' },
+    };
+    const m = createModeMachine({ modes: [...DEFAULT_MODES, strict], history: history as never });
+    const host = createMachinePathEditHost(m, { mode: 'strict-edit' });
+    host.setEditingId('a');
+    expect(m.registry.current().id).toBe('strict-edit');
+    host.setEditingId(null);
+    expect(m.registry.current().id).toBe('normal');
+    const journal = history.beginJournal.mock.results[0].value as { commit: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn> };
+    expect(journal.commit).toHaveBeenCalledTimes(1);
+    expect(journal.cancel).not.toHaveBeenCalled();
   });
 });

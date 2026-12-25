@@ -90,7 +90,7 @@ export function createSession2d(given: Session2dInputs): SnapSession {
       store.setHeld(taken);
       return outcome(req.press, res.delta, taken, marks);
     },
-    angle: (theta, mods) => snapAngle(inputs, sources, theta, mods),
+    angle: (theta, mods, radius) => snapAngle(inputs, sources, theta, mods, radius),
     end() {
       store.set([]);
       store.setHeld(false);

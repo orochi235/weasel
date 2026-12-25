@@ -63,4 +63,31 @@ describe('usePathEditMode', () => {
     expect(result.current.pathEdit.editingId()).toBeNull();
     expect(heard).toHaveBeenCalledTimes(1);
   });
+  it('does not tell subscribers again of a path they heard open between renders', () => {
+    const s = scene();
+    const { result, rerender } = renderHook(() => usePathEditMode(s, { editable: () => true }));
+    const heard = vi.fn();
+    result.current.pathEdit.subscribe(heard);
+    act(() => result.current.pathEdit.setEditingId('a'));
+    const told = heard.mock.calls.length;
+    expect(told).toBeGreaterThan(0);
+    rerender();
+    expect(heard).toHaveBeenCalledTimes(told);
+  });
+
+  it('tells subscribers when a new `editable` closes a path opened between renders', () => {
+    const s = scene();
+    const { result, rerender } = renderHook(
+      ({ allowed }: { allowed: boolean }) => usePathEditMode(s, { editable: allowed ? () => true : () => false }),
+      { initialProps: { allowed: true } },
+    );
+    const heard = vi.fn();
+    result.current.pathEdit.subscribe(heard);
+    // Opened outside React, so the hook's owner does not render.
+    result.current.pathEdit.setEditingId('a');
+    const told = heard.mock.calls.length;
+    rerender({ allowed: false });
+    expect(result.current.pathEdit.editingId()).toBeNull();
+    expect(heard).toHaveBeenCalledTimes(told + 1);
+  });
 });

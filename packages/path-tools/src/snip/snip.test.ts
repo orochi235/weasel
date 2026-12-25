@@ -113,6 +113,16 @@ describe('snipPathAction', () => {
     expect(poseOf(batches[0].ops[0])).toEqual([20, 0, 30, 0]);
   });
 
+  it('passes over a derived mark for the stroke under it, and is still cut by a derived one', () => {
+    const { deps, batches, nodes } = setup({ line: 'M0 0 H30', ...walls, top: 'M0 1 H30' });
+    const derive = () => pathFromD('M0 1 H30');
+    Object.assign(nodes.get('top')!, { derivePath: derive });
+    Object.assign(nodes.get('w1')!, { derivePose: () => pathFromD('M10 -10 V10') });
+    run(snipPathAction, deps, { press: { x: 15, y: 2 }, radiusPx: 3 });
+    expect((batches[0].ops[0].args as { id: string }).id).toBe('line');
+    expect(poseOf(batches[0].ops[0])).toEqual([0, 0, 10, 0, 20, 0, 30, 0]);
+  });
+
   it('builds the scene\'s outlines once per plan, not once per stroke it tries', () => {
     const paths = Object.fromEntries(Array.from({ length: 20 }, (_, k) => [`p${k}`, `M${k * 100} 0 H${k * 100 + 50}`]));
     const { deps } = setup(paths);

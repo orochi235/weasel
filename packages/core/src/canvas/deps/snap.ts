@@ -109,7 +109,7 @@ export function useSnapDepSource(
       const off = () => sessionRef.current.enabled === false;
       return {
         at: (p, mods) => session.at(p, off() ? { ...mods, suspend: true } : mods),
-        angle: (theta, mods) => session.angle(theta, off() ? { ...mods, suspend: true } : mods),
+        angle: (theta, mods, radius) => session.angle(theta, off() ? { ...mods, suspend: true } : mods, radius),
         end: () => session.end(),
       };
     },

@@ -18,14 +18,14 @@ const MAX_REACH_RAD = Math.PI / 6;
 
 /** Where `theta` lands, and what it met. Writes the marks to the store. */
 export function snapAngle(
-  inputs: Session2dInputs, sources: readonly SnapSource[], theta: number, mods: SnapMods,
+  inputs: Session2dInputs, sources: readonly SnapSource[], theta: number, mods: SnapMods, radius?: number,
 ): { theta: number; marks: readonly SnapMark[] } {
   const { req, store } = inputs;
   // Screen px per radian, or 1 when the gesture gives its reach in radians.
   const scale = req.reachRad !== undefined ? 1 : pressRadiusPx(inputs);
   const reachOf = (s: SnapSource) => req.reachRad
     ?? Math.min(s.reachPx ?? inputs.reachPx, MAX_REACH_RAD * scale);
-  const candidates = collectAngles(inputs, sources, theta, mods, reachOf);
+  const candidates = collectAngles(inputs, sources, theta, mods, reachOf, radius);
   if (candidates.length === 0) {
     store.set([]);
     store.setHeld(false);
@@ -53,7 +53,7 @@ export function snapAngle(
 
 function collectAngles(
   inputs: Session2dInputs, sources: readonly SnapSource[], theta: number, mods: SnapMods,
-  reachOf: (s: SnapSource) => number,
+  reachOf: (s: SnapSource) => number, radius: number | undefined,
 ): SnapCandidate<SnapMarks>[] {
   const { req } = inputs;
   const theta0 = req.theta0 ?? 0;
@@ -74,6 +74,7 @@ function collectAngles(
     press: req.press,
     theta0,
     theta,
+    ...(radius !== undefined ? { radius } : {}),
     ids: req.ids ?? [],
     exclude: inputs.exclude ?? [],
     mods,

@@ -111,8 +111,9 @@ export interface SnapOutcome {
 export interface SnapSession {
   /** Where `p` lands. */
   at(p: WorldPoint, mods: SnapMods): SnapOutcome;
-  /** Where the angle `theta` (radians, about `pivot`) lands. */
-  angle(theta: number, mods: SnapMods): { theta: number; marks: readonly SnapMark[] };
+  /** Where the angle `theta` (radians, about `pivot`) lands. `radius` is the gesture's distance from `pivot` now,
+   *  which sources read as `AngleCollect.radius`; leave it out where the gesture has none. */
+  angle(theta: number, mods: SnapMods, radius?: number): { theta: number; marks: readonly SnapMark[] };
   /** Clears the gesture's marks. */
   end(): void;
 }
