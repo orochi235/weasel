@@ -77,11 +77,33 @@ export function layeredPlan(graph: Graph, options: LayoutOptions = {}): LayeredP
   // Each pass starts its placeholders on the routes the pass before laid out,
   // and the routes kept are the last pass's.
   let last: Pass | undefined;
+  let lastGraph: Graph = graph;
+  const seeded = (g: Graph): Graph => (last === undefined ? g : { ...g, edges: g.edges.map((e) => routed(e, last!)) });
   const moves = untilSettled((g, o) => {
-    last = planPass(last === undefined ? g : { ...g, edges: g.edges.map((e) => routed(e, last!)) }, o);
+    lastGraph = g;
+    last = planPass(seeded(g), o);
     return last.plan.moves;
   }, graph, opts);
+  // The settled moves leave out a node that came back within `tolerance` of where it started, which the last pass
+  // routed around where it put it. Route once more with every node where it is returned.
+  const returned = (id: string, g: Graph, m: LayoutResult) => m.get(id) ?? g.node(id)!.bounds;
+  const elsewhere = graph.nodes.some((n) => {
+    const a = returned(n.id, graph, moves);
+    const b = returned(n.id, lastGraph, last!.plan.moves);
+    return a.x !== b.x || a.y !== b.y;
+  });
+  if (elsewhere) last = planPass(seeded(withPositions(graph, moves)), opts);
   return { ...last!.plan, moves };
+}
+
+/** `graph` with each node in `moves` at its new top-left. */
+function withPositions(graph: Graph, moves: LayoutResult): Graph {
+  const nodes = graph.nodes.map((node) => {
+    const to = moves.get(node.id);
+    return to === undefined ? node : { ...node, bounds: { ...node.bounds, x: to.x, y: to.y } };
+  });
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  return { ...graph, nodes, node: (id) => byId.get(id) };
 }
 
 /** A plan, and which of its edges run between two level nodes: their
