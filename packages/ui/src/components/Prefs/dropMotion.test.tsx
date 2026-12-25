@@ -145,3 +145,47 @@ it("stops the form's own slides when motion is turned off, once, and leaves a ne
     }
   });
 });
+
+/** Runs `body` with each element drawn at the top its `data-y` names, which `tops` can move, and `animate` given. */
+function withTops(body: (tops: Record<string, number>, animate: ReturnType<typeof vi.fn>) => void): void {
+  const animate = vi.fn();
+  const tops: Record<string, number> = {};
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    const name = this.dataset.y;
+    return DOMRect.fromRect(name === undefined ? { x: 0, y: 0, width: 400, height: 400 } : { x: 0, y: tops[name] ?? 0, width: 200, height: 20 });
+  };
+  try {
+    Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate });
+    body(tops, animate);
+  } finally {
+    HTMLElement.prototype.getBoundingClientRect = original;
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+  }
+}
+
+/** A framed group `g` holding its row `x` inside `depth` nested fragments. */
+function Framed({ depth }: { depth: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDropMotion(ref, true, null, 'root', 'page');
+  let inner = <div {...{ [PATH_ATTR]: 'g.x' }} data-y="x" />;
+  for (let i = depth; i > 0; i--) inner = <div {...{ [PATH_ATTR]: `g.f${i}` }} data-pref-fragment="" style={{ display: 'contents' }}>{inner}</div>;
+  return <div ref={ref}><div {...{ [PATH_ATTR]: 'g' }} data-y="g">{inner}</div></div>;
+}
+
+it('slides a row inside a fragment only with the group that carries it, a fragment inside a fragment too', () => {
+  for (const depth of [1, 2]) {
+    withTops((tops, animate) => {
+      tops.g = 40;
+      tops.x = 60;
+      const view = render(<Framed depth={depth} />);
+      tops.g = 80;
+      tops.x = 100;
+      view.rerender(<Framed depth={depth} />);
+      const slid = animate.mock.contexts.map((el) => (el as HTMLElement).getAttribute(PATH_ATTR));
+      expect(slid).toEqual(['g']);
+      expect(animate.mock.calls[0]?.[0]?.[0]).toEqual({ transform: 'translate(0px, -40px)' });
+      view.unmount();
+    });
+  }
+});

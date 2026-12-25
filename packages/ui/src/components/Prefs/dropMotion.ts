@@ -90,9 +90,12 @@ export function useDropMotion(form: RefObject<Element | null>, on: boolean, drop
       const carried = (above && moved.get(above)) || ZERO;
       const key = claimKey(e, drop, counts);
       const scroller = e.parentElement!.closest('[data-pref-scroll]');
-      const at = scrolledPlaceOf(e, scroller && el.contains(scroller) ? scroller : el);
+      // A fragment has no box of its own (`display: contents`), so its rect says nothing of where it lies.
+      const at = getComputedStyle(e).display === 'contents' ? null : scrolledPlaceOf(e, scroller && el.contains(scroller) ? scroller : el);
       if (!at) {
-        // Flattened: nothing says where it lies, so it keeps the place it last had.
+        // Flattened: nothing says where it lies, so it keeps the place it last had, and what it holds is carried as
+        // it is.
+        moved.set(e, carried);
         const kept = key === null ? undefined : was?.spots.get(key);
         if (key !== null && kept) spots.set(key, kept);
         continue;
