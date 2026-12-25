@@ -8,6 +8,7 @@ import s from './ColorField.module.css';
 import { holdScope, type HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { readHex8 } from './readHex8';
+import { FieldScope, useFieldControl } from '../Field/fieldSemantics';
 
 /**
  * Props for {@link ColorField}. `onInput` fires throughout a gesture and
@@ -138,6 +139,8 @@ export function ColorField(props: ColorFieldProps) {
   const input = useRef<HTMLInputElement>(null);
   const native = useNativeLabel(input, props['aria-label'] === undefined, { asText: true, frame: root });
   const labelled = props['aria-label'] ?? (native?.text || undefined);
+  // Inside a `Field`, the chip takes the field's id, label, description and error, as every single-value control does.
+  const field = useFieldControl({ id, 'aria-label': props['aria-label'], 'aria-describedby': hold.attrs['aria-describedby'] });
 
   const recordApplied = useRecordApplied();
   const apply = (next: string) => onChange(next) ?? next;
@@ -145,14 +148,14 @@ export function ColorField(props: ColorFieldProps) {
   const swatch = hold.wrap(
     <span className={s.chip}>
       <ColorChip
-        id={id}
         inputRef={input}
         className={s.color}
         value={visibleRgb}
         placeholder={placeholder}
         refuses={hold.refuses}
         {...hold.attrs}
-        aria-label={labelled === undefined ? 'Color' : props['aria-label']}
+        {...field}
+        aria-label={labelled === undefined && field['aria-labelledby'] === undefined ? 'Color' : props['aria-label']}
         onInput={(rgb, began) => {
           setPicked(rgb);
           preview(pickRgb(rgb, began));
@@ -183,27 +186,30 @@ export function ColorField(props: ColorFieldProps) {
         {swatch}
         {onClear && <ClearColor name={labelled ?? 'Color'} onClear={onClear} disabled={(blank && !mixed) || hold.refuses} />}
       </span>
+      {/* The slider names itself after the chip, and takes none of the field's semantics, which are the chip's. */}
       {alpha && holdScope(props, (
-        <OpacityRange
-          value={visibleAlpha}
-          disabled={alphaLocked || alphaDisabled}
-          aria-label={labelled}
-          onInput={(a01) => {
-            setAlphaDraft(a01);
-            preview(compose(visibleRgb, a01));
-          }}
-          onChange={(a01) => {
-            settle();
-            setAlphaDraft(null);
-            setPicked(null);
-            const next = compose(visibleRgb, a01);
-            recordApplied(apply(next), next);
-          }}
-          onCancel={() => {
-            setAlphaDraft(null);
-            cancel();
-          }}
-        />
+        <FieldScope value={null}>
+          <OpacityRange
+            value={visibleAlpha}
+            disabled={alphaLocked || alphaDisabled}
+            aria-label={labelled}
+            onInput={(a01) => {
+              setAlphaDraft(a01);
+              preview(compose(visibleRgb, a01));
+            }}
+            onChange={(a01) => {
+              settle();
+              setAlphaDraft(null);
+              setPicked(null);
+              const next = compose(visibleRgb, a01);
+              recordApplied(apply(next), next);
+            }}
+            onCancel={() => {
+              setAlphaDraft(null);
+              cancel();
+            }}
+          />
+        </FieldScope>
       ))}
     </span>
   );
