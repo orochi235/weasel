@@ -68,8 +68,7 @@ function declaration(rest: string, word: string, create: boolean, line: number, 
 
 /** One line's statement, or `null` for a blank or a comment. */
 function readStatement(text: string, line: number, warnings: Warnings): SeqStmt | null {
-  // A line may end in a `;`, but not the one closing a `#quot;` or `&amp;` reference.
-  const t = text.trim().replace(/(?<!(?:#|&#?)[\da-z]+);$/i, '').trim();
+  const t = text.trim();
   if (t === '' || t.startsWith('%%')) {
     if (/^%%\{.*\}%%$/s.test(t)) warnings.add('Mermaid configuration directives were dropped.');
     return null;
@@ -119,6 +118,25 @@ function message(t: string, line: number): SeqStmt | null {
   return null;
 }
 
+/** A line's statements: Mermaid ends one at a `;` as at a line end, but not at one closing a `#59;` or `&amp;` reference,
+ *  nor at one inside `@{ … }` metadata. A comment, an `accTitle`, and an `accDescr` run to the line's end. */
+function statementsOf(raw: string): string[] {
+  if (/^\s*(%%|acc(Title|Descr)\s*:)/.test(raw)) return [raw];
+  const parts: string[] = [];
+  let from = 0;
+  for (let i = 0; i < raw.length; i++) {
+    if (raw.startsWith('@{', i)) {
+      const close = metaEnd(raw, i + 2);
+      if (close >= 0) i = close;
+    } else if (raw[i] === ';' && !/(?:#|&#?)[\da-z]+$/i.test(raw.slice(from, i))) {
+      parts.push(raw.slice(from, i));
+      from = i + 1;
+    }
+  }
+  parts.push(raw.slice(from));
+  return parts;
+}
+
 /** The lines of `text` after its front matter, numbered from the file's first line, and the front matter's title. */
 function body(text: string, warnings: Warnings): { lines: string[]; first: number; title?: string } {
   const lines = sourceText(text).split('\n');
@@ -160,18 +178,20 @@ export function parseSequence(text: string, warnings: Warnings): ParsedSequence 
       if (!raw.includes('}')) inDescr = line;
       return;
     }
-    if (!header) {
-      const t = raw.trim();
-      if (t === '' || t.startsWith('%%')) {
-        readStatement(t, line, warnings);
-        return;
+    for (const part of statementsOf(raw)) {
+      let statement = part;
+      if (!header) {
+        const t = part.trim();
+        if (t !== '' && !t.startsWith('%%')) {
+          if (!/^sequenceDiagram\b/.test(t)) throw lineError('Mermaid', line, `expected "sequenceDiagram", found "${t}"`);
+          header = true;
+          // What follows the keyword on its line is a statement, and junk there is named.
+          statement = t.slice('sequenceDiagram'.length);
+        }
       }
-      if (!/^sequenceDiagram\b/.test(t)) throw lineError('Mermaid', line, `expected "sequenceDiagram", found "${t}"`);
-      header = true;
-      return;
+      const stmt = readStatement(statement, line, warnings);
+      if (stmt !== null) stmts.push(stmt);
     }
-    const stmt = readStatement(raw, line, warnings);
-    if (stmt !== null) stmts.push(stmt);
   });
   if (inDirective !== null) throw lineError('Mermaid', inDirective, 'a directive opened here is never closed');
   if (inDescr !== null) throw lineError('Mermaid', inDescr, 'an accDescr block is never closed');

@@ -129,6 +129,16 @@ describe('readMermaidSequence', () => {
     expect(steps.map((s) => (s as SeqMessage).text)).toEqual(['say "hi"', 'two<', 'a#', 'plain']);
   });
 
+  it('ends a statement at a semicolon as at a line end, but not at one closing a character reference or in quoted metadata', () => {
+    const texts = (text: string) => dataOf(text).steps.map((s) => (s as SeqMessage).text);
+    expect(texts('sequenceDiagram; A->>B: Ready')).toEqual(['Ready']);
+    expect(texts('sequenceDiagram\nA->>B: hi; B->>A: yo')).toEqual(['hi', 'yo']);
+    expect(texts('sequenceDiagram\nA->>B: a #59; b &amp; c')).toEqual(['a ; b & c']);
+    expect(dataOf('sequenceDiagram\nparticipant A@{ "alias": "x; y" }; A->>B: go').participants[0]).toEqual({ id: 'A', label: 'x; y' });
+    expect(() => dataOf('sequenceDiagram junk')).toThrow('Mermaid, line 1: "junk" is not a sequence diagram statement');
+    expect(() => dataOf('sequenceDiagram\nA->>B: x; junk')).toThrow('Mermaid, line 2: "junk" is not a sequence diagram statement');
+  });
+
   it('is what the Mermaid format reads a sequenceDiagram as', async () => {
     const read = await DIAGRAM_MERMAID.read!(CHECKOUT);
     expect(read.document.pages[0]!.kind).toBe('sequence');
