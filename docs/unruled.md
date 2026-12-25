@@ -17,6 +17,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   locked layer (a page whose paper layer is locked, say) goes on the first unlocked, shown layer above it
   (`childInsertLayerOf`). Raising the artwork to the run's layer was the alternative; it takes the artwork off the
   layer its owner locked.
+- 2026-12-24 (the ruling's direction, scour fix 1727): `placeOnPages` raises a root on a layer below its
+  destination's onto the destination's layer before moving it, and of its descendants only those that would then sit
+  below their parent, as a paste does. That covers a run given an explicit higher `layer`. Leaving such a root off
+  every page was the alternative; it breaks what a closed pasteboard means.
 
 ## Renderer (2026-12-22)
 

@@ -249,3 +249,43 @@ describe('placing locked content on pages', () => {
     expect(scene.childrenOf(pageRunOf(scene)!)).toEqual(['a', 'b', 'c']);
   });
 });
+
+describe('placing content from a layer below the pages', () => {
+  type L = 'backdrop' | 'paper' | 'ink';
+  const scene3 = () => createScene<{ n: string }, L, Pose>({ systemLayers: [{ id: 'backdrop' }, { id: 'paper' }, { id: 'ink' }] });
+
+  it('raises a root on a locked backdrop below the pages\' layer onto that layer as the pasteboard closes', () => {
+    const scene = scene3();
+    const run = createPageRun(scene, TWO.pages, { ...TWO.layout, pasteboard: true, layer: 'paper' });
+    const art = scene.add({ kind: 'mark', layer: 'backdrop', pose: { x: 400, y: 5, width: 10, height: 10 }, data: { n: 'art' } });
+    scene.setLayerLocked('backdrop', true);
+    scene.setPageRun(run, { ...scene.get(run)!.pageRun!, pasteboard: false });
+    expect(scene.get(art)!).toMatchObject({ parent: 'b', layer: 'paper' });
+    scene.undo();
+    expect(scene.get(art)!).toMatchObject({ parent: null, layer: 'backdrop' });
+  });
+
+  it('raises only the descendants that would sit below their parent, and undoes in one step', () => {
+    const scene = scene3();
+    createPageRun(scene, TWO.pages, { ...TWO.layout, layer: 'paper' });
+    scene.batch('Open', () => {
+      const g = scene.add({ id: 'g' as NodeId, kind: 'group', layer: 'backdrop', pose: { x: 5, y: 5, width: 20, height: 20 }, data: { n: 'g' } });
+      scene.add({ id: 'low' as NodeId, kind: 'mark', layer: 'backdrop', parent: g, pose: { x: 1, y: 1, width: 2, height: 2 }, data: { n: 'low' } });
+      scene.add({ id: 'high' as NodeId, kind: 'mark', layer: 'ink', parent: g, pose: { x: 1, y: 1, width: 2, height: 2 }, data: { n: 'high' } });
+      placeOnPages(scene, [g]);
+    });
+    expect(scene.get('g' as NodeId)!).toMatchObject({ parent: 'a', layer: 'paper' });
+    expect(scene.get('low' as NodeId)!.layer).toBe('paper');
+    expect(scene.get('high' as NodeId)!.layer).toBe('ink');
+    scene.undo();
+    expect(scene.get('g' as NodeId)).toBeUndefined();
+  });
+
+  it('leaves the layers of a root already at or above the pages\' layer alone', () => {
+    const scene = scene3();
+    createPageRun(scene, TWO.pages, { ...TWO.layout, layer: 'paper' });
+    const art = scene.add({ kind: 'mark', layer: 'ink', pose: { x: 5, y: 5, width: 10, height: 10 }, data: { n: 'art' } });
+    placeOnPages(scene, [art]);
+    expect(scene.get(art)!).toMatchObject({ parent: 'a', layer: 'ink' });
+  });
+});

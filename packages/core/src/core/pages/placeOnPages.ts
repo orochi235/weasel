@@ -90,7 +90,9 @@ function destinations(
  * format kept goes on that page (`options.pageOf`), unless it follows others:
  * a follower goes by the follower rule whatever `pageOf` names. Each root is measured by
  * `options.descriptor`, default `AUTO_POSE_DESCRIPTOR`, as an insert is. A
- * locked root, or one on a locked layer, is moved all the same. A root whose
+ * locked root, or one on a locked layer, is moved all the same. A root on a
+ * layer below its page's is raised onto the page's layer first, and of its
+ * descendants only those that would sit below their parent. A root whose
  * page is a singular frame, where it could not keep its place, stays where it is.
  * Call inside the caller's batch; a scene without pages is left alone.
  */
@@ -140,6 +142,23 @@ export function addOnPages<TData, TLayer extends string, TPose>(
   return added;
 }
 
+/** Raise the subtree `subtree` (its root first, in preorder) onto `layer` where its root is below it, since a
+ *  child may not sit below its parent: the root to `layer`, and each descendant only as far as its parent's new
+ *  layer, so one already higher keeps its own. Nothing changes for a root at or above `layer`. */
+function raiseOnto(s: AnyScene, subtree: readonly NodeId[], layer: string): void {
+  const rank = new Map(s.layers.map((l, i) => [l.id, i]));
+  const [root] = subtree;
+  if (root === undefined || rank.get(s.get(root)!.layer)! >= rank.get(layer)!) return;
+  const was = new Map(subtree.map((id) => [id, s.get(id)!.layer]));
+  s.setLayer(root, layer);
+  for (const id of subtree.slice(1)) {
+    const own = was.get(id)!;
+    const floor = s.get(s.get(id)!.parent!)!.layer;
+    const want = rank.get(own)! > rank.get(floor)! ? own : floor;
+    if (s.get(id)!.layer !== want) s.setLayer(id, want);
+  }
+}
+
 /** Move each root into its page, or into `run` when it has none, keeping where its subtree is in the world
  *  but for its destination's shift. A root whose destination is a singular frame is not moved. */
 function moveIn(
@@ -159,6 +178,7 @@ function moveIn(
     }));
     const into = page === null ? run : pageNodeOf(s, page)!;
     if (rebaseLocalPose(poses, world.get(root), into, compose, decompose) === null) continue;
+    raiseOnto(s, subtree, s.get(into)!.layer);
     s.move(root, into);
     for (const id of subtree) {
       // Under a singular frame of its own subtree, a node's stored pose still composes where it was.

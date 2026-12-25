@@ -277,6 +277,8 @@ Where each root goes:
 
 - **A scene without pages is left alone,** and the run itself, or an id that is not a root, is skipped.
 - **Locks do not stop it.** A locked root, or one on a locked layer, moves all the same.
+- **A root below the pages' layer rises to it.** One on a lower layer than its page is raised onto the page's
+  layer, and of its descendants only those that would then sit below their parent; one at or above keeps its layers.
 - **A singular frame stops it.** A root whose page's frame does not invert, where it could not keep its
   place, stays where it is.
 
