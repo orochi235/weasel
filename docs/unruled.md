@@ -1075,6 +1075,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   directions entering and leaving the cut, so it stays on the ink. A trimmed run whose window starts or ends inside a
   cut corner draws no mid there, since the run cannot measure the whole cut. SVG export draws such a stroke's mids
   with a path of their own through those sites (`midSitesPath`), so another reader draws the same one.
+- 2026-12-25 (scour fix 1786, stroke.markers D10, cleared): an inner or outer stroke's edge, in `nearestStrokeEdge`'s
+  hit and in `strokeEdgesAtAnchors`, ends where the fill cuts its doubled ribbon: an inked side's distance is capped at
+  the first place the normal from the path leaves the stroke's flattened fill (inner) or enters it (outer), and the gap
+  is measured to the capped edge. The hit carries no unclipped distances: the Girth tool's `gripAt` starts a drag from
+  the stored widths, never from the hit's, so grabbing a clipped edge without moving it stores nothing new.
 - Open (2026-11-10, property tests): an ellipse a few pixels across flattens, at the renderer's half-pixel
   tolerance, to a few facets whose miters stand off its even outset by up to a pixel, and its drawn box follows
   the true curve instead. Whether the drawn box should follow the mesh at that size is unsettled; the property

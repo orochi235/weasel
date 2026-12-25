@@ -36,8 +36,9 @@ export interface StrokeEdgeHit {
   /** Which edge this is. */
   side: StrokeSide;
   /** How far each edge sits from the path there, as drawn: per-vertex widths,
-   *  the nib, and alignment applied. An inner or outer stroke draws one side
-   *  only, the other being the path itself, at 0. */
+   *  the nib, and alignment applied. An inner or outer stroke draws its ribbon
+   *  twice as wide and cut to the fill, so a side it leaves bare is at 0 and an
+   *  inked side ends where the fill does, if that is nearer. */
   left: number;
   right: number;
   /** The point of the drawn edge nearest the query point: along the normal
@@ -193,9 +194,12 @@ function segmentHit(place: SegmentPlace, x: number, y: number, look: EdgeLook): 
   const inkedRight = inks(1), inkedLeft = inks(-1);
   if (!inkedRight && !inkedLeft) return null;
   const scale = fill ? 2 : 1;
-  const left = inkedLeft ? scale * (w / 2 - o) : 0;
-  const right = inkedRight ? scale * (w / 2 + o) : 0;
   const fx = ax + dx * f, fy = ay + dy * f;
+  // An aligned stroke's doubled ribbon is cut to the fill, which can end it short of its full width.
+  const drawn = (inked: boolean, full: number, sign: 1 | -1) =>
+    !inked ? 0 : fill ? Math.min(full, fill.reach(fx, fy, rx * sign, ry * sign)) : full;
+  const left = drawn(inkedLeft, scale * (w / 2 - o), -1);
+  const right = drawn(inkedRight, scale * (w / 2 + o), 1);
   const measure = (side: StrokeSide, across: Across) => {
     const sign = side === 'right' ? 1 : -1;
     return edgePointNear(x, y, {

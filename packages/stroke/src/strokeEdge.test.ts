@@ -204,6 +204,30 @@ describe('nearestStrokeEdge', () => {
     });
   });
 
+  describe('an aligned stroke wider than its fill leaves room for', () => {
+    it('ends an inner stroke\'s edge at the far side of a thin shape', () => {
+      const thin = { kind: 'rect' as const, x: 0, y: 0, width: 100, height: 8 };
+      const inner: Stroke = { ...stroke, width: 12, align: 'inner' };
+      // Nearer the bottom, whose ink reaches the top 8 away rather than 12.
+      const hit = nearestStrokeEdge(thin, inner, 50, 2)!;
+      expect(hit.y).toBeCloseTo(8, 6);
+      expect(Math.max(hit.left, hit.right)).toBeCloseTo(8, 6);
+      expect(hit.outline.y).toBeCloseTo(0, 6);
+      expect(hit.gap).toBeCloseTo(-2, 6);
+      // Outside, across the ink to where the fill ends it.
+      expect(nearestStrokeEdge(thin, inner, 50, -1)!.gap).toBeCloseTo(9, 6);
+    });
+
+    it('ends an outer stroke\'s edge at the far wall of a narrow notch', () => {
+      const notched = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(52, 100).lineTo(52, 20)
+        .lineTo(48, 20).lineTo(48, 100).lineTo(0, 100).close().build();
+      const hit = nearestStrokeEdge(notched, { ...stroke, width: 6, align: 'outer' }, 49.5, 60)!;
+      expect(hit.x).toBeCloseTo(52, 6);
+      expect(hit.outline.x).toBeCloseTo(48, 6);
+      expect(hit.gap).toBeCloseTo(-1.5, 6);
+    });
+  });
+
   it('answers null for a stroke of no width, which draws nothing whatever its per-vertex widths', () => {
     expect(nearestStrokeEdge(LINE, { ...stroke, width: 0, vertexWidths: [4, 4] }, 30, 3)).toBeNull();
     expect(nearestStrokeEdge(LINE, { ...stroke, width: { px: 0 }, vertexWidths: [4, 4] }, 30, 3)).toBeNull();

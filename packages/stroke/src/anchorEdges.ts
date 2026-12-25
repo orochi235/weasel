@@ -32,10 +32,11 @@ interface Place { run: Run; i: number; f: number }
 /**
  * How far from each of `anchors` the outline of `stroke`, drawn along `path`, crosses its normal: `right` along the
  * normal and `left` against it. Per-vertex widths, the nib, alignment, and the join drawn there are applied, so a
- * mitered corner reaches its tip. `anchors` lists the path's anchors as `vertexWidths` numbers them, with null for one
+ * mitered corner reaches its tip, and an inner or outer stroke's side is 0 where it is bare and ends where the fill
+ * cuts it. `anchors` lists the path's anchors as `vertexWidths` numbers them, with null for one
  * not asked about. An anchor whose corner is cut is measured to the ink of the cut, so one of its distances is
  * negative where that ink lies all to one side of it. Null where the stroke draws nothing at the anchor: trimmed away,
- * or on a subpath of no length. Dashes, caps, and markers are not considered.
+ * on a subpath of no length, or an aligned stroke inking neither side. Dashes, caps, and markers are not considered.
  */
 export function strokeEdgesAtAnchors(
   path: Path, stroke: Stroke, anchors: readonly (AnchorNormal | null)[], opts: StrokeEdgeOptions = {},
@@ -136,7 +137,15 @@ function edgesAt(place: Place, normal: Point, style: RibbonStyle, along: number)
   } else {
     return null;
   }
-  return { left: (inked.left ? left : 0) - along, right: (inked.right ? right : 0) + along };
+  const { fill, pl: { points: P } } = place.run;
+  // An aligned stroke's doubled ribbon is cut to the fill, which can end it short of its reach.
+  const n = P.length / 2, k = (place.i + 1) % n;
+  const x = lerp(P[place.i * 2], P[k * 2], place.f), y = lerp(P[place.i * 2 + 1], P[k * 2 + 1], place.f);
+  const cut = (inks: boolean, reach: number, dir: Point) => (!inks ? 0 : fill ? Math.min(reach, fill.reach(x, y, dir.x, dir.y)) : reach);
+  return {
+    left: cut(inked.left, left, { x: -normal.x, y: -normal.y }) - along,
+    right: cut(inked.right, right, normal) + along,
+  };
 }
 
 /** Which sides of the path the run inks at `place`, read on the chord it lies on: both for a centered stroke. `right`
