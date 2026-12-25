@@ -3,6 +3,8 @@ import type { ThemeDefinition } from '../model/definition';
 import { axisDependencies } from './deps';
 import { derive } from './derive';
 import { mergeChain } from './merge';
+import { bakeChain } from './bake';
+import { tokenAt } from '../model/chainTokens';
 
 const base: ThemeDefinition = {
   name: 'base',
@@ -248,5 +250,34 @@ describe('a three-theme chain whose grandchild adds an axis value', () => {
     const { tokens, issues } = derive(leaf, { mode: 'dim' }, lookup);
     expect(issues).toEqual([]);
     expect(tokens.edge.value).toBe('#111111');
+  });
+});
+
+describe('a child component with a branch at only some selections', () => {
+  const axes = { mode: { default: 'dark', values: { dark: {}, light: {} } } };
+  const child: ThemeDefinition = { name: 'child', extends: 'parent', components: { badge: { by: 'mode', dark: '#000000' } } };
+  const parents: Record<string, object> = {
+    pin: { pins: { badge: '#ffffff' } },
+    semantic: { semantics: { badge: { value: '#ffffff', type: 'color' } } },
+    component: { components: { badge: '#ffffff' } },
+  };
+
+  for (const [kind, layers] of Object.entries(parents)) {
+    it(`lets the parent's ${kind} supply the name where it has none, as the baked chain does`, () => {
+      const parent = { name: 'parent', axes, ...layers } as ThemeDefinition;
+      const lookup = (n: string) => (n === 'parent' ? parent : undefined);
+      const light = derive(child, { mode: 'light' }, lookup);
+      expect(light.issues).toEqual([]);
+      expect(light.tokens.badge.value).toBe('#ffffff');
+      expect(tokenAt(bakeChain(child, lookup), 'badge', { mode: 'light' })?.value).toBe('#ffffff');
+      expect(derive(child, { mode: 'dark' }, lookup).tokens.badge.value).toBe('#000000');
+      expect(axisDependencies(child, lookup).badge.own).toEqual(['mode']);
+    });
+  }
+
+  it('still reports the missing branch where nothing inherited supplies the name', () => {
+    const parent: ThemeDefinition = { name: 'parent', axes };
+    const { issues } = derive(child, { mode: 'light' }, (n) => (n === 'parent' ? parent : undefined));
+    expect(issues).toEqual([{ kind: 'missing-axis-value', path: 'components.badge', axis: 'mode', value: 'light' }]);
   });
 });

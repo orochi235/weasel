@@ -165,7 +165,7 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
     readSeeds(into);
   };
   const produce = producer(nodes);
-  // A descendant's step that replaces an inherited one at only some selections produces it at those, wherever it sits in the order.
+  // A descendant's step, semantic or component that replaces an inherited name at only some selections produces it at those, wherever it sits in the order.
   const settles = (token: string, always: boolean) => always && !partly.has(token);
 
   /** Step token → the ramps that declare it. */
@@ -242,12 +242,12 @@ export function axisDependencies(definition: ThemeDefinition, lookup?: Lookup): 
         for (const s of declaredSteps(getOwn(def.ramps ?? {}, leaf.ramp))) n.edges.add(`${leaf.ramp}-${s}`);
       }
     }
-    produce(name, n, selections.every((sel) => readableRules(pickedOr(rule, sel)).length > 0));
+    produce(name, n, settles(name, selections.every((sel) => readableRules(pickedOr(rule, sel)).length > 0)));
   }
   for (const [name, v] of Object.entries(def.components ?? {})) {
     const n = node();
     scanEntry(v, n);
-    produce(name, n, true);
+    produce(name, n, settles(name, selections.every((sel) => pick(v, sel).ok)));
   }
   for (const [name, v] of Object.entries(def.pins ?? {})) {
     const n = node();
