@@ -7,7 +7,10 @@ import type { NodePaintCtx } from './nodeShapeTypes';
 
 /** Where a node's paint can reach, before its pose frame — the scene
  *  slot's `paintBounds`. `null` means unknown, and the node is painted.
- *  `ctx.inherited` is what its `'inherit'` fill and stroke take, as `drawOne` gets it. */
+ *  `ctx.inherited` is what its `'inherit'` fill and stroke take, as `drawOne` gets it.
+ *  Bounds that read `view.x` or `view.y` depend on where the view is, so the render index, which is kept across
+ *  pans, holds such a node as unbounded and leaves it to the exact cull of each frame; bounds that read only
+ *  `view.scale` stay prunable. */
 export type PaintBoundsFn<TNode, TPose> = (
   node: TNode, pose: TPose, view: View, ctx?: Pick<NodePaintCtx, 'inherited' | 'shapes' | 'derivedPath'>,
 ) => Bounds | null;

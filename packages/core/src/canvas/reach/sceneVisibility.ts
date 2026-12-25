@@ -152,6 +152,22 @@ export function sceneReachSource(
   const painted = scenePaintedPoseOf(scene, toPose as never) as (node: AnyNode) => unknown;
   const drawnAt = drawnPoseOf(scene);
   const fallback = octaves.values().next().value as View | undefined;
+  // Each view as `bounds` is handed it, noting a read of its origin: a box taken from the origin holds only for the
+  // view it was taken at, and the tree is kept across pans.
+  let originRead = false;
+  const probes = new Map<View, View>();
+  const probeOf = (v: View): View => {
+    let p = probes.get(v);
+    if (p === undefined) {
+      p = {
+        get x() { originRead = true; return v.x; },
+        get y() { originRead = true; return v.y; },
+        scale: v.scale,
+      };
+      probes.set(v, p);
+    }
+    return p;
+  };
   let markers = markerGeneration();
   // Where the walk draws a node, so a copy computed from its pose is boxed where it is painted.
   const drawnAtPose = (node: AnyNode): unknown => {
@@ -179,11 +195,14 @@ export function sceneReachSource(
       const view = octaves.get(node.layer) ?? fallback;
       if (view === undefined) return BOX_ALL;
       let b;
+      originRead = false;
       try {
-        b = bounds(node, drawn, view);
+        b = bounds(node, drawn, probeOf(view));
       } catch {
         b = null;
       }
+      // Bounds that read where the view is are unbounded here; the exact per-frame cull, handed the real view, judges them.
+      if (originRead) return BOX_ALL;
       const kind = writeBounds(b, poseFrameOf(drawn), out, at);
       return kind === BOX_SOME && node.consumesChildren !== true ? withStandIns(ownCopiesOf(node as CopyBearing<unknown>, drawn), out, at) : kind;
     },
