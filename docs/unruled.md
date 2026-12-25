@@ -15,6 +15,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `ButtonBase` onto `ButtonRegular`, and are `?: never` on `ButtonIconOnly`, so an icon-only button given them no
   longer types; it stays square with its one icon. `CycleButtonProps`, always icon-only, stops offering `fullWidth`.
   Drawing them on an icon-only button was the alternative; the square one-icon face is deliberate.
+- 2026-12-25 (the ruling's direction, scour fix 1780): `domButton.measure` throws, naming the property, when
+  `state.style` sizes the button (width, height and their min/max and logical forms, padding, border widths and
+  styles, font properties, line height, letter and word spacing, `text-transform`, gap, `display`, `box-sizing`,
+  `writing-mode`, and `--btn-height`, `--btn-padx`, `--btn-fontsize`, `--btn-fontweight`), rather than measuring a box
+  the button never draws. A `--wzl-*` token in the style overlays `env.token`. `text-transform` is past the ruling's
+  list, on its rule: it changes the label's width.
 
 ## Audit scour fix 1774 (2026-12-25): labkit lens routing
 

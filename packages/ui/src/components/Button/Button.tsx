@@ -1,10 +1,10 @@
 import {
-  forwardRef, type ButtonHTMLAttributes, type ForwardRefExoticComponent, type ReactElement, type ReactNode, type Ref,
-  type RefAttributes,
+  forwardRef, type ButtonHTMLAttributes, type CSSProperties, type ForwardRefExoticComponent, type ReactElement,
+  type ReactNode, type Ref, type RefAttributes,
 } from 'react';
 import {
   buttonParts, measureButton, type ButtonFace, type ButtonLayout, type ButtonPart, type ButtonSize,
-  type HeadlessComponent,
+  type HeadlessComponent, type MeasureEnv,
 } from '@weasel-js/ui-logic';
 import { nodeText, opaqueElementIn, reusableNode } from '../../nodeText';
 import type { DomTarget } from '../../createDomMeasureEnv';
@@ -220,12 +220,50 @@ function ButtonPartSlot(
   }
 }
 
+/** A `style` property, kebab-cased, that sizes a button or one of its parts. */
+const SIZING_STYLE = new RegExp(
+  '^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|padding(?:-.+)?|font(?:-.+)?|line-height|letter-spacing'
+  + '|word-spacing|text-transform|(?:row-|column-)?gap|display|box-sizing|writing-mode'
+  + '|border(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?(?:-(?:width|style))?'
+  + '|--btn-(?:height|padx|fontsize|fontweight))$',
+);
+
+const kebab = (key: string): string => (key.startsWith('--') ? key : key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
+
+/** `env` as the drawn button reads it under `style`: a `--wzl-*` token the style sets is the button's own. Throws on a
+ *  style that sizes the button some other way, whose CSS value (a percentage, a `calc()`, a `var()`) a state cannot
+ *  resolve. */
+function styledEnv(style: CSSProperties | undefined, env: MeasureEnv): MeasureEnv {
+  const tokens = new Map<string, string>();
+  for (const [key, value] of Object.entries(style ?? {}) as [string, unknown][]) {
+    if (value == null || value === '') continue;
+    const name = kebab(key);
+    if (name.startsWith('--wzl-')) tokens.set(name, String(value));
+    else if (SIZING_STYLE.test(name)) {
+      throw new Error(`domButton.measure: \`style.${key}\` sizes the button, which measure cannot read from a state; pass a fixed width as the constraints, or set a \`--wzl-button-*\` token`);
+    }
+  }
+  if (tokens.size === 0) return env;
+  return {
+    token: (name) => tokens.get(name) ?? env.token(name),
+    text: (text, font) => env.text(text, font),
+    family: env.family && (() => env.family?.()),
+    direction: env.direction && (() => env.direction!()),
+  };
+}
+
 /**
  * {@link Button} on the measure/draw contract a HUD button implements too: `measure` is `@weasel-js/ui-logic`'s
  * `measureButton` (pass `createDomMeasureEnv(el)` for any element in the themed root), and `draw` renders the button.
  * A `link` button is inline text with no box of its own, so `measure` throws on one. It throws too on a label holding a
  * component, such as one rendering a translation, whose text it cannot see: pass the label's text as `labelText`. An
  * unsized button is `md` on both sides: `measure` cannot read a `ControlSizeScope`, so `draw` does not either.
+ *
+ * A `style` measures as the drawn button reads it: a `--wzl-*` token it sets (`--wzl-button-h`,
+ * `--wzl-button-pad-x`) is the button's own theme, and one that leaves the box alone (a margin, a color) changes
+ * nothing. One that sizes the button some other way (a width or height, padding, border, font, line height,
+ * spacing, `display`, `--btn-height` and the other sizing knobs) makes `measure` throw, naming it: give a fixed
+ * width as the constraints instead. Sizing set by a `className` cannot be seen at all.
  */
 export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarget<HTMLButtonElement>, ReactElement> = {
   measure: (state, c, env) => {
@@ -239,8 +277,9 @@ export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarge
     if (opaque !== undefined) {
       throw new Error(`domButton.measure: the label holds <${opaque}>, whose rendered text it cannot read; pass that text as \`labelText\``);
     }
+    const styled = styledEnv(state.style, env);
     const face = buttonFaceOf({ ...state, children }, state.labelText);
-    return measureButton(face, fills ? { ...c, minWidth: Math.max(c.minWidth, c.maxWidth) } : c, env);
+    return measureButton(face, fills ? { ...c, minWidth: Math.max(c.minWidth, c.maxWidth) } : c, styled);
   },
   draw: ({ labelText: _, ...props }, target) => <Button {...props} ref={target.ref} size={props.size ?? 'md'} />,
 };

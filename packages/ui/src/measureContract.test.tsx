@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, type CSSProperties } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UNBOUNDED, type MeasureEnv } from '@weasel-js/ui-logic';
@@ -8,6 +8,9 @@ import { nodeText } from './nodeText';
 import { ControlSizeScope } from './components/ControlSize';
 
 afterEach(cleanup);
+
+/** A style setting custom properties, which `CSSProperties` does not name. */
+const custom = (props: Record<string, string>) => props as CSSProperties;
 
 const env: MeasureEnv = {
   token: (n) => ({ '--wzl-control-h': '28px', '--wzl-space-3': '6px', '--wzl-space-4': '8px', '--wzl-space-6': '12px', '--wzl-font-size': '12px', '--wzl-font-size-sm': '11px' } as Record<string, string>)[n],
@@ -78,6 +81,28 @@ describe('domButton', () => {
       expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(2);
       cleanup();
     }
+  });
+
+  it('refuses a style that sizes the button, naming it, and measures one that leaves the box alone', () => {
+    const sizing: DomButtonState['style'][] = [
+      { width: 160 }, { minHeight: 40 }, { maxInlineSize: '50%' }, { padding: 4 }, { paddingInlineStart: 2 },
+      { border: '2px solid' }, { borderTopWidth: 3 }, { fontSize: 20 }, { fontWeight: 700 }, { lineHeight: 2 },
+      { letterSpacing: 1 }, { wordSpacing: 1 }, { gap: 2 }, { display: 'block' }, { boxSizing: 'content-box' },
+      { writingMode: 'vertical-rl' }, custom({ '--btn-height': '40px' }), custom({ '--btn-padx': '0' }),
+    ];
+    for (const style of sizing) {
+      const [key] = Object.keys(style!);
+      expect(() => domButton.measure({ children: 'Save', style }, UNBOUNDED, env)).toThrow(`style.${key}`);
+    }
+    const plain = domButton.measure({ children: 'Save' }, UNBOUNDED, env);
+    for (const style of [{ margin: 8 }, { color: 'red' }, { borderColor: 'red', borderRadius: 4 }, { width: undefined }]) {
+      expect(domButton.measure({ children: 'Save', style }, UNBOUNDED, env)).toEqual(plain);
+    }
+  });
+
+  it('reads a theme token its style sets, as the drawn button does', () => {
+    const style = custom({ '--wzl-button-h': '40px', '--wzl-button-pad-x': '20px' });
+    expect(domButton.measure({ children: 'Save', style }, UNBOUNDED, env)).toMatchObject({ width: 64, height: 40 });
   });
 
   it('measures through the shared measure and draws the button', () => {
