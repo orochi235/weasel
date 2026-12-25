@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { enumerateAxisChoices, isByAxis, type AxisChoice, type ResolvedTheme, type ThemeDefinition } from '@weasel-js/theme';
+import { derivableAxisChoices, isByAxis, type AxisChoice, type ResolvedTheme, type ThemeDefinition } from '@weasel-js/theme';
 import {
   DEFAULT_CONSTRAINTS,
   alwaysDeclaredSteps,
@@ -155,7 +155,7 @@ function settledAt(v: unknown, selection: AxisChoice, seeds: ThemeDefinition['se
  *  what it extends. Where any selection's anchors are none or neutral, the two still take effect there. */
 export function anchorSetsHueAndPeakEverywhere(entry: LightnessRampDef, merged: ThemeDefinition): boolean {
   if (entry.anchor === undefined) return false;
-  return enumerateAxisChoices(merged.axes ?? {}).every((selection) => {
+  return derivableAxisChoices(merged.axes ?? {}).every((selection) => {
     const anchor = settledAt(entry.anchor, selection, merged.seeds);
     return typeof anchor === 'object' && anchor !== null && anchorSetsHueAndPeak(anchor as Record<string, unknown>);
   });

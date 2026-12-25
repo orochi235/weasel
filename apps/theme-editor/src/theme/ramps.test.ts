@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { deriveDraft } from './draft';
 import { lookupOf, weasel } from './fixtures';
 import { countTokens, setPin } from './model';
-import { anchorSetsHueAndPeakEverywhere, gateConstraintsAt, rampView, readParam, writeParam } from './ramps';
+import { anchorSetsHueAndPeakEverywhere, gateConstraintsAt, rampView, readParam, stepsWhere, writeParam } from './ramps';
 
 describe('rampView', () => {
   const d = deriveDraft(weasel, lookupOf(), {});
@@ -185,5 +185,20 @@ describe('gateConstraintsAt', () => {
   it('reads the surface as solidHex does, keeping what it cannot read', () => {
     expect(gateConstraintsAt(sw, chain, { mode: 'dark' }, { surface: '#FFF' }).surface).toBe('#ffffff');
     expect(gateConstraintsAt(sw, chain, { mode: 'dark' }, { surface: '#ffffff80' }).surface).toBe('#ffffff80');
+  });
+});
+
+describe('an axis with no values', () => {
+  const empty = { name: 'x', axes: { mode: { default: 'dark', values: {} } } } as unknown as ThemeDefinition;
+  const lightness = { kind: 'lightness', steps: ['50', '500', '900'], lightness: [0.95, 0.2], hue: 200, chroma: { peak: 0.1 } };
+
+  it('lists the steps derive gives at its default, and counts them for the gates', () => {
+    expect(stepsWhere(lightness, empty, { mode: 'dark' })).toEqual(['50', '500', '900']);
+    const sw = { kind: 'categorical', steps: ['a', 'b'], anchors: [] } as unknown as CategoricalRampDef;
+    expect(gateConstraintsAt(sw, empty, { mode: 'dark' }, {}).count).toBe(2);
+  });
+
+  it('keeps the hue and peak sliders for a ramp with only a neutral anchor', () => {
+    expect(anchorSetsHueAndPeakEverywhere({ ...lightness, anchor: { '50': '#ffffff' } } as unknown as LightnessRampDef, empty)).toBe(false);
   });
 });

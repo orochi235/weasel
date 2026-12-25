@@ -10,7 +10,7 @@ export { resolveCurrentColor } from './values/currentColor';
 export { expandVars, parseBoxShadow, type BoxShadow } from './values/boxShadow';
 export { isColorModePreference, type ColorMode, type ColorModePreference } from './apply/colorMode';
 export { fromDtcg, type DtcgDocument } from './model/dtcg/fromDtcg';
-export { enumerateAxisChoices, fullAxisChoice, isByAxis, axisChoiceKey, type AxisDef, type AxisDefs, type AxisValue, type ByAxis, type AxisChoice, type Varying } from './model/axes';
+export { derivableAxisChoices, enumerateAxisChoices, fullAxisChoice, isByAxis, axisChoiceKey, type AxisDef, type AxisDefs, type AxisValue, type ByAxis, type AxisChoice, type Varying } from './model/axes';
 export type { ThemeDefinition, PinValue, PinObject } from './model/definition';
 export { parseTokenValue, serializeTokenValue } from './model/dtcg/value';
 export { tokenGroupOf } from './model/tokenGroup';
