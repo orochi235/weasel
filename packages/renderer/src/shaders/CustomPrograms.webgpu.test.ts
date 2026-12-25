@@ -3,6 +3,7 @@ import type { DrawCommand } from '../DrawCommand';
 import { fakeGpuDevice } from '../testing/fakeGpuDevice';
 import { WeaselRenderer } from '../WeaselRenderer';
 import { registerProgram, _resetProgramRegistryForTests } from './registerProgram';
+import { ShaderCompileError } from './ShaderProgram';
 
 const source = (color: string) => ({ wgsl: { frag: `fn fragment(in: Varyings) -> vec4f { return ${color}; }` } });
 const settled = () => new Promise((r) => setTimeout(r, 0));
@@ -71,5 +72,37 @@ describe('a custom program replaced on WebGPU', () => {
     vi.mocked(console.error).mockClear();
     for (let i = 0; i < 3; i++) await frame();
     expect(console.error).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('registerProgramAsync on WebGPU', () => {
+  beforeEach(() => {
+    _resetProgramRegistryForTests();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => { vi.mocked(console.error).mockRestore(); });
+
+  const renderer = () => {
+    const fake = fakeGpuDevice();
+    const canvas = { width: 64, height: 64 };
+    const r = new WeaselRenderer({
+      gpu: { device: fake.device, canvas: canvas as unknown as HTMLCanvasElement, context: fake.contextOf(canvas) },
+      width: 64, height: 64, dpr: 1,
+    });
+    return { fake, r };
+  };
+
+  it('rejects with the ShaderCompileError the GPU reports after the call returns', async () => {
+    const { fake, r } = renderer();
+    fake.failModules = true;
+    const program = registerProgram('fx-async', source('undeclared'));
+    expect(() => r.registerProgram(program)).not.toThrow();
+    await expect(r.registerProgramAsync(program)).rejects.toBeInstanceOf(ShaderCompileError);
+  });
+
+  it('resolves for a program that compiles, and rejects for one never registered', async () => {
+    const { r } = renderer();
+    await expect(r.registerProgramAsync(registerProgram('fx-ok', source('vec4f(1.0)')))).resolves.toBeUndefined();
+    await expect(r.registerProgramAsync({ id: 'fx-missing' } as never)).rejects.toThrow(/not found/);
   });
 });

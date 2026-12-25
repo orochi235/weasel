@@ -145,6 +145,13 @@ export class GlProgram implements GpuProgram {
     if (this.failure) throw this.failure;
   }
 
+  settled(): Promise<void> {
+    return new Promise((resolve) => {
+      this.settle();
+      resolve();
+    });
+  }
+
   /** Wait for the link, record a failure, and run the lookups asked for meanwhile. */
   private finish(): void {
     const gl = this.host.gl;

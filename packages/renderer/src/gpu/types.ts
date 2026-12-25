@@ -202,9 +202,12 @@ export interface GpuProgram {
   setTexture(name: string, texture: GpuTexture | null, index?: number): void;
   /** Whether compilation has completed and its result is known, asked without waiting. */
   ready(): boolean;
-  /** Throw `ShaderCompileError` for a known compilation failure. WebGL waits for compilation first.
-   *  WebGPU returns while diagnostics are pending, so call after `ready()` for a conclusive result. */
+  /** Throw `ShaderCompileError` for a known compilation failure. WebGL waits for compilation first. WebGPU cannot
+   *  wait: before `ready()` it returns as if the program compiled, and a failure found later is logged. Await
+   *  `settled()` for a conclusive result on either backend. */
   settle(): void;
+  /** Resolve once compilation has completed, rejecting with the `ShaderCompileError` `settle()` would throw. */
+  settled(): Promise<void>;
 }
 
 /** A program's source in each language a backend can compile. WGSL is one

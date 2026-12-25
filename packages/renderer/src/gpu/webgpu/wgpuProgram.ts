@@ -244,6 +244,11 @@ export class WgpuProgram implements GpuProgram {
     if (this.failure) throw this.failure;
   }
 
+  async settled(): Promise<void> {
+    await this.compilation;
+    this.settle();
+  }
+
   /** Whether `name` was looked up, as `GpuProgram` asks of every setter: by itself, or as the array a slot of it
    *  is in. The id uniforms count where the program writes ids, as a GL program looks them up when adding them. */
   private lookedUpName(name: string): boolean {
