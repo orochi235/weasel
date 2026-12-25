@@ -5,10 +5,12 @@ import '../../lab/presentation.browser.test.less';
 import { cleanup } from '@testing-library/react';
 import { Lab } from '@weasel-js/labkit';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
+import type { CSSProperties, ReactNode } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import type { Instrument } from '../../instrument/types';
 import type { LabContribution } from '../labTypes';
-import type { TrialContribution } from '../types';
+import type { RegionContribution, TrialChromeContext, TrialContribution } from '../types';
+import { SidebarPanes } from './SidebarPanes';
 
 afterEach(cleanup);
 
@@ -47,4 +49,46 @@ test('a lab with sidebar sections loads without a ResizeObserver loop error', as
   );
   await expect.poll(() => container.querySelectorAll('.lk-sidebar-section__bar').length).toBe(2);
   await frames(10);
+});
+
+const ctx = { collapsedSections: {}, setSectionCollapsed: () => {} } as unknown as TrialChromeContext;
+const VIEWPORT = { w: 300, h: 400 };
+const paragraphs = Array.from({ length: 40 }, (_, i) => <p key={i}>Paragraph {i}</p>);
+
+function stack(contributions: RegionContribution<TrialChromeContext>[], frame?: CSSProperties) {
+  return renderWithIcons(
+    <div style={{ display: 'flex', flexDirection: 'column', width: 300, height: 400, ...frame }}>
+      <SidebarPanes contributions={contributions} ctx={ctx} viewport={VIEWPORT} />
+    </div>,
+  );
+}
+
+const filling = (body: ReactNode): RegionContribution<TrialChromeContext>[] => [
+  { id: 'a', region: 'sidebar', item: { title: 'Long', fill: true, body } },
+  { id: 'b', region: 'sidebar', item: { title: 'Short', body: 'short' } },
+];
+
+test('a filling section of ordinary content scrolls its body to the end', async () => {
+  const { container } = stack(filling(paragraphs));
+  const filled = () =>
+    container.querySelector<HTMLElement>('.lk-sidebar-section[data-fill] > .lk-sidebar-section__body');
+  await expect.poll(filled).toBeTruthy();
+  const body = filled() as HTMLElement;
+  await expect.poll(() => body.scrollHeight > body.clientHeight).toBe(true);
+  expect(getComputedStyle(body).overflowY).toBe('auto');
+});
+
+test('a filling section whose body brings its own scroller fits it, with no second scrollbar', async () => {
+  const { container } = stack(
+    filling(
+      <div data-testid="own" style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto' }}>
+        {paragraphs}
+      </div>,
+    ),
+  );
+  await expect.poll(() => container.querySelector('[data-testid="own"]')).toBeTruthy();
+  const own = container.querySelector('[data-testid="own"]') as HTMLElement;
+  const body = own.parentElement as HTMLElement;
+  await expect.poll(() => own.scrollHeight > own.clientHeight).toBe(true);
+  expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + 1);
 });
