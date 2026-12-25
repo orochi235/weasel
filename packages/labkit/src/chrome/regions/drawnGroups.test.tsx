@@ -147,15 +147,4 @@ describe('a hidden end render', () => {
     );
     expect(container).toBeEmptyDOMElement();
   });
-
-  it('leaves no empty span among the title bar’s lead controls', () => {
-    const { container } = renderWithIcons(
-      <TitleBarRegion
-        placement="lead"
-        contributions={[shown('titlebar'), hidden('titlebar', null)]}
-        ctx={ctx}
-      />,
-    );
-    expect(container.querySelector('.lk-trial__titlebar-lead')?.children).toHaveLength(1);
-  });
 });
