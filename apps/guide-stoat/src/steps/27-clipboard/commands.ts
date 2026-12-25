@@ -4,12 +4,12 @@ import {
   type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
-import { CANVAS, type StoatLayer } from './Stoat';
+import type { StoatLayer, StoatData } from './model';
 import { PAGE_SIZE } from './document';
-import type { StoatData } from './drawBox';
-import { recolor } from './edits';
+import { canRecolor, recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
-import { shownPage, viewForPage } from './pages';
+import { shownPage, viewForPage } from '../25-followers/pages';
+import { CANVAS } from '../03-view/page';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -92,6 +92,7 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     defineAction({
       id: 'stoat.recolor', label: 'Recolor',
       invoker: { timing: 'immediate', run: () => recolor(scene) },
+      enabled: () => canRecolor(scene),
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',

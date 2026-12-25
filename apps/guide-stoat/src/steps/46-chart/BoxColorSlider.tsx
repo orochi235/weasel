@@ -1,9 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { Slider } from '@weasel-js/ui/components/Slider';
-import type { StoatData } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { BOX_COLORS, boxWithColor, colorIndexOf } from './edits';
-import type { StoatLayer } from './Stoat';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 

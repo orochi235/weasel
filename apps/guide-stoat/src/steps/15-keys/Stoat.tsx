@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction,
   fitViewToPage, key, nodeShapesOf, useAction, useDepSource, useScene, type ActionsProp, type AddNodeSpec, type NodeId,
-  type Paint, type PlacedPage, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
+  type Paint, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import { align, delete as del, duplicate, group, move, nudge, outline, resize } from '@weasel-js/editing/presets';
@@ -20,26 +20,26 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { ARRANGE } from './arrange';
-import { ACTIONS } from './bindings';
+import { ACTIONS } from '../14-drags/bindings';
 import { useCommands, useOpeningFit } from './commands';
-import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
-import { addBox, canAddBox } from './edits';
+import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER } from '../09-actions/drawBox';
+import type { StoatData, StoatLayer } from '../09-actions/model';
+import { addBox, canAddBox } from '../14-drags/edits';
 import { DispatchLog, WatchTrace } from './DispatchLog';
-import { HistoryPanel } from './HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
 import { moveBoxesAction } from './move';
-import { PageCaption } from './PageCaption';
-import { paintAction } from './paint';
-import { SelectionList, listedOf } from './SelectionList';
-import { StartColor } from './StartColor';
-import { TreePanel } from './TreePanel';
+import { PageCaption } from '../03-view/PageCaption';
+import { paintAction } from '../11-save/paint';
+import { SelectionList, listedOf } from '../11-save/SelectionList';
+import { StartColor } from '../14-drags/StartColor';
+import { TreePanel } from '../06-ops/TreePanel';
+import { PAGE } from '../03-view/page';
 import './Stoat.css';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
 const OVERVIEW = { width: 240, height: 130 };
-/** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
-export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** The last box's fill: a gradient across the box, left to right, in `'bounds'` units so it moves with it. */
@@ -83,8 +83,6 @@ const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
   resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
 };
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
 /** The most undo entries Stoat keeps. A push past it drops the oldest. */

@@ -27,29 +27,28 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { icon } from '../../icons.gen';
 import { icons as stoatIcons } from '../../icons.table';
 import { ARRANGE } from './arrange';
-import { omissionNote, useStoatClipboard } from './clipboard';
+import { omissionNote, useStoatClipboard } from '../28-menus/clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { VIEWPORT, useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
-import { addBox, canAddBox } from './edits';
-import { DispatchLog, WatchTrace } from './DispatchLog';
+import { addBox, canAddBox } from '../27-clipboard/edits';
+import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { MENUS, TITLES } from './menus';
-import { paintAction } from './paint';
-import { useShownPages } from './paper';
+import { paintAction } from '../27-clipboard/paint';
+import { useShownPages } from '../23-containers/paper';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
-import { useRulers } from './rulers';
-import { listedOf } from './SelectionList';
+import { useRulers } from '../23-containers/rulers';
+import { listedOf } from '../27-clipboard/SelectionList';
 import { DOCKS } from './shell';
 import { StencilPalette } from './StencilPalette';
-import { stoatTheme } from './theme';
+import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from './tools';
+import { CANVAS } from '../03-view/page';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
 const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */
@@ -91,8 +90,6 @@ const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
   resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
 };
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The color Paint starts with: a pale yellow no box opens in. */
 const FIRST_PAINT = '#ffeda0';
 

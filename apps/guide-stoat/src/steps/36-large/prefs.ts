@@ -6,7 +6,7 @@ import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
 import { localStorageAdapter } from '@weasel-js/storage';
 import type { ColorModePreference } from '@weasel-js/theme';
 import { OVERVIEW } from './overview';
-import { SHELL_PREFS } from './shell';
+import { SHELL_PREFS } from '../32-editor/shell';
 
 /** How narrow and how wide the panels beside the canvas may be, in CSS pixels: the width leaf's range, and the
  *  range of the seam that drags it. It is the room inside the sidebar's border and scrollbar, which the stylesheet

@@ -2,8 +2,7 @@ import {
   decodeSceneDocument, encodeSceneDocument, restorePairedHistory, type RectPose, type Scene, type SceneDocument,
 } from '@weasel-js/core';
 import { downloadBlob, pickFile } from '@weasel-js/storage';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from '../18-picking/model';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 

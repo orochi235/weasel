@@ -4,8 +4,7 @@ import {
   type NodeId, type RectPose, type Scene, type SceneCanvasApi, type SceneDocumentEnvelope, type View,
 } from '@weasel-js/core';
 import { replayRecording, type RecordedEvent, type Recording, type RecordingBaseline, type ReplayOptions } from '@weasel-js/replay';
-import type { StoatData } from '../47-diagram/drawBox';
-import type { StoatLayer } from '../47-diagram/Stoat';
+import type { StoatData, StoatLayer } from '../47-diagram/model';
 
 export type StoatScene = Scene<StoatData, StoatLayer>;
 /** How a replay is paced: at the pace it was recorded, or one event a frame. */

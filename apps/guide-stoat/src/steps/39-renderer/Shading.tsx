@@ -8,7 +8,7 @@ import { Slider } from '@weasel-js/ui/components/Slider';
 import { createFirstScene } from '../36-large/document';
 import { ICONS } from '../36-large/icons';
 import { stoatPreset } from '../36-large/preset';
-import { stoatTheme } from '../36-large/theme';
+import { stoatTheme } from '../31-themes/theme';
 import { BACKGROUND_PROGRAM, BACKGROUND_TOKENS, DOTS, backgroundUniforms, createBackgroundLayer } from './background';
 import { SHADOW, createShadowedPaperLayer } from './shadow';
 import './Shading.css';

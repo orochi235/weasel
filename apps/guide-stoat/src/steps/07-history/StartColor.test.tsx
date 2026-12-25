@@ -32,10 +32,10 @@ it('gives the gradient back when a drag from it is canceled, and keeps no entry'
   drag(0, 400);
   expect(thumb).toHaveAttribute('aria-valuenow', '3');
   expect(thumb).toHaveAttribute('aria-valuemin', '-1');
-  expect(history()).toEqual(['Start of history', 'Recolor', 'Color']);
+  expect(history()).toEqual(['Earliest retained state', 'Recolor', 'Color']);
   fireEvent.keyDown(thumb, { key: 'Escape' });
   expect(thumb).toHaveAttribute('aria-valuetext', 'Outside the palette');
-  expect(history()).toEqual(['Start of history', 'Recolor']);
+  expect(history()).toEqual(['Earliest retained state', 'Recolor']);
 });
 
 it('stops a drag when Start is locked partway through it', () => {
@@ -46,5 +46,5 @@ it('stops a drag when Start is locked partway through it', () => {
   fireEvent.pointerMove(document, { clientX: 480, clientY: 12, pointerId: 1 });
   fireEvent.pointerUp(document, { clientX: 480, clientY: 12, pointerId: 1 });
   expect(thumb).toHaveAttribute('aria-valuenow', '2');
-  expect(history()).toEqual(['Start of history', 'Color', 'Lock']);
+  expect(history()).toEqual(['Earliest retained state', 'Color', 'Lock']);
 });

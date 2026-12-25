@@ -9,10 +9,10 @@ import { connectPreset } from './connect';
 import { GROUP_FACTORIES, STOAT_PAINTERS } from './drawBox';
 import { LaneDrops } from './lane';
 import { CONTEXT_MENUS } from './menus';
-import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
+import { BOX_PROPERTIES, BOX_ROUTING } from '../25-followers/properties';
 import { dropStencilAction } from './stencilDrop';
 import { STENCIL_HANDLER } from './stencilHandler';
-import { BOX_TOOL } from './tools';
+import { BOX_TOOL } from '../32-editor/tools';
 
 // --8<-- [start:text-preset]
 /** The kit's text preset, opening only text that is not a chart's. A chart's text is compiled from its spec, so an

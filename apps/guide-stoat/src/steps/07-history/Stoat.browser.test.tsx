@@ -43,7 +43,7 @@ it('folds a drag of the color slider into one entry, and undoes it in one step',
   drag(1, 2, 3);
   // Inside Start's top-left corner: the slider's fourth color.
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#fdd0a2');
-  expect(history()).toEqual(['Start of history', 'Color']);
+  expect(history()).toEqual(['Earliest retained state', 'Color']);
 
   fireEvent.click(getByRole('button', { name: 'Undo' }));
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#9ecae1');
@@ -57,7 +57,7 @@ it('starts a new entry for each drag, once the end of the last seals it', async 
   const { history, drag } = await atHome();
   drag(1);
   drag(2);
-  expect(history()).toEqual(['Start of history', 'Color', 'Color']);
+  expect(history()).toEqual(['Earliest retained state', 'Color', 'Color']);
 });
 
 it('jumps to any entry in the list, keeping the ones after it to redo', async () => {
@@ -68,10 +68,10 @@ it('jumps to any entry in the list, keeping the ones after it to redo', async ()
   await expect.poll(() => colorAt(canvas, 235, 55)).toBe('#9ecae1');
 
   // Back past both: the added box's slot is bare page again.
-  fireEvent.click(entry('Start of history'));
+  fireEvent.click(entry('Earliest retained state'));
   await expect.poll(() => colorAt(canvas, 55, 195)).toBe('#ffffff');
   expect(colorAt(canvas, 235, 55)).toBe('#a1d99b');
-  expect(history()).toEqual(['Start of history', 'Add box', 'Recolor']);
+  expect(history()).toEqual(['Earliest retained state', 'Add box', 'Recolor']);
 
   fireEvent.click(entry('Add box'));
   await expect.poll(() => colorAt(canvas, 55, 195)).toBe('#dadaeb');

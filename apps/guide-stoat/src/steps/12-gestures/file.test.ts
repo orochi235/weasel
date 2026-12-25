@@ -1,9 +1,8 @@
 import { createScene, encodeSceneDocument, type RectPose } from '@weasel-js/core';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { StoatData } from './drawBox';
+import type { StoatData, StoatLayer } from '../09-actions/model';
 import { addBox } from './edits';
 import { openFromFile } from './file';
-import type { StoatLayer } from './Stoat';
 
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
 vi.mock('@weasel-js/storage', () => ({

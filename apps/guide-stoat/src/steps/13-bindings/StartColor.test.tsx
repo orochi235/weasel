@@ -1,10 +1,9 @@
 import { expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { asNodeId, createScene, type Paint, type RectPose } from '@weasel-js/core';
-import type { StoatData } from './drawBox';
+import type { StoatData, StoatLayer } from '../09-actions/model';
 import { BOX_COLORS } from './edits';
 import { StartColor } from './StartColor';
-import type { StoatLayer } from './Stoat';
 
 const START = asNodeId('start');
 const GRADIENT: Paint = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [{ offset: 0, color: '#9ecae1' }, { offset: 1, color: '#fd8d3c' }] };

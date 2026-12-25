@@ -1,6 +1,6 @@
 import * as groups from '@weasel-js/editing/groups';
 import { pref } from '@weasel-js/prefs';
-import { PREFS_ID } from './Preferences';
+import { PREFS_ID } from '../22-editing/Preferences';
 
 /** A run of rows in a menu, set off from its neighbors by separators. */
 const rows = (children: Parameters<typeof pref.group>[1]) => pref.group('', children);

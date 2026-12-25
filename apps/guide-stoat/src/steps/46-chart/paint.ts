@@ -3,7 +3,7 @@ import { ActionDisabledReason, defaultCommitAdapter, defineAction, type DepName,
 import * as ops from '@weasel-js/core/ops';
 import { paintWithColor } from '@weasel-js/paint';
 import { icon } from '../../icons.gen';
-import type { StoatData } from './drawBox';
+import type { StoatData } from './model';
 
 declare module '@weasel-js/routing' {
   interface DepSchema {

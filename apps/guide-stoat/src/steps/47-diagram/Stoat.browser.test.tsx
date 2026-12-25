@@ -126,7 +126,7 @@ it('opens with connectors whose ends follow their boxes, and refuses a second be
   // A second connector between the same two boxes is refused: the release lands nothing.
   drag(from, to);
   await pause(100);
-  expect(entries()).toEqual(['Start of history']);
+  expect(entries()).toEqual(['Earliest retained state']);
 
   // Move group writes only the group's pose. Work moves with it, and the connector's end goes to Work's west port
   // where it is now, rerouted by the same edit.
@@ -150,7 +150,7 @@ it('draws a connector from a port to another box\'s port, as one entry', async (
   const first = createFirstScene();
   // Start and Done are not joined yet: the flow reaches Done through Work.
   drag(portAt(first, ID.start, 's'), portAt(first, ID.done, 's'));
-  await expect.poll(entries).toEqual(['Start of history', 'Connect']);
+  await expect.poll(entries).toEqual(['Earliest retained state', 'Connect']);
   await expect.poll(storedEdges, SOON).toContainEqual([ID.start, ID.done]);
   expect(storedEdges()).toHaveLength(3);
 });
@@ -198,7 +198,7 @@ it('lands a stencil as a participant of the diagram, with ports of its own', asy
   // A click on a stencil hands it to the canvas as content, which lands it in the middle of the view.
   const palette = within(view.getByRole('grid', { name: 'Stencils' }));
   fireEvent.click(palette.getByRole('gridcell', { name: 'Note' }));
-  await expect.poll(entries).toEqual(['Start of history', 'Draw box']);
+  await expect.poll(entries).toEqual(['Earliest retained state', 'Draw box']);
   await expect.poll(() => participants().length, SOON).toBe(5);
   const [note] = participants().filter((node) => !Object.values(ID).some((id) => id === node.id));
   const scene = createStoatScene();

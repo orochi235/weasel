@@ -2,9 +2,8 @@ import { useEffect, useMemo } from 'react';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { Field } from '@weasel-js/ui/components/Field';
 import { Slider } from '@weasel-js/ui/components/Slider';
-import type { StoatData } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { BOX_COLORS, boxColorAvailability, boxWithColor, colorIndexOf } from './edits';
-import type { StoatLayer } from './Stoat';
 
 /** A slider stepping Start through `BOX_COLORS`. A drag previews the fill as a data override, leaving the document and
  *  its history alone; release records one Color entry, and a cancel drops the preview. A fill outside the palette sits

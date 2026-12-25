@@ -225,7 +225,7 @@ locked, and a row in the Edit menu and in the menu on the empty canvas:
 | File | Change |
 |---|---|
 | `chart.ts` | New: a chart's data, its theme, the first chart, `addChart`, and the preset that edits charts. |
-| `drawBox.ts` | `StoatData` holds a chart's nodes. |
+| `model.ts` | `StoatData` holds a chart's nodes. |
 | `preset.ts` | Includes the chart preset; its text preset opens no chart's text. |
 | `commands.ts`, `menus.ts` | Add chart, under Edit and on the empty canvas's menu. |
 | `SelectionList.tsx` | A chart's row in the Boxes list is named for its title. |

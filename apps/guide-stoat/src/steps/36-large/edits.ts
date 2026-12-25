@@ -1,9 +1,8 @@
 import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
-import type { StoatData } from './drawBox';
-import { labelData } from './label';
-import { LANE_FULL, LANE_SLOTS } from './lane';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
+import { labelData } from '../26-text/label';
+import { LANE_FULL, LANE_SLOTS } from '../25-followers/lane';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
@@ -33,10 +32,11 @@ function laneOf(scene: StoatScene) {
   return shown ?? (lanes.length > 0 ? 'The lane is hidden' : 'There is no lane to add to');
 }
 
-/** Whether "Add box" can run, or why not: it needs a lane in view with a free slot. */
+/** Whether "Add box" can run, or why not: it needs an unlocked lane in view with a free slot. */
 export function canAddBox(scene: StoatScene): true | string {
   const lane = laneOf(scene);
   if (typeof lane === 'string') return lane;
+  if (scene.isLocked(lane.id)) return 'The lane is locked';
   return scene.childrenOf(lane.id).length < LANE_SLOTS || LANE_FULL;
 }
 
@@ -45,7 +45,7 @@ export function canAddBox(scene: StoatScene): true | string {
  *  spaces the others to make room. */
 export function addBox(scene: StoatScene): void {
   const lane = laneOf(scene);
-  if (typeof lane === 'string') return;
+  if (typeof lane === 'string' || canAddBox(scene) !== true) return;
   const number = freeNumber(scene);
   const paint = SLOT_PAINT[(number - 1) % SLOT_PAINT.length];
   scene.batch('Add box', () => {
@@ -61,9 +61,22 @@ export function addBox(scene: StoatScene): void {
   });
 }
 
+const boxesOf = (scene: StoatScene) => (
+  scene.renderOrderNodes().flatMap((n) => (n.data?.role === 'box' ? [{ id: n.id, data: n.data }] : []))
+);
+
+/** Whether Recolor can run, or why not. A lock on a box, its group, or its layer refuses the whole command, since
+ *  leaving that box out would hand its neighbors the wrong fills. */
+export function canRecolor(scene: StoatScene): true | string {
+  const boxes = boxesOf(scene);
+  if (boxes.length < 2) return 'At least two boxes are needed';
+  return !boxes.some(({ id }) => scene.isLocked(id)) || 'A box is locked';
+}
+
 /** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */
 export function recolor(scene: StoatScene): void {
-  const boxes = scene.renderOrderNodes().flatMap((n) => (n.data?.role === 'box' ? [{ id: n.id, data: n.data }] : []));
+  if (canRecolor(scene) !== true) return;
+  const boxes = boxesOf(scene);
   const changes = boxes.map((box, i) => {
     const before = boxes[(i + boxes.length - 1) % boxes.length];
     return ops.setData({ id: box.id, from: box.data, to: { ...box.data, fill: before.data.fill } });

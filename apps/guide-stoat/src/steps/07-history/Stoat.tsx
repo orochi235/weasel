@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useElementSize } from '@weasel-js/routing/react';
 import {
   HOME_VIEW, SceneCanvas, asNodeId, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt,
-  type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
+  type AddNodeSpec, type NodeId, type Paint, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { createGridLayer } from '@weasel-js/guides';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
@@ -12,18 +12,16 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { BOX_PAINTER, LABEL_PAINTER, type StoatData } from './drawBox';
+import { BOX_PAINTER, LABEL_PAINTER } from '../05-tree/drawBox';
+import type { StoatData, StoatLayer } from '../05-tree/model';
 import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 import { HistoryPanel } from './HistoryPanel';
-import { PageCaption } from './PageCaption';
+import { PageCaption } from '../03-view/PageCaption';
 import { StartColor } from './StartColor';
-import { TreePanel } from './TreePanel';
+import { TreePanel } from '../06-ops/TreePanel';
+import { CANVAS, PAGE } from '../03-view/page';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
-/** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
-export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** How far the buttons may zoom: 25% to 400%. */
@@ -55,8 +53,6 @@ function sideMaxIn(bodyWidth: number): number {
   return Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - CANVAS.width - SIDE.seam));
 }
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
 /** The most undo entries Stoat keeps. A push past it drops the oldest. */

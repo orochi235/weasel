@@ -20,8 +20,11 @@ controller runs the step's test and typecheck on the fleet after you report.
    /Users/mike/src/weasel/apps/guide-stoat/src/steps/<NN-step>/ holding `Stoat.tsx` (and any small modules
    beside it) and `Stoat.browser.test.tsx`, plus one new entry in
    /Users/mike/src/weasel/apps/guide-stoat/src/steps/index.ts. A step is the whole app as this chapter
-   leaves it: start from a copy of the previous step (<previous step dir>) and change only what this
-   chapter teaches, so the reader can diff the two.
+   leaves it: start from the previous step (<previous step dir>) and change only what this chapter
+   teaches, so the reader can diff the two. Copy only the files this chapter changes. A file it leaves
+   alone is imported from the step that holds it (`../17-presets/TreePanel`), as the previous step
+   already does for most of its files; `npm run check:guide-step-copies` fails on a copy of a module an
+   earlier step has. A changed file whose imports reach a shared file keeps them pointing there.
 Write no other file. If something outside these needs changing (a wrong doc comment, a missing export, a
 reference page that is wrong), say so in your report instead.
 

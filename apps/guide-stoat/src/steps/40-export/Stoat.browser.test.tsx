@@ -5,7 +5,7 @@ import { page } from 'vitest/browser';
 import { isPageStructure, isSolidPaint, placedPagesOf, worldPoseOf, type PlacedPage, type RectPose } from '@weasel-js/core';
 import { PAPER, createFirstScene } from './document';
 import { PNG_SCALE, exportBoxes, registerStoatExports, type StoatFormat } from './exporting';
-import { STOAT_FONT } from './fonts';
+import { STOAT_FONT } from '../26-text/fonts';
 
 type At = { x: number; y: number };
 type StoatScene = ReturnType<typeof createFirstScene>;

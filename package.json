@@ -81,6 +81,7 @@
     "check:needs": "node scripts/check-package-needs.mjs",
     "check:doc-imports": "node scripts/check-doc-imports.mjs",
     "check:guide-snippets": "node scripts/check-guide-snippets.mjs",
+    "check:guide-step-copies": "node scripts/check-guide-step-copies.mjs",
     "check:tiers": "node scripts/check-package-tiers.mjs",
     "check:published": "node scripts/check-published-versions.mjs",
     "test:smoke:registry": "node scripts/smoke-registry-install.mjs",

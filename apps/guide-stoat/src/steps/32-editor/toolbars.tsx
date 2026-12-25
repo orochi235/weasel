@@ -8,12 +8,11 @@ import { ColorModeControl } from '@weasel-js/ui/components/ColorModeControl';
 import { Field } from '@weasel-js/ui/components/Field';
 import type { DockBar } from '@weasel-js/ui/components/ToolbarDock';
 import { icon } from '../../icons.gen';
-import { ActionButton } from './ActionButton';
-import { BoxColorSlider } from './BoxColorSlider';
-import type { StoatLayer } from './Stoat';
+import { ActionButton } from '../31-themes/ActionButton';
+import { BoxColorSlider } from '../27-clipboard/BoxColorSlider';
+import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { ID } from './document';
-import type { StoatData } from './drawBox';
-import { GridField } from './GridField';
+import { GridField } from '../30-kit/GridField';
 import type { StoatPrefs } from './prefs';
 import { DOCKS, TOOLBARS, type ToolbarId } from './shell';
 

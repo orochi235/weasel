@@ -4,7 +4,7 @@ import { pref, type PrefAlias } from '@weasel-js/prefs';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
 import { ARRANGE_ROWS } from './arrange';
 import { PALETTE_ID } from './CommandDialogs';
-import { PREFS_ID } from './Preferences';
+import { PREFS_ID } from '../22-editing/Preferences';
 
 // --8<-- [start:shared-runs]
 /** A run of rows in a menu, set off from its neighbors by separators. */

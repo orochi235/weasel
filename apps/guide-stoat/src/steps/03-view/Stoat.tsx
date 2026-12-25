@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import {
   HOME_VIEW, SceneCanvas, createPagesLayer, fitViewToPage, useScene, zoomAt,
-  type Fill, type PlacedPage, type SceneCanvasApi,
+  type Fill, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Button } from '@weasel-js/ui/components/Button';
 import { PageCaption } from './PageCaption';
+import { CANVAS, PAGE } from './page';
 import './Stoat.css';
 
 /** What a box holds. The default painter reads `fill` and draws `label` over it. */
@@ -14,10 +15,6 @@ interface BoxData {
   fill: Fill;
 }
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
-/** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
-export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** How far the buttons may zoom: 25% to 400%. */

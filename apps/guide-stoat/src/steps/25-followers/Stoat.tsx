@@ -22,33 +22,32 @@ import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperatio
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { ActionButton } from './ActionButton';
-import { ARRANGE } from './arrange';
+import { ActionButton } from '../16-tools/ActionButton';
+import { ARRANGE } from '../15-keys/arrange';
 import { useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { addBox, canAddBox } from './edits';
-import { DispatchLog, WatchTrace } from './DispatchLog';
-import { GridField } from './GridField';
-import { HistoryPanel } from './HistoryPanel';
+import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
+import { GridField } from '../21-surfaces/GridField';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
-import { MENU_BAR } from './menus';
-import { PageCaption } from './PageCaption';
+import { MENU_BAR } from '../23-containers/menus';
+import { PageCaption } from '../23-containers/PageCaption';
 import { viewForPage } from './pages';
 import { paintAction } from './paint';
-import { useShownPages } from './paper';
-import { useStoatPrefs, useSideWidth } from './prefs';
-import { PREFS_ID, Preferences } from './Preferences';
+import { useShownPages } from '../23-containers/paper';
+import { useStoatPrefs, useSideWidth } from '../22-editing/prefs';
+import { PREFS_ID, Preferences } from '../22-editing/Preferences';
 import { stoatPreset } from './preset';
-import { DOCUMENT_UNITS, useRulers } from './rulers';
+import { DOCUMENT_UNITS, useRulers } from '../23-containers/rulers';
 import { SelectionList, listedOf } from './SelectionList';
 import { StartColor } from './StartColor';
 import { StylePanel } from './StylePanel';
-import { STOAT_TOOLS } from './tools';
-import { TreePanel } from './TreePanel';
+import { STOAT_TOOLS } from '../21-surfaces/tools';
+import { TreePanel } from '../23-containers/TreePanel';
+import { CANVAS } from '../03-view/page';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
 const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */
@@ -75,8 +74,6 @@ const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
   resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
 };
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The color Paint starts with: a pale yellow no box opens in. */
 const FIRST_PAINT = '#ffeda0';
 

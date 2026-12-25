@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { SceneCanvasApi } from '@weasel-js/core';
 import { StencilPalette } from './StencilPalette';
-import { STENCILS } from './stencils';
+import { STENCILS } from '../27-clipboard/stencils';
 
 function mount() {
   const ingest = vi.fn(() => true);

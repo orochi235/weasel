@@ -5,7 +5,7 @@ import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { WeaselProvider, defineAction, useActionsRegistry, type ActionsRegistry } from '@weasel-js/core';
 import { useScopedTools } from '@weasel-js/routing/react';
-import { ICONS } from '../47-diagram/icons';
+import { ICONS } from '../36-large/icons';
 import { Registry, RegistryApp } from './Registry';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';
 

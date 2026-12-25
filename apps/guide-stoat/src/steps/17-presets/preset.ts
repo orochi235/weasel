@@ -1,7 +1,7 @@
 import type { FeaturePreset } from '@weasel-js/core';
 import { insert } from '@weasel-js/editing/presets';
 import { BoxInsert } from './BoxInsert';
-import { BOX_PAINTER, GROUP_FACTORIES, LABEL_PAINTER } from './drawBox';
+import { BOX_PAINTER, GROUP_FACTORIES, LABEL_PAINTER } from '../10-deps/drawBox';
 import { BOX_TOOL } from './tools';
 
 /** Stoat's own preset: what a canvas needs to draw and make Stoat's boxes, turned on as one item in `features`. */

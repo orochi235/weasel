@@ -3,8 +3,7 @@ import {
   asNodeId, createBareSnapSession, createScene, type InvocationCtx, type NodeId, type RectPose, type SnapBegin, type SnapSession,
 } from '@weasel-js/core';
 import { connectAction } from './connect';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from '../18-picking/model';
 
 type At = { x: number; y: number };
 const FROM = asNodeId('from');

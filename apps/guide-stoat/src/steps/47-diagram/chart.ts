@@ -6,10 +6,9 @@ import {
   type PlotMarkData, type PlotRootData, type PlotSpec, type XyChartData,
 } from '@weasel-js/plot';
 import { THEMES } from '@weasel-js/theme';
-import type { StoatLayer } from './Stoat';
+import type { StoatLayer, StoatData } from './model';
 import { PAPER } from './document';
-import type { StoatData } from './drawBox';
-import { STOAT_FONT } from './fonts';
+import { STOAT_FONT } from '../26-text/fonts';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 

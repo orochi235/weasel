@@ -236,7 +236,7 @@ insert's `style`, and `BoxInsert.tsx` now reads them ahead of the preferences' c
 carries none, so it is painted as before. The palette is a `Bar` of the kit's `Button`s, each with its stencil's
 picture in its icon slot, and it uses nothing of the canvas but `ingest`, so it could sit anywhere on the page.
 `Stoat.tsx` calls `useStoatClipboard`, adds Cut, Copy, and Paste to the toolbar, mounts the palette, and passes
-both canvases `ingestion`. `drawBox.ts` adds `PictureData` to the node types, `SelectionList.tsx` gives a picture a
+both canvases `ingestion`. `model.ts` adds `PictureData` to the node types, `SelectionList.tsx` gives a picture a
 "Picture" row, and `Stoat.css` styles the palette and the drop outline. `file.ts` did not change: a picture's
 `data:` URI, a pasted node, and a stencil's box are plain data.
 

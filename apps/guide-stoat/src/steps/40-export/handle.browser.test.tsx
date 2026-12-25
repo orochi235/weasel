@@ -1,10 +1,11 @@
+import { CANVAS } from '../03-view/page';
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { DEFAULT_HYSTERESIS } from '@weasel-js/core';
 import { isApplePlatform } from '@weasel-js/gestures';
-import { CANVAS, Stoat } from './Stoat';
+import { Stoat } from './Stoat';
 
 type At = { x: number; y: number };
 

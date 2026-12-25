@@ -23,31 +23,31 @@ import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { icon } from '../../icons.gen';
-import { ARRANGE } from './arrange';
+import { ARRANGE } from '../32-editor/arrange';
 import { omissionNote, useStoatClipboard } from './clipboard';
-import { CommandDialogs } from './CommandDialogs';
+import { CommandDialogs } from '../32-editor/CommandDialogs';
 import { useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from './edits';
-import { DispatchLog } from './DispatchLog';
+import { DispatchLog } from '../14-drags/DispatchLog';
 import { ICONS } from './icons';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
 import { OVERVIEW, useOverviewFit } from './overview';
-import { useShownPages } from './paper';
+import { useShownPages } from '../23-containers/paper';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
-import { useRulers } from './rulers';
+import { useRulers } from '../23-containers/rulers';
 import { listedOf } from './SelectionList';
-import { DOCKS } from './shell';
+import { DOCKS } from '../32-editor/shell';
 import { useSideFit } from './sideFit';
 import { FrameReadout, READOUT_DEBUG } from './FrameReadout';
 import { LEAST_ZOOM, SESSION_NODE_LIMIT } from './large';
 import { StencilPalette } from './StencilPalette';
-import { stoatTheme } from './theme';
+import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
-import { STOAT_TOOLS } from './tools';
+import { STOAT_TOOLS } from '../32-editor/tools';
 import './Stoat.css';
 
 /** How far past the pages the view may pan, in world units. */
@@ -105,8 +105,6 @@ const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
   resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
 };
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The color Paint starts with: a pale yellow no box opens in. */
 const FIRST_PAINT = '#ffeda0';
 

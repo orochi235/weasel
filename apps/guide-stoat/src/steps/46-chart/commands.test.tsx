@@ -8,7 +8,7 @@ import { usePages, type DocPages } from '@weasel-js/editor';
 import { useCommands } from './commands';
 import { ID, createBlankScene, createFirstScene } from './document';
 import { addBox } from './edits';
-import { CANVAS } from './Stoat';
+import { CANVAS } from '../03-view/page';
 
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
 vi.mock('@weasel-js/storage', async (original) => ({

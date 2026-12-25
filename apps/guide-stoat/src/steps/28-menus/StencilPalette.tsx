@@ -6,7 +6,7 @@ import { swallowNextClick } from '@weasel-js/routing';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Button } from '@weasel-js/ui/components/Button';
 import { DragGhost } from '@weasel-js/ui/components/DragGhost';
-import { STENCILS, STENCIL_TYPE, type Stencil } from './stencils';
+import { STENCILS, STENCIL_TYPE, type Stencil } from '../27-clipboard/stencils';
 
 /** A stencil's box as a picture: in its button's icon slot, and at a box's size as the ghost of a carry. */
 function StencilFace({ stencil }: { stencil: Stencil }) {

@@ -23,35 +23,34 @@ import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { icon } from '../../icons.gen';
-import { ARRANGE } from './arrange';
-import { omissionNote, useStoatClipboard } from './clipboard';
-import { CommandDialogs } from './CommandDialogs';
+import { ARRANGE } from '../32-editor/arrange';
+import { omissionNote, useStoatClipboard } from '../36-large/clipboard';
+import { CommandDialogs } from '../32-editor/CommandDialogs';
 import { useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, PAPER, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from './edits';
-import { DispatchLog, WatchTrace } from './DispatchLog';
+import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { registerStoatExports } from './exporting';
-import { ICONS } from './icons';
+import { ICONS } from '../36-large/icons';
 import { MENUS, TITLES } from './menus';
 import { useOverview } from './overview';
-import { paintAction } from './paint';
-import { useShownPages } from './paper';
+import { paintAction } from '../36-large/paint';
+import { useShownPages } from '../23-containers/paper';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
-import { useRulers } from './rulers';
+import { useRulers } from '../35-forge/rulers';
 import { listedOf } from './SelectionList';
-import { DOCKS, OVERVIEW } from './shell';
+import { DOCKS, OVERVIEW } from '../31-themes/shell';
 import { FrameReadout, READOUT_DEBUG } from './FrameReadout';
 import { SESSION_NODE_LIMIT } from './large';
 import { StencilPalette } from './StencilPalette';
-import { stoatTheme } from './theme';
+import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
-import { STOAT_TOOLS } from './tools';
+import { STOAT_TOOLS } from '../32-editor/tools';
+import { CANVAS } from '../03-view/page';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
@@ -97,8 +96,6 @@ const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
   resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
 };
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The color Paint starts with: a pale yellow no box opens in. */
 const FIRST_PAINT = '#ffeda0';
 

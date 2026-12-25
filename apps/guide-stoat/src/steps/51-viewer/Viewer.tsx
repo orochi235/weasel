@@ -5,7 +5,7 @@ import { keyLegendsFromMods } from '@weasel-js/gestures';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
-import { ICONS } from '../47-diagram/icons';
+import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../47-diagram/theme';
 import { stoatRuntime } from '../48-feature/runtime';
 import { openSavedDocument, type ViewerScene } from './document';

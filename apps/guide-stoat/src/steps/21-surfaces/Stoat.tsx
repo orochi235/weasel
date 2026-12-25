@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, createToolOptionValues,
   defaultCommitAdapter, defineAction, fitViewToPage, key, useAction, useDepSource, useScene, useYoke, type AddNodeSpec, type NodeId,
-  type Paint, type PlacedPage, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
+  type Paint, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -22,33 +22,33 @@ import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperatio
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { ActionButton } from './ActionButton';
-import { ARRANGE } from './arrange';
-import { BoxColorSlider } from './BoxColorSlider';
+import { ActionButton } from '../16-tools/ActionButton';
+import { ARRANGE } from '../15-keys/arrange';
+import { BoxColorSlider } from '../18-picking/BoxColorSlider';
 import { useCommands, useOpeningFit } from './commands';
-import { GROUP_BORDER, type StoatData } from './drawBox';
-import { ROW_SLOTS, addBox, addedBoxesOf } from './edits';
-import { DispatchLog } from './DispatchLog';
+import { GROUP_BORDER } from '../20-schemas/drawBox';
+import type { StoatData, StoatLayer } from '../18-picking/model';
+import { addBox, canAddBox } from '../18-picking/edits';
+import { DispatchLog } from '../14-drags/DispatchLog';
 import { GridField } from './GridField';
-import { HistoryPanel } from './HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
-import { PageCaption } from './PageCaption';
-import { paintAction } from './paint';
+import { PageCaption } from '../03-view/PageCaption';
+import { paintAction } from '../18-picking/paint';
 import { useStoatPrefs, useSideWidth } from './prefs';
 import { PREFS_ID, Preferences } from './Preferences';
 import { stoatPreset } from './preset';
 import { useRulers } from './rulers';
-import { SelectionList, listedOf } from './SelectionList';
+import { SelectionList, listedOf } from '../18-picking/SelectionList';
 import { useSideFit } from './sideFit';
 import { STOAT_TOOLS } from './tools';
-import { TreePanel } from './TreePanel';
+import { TreePanel } from '../06-ops/TreePanel';
+import { PAGE } from '../03-view/page';
 import './Stoat.css';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
 const OVERVIEW = { width: 240, height: 130 };
-/** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
-export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** The last box's fill: a gradient across the box, left to right, in `'bounds'` units so it moves with it. */
@@ -80,8 +80,6 @@ const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
   resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
 };
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
 /** The most undo entries Stoat keeps. A push past it drops the oldest. */
@@ -169,7 +167,7 @@ function StoatEditor() {
     // B adds a box, between gestures only, so a key pressed mid-drag cannot change what the drag is moving.
     defaultBinding: [{ spec: { ...key('B'), phase: BETWEEN_GESTURES }, opts: { id: 'stoat.addBox.key' } }],
     invoker: { timing: 'immediate', run: () => addBox(scene) },
-    enabled: () => addedBoxesOf(scene).length < ROW_SLOTS || 'The row is full',
+    enabled: () => canAddBox(scene),
   }), [scene]);
   useAction(addBoxAction);
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.

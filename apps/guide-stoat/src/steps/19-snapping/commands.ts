@@ -4,10 +4,10 @@ import {
   type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
-import { CANVAS, PAGE, type StoatLayer } from './Stoat';
-import type { StoatData } from './drawBox';
-import { recolor } from './edits';
+import type { StoatLayer, StoatData } from '../18-picking/model';
+import { canRecolor, recolor } from '../18-picking/edits';
 import { openFromFile, saveToFile } from './file';
+import { CANVAS, PAGE } from '../03-view/page';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -70,6 +70,7 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
     defineAction({
       id: 'stoat.recolor', label: 'Recolor',
       invoker: { timing: 'immediate', run: () => recolor(scene) },
+      enabled: () => canRecolor(scene),
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',

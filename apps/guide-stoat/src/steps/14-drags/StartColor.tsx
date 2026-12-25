@@ -2,9 +2,8 @@ import { useEffect, useMemo } from 'react';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { Field } from '@weasel-js/ui/components/Field';
 import { Slider } from '@weasel-js/ui/components/Slider';
-import type { StoatData } from './drawBox';
+import type { StoatData, StoatLayer } from '../09-actions/model';
 import { BOX_COLORS, boxColorAvailability, boxWithColor, colorIndexOf } from './edits';
-import type { StoatLayer } from './Stoat';
 
 export function StartColor({ scene, id }: { scene: Scene<StoatData, StoatLayer>; id: NodeId }) {
   const preview = useMemo(() => scene.overrides.hold(), [scene]);

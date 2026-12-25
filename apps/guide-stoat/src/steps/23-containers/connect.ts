@@ -2,9 +2,10 @@ import {
   ActionDisabledReason, SNAP_ROLES, SNAP_ROLE_MODS, defineAction, gesturing, not, snapMods, worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
-import { BOX_CENTERS } from './centers';
-import { LINK_PAINTER, type StoatData } from './drawBox';
-import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
+import { BOX_CENTERS } from '../19-snapping/centers';
+import { LINK_PAINTER } from './drawBox';
+import type { StoatData } from './model';
+import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../19-snapping/handle';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type LinkedScene = Scene<StoatData, string, RectPose>;

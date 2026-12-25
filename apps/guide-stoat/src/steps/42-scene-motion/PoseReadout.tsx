@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { documentPose, effectivePose, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { StatRow } from '@weasel-js/ui/components/StatRow';
-import type { StoatLayer } from '../40-export/Stoat';
-import type { StoatData } from '../40-export/drawBox';
+import type { StoatLayer, StoatData } from '../36-large/model';
 
 /** A pose's corner as the readout writes it, in the frame the node's pose is stored in. */
 const corner = (pose: RectPose | undefined): string => (pose ? `${Math.round(pose.x)}, ${Math.round(pose.y)}` : 'None');

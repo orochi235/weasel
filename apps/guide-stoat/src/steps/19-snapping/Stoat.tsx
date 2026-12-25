@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction,
   fitViewToPage, key, useAction, useDepSource, useScene, useYoke, type AddNodeSpec, type NodeId,
-  type Paint, type PlacedPage, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
+  type Paint, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -17,34 +17,32 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Select } from '@weasel-js/ui/components/Select';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { ActionButton } from './ActionButton';
-import { ARRANGE } from './arrange';
+import { ActionButton } from '../16-tools/ActionButton';
+import { ARRANGE } from '../15-keys/arrange';
 import { useCommands } from './commands';
-import { GROUP_BORDER, type StoatData } from './drawBox';
-import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, setBoxColor } from './edits';
-import { DispatchLog } from './DispatchLog';
-import { HistoryPanel } from './HistoryPanel';
+import { GROUP_BORDER } from './drawBox';
+import type { StoatData, StoatLayer } from '../18-picking/model';
+import { BoxColorSlider } from '../18-picking/BoxColorSlider';
+import { addBox, canAddBox } from '../18-picking/edits';
+import { DispatchLog } from '../14-drags/DispatchLog';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
-import { MENU_BAR } from './menus';
-import { PageCaption } from './PageCaption';
-import { paintAction } from './paint';
+import { MENU_BAR } from '../17-presets/menus';
+import { PageCaption } from '../03-view/PageCaption';
+import { paintAction } from '../18-picking/paint';
 import { stoatPreset } from './preset';
 import { useRulers } from './rulers';
-import { SelectionList, listedOf } from './SelectionList';
-import { STOAT_TOOLS } from './tools';
-import { TreePanel } from './TreePanel';
+import { SelectionList, listedOf } from '../18-picking/SelectionList';
+import { STOAT_TOOLS } from '../18-picking/tools';
+import { TreePanel } from '../06-ops/TreePanel';
+import { CANVAS, PAGE } from '../03-view/page';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
 const OVERVIEW = { width: 240, height: 130 };
-/** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
-export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** The last box's fill: a gradient across the box, left to right, in `'bounds'` units so it moves with it. */
@@ -86,8 +84,6 @@ const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
   resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
 };
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
 /** The most undo entries Stoat keeps. A push past it drops the oldest. */
@@ -163,7 +159,7 @@ function StoatEditor() {
     // B adds a box, between gestures only, so a key pressed mid-drag cannot change what the drag is moving.
     defaultBinding: [{ spec: { ...key('B'), phase: BETWEEN_GESTURES }, opts: { id: 'stoat.addBox.key' } }],
     invoker: { timing: 'immediate', run: () => addBox(scene) },
-    enabled: () => addedBoxesOf(scene).length < ROW_SLOTS || 'The row is full',
+    enabled: () => canAddBox(scene),
   }), [scene]);
   useAction(addBoxAction);
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
@@ -178,7 +174,6 @@ function StoatEditor() {
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
   // The sidebar's width, which the seam beside it sets.
   const [side, setSide] = useState(260);
-  const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -216,14 +211,7 @@ function StoatEditor() {
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
         <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
-          <Slider
-            className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
-          />
+          <BoxColorSlider scene={scene} id={ID.start} />
         </Field>
         <Field orientation="row" label="Grid">
           <Select

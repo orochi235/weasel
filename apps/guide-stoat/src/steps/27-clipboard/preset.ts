@@ -4,11 +4,11 @@ import { text } from '@weasel-js/text-tools/presets';
 import { BoxInsert } from './BoxInsert';
 import { connectPreset } from './connect';
 import { BOX_PAINTER, GROUP_FACTORIES, LANE_PAINTER } from './drawBox';
-import { LaneDrops } from './lane';
-import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
+import { LaneDrops } from '../25-followers/lane';
+import { BOX_PROPERTIES, BOX_ROUTING } from '../25-followers/properties';
 import { dropStencilAction } from './stencilDrop';
 import { STENCIL_HANDLER } from './stencilHandler';
-import { BOX_TOOL } from './tools';
+import { BOX_TOOL } from '../21-surfaces/tools';
 
 /** Stoat's own preset: what a canvas needs to draw and make Stoat's boxes, turned on as one item in `features`. */
 export const stoatPreset: FeaturePreset = {

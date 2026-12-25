@@ -7,7 +7,7 @@ import { parseColorBytes, placedPagesOf, viewWorldToScreen } from '@weasel-js/co
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { createFirstScene } from '../36-large/document';
-import { stoatTheme } from '../36-large/theme';
+import { stoatTheme } from '../31-themes/theme';
 import { START, Shading, useShadingColors, type ShadingColors } from './Shading';
 
 type At = { x: number; y: number };

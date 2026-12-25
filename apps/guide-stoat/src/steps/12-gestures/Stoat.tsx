@@ -2,7 +2,7 @@ import { useElementSize } from '@weasel-js/routing/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, nodeShapesOf,
-  useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
+  useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import { delete as del, duplicate, group, nudge, outline } from '@weasel-js/editing/presets';
@@ -17,22 +17,22 @@ import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { ActionButton } from './ActionButton';
+import { ActionButton } from '../09-actions/ActionButton';
 import { useCommands, useOpeningFit } from './commands';
-import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
+import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER } from '../10-deps/drawBox';
+import type { StoatData, StoatLayer } from '../09-actions/model';
 import { BOX_COLORS, addBox, canAddBox, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
 import { GestureLog } from './GestureLog';
-import { HistoryPanel } from './HistoryPanel';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
-import { MENU_BAR } from './menus';
-import { PageCaption } from './PageCaption';
-import { paintAction } from './paint';
-import { SelectionList, listedOf } from './SelectionList';
-import { TreePanel } from './TreePanel';
+import { MENU_BAR } from '../11-save/menus';
+import { PageCaption } from '../03-view/PageCaption';
+import { paintAction } from '../11-save/paint';
+import { SelectionList, listedOf } from '../11-save/SelectionList';
+import { TreePanel } from '../06-ops/TreePanel';
+import { PAGE } from '../03-view/page';
 import './Stoat.css';
 
-/** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
-export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** The last box's fill: a gradient across the box, left to right, in `'bounds'` units so it moves with it. */
@@ -59,8 +59,6 @@ const SIDE = { min: 200, max: 480 };
 const MIN_STAGE_WIDTH = 160;
 const SEAM_WIDTH = 4;
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
 /** The most undo entries Stoat keeps. A push past it drops the oldest. */

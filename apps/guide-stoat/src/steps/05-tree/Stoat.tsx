@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import {
   HOME_VIEW, SceneCanvas, asNodeId, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt,
-  type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
+  type AddNodeSpec, type NodeId, type Paint, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { createGridLayer } from '@weasel-js/guides';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
@@ -11,15 +11,13 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { BOX_PAINTER, LABEL_PAINTER, type StoatData } from './drawBox';
-import { PageCaption } from './PageCaption';
+import { BOX_PAINTER, LABEL_PAINTER } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
+import { PageCaption } from '../03-view/PageCaption';
 import { TreePanel } from './TreePanel';
+import { CANVAS, PAGE } from '../03-view/page';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
-/** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
-export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** How far the buttons may zoom: 25% to 400%. */
@@ -44,8 +42,6 @@ const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => P
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
 const SIDE = { min: 200, max: 480 };
 
-/** The scene's layers, bottom first. */
-export type StoatLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
 /** How far one press of "Turn group" turns it: 15 degrees. */
@@ -106,6 +102,8 @@ function StoatEditor() {
     scene.setPose(ID.group, { ...pose, rotation: (pose.rotation ?? 0) + TURN });
   };
   // --8<-- [end:move-group]
+  // The scene refuses a write to a locked node by throwing, so the buttons are off while the group is locked.
+  const groupLocked = scene.isLocked(ID.group);
   return (
     <div className="stoat">
       <Bar label="View" wrap>
@@ -113,8 +111,8 @@ function StoatEditor() {
         <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
         <Button onClick={fit}>Fit page</Button>
         <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
-        <Button onClick={moveGroup}>Move group</Button>
-        <Button onClick={turnGroup}>Turn group</Button>
+        <Button disabled={groupLocked} onClick={moveGroup}>Move group</Button>
+        <Button disabled={groupLocked} onClick={turnGroup}>Turn group</Button>
       </Bar>
       <div className="stoat-body">
         <div className="stoat-stage">

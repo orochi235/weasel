@@ -3,8 +3,8 @@ import {
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { BOX_CENTERS } from './centers';
-import { LINK_CURSOR } from './cursors';
-import type { StoatData } from './drawBox';
+import { LINK_CURSOR } from '../31-themes/cursors';
+import type { StoatData } from './model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
 import { LINK_STROKE, linkPath, linkPose } from './link';
 

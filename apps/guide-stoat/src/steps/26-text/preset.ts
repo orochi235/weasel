@@ -4,9 +4,9 @@ import { text } from '@weasel-js/text-tools/presets';
 import { BoxInsert } from './BoxInsert';
 import { connectPreset } from './connect';
 import { BOX_PAINTER, GROUP_FACTORIES, LANE_PAINTER } from './drawBox';
-import { LaneDrops } from './lane';
-import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
-import { BOX_TOOL } from './tools';
+import { LaneDrops } from '../25-followers/lane';
+import { BOX_PROPERTIES, BOX_ROUTING } from '../25-followers/properties';
+import { BOX_TOOL } from '../21-surfaces/tools';
 
 // --8<-- [start:stoat-preset]
 /** Stoat's own preset: what a canvas needs to draw and make Stoat's boxes, turned on as one item in `features`. */

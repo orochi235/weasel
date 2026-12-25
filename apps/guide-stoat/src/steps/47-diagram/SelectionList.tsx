@@ -5,8 +5,7 @@ import {
 } from '@weasel-js/core';
 import { plotRootOf } from '@weasel-js/plot';
 import { ItemList } from '@weasel-js/ui/components/ItemList';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 type StoatNode = SceneNode<StoatData, StoatLayer>;

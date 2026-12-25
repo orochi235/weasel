@@ -1,8 +1,7 @@
 import { expect, it } from 'vitest';
 import { asNodeId, createScene, type RectPose, type SnapCollect } from '@weasel-js/core';
-import { BOX_CENTERS } from './centers';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import { BOX_CENTERS } from '../19-snapping/centers';
+import type { StoatData, StoatLayer } from '../18-picking/model';
 
 const LOOSE = asNodeId('loose');
 const GROUP = asNodeId('group');

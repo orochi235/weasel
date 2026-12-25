@@ -2,14 +2,14 @@ import type { Dispatch, SetStateAction } from 'react';
 import { HOME_VIEW, useCommand, zoomAt, type NodeId, type PlacedPage, type Scene, type View } from '@weasel-js/core';
 import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
-import { CANVAS, type StoatLayer } from './Stoat';
+import type { StoatLayer, StoatData } from './model';
 import { addChart, canAddChart } from './chart';
 import { loadFirstDocument } from './document';
-import type { StoatData } from './drawBox';
-import { recolor } from './edits';
+import { canRecolor, recolor } from './edits';
 import { exportBoxes, type StoatFormat } from './exporting';
 import { dropOpens, openFromFile, saveToFile } from './file';
 import { loadLargeDocument } from './large';
+import { CANVAS } from '../03-view/page';
 
 /** How far the zoom commands may zoom: 10% to 400%. A page of the large document fits at about 11%. */
 const ZOOM_LIMITS = { min: 0.1, max: 4 };
@@ -90,7 +90,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     if (pages.shown) pages.goTo(pages.shown.id);
   }, { icon: icon('ui:fit'), enabled: () => pages.shown !== null || 'There are no pages' });
   useCommand('stoat.actualSize', '100%', () => onView(HOME_VIEW), { icon: icon('ui:reset') });
-  useCommand('stoat.recolor', 'Recolor', () => recolor(scene));
+  useCommand('stoat.recolor', 'Recolor', () => recolor(scene), { enabled: () => canRecolor(scene) });
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
   const canPoseGroup = () => {

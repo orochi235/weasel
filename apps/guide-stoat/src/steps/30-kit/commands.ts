@@ -4,10 +4,9 @@ import {
   type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
-import type { StoatLayer } from './Stoat';
-import { PAGE_SIZE } from './document';
-import type { StoatData } from './drawBox';
-import { recolor } from './edits';
+import type { StoatLayer, StoatData } from '../27-clipboard/model';
+import { PAGE_SIZE } from '../27-clipboard/document';
+import { canRecolor, recolor } from '../27-clipboard/edits';
 import { openFromFile, saveToFile } from './file';
 import { shownPage, sizeOf, viewForPage } from './pages';
 
@@ -96,6 +95,7 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     defineAction({
       id: 'stoat.recolor', label: 'Recolor',
       invoker: { timing: 'immediate', run: () => recolor(scene) },
+      enabled: () => canRecolor(scene),
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',

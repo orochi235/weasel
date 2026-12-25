@@ -3,8 +3,7 @@ import {
   useDepRegistry, useDepSource, useSceneAdapter, type ClipboardDep, type PasteOmission, type Scene,
 } from '@weasel-js/core';
 import { useClipboardOps } from '@weasel-js/editing';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 
 /** Why a paste left a copied node out, in words for the status line. */
 const WHY: Record<PasteOmission['reason'], string> = {

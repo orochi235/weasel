@@ -1,10 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { asNodeId, createScene, encodeSceneDocument, type RectPose } from '@weasel-js/core';
-import { STOAT_SCENE } from './document';
-import type { StoatData } from './drawBox';
-import { addBox } from './edits';
+import { STOAT_SCENE } from '../27-clipboard/document';
+import { addBox } from '../27-clipboard/edits';
+import type { StoatData, StoatLayer } from '../27-clipboard/model';
 import { openFromFile } from './file';
-import type { StoatLayer } from './Stoat';
 
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
 vi.mock('@weasel-js/storage', () => ({ pickFile: () => Promise.resolve(disk.picks.shift() ?? null), downloadBlob: () => {} }));

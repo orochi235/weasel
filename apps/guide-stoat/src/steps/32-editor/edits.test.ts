@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { ID, createFirstScene } from './document';
-import { addBox } from './edits';
+import { addBox } from '../27-clipboard/edits';
 
 type StoatScene = ReturnType<typeof createFirstScene>;
 

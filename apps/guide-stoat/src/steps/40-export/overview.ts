@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_MIN_ZOOM, HOME_VIEW, ZOOM_FLOOR, fitViewToBounds, type Bounds, type SceneCanvasApi, type SceneCanvasViewport,
 } from '@weasel-js/core';
-import { OVERVIEW } from './shell';
+import { OVERVIEW } from '../31-themes/shell';
 
 /** The overview's view: `run`, the box around every page, fitted whole, and fitted again when it changes. A long run
  *  fits at a scale under the kit's least zoom, so the overview's own zooming goes down to that scale too. Both

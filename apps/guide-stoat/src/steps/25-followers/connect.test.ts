@@ -2,8 +2,7 @@ import { expect, it } from 'vitest';
 import { createScene, type InvocationCtx, type NodeId } from '@weasel-js/core';
 import { connectAction } from './connect';
 import { ID, STOAT_SCENE } from './document';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 
 type StoatScene = ReturnType<typeof createScene<StoatData, StoatLayer>>;
 

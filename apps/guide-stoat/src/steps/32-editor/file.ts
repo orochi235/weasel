@@ -3,8 +3,7 @@ import {
 } from '@weasel-js/core';
 import { createLatest, createPart } from '@weasel-js/registry';
 import { downloadBlob, pickFile } from '@weasel-js/storage';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from '../27-clipboard/model';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 

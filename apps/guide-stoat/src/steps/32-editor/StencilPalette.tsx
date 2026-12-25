@@ -9,7 +9,7 @@ import {
 } from '@weasel-js/ui-input';
 import { LIST_ROLES, listMode } from '@weasel-js/ui-logic';
 import { DragGhost } from '@weasel-js/ui/components/DragGhost';
-import { STENCILS, STENCIL_TYPE, type Stencil } from './stencils';
+import { STENCILS, STENCIL_TYPE, type Stencil } from '../27-clipboard/stencils';
 
 /** What the palette's rows are to assistive tech. Its rows answer a press and select nothing, which the kit's own
  *  lists read as a grid of rows. */

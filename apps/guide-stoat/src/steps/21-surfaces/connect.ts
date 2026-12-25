@@ -3,8 +3,9 @@ import {
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { boxCenters } from './centers';
-import { LINK_PAINTER, type StoatData } from './drawBox';
-import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
+import { LINK_PAINTER } from '../20-schemas/drawBox';
+import type { StoatData } from '../18-picking/model';
+import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../19-snapping/handle';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type LinkedScene = Scene<StoatData, string, RectPose>;

@@ -5,7 +5,7 @@ import { connectPreset } from './connect';
 import { BOX_PAINTER, GROUP_FACTORIES, LABEL_PAINTER, LANE_PAINTER } from './drawBox';
 import { LaneDrops } from './lane';
 import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
-import { BOX_TOOL } from './tools';
+import { BOX_TOOL } from '../21-surfaces/tools';
 
 /** Stoat's own preset: what a canvas needs to draw and make Stoat's boxes, turned on as one item in `features`. */
 export const stoatPreset: FeaturePreset = {

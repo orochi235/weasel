@@ -5,8 +5,7 @@ import {
   applyLayout, buildGraph, layered, planOf, routesOf, sceneParticipants, type GraphSource,
 } from '@weasel-js/diagram';
 import { rectContainsPoint, rectsOverlap, type Rect } from '@weasel-js/geom';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from './model';
 
 // --8<-- [start:auto-layout]
 /** How Auto layout arranges a page: ranks running right, each connector pointing from one column to the next, 60

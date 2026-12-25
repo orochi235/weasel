@@ -1,54 +1,10 @@
 import {
   commandFill, commandStroke, roundRectPath, textCommand,
-  type DrawCommand, type Fill, type ImageNodeData, type InsertNodeFactories, type NodeInkCtx, type NodeShapeEntry,
+  type DrawCommand, type InsertNodeFactories, type NodeInkCtx, type NodeShapeEntry,
   type RectPose, type Stroke,
 } from '@weasel-js/core';
-import { STOAT_FONT } from './fonts';
-import type { LabelData } from './label';
-
-/** A box: the paint it is drawn in. Its label is a child node of its own, a text node (`label.ts`). */
-export interface BoxData {
-  role: 'box';
-  fill: Fill;
-  stroke: Stroke;
-}
-/** The backdrop: a plain filled rect, which the default painter draws. */
-export interface BackdropData {
-  role: 'backdrop';
-  fill: Fill;
-}
-/** A group: the border the default painter draws around its box, and the panel it fills its box with under its
- *  children, which is also what it is drawn as while it is collapsed. A group the kit's Group action makes gets its
- *  role and border from `GROUP_FACTORIES`. A group is known by its `kind`, which any group has, so no field is
- *  required. */
-export interface GroupData {
-  role?: 'group';
-  border?: Stroke;
-  background?: Fill;
-}
-/** A link from one box to another. Its `dependsOn` names the two boxes and its path derives from them, so the data
- *  holds only the stroke the kit's painter for derived paths draws that path in. */
-export interface LinkData {
-  role: 'link';
-  stroke: Stroke;
-}
-/** A lane: a strip that lays out the boxes dropped into it. Its painter draws the title, because a child node would
- *  be laid out with the boxes. */
-export interface LaneData {
-  role: 'lane';
-  title: string;
-  fill: Fill;
-  stroke: Stroke;
-}
-/** A picture: a dropped or pasted image, made by the kit's image handler. Its data is the kit's, with no role of
- *  Stoat's: core's built-in painter draws any node whose data holds `image.src`, which here is the file's bytes as a
- *  `data:` URI. */
-export interface PictureData extends ImageNodeData {
-  role?: undefined;
-}
-/** What any node in Stoat holds. `role` says which kind of thing it is. A page and the page run hold `undefined`. */
-export type StoatData =
-  | BoxData | LabelData | BackdropData | GroupData | LinkData | LaneData | PictureData | undefined;
+import { STOAT_FONT } from '../26-text/fonts';
+import type { GroupData, StoatData } from '../36-large/model';
 
 /** The opening group's border: a thin dashed gray line around its box. */
 export const GROUP_BORDER: Stroke = { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] };
@@ -59,7 +15,7 @@ export const GROUP_FACTORIES: InsertNodeFactories = {
 };
 
 /** How far a box's corners round, in world units. */
-const CORNER = 10;
+export const CORNER = 10;
 
 /** The device pixels across from which a box is drawn in full. Below it, a box is drawn as a block. */
 export const FULL_FROM_PX = 12;

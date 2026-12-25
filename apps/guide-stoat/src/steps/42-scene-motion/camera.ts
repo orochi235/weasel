@@ -1,6 +1,5 @@
 import { worldPoseOf, type NodeId, type Scene, type SceneCanvasApi } from '@weasel-js/core';
-import type { StoatLayer } from '../40-export/Stoat';
-import type { StoatData } from '../40-export/drawBox';
+import type { StoatLayer, StoatData } from '../36-large/model';
 
 /**
  * Glides the canvas's camera to a node, at the zoom the view has, or further out for a node too big to fit. It aims

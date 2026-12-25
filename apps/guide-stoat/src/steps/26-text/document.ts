@@ -2,11 +2,11 @@ import {
   METRIC_MM, asNodeId,
   type AddNodeSpec, type NodeId, type Page, type Paint, type UseSceneOptions,
 } from '@weasel-js/core';
-import { GROUP_BORDER, type StoatData } from './drawBox';
+import { GROUP_BORDER } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { labelData } from './label';
-import { LANE_LAYOUT, LANE_LAYOUT_KEY } from './lane';
+import { LANE_LAYOUT, LANE_LAYOUT_KEY } from '../25-followers/lane';
 import { LINK_KEY, linkPath, linkPose } from './link';
-import type { StoatLayer } from './Stoat';
 
 /** The document value holding the grid's spacing in world units. It saves with the file and undoes with the rest. */
 export const GRID_KEY = 'stoat:grid';

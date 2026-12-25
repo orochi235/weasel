@@ -1,7 +1,6 @@
 import { asNodeId, createPageRun, type Page, type RectPose, type Scene } from '@weasel-js/core';
 import { createBlankScene } from './document';
-import type { StoatData } from './drawBox';
-import type { StoatLayer } from './Stoat';
+import type { StoatData, StoatLayer } from '../36-large/model';
 
 /** The seed "Open large document" builds from. The same seed builds the same document, box for box. */
 export const LARGE_SEED = 36;

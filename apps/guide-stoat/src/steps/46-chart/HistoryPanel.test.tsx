@@ -2,10 +2,9 @@ import { act, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { decodeSceneDocument, encodeSceneDocument, restorePairedHistory, type RectPose } from '@weasel-js/core';
 import { createFirstScene, loadFirstDocument } from './document';
-import type { StoatData } from './drawBox';
+import type { StoatData, StoatLayer } from './model';
 import { addBox } from './edits';
-import { HistoryPanel } from './HistoryPanel';
-import type { StoatLayer } from './Stoat';
+import { HistoryPanel } from '../07-history/HistoryPanel';
 
 const lastStep = () => screen.getByLabelText('Last step').textContent;
 

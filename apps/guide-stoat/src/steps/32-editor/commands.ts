@@ -4,11 +4,11 @@ import {
 } from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
-import { CANVAS, type StoatLayer } from './Stoat';
+import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { loadFirstDocument } from './document';
-import type { StoatData } from './drawBox';
-import { recolor } from './edits';
+import { canRecolor, recolor } from '../27-clipboard/edits';
 import { dropOpens, openFromFile, saveToFile } from './file';
+import { CANVAS } from '../03-view/page';
 
 /** How far the main canvas may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -66,7 +66,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     if (pages.shown) pages.goTo(pages.shown.id);
   }, { icon: icon('ui:fit') });
   useCommand('stoat.actualSize', '100%', () => onView(HOME_VIEW), { icon: icon('ui:reset') });
-  useCommand('stoat.recolor', 'Recolor', () => recolor(scene));
+  useCommand('stoat.recolor', 'Recolor', () => recolor(scene), { enabled: () => canRecolor(scene) });
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
   const canPoseGroup = () => {

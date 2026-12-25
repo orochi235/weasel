@@ -1,5 +1,5 @@
 import { ANY_MODS, defineAction, type OngoingOverlay } from '@weasel-js/core';
-import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilNamed } from './stencils';
+import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilNamed } from '../27-clipboard/stencils';
 
 /** Lands a stencil carried in from the palette. A carry is a gesture, so the action is bound to one: a carry of the
  *  stencil type, with any modifiers held. It runs from the moment the pointer comes over a canvas until the release,

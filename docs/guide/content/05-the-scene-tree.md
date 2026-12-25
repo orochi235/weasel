@@ -58,7 +58,14 @@ id. Picking waits for Chapter 18.
 
 A label is now a node of its own, so it needs a painter of its own. `BOX_PAINTER` stops drawing labels, and
 `LABEL_PAINTER` draws the label's text centered in the label's pose. The data type grows a `role` field so each
-painter can claim its own nodes:
+painter can claim its own nodes. It moves to a file of its own, `model.ts`, with the layer names: every other
+file reads Stoat's types from there.
+
+```ts
+--8<-- "stoat/src/steps/05-tree/model.ts"
+```
+
+The painters, in `drawBox.ts`:
 
 ```ts
 --8<-- "stoat/src/steps/05-tree/drawBox.ts"

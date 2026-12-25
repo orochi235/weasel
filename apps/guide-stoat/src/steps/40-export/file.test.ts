@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { encodeSceneDocument } from '@weasel-js/core';
 import { ID, createFirstScene } from './document';
 import { addBox } from './edits';
-import { openFromFile } from './file';
+import { openFromFile } from '../36-large/file';
 
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
 vi.mock('@weasel-js/storage', async (original) => ({

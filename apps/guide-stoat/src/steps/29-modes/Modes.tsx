@@ -13,7 +13,7 @@ import * as pathTools from '@weasel-js/path-tools/presets';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { ActionButton } from './ActionButton';
+import { ActionButton } from '../16-tools/ActionButton';
 import { connectPreset } from './connect';
 import { INITIAL, isConnector, type PathData } from './document';
 import { HistoryPanel } from './HistoryPanel';
