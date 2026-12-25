@@ -111,12 +111,12 @@ export function createInsertChain(
   const route = createInsertRoute(ctx, head, tail);
   // A move's mark lasts until the slot is taken out or spliced back in, or the graph matches the chain: a slot moved
   // away and back must not read as moved in a later edit.
-  const next = () => {
+  const next = (): Step | null => {
     const step = nextStep(order, route.live);
     if (!step) for (const s of order) s.moved = 0;
     return step;
   };
-  const begin = (step: Step, ms: number) => {
+  const begin = (step: Step, ms: number): (() => void) => {
     step.slot.moved = 0;
     return route.begin(step, ms);
   };
