@@ -168,6 +168,21 @@ describe('ResolutionView', () => {
     expect(screen.getByRole('row', { name: /guide\.show/ }).textContent).toContain('fires');
   });
 
+  it('resolves a held Space binding and a binding matched by physical key', () => {
+    const tools: Tool[] = [
+      { id: 'hand', eligibility: { always: true }, bindings: [{ spec: { kind: 'keyHeld', key: 'Space' }, actionId: 'hand.hold' }] },
+      { id: 'grid', eligibility: { always: true }, bindings: [{ spec: { kind: 'key', key: '#', code: 'Digit3', mods: { shift: true } }, actionId: 'grid.toggle' }] },
+    ];
+    const actions = ['hand.hold', 'grid.toggle'].map((id) => ({ id, label: id, invoker: { timing: 'immediate' as const, run: () => {} } }));
+    render(<ResolutionView tools={tools} actions={actions} activeToolId="" apple={false} />);
+    choose('gesture', 'keyHeld');
+    expect(screen.getByRole('row', { name: /hand\.hold/ }).textContent).toContain('fires');
+    choose('gesture', 'key');
+    fireEvent.click(screen.getByRole('button', { name: 'shift' }));
+    choose('key', 'Digit3');
+    expect(screen.getByRole('row', { name: /grid\.toggle/ }).textContent).toContain('fires');
+  });
+
   it('resolves a directional wheel binding for the direction picked', () => {
     renderView();
     choose('gesture', 'wheel');

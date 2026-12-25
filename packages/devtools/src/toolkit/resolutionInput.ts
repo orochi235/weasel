@@ -20,6 +20,9 @@
  */
 import { buildRouteRegistry } from '@weasel-js/core/routing';
 import {
+  eventKeyName,
+  keyRouteName,
+  keysTypedBy,
   parseTargetSpec,
   type InputEvent,
   type BodyTarget,
@@ -104,6 +107,8 @@ export interface ResolutionInput {
   mods: ResolutionMods;
   /** For `key` and `keyHeld` gestures: the `KeyboardEvent.key` pressed. */
   key?: string;
+  /** For `key` and `keyHeld` gestures: the `KeyboardEvent.code` of the physical key pressed, if one is picked. */
+  code?: string;
   /** For `wheel` gestures; absent is `'down'`. */
   direction?: ResolutionWheelDirection;
   /** For `pinch` gestures; absent is `'out'`. */
@@ -156,12 +161,14 @@ export function synthesizeInput(input: ResolutionInput): InputEvent {
   const type = input.type ?? PLAIN_TYPE;
   const fingers = input.fingers ?? 2;
 
+  const code = input.code !== undefined ? { code: input.code } : {};
+
   switch (input.gesture) {
     case 'key':
-      return { kind: 'key', ...mods, key: input.key ?? '' };
+      return { kind: 'key', ...mods, key: input.key ?? '', ...code };
 
     case 'keyHeld':
-      return { kind: 'keyHeld', ...mods, key: input.key ?? '', phase: 'down' };
+      return { kind: 'keyHeld', ...mods, key: input.key ?? '', ...code, phase: 'down' };
 
     case 'wheel':
       // `up` is a negative deltaY, as the matcher reads it.
@@ -225,16 +232,37 @@ export function isPredicateTarget(spec: unknown): boolean {
   return typeof t === 'object' && t !== null && 'kindOf' in t;
 }
 
-/** Every key a `gesture` spec (`key` or `keyHeld`) among `specs` names, sorted and once each: what the
- *  picker offers for that gesture, since an event with no key matches no binding. */
-export function keyNamesOf(specs: Iterable<GestureSpec>, gesture: 'key' | 'keyHeld' = 'key'): string[] {
-  // Keyed by lower case: the matcher compares keys case-insensitively.
-  const keys = new Map<string, string>();
+/** One physical press the key picker offers: the `KeyboardEvent.key` it reports, and its `code` when the option is a
+ *  physical key a binding names. `value` identifies the option in the picker. */
+export interface KeyOption {
+  value: string;
+  label: string;
+  key: string;
+  code?: string;
+}
+
+/** The presses the key picker offers for a `gesture` (`key` or `keyHeld`) among `specs`: each key a binding names as
+ *  the key a press reports (`Space` is `' '`), once by lower case since the matcher folds case, and each `code` a
+ *  binding names, sending a key that physical key types in the picked Shift state. Keys first, each list sorted. */
+export function keyOptionsOf(specs: Iterable<GestureSpec>, gesture: 'key' | 'keyHeld' = 'key', shift = false): KeyOption[] {
+  const keys = new Map<string, KeyOption>();
+  const codes = new Map<string, KeyOption>();
   for (const spec of specs) {
     if (spec.kind !== gesture) continue;
-    for (const k of [spec.key].flat()) if (!keys.has(k.toLowerCase())) keys.set(k.toLowerCase(), k);
+    for (const k of [spec.key].flat()) {
+      const key = eventKeyName(k);
+      const lower = key.toLowerCase();
+      if (!keys.has(lower)) keys.set(lower, { value: `key:${key}`, label: keyRouteName(key), key });
+    }
+    for (const c of spec.code === undefined ? [] : [spec.code].flat()) {
+      if (codes.has(c)) continue;
+      const typed = keysTypedBy(c);
+      const key = (typed.find((t) => t.shift === undefined || t.shift === shift) ?? typed[0])?.key ?? '';
+      codes.set(c, { value: `code:${c}`, label: c, key, code: c });
+    }
   }
-  return [...keys.values()].sort();
+  const byLabel = (a: KeyOption, b: KeyOption): number => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0);
+  return [...[...keys.values()].sort(byLabel), ...[...codes.values()].sort(byLabel)];
 }
 
 /** Every finger count a `gesture` spec among `specs` names, ascending; `[2]` when none does. */

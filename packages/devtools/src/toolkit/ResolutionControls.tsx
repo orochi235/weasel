@@ -5,6 +5,7 @@ import type { PointerButton } from '@weasel-js/gestures';
 import type { ReactElement } from 'react';
 import {
   gestureCarriesTarget,
+  type KeyOption,
   RESOLUTION_BUTTONS,
   RESOLUTION_GESTURES,
   RESOLUTION_HOVER_MOTIONS,
@@ -24,13 +25,15 @@ type ModKey = (typeof MOD_KEYS)[number];
 /** Fields whose choices come from the bindings, and so may have none to offer. */
 type OfferedField = 'key' | 'fingers' | 'type';
 
-/** Every field of the input picked; a field whose choices come from the bindings is absent when none offers one. */
-export type ResolutionPicks = Required<Omit<ResolutionInput, OfferedField>> & Pick<ResolutionInput, OfferedField>;
+/** Every field of the input picked, `key` naming the picked {@link KeyOption} by its `value` (its press carries the
+ *  event's key and code); a field whose choices come from the bindings is absent when none offers one. */
+export type ResolutionPicks = Required<Omit<ResolutionInput, OfferedField | 'code'>> & Pick<ResolutionInput, OfferedField>;
+
 
 /** The choices the bindings offer for the current gesture. */
 export interface ResolutionOffers {
-  /** The keys a `key` or `keyHeld` binding names. */
-  keys: readonly string[];
+  /** The presses a `key` or `keyHeld` binding names. */
+  keys: readonly KeyOption[];
   /** The finger counts a touch binding names. */
   fingers: readonly number[];
   /** The MIME or carry types a drop, paste or carry binding names. */
@@ -68,7 +71,7 @@ export function ResolutionControls({ picks, offers, targetOptions, onChange }: R
           label="key"
           orientation="row"
           width="fit"
-          options={offers.keys.map((k) => ({ value: k, label: k }))}
+          options={offers.keys.map(({ value, label }) => ({ value, label }))}
           selectedKey={picks.key}
           onSelectionChange={(next) => onChange({ key: next })}
         />

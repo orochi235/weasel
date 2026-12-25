@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { matchSpec, type GestureSpec } from '@weasel-js/gestures';
 import {
-  fingerCountsOf, gestureCarriesTarget, ingestTypesOf, isPredicateTarget, keyNamesOf, synthesizeInput,
+  fingerCountsOf, gestureCarriesTarget, ingestTypesOf, isPredicateTarget, keyOptionsOf, synthesizeInput,
   RESOLUTION_BODY_TARGETS, RESOLUTION_GESTURES, type ResolutionGesture, type ResolutionInput,
 } from './resolutionInput';
 import { hitPredicate } from '@weasel-js/core';
@@ -194,14 +194,40 @@ describe('every gesture kind', () => {
   });
 });
 
-describe('keyNamesOf', () => {
+describe('keyOptionsOf', () => {
+  const keysOf = (specs: GestureSpec[], gesture: 'key' | 'keyHeld' = 'key') => keyOptionsOf(specs, gesture).map((o) => o.key);
+
   it('offers only the keys of the gesture asked for', () => {
     const specs: GestureSpec[] = [{ kind: 'key', key: 'a' }, { kind: 'keyHeld', key: 'h' }];
-    expect(keyNamesOf(specs, 'key')).toEqual(['a']);
-    expect(keyNamesOf(specs, 'keyHeld')).toEqual(['h']);
+    expect(keysOf(specs, 'key')).toEqual(['a']);
+    expect(keysOf(specs, 'keyHeld')).toEqual(['h']);
   });
 
   it('lists case variants of one key once, as the matcher folds case', () => {
-    expect(keyNamesOf([{ kind: 'key', key: 'z' }, { kind: 'key', key: 'Z' }, { kind: 'key', key: 'a' }] as GestureSpec[])).toEqual(['a', 'z']);
+    expect(keysOf([{ kind: 'key', key: 'z' }, { kind: 'key', key: 'Z' }, { kind: 'key', key: 'a' }])).toEqual(['a', 'z']);
+  });
+
+  it('presses the key a binding alias stands for, labelled as a route names it', () => {
+    for (const [name, key, label] of [['Space', ' ', 'Space'], ['Esc', 'Escape', 'Escape']] as const) {
+      const spec: GestureSpec = { kind: 'key', key: name };
+      const [option] = keyOptionsOf([spec]);
+      expect(option).toMatchObject({ key, label });
+      expect(matchSpec(synthesizeInput({ gesture: 'key', target: 'empty', mods: {}, key: option!.key }), spec, false)).toBe(true);
+    }
+    // One option for an alias and the key it stands for.
+    expect(keysOf([{ kind: 'key', key: 'Space' }, { kind: 'key', key: ' ' }])).toEqual([' ']);
+  });
+
+  it('presses a physical key a binding names by code, typing what that key types', () => {
+    const byCode: GestureSpec = { kind: 'key', key: 'g', code: 'Digit3', mods: { shift: true } };
+    const options = keyOptionsOf([byCode], 'key', true);
+    const physical = options.find((o) => o.code === 'Digit3')!;
+    expect(physical).toMatchObject({ label: 'Digit3', key: '#' });
+    const e = synthesizeInput({ gesture: 'key', target: 'empty', mods: { shift: true }, key: physical.key, code: physical.code! });
+    expect(e).toMatchObject({ key: '#', code: 'Digit3' });
+    // Matched by its code, though its key is not the one the binding spells.
+    expect(matchSpec(e, byCode, false)).toBe(true);
+    expect(matchSpec(e, { kind: 'key', key: '3', mods: { shift: true } }, false)).toBe(false);
+    expect(keyOptionsOf([byCode], 'key', false).find((o) => o.code === 'Digit3')!.key).toBe('3');
   });
 });

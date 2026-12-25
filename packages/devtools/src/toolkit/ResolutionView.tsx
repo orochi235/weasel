@@ -27,7 +27,7 @@ import { isApplePlatform, type InputEvent } from '@weasel-js/gestures';
 import { type ReactElement, useLayoutEffect, useMemo, useState } from 'react';
 import { panelClassFor, SPECIFICITY_HEADER, withUniqueIds } from './gridCells';
 import { ResolutionControls, type ResolutionPicks } from './ResolutionControls';
-import { fingerCountsOf, ingestTypesOf, isPredicateTarget, keyNamesOf, synthesizeInput, targetOptionsFor } from './resolutionInput';
+import { fingerCountsOf, ingestTypesOf, isPredicateTarget, keyOptionsOf, synthesizeInput, targetOptionsFor } from './resolutionInput';
 import s from './tables.module.css';
 import own from './ResolutionView.module.css';
 
@@ -90,12 +90,13 @@ export function ResolutionView({
   const specs = useMemo(() => contributions.flatMap((c) => c.bindings.map((b) => b.spec)), [contributions]);
   const { gesture } = picked;
   const offers = useMemo(() => ({
-    keys: keyNamesOf(specs, gesture === 'keyHeld' ? 'keyHeld' : 'key'),
+    keys: keyOptionsOf(specs, gesture === 'keyHeld' ? 'keyHeld' : 'key', picked.mods.shift === true),
     fingers: fingerCountsOf(specs, gesture === 'multiTouchTap' ? 'multiTouchTap' : 'multiTouch'),
     types: ingestTypesOf(specs, gesture === 'drop' || gesture === 'paste' ? gesture : 'carry'),
-  }), [specs, gesture]);
+  }), [specs, gesture, picked.mods.shift]);
   const targetOptions = useMemo(() => targetOptionsFor(contributions), [contributions]);
-  const key = offered(picked.key, offers.keys);
+  const keyOption = offers.keys.find((o) => o.value === picked.key) ?? offers.keys[0];
+  const key = keyOption?.value;
   const fingers = offered(picked.fingers, offers.fingers);
   const type = offered(picked.type, offers.types);
   const target = targetOptions.some((o) => o.value === picked.target) ? picked.target : DEFAULT_TARGET;
@@ -110,10 +111,11 @@ export function ResolutionView({
 
   const input = useMemo(() => synthesizeInput({
     gesture, target, mods, direction, pinch, motion, held, button,
-    ...(key !== undefined ? { key } : {}),
+    ...(keyOption !== undefined ? { key: keyOption.key } : {}),
+    ...(keyOption?.code !== undefined ? { code: keyOption.code } : {}),
     ...(fingers !== undefined ? { fingers } : {}),
     ...(type !== undefined ? { type } : {}),
-  }), [gesture, target, mods, direction, pinch, motion, held, button, key, fingers, type]);
+  }), [gesture, target, mods, direction, pinch, motion, held, button, keyOption, fingers, type]);
   const [liveCandidates, setLiveCandidates] = useState<ResolvedCandidate[]>([]);
   useLayoutEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- The canvas publishes its context at commit.
