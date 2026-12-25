@@ -51,7 +51,7 @@ export type SceneCanvasInputOptions = StandardActionsProps & Pick<
   Props,
   | 'selectTool' | 'geometryProjection' | 'enableGestureDispatcher' | 'enableKeybindings'
   | 'claimKeys' | 'longPress' | 'modes' | 'versionCheck' | 'onClick' | 'onDoubleClick' | 'routing'
-  | 'sampleLayers' | 'layerVisibility' | 'layerOrder' | 'dpr' | 'toolOptionValues' | 'testHook'
+  | 'sampleLayers' | 'layerVisibility' | 'layerOrder' | 'dpr' | 'toolOptionValues' | 'testHook' | 'shaders'
 >;
 
 /** What the content's bounds are read from, and the camera's ref they are published to. */
@@ -159,7 +159,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
   });
   useSceneColorAt({
     sampleLayers: props.sampleLayers, sceneSlot: overlay.layers.scene, scene, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,
-    viewRef: viewState.viewRef, apiRef: canvas.apiRef, dpr: props.dpr,
+    viewRef: viewState.viewRef, apiRef: canvas.apiRef, dpr: props.dpr, shaders: props.shaders,
   });
 
   // Rides the gesture dispatcher as an OBSERVER rather than an Action binding because the

@@ -1,6 +1,6 @@
 /** The types `renderSceneToPixels` and its siblings take and answer. */
 import type { GlMat3, Rect } from '@weasel-js/geom';
-import type { DrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand, ShaderProgramHandle } from '@weasel-js/renderer';
 import type { PaintOverrides } from './paintOverrides';
 import type { View } from '../core/viewport/view';
 import type { Node, Scene } from 'core/scene/types';
@@ -129,4 +129,7 @@ export interface RasterSessionOptions {
    *  `dispose`; to keep a context, pass `gl`. Default: `OffscreenCanvas` when available, else a detached
    *  DOM canvas. */
   createCanvas?: (widthPx: number, heightPx: number) => HeadlessCanvasLike;
+  /** Custom programs the session's renderer draws with, registered when it is made: a handle from `registerProgram`. A
+   *  command naming a program not registered here draws as it would on a canvas that never registered it. */
+  shaders?: readonly ShaderProgramHandle[];
 }
