@@ -52,7 +52,13 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
     if (closed) return reject(new Error('weasel render worker: the page closed'));
     const id = ++next;
     waiting.set(id, { resolve, reject });
-    ask(size ? { type: 'image', id, src, size } : { type: 'image', id, src });
+    try {
+      ask(size ? { type: 'image', id, src, size } : { type: 'image', id, src });
+    } catch (e) {
+      // A request that never went has nothing to answer it.
+      waiting.delete(id);
+      reject(e);
+    }
   });
   pages.push(askPage);
   if (pages.length === 1) {
