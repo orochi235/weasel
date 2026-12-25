@@ -28,18 +28,24 @@ The advisory `check:size` flags three files 1745 grew: core's `pathEditState.ts`
 (155, and 377 lines long before), and routing's `invoker.ts` (404 lines). Not split.
 
 **The runs**, detached at 2026-12-25 01:20, logs and `.exit` files in S = `/private/tmp/claude-501/s/928290618151/scratchpad/`: `hand4-full` and `hand4-postbuild`.
+Post-build passed. The full run was still going at ~01:30 with 5 failures in two files, neither fixed yet; grep its log for `onto: fail` for any more:
+
+- `scripts/core-inventory.test.ts` (4): 1745's new core exports are not in `packages/core/exports.inventory.json`. Run
+  `npm run inventory:core -- --update` and read the diff against what 1745 means to add (`edgeAspect`, `TransformPreviewRemoval`, and the rest).
+- `scripts/lib/fleet-triggers.test.ts` (1): `typedoc/sourceLinks.mjs` is loaded by `vitest.config.ts` and no trigger covers it. 1744's site-docs change
+  probably brought it in (it touched `scripts/vite-package-docs.ts`); not traced. Triggers live in `scripts/lib/fleet-triggers.*`.
 
 **Next:**
 
-1. Both `.exit` files 0, and the `fleet-tree:` lines naming 415d483cf3: land from the main checkout with `git merge --no-ff batch/2026-12-25-hand4`.
-   On a failure, fix it on the batch, commit, and run `npm run test:fleet -- HEAD --since 415d483cf3` from the batch worktree. Say `HEAD`: given a sha, the
+1. Fix those two (and any later failure), confirm as below, and when that is green land from the main checkout with `git merge --no-ff batch/2026-12-25-hand4`.
+   To confirm: commit on the batch, and run `npm run test:fleet -- HEAD --since 415d483cf3` from the batch worktree. Say `HEAD`: given a sha, the
    runner sees no branch and selects every test. `$S/half4.sh <name> <command...>` runs a command there with its log and exit code in S.
 2. Ledgers, from the main checkout: `node $S/record.mjs $S/ledger-bak 1744 1745 --write` (previewed, nothing saved: 23 and 23 defects, all fixed), then
    `skulkr scour land --hand --dry --tenant weasel`. It should list those two; run it without `--dry` (about 3 minutes, so in the background).
 3. Remove the batch worktree and branch.
 
-**The batch after**: 1742 with its repair (green, `scour1742-group-b1` at 1b1504e2a7; a `minor` react changeset for `observeLaidOut`; it edits
-`watchResize.ts`, which 1739 also changed, so check that merge), and whatever else the guided-drive session ("Weasel skulkr guided fix rounds") sends as green. It commits nothing more to a
+**The batch after**: 1742 with its repair (green, `scour1742-group-b1` at 1b1504e2a7; a `minor` react changeset for `observeLaidOut`; one conflict,
+in `packages/react/src/index.ts`: export both `borderBoxOf` and `observeLaidOut`), and whatever else the guided-drive session ("Weasel skulkr guided fix rounds") sends as green. It commits nothing more to a
 branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
