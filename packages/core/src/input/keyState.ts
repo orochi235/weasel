@@ -14,10 +14,11 @@ export interface KeyStateAttachOptions {
   /** Ignore presses whose target is an input, textarea or contenteditable
    *  element. Their releases are always taken. Default `true`. */
   skipInEditable?: boolean;
-  /** `KeyboardEvent.code`s whose keydown and keyup have their default
-   *  prevented — the keys a game owns, so Space and the arrows stop scrolling
-   *  the page. A press made with Ctrl, Alt or Meta held is left to the browser
-   *  (Ctrl+D still bookmarks), and a keyup is prevented only if its press was. */
+  /** `KeyboardEvent.code`s the poll owns, so Space and the arrows stop
+   *  scrolling the page: a press of one that the poll takes has its keydown's
+   *  default prevented, and so does that press's keyup, wherever it lands. A
+   *  press skipped in an editable element, or made with Ctrl, Alt or Meta held
+   *  (Ctrl+D still bookmarks), is left to the browser, release included. */
   preventDefault?: readonly string[];
 }
 
@@ -91,6 +92,9 @@ function createClaims(owned: ReadonlySet<string>) {
     lift(e: KeyboardEvent): void {
       if (claimed.delete(e.code)) e.preventDefault();
     },
+    drop(): void {
+      claimed.clear();
+    },
   };
 }
 
@@ -126,7 +130,11 @@ export function createKeyState(): KeyState {
     return down.delete(code);
   };
 
+  // Each attachment's claims, dropped with what is down: a keyup after a release has no press of ours to finish.
+  const claimDrops = new Set<() => void>();
+
   const release = () => {
+    for (const drop of claimDrops) drop();
     const changed = down.size > 0 || presses.size > 0 || mods.shift || mods.ctrl || mods.alt || mods.meta;
     down.clear();
     codeSet.clear();
@@ -175,6 +183,7 @@ export function createKeyState(): KeyState {
     attach: (target, options = {}) => {
       const skipInEditable = options.skipInEditable ?? true;
       const claims = createClaims(new Set(options.preventDefault ?? []));
+      claimDrops.add(claims.drop);
       const apple = isApplePlatform();
       const asWindow = isWindow(target);
 
@@ -251,6 +260,7 @@ export function createKeyState(): KeyState {
       return () => {
         for (const [t, type, fn, capture] of on) t.removeEventListener(type, fn, capture);
         unwatch();
+        claimDrops.delete(claims.drop);
         release();
       };
     },

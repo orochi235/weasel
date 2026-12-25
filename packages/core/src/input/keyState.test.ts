@@ -338,6 +338,30 @@ describe('createKeyState', () => {
     expect(fire('keyup', 'Space', { ctrlKey: true }).defaultPrevented).toBe(true);
   });
 
+  describe('preventing the keyup of only a press it claimed', () => {
+    it('leaves alone an owned key’s release in an editable element whose press it skipped', () => {
+      const input = document.body.appendChild(document.createElement('input'));
+      const keys = attached(window, { preventDefault: ['Space'] });
+      expect(fire('keydown', 'Space', { key: ' ' }, input).defaultPrevented).toBe(false);
+      expect(fire('keyup', 'Space', { key: ' ' }, input).defaultPrevented).toBe(false);
+      expect(keys.isDown('Space')).toBe(false);
+    });
+
+    it('still prevents the release in an editable element of a press it claimed outside one', () => {
+      const input = document.body.appendChild(document.createElement('input'));
+      attached(window, { preventDefault: ['Space'] });
+      expect(fire('keydown', 'Space').defaultPrevented).toBe(true);
+      expect(fire('keyup', 'Space', {}, input).defaultPrevented).toBe(true);
+    });
+
+    it('drops its claims on release', () => {
+      const keys = attached(window, { preventDefault: ['Space'] });
+      fire('keydown', 'Space');
+      keys.release();
+      expect(fire('keyup', 'Space').defaultPrevented).toBe(false);
+    });
+  });
+
   it('prevents an owned modifier key, whose own press carries its flag', () => {
     attached(window, { preventDefault: ['AltLeft'] });
     expect(fire('keydown', 'AltLeft', { altKey: true }).defaultPrevented).toBe(true);
