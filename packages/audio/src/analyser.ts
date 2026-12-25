@@ -39,16 +39,16 @@ export function createAnalyserTap(
   // `node` is public surface, so `fftSize` can change under the tap. Time-domain
   // data is sized by `fftSize`; frequency data by half of it.
   let freqScratch = new Uint8Array(0);
-  let timeScratch = new Uint8Array(0);
   const freqBuf = (): Uint8Array<ArrayBuffer> => {
     if (freqScratch.length !== node.frequencyBinCount) {
       freqScratch = new Uint8Array(node.frequencyBinCount);
     }
     return freqScratch;
   };
-  const timeBuf = (): Uint8Array<ArrayBuffer> => {
-    if (timeScratch.length !== node.fftSize) timeScratch = new Uint8Array(node.fftSize);
-    return timeScratch;
+  let sampleScratch = new Float32Array(0);
+  const sampleBuf = (): Float32Array<ArrayBuffer> => {
+    if (sampleScratch.length !== node.fftSize) sampleScratch = new Float32Array(node.fftSize);
+    return sampleScratch;
   };
 
   return {
@@ -63,13 +63,15 @@ export function createAnalyserTap(
       node.getByteTimeDomainData(target);
       return target;
     },
+    // From float samples, not the bytes: a byte rounds a small sample to 128 on one side of zero and away from it on
+    // the other, so a quiet signal's level would hang on its polarity.
     level() {
-      const buf = timeBuf();
-      node.getByteTimeDomainData(buf);
+      const buf = sampleBuf();
+      node.getFloatTimeDomainData(buf);
       let sum = 0;
       for (let i = 0; i < buf.length; i += 1) {
-        // Time-domain bytes center on 128; subtract to get a signed sample.
-        const v = (buf[i] - 128) / 128;
+        // Clamped as the bytes were, so the level stays in 0..1 for a signal past full scale.
+        const v = Math.max(-1, Math.min(1, buf[i]));
         sum += v * v;
       }
       return Math.sqrt(sum / buf.length);
