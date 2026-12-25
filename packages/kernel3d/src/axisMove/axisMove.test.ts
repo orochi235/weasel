@@ -229,20 +229,21 @@ describe('the axis move', () => {
     const shownAfterFrame: boolean[] = [];
     let ends = 0;
     const flat: SnapDep = {
-      begin: () => ({
-        at: (p) => {
-          const marks = [{ kind: 'point' as const, at: p, glyph: 'corner' }];
-          store.set(marks);
-          store.setHeld(true);
-          return { point: p, held: true, marks, landing: { x: 4, y: 5 } };
-        },
-        angle: (theta) => ({ theta, marks: [] }),
-        end() {
-          ends++;
-          store.set([]);
-          store.setHeld(false);
-        },
-      }),
+      begin: () => {
+        const out = store.writer();
+        return {
+          at: (p) => {
+            const marks = [{ kind: 'point' as const, at: p, glyph: 'corner' }];
+            out.write(marks, true);
+            return { point: p, held: true, marks, landing: { x: 4, y: 5 } };
+          },
+          angle: (theta) => ({ theta, marks: [] }),
+          end() {
+            ends++;
+            out.end();
+          },
+        };
+      },
     };
     r.world.scene.overrides.subscribe(() => shownAfterFrame.push(store.held() || store.get().length > 0));
     dragAlong(r, 'y', 1.3, { snap: flat });

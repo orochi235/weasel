@@ -182,7 +182,7 @@ export { createEnteredGroupScope } from '../domains/selection/enteredGroupScope'
 export { assertSnapSourceIds, gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor } from '../domains/snap/gather';
 export type { GatherSnapOptions, GatheredCandidate, SnapCandidateMark } from '../domains/snap/gather';
 export { createSnapOutcomeStore } from '../domains/snap/outcomeStore';
-export type { SnapOutcomeStore } from '../domains/snap/outcomeStore';
+export type { SnapOutcomeStore, SnapOutcomeWriter } from '../domains/snap/outcomeStore';
 export { createSnapReach2d } from '../domains/snap/reach';
 export type { SnapExtent, SnapReach } from '../domains/snap/reach';
 export type { SnapReadoutDep } from '../domains/snap/readoutDep';
@@ -222,11 +222,11 @@ export type { ClosingRun, OwnEndFields, RunLifecycle, RunLifecycleOptions } from
 export { allShapeSources, derivedSources, independentItems, moveSources, rootsAmong, shapeSources, storedDelta, subtreeIds, translateTargets, uncarried } from '../interactions/actions/selectionSubtree';
 export type { SnapBegin, SnapConstrain, SnapDep, SnapGeometry, SnapMods, SnapOutcome, SnapResizeBox, SnapSession } from '../interactions/actions/snapDep';
 export { commitTransformOps, createTransformCommit, createTransformPreview, finishTransformOps, transformFinisher } from '../interactions/actions/transformFinish';
-export type { TransformFinisher, TransformFollower, TransformPreview, TransformPreviewNode } from '../interactions/actions/transformFinish';
+export type { TransformFinisher, TransformFollower, TransformPreview, TransformPreviewNode, TransformPreviewRemoval } from '../interactions/actions/transformFinish';
 export { useActionSet, useStandardDeps } from '../interactions/actions/useActionSet';
 export type { StandardDeps } from '../interactions/actions/useActionSet';
 export type { GestureFrames } from '../interactions/gestures/frames';
-export { CORNER_ANCHORS, EDGE_HANDLE_MIN_RADII, RESIZE_HANDLE_ANCHORS, cornerResizeHandles, fixedCornerOf, handlePoint, hitCornerHandle, isCornerHandle, movedEdges, resizeHandlesFor } from '../interactions/gestures/resizeHandles';
+export { CORNER_ANCHORS, EDGE_HANDLE_MIN_RADII, RESIZE_HANDLE_ANCHORS, cornerResizeHandles, fixedCornerOf, handlePoint, hitCornerHandle, isCornerHandle, edgeAspect, movedEdges, resizeHandlesFor } from '../interactions/gestures/resizeHandles';
 export type { CornerAnchor, CornerEdge, CornerHandle, HandleEdge, ResizeHandleAnchor, ResizeHandleLayout } from '../interactions/gestures/resizeHandles';
 export { AUTO_ORIGIN_PROJECTION, RECT_ORIGIN_PROJECTION } from '../interactions/gestures/shared/originProjection';
 export type { OriginProjection } from '../interactions/gestures/shared/originProjection';

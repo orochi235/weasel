@@ -69,9 +69,9 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
   // A line move keeps its last landing, unheld, through a frame that casts nothing, rather than falling back to a
   // level one; before its first cast, it stays where it began.
   let last: { point: Point; landing: Landing3d } | null = null;
+  const out = store.writer();
   const unsnapped = (p: Point): SnapOutcome => {
-    store.set([]);
-    store.setHeld(false);
+    out.write([], false);
     const kept = frame?.rest && (last ?? { point: req.press, landing: frame.rest });
     return kept ? { ...kept, held: false, marks: [] } : { point: p, held: false, marks: [] };
   };
@@ -109,7 +109,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       let delta = inReach(free);
       let held = false;
       let met: readonly { probe: string; locus: Flat }[] = [];
-      let marks: Parameters<typeof store.set>[0] = [];
+      let marks: Parameters<typeof out.write>[0] = [];
       if (!mods.suspend) {
         const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, free, lens, origin, input, drag.reach === Infinity), resolve, vec3Of);
         const snapped = vec3Of(res.delta);
@@ -121,20 +121,18 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
           marks = resolvedSnapMarks(res.satisfied, delta);
         }
       }
-      store.set(marks);
-      store.setHeld(held);
+      out.write(marks, held);
       const landed = projectPoint(add(anchor, delta), vp);
       if (!landed) return unsnapped(p);
       last = {
         point: { x: base.x + landed.x - screen.x, y: base.y + landed.y - screen.y },
         landing: landingOf(frame.from(anchor), delta, input, probes, met),
       };
-      return { ...last, held, marks: store.get() };
+      return { ...last, held, marks };
     },
     angle: (theta) => ({ theta, marks: [] }),
     end() {
-      store.set([]);
-      store.setHeld(false);
+      out.end();
     },
   };
 }

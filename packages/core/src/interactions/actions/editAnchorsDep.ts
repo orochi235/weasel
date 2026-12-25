@@ -1,13 +1,15 @@
 import type { PointOrigin, Rect } from '@weasel-js/geom';
 import type { Op } from 'core/ops/types';
 import type { CommitSelection } from './defaultCommitAdapter';
-import type { PathEditExtension, PathEditMark, PathEditStore } from 'domains/paths/pathEditExtension';
+import type { PathEditExtension, PathEditMark, PathEditOther, PathEditStore } from 'domains/paths/pathEditExtension';
 import type { HandleLocks } from './edit-anchors/params';
+import type { NodeShapes } from 'canvas/nodeShapeRegistry';
 
-/** An edit as {@link EditAnchorsDep.finishEdit} finishes it: the edited node's world path, and the other nodes' that move with it. */
+/** An edit as {@link EditAnchorsDep.finishEdit} finishes it: the edited node's world path, and the other nodes it
+ *  changes with it, as the extensions answered them: a new world path, data to set, or a removal. */
 export interface FinishedEditFrame {
   path: unknown;
-  others: readonly { id: string; path: unknown }[];
+  others: readonly PathEditOther[];
   /** What the extensions set on the edited node's data beside the path, when they set any. */
   data?: Readonly<Record<string, unknown>> | null;
 }
@@ -80,11 +82,12 @@ export interface EditAnchorsDep {
   editOps?(id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[];
   /** What committing `worldPath` as an edit of `id` would store, read from the ops `editOps` makes for it: each
    *  node it writes, `id` always among them, as its pose (in the node's own frame) and data, per-anchor data
-   *  renumbered by `origins` and the extensions' data laid over it. Null when an extension cannot finish the edit
-   *  or the node cannot store it. A drag's preview shows this, so it matches the commit. */
+   *  renumbered by `origins` and the extensions' data laid over it, and each node it deletes as null. Null when an
+   *  extension cannot finish the edit or the node cannot store it. A drag's preview shows this, so it matches the
+   *  commit. */
   editedShapes?(
     id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[],
-  ): ReadonlyMap<string, { pose: unknown; data: unknown }> | null;
+  ): ReadonlyMap<string, { pose: unknown; data: unknown } | null> | null;
 
   /**
    * Anchors currently selected within the edited path, as **flat anchor
@@ -126,7 +129,7 @@ export interface EditAnchorsDep {
   /**
    * `worldPath`, an edit of `id`'s committed path, finished by every
    * extension's `finishEdit` in turn — path constraints made to hold, say —
-   * with the paths of any other nodes that move with it. Null when one cannot
+   * with the other nodes it changes. Null when one cannot
    * finish it, and the edit should then not happen. `applyEdit` and `editOps`
    * run it themselves; an ongoing edit calls it each frame so its preview is
    * what they will commit. Optional: absent, edits stand as they are.
@@ -140,6 +143,9 @@ export interface EditAnchorsDep {
   store?: PathEditStore;
   /** The canvas's path-edit extensions, in order. */
   extensions?: readonly PathEditExtension[];
+  /** The painters of the scene the edited node is in, which the dep reads and stores its path through
+   *  (`classifyPathStorage`); a preview storing a path passes them too, so what it shows is what commits. */
+  shapes?: NodeShapes;
   /**
    * The extension mark selected in place of anchors, or null. Selecting one
    * clears the anchor selection and selecting anchors clears it, so Delete

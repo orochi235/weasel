@@ -22,4 +22,15 @@ describe('cachedPerScene', () => {
     expect(cached(query(5))).toEqual([-5]);
     expect(cached(query(50))).toEqual([-50]);
   });
+
+  it('measures again each frame when what the view draws keeps no generation', () => {
+    let drawn = true;
+    const cached = cachedPerScene((boxes) => boxes.length);
+    const q = {
+      ...query(0), drawnAs: () => (drawn ? 'full' : null), drawnGeneration: Number.NaN,
+    } as unknown as SnapCollect;
+    expect(cached(q)).toBe(1);
+    drawn = false;
+    expect(cached(q)).toBe(0);
+  });
 });

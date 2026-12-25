@@ -3,9 +3,9 @@
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { Affordance, AffordanceBinding, AffordanceRegion, CommonAffordanceScratch } from './types';
 import type { ChromeState } from 'core/selection/chromeState';
-import { pathToAnchors, type AnchorSet, type PolygonPath } from '@weasel-js/geom';
+import type { PolygonPath } from '@weasel-js/geom';
 import { enumerateAnchors } from 'interactions/actions/edit-anchors/geometry';
-import type { PathEditExtension } from 'domains/paths/pathEditExtension';
+import { pathEditTarget, type PathEditExtension } from 'domains/paths/pathEditExtension';
 import { ANCHOR_HIT_BASE_PX } from 'core/device/targets';
 
 /**
@@ -227,10 +227,7 @@ function extensionParts(
     const pose = anchorState!.getPose(editingId);
     const node = anchorState!.getNode(editingId);
     if (!node || !pose || (pose as { kind?: string }).kind !== 'polygon') return [];
-    const target = {
-      id: editingId, node, path: pose as PolygonPath, anchors: pathToAnchors(pose as PolygonPath) as AnchorSet,
-      scale, anchorHitPx: hitRadius,
-    };
+    const target = pathEditTarget(editingId, node, pose as PolygonPath, { scale, anchorHitPx: hitRadius });
     return extensions.flatMap((ext) => ext.parts!(target).map((part): AffordanceRegion => ({
       id: `${editingId}:${part.hitKind}`,
       targetId: null,

@@ -97,4 +97,30 @@ describe('SnapSession.angle', () => {
   it('steps by a negative step as by its size', () => {
     expect(session({ constrain: { step: -0.7 } }, []).angle(6.4, SHIFT).theta).toBeCloseTo(6.3, 9);
   });
+
+  it('keeps Shift\'s step over a source that requires another angle', () => {
+    const required: SnapSource = {
+      id: 'req', roles: [], gestures: ['rotate'], collect: () => [],
+      *angles() { yield { angle: 20 * DEG_TO_RAD, required: true }; },
+    };
+    const s = session({ constrain: { step: 15 * DEG_TO_RAD } }, [required]);
+    expect(s.angle(20 * DEG_TO_RAD, SHIFT).theta).toBeCloseTo(15 * DEG_TO_RAD, 9);
+  });
+
+  it('steps to the nearest multiple with the pivot at the press', () => {
+    const s = session({ press: { x: 0, y: 0 }, constrain: { step: 15 * DEG_TO_RAD } }, []);
+    expect(s.angle(16 * DEG_TO_RAD, SHIFT).theta).toBeCloseTo(15 * DEG_TO_RAD, 9);
+    expect(s.angle(29 * DEG_TO_RAD, SHIFT).theta).toBeCloseTo(30 * DEG_TO_RAD, 9);
+  });
+
+  it('ranks required source angles by nearness with no press radius, and reaches nothing else', () => {
+    const required = (...degs: number[]): SnapSource => ({
+      id: 'req', roles: [], gestures: ['rotate'], collect: () => [],
+      *angles() { for (const d of degs) yield { angle: d * DEG_TO_RAD, required: true }; },
+    });
+    const s = session({ press: { x: 0, y: 0 } }, [required(0, 30)]);
+    expect(s.angle(25 * DEG_TO_RAD, FREE).theta).toBeCloseTo(30 * DEG_TO_RAD, 9);
+    expect(session({ press: { x: 0, y: 0 } }, [at(25 * DEG_TO_RAD)]).angle(25.001 * DEG_TO_RAD, FREE).theta)
+      .toBeCloseTo(25.001 * DEG_TO_RAD, 9);
+  });
 });

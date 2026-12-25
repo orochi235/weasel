@@ -105,6 +105,7 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
           previewIds: preview.previewIds,
           previewData: preview.previewData,
           previewAdds: preview.previewAdds,
+          previewRemoves: preview.previewRemoves,
         };
       },
     },

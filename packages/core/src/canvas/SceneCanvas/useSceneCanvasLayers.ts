@@ -1,3 +1,4 @@
+import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { type RedrawSource, type RenderLayer } from 'core/layers/render';
 import type { PaintOverrides } from '../paintOverrides';
@@ -165,6 +166,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
     planeOfNode: args.planeOfNode,
     frameOf: (id) => nodeFrameOf(scene as never, scene.get(id as NodeId)),
     anchorHitPx: sizes.anchor,
+    shapes: nodeShapesOf(scene),
   }, overlayConfig);
 
   const drawnScene = useMemo(() => drawnBoundsScene(scene), [scene]);

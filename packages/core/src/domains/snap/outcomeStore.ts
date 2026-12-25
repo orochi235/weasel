@@ -1,40 +1,67 @@
 import type { SnapMark } from './types';
 import type { Point } from '@weasel-js/geom';
-import { createEmitter } from '@weasel-js/registry';
+import { createClaims, createEmitter } from '@weasel-js/registry';
 
-/** The marks of the snap in flight, for the readout to draw, and whether a snap holds the gesture. */
+/** One writer's place in a {@link SnapOutcomeStore}: a snap session, or an overlay showing marks of its own. */
+export interface SnapOutcomeWriter<P = Point> {
+  /** Show `marks`, and whether a snap holds the gesture, as this writer's outcome: one change, one notification.
+   *  The first write claims the store, over any writer already in it. */
+  write(marks: readonly SnapMark<P>[], held: boolean): void;
+  /** Leave the store, uncovering the writer beneath. Again, or before any write, does nothing; a write after it
+   *  claims the store afresh. */
+  end(): void;
+}
+
+/** The marks of the snap in flight, for the readout to draw, and whether a snap holds the gesture. Several writers
+ *  can hold it at once, as a placement does while a cursor's trail is live; it shows the newest one's outcome. */
 export interface SnapOutcomeStore<P = Point> {
   get(): readonly SnapMark<P>[];
-  set(marks: readonly SnapMark<P>[]): void;
   /** Whether a snap holds the gesture in flight, a target with no mark (a grid's) included: true from the frame one
-   *  takes hold until the frame it lets go or the gesture ends. Only a snap session writes it, so marks another
-   *  writer sets leave it as it is. */
+   *  takes hold until the frame it lets go or the gesture ends. */
   held(): boolean;
-  setHeld(held: boolean): void;
-  /** Called when the marks or `held` change. */
+  /** A new writer, holding no place until it writes. */
+  writer(): SnapOutcomeWriter<P>;
+  /** Called when the marks or `held` shown change. */
   subscribe(listener: () => void): () => void;
 }
 
-const NONE: readonly never[] = [];
+interface Shown<P> {
+  marks: readonly SnapMark<P>[];
+  held: boolean;
+}
 
-/** An empty outcome store. Every `set` notifies, except clearing marks that are already empty; `setHeld` notifies
- *  when it changes `held`. */
+const NONE: readonly never[] = [];
+const EMPTY: Shown<never> = { marks: NONE, held: false };
+
+/** An empty outcome store. It notifies when what it shows changes: never for an empty, unheld outcome over the
+ *  same. */
 export function createSnapOutcomeStore<P = Point>(): SnapOutcomeStore<P> {
-  let marks: readonly SnapMark<P>[] = NONE;
-  let holding = false;
+  const claims = createClaims<Shown<P>>();
   const changed = createEmitter();
+  let shown: Shown<P> = EMPTY;
+  claims.subscribe(() => {
+    const next = claims.current() ?? EMPTY;
+    if (next.marks === shown.marks && next.held === shown.held) return;
+    shown = next;
+    changed.emit();
+  });
   return {
-    get: () => marks,
-    set(next) {
-      if (next.length === 0 && marks.length === 0) return;
-      marks = next.length === 0 ? NONE : next;
-      changed.emit();
-    },
-    held: () => holding,
-    setHeld(next) {
-      if (next === holding) return;
-      holding = next;
-      changed.emit();
+    get: () => shown.marks,
+    held: () => shown.held,
+    writer() {
+      let mine: ReturnType<typeof claims.claim> | null = null;
+      return {
+        write(marks, held) {
+          const next: Shown<P> = marks.length === 0 && !held ? EMPTY : { marks: marks.length === 0 ? NONE : marks, held };
+          if (mine) mine.set(next);
+          else mine = claims.claim(next);
+        },
+        end() {
+          const was = mine;
+          mine = null;
+          was?.release();
+        },
+      };
     },
     subscribe: changed.subscribe,
   };

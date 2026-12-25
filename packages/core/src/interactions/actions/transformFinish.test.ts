@@ -51,4 +51,16 @@ describe('createTransformPreview', () => {
     expect(preview.previewAdds()).toEqual([]);
     expect(preview.poses().get('kid' as NodeId)).toEqual({ x: 4 });
   });
+
+  it('shows a node a follower removes gone, whatever a later follower says of it', () => {
+    const stored = { a: { x: 0 }, link: { x: 1 } };
+    const removes: TransformFollower = { preview: () => [{ id: 'link', remove: true }], finish: (ops) => [...ops] };
+    const poses: TransformFollower = { preview: () => [{ id: 'link', pose: { x: 5 } }], finish: (ops) => [...ops] };
+    const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
+    const preview = createTransformPreview({ transformFollowers: [removes, poses] } as never, scene(stored), () => frame);
+    expect([...preview.previewRemoves()]).toEqual(['link']);
+    expect([...preview.previewIds()]).toEqual(['a']);
+    expect(preview.poses().has('link' as NodeId)).toBe(false);
+  });
 });
+

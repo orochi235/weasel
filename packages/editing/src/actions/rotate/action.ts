@@ -77,6 +77,7 @@ export const rotateAction: Action = inPlane(defineAction({
         previewIds: preview.previewIds,
         previewData: preview.previewData,
         previewAdds: preview.previewAdds,
+        previewRemoves: preview.previewRemoves,
       };
     },
   },

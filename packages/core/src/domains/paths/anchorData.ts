@@ -5,7 +5,7 @@
  * new point came from (`editAnchorSetTracked`); everything here follows it.
  */
 import { anchorOriginsOf, remapAnchorValues, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
-import { blendVertexWidths, type VertexWidth } from '@weasel-js/paint';
+import { blendVertexWidths, vertexWidthFallbackOf, type VertexWidth } from '@weasel-js/paint';
 import type { Skin } from '@weasel-js/animator';
 import { remapSkin } from '../../animation/rig/skinBinding';
 
@@ -15,7 +15,7 @@ const COLOR_STRIDE = 4;
 interface AnchorDataCarrier {
   skin?: Skin;
   vertexColors?: number[];
-  stroke?: { vertexColors?: number[]; vertexWidths?: VertexWidth[]; width?: unknown } | null;
+  stroke?: { vertexColors?: number[]; vertexWidths?: VertexWidth[]; width?: number | { px: number } } | null;
 }
 
 type Edit = { before: PolygonPath; after: PolygonPath; origins: readonly (PointOrigin | null)[] };
@@ -25,11 +25,11 @@ const swapped = (w: VertexWidth): VertexWidth => (typeof w === 'number' ? w : { 
 /**
  * A stroke's `vertexWidths` through an edit. A kept anchor keeps its entry,
  * its sides traded where its subpath now runs the other way; a made one
- * blends the two it came between (`blendVertexWidths`); a deleted one's
- * entry goes. Unset stays `NaN`.
+ * blends the two it came between (`blendVertexWidths`) against what an unset
+ * entry draws at (`vertexWidthFallbackOf`); a deleted one's entry goes.
+ * Unset stays `NaN`.
  */
-function carryWidths(widths: readonly VertexWidth[], width: unknown, { before, after, origins }: Edit): VertexWidth[] {
-  const fallback = typeof width === 'number' ? width : Number.NaN;
+function carryWidths(widths: readonly VertexWidth[], fallback: number, { before, after, origins }: Edit): VertexWidth[] {
   return anchorOriginsOf(before, after, origins).map((o) => {
     if (!o) return Number.NaN;
     let entry: VertexWidth = widths[o.a] ?? Number.NaN;
@@ -61,7 +61,7 @@ export function anchorDataPatch(
     patch.stroke = {
       ...stroke,
       ...(stroke.vertexColors ? { vertexColors: colors(stroke.vertexColors) } : {}),
-      ...(stroke.vertexWidths ? { vertexWidths: carryWidths(stroke.vertexWidths, stroke.width, edit) } : {}),
+      ...(stroke.vertexWidths ? { vertexWidths: carryWidths(stroke.vertexWidths, vertexWidthFallbackOf(stroke), edit) } : {}),
     };
   }
   return patch as Record<string, unknown>;

@@ -62,14 +62,14 @@ export function measuredSegmentCommands(
   return out;
 }
 
-/** The glyph for `glyph` on (x, y), `r` from center to edge, with `label`
+/** The glyph for `glyph` on (x, y), `r` from center to edge, stroked `width` px wide, with `label`
  *  above and to its right. An unknown glyph name draws as `anchor`. */
 export function glyphCommands(
-  glyph: string, x: number, y: number, label: string | undefined, color: string, r = 5, fontSize = 11,
+  glyph: string, x: number, y: number, label: string | undefined, color: string, r = 5, fontSize = 11, width = 1.5,
 ): DrawCommand[] {
   const d = pathSnapGlyph(glyph as PathSnapKind, x, y, r) ?? pathSnapGlyph('anchor', x, y, r);
   const out: DrawCommand[] = [
-    { kind: 'path', path: pathFromD(d), stroke: { paint: { color }, width: 1.5 } },
+    { kind: 'path', path: pathFromD(d), stroke: { paint: { color }, width } },
   ];
   if (label) {
     out.push(textCommand(x + r + 3, y - r - fontSize - 2, label, { fontSize }, undefined, undefined, undefined, {

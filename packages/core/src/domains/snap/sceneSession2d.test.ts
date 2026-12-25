@@ -137,6 +137,31 @@ describe('createSnapSession2d', () => {
     expect(seen[0].probes[0].at.x).toBeCloseTo(200, 9);
   });
 
+  it('places no geometry probe on an outline the view does not draw, falling back to the press', () => {
+    const s = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const g = s.add({ kind: 'group', layer: 'main', pose: { x: 200, y: 0, width: 100, height: 100 }, data: null });
+    s.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 100, height: 100 }, data: {}, parent: g });
+    const seen: SnapCollect[] = [];
+    createSnapSession2d({
+      scene: s as unknown as Scene<unknown, string, unknown>, view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, gesture: 'move',
+      press: { x: 205, y: 50 }, ids: [g as string],
+      // The group is drawn as one box, so none of its members' paths shows.
+      lod: { rungOf: (id) => (id === g ? 'box' : undefined), skips: (id) => id === g },
+      sources: [{ id: 'outline', roles: ['geometry'], collect(q) { seen.push(q); return []; } }],
+    }).at({ x: 205, y: 50 }, { suspend: false, constrain: false });
+    expect(seen[0].probes[0].at).toEqual({ x: 205, y: 50 });
+  });
+
+  it('looks for a move\'s geometry probe within the widest reach of the sources taking that role', () => {
+    const { scene, b } = fixture();
+    const seen: SnapCollect[] = [];
+    createSnapSession2d({
+      scene, view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, gesture: 'move', press: { x: 212, y: 50 }, ids: [b],
+      sources: [{ id: 'outline', roles: ['geometry'], reachPx: 20, collect(q) { seen.push(q); return []; } }],
+    }).at({ x: 212, y: 50 }, { suspend: false, constrain: false });
+    expect(seen[0].probes[0].at.x).toBeCloseTo(200, 9);
+  });
+
   it('holds a move to `along`, and leaves out the sources `omit` names', () => {
     const { scene, b } = fixture();
     const seen: SnapCollect[] = [];
