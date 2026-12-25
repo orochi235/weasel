@@ -23,16 +23,17 @@ export function createResumeWatch(
 
   // Resume on a user gesture, and keep listening until one takes. On touch a
   // tap grants activation at pointerup, touchend and click, not at pointerdown
-  // or touchstart, so the first events of a first tap resume nothing.
+  // or touchstart, so the first events of a first tap resume nothing. Listened for on the way down (capture), so
+  // a control that stops a gesture's propagation still unlocks audio.
   const gestures = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
   const onGesture = (): void => { void hooks.unlock().catch(() => undefined); };
   const arm = (): void => {
     if (typeof window === 'undefined') return;
-    for (const g of gestures) window.addEventListener(g, onGesture, { passive: true });
+    for (const g of gestures) window.addEventListener(g, onGesture, { capture: true, passive: true });
   };
   const disarm = (): void => {
     if (typeof window === 'undefined') return;
-    for (const g of gestures) window.removeEventListener(g, onGesture);
+    for (const g of gestures) window.removeEventListener(g, onGesture, { capture: true });
   };
   // A closed context never runs again, so no gesture can resume it.
   if (ctx.state !== 'running' && ctx.state !== 'closed') arm();
