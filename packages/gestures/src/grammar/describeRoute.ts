@@ -1,5 +1,6 @@
 import { getGestureDescriptor, type GestureName } from './gestures';
 import { foldKeyRoute } from './keyRouteGrammar';
+import { decodeMimeList } from './routeEscape';
 import type { ParsedRoute, PhaseAtom, ParsedModifiers, ModifierKey } from './routeGrammar';
 import { parseTargetSpec } from '../ui/matchTarget';
 import type { ModSpec, TargetSpec } from '../ui/spec';
@@ -173,6 +174,16 @@ function targetClause(target: string | undefined, hasTarget: boolean): string {
   return ` on ${targetNoun(target)}`;
 }
 
+/** A MIME list arg as prose: its globs unescaped, one or another. */
+function mimeNoun(arg: string | undefined): string | undefined {
+  return arg === undefined ? undefined : joinOr(decodeMimeList(arg));
+}
+
+function joinOr(parts: readonly string[]): string {
+  if (parts.length <= 2) return parts.join(' or ');
+  return `${parts.slice(0, -1).join(', ')}, or ${parts[parts.length - 1]}`;
+}
+
 function carryOnto(target: string | undefined): string {
   if (target === undefined || target === '*') return 'onto the canvas';
   return `onto ${targetNoun(target)}`;
@@ -238,11 +249,11 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
       return userDoes(required, `drags${target}${button}`);
     }
     case 'drop':
-      return userDoes(required, `drops ${arg ?? 'any'} content onto the canvas`);
+      return userDoes(required, `drops ${mimeNoun(arg) ?? 'any'} content onto the canvas`);
     case 'carry':
-      return userDoes(required, `carries ${arg ?? 'anything'} ${carryOnto(parsed.target)}`);
+      return userDoes(required, `carries ${mimeNoun(arg) ?? 'anything'} ${carryOnto(parsed.target)}`);
     case 'paste':
-      return userDoes(required, `pastes ${arg ?? 'any'} content`);
+      return userDoes(required, `pastes ${mimeNoun(arg) ?? 'any'} content`);
   }
 }
 
