@@ -1,5 +1,5 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepSource,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepRegistry, useDepSource,
   type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
@@ -17,11 +17,12 @@ declare module '@weasel-js/core' {
 
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
- *  label on the boxes layer, on the page it was drawn on, as one undo entry; any other kind goes to the dep it
- *  covers, which is how a dropped image becomes a node. */
+ *  label on the boxes layer, in the entered group or on the page it was drawn on, as one undo entry; any other kind
+ *  goes to the dep it covers, which is how a dropped image becomes a node. */
 export function BoxInsert({ scene }: PresetComponentProps) {
   // The same store Stoat opened: the same storage, prefix, and schema.
   const prefs = useStoatPrefs();
+  const deps = useDepRegistry();
   useDepSource('insert', (below): InsertDep => ({
     layer: () => 'boxes',
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
@@ -33,9 +34,13 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
       const id = scene.mintId();
       const { x, y, width, height } = bounds;
-      // Where a new node lands: the page under the point the drag began at, and the way a world pose becomes a
-      // pose in that page's frame. Off every page, it lands at the top of the tree, and the pose stays as it is.
-      const site = insertSite(scene, { at: ends?.site ?? ends?.start ?? { x, y } });
+      // Where a new node lands: the group this canvas has entered, if it takes one, else the page under the point the
+      // drag began at. It also answers the way a world pose becomes a pose in that parent's frame. Off every page, the
+      // box lands at the top of the tree, and the pose stays as it is.
+      const site = insertSite(scene, {
+        at: ends?.site ?? ends?.start ?? { x, y },
+        into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
+      });
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
       // as the box is made.
       const box: BoxData = {
