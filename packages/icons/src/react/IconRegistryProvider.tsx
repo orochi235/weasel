@@ -44,19 +44,22 @@ function useOwnedRegistry(
   const provided = useRef(variants);
   // Teardown waits a microtask: StrictMode's rehearsal and a new `variants` set up again at once and cancel it,
   // so a load in flight survives them; a real unmount drops every variant, and a load in flight with it.
-  const generation = useRef(0);
+  const teardown = useRef<{ cancelled: boolean } | null>(null);
   const dropped = useRef(false);
   useEffect(() => {
-    generation.current++;
+    if (teardown.current) teardown.current.cancelled = true;
+    teardown.current = null;
     if (dropped.current || provided.current !== variants) {
       dropped.current = false;
       provided.current = variants;
       registry.provideVariants(variants ?? {}, { replace: true });
     }
     return () => {
-      const at = ++generation.current;
+      const pending = { cancelled: false };
+      teardown.current = pending;
       queueMicrotask(() => {
-        if (generation.current !== at) return;
+        if (pending.cancelled) return;
+        teardown.current = null;
         dropped.current = true;
         registry.provideVariants({}, { replace: true });
       });
