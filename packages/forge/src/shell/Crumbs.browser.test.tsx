@@ -21,7 +21,7 @@ function mount(width: number) {
     <div style={{ display: 'flex', width, font: '13px sans-serif' }}>
       <button type="button">before</button>
       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
-        {renderTitle!(title, { config: {} } as never)}
+        {renderTitle!(title ?? '', { config: {} } as never)}
       </span>
     </div>,
   );

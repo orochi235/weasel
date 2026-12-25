@@ -19,8 +19,10 @@ const lab = {
   focusedTrialId: 't1',
 } as unknown as LabContextValue;
 
+const JSON_HEADERS = { headers: { 'Content-Type': 'application/json' } };
+
 function serve(answer: IssuesAnswer, status = 200) {
-  const fetch = vi.fn(async () => new Response(JSON.stringify(answer), { status, headers: { 'Content-Type': 'application/json' } }));
+  const fetch = vi.fn(async () => new Response(JSON.stringify(answer), { status, ...JSON_HEADERS }));
   vi.stubGlobal('fetch', fetch);
   return fetch;
 }
@@ -171,7 +173,7 @@ describe('TrackedIssues', () => {
     expect(screen.getByText('No open issues for Slider.')).toBeTruthy();
     fireEvent.click(report);
     expect(open).not.toHaveBeenCalled();
-    await act(async () => answer(new Response(JSON.stringify({ ...CHECKOUT, branch: 'b', commit: 'def5678', issues: [] }))));
+    await act(async () => answer(new Response(JSON.stringify({ ...CHECKOUT, branch: 'b', commit: 'def5678', issues: [] }), JSON_HEADERS)));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: 'Report' }));
     const body = new URL(open.mock.calls[0]![0] as string).searchParams.get('body')!;
@@ -191,7 +193,7 @@ describe('TrackedIssues', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
     fireEvent.focus(window);
     expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(true);
-    await act(async () => answer(new Response(JSON.stringify({ ...CHECKOUT, commit: 'fed9876', issues: [] }))));
+    await act(async () => answer(new Response(JSON.stringify({ ...CHECKOUT, commit: 'fed9876', issues: [] }), JSON_HEADERS)));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(false));
     expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Thumb drifts');
     fireEvent.click(screen.getByRole('button', { name: 'Report' }));

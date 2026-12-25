@@ -184,7 +184,7 @@ export function FrameView(props: FrameViewProps) {
 
   useEffect(
     () => mountFrame({ inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, setPending }),
-    [inView, src, connectRef, latestRef, handedOn, link, generation],
+    [inView, src, connectRef, latestRef, handedOn, link, generation, setPending],
   );
 
   useEffect(() => {

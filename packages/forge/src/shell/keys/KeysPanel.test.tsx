@@ -198,7 +198,7 @@ describe('keyRows', () => {
   });
 
   it('gives a held binding one chip per key it names', () => {
-    const held = { kind: 'keyHeld', key: ['p', 'q'] } as const;
+    const held: GestureSpec = { kind: 'keyHeld', key: ['p', 'q'] };
     const rows = keyRows([go], [], undefined, [{ id: 'x', bindings: [{ actionId: 'x.go', spec: held }] }]);
     expect(rows[0]!.others).toEqual([describeBinding({ kind: 'keyHeld', key: 'p' }), describeBinding({ kind: 'keyHeld', key: 'q' })]);
   });

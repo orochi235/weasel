@@ -349,7 +349,9 @@ describe('swapTrial', () => {
     const second = labRef?.trials[1]?.id;
     await act(async () => labRef?.focusTrial(labRef?.trials[0]?.id ?? ''));
     let swapped: string | null | undefined;
-    await act(async () => void (swapped = labRef?.swapTrial(labRef?.trials[0]?.id ?? '', 'StubB')));
+    await act(async () => {
+      swapped = labRef?.swapTrial(labRef?.trials[0]?.id ?? '', 'StubB');
+    });
     expect(labRef?.trials.map((t) => t.instrumentName)).toEqual(['StubB', 'Stub']);
     expect(swapped).toBe(labRef?.trials[0]?.id);
     expect(labRef?.swapTrial('no such trial', 'StubB')).toBeNull();

@@ -320,6 +320,11 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
  * The view's handshake with its frame: `connect` hands a loaded frame a port, `link` holds what came of it, and
  * `adopt` takes over the link of a frame handed on from the view before this one.
  */
+/** Sends the frame the action presses held for its `init`, in order, and forgets them. */
+function sendPresses(current: Link, presses: { readonly current: string[] }): void {
+  for (const path of presses.current.splice(0)) current.channel.send({ type: 'action', path });
+}
+
 export function useFrameLink(opts: FrameLinkOptions): {
   connect(frame: HTMLIFrameElement): void;
   adopt(adopted: Link): void;
@@ -334,7 +339,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
     current.sent = { config: storyConfig(live.config), state: live.state, globals: liveGlobals };
     current.inputs += 1;
     current.channel.send({ type: 'init', ...current.sent });
-    for (const path of presses.current.splice(0)) current.channel.send({ type: 'action', path });
+    sendPresses(current, presses);
   }, [latestRef, presses]);
 
   const deps: LinkDeps = { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, presses, init };

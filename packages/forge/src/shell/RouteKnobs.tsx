@@ -1,7 +1,7 @@
 import { type InstrumentList, TrialIdContext, useLabContext, useTrialState } from '@weasel-js/labkit';
 import { type ConfigSchema, configValueAt } from '@weasel-js/labkit/config';
 import { useWindowEvent } from '@weasel-js/react';
-import { setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { isClearedKnob, knobPaths, knobsToParams, paramsToKnobs, paramsToPins, reservedParams, sameLeafValue, withoutPins } from '../route/url';
 import { routedTrial } from './routedTrial';
@@ -88,9 +88,9 @@ export function linkedConfig(schema: ConfigSchema<unknown>, params: Readonly<Rec
     const keys = path.split('.');
     let at = config;
     for (const key of keys.slice(0, -1)) {
-      const next = Object.hasOwn(at, key) ? at[key] : undefined;
-      if (next === null || typeof next !== 'object') setOwn(at, key, {});
-      at = at[key] as Record<string, unknown>;
+      let next = getOwn(at, key);
+      if (next === null || typeof next !== 'object') setOwn(at, key, (next = {}));
+      at = next as Record<string, unknown>;
     }
     setOwn(at, keys.at(-1)!, value);
   }
