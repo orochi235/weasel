@@ -164,6 +164,44 @@ describe('createRouteEditAction', () => {
     expect(dragTo('ac', { kind: 'segment', index: 0, axis: 'x', at: { x: 150, y: 20 } }, { x: 180, y: 20 })).toBeUndefined();
   });
 
+  describe('when the edge changes under the drag', () => {
+    /** Drag `ab`'s bend, and swap the participants for `next` partway. */
+    function swapMidDrag(next: ReturnType<typeof participants>) {
+      const commit = vi.fn();
+      let source = participants(ONE_BEND);
+      const live = () => source();
+      const invoker = createRouteEditAction<Rect>({ participants: live, selected: () => ['ab'], commit }).invoker!;
+      if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+      const start = VERTEX.at;
+      const h = invoker.start(ctxAt(start, start.x, start.y, { affordance: press('ab', VERTEX) }));
+      h.onMove!(ctxAt(start, 230, 150));
+      expect(h.previewIds!()).toEqual(['ab']);
+      source = next;
+      h.onMove!(ctxAt(start, 240, 150));
+      const preview = { ids: h.previewIds!(), data: h.previewData!('ab') };
+      h.onEnd!(ctxAt(start, 240, 150), 'commit');
+      return { preview, commit };
+    }
+
+    it('proposes nothing once its route changed, and the newer route stands', () => {
+      const { preview, commit } = swapMidDrag(participants([{ x: 200, y: 100 }, { x: 250, y: 60 }]));
+      expect(preview.ids).toBeNull();
+      expect(preview.data).toBeNull();
+      expect(commit).not.toHaveBeenCalled();
+    });
+
+    it('builds the preview and the commit on the data it has now when only its style changed', () => {
+      const restyled = () => [...participants(ONE_BEND)()].map((p) => (p.node.id !== 'ab' ? p : {
+        ...p, node: { ...p.node, data: { ...(p.node.data as object), stroke: 2 } },
+      }));
+      const { preview, commit } = swapMidDrag(restyled);
+      expect(preview.ids).toEqual(['ab']);
+      expect((preview.data as { stroke: unknown }).stroke).toBe(2);
+      expect(waypointsOf(preview.data)).toEqual([{ x: 240, y: 150 }]);
+      expect(commit.mock.calls[0]![0]).toEqual({ edgeId: 'ab', waypoints: [{ x: 240, y: 150 }] });
+    });
+  });
+
   it('drops the route the obstacle router stored for the old waypoints with any route edit', () => {
     const trait = { from: { port: 'e' }, to: { port: 'w' }, router: 'avoid', waypoints: [{ x: 150, y: -100 }], route: [{ x: 150, y: 20 }, { x: 150, y: -100 }] };
     expect(routedData({ diagram: trait }, trait as never, [])).toEqual({ diagram: { from: { port: 'e' }, to: { port: 'w' }, router: 'avoid' } });
