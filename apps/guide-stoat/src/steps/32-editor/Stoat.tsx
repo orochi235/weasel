@@ -31,7 +31,7 @@ import { omissionNote, useStoatClipboard } from '../28-menus/clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { VIEWPORT, useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
-import { addBox, canAddBox } from '../30-kit/edits';
+import { addBox, canAddBox } from '../27-clipboard/edits';
 import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from '../27-clipboard/paint';

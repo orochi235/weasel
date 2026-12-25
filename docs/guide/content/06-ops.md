@@ -31,7 +31,7 @@ around an `output` element, which a screen reader announces when its text change
 --8<-- "stoat/src/steps/06-ops/Stoat.tsx:edit-bar"
 ```
 
-The rest of `Stoat.tsx`, the painters, and the tree panel are Chapter 5's.
+The rest of `Stoat.tsx` and the painters are Chapter 5's, and so is the tree panel but for how it writes.
 
 ## What an op is
 
@@ -136,6 +136,14 @@ The other way to make one entry is around mutator calls:
 
 A batch inside another joins it, and only the outermost records. When `fn` throws, every write it made is
 reverted and nothing is recorded.
+
+The tree panel needs one too. An Alt-click on a row's checkbox shows that row alone, which changes several rows at
+once, and the layer list reports them in one callback. `TreePanel` writes them inside a batch, so the click is one
+entry, and one undo puts every row back:
+
+```tsx
+--8<-- "stoat/src/steps/06-ops/TreePanel.tsx:write"
+```
 
 An entry's label is what an undo menu shows, so name it for what the user did: "Add box", not "insert two
 nodes". The readout in Stoat reads the labels back with `scene.historyEntries()` and counts the applied entries

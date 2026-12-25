@@ -18,7 +18,7 @@ import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGr
 import { HistoryPanel } from './HistoryPanel';
 import { PageCaption } from '../03-view/PageCaption';
 import { StartColor } from './StartColor';
-import { TreePanel } from './TreePanel';
+import { TreePanel } from '../06-ops/TreePanel';
 import { CANVAS, PAGE } from '../03-view/page';
 import './Stoat.css';
 

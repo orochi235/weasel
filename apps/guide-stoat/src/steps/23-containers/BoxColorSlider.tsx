@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { Slider } from '@weasel-js/ui/components/Slider';
-import type { StoatData, StoatLayer } from '../18-picking/model';
+import type { StoatData, StoatLayer } from './model';
 import { BOX_COLORS, boxWithColor, colorIndexOf } from './edits';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
@@ -34,7 +34,7 @@ export function BoxColorSlider({ scene, id }: { scene: StoatScene; id: NodeId })
       onInput={([thumb]) => {
         const data = boxWithColor(scene, id, colorAt(thumb.value));
         if (data?.role === 'box') {
-          preview.show([[id, { data: (stored) => (stored.role === 'box' ? { ...stored, fill: data.fill } : stored) }]]);
+          preview.show([[id, { data: (stored) => (stored?.role === 'box' ? { ...stored, fill: data.fill } : stored) }]]);
         } else {
           preview.drop();
         }

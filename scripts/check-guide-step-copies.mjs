@@ -3,8 +3,9 @@
  * once. A step is the whole app as its chapter leaves it, but a file that does not change between steps is written
  * once, in the step that introduces it, and later steps import it from there.
  *
- * Two files are the same module when their text is the same and each relative import in them reaches the same
- * module. Text alone is not enough: `edits.ts` reads the same in steps 23 and 25 but checks against each step's own
+ * Two files are the same module when their text is the same but for how a relative import is spelled, and each such
+ * import reaches the same module: `./model` in step 18 and `../18-picking/model` in step 20 are one import. Text alone
+ * is not enough: `edits.ts` reads the same in steps 23 and 25 but checks against each step's own
  * `model.ts`, whose node types differ, so those are two modules and both stay.
  */
 import { createHash } from 'node:crypto';
@@ -33,13 +34,14 @@ export function copiesIn(files) {
   const identityOf = (path, open = new Set()) => {
     const known = identity.get(path);
     if (known) return known;
-    const hash = createHash('sha1').update(files.get(path));
+    const text = files.get(path);
+    const hash = createHash('sha1').update(text.replace(SPECIFIER, (all, _quote, spec) => all.replace(spec, '')));
     // An import cycle is cut where it closes: the file back on the stack counts by its text.
     if (open.has(path)) return hash.digest('hex');
     open.add(path);
-    for (const match of files.get(path).matchAll(SPECIFIER)) {
+    for (const match of text.matchAll(SPECIFIER)) {
       const target = resolveIn(path, match[2]);
-      hash.update(`\0${match[2]}\0${target ? identityOf(target, open) : resolve(dirname(path), match[2])}`);
+      hash.update(`\0${target ? identityOf(target, open) : resolve(dirname(path), match[2])}`);
     }
     open.delete(path);
     const id = hash.digest('hex');

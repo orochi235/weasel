@@ -17,7 +17,7 @@ import { BOX_PAINTER, LABEL_PAINTER } from '../05-tree/drawBox';
 import type { StoatData, StoatLayer } from '../05-tree/model';
 import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 import { PageCaption } from '../03-view/PageCaption';
-import { TreePanel } from '../05-tree/TreePanel';
+import { TreePanel } from './TreePanel';
 import { CANVAS, PAGE } from '../03-view/page';
 import './Stoat.css';
 

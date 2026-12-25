@@ -28,7 +28,7 @@ import { omissionNote, useStoatClipboard } from '../28-menus/clipboard';
 import { CommandDialogs } from '../32-editor/CommandDialogs';
 import { useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
-import { addBox, canAddBox } from '../30-kit/edits';
+import { addBox, canAddBox } from '../27-clipboard/edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
 import { ICONS } from './icons';
 import { MENUS, TITLES } from './menus';

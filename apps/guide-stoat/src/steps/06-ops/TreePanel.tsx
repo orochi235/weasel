@@ -36,6 +36,7 @@ function layerRow<TData, TLayer extends string>(
  *  holds them, so the rows read top to bottom in the order they paint. A row's checkbox and lock write the flags
  *  of what the row stands for: a layer's through the layer edits, a node's through the node edits. */
 export function TreePanel<TData, TLayer extends string>({ scene }: { scene: Scene<TData, TLayer> }) {
+  // --8<-- [start:write]
   const write = (
     label: string,
     changes: Readonly<Record<string, boolean>>,
@@ -50,6 +51,7 @@ export function TreePanel<TData, TLayer extends string>({ scene }: { scene: Scen
       }
     });
   };
+  // --8<-- [end:write]
   return (
     <LayerList
       aria-label="Paint order"

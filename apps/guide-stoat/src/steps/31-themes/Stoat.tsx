@@ -28,7 +28,7 @@ import { omissionNote, useStoatClipboard } from '../28-menus/clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from '../27-clipboard/document';
-import { addBox, canAddBox } from '../30-kit/edits';
+import { addBox, canAddBox } from '../27-clipboard/edits';
 import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { icon } from '../../icons.gen';
 import { PageCaption } from '../30-kit/PageCaption';

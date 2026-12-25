@@ -35,7 +35,7 @@ import { paintAction } from './paint';
 import { stoatPreset } from './preset';
 import { SelectionList, listedOf } from './SelectionList';
 import { STOAT_TOOLS } from './tools';
-import { TreePanel } from '../07-history/TreePanel';
+import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
 import '../16-tools/Stoat.css';
 

@@ -6,7 +6,7 @@ import {
 import type { DocPages } from '@weasel-js/editor';
 import { useCommands } from './commands';
 import { ID, createFirstScene } from './document';
-import { addBox } from '../30-kit/edits';
+import { addBox } from '../27-clipboard/edits';
 
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
 vi.mock('@weasel-js/storage', async (original) => ({

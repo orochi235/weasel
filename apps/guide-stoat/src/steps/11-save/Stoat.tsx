@@ -28,7 +28,7 @@ import { MENU_BAR } from './menus';
 import { PageCaption } from '../03-view/PageCaption';
 import { paintAction } from './paint';
 import { SelectionList, listedOf } from './SelectionList';
-import { TreePanel } from '../07-history/TreePanel';
+import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
 import './Stoat.css';
 

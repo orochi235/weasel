@@ -6,7 +6,7 @@ import {
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { PAGE_SIZE } from '../27-clipboard/document';
-import { canRecolor, recolor } from './edits';
+import { canRecolor, recolor } from '../27-clipboard/edits';
 import { openFromFile, saveToFile } from './file';
 import { shownPage, sizeOf, viewForPage } from './pages';
 

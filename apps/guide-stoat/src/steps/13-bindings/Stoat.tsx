@@ -30,7 +30,7 @@ import { MENU_BAR } from '../11-save/menus';
 import { PageCaption } from '../03-view/PageCaption';
 import { paintAction } from '../11-save/paint';
 import { SelectionList, listedOf } from '../10-deps/SelectionList';
-import { TreePanel } from '../07-history/TreePanel';
+import { TreePanel } from '../06-ops/TreePanel';
 import { CANVAS, PAGE } from '../03-view/page';
 import './Stoat.css';
 

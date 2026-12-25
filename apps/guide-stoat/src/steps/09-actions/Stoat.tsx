@@ -26,7 +26,7 @@ import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
 import { PageCaption } from '../03-view/PageCaption';
 import { SelectionList, listedOf } from './SelectionList';
-import { TreePanel } from '../07-history/TreePanel';
+import { TreePanel } from '../06-ops/TreePanel';
 import { CANVAS, PAGE } from '../03-view/page';
 import './Stoat.css';
 

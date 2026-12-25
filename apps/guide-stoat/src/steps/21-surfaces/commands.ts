@@ -5,7 +5,7 @@ import {
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../18-picking/model';
-import { canRecolor, recolor } from '../20-schemas/edits';
+import { canRecolor, recolor } from '../18-picking/edits';
 import { openFromFile, saveToFile } from '../19-snapping/file';
 import { PAGE } from '../03-view/page';
 

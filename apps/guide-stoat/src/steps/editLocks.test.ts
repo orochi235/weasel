@@ -1,12 +1,15 @@
 import { asNodeId, createScene, type RectPose, type Scene } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 
+/** A scene, whatever its nodes hold. */
+type AnyScene = Scene<unknown, string>;
+
 /** What every step's `edits.ts` says of its two commands: `true`, or why not (steps 6 to 8 say only `false`). */
 interface StepEdits {
-  canAddBox(scene: Scene): boolean | string;
-  addBox(scene: Scene): void;
-  canRecolor(scene: Scene): boolean | string;
-  recolor(scene: Scene): void;
+  canAddBox(scene: AnyScene): boolean | string;
+  addBox(scene: AnyScene): void;
+  canRecolor(scene: AnyScene): boolean | string;
+  recolor(scene: AnyScene): void;
 }
 const STEPS = Object.entries(import.meta.glob<StepEdits>('./*/edits.ts', { eager: true }))
   .map(([path, edits]): [string, StepEdits] => [path.split('/')[1]!, edits]);
@@ -18,20 +21,20 @@ const pose: RectPose = { x: 0, y: 0, width: 120, height: 80 };
 const box = (color: string) => ({ role: 'box', fill: { paint: { color } }, stroke: { paint: { color: '#000' }, width: 1 } });
 
 /** A lane and a box in one group, and a box outside it. */
-function sceneOf(): Scene {
+function sceneOf(): AnyScene {
   const scene = createScene<unknown, string, RectPose>({ systemLayers: [{ id: 'backdrop' }, { id: 'boxes' }] });
   scene.add({ id: PAGE, kind: 'group', layer: 'boxes', pose, data: { role: 'group' } });
   scene.add({ id: LANE, parent: PAGE, kind: 'mark', layer: 'boxes', pose, data: { role: 'lane' } });
   scene.add({ id: FIRST, kind: 'mark', layer: 'boxes', pose, data: box('#111') });
   scene.add({ id: SECOND, parent: PAGE, kind: 'mark', layer: 'boxes', pose, data: box('#222') });
-  return scene as unknown as Scene;
+  return scene;
 }
 
-type Lock = [string, (scene: Scene) => void];
+type Lock = [string, (scene: AnyScene) => void];
 const LAYER: Lock = ['the layer', (scene) => scene.setLayerLocked('boxes', true)];
 
 /** Runs `run` on a scene with `lock` on: `can` goes from `true` to a refusal, and nothing is edited. */
-function expectRefused([, lock]: Lock, can: (scene: Scene) => boolean | string, run: (scene: Scene) => void) {
+function expectRefused([, lock]: Lock, can: (scene: AnyScene) => boolean | string, run: (scene: AnyScene) => void) {
   const scene = sceneOf();
   expect(can(scene)).toBe(true);
   lock(scene);

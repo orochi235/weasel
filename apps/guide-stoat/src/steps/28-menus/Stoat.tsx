@@ -17,7 +17,6 @@ import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { ActiveToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
@@ -30,9 +29,10 @@ import { StoatMenuBar } from './StoatMenuBar';
 import { useShownPages } from '../23-containers/paper';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from './CommandDialogs';
-import { useCommands } from './commands';
+import { useCommands } from '../27-clipboard/commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from '../27-clipboard/document';
-import { BOX_COLORS, addBox, canAddBox, colorIndexOf, setBoxColor } from '../27-clipboard/edits';
+import { BoxColorSlider } from '../27-clipboard/BoxColorSlider';
+import { addBox, canAddBox } from '../27-clipboard/edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
 import { GridField } from '../21-surfaces/GridField';
 import { HistoryPanel } from '../07-history/HistoryPanel';
@@ -176,7 +176,6 @@ function StoatEditor() {
   }, [overview, run]);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it.
   const side = useSideWidth(prefs);
-  const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
       {/* --8<-- [start:menu-hosts] */}
@@ -234,14 +233,7 @@ function StoatEditor() {
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
         <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
-          <Slider
-            className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
-          />
+          <BoxColorSlider scene={scene} id={ID.start} />
         </Field>
         <GridField spacing={spacing} onSpacing={setSpacing} />
         {/* What the last Open did: last on the toolbar, so its changing words move nothing. */}

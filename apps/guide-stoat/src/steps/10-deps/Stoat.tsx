@@ -27,7 +27,7 @@ import { PageCaption } from '../03-view/PageCaption';
 import { paintAction } from './paint';
 import { SelectionList, listedOf } from './SelectionList';
 import { StartColor } from './StartColor';
-import { TreePanel } from '../07-history/TreePanel';
+import { TreePanel } from '../06-ops/TreePanel';
 import { useRtl } from './useRtl';
 import { PAGE } from '../03-view/page';
 import './Stoat.css';

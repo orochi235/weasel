@@ -22,7 +22,7 @@ import { HistoryPanel } from '../07-history/HistoryPanel';
 import { PageCaption } from '../03-view/PageCaption';
 import { SelectionList, listedOf } from './SelectionList';
 import { StartColor } from './StartColor';
-import { TreePanel } from '../07-history/TreePanel';
+import { TreePanel } from '../06-ops/TreePanel';
 import { CANVAS, PAGE } from '../03-view/page';
 import './Stoat.css';
 

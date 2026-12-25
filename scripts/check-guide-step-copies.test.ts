@@ -17,6 +17,15 @@ describe('check:guide-step-copies', () => {
     ]);
   });
 
+  it('fails a copy that spells its import of the same module another way', () => {
+    const files = steps({
+      '18-picking/model.ts': 'export type D = 1;',
+      '18-picking/edits.ts': "import type { D } from './model';",
+      '20-schemas/edits.ts': "import type { D } from '../18-picking/model';",
+    });
+    expect(copiesIn(files)).toEqual([{ copy: '/s/20-schemas/edits.ts', first: '/s/18-picking/edits.ts' }]);
+  });
+
   it('passes the same text over a different module, and a file importing the earlier one', () => {
     const files = steps({
       '05-tree/model.ts': 'export type D = 1;',

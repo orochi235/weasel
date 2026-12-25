@@ -4,7 +4,7 @@ import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@w
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { loadFirstDocument } from './document';
-import { canRecolor, recolor } from '../30-kit/edits';
+import { canRecolor, recolor } from '../27-clipboard/edits';
 import { dropOpens, openFromFile, saveToFile } from '../32-editor/file';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
