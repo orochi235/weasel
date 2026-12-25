@@ -92,6 +92,7 @@ it('the draw-style XML reader does what its vocabulary says with a connector\'s 
   expect(await faultsOf(EDGE_KEYS, {
     ...COLORS, ...DEFAULTS, html: { changes: ['1'], same: ['0'] }, weaselDodge: { changes: ['0'] },
     edgeStyle: { changes: ['orthogonalEdgeStyle'], same: ['none'] }, curved: { changes: ['1'], same: ['0'] },
+    noEdgeStyle: { changes: ['1'], same: ['0'], given: { edgeStyle: 'orthogonalEdgeStyle' } },
     startArrow: HEADS, endArrow: { changes: ['none', 'open', 'classic'], same: ['block'] },
     startFill: { changes: ['0'], same: ['1'], given: { startArrow: 'diamond' } }, endFill: { changes: ['0'], same: ['1'], given: { endArrow: 'diamond' } },
     exitX: onto('1', 'exitY', '0.5'), exitY: onto('1', 'exitX', '0.5'), entryX: onto('1', 'entryY', '0.5'), entryY: onto('1', 'entryX', '0.5'),
