@@ -144,6 +144,13 @@ function onceEach(): (what: string, detail: unknown) => void {
   };
 }
 
+/** What hears a stopped client's worker: a snapshot bitmap that lands after the stop is closed,
+ *  as nothing waits on it. Module-level, so it holds nothing of the client. */
+const closeLateSnapshot = (event: MessageEvent<FromWorker>): void => {
+  const msg = event.data;
+  if (msg?.type === 'snapshot') msg.bitmap?.close();
+};
+
 /** Canvases whose control has gone to a worker, which no other worker can take. */
 const HANDED_OVER = new WeakSet<HTMLCanvasElement>();
 
@@ -191,8 +198,14 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   const lost = () => {
     try { frameAcks.drain(); } finally { reads.drain(); }
   };
+  /** Take the client's listener off the worker, leaving one that holds none of it. */
+  const detach = () => {
+    worker.removeEventListener('message', onMessage);
+    worker.addEventListener('message', closeLateSnapshot);
+  };
   const release = () => {
     stopped = true;
+    detach();
     unwatch();
     disposing.emit();
     lost();
@@ -206,7 +219,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     due.emit();
   });
 
-  worker.addEventListener('message', (event: MessageEvent<FromWorker>) => {
+  function onMessage(event: MessageEvent<FromWorker>): void {
     const msg = event.data;
     reads.settle(msg);
     if (stopped) return;
@@ -219,7 +232,8 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     }
     else if (msg.type === 'dirty') due.emit();
     else if (msg.type === 'image') answerFromPage(msg, post, disposing.subscribe);
-  });
+  }
+  worker.addEventListener('message', onMessage);
 
   try {
     const dpr = resolveDpr(initial.dpr);
@@ -229,7 +243,9 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     watch();
   } catch (e) {
     stopped = true;
+    detach();
     unwatch();
+    health.dispose();
     worker.terminate();
     throw e;
   }

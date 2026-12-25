@@ -196,4 +196,55 @@ describe('disposing a render worker', () => {
     w.fail();
     expect(w.client.status).toEqual({ state: 'disposed' });
   });
+
+  it('takes its listeners off the worker, keeping one that closes a snapshot landing late', () => {
+    const w = start();
+    w.answer({ type: 'ready' });
+    void w.client.snapshot();
+    const id = (w.posted.at(-1) as Extract<ToWorker, { type: 'snapshot' }>).id;
+    w.client.dispose();
+    expect(w.listeners()).toBe(1);
+    const bitmap = { close: vi.fn() } as unknown as ImageBitmap;
+    w.answer({ type: 'snapshot', id, bitmap });
+    expect(bitmap.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes its listeners off the worker when it fails', () => {
+    const w = start();
+    w.answer({ type: 'error', message: 'no webgl2', fatal: true });
+    expect(w.client.status.state).toBe('failed');
+    expect(w.listeners()).toBe(1);
+  });
+});
+
+describe('a render worker that never says it is ready', () => {
+  it('pings once init goes unanswered for the timeout, and fails when the ping does too', () => {
+    vi.useFakeTimers();
+    const w = start();
+    vi.advanceTimersByTime(1000);
+    expect(w.posted.at(-1)).toEqual({ type: 'ping', id: expect.any(Number) });
+    expect(w.client.status.state).toBe('starting');
+    vi.advanceTimersByTime(1000);
+    expect(w.client.status).toMatchObject({ state: 'failed', failure: { reason: 'unresponsive' } });
+    expect(w.terminate).toHaveBeenCalled();
+  });
+
+  it('keeps a slow worker that answers the ping, and stops waiting once ready', () => {
+    vi.useFakeTimers();
+    const w = start();
+    vi.advanceTimersByTime(1000);
+    const ping = w.posted.at(-1) as Extract<ToWorker, { type: 'ping' }>;
+    w.answer({ type: 'pong', id: ping.id });
+    w.answer({ type: 'ready' });
+    vi.advanceTimersByTime(5000);
+    expect(w.client.status.state).toBe('running');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('asks nothing of a worker that says it is ready in time', () => {
+    vi.useFakeTimers();
+    const w = start();
+    w.answer({ type: 'ready' });
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

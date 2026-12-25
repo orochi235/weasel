@@ -171,7 +171,7 @@ An id read draws the last frame's layers live, since a tile's pixels carry no id
 
 ## Failure and recovery
 
-Every request the page makes of the worker — a frame, a snapshot, an id read — waits at most the
+Every request the page makes of the worker — the `init` that hands over the canvas, a frame, a snapshot, an id read — waits at most the
 timeout (`workerTimeout`, `startSceneRenderWorker`'s `options.timeout`; 10 s by default), then
 settles as missing: a snapshot as `null`, an id read as `null`, a frame as lost, so the next one
 carries everything. A timeout also sends a ping, which a busy worker answers once it is free.
@@ -181,6 +181,7 @@ carries everything. A timeout also sends a ping, which a busy worker answers onc
 | An error before the worker's first message: its module never ran | yes | answered as missing | `failed`, `startup` |
 | The worker cannot open a context on the canvas | yes | answered as missing | `failed`, `init` |
 | A ping goes unanswered for the timeout too | yes | answered as missing | `failed`, `unresponsive` |
+| No `ready` within the timeout of handing over the canvas, and the ping it sends unanswered too: a module that never serves | yes | answered as missing | `failed`, `unresponsive` |
 | An uncaught error after it started, or a message the page cannot read | no | answered as missing, since the error may have eaten an answer; later frames go | `running` |
 | An error the worker caught and reported (a paint, an animation that is not registered) | no | answered by the worker | `running` |
 | A frame whose scene changes, overrides or size the worker could not take in | no | answered by the worker as lost: the next frame carries everything, and the worker asks for it once | `running` |
