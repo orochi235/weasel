@@ -46,7 +46,9 @@ export interface BadgeOwnProps extends AppearanceProps {
   breakStyle?: 'slice' | 'clone';
   /** When set, perimeter-pattern shapes (beavis, cloud, postage, scalloped) continuously shift their pattern. */
   crawl?: boolean | number;
-  /** Compose-mode: layered effects applied around / over the base. */
+  /** Compose-mode: layered effects applied around / over the base. With a `base`, these are its effects; without one,
+   *  on a shape that composes itself from a base, they layer over the shape's own effects. A shape that composes
+   *  nothing (pill, plain, and the shapes that draw their own outline) has no base for them to apply to. */
   effects?: BadgeEffectSpec[];
   /** Inside a `Powerline`: the cap on this badge's end edge, which the next segment's start edge adopts. */
   endCap?: EdgeCap;
@@ -94,7 +96,8 @@ export type BadgeShapeProps =
 /**
  * Compose-mode: `base` is the outline underneath the badge content, and when set it overrides `shape`. `baseParams`
  * is typed to that base's own params, and goes only with a `base`. A `base` held as any {@link BadgeBase} may go
- * without params.
+ * without params. Should `baseParams` reach a badge whose `base` the registry does not hold, it sets keys over the
+ * params of the base its shape composes itself from, as `effects` layer over the shape's.
  */
 export type BadgeBaseProps =
   | { [B in BadgeBase]: { base: B; baseParams?: BadgeBaseParams[B] } }[BadgeBase]
@@ -214,8 +217,8 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   };
   const appearance = useAppearance({ stance, grade, emphasis, tint });
 
-  // Compose-mode: explicit `base` prop wins; otherwise the shape may declare its own
-  // `compose()` spec.
+  // Compose-mode: explicit `base` prop wins; otherwise the shape may declare its own `compose()` spec, which the
+  // `effects` and `baseParams` props add to.
   const compose = resolveCompose(shapeModule, params, { base, baseParams, effects });
   const { base: composeBase, baseParams: composeBaseParams, effects: resolvedEffects } = compose;
   const decoRef = useRef<SVGSVGElement>(null);
