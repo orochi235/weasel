@@ -28,7 +28,7 @@ export { escapeAttr, escapeText } from '@weasel-js/registry';
 export { svgNeeds, warmSvg } from './warm';
 export { svgTextOutlines } from './textOutlines';
 export { specificity, compareSpecificity, type Specificity } from './specificity';
-export { splitTopLevel } from './cssScan';
+export { splitTopLevel, stripComments } from './cssScan';
 export { closeOf, closerOf, cssTokens, isDelim, tokenAt, type CssToken, type CssTokenKind } from './cssTokens';
 export { CascadeLayers } from './stylesheet';
 export { evaluateMediaQuery, DEFAULT_MEDIA_ENVIRONMENT, type SvgMediaEnvironment } from './media';

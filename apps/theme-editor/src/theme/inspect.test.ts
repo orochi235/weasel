@@ -67,6 +67,15 @@ describe('tokensReadAt', () => {
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['accent', 'fg']);
   });
 
+  it('reads a style attribute as the browser parses it: comments dropped, a refused declaration displacing nothing', () => {
+    document.head.innerHTML = `<style>
+      .btn { color: var(--wzl-danger); border-color: var(--wzl-border); background-color: var(--wzl-accent); outline-color: var(--wzl-fg); }
+    </style>`;
+    document.body.innerHTML = `<div class="pane"><button class="btn" id="t"
+      style="/* first */ color: var(--wzl-fg-strong); /* between */ border-color: var(--wzl-line); background-color: notacolor; content: '/*'; outline-color: 12px">x</button></div>`;
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['accent', 'fg', 'fg-strong', 'line']);
+  });
+
   it('follows a custom property a style attribute sets, on the element or an ancestor', () => {
     document.head.innerHTML = `<style>
       .thumb { width: var(--rp-thumb-size); height: var(--rp-track-height); }

@@ -1,4 +1,4 @@
-import { splitTopLevel } from '@weasel-js/svg';
+import { cssTokens, splitTopLevel, stripComments } from '@weasel-js/svg';
 import type { Block } from './cssBlocks';
 import { compareMatch, matching, pseudosIn, type Match } from './cssMatch';
 
@@ -53,9 +53,17 @@ export function beats(a: Winner, b: Winner): boolean {
   return a.declaration.order > b.declaration.order;
 }
 
+/** Whether a value holds a substitution (`var()`, `env()`, `attr()`), which a browser accepts for any property when it
+ *  parses the declaration and checks only once it substitutes. */
+const substitutes = (value: string): boolean => {
+  for (const t of cssTokens(value)) if (t.kind === 'function' && /^(?:var|env|attr)$/i.test(t.value)) return true;
+  return false;
+};
+
 /**
  * The longhands a declaration sets, as the browser expands it: a scratch element's style is given the declaration and
- * lists what it holds, or, listing nothing (a custom property, or a value this engine refuses), the property itself.
+ * lists what it holds. Listing nothing, a custom property, or a value holding a substitution (which this engine may not
+ * expand), sets the property itself; any other value is one the browser refuses, and sets nothing.
  */
 export function longhandExpander(doc: Document): (prop: string, value: string) => readonly string[] {
   const scratch = doc.createElement('div').style;
@@ -72,7 +80,7 @@ export function longhandExpander(doc: Document): (prop: string, value: string) =
       // An engine that throws on a value it cannot parse lists nothing.
     }
     const listed = Array.from({ length: scratch.length }, (_, i) => scratch.item(i)).filter((p) => p !== '');
-    const out = listed.length > 0 ? listed : [prop.toLowerCase()];
+    const out = listed.length > 0 ? listed : substitutes(value) ? [prop.toLowerCase()] : [];
     cache.set(key, out);
     return out;
   };
@@ -124,7 +132,11 @@ export function cascadeAt(
     if (match === null) continue;
     put(out, declarations, longhands, { match, layerRank: layerRanks.get(block.layer) ?? 0, tentative: block.tentative });
   }
-  if (pseudo === null) put(out, declarationsOf(el.getAttribute('style') ?? '', inlineOrder), longhands, { match: null, layerRank: 0, tentative: false });
+  // The attribute as written, not `el.style`, which loses the text of a `var()` shorthand a later longhand partly overrides;
+  // so its comments are dropped here, and a declaration the browser refuses sets nothing in `longhands`.
+  if (pseudo === null) {
+    put(out, declarationsOf(stripComments(el.getAttribute('style') ?? ''), inlineOrder), longhands, { match: null, layerRank: 0, tentative: false });
+  }
   return out;
 }
 
