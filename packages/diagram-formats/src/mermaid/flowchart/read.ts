@@ -230,6 +230,9 @@ export function readFlowchart(text: string): ImportResult {
   const chart = parseFlowchart(text);
   const r = new MermaidReader(subgraphIdsOf(chart.stmts), edgeIdsOf(chart.stmts));
   r.walk(chart.stmts, null);
+  for (const i of r.linkStyles.keys()) {
+    if (i !== 'default' && i >= r.links) r.warnings.list('Mermaid linkStyle numbers that match no link were dropped', String(i));
+  }
   const name = readPageName({ ...chart, ...(r.accTitle !== undefined ? { accTitle: r.accTitle } : {}), ...(r.accDescr !== undefined ? { accDescr: r.accDescr } : {}) }, r.warnings);
   const nodes: DataNode[] = [...r.nodes].map(([id, d]) => {
     const colors = r.styles.colorsOf(id);

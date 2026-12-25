@@ -168,6 +168,14 @@ describe('an escaped comma in a style value', () => {
   });
 });
 
+describe('a linkStyle number past the last link', () => {
+  it('is dropped with a warning naming it, counting invisible links, wherever the statement sits', () => {
+    const read = readFlowchart('flowchart TD\nlinkStyle 1,5 stroke:#f00\nA --> B\nB ~~~ C\nlinkStyle 0,3 stroke:#0f0');
+    expect(read.warnings).toContain('Mermaid linkStyle numbers that match no link were dropped: 5, 3.');
+    expect(read.warnings.some((w) => /match no link.*\b[12]\b/.test(w))).toBe(false);
+  });
+});
+
 describe('reading a linkStyle curve', () => {
   it('keeps the styles after "interpolate <curve>", and warns that the curve was dropped', () => {
     const { document, warnings } = readFlowchart('flowchart TD\nA-->B\nlinkStyle 0 interpolate basis stroke:#f00,stroke-width:4px');
