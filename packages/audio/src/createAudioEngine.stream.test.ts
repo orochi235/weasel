@@ -268,6 +268,26 @@ describe('engine.stream', () => {
     expect(second.isPlaying()).toBe(true);
   });
 
+  it('keeps a restream playing through the ended event its earlier voice left queued', async () => {
+    const { engine, tick } = await harness();
+    for (const opts of [{ offset: 0 }, {}]) {
+      const el = createFakeMediaElement();
+      engine.stream(el as never);
+      tick();
+      el._settle('ended');
+      // From its start, or played at its end, which seeks it back there: either way still seeking.
+      const second = engine.stream(el as never, opts);
+      tick();
+      el._deliver('ended');
+      await flush();
+      expect(second.isPlaying()).toBe(true);
+      el._fire('seeked');
+      el._fire('ended');
+      await flush();
+      expect(second.isPlaying()).toBe(false);
+    }
+  });
+
   it('stops with its cancelKey', async () => {
     const { engine, tick } = await harness();
     const el = createFakeMediaElement();

@@ -26,12 +26,14 @@ function mediaSource(
   // A pause from the page, its controls, or the OS. The event is queued, so one left over from the voice
   // this element played for before finds it playing again and is ignored.
   const onPause = (): void => { if (el.paused) finish(); };
+  // Likewise an end left queued by that playback: a restream from its start may still be seeking away from the end.
+  const onEnded = (): void => { if (el.ended && !el.seeking) finish(); };
   const finish = (): void => {
     if (ended) return;
     ended = true;
     cancelWait?.();
     el.pause();
-    el.removeEventListener('ended', finish);
+    el.removeEventListener('ended', onEnded);
     el.removeEventListener('error', finish);
     el.removeEventListener('pause', onPause);
     // Queued, as a source node's `onended` is: the engine may be inside the
@@ -52,7 +54,7 @@ function mediaSource(
       try { node.disconnect(into); } catch { /* not wired */ }
     },
   };
-  el.addEventListener('ended', finish);
+  el.addEventListener('ended', onEnded);
   el.addEventListener('error', finish);
   el.addEventListener('pause', onPause);
   el.play().catch((err: unknown) => {
