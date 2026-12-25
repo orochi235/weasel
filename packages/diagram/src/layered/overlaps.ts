@@ -50,7 +50,7 @@ export function routedWires(specs: readonly DiagramSpec[]): Wire[] {
     const deps = [{ node: a, pose: a.pose }, { node: b, pose: b.pose }] as never;
     const routed = route(spec as never, deps);
     if (routed === null) continue;
-    let lines: (readonly Vec2[])[];
+    let lines: readonly (readonly Vec2[])[];
     const hops = diagramEdgeOf(spec as never)?.hops;
     if (routed.stubs !== undefined) lines = routed.stubs;
     else if (hops !== undefined && hops.length > 0) {
