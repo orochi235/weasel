@@ -128,7 +128,7 @@ function linkAt(ctx: LinkReader, id: string): Link | null {
   const constraint = constraintLinkOf(node?.data);
   const nodes = node?.dependsOn;
   if (!constraint || !Array.isArray(nodes)) return null;
-  const projections = (node?.data as ConstraintLinkData).constraintLinkFrame;
+  const projections = (node?.data as ConstraintLinkData | undefined)?.constraintLinkFrame;
   return { id, nodes, constraint, ...(Array.isArray(projections) ? { projections } : {}) };
 }
 

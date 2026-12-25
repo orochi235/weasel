@@ -63,7 +63,7 @@ describe('storeEditablePath', () => {
     expect((stored.data as { tag: number }).tag).toBe(1);
     expect((stored.pose as { rotation: number }).rotation).toBe(Math.PI / 2);
     const back = coords(resolveEditablePathOf(stored));
-    coords(world).forEach((v, i) => expect(back[i]).toBeCloseTo(v, 4));
+    for (const [i, v] of coords(world).entries()) expect(back[i]).toBeCloseTo(v, 4);
   });
 
   it('is null for a node with no polygon', () => {
