@@ -19,6 +19,8 @@ export interface EmbeddedFont {
    * a further reading once every two-byte code is taken.
    */
   useGlyph(gid: number, text: string, width?: number): number | null;
+  /** Whether `useGlyph` can draw glyph `gid`: not `.notdef`, and not past the face's last glyph. */
+  hasGlyph(gid: number): boolean;
   /** The text `/ToUnicode` reads code `code` back as: `''` for one that reads as nothing. */
   readsAs(code: number): string | undefined;
   /** A code's advance in 1000/em units. */
@@ -105,8 +107,12 @@ class Face implements EmbeddedFont {
     return gid === null ? null : this.useGlyph(gid, String.fromCodePoint(cp));
   }
 
+  hasGlyph(gid: number): boolean {
+    return gid !== 0 && gid < this.glyphs;
+  }
+
   useGlyph(gid: number, text: string, width?: number): number | null {
-    if (gid === 0 || gid >= this.glyphs) return null;
+    if (!this.hasGlyph(gid)) return null;
     if (width === this.glyphWidth(gid)) width = undefined;
     const key = `${gid}|${width ?? ''}|${text}`;
     let code = this.codeOf.get(key);

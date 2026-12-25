@@ -41,8 +41,11 @@ export function segmentGlyph(font: EmbeddedFont, g: PlacedGlyph): SegmentGlyph |
   }
   const { glyphs, text } = g.shaped;
   const placed: SegmentGlyph['glyphs'][number][] = [];
+  // A cluster is drawn whole or not at all: one glyph the face lacks leaves the face untouched, since a font
+  // object it reserved could not be taken back out of the file, and one that runs out of codes takes back
+  // those before it.
+  if (!glyphs.every(({ gid }) => font.hasGlyph(gid))) return null;
   const claim = widest(font, glyphs);
-  // A cluster is drawn whole or not at all, so one glyph the face lacks takes back those before it.
   const before = font.mark();
   for (const [i, { gid, x, y, advance }] of glyphs.entries()) {
     const reads = i === claim ? text : '';
