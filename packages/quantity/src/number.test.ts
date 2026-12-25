@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { formatCompact, formatNumber, parseNumber } from './localized';
 import { MINUS_SIGN, parseSignedNumber } from './number';
+import { resolveUnit, type UnitSystem } from './units';
 import { parseAs, present } from './present';
 import { qty } from './view';
 import { bytes, unit } from './kinds/measure';
@@ -263,6 +264,14 @@ describe('parseNumber with compound values', () => {
   });
 });
 
+describe('parseNumber sums compound terms as decimals', () => {
+  it('reads two spellings of one length as the same number', () => {
+    const mm = { mm: 0.1, cm: 1 };
+    expect(parseNumber('1mm 0.2cm', mm, 'en-US')).toBe(0.3);
+    expect(parseNumber('1mm 0.2cm', mm, 'en-US')).toBe(parseNumber('3mm', mm, 'en-US'));
+  });
+});
+
 describe('parseNumber with inch and foot marks', () => {
   const imperialInInches = { in: 1, ft: 12 };
 
@@ -302,6 +311,16 @@ describe('parseNumber with offset units', () => {
 
   it('is NaN for a compound value whose terms disagree about zero', () => {
     expect(parseNumber('1K 2degC', inDegC)).toBeNaN();
+  });
+
+  it('adds an offset as the unit system does, so a typed value commits what its tag resolves to', () => {
+    const kelvin: UnitSystem = { base: 'K', units: { K: 1, degC: { factor: 1, offset: 273.15 } } };
+    expect(parseNumber('0.2degC', kelvin.units, 'en-US')).toBe(273.35);
+    expect(parseNumber('0.2degC', kelvin.units, 'en-US')).toBe(resolveUnit({ value: 0.2, unit: 'degC' }, kelvin));
+  });
+
+  it('is NaN past the double range, offset or not', () => {
+    expect(parseNumber('1e308degC', { degC: { factor: 10, offset: 1 } }, 'en-US')).toBeNaN();
   });
 });
 

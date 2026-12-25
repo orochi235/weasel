@@ -1,4 +1,4 @@
-import { entryScale, withSpellings, type UnitEntry, type UnitTable } from './units';
+import { addDecimals, entryScale, withSpellings, type UnitEntry, type UnitTable } from './units';
 import { roundToPlaces } from './places';
 import { remembered } from './memo';
 
@@ -124,7 +124,7 @@ function readNumber(text: string, units?: Readonly<UnitTable>): number {
       if (terms !== undefined && terms.length > 1) return finiteOrNaN(compoundValue(terms, trimmed));
       const [name, entry] = unit;
       const { factor, offset } = entryScale(entry);
-      return finiteOrNaN(scaled(readNumber(trimmed.slice(0, -name.length)), factor) + offset);
+      return finiteOrNaN(addDecimals(scaled(readNumber(trimmed.slice(0, -name.length)), factor), offset));
     }
   }
   let t = hyphenated(text.trim());
@@ -293,7 +293,7 @@ function compoundValue(terms: readonly Term[], text: string): number {
   for (const { number, unit: [, entry] } of terms) {
     const { factor, offset } = entryScale(entry);
     if (offset !== 0) return Number.NaN;
-    total += scaled(Number(number), factor);
+    total = addDecimals(total, scaled(Number(number), factor));
   }
   return sign * total;
 }

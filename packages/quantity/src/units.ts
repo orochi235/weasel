@@ -95,7 +95,7 @@ export function entryScale(entry: UnitEntry): Required<UnitScale> {
 
 const BASE_SCALE = { factor: 1, offset: 0 };
 
-function addDecimals(a: number, b: number): number {
+export function addDecimals(a: number, b: number): number {
   if (b === 0) return a;
   return fixedTo(a + b, Math.max(decimalPlaces(a), decimalPlaces(b)), a, b);
 }
