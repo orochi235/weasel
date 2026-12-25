@@ -92,23 +92,46 @@ function cornersMiter(points: readonly Point[], stroke: PlainStroke): boolean {
 }
 
 /**
- * The box an object's ink covers: its position, or for a line, every point widened in both axes by
- * how far its stroke reaches from it (half the width at an end, the miter at a corner).
+ * How far a line's pen reaches from point `i`, on each axis: the pen's half-widths, `widthX` across x and
+ * `widthY` across y. At a `SQUARE` end, which stops at the point, only across the segment; at a `ROUND`
+ * end the whole half on each axis; at a corner the miter's length. Any other end, or an end whose
+ * segment has no length, takes the larger half on both axes, since its shape is not stated.
  */
+function penReach(object: LineObject, i: number, hx: number, hy: number): { rx: number; ry: number } {
+  const { points } = object;
+  const last = points.length - 1;
+  if (i > 0 && i < last) {
+    const ratio = miterRatio(points[i - 1]!, points[i]!, points[i + 1]!);
+    return { rx: hx * ratio, ry: hy * ratio };
+  }
+  const style = i === 0 ? object.arrowBegin : object.arrowEnd;
+  if (style === 'ROUND') return { rx: hx, ry: hy };
+  const a = points[i]!, b = points[i === 0 ? 1 : last - 1]!;
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (style !== 'SQUARE' || !(length > 0)) {
+    const h = Math.max(hx, hy);
+    return { rx: h, ry: h };
+  }
+  // The segment's unit normal is (-dy, dx); the square end spans it.
+  return { rx: hx * Math.abs(b.y - a.y) / length, ry: hy * Math.abs(b.x - a.x) / length };
+}
+
+/** The box an object's ink covers: its position, or for a line, every point widened by how far its pen reaches from it. */
 export function inkBox(object: LabelObject): { x0: number; y0: number; x1: number; y1: number } {
   const p = object.position;
   if (object.type !== 'line') return { x0: p.x, y0: p.y, x1: p.x + p.width, y1: p.y + p.height };
   const { points } = object;
-  const half = !object.pen || object.pen.style === 'NULL' ? 0 : (object.pen.widthX ?? 0) / 2;
+  const pen = !object.pen || object.pen.style === 'NULL' ? undefined : object.pen;
+  const hx = (pen?.widthX ?? 0) / 2;
+  const hy = (pen?.widthY ?? pen?.widthX ?? 0) / 2;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < points.length; i++) {
-    const inner = i > 0 && i < points.length - 1;
-    const reach = half * (inner ? miterRatio(points[i - 1]!, points[i]!, points[i + 1]!) : 1);
+    const { rx, ry } = points.length < 2 ? { rx: Math.max(hx, hy), ry: Math.max(hx, hy) } : penReach(object, i, hx, hy);
     const { x, y } = points[i]!;
-    x0 = Math.min(x0, x - reach);
-    x1 = Math.max(x1, x + reach);
-    y0 = Math.min(y0, y - reach);
-    y1 = Math.max(y1, y + reach);
+    x0 = Math.min(x0, x - rx);
+    x1 = Math.max(x1, x + rx);
+    y0 = Math.min(y0, y - ry);
+    y1 = Math.max(y1, y + ry);
   }
   return { x0, y0, x1, y1 };
 }
