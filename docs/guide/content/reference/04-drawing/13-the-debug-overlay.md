@@ -167,8 +167,8 @@ text panels.
 
 The text panels are laid out together against `dims`. The frame panel takes the top-left corner and the layer
 list the top-right while both fit side by side; when they would meet, the layer list goes below the frame
-panel. No panel starts left of the margin: a row too wide for the canvas keeps its start and loses its tail to
-an ellipsis, and in the frame panel a long layer id is cut before the numbers are. The viewport readout takes
+panel. No panel starts left of the margin: a layer row too wide for the canvas keeps its start and loses its
+tail to an ellipsis, and in the frame panel a long layer id is cut before the numbers are. The viewport readout takes
 the bottom-left and is emitted last, so no panel covers it.
 
 ### A still of the canvas and its overlay

@@ -129,14 +129,14 @@ export interface OverlayPanels {
 /**
  * Place the panels against `dims` and emit them. The frame panel takes the top-left corner and the layer list the
  * top-right while both fit side by side; when they would meet, the layer list goes below the frame panel. No panel
- * starts left of the margin: a row too wide for the canvas keeps its start and loses its tail to an ellipsis. The
- * viewport readout takes the bottom-left and is emitted last, so nothing covers it.
+ * starts left of the margin: a layer row too wide for the canvas keeps its start and loses its tail to an ellipsis,
+ * and the frame panel cuts a long layer id before its numbers (`framePanelLines`). The viewport readout takes the
+ * bottom-left and is emitted last, so nothing covers it.
  */
 export function emitPanels(out: DrawCommand[], panels: OverlayPanels, dims: Dims, theme: DebugTheme): void {
-  const room = panelChars(dims);
-  const frame = panels.frame && clipLines(panels.frame, room);
-  const layers = panels.layers?.length ? clipLines(panels.layers, room) : undefined;
-  const viewport = panels.viewport && clipLines(panels.viewport, room);
+  // Left-anchored panels keep their start past a narrow canvas's right edge; the right-anchored list is cut to fit.
+  const { frame, viewport } = panels;
+  const layers = panels.layers?.length ? clipLines(panels.layers, panelChars(dims)) : undefined;
   const frameRight = frame ? MARGIN + panelWidth(frame) : 0;
   if (layers) {
     const x = Math.max(MARGIN, dims.width - panelWidth(layers) - MARGIN);
