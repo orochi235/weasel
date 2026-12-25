@@ -30,7 +30,7 @@ function probe(layerOf = selectionLayer) {
       timing: 'ongoing',
       start(ctx) {
         seen.push(ctx);
-        return { onMove: (c) => { seen.push(c); } };
+        return { onMove: (c) => { seen.push(c); }, onEnd: (c) => { seen.push(c); } };
       },
     },
   };
@@ -82,6 +82,25 @@ describe('inPlane under a camera that moves mid-drag', () => {
     const trail = seen[1].drag!.points!;
     expect(trail[0]).toEqual(first);
     expect({ x: trail[0].x, y: trail[0].y }).toEqual(seen[1].drag!.start);
+  });
+
+  it.each(['commit', 'cancel'] as const)('keeps earlier samples where they landed when the %s hands over a fresh array', (reason) => {
+    const { seen, action } = probe();
+    let camera = CAMERA;
+    const view: ViewApi = { get: () => camera, set: () => {} };
+    const press = { x: 110, y: 60 };
+    const points: DragSample[] = [{ ...press, t: 0 } as DragSample];
+    const handle = (action.invoker as OngoingInvoker).start(ctxAt(scene, view, press, press, { points }));
+    camera = { ...CAMERA, x: 120 };
+    points.push({ x: 130, y: 60, t: 1 } as DragSample);
+    handle.onMove!(ctxAt(scene, view, press, { x: 130, y: 60 }, { points }));
+    const before = seen[1].drag!.points!.map((p) => ({ ...p }));
+    camera = { ...CAMERA, x: 160 };
+    const released = [...points, { x: 140, y: 60, t: 2 } as DragSample];
+    handle.onEnd!(ctxAt(scene, view, press, { x: 140, y: 60 }, { points: released }), reason);
+    const trail = seen[2].drag!.points!;
+    expect(trail.slice(0, 2)).toEqual(before);
+    expect(trail).toHaveLength(3);
   });
 });
 
