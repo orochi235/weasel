@@ -89,3 +89,20 @@ describe("viewport.zoom's fit", () => {
     expect(bindings.filter((b) => matchSpec(press, b.spec, true)).map((b) => b.opts.params.kind)).toEqual(['fit']);
   });
 });
+
+describe("viewport.zoom's fit with nothing to fit, held to an axis", () => {
+  const from = { x: 7, y: 8, scale: { x: 2, y: 3 } };
+
+  it('goes to the reset view along the zoomed axis only', () => {
+    expect(fitView(null, from, undefined, createViewportZoomAction({ axis: 'x' })))
+      .toEqual({ x: HOME_VIEW.x, y: 8, scale: { x: HOME_VIEW.scale.x, y: 3 } });
+    expect(fitView(null, from, undefined, createViewportZoomAction({ axis: 'y' })))
+      .toEqual({ x: 7, y: HOME_VIEW.y, scale: { x: 2, y: HOME_VIEW.scale.y } });
+  });
+
+  it("holds an owner's recenter view to the zoomed axis too", () => {
+    const home = { x: -50, y: -20, scale: { x: 0.5, y: 0.5 } };
+    expect(fitView(null, from, () => home, createViewportZoomAction({ axis: 'x' })))
+      .toEqual({ x: -50, y: 8, scale: { x: 0.5, y: 3 } });
+  });
+});

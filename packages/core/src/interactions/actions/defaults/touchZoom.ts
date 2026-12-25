@@ -1,7 +1,7 @@
 import type { Action } from '@weasel-js/routing';
 import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type { ViewApi } from '../depSchema';
-import { axisZoomFactor, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
+import { axisZoomFactor, holdViewToAxis, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
 import { viewToTransform } from 'core/viewport/view';
 import { screenToWorld } from 'core/viewport/viewTransform';
 import { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from 'core/viewport/zoomBounds';
@@ -77,7 +77,8 @@ export function createTouchZoomAction(
             // far they travelled — together those pin the world point under the
             // centroid as it moves. Anchoring on the new centroid instead drops
             // the translation half, so a two-finger drag zooms without panning.
-            const zoomed = zoomAt(current, prev, axisZoomFactor(factor, axis), clamp);
+            // The held axis keeps its scale even outside the clamp; the fingers still pan it.
+            const zoomed = holdViewToAxis(zoomAt(current, prev, axisZoomFactor(factor, axis), clamp), current, axis);
             const next = {
               scale: zoomed.scale,
               x: zoomed.x - (centroid.x - prev.x) / zoomed.scale.x,

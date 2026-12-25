@@ -1,6 +1,6 @@
 import { ActionDisabledReason, defineAction, type Action, type ActionParamsOf, type BoundGesture } from '@weasel-js/routing';
 import type { ViewApi } from '../depSchema';
-import { axisZoomFactor, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
+import { axisZoomFactor, holdViewToAxis, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
 import { wheelZoomFactor } from 'core/viewport/wheelHandler';
 import { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from 'core/viewport/zoomBounds';
 import { viewToTransform, type View } from 'core/viewport/view';
@@ -46,7 +46,9 @@ export interface ViewportZoomOptions {
   /** Upper clamp on the resulting view scale, forwarded to `zoomAt`. Default 8. */
   max?: number;
   /** Hold wheel, trackpad-pinch, key zoom, and Fit Content to one axis; the other
-   *  keeps its scale and its translation. Default `'both'`. Cmd+0 still resets both. */
+   *  keeps its scale and its translation, even a scale outside `min`–`max`. Default `'both'`. Cmd+0 still resets both;
+   *  a Fit Content with nothing to fit goes to Cmd+0's view along the zoomed axis only, unless the view's `recenter`
+   *  sets the view itself and returns nothing, which leaves no target to hold. */
   axis?: ZoomAxis;
   /**
    * Glide the discrete steps (Cmd+=, Cmd+-, Cmd+0, Cmd+Alt+0) instead of jumping.
@@ -168,6 +170,12 @@ export function createViewportZoomAction(
           const target = resetView(view);
           if (target) stepTo(target, resetMs);
         };
+        // A fit with nothing to fit goes to the reset view along the zoomed axis only; a recenter that sets the view
+        // itself leaves no target to hold.
+        const resetAlongAxis = () => {
+          const target = resetView(view);
+          if (target) stepTo(holdViewToAxis(target, current, axis), resetMs);
+        };
 
         const focal = () => ({
           x: params?.clientX ?? 0,
@@ -175,7 +183,7 @@ export function createViewportZoomAction(
         });
         const scaleBy = (factor: number) => {
           if (!(factor > 0) || !Number.isFinite(factor)) return;
-          const next = zoomAt(current, focal(), axisZoomFactor(factor, axis), clamp);
+          const next = holdViewToAxis(zoomAt(current, focal(), axisZoomFactor(factor, axis), clamp), current, axis);
           view.set(next);
           record(current, next, focal());
         };
@@ -191,7 +199,7 @@ export function createViewportZoomAction(
           case 'out': {
             const from = stepFrom();
             const step = axisZoomFactor(kind === 'in' ? KEY_STEP : 1 / KEY_STEP, axis);
-            const target = zoomAt(from, keyAnchor(view), step, clamp);
+            const target = holdViewToAxis(zoomAt(from, keyAnchor(view), step, clamp), from, axis);
             stepTo(target);
             record(from, target, keyAnchor(view));
             break;
@@ -207,8 +215,8 @@ export function createViewportZoomAction(
               minScale: clamp.min, maxScale: clamp.max, ...(axis === 'both' ? {} : { mode: 'stretch' as const }),
             });
             const target = fit && content && holdFitToAxis(fit, current, content, host, axis);
-            // Nothing to fit lands where Cmd-0 does.
-            if (!target) { reset(); break; }
+            // Nothing to fit lands where Cmd-0 does, on the zoomed axis.
+            if (!target) { resetAlongAxis(); break; }
             stepTo(target, resetMs);
             record(current, target, { x: host.width / 2, y: host.height / 2 });
             break;
@@ -230,10 +238,10 @@ function holdFitToAxis(
 ): View {
   if (axis === 'both') return fit;
   if (axis === 'x') {
-    if (content.width > 0) return { x: fit.x, y: current.y, scale: { x: fit.scale.x, y: current.scale.y } };
+    if (content.width > 0) return holdViewToAxis(fit, current, axis);
     return { ...current, x: content.x - host.width / (2 * current.scale.x) };
   }
-  if (content.height > 0) return { x: current.x, y: fit.y, scale: { x: current.scale.x, y: fit.scale.y } };
+  if (content.height > 0) return holdViewToAxis(fit, current, axis);
   return { ...current, y: content.y - host.height / (2 * current.scale.y) };
 }
 

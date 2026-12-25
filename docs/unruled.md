@@ -7990,3 +7990,10 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): a redraw of a chart gives each new mark the `hidden`, `locked`, and `pickable`
   flags of the mark with its key, and a mark whose key is new starts with none. A locked mark is still redrawn, since
   its chart owns what it draws; refusing the edit was the alternative (apps.guide-stoat.src.steps.46-chart_1 D12).
+
+## Audit scour fix 1717 (2026-12-24): axis-held zoom and nested movers
+
+- 2026-12-24 (the ruling's direction): a Fit Content held to one `axis` with nothing to fit goes to Cmd+0's view along
+  the zoomed axis only, keeping the other axis's scale and translation, so both earlier calls hold (an empty fit goes
+  to Cmd-0's view; Fit Content holds to `axis`). A `recenter` that sets the view itself leaves no target to hold. Cmd+0
+  still resets both axes (core.interactions.actions.defaults.viewport D4).
