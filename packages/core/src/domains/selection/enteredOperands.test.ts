@@ -7,6 +7,7 @@ import { booleanGroupFields } from 'core/scene/booleanGroup';
 import type { RectPose } from 'core/scene/types';
 import type { EnteredGroupApi } from 'canvas/deps/enteredGroup';
 import 'canvas/NodeShape';
+import 'canvas/ownClip';
 import { enteredOperandOutlines } from './enteredOperands';
 import { createEnteredGroupFrameLayer } from './enteredGroupFrame';
 
@@ -36,6 +37,14 @@ describe('enteredOperandOutlines', () => {
     const expected = [[0, 0, 100, 100], [50, 50, 100, 100]];
     expect(boxes(enteredOperandOutlines(scene, group))).toEqual(expected);
     expect(boxes(enteredOperandOutlines(scene, inner))).toEqual(expected);
+  });
+
+  it('cuts a clipped group operand\'s members to its clip, as the boolean derivation does', () => {
+    const scene = createScene<{ shape?: string }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const group = scene.add({ ...booleanGroupFields<RectPose>(), layer: 'main', pose: box(0, 0, 0, 0), data: {} });
+    const clipped = scene.add({ kind: 'group', layer: 'main', parent: group, pose: box(0, 0), clip: 'outline', data: {} });
+    scene.add({ kind: 'mark', layer: 'main', parent: clipped, pose: box(50, 50), data: { shape: 'rect' } });
+    expect(boxes(enteredOperandOutlines(scene, group))).toEqual([[50, 50, 50, 50]]);
   });
 
   it('outlines nothing inside a group no boolean group holds', () => {
