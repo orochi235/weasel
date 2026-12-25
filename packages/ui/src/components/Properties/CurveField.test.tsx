@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { cssColorLiteral } from '@weasel-js/paint';
 import { assert, describe, expect, it, vi } from 'vitest';
 
@@ -213,5 +214,75 @@ describe('CurveField', () => {
       <CurveField values={[0, 0, 1, 1]} min={0} max={1} step={0.01} width={200} defaults={[0, 0, 1, 1]} onChange={() => {}} disabled />,
     );
     for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled();
+  });
+});
+
+describe('CurveField edits its flat values, judged from where each edit began', () => {
+  type Props = { onInput: (p: Points) => void; onChange: (p: Points) => void; onCancel: () => void };
+  const props = () => editor.props as Props;
+
+  /** A caller that writes each preview back, as a live one does. */
+  function Live({ start, step, calls }: { start: number[]; step: number; calls: string[] }) {
+    const [values, setValues] = useState(start);
+    return (
+      <CurveField
+        values={values} min={0} max={1} step={step} width={200}
+        onInput={(v) => { calls.push(`input ${v.join(',')}`); setValues(v); }}
+        onChange={(v) => { calls.push(`change ${v.join(',')}`); setValues(v); }}
+        onCancel={() => calls.push('cancel')}
+      />
+    );
+  }
+
+  it('leaves untouched points off the grid when another is dragged', () => {
+    const onChange = vi.fn();
+    render(<CurveField values={[0, 0.25, 1, 0.5]} min={0} max={1} step={0.3} width={200} onChange={onChange} />);
+    drag([], [{ x: 0, y: 0.25 }, { x: 1, y: 0.8 }]);
+    expect(onChange.mock.calls).toEqual([[[0, 0.25, 1, 0.9]]]);
+  });
+
+  it('keeps the heights of the points after one inserted mid-drag', () => {
+    const onChange = vi.fn();
+    render(<CurveField values={[0, 0.25, 1, 0.75]} min={0} max={1} step={0.1} width={200} onChange={onChange} />);
+    drag([], [{ x: 0, y: 0.25 }, { x: 0.5, y: 0.42 }, { x: 1, y: 0.75 }]);
+    expect(onChange.mock.calls).toEqual([[[0, 0.25, 0.5, 0.4, 1, 0.75]]]);
+  });
+
+  it('puts back the exact starting curve when a live drag is canceled', () => {
+    const calls: string[] = [];
+    render(<Live start={[0, 0.25, 1, 0.75]} step={0.1} calls={calls} />);
+    act(() => props().onInput([{ x: 0, y: 0.25 }, { x: 1, y: 0.42 }]));
+    act(() => props().onInput([{ x: 0, y: 0.25 }, { x: 1, y: 0.75 }]));
+    act(() => props().onCancel());
+    expect(calls.at(-1)).toBe('cancel');
+    expect(calls).not.toContain('change');
+    expect(calls.filter((c) => c.startsWith('input')).at(-1)).toBe('input 0,0.25,1,0.75');
+  });
+
+  it('cancels a drag that snaps back to where it began', () => {
+    const calls: string[] = [];
+    render(<Live start={[0, 0.5, 1, 1]} step={0.1} calls={calls} />);
+    act(() => props().onInput([{ x: 0, y: 0.62 }, { x: 1, y: 1 }]));
+    act(() => props().onInput([{ x: 0, y: 0.52 }, { x: 1, y: 1 }]));
+    act(() => props().onChange([{ x: 0, y: 0.52 }, { x: 1, y: 1 }]));
+    expect(calls).toEqual(['input 0,0.6,1,1', 'input 0,0.5,1,1', 'cancel']);
+  });
+
+  it('flips horizontally without snapping heights, so flipping back restores the curve', () => {
+    const onChange = vi.fn();
+    render(<CurveField values={[0, 0.25, 1, 0.75]} min={0} max={1} step={0.1} width={200} onChange={onChange} />);
+    screen.getByRole('button', { name: /flip horizontally/i }).click();
+    expect(onChange.mock.calls).toEqual([[[0, 0.75, 1, 0.25]]]);
+  });
+
+  it('reports nothing for a flip or reset that leaves the curve as it was', () => {
+    const onChange = vi.fn();
+    const onInput = vi.fn();
+    render(
+      <CurveField values={[0, 0.5, 1, 0.5]} min={0} max={1} step={0.1} width={200} defaults={[0, 0.5, 1, 0.5]} onChange={onChange} onInput={onInput} />,
+    );
+    for (const name of [/flip horizontally/i, /flip vertically/i, /reset/i]) screen.getByRole('button', { name }).click();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onInput).not.toHaveBeenCalled();
   });
 });

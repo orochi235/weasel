@@ -1,5 +1,5 @@
 import { useElementSize } from '@weasel-js/routing/react';
-import { useCallback, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { snapToStep } from '@weasel-js/quantity';
 import { dlog } from '../../dlog';
 import { type ControlPoint, CurveEditor } from '../CurveEditor';
@@ -9,6 +9,8 @@ import { useControlAccess, type HoldProps } from '../Disabled';
 import { ownHold } from '../Disabled/controlHold';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { useFieldControl } from '../Field/fieldSemantics';
+import { useControlEdits } from '../../useControlEdits';
+import type { Edit } from '@weasel-js/ui-input';
 
 export type { CurveMark } from './CurveMarks';
 
@@ -44,6 +46,39 @@ function toPoints(flat: readonly number[]): ControlPoint[] {
   return out;
 }
 
+type Grid = { min: number; max: number; step: number };
+
+/**
+ * `next` as flat values: every height held to the range, and snapped to the step grid only where the edit changed it.
+ * A point whose height is its counterpart's, the same point before the edit, keeps that height off the grid.
+ */
+function onGrid(next: readonly ControlPoint[], before: readonly (ControlPoint | undefined)[], { min, max, step }: Grid): number[] {
+  const flat: number[] = new Array(next.length * 2);
+  for (let i = 0; i < next.length; i++) {
+    const { x, y } = next[i];
+    const was = before[i];
+    const kept = was !== undefined && was.y === y;
+    flat[i * 2] = x;
+    flat[i * 2 + 1] = Math.max(min, Math.min(max, kept ? y : snapToStep(y, step, min)));
+  }
+  return flat;
+}
+
+/**
+ * Each point of `next` paired with the point it was in `start`, allowing for one point inserted or deleted, which
+ * shifts the indices after it; an inserted point has none. Past one, a point is paired by its x alone.
+ */
+function counterparts(next: readonly ControlPoint[], start: readonly ControlPoint[]): (ControlPoint | undefined)[] {
+  const shift = next.length - start.length;
+  if (shift === 0) return [...start];
+  if (Math.abs(shift) !== 1) return next.map((p) => start.find((q) => q.x === p.x));
+  // Where they part: the inserted point, or the one after the deleted one.
+  let at = 0;
+  const shorter = Math.min(next.length, start.length);
+  while (at < shorter && next[at].x === start[at].x && next[at].y === start[at].y) at++;
+  return next.map((_, i) => (i < at ? start[i] : shift > 0 ? (i === at ? undefined : start[i - 1]) : start[i + 1]));
+}
+
 /**
  * A function-domain (y = f(x), x ∈ [0,1]) curve editor with per-stop
  * numeric readouts and flip buttons. Wraps weasel-ui's
@@ -70,38 +105,41 @@ export function CurveField({
   const host = useRef<HTMLDivElement>(null);
   const measured = useElementSize(host);
   const plotWidth = width ?? measured.width;
-  const points = useMemo(() => toPoints(values), [values]);
+  // The field's edits are of the flat values it reports, so the protocol's start, putback and "ended where it began"
+  // are judged on those, after the snap: the editor inside settles on raw points.
+  const { shown, edits } = useControlEdits<number[]>(values, { onInput, onChange, onCancel }, { refuses: disabled });
+  const points = useMemo(() => toPoints(shown), [shown]);
 
-  const snapped = useCallback(
-    (next: readonly ControlPoint[]): number[] => {
-      const flat: number[] = new Array(next.length * 2);
-      for (let i = 0; i < next.length; i++) {
-        const y = Math.max(min, Math.min(max, snapToStep(next[i].y, step, min)));
-        flat[i * 2] = next[i].x;
-        flat[i * 2 + 1] = y;
-      }
-      dlog('curve-field', 'snapped', { nLen: next.length, flatLen: flat.length, sample: flat.slice(0, 4) });
-      return flat;
-    },
-    [min, max, step],
-  );
-  const handleInput = useCallback((next: ControlPoint[]) => onInput?.(snapped(next)), [onInput, snapped]);
-  const handleSettled = useCallback((next: ControlPoint[]) => onChange(snapped(next)), [onChange, snapped]);
+  // The drag the editor is running, which its moves are judged against.
+  const drag = useRef<Edit<number[]> | null>(null);
+  const editor = edits.nested('editor', () => (drag.current = edits.begin()));
+  // Read before a move is sent, which opens the edit on the first: until then the start is the value as it stands.
+  const startOf = (): readonly number[] => (drag.current?.open ? drag.current.from : values);
+  const toFlat = (next: readonly ControlPoint[]): number[] => {
+    const start = toPoints(startOf());
+    const flat = onGrid(next, counterparts(next, start), { min, max, step });
+    dlog('curve-field', 'snapped', { nLen: next.length, flatLen: flat.length, sample: flat.slice(0, 4) });
+    return flat;
+  };
+  const handleInput = (next: ControlPoint[]): void => editor.onInput(toFlat(next));
+  const handleSettled = (next: ControlPoint[]): void => editor.onChange(toFlat(next));
 
-  // A flip and a reset are edits like a drag, and land on the same grid.
-  const handleFlip = useCallback(() => {
-    const flipped = points.map((p) => ({ x: 1 - p.x, y: p.y })).sort((a, b) => a.x - b.x);
-    onChange(snapped(flipped));
-  }, [points, snapped, onChange]);
+  // A flip follows the drag's rule, which snaps only the heights an edit changes, and clamps every point to the
+  // range: a vertical flip snaps the heights it moves, a horizontal one moves none. Each is one edit, and one that
+  // leaves the curve as it was reports nothing.
+  const handleFlip = (): void => {
+    const flipped = points.map((p) => ({ from: p, to: { x: 1 - p.x, y: p.y } })).sort((a, b) => a.to.x - b.to.x);
+    edits.step(onGrid(flipped.map((f) => f.to), flipped.map((f) => f.from), { min, max, step }));
+  };
 
-  const handleFlipVertical = useCallback(() => {
-    onChange(snapped(points.map((p) => ({ x: p.x, y: min + max - p.y }))));
-  }, [points, min, max, snapped, onChange]);
+  const handleFlipVertical = (): void => {
+    edits.step(onGrid(points.map((p) => ({ x: p.x, y: min + max - p.y })), points, { min, max, step }));
+  };
 
-  const handleReset = useCallback(() => {
+  const handleReset = (): void => {
     // The default exactly, on the step grid or not, as any other reset of the setting writes it.
-    if (defaults) onChange([...defaults]);
-  }, [defaults, onChange]);
+    if (defaults) edits.step([...defaults]);
+  };
 
   return (
     <div ref={host} className={s.field} role="group" {...named}>
@@ -114,7 +152,7 @@ export function CurveField({
           value={points}
           onInput={handleInput}
           onChange={handleSettled}
-          onCancel={onCancel}
+          onCancel={editor.onCancel}
           domain="1d"
           constrain="function"
           xRange={[0, 1]}
