@@ -1,4 +1,4 @@
-import { caselessFamily } from '../cssFamily';
+import { caselessFamily, familyNamesOf, fontFamilies } from '../cssFamily';
 
 /**
  * The document's font loads, as family names. A canvas draws a family whose
@@ -6,26 +6,40 @@ import { caselessFamily } from '../cssFamily';
  * real one lands, so whatever measured through a canvas has to hear it here.
  */
 
-/** A family name as two spellings of it compare: unquoted, and as {@link caselessFamily} folds it. */
-export function familyKey(family: string): string {
-  return caselessFamily(family.trim().replace(/^(["'])(.*)\1$/, '$2'));
+/**
+ * The names a family string denotes, as two spellings of one compare: read by the rule the canvas writes it by
+ * ({@link familyNamesOf}), and folded by {@link caselessFamily}.
+ */
+export function familyKeys(family: string): string[] {
+  return familyNamesOf(family).map(caselessFamily);
 }
 
 /**
- * Call `onLoaded` with the families of each batch of faces `document.fonts`, or a
+ * The keys a loaded face's `family` matches by. A `FontFace` family is a CSS family-name descriptor, so a browser
+ * that keeps the spelling it was given (`A\26 B`) still means the name CSS reads (`A&B`); and one handed a bare
+ * string keeps it as written. Both readings count, since refreshing a face that did not change only measures it
+ * again.
+ */
+export function loadedFamilyKeys(family: string): string[] {
+  const css = fontFamilies(family);
+  return css.length === 1 ? [...familyKeys(family), caselessFamily(css[0]!)] : familyKeys(family);
+}
+
+/**
+ * Call `onLoaded` with the {@link loadedFamilyKeys} of each batch of faces `document.fonts`, or a
  * worker's own `self.fonts`, finishes loading. Returns a function that stops it. Does nothing where
  * there is no font set to listen to.
  *
  * A face loaded before it is added to the set is never announced.
  */
-export function watchFontLoads(onLoaded: (families: string[]) => void): () => void {
+export function watchFontLoads(onLoaded: (keys: Set<string>) => void): () => void {
   const fonts = typeof document === 'undefined'
     ? (globalThis as { fonts?: FontFaceSet }).fonts
     : document.fonts;
   if (!fonts?.addEventListener) return () => {};
   const listener = (event: Event): void => {
     const faces = (event as Partial<FontFaceSetLoadEvent>).fontfaces ?? [];
-    if (faces.length > 0) onLoaded(faces.map((face) => face.family));
+    if (faces.length > 0) onLoaded(new Set(faces.flatMap((face) => loadedFamilyKeys(face.family))));
   };
   fonts.addEventListener('loadingdone', listener);
   return () => fonts.removeEventListener('loadingdone', listener);

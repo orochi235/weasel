@@ -22,17 +22,16 @@
  */
 
 import type { FontStyle } from '../fontStyle';
-import type { BmFont, BmFontChar } from '../FontAtlas';
+import type { BmFontChar } from '../FontAtlas';
 // `fallback.ts` imports only `glyphReady`, so this edge cannot close a cycle;
 // keep it that way. (resolveFontVariant.ts imports both this module and fallback.ts.)
 import { getFontFallbackPolicy } from '../fallback';
 import { notifyGlyphReady, notifyGlyphReadySoon, _clearGlyphReadySubscribers } from '../glyphReady';
 import { PAGE_SIZE, MAX_PAGES, _resetPagesForTests } from './dynamicPages';
-import { dropBakes, onPagesEmptied, requestBake, retryStarved, _resetBakeQueueForTests } from './bakeQueue';
-import { familyKey, watchFontLoads } from './fontLoads';
-import { caselessFamily, fontFamilies } from '../cssFamily';
+import { dropBakes, onPagesEmptied, _resetBakeQueueForTests } from './bakeQueue';
+import { familyKeys, watchFontLoads } from './fontLoads';
 import { canvasWeight, createCanvasRasterizer, BAKE_SIZE, type GlyphRasterizer } from './glyphRasterizer';
-import { addSharpSource, sharpBakesOf } from './sharpColor';
+import { collectGlyphs, forgetGlyphs, makeFace, type DynamicFace, type Face } from './dynamicFace';
 
 export { PAGE_SIZE, MAX_PAGES };
 export {
@@ -41,37 +40,7 @@ export {
 } from './dynamicPages';
 export { sharperColorGlyph, MAX_SHARP_LEVEL, type SharperColorGlyph } from './sharpColor';
 export { SDF_RADIUS, SDF_CUTOFF, DEFAULT_BAKE_BUDGET, resetBakeBudget } from './bakeQueue';
-
-/** A face whose glyphs are rasterized on demand into a shared atlas page, rather than shipped as a prebuilt one. */
-export interface DynamicFace {
-  family: string;
-  weight: number;
-  style: FontStyle;
-  /** BmFont-shaped view consumed by layoutRuns; charMap grows lazily. */
-  font: BmFont;
-  /** Char record for `cp`, measured on first request (advance always valid
-   *  immediately; atlas rect fills in when the bake lands). */
-  requestGlyph(cp: number): BmFontChar;
-  /**
-   * The color glyph the platform draws for the grapheme cluster `text`,
-   * measured on first request as `requestGlyph`'s is, or null when it draws
-   * none. Its record is marked `color` and its rect is on a color page. It is
-   * not in `font.charMap`, which holds one code point each.
-   */
-  requestCluster(text: string): BmFontChar | null;
-  /**
-   * The record for glyphs a shaper chose, which `fillText` cannot draw: `d`, em-space path data
-   * with y down and its origin at the pen on the baseline, filled and baked as `requestGlyph`'s
-   * are. `key` names `d` among this face's shaped glyphs, and `d` is read only on its first
-   * request. Null where the platform has no `Path2D` to fill with. Not in `font.charMap`.
-   */
-  requestShaped(key: string, d: string): BmFontChar | null;
-}
-
-interface Face extends DynamicFace {
-  clusters: Map<string, BmFontChar | null>;
-  shaped: Map<string, BmFontChar | null>;
-}
+export { MAX_MISSED_CLUSTERS, type DynamicFace } from './dynamicFace';
 
 /** One family served by the dynamic canvas-SDF tier. See `listCanvasFonts`. */
 export interface CanvasFontEntry {
@@ -89,6 +58,34 @@ const autoEnrolledFamilies = new Set<string>();
 /** The calls holding each explicitly registered family, one token per call. */
 const canvasHolds = new Map<string, Set<object>>();
 let faces = new Map<string, Face>();
+/** Faces retired from `faces`, by key, while something may still hold them, so asking for that face again revives
+ *  the one held rather than making a second. Weak, or retiring would not bound memory. */
+let retiredFaces = new Map<string, WeakRef<Face>>();
+/** How many faces of each family `faces` holds, for a family's last face to know it is the last. */
+let familyFaces = new Map<string, number>();
+
+function addFace(key: string, face: Face): void {
+  faces.set(key, face);
+  familyFaces.set(face.family, (familyFaces.get(face.family) ?? 0) + 1);
+}
+
+/** Take `face` out of `faces`. An auto-enrolled family whose last face this was is enrolled no longer: the `'canvas'`
+ *  policy enrolls it again, at no cost, on its next miss. */
+function removeFace(key: string, face: Face): void {
+  faces.delete(key);
+  const left = (familyFaces.get(face.family) ?? 1) - 1;
+  if (left > 0) {
+    familyFaces.set(face.family, left);
+    return;
+  }
+  familyFaces.delete(face.family);
+  if (!autoEnrolledFamilies.has(face.family)) return;
+  canvasFamilies.delete(face.family);
+  autoEnrolledFamilies.delete(face.family);
+  face.lapsedEnrollment = true;
+  // `listCanvasFonts` names it no longer.
+  notifyGlyphReadySoon();
+}
 /** How many faces the tier keeps measured. Past it the oldest is dropped, as
  *  `unregisterCanvasFont` drops one, so a weight tween or a font field typed
  *  into cannot grow the map, and the remeasure on every font load, without end. */
@@ -97,13 +94,6 @@ let rasterizer: GlyphRasterizer | null = null;
 /** Set once building the default rasterizer has failed: there is no canvas here. */
 let noCanvas = false;
 let stopWatchingLoads: (() => void) | null = null;
-
-function forgetGlyphs(face: Face): void {
-  face.font.charMap.clear();
-  face.font.chars.length = 0;
-  face.clusters.clear();
-  face.shaped.clear();
-}
 
 onPagesEmptied(() => {
   for (const face of faces.values()) forgetGlyphs(face);
@@ -205,25 +195,47 @@ export function unregisterCanvasFont(family: string): void {
   if (!canvasFamilies.has(family)) return;
   canvasFamilies.delete(family);
   autoEnrolledFamilies.delete(family);
-  const dropped = new Set<BmFontChar>();
-  for (const [key, face] of [...faces]) {
-    if (face.family !== family) continue;
-    collectGlyphs(face, dropped);
-    faces.delete(key);
-  }
-  dropBakes(dropped);
+  for (const [key, face] of [...faces]) if (face.family === family) retireFace(key, face, 'unregistered');
   notifyGlyphReady();
 }
 
-/** Every record `face` has handed out, its sharper color bakes included, into `into`. */
-function collectGlyphs(face: Face, into: Set<BmFontChar>): void {
-  for (const char of face.font.chars) into.add(char);
-  for (const char of face.shaped.values()) if (char) into.add(char);
-  for (const char of face.clusters.values()) {
-    if (!char) continue;
-    into.add(char);
-    for (const sharp of sharpBakesOf(char)) into.add(sharp);
+const faceKey = (family: string, weight: number, style: FontStyle): string => `${family}|${weight}|${style}`;
+
+/** Take `face` out of `faces`, its bakes abandoned and its glyphs forgotten, for a holder to bring back. */
+function retireFace(key: string, face: Face, why: 'evicted' | 'unregistered'): void {
+  removeFace(key, face);
+  const dropped = new Set<BmFontChar>();
+  collectGlyphs(face, dropped);
+  dropBakes(dropped);
+  forgetGlyphs(face);
+  face.retired = why;
+  if (typeof WeakRef === 'undefined') return;
+  retiredFaces.set(key, new WeakRef(face));
+  if (retiredFaces.size > 2 * MAX_DYNAMIC_FACES) {
+    for (const [k, ref] of retiredFaces) if (!ref.deref()) retiredFaces.delete(k);
   }
+}
+
+/**
+ * Put a retired face back in `faces`, measured afresh, before it measures a glyph: under the cap, as a new face
+ * enters, and for one retired with its family only while that family is a canvas font again. False where it cannot
+ * come back.
+ */
+function reenterFace(face: Face): boolean {
+  if (face.retired === 'unregistered' && !canvasFamilies.has(face.family)) return false;
+  const key = faceKey(face.family, face.weight, face.style);
+  const holder = faces.get(key);
+  if (holder) retireFace(key, holder, 'evicted');
+  else if (faces.size >= MAX_DYNAMIC_FACES) dropOldestFace();
+  retiredFaces.delete(key);
+  face.retired = false;
+  if (face.lapsedEnrollment) {
+    face.lapsedEnrollment = false;
+    autoEnrollCanvasFont(face.family);
+  }
+  measureFace(face);
+  addFace(key, face);
+  return true;
 }
 
 /**
@@ -250,7 +262,7 @@ export function getDynamicFace(
   family: string, requested: number, style: FontStyle,
 ): DynamicFace {
   const weight = canvasWeight(family, requested);
-  const key = `${family}|${weight}|${style}`;
+  const key = faceKey(family, weight, style);
   const existing = faces.get(key);
   if (existing) {
     // Kept in order of use, so the cap drops the face used longest ago.
@@ -258,86 +270,22 @@ export function getDynamicFace(
     faces.set(key, existing);
     return existing;
   }
+  const retired = retiredFaces.get(key)?.deref();
+  if (retired && reenterFace(retired)) return retired;
 
-  const r = getRasterizer();
-  const font: BmFont = {
-    info: { face: family, size: BAKE_SIZE },
-    common: { lineHeight: 0, base: 0, scaleW: PAGE_SIZE, scaleH: PAGE_SIZE },
-    chars: [],
-    kernings: [], // no kerning in v1 (measured-pair kerning is future work)
-    charMap: new Map(),
-    kerningMap: new Map(),
-  };
-
-  /** An unbaked record for a glyph the rasterizer placed at `left`, `top`. */
-  const record = (id: number, raster: { left: number; top: number; advance: number }): BmFontChar => ({
-    id, x: 0, y: 0, width: 0, height: 0,
-    xoffset: raster.left,
-    yoffset: font.common.base - raster.top,
-    xadvance: raster.advance,
-    page: -1,
-  });
-  const clusters = new Map<string, BmFontChar | null>();
-  const shaped = new Map<string, BmFontChar | null>();
-
-  const face: Face = {
-    family, weight, style, font, clusters, shaped,
-    requestGlyph(cp: number): BmFontChar {
-      const cached = font.charMap.get(cp);
-      if (cached) {
-        if (cached.page === -1) retryStarved(cached);
-        return cached;
-      }
-      const raster = r.rasterize(family, weight, style, cp);
-      const char = record(cp, raster);
-      font.charMap.set(cp, char);
-      font.chars.push(char);
-      requestBake(char, raster);
-      return char;
-    },
-    requestCluster(text: string): BmFontChar | null {
-      const cached = clusters.get(text);
-      if (cached !== undefined) {
-        if (cached?.page === -1) retryStarved(cached);
-        return cached;
-      }
-      const raster = r.rasterizeColor?.(family, weight, style, text) ?? null;
-      const char: BmFontChar | null = raster && { ...record(text.codePointAt(0)!, raster), color: true };
-      clusters.set(text, char);
-      if (char && raster) {
-        requestBake(char, raster);
-        addSharpSource(char, font.common.base, (size) => r.rasterizeColor?.(family, weight, style, text, size) ?? null);
-      }
-      return char;
-    },
-    requestShaped(key: string, d: string): BmFontChar | null {
-      const cached = shaped.get(key);
-      if (cached !== undefined) {
-        if (cached?.page === -1) retryStarved(cached);
-        return cached;
-      }
-      const raster = typeof Path2D === 'undefined' ? null : r.rasterizePath?.(d) ?? null;
-      const char = raster && record(0, raster);
-      shaped.set(key, char);
-      if (char && raster) requestBake(char, raster);
-      return char;
-    },
-  };
+  // A retired face comes back on its next request, or, where it cannot, keeps nothing it measures.
+  const face = makeFace(family, weight, style, getRasterizer(), (f) => !f.retired || reenterFace(f));
   measureFace(face);
   if (faces.size >= MAX_DYNAMIC_FACES) dropOldestFace();
-  faces.set(key, face);
+  addFace(key, face);
   stopWatchingLoads ??= watchFontLoads(refreshFamilies);
   return face;
 }
 
+/** Retire the face used longest ago. Text still holding it keeps a face that works, so nothing lays out again. */
 function dropOldestFace(): void {
   const [key, oldest] = faces.entries().next().value!;
-  faces.delete(key);
-  const dropped = new Set<BmFontChar>();
-  collectGlyphs(oldest, dropped);
-  dropBakes(dropped);
-  // Text still holding the face lays out again, and asks for one afresh.
-  notifyGlyphReadySoon();
+  retireFace(key, oldest, 'evicted');
 }
 
 /** Read `face`'s metrics off the canvas, and forget the glyphs measured before. */
@@ -360,15 +308,16 @@ function measureFace(face: Face): void {
  * never announces, one loaded before it was added, needs it.
  */
 export function refreshCanvasFont(family?: string): void {
-  refreshFamilies(family === undefined ? null : [family]);
+  // Both sides read by the rule the rasterizer writes a family by, so a face is refreshed by the string it was
+  // rasterized from and by each name that string denotes.
+  refreshFamilies(family === undefined ? null : new Set(familyKeys(family)));
 }
 
-function refreshFamilies(families: readonly string[] | null): void {
-  const keys = families && new Set(families.map(familyKey));
+function refreshFamilies(keys: ReadonlySet<string> | null): void {
   const dropped = new Set<BmFontChar>();
   let measured = 0;
   for (const face of faces.values()) {
-    if (keys && !fontFamilies(face.family).some((name) => keys.has(caselessFamily(name)))) continue;
+    if (keys && !familyKeys(face.family).some((key) => keys.has(key))) continue;
     collectGlyphs(face, dropped);
     measureFace(face);
     measured++;
@@ -392,6 +341,8 @@ export function _resetDynamicFontsForTests(): void {
   canvasHolds.clear();
   autoEnrolledFamilies.clear();
   faces = new Map();
+  retiredFaces = new Map();
+  familyFaces = new Map();
   _resetPagesForTests();
   _resetBakeQueueForTests();
   stopWatchingLoads?.();

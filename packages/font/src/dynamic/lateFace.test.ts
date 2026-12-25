@@ -5,6 +5,8 @@ import {
 } from './dynamicAtlas';
 import { subscribeGlyphReady } from '../glyphReady';
 import { BAKE_SIZE } from './glyphRasterizer';
+import * as fc from 'fast-check';
+import { cssString, familyNamesOf } from '../cssFamily';
 
 beforeEach(() => _resetDynamicFontsForTests());
 afterEach(() => vi.restoreAllMocks());
@@ -53,6 +55,33 @@ describe('refreshCanvasFont', () => {
     state.wide = true;
     refreshCanvasFont('STRASSE');
     expect(face.requestGlyph(65).xadvance).toBe(30);
+  });
+
+  it('measures a face again by the string it was rasterized from, and by each name that string denotes', async () => {
+    const spelled = fc.oneof(
+      fc.constantFrom(
+        "Hoefler's Text", 'Studio  Sans', 'My\\ Font', '"Inter", sans-serif', 'A\\26  B, serif',
+        'Inter /* primary */, serif', "'Fira Code'", 'Acme\\  Sans, monospace',
+      ),
+      fc.string({ unit: fc.constantFrom('a', 'Z', ' ', "'", '"', '\\', '\u00a0', ',', '/', '*'), minLength: 1, maxLength: 8 }),
+    );
+    // A name that would read as a list or a quoted name on its own (`,`) is passed as the CSS string naming it.
+    const spell = (name: string): string => {
+      const read = familyNamesOf(name);
+      return read.length === 1 && read[0] === name ? name : cssString(name);
+    };
+    await fc.assert(fc.property(spelled, fc.nat(), (family, pick) => {
+      const names = familyNamesOf(family);
+      fc.pre(names.length > 0);
+      const by = [family, ...names.map(spell)][pick % (names.length + 1)]!;
+      _resetDynamicFontsForTests();
+      const state = swappable();
+      const face = getDynamicFace(family, 400, 'normal');
+      face.requestGlyph(65);
+      state.wide = true;
+      refreshCanvasFont(by);
+      expect(face.requestGlyph(65).xadvance).toBe(30);
+    }), { numRuns: 200 });
   });
 
   it('measures every family again when none is named', () => {
@@ -111,6 +140,24 @@ describe('a font the document finishes loading', () => {
     expect(face.requestGlyph(65).xadvance).toBe(22);
     fonts.dispatchEvent(loaded('Open Sans', '"Roboto"'));
     expect(face.requestGlyph(65).xadvance).toBe(30);
+  });
+
+  it('is matched by the name CSS reads from the face\'s descriptor, and by its spelling as written', () => {
+    const state = { advance: 22 };
+    __setGlyphRasterizerForTests({
+      faceMetrics: () => ({ ascent: 40, descent: 8 }),
+      rasterize: () => ({ width: 0, height: 0, alpha: new Uint8ClampedArray(0), left: 0, top: 0, advance: state.advance }),
+    });
+    const escaped = getDynamicFace('A&B', 400, 'normal');
+    const literal = getDynamicFace("Hoefler's Text", 400, 'normal');
+    escaped.requestGlyph(65);
+    literal.requestGlyph(65);
+    state.advance = 30;
+    fonts.dispatchEvent(loaded('A\\26 B'));
+    expect(escaped.requestGlyph(65).xadvance).toBe(30);
+    expect(literal.requestGlyph(65).xadvance).toBe(22);
+    fonts.dispatchEvent(loaded("Hoefler's Text"));
+    expect(literal.requestGlyph(65).xadvance).toBe(30);
   });
 
   it('is listened for once, and no longer once the tier is reset', () => {

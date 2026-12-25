@@ -65,7 +65,8 @@ export function getAtlasFont(
 
 /**
  * The decoration and script metrics of an exact `(family, weight, style)` —
- * the atlas's when one is registered, else a loaded outline face's. Like
+ * the atlas's when one is registered (none, if its bake recorded none), else a
+ * loaded outline face's, as layout resolves the same variant. Like
  * {@link getAtlasFont}, it walks no fallback chain and enrolls no canvas font.
  * An idle outline face starts loading, as it would for layout.
  * A run already resolved for layout reads `faceMetricsOf(result)` instead.
@@ -75,8 +76,8 @@ export function faceMetricsFor(
   weight: number = 400,
   style: FontStyle = 'normal',
 ): FaceMetrics | undefined {
-  return getAtlasFont(family, weight, style)?.font.faceMetrics
-    ?? outlineFace(family, weight, style)?.faceMetrics;
+  const atlas = getAtlasFont(family, weight, style);
+  return atlas ? atlas.font.faceMetrics : outlineFace(family, weight, style)?.faceMetrics;
 }
 
 /** Every family `registerFont` was called for, in call order. */

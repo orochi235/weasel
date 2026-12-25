@@ -381,6 +381,33 @@ describe('full pages', () => {
     expect(warn.mock.calls.at(-1)?.[0]).toMatch(/more glyphs/);
   });
 
+  it('does not empty the pages for a glyph whose family is taken out before the emptying runs', () => {
+    const notified = vi.fn();
+    const kept = getDynamicFace('Big', 400, 'normal');
+    for (let i = 0; i < 4; i++) kept.requestGlyph(65 + i);
+    registerCanvasFont('Transient');
+    const transient = getDynamicFace('Transient', 400, 'normal');
+    expect(transient.requestGlyph(65).page).toBe(-1);
+    unregisterCanvasFont('Transient');
+    subscribeGlyphReady(notified);
+    vi.runAllTimers();
+    expect(kept.font.charMap.size).toBe(4);
+    expect(kept.requestGlyph(65).page).toBe(0);
+    expect(notified).not.toHaveBeenCalled();
+  });
+
+  it('empties the pages again for a later glyph once a cancelled emptying has passed', () => {
+    const kept = getDynamicFace('Big', 400, 'normal');
+    for (let i = 0; i < 4; i++) kept.requestGlyph(65 + i);
+    registerCanvasFont('Transient');
+    getDynamicFace('Transient', 400, 'normal').requestGlyph(65);
+    unregisterCanvasFont('Transient');
+    vi.runAllTimers();
+    expect(kept.requestGlyph(69).page).toBe(-1);
+    vi.runAllTimers();
+    expect(kept.font.charMap.size).toBe(0);
+  });
+
   it('does not empty the pages for a glyph no page could hold', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     __setGlyphRasterizerForTests({
@@ -400,32 +427,118 @@ describe('full pages', () => {
 });
 
 describe('how many faces it keeps', () => {
-  it('drops the oldest face past its cap, so fractional weights cannot grow it without end', () => {
+  it('retires the oldest face past its cap, so fractional weights cannot grow it without end', () => {
     const first = getDynamicFace('Tween', 400, 'normal');
+    first.requestGlyph(65);
     for (let i = 1; i <= MAX_DYNAMIC_FACES; i++) getDynamicFace('Tween', 400 + i / 100, 'normal');
     expect(getDynamicFace('Tween', 401, 'normal')).toBe(getDynamicFace('Tween', 401, 'normal'));
-    expect(getDynamicFace('Tween', 400, 'normal')).not.toBe(first);
+    expect(first.font.charMap.size).toBe(0);
+    // Asked for again, the face still held comes back rather than a second one.
+    expect(getDynamicFace('Tween', 400, 'normal')).toBe(first);
   });
 
-  it('drops the face used longest ago, not the one made first', () => {
+  it('retires the face used longest ago, not the one made first', () => {
     const ui = getDynamicFace('UI', 400, 'normal');
     const second = getDynamicFace('Tween', 400, 'normal');
+    ui.requestGlyph(65);
+    second.requestGlyph(65);
     for (let i = 1; i <= MAX_DYNAMIC_FACES - 2; i++) getDynamicFace('Tween', 400 + i / 100, 'normal');
     expect(getDynamicFace('UI', 400, 'normal')).toBe(ui);
     getDynamicFace('Tween', 500, 'normal');
-    expect(getDynamicFace('UI', 400, 'normal')).toBe(ui);
-    expect(getDynamicFace('Tween', 400, 'normal')).not.toBe(second);
+    expect(ui.font.charMap.size).toBe(1);
+    expect(second.font.charMap.size).toBe(0);
   });
 
-  it('tells subscribers about a dropped face once the code running now returns, not while it runs', async () => {
-    for (let i = 0; i < MAX_DYNAMIC_FACES; i++) getDynamicFace('Tween', 400 + i / 100, 'normal');
+  it('keeps more faces in use than its cap working across passes, telling no subscriber', async () => {
     const notified = vi.fn();
     subscribeGlyphReady(notified);
-    getDynamicFace('Tween', 500, 'normal');
-    getDynamicFace('Tween', 501, 'normal');
+    const pass = () => {
+      for (let i = 0; i <= MAX_DYNAMIC_FACES; i++) getDynamicFace('Catalog', 100 + i, 'normal').requestGlyph(65);
+    };
+    pass();
+    pass();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(notified).not.toHaveBeenCalled();
+  });
+
+  it('never hands out a rect from before an emptying of the pages to a face held past its eviction', () => {
+    vi.useFakeTimers();
+    try {
+      pageSizedGlyphs();
+      const held = getDynamicFace('Held', 400, 'normal');
+      const before = held.requestGlyph(65);
+      expect(before.page).toBe(0);
+      for (let i = 0; i < MAX_DYNAMIC_FACES; i++) getDynamicFace('Other', 100 + i, 'normal');
+      const filler = getDynamicFace('Filler', 400, 'normal');
+      for (let i = 0; i < 4; i++) filler.requestGlyph(65 + i);
+      vi.runAllTimers();
+      const after = held.requestGlyph(65);
+      expect(after).not.toBe(before);
+      expect(getDynamicFace('Held', 400, 'normal')).toBe(held);
+      resetBakeBudget(Infinity);
+      expect(held.requestGlyph(66).page).toBeGreaterThanOrEqual(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('measures again a glyph that was waiting to bake when its face was evicted', () => {
+    vi.useFakeTimers();
+    try {
+      const held = getDynamicFace('Held', 400, 'normal');
+      resetBakeBudget(0);
+      const waiting = held.requestGlyph(65);
+      for (let i = 0; i < MAX_DYNAMIC_FACES; i++) getDynamicFace('Other', 100 + i, 'normal');
+      vi.runAllTimers();
+      expect(waiting.page).toBe(-1);
+      resetBakeBudget(Infinity);
+      expect(held.requestGlyph(65).page).toBeGreaterThanOrEqual(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('a family the canvas policy enrolled', () => {
+  /** What resolving a family under the `'canvas'` policy does. */
+  const resolveAuto = (family: string) => {
+    const face = getDynamicFace(family, 400, 'normal');
+    autoEnrollCanvasFont(family);
+    return face;
+  };
+
+  it('is enrolled no longer once its last face leaves the cache, so a font field typed into stays bounded', () => {
+    setFontFallbackPolicy('canvas');
+    registerCanvasFont('Kept');
+    getDynamicFace('Kept', 400, 'normal');
+    for (let i = 0; i < MAX_DYNAMIC_FACES + 40; i++) resolveAuto(`Typed ${i}`);
+    const listed = listCanvasFonts();
+    expect(listed.length).toBeLessThanOrEqual(MAX_DYNAMIC_FACES + 1);
+    expect(listed.some((f) => f.family === 'Typed 0')).toBe(false);
+    expect(listed.some((f) => f.family === `Typed ${MAX_DYNAMIC_FACES + 39}`)).toBe(true);
+    expect(isCanvasFont('Kept')).toBe(true);
+  });
+
+  it('says so once the code running now returns', async () => {
+    setFontFallbackPolicy('canvas');
+    for (let i = 0; i < MAX_DYNAMIC_FACES; i++) resolveAuto(`Typed ${i}`);
+    await Promise.resolve();
+    const notified = vi.fn();
+    subscribeGlyphReady(notified);
+    getDynamicFace('Other', 400, 'normal');
     expect(notified).not.toHaveBeenCalled();
     await Promise.resolve();
     expect(notified).toHaveBeenCalledTimes(1);
+  });
+
+  it('is enrolled again when a face of it still held comes back', () => {
+    setFontFallbackPolicy('canvas');
+    const held = resolveAuto('Typed');
+    for (let i = 0; i < MAX_DYNAMIC_FACES; i++) getDynamicFace('Other', 100 + i, 'normal');
+    expect(isCanvasFont('Typed')).toBe(false);
+    held.requestGlyph(65);
+    expect(listCanvasFonts()).toContainEqual({ family: 'Typed', enrollment: 'auto' });
   });
 });
 
@@ -466,6 +579,31 @@ describe('unregisterCanvasFont', () => {
     unregisterCanvasFont('Futura');
     expect(getDynamicFace('Futura', 400, 'normal')).not.toBe(face);
     expect(_getPagesForTests().length).toBe(1);
+  });
+
+  it('keeps a face held past its family\'s removal from handing out its old rects', () => {
+    vi.useFakeTimers();
+    try {
+      pageSizedGlyphs();
+      registerCanvasFont('Futura');
+      const held = getDynamicFace('Futura', 400, 'normal');
+      const before = held.requestGlyph(65);
+      unregisterCanvasFont('Futura');
+      const filler = getDynamicFace('Filler', 400, 'normal');
+      for (let i = 0; i < 4; i++) filler.requestGlyph(65 + i);
+      vi.runAllTimers();
+      const after = held.requestGlyph(65);
+      expect(after).not.toBe(before);
+      expect(after.page).toBe(-1);
+      expect(after.xadvance).toBe(PAGE_SIZE);
+      // Enrolled again, the face held comes back and bakes.
+      registerCanvasFont('Futura');
+      resetBakeBudget(Infinity);
+      expect(held.requestGlyph(65).page).toBeGreaterThanOrEqual(0);
+      expect(getDynamicFace('Futura', 400, 'normal')).toBe(held);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does not bake a glyph of the family that was still waiting', () => {

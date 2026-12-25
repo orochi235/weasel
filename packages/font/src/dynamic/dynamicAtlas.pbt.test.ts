@@ -58,7 +58,7 @@ function live(faces: Map<number, DynamicFace>): Live[] {
   const out: Live[] = [];
   for (const [family, face] of faces) {
     for (const char of face.font.chars) out.push({ char, cp: char.id, family, color: false });
-    const clusters = (face as unknown as { clusters: Map<string, BmFontChar | null> }).clusters;
+    const clusters = (face as unknown as { clusters: Map<string, BmFontChar> }).clusters;
     for (const [text, char] of clusters) if (char) out.push({ char, cp: text.codePointAt(0)!, family, color: true });
   }
   return out;
