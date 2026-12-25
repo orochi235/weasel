@@ -1,4 +1,5 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { JobCapability, JobEvent } from './types';
 import { useJob } from './useJob';
@@ -69,6 +70,45 @@ describe('useJob runs', () => {
     expect(queued).toHaveLength(1);
     act(() => result.current.cancel());
     for (const update of queued) state = update(state);
+    expect(state.items).toEqual([]);
+  });
+
+  it('drops an item the old run folds between the commit of a new epoch and its passive effects', async () => {
+    const source = gated(1);
+    const capability: JobCapability<State, unknown, number> = {
+      run: source.run,
+      onItem: (item, state) => ({ items: [...state.items, item] }),
+    };
+    let state: State = { items: [] };
+    const queued: ((prev: State) => State)[] = [];
+    const setState = (next: State | ((prev: State) => State)): void => {
+      queued.push(typeof next === 'function' ? next : () => next);
+    };
+    let start = (): void => {};
+    function Job({ epoch }: { epoch: number }) {
+      start = useJob({ capability, config: null, state, setState, epoch }).start;
+      return null;
+    }
+    // A later sibling's layout effect runs in the same commit as the job's, before any passive effect.
+    function FoldInCommit({ epoch }: { epoch: number }) {
+      useLayoutEffect(() => {
+        if (epoch === 0) return;
+        for (const update of queued.splice(0)) state = update(state);
+      }, [epoch]);
+      return null;
+    }
+    const view = (epoch: number) => (
+      <>
+        <Job epoch={epoch} />
+        <FoldInCommit epoch={epoch} />
+      </>
+    );
+    const { rerender } = render(view(0));
+    act(() => start());
+    source.next();
+    await drain();
+    expect(queued).toHaveLength(1);
+    rerender(view(1));
     expect(state.items).toEqual([]);
   });
 
