@@ -1,6 +1,7 @@
 import type { Action, Contribution, ResolvedBindingOverrides, Tool, ToolDef, ToolsApi } from '@weasel-js/core';
 import { buildRouteRegistry, type Conflict, type RegistryEntry } from '@weasel-js/core/routing';
 import { overriddenBindings, reportRouteConflicts, type ToolShortcuts } from '@weasel-js/routing';
+import { routedEntries } from '@weasel-js/routing/internal';
 import { useMemo, useRef, useState } from 'react';
 
 /** The ids a canvas mounted in each of its two tool slots, sorted, and those of the entries its presets brought
@@ -21,7 +22,8 @@ export interface ToolReflection {
   defs: readonly ToolDef[];
   /** Every entry the dispatcher walks: the tools, then what the presets brought beside them. */
   tools: readonly Tool[];
-  /** All declared bindings for the resolution pickers, including entries that share an id. */
+  /** The entries the dispatcher routes to, one per id, in its walk order: an id in several slots is its ambient entry,
+   *  else its preset contribution, else its registry tool. What `ResolutionView.tools` takes. */
   bindingTools: readonly Tool[];
   slots: ToolSlots;
   /** The keys that switch to each tool, as the canvas reads them (`ToolsApi.shortcuts`). */
@@ -140,11 +142,19 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
     return slottedIn(toolsRef.current).map(({ tool }) => tool);
   }, [toolsSig]);
 
-  const bindingTools = useMemo<readonly Tool[]>(() => {
+  // The entry each id routes to, as the dispatcher picks it (`routedEntries`): the display slots above keep an id's
+  // registry entry, which is not the one that routes when an ambient or preset entry shares its id.
+  const routed = useMemo(() => {
     void toolsSig;
     const reported = toolsRef.current;
-    return reported ? taggedTools(reported.api, reported.presetEntries).map(({ tool }) => tool) : [];
+    if (!reported) return [];
+    return [...routedEntries<Tool>({
+      tools: reported.api.registry,
+      contributions: reported.presetEntries as readonly Tool[],
+      ambient: reported.api.ambient as readonly Tool[],
+    }).values()];
   }, [toolsSig]);
+  const bindingTools = useMemo<readonly Tool[]>(() => routed.map(({ entry }) => entry), [routed]);
 
   const toolDefs = useMemo<readonly ToolDef[]>(
     () => toolList.flatMap((t) => (t.def ? [t.def as ToolDef] : [])),
@@ -158,23 +168,20 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
     return { registry: idsIn('registry'), ambient: idsIn('ambient'), contribution: idsIn('contribution') };
   }, [toolsSig]);
 
-  // The bindings as the dispatcher reads them, overrides laid over each tool's own.
-  const slottedInForce = useMemo(() => {
-    void toolsSig;
-    return slottedIn(toolsRef.current).map(({ slot, tool }) => ({
-      slot,
-      tool: bindingOverrides?.size
-        ? { ...tool, bindings: overriddenBindings(tool.bindings ?? [], tool.id, bindingOverrides) }
-        : tool,
-    }));
-  }, [toolsSig, bindingOverrides]);
-  const routes = useMemo(() => buildRouteRegistry(slottedInForce.map((e) => e.tool)), [slottedInForce]);
+  // The bindings as the dispatcher reads them, overrides laid over each routed entry's own.
+  const routedInForce = useMemo(() => routed.map(({ slot, entry }) => ({
+    slot,
+    tool: bindingOverrides?.size
+      ? { ...entry, bindings: overriddenBindings(entry.bindings ?? [], entry.id, bindingOverrides) }
+      : entry,
+  })), [routed, bindingOverrides]);
+  const routes = useMemo(() => buildRouteRegistry(routedInForce.map((e) => e.tool)), [routedInForce]);
   // Registry tools take turns in the active slot, so only ties one scope can hold at once count.
   const conflicts = useMemo(() => reportRouteConflicts({
-    registry: slottedInForce.filter((e) => e.slot === 'registry').map((e) => e.tool),
-    ambient: slottedInForce.filter((e) => e.slot !== 'registry').map((e) => e.tool),
+    registry: routedInForce.filter((e) => e.slot === 'tool').map((e) => e.tool),
+    ambient: routedInForce.filter((e) => e.slot !== 'tool').map((e) => e.tool),
     actions,
-  }, SILENT), [slottedInForce, actions]);
+  }, SILENT), [routedInForce, actions]);
   const shortcuts = useMemo<ToolShortcuts>(() => {
     void toolsSig;
     return toolsRef.current?.api.shortcuts ?? NO_SHORTCUTS;

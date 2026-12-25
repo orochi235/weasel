@@ -34,8 +34,9 @@ import own from './ResolutionView.module.css';
 
 /** Props for {@link ResolutionView}. */
 export interface ResolutionViewProps {
-  /** Live `Tool`s off the `ToolsApi`, each carrying the declared eligibility that decides which scope tier
-   *  its bindings assemble at. */
+  /** The entries the canvas routes to, one per id (`useToolReflection`'s `bindingTools`), each carrying the declared
+   *  eligibility that decides which scope tier its bindings assemble at. A second entry with an id overrides the
+   *  first, as no canvas would route it. */
   tools: readonly Tool[];
   actions: readonly Action[];
   /** The tool in the active slot, or `''` with none. */

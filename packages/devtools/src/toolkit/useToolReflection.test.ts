@@ -95,6 +95,33 @@ describe('routes and conflicts in force', () => {
   });
 });
 
+describe('the entry an id routes to', () => {
+  const dragging = (id: string, button: 'primary' | 'middle'): Tool =>
+    ({ id, bindings: [{ spec: { kind: 'drag', button }, actionId: `${id}.${button}` }] }) as unknown as Tool;
+
+  it('routes an id in the registry and the ambient slot to its ambient entry', () => {
+    const { result } = renderHook(() => useToolReflection());
+    act(() => result.current.onToolsCreated({
+      registry: { hand: dragging('hand', 'primary') }, ambient: [dragging('hand', 'middle')], active: 'hand', routed: 'hand',
+    } as unknown as ToolsApi));
+    expect(result.current.routes.map((r) => r.actionId)).toEqual(['hand.middle']);
+    expect(result.current.bindingTools.map((t) => t.bindings![0]!.actionId)).toEqual(['hand.middle']);
+    // The dev pages still show the id under registry.
+    expect(result.current.slots.registry).toEqual(['hand']);
+  });
+
+  it('routes an id a preset brings and the ambient slot holds to its ambient entry', () => {
+    const { result } = renderHook(() => useToolReflection());
+    act(() => result.current.onToolsCreated(
+      { registry: {}, ambient: [dragging('move', 'middle')], active: null, routed: null } as unknown as ToolsApi,
+      [dragging('move', 'primary')],
+    ));
+    expect(result.current.routes.map((r) => r.actionId)).toEqual(['move.middle']);
+    expect(result.current.bindingTools).toHaveLength(1);
+    expect(result.current.bindingTools[0]!.bindings![0]!.actionId).toBe('move.middle');
+  });
+});
+
 describe('tool slots', () => {
   const both = { registry: { hand: tool('hand') }, ambient: [tool('hand'), tool('resize')] };
 
