@@ -20,7 +20,9 @@ export interface PropertyPanelProps extends PropertyMetricProps, AppearanceProps
    * Lets text inside the panel be selected and copied. A panel is chrome by
    * default, so a drag across it moves a slider rather than painting a
    * selection; a `debug` panel defaults to selectable, since what it shows —
-   * ids, keys, traces — is there to be copied.
+   * ids, keys, traces — is there to be copied. Unset, a panel nested in
+   * another takes the outer one's; set either way, it decides for its own
+   * contents.
    */
   selectable?: boolean;
   children: ReactNode;
@@ -28,6 +30,12 @@ export interface PropertyPanelProps extends PropertyMetricProps, AppearanceProps
 }
 
 const PanelNesting = createContext(false);
+
+/** Explicit either way, or a debug panel's default; unset, a panel inherits from the one around it. */
+function selectableAttr(selectable: boolean | undefined, stance: PropertyPanelProps['stance']): 'true' | 'false' | undefined {
+  if (selectable !== undefined) return selectable ? 'true' : 'false';
+  return stance === 'debug' ? 'true' : undefined;
+}
 
 /**
  * A titled panel holding property rows — the sidebar container the rest of
@@ -74,7 +82,7 @@ export function PropertyPanel(props: PropertyPanelProps) {
       className={propertyMetricClass(s.panel, { spacing, align }, className)}
       attrs={{
         'data-nested': nested ? 'true' : undefined,
-        'data-selectable': (selectable ?? stance === 'debug') ? 'true' : undefined,
+        'data-selectable': selectableAttr(selectable, stance),
         'data-collapsed': fold.folded ? 'true' : undefined,
       }}
       stance={stance}
