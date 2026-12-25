@@ -10,6 +10,22 @@ import { TrialIdContext } from './context';
 import { valueRecord } from './labRecords';
 import { PersistenceContext } from './Persistence';
 
+/** What a value of `undefined` is stored as: setting a record to `undefined` deletes it, which would bring back
+ *  `initial`. JSON-safe, so every adapter keeps it. */
+const UNDEFINED_KEY = '@labkit/undefined';
+
+const encoded = (value: unknown): unknown =>
+  value === undefined ? { [UNDEFINED_KEY]: true } : value;
+
+const decoded = (stored: unknown): unknown =>
+  typeof stored === 'object' &&
+  stored !== null &&
+  !Array.isArray(stored) &&
+  Object.keys(stored).length === 1 &&
+  (stored as Record<string, unknown>)[UNDEFINED_KEY] === true
+    ? undefined
+    : stored;
+
 /** Options for `usePersistedState`. */
 export interface PersistedStateOptions {
   /** `'trial'` — the default inside a trial — keeps a value per trial, and
@@ -50,14 +66,14 @@ export function usePersistedState<T>(
     [records, record],
   );
   const read = (): T =>
-    records && record && records.has(record) ? (records.get(record) as T) : local;
+    records && record && records.has(record) ? (decoded(records.get(record)) as T) : local;
   const persisted = useSyncExternalStore(subscribe, read, read);
 
   const setPersisted = useCallback<Dispatch<SetStateAction<T>>>(
     (next) => {
       if (!records || !record) return;
-      const prev = records.has(record) ? (records.get(record) as T) : local;
-      records.set(record, typeof next === 'function' ? (next as (p: T) => T)(prev) : next);
+      const prev = records.has(record) ? (decoded(records.get(record)) as T) : local;
+      records.set(record, encoded(typeof next === 'function' ? (next as (p: T) => T)(prev) : next));
     },
     [records, record, local],
   );

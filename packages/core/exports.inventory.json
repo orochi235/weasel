@@ -2738,6 +2738,7 @@
     "withoutCorners": "function",
     "withoutGeometryBoundData": "function",
     "withoutPageStructure": "function",
+    "withoutSerializedOps": "function",
     "withoutShapeGenerator": "function",
     "withoutTools": "function",
     "worldDeltaToLocal": "function",

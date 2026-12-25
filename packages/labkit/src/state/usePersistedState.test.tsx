@@ -1,5 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
-import { createMemoryAdapter } from '@weasel-js/storage';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { createMemoryAdapter, localStorageAdapter } from '@weasel-js/storage';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { labPrefix } from './labRecords';
 import { Persistence } from './Persistence';
@@ -137,6 +138,67 @@ describe('usePersistedState', () => {
     await screen.findByLabelText('a');
     act(() => screen.getByText('set a').click());
     await waitFor(() => expect(shown('b')).toBe('color'));
+  });
+
+  it('holds undefined once set to it, through an updater and a reload, under a JSON-backed adapter too', async () => {
+    function Optional() {
+      const [value, setValue] = usePersistedState<string | undefined>('sel', 'overview');
+      const [seen, setSeen] = useState('none');
+      return (
+        <>
+          <output aria-label="sel">{value === undefined ? 'cleared' : value}</output>
+          <output aria-label="seen">{seen}</output>
+          <button type="button" onClick={() => setValue(undefined)}>
+            clear
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setValue((prev) => {
+                setSeen(prev === undefined ? 'undefined' : prev);
+                return prev;
+              })
+            }
+          >
+            peek
+          </button>
+        </>
+      );
+    }
+    const backing = new Map<string, unknown>();
+    const first = render(persisted(backing, <Optional />));
+    await screen.findByLabelText('sel');
+    act(() => screen.getByText('clear').click());
+    await waitFor(() => expect(shown('sel')).toBe('cleared'));
+    act(() => screen.getByText('peek').click());
+    expect(shown('seen')).toBe('undefined');
+    first.unmount();
+    await waitFor(() => expect(backing.has(`${P}value:lab:sel`)).toBe(true));
+    render(persisted(backing, <Optional />));
+    await screen.findByLabelText('sel');
+    expect(shown('sel')).toBe('cleared');
+    cleanup();
+
+    localStorage.clear();
+    const local = render(
+      <Persistence storageKey="k" storage={localStorageAdapter} fallback={<p>loading</p>}>
+        <Optional />
+      </Persistence>,
+    );
+    await screen.findByLabelText('sel');
+    act(() => screen.getByText('clear').click());
+    local.unmount();
+    await waitFor(() =>
+      expect(Object.keys(localStorage).some((k) => k.endsWith('sel'))).toBe(true),
+    );
+    render(
+      <Persistence storageKey="k" storage={localStorageAdapter} fallback={<p>loading</p>}>
+        <Optional />
+      </Persistence>,
+    );
+    await screen.findByLabelText('sel');
+    await waitFor(() => expect(shown('sel')).toBe('cleared'));
+    localStorage.clear();
   });
 
   it("re-renders with another tab's write", async () => {

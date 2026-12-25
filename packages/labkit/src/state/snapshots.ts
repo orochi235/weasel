@@ -18,7 +18,8 @@ export function snapshotOf(
     trialId: trial.id,
     instrumentName: trial.instrumentName,
     config: structuredClone(trial.config),
-    state: reg?.serialize ? reg.serialize(trial.state) : structuredClone(trial.state),
+    // A serializer may hand back data the live state still owns, so the saved form is always a copy of its own.
+    state: structuredClone(reg?.serialize ? reg.serialize(trial.state) : trial.state),
     auto: [...(trial.auto ?? [])],
     ...(trial.clock ? { clock: { ...trial.clock } } : {}),
     savedAt: Math.max(Date.now(), lastAt + 1),
@@ -32,12 +33,16 @@ export function loadedFrom(
   hooks: InstrumentHooks,
 ): TrialRecord {
   const reg = ownAt(hooks.serializers, snapshot.instrumentName);
-  const state = reg?.deserialize
-    ? reg.deserialize(snapshot.state, snapshot.config)
-    : snapshot.state;
+  // The trial edits what it loads in place, and a deserializer may return what it was given, so it
+  // works on copies: the snapshot stays as it was saved, to be loaded again.
+  const saved = structuredClone(snapshot.state);
+  const config = structuredClone(snapshot.config);
+  const state = reg?.deserialize ? reg.deserialize(saved, config) : saved;
   // A loaded trial starts a fresh undo history, as a reset or cloned one does.
-  const loaded: TrialRecord = { ...withoutUndo(trial), state, config: snapshot.config };
+  const loaded: TrialRecord = { ...withoutUndo(trial), state, config };
+  // A snapshot without a clock was of a trial with none, which is what it restores.
   if (snapshot.clock) loaded.clock = { ...snapshot.clock };
+  else delete loaded.clock;
   if (snapshot.auto === undefined) return loaded;
   delete loaded.auto;
   if (snapshot.auto.length > 0) loaded.auto = [...snapshot.auto];

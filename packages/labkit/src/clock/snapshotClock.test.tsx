@@ -1,10 +1,13 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
+import { useContext } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import { Lab } from '../lab/Lab';
 import { type LabContextValue, useLabContext } from '../lab/LabContext';
+import { LabStoreContext } from '../state/context';
+import type { LabStore } from '../state/store';
 import { requireAt, requireValue } from '../testing/require';
 import { useTrialClock } from './hooks';
 
@@ -28,9 +31,11 @@ vi.mock('@weasel-js/clock', async (original) => {
 });
 
 let lab: LabContextValue | null = null;
+let store: LabStore | null = null;
 
 function Probe() {
   lab = useLabContext();
+  store = useContext(LabStoreContext)?.store ?? null;
   return null;
 }
 
@@ -119,6 +124,21 @@ describe('a trial clock in a snapshot', () => {
     expect(shown()).toBe('0');
     act(() => requireLab().loadSnapshot(trialId, requireAt(requireLab().savedSnapshots, 0).id));
     expect(shown()).toBe('2500');
+  });
+  it('goes back to where its declaration opens when the snapshot was saved with no clock', async () => {
+    await renderSettled(<Lab instruments={[timed]} />, {
+      wrapper: withIcons,
+    });
+    const trialId = requireAt(requireLab().trials, 0).id;
+    const labStore = requireValue(store, 'the store');
+    // Saved through the store, which records no clock for a trial whose record holds none.
+    act(() => labStore.getState().saveSnapshot(trialId, 'clockless'));
+    expect(requireAt(requireLab().savedSnapshots, 0).clock).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'seek' }));
+    expect(shown()).toBe('1200');
+    act(() => requireLab().loadSnapshot(trialId, requireAt(requireLab().savedSnapshots, 0).id));
+    expect(shown()).toBe('700');
+    expect(labStore.getState().trials[0]?.clock?.elapsed ?? 700).toBe(700);
   });
   it("lets go of a trial's load hold when the trial closes", async () => {
     await renderSettled(<Lab instruments={[timed]} />, {

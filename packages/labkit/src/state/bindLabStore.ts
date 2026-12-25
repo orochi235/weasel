@@ -10,6 +10,7 @@ import {
   writeUnsaved,
 } from './labRecordWrites';
 import { ownUndoOf, retireOwnUndo } from './ownUndo';
+import { staleTrialsOf } from './staleTrials';
 import type { LabStore } from './store';
 import type { LabMode, TrialRecord } from './types';
 import { onUndoSteps } from './watchTrialHistories';
@@ -42,6 +43,9 @@ export function bindLabStore(
   let remote: { prev: LabState; trials: ReadonlySet<TrialRecord> } | null = null;
 
   const writeOne = (trial: TrialRecord): void => {
+    // The definition in force cannot read its state: writing it through that serializer would put a record this
+    // tab cannot read over a good one.
+    if (staleTrialsOf(store).has(trial.id)) return;
     const [serialized] = serializeTrials([trial], hooks().serializers, (id) =>
       ownUndoOf(store, id),
     );
@@ -73,6 +77,8 @@ export function bindLabStore(
     const kept = new Set(prev.trials);
     const replaced = next.trials?.filter((t) => !kept.has(t)) ?? [];
     retireOwnUndo(store, replaced);
+    const stale = staleTrialsOf(store);
+    for (const t of replaced) stale.delete(t.id);
     const outer = remote;
     remote = { prev, trials: new Set(replaced) };
     try {

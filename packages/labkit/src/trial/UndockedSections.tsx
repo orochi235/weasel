@@ -34,7 +34,14 @@ function Portalled({
   return createPortal(
     <Section
       {...sectionProps(item)}
-      trailing={<DockButton title={item.title} dock onPress={() => onDock(contribution.id)} />}
+      trailing={
+        <DockButton
+          title={item.title}
+          dock
+          sectionId={contribution.id}
+          onPress={() => onDock(contribution.id)}
+        />
+      }
     >
       {item.body}
     </Section>,

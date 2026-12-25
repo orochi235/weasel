@@ -19,7 +19,7 @@ import { snapshotFault } from './snapshotShape';
 import { textOf } from './textOf';
 import type { CreateHistoryOptions, History, HistorySelection, RecordEntryOptions } from './historyTypes';
 
-export { touchedIdsOf } from './serialized';
+export { touchedIdsOf, withoutSerializedOps } from './serialized';
 export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp, SerializedRun } from './serialized';
 export { HistoryRestoreError } from './restore';
 export type {

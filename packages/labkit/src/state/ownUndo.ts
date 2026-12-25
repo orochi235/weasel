@@ -1,4 +1,5 @@
 import { createEmitter, type Emitter } from '@weasel-js/registry';
+import { cloneEqualNow } from '@weasel-js/storage';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import type { LabStore } from './store';
 import { onTrialRestart } from './trialRestarts';
@@ -10,6 +11,9 @@ interface Held {
   /** What each trial's last unmounted history saved, until another mounts, the trial restarts
    *  its undo or it closes, with the stop of the listeners that drop it. */
   parked: Map<string, { data: unknown; from: TrialHistorySource; off: () => void }>;
+  /** The history each trial held as its undo restarted, whose steps are of the state the restart replaced: none
+   *  of it is saved while the mark stands. */
+  withheld: Map<string, TrialHistorySource>;
   steps: Emitter<[trialId: string]>;
 }
 
@@ -20,7 +24,12 @@ let loading = 0;
 function held(store: object): Held {
   const known = byStore.get(store);
   if (known) return known;
-  const fresh: Held = { sources: new Map(), parked: new Map(), steps: createEmitter() };
+  const fresh: Held = {
+    sources: new Map(),
+    parked: new Map(),
+    withheld: new Map(),
+    steps: createEmitter(),
+  };
   byStore.set(store, fresh);
   return fresh;
 }
@@ -34,6 +43,35 @@ function unpark(h: Held, trialId: string): void {
  *  scene notifies on every frame of a drag, which moves no step. */
 function stepKey(source: TrialHistorySource): string {
   return `${source.canUndo()}:${source.canRedo()}:${source.undoStamp?.()}:${source.redoStamp?.()}`;
+}
+
+/** Tells, at each notification, whether `source` stepped since the last. A source with stamps steps when they or
+ *  what it can do change, which is cheap enough for a notification on every frame of a drag. One without stamps
+ *  that can be saved has only its saved form to tell a second step from the first, so it is serialized and compared
+ *  with a copy of the last. */
+function stepWatch(source: TrialHistorySource): () => boolean {
+  const byForm = () =>
+    source.serialize !== undefined &&
+    source.undoStamp === undefined &&
+    source.redoStamp === undefined;
+  const formOf = (): unknown => {
+    try {
+      return structuredClone(source.serialize?.());
+    } catch {
+      // A form it cannot give is never the one before.
+      return Symbol('unsaved');
+    }
+  };
+  let key = stepKey(source);
+  let form = byForm() ? formOf() : undefined;
+  return () => {
+    const nextKey = stepKey(source);
+    const nextForm = byForm() ? formOf() : undefined;
+    const stepped = nextKey !== key || !cloneEqualNow(nextForm, form);
+    key = nextKey;
+    form = nextForm;
+    return stepped;
+  };
 }
 
 /**
@@ -53,19 +91,22 @@ export function holdOwnUndo(
   const h = held(store);
   const parked = h.parked.get(trialId);
   h.sources.set(trialId, source);
+  h.withheld.delete(trialId);
   unpark(h, trialId);
   if (adopt && parked && parked.from !== source && parked.data !== undefined) {
     restoringOwnUndo(() => adopt(parked.data));
   }
-  let key = stepKey(source);
+  const stepped = stepWatch(source);
   // A load moved the history, and nothing has restored it since.
   let owed = false;
   const off = source.subscribe(() => {
-    if (restoring > 0) owed = false;
-    const next = stepKey(source);
-    if (next === key) return;
-    key = next;
-    if (restoring > 0) return;
+    if (restoring > 0) {
+      owed = false;
+      // What was restored or cleared into it is saved already, and holds no step of a replaced state.
+      if (h.withheld.get(trialId) === source) h.withheld.delete(trialId);
+    }
+    // Under a restore the baseline still moves, so the step after it is told from what was restored.
+    if (!stepped() || restoring > 0) return;
     if (loading === 0) {
       h.steps.emit(trialId);
       return;
@@ -82,13 +123,17 @@ export function holdOwnUndo(
     owed = false;
     if (h.sources.get(trialId) !== source) return;
     h.sources.delete(trialId);
+    const withheld = h.withheld.get(trialId) === source;
+    h.withheld.delete(trialId);
     if (!source.serialize || !store.getState().trials.some((t) => t.id === trialId)) return;
+    // Serialized before anything is subscribed, so a serializer that throws leaves no listener behind.
+    const data = withheld ? undefined : source.serialize();
     const offRestart = onTrialRestart(store, trialId, () => unpark(h, trialId));
     const offClose = store.subscribe((s) => {
       if (!s.trials.some((t) => t.id === trialId)) unpark(h, trialId);
     });
     h.parked.set(trialId, {
-      data: source.serialize(),
+      data,
       from: source,
       off: () => {
         offRestart();
@@ -98,11 +143,28 @@ export function holdOwnUndo(
   };
 }
 
-/** Forget what trial `trialId`'s last unmounted history saved, as its undo starts afresh. Called before the
- *  store holds the trial's new state, so no write of it carries the history it replaces. */
-export function dropParkedOwnUndo(store: object, trialId: string): void {
-  const h = byStore.get(store);
-  if (h) unpark(h, trialId);
+/**
+ * Run `restart`, which sets trial `trialId`'s new state in `store` and announces that its undo starts afresh,
+ * saving none of the instrument history the trial held: its steps are of the state the restart replaced. Call it
+ * only once the new state is computed, so a replacement that throws leaves the history as it was. The history last
+ * unmounted is forgotten. One mounted now saves nothing through the write and the announcement; afterwards one with
+ * `clear` is emptied and saves again, and one without goes on saving nothing until another history is held
+ * for the trial or a saved one is restored into it.
+ */
+export function restartingOwnUndo(store: object, trialId: string, restart: () => void): void {
+  const h = held(store);
+  unpark(h, trialId);
+  const source = h.sources.get(trialId);
+  if (source) h.withheld.set(trialId, source);
+  try {
+    restart();
+  } finally {
+    // The trial's restart listeners clear it too; this empties it where none is listening, and tells no one.
+    if (source?.clear && h.withheld.get(trialId) === source) {
+      restoringOwnUndo(() => source.clear?.());
+      h.withheld.delete(trialId);
+    }
+  }
 }
 
 /** Retire the instrument history of each trial in `replaced`, trials read from records that take the place of ones
@@ -125,7 +187,8 @@ export function retireOwnUndo(store: object, replaced: readonly TrialRecord[]): 
 export function ownUndoOf(store: object, trialId: string): { data: unknown } | undefined {
   const h = byStore.get(store);
   const source = h?.sources.get(trialId);
-  if (source) return { data: source.serialize?.() };
+  if (source)
+    return { data: h?.withheld.get(trialId) === source ? undefined : source.serialize?.() };
   const parked = h?.parked.get(trialId);
   return parked && { data: parked.data };
 }

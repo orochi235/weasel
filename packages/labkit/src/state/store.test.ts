@@ -305,12 +305,22 @@ describe('undocking a sidebar panel', () => {
 
   it('records an undock and docks it back', () => {
     const s = makeStore();
+    s.getState().addTrial({ id: 't1', instrumentName: 'i', config: {}, state: {}, view: null });
     s.getState().undockPanel('t1', 'settings', 'floating');
     expect(Object.values(s.getState().undockedPanels)).toEqual([
       { trialId: 't1', sectionId: 'settings', as: 'floating' },
     ]);
     s.getState().dockPanel('t1', 'settings');
     expect(s.getState().undockedPanels).toEqual({});
+  });
+
+  it('undocks nothing for a trial that is not open', () => {
+    const s = makeStore();
+    const heard = vi.fn();
+    s.subscribe(heard);
+    s.getState().undockPanel('gone', 'settings');
+    expect(s.getState().undockedPanels).toEqual({});
+    expect(heard).not.toHaveBeenCalled();
   });
 
   it('closing a trial takes its undocked panels with it', () => {
@@ -424,6 +434,26 @@ describe('setInstruments', () => {
       .getState()
       .setInstruments([{ ...tooled, tools: { tools: [tool('pen')], initial: 'pen' } }]);
     expect(store.getState().trials[0]?.activeToolId).toBeUndefined();
+  });
+
+  it('drops a declared tool when the replaced instrument declares no list or an empty one', () => {
+    const tool = (id: string): TrialTool => ({ id, label: id, icon: id as TrialTool['icon'] });
+    const tooled = { ...small, tools: { tools: [tool('box')] } } as Instrument;
+    for (const next of [{ ...small }, { ...small, tools: { tools: [] } } as Instrument]) {
+      const store = createLabStore({ instruments: [tooled] });
+      store.getState().addTrial(trial('a', 'Grid', { size: 4 }));
+      store.getState().setTrialTool('a', 'box');
+      store.getState().setInstruments([next]);
+      expect(store.getState().trials[0]?.activeToolId).toBeUndefined();
+    }
+  });
+
+  it('keeps a tool id no definition declared', () => {
+    const store = createLabStore({ instruments: [small] });
+    store.getState().addTrial(trial('a', 'Grid', { size: 4 }));
+    store.getState().setTrialTool('a', 'own');
+    store.getState().setInstruments([{ ...small }]);
+    expect(store.getState().trials[0]?.activeToolId).toBe('own');
   });
 
   it('serializes an instrument added after the store was built', () => {

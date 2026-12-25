@@ -1,4 +1,4 @@
-export { createHistory, touchedIdsOf, HistoryRestoreError } from './history';
+export { createHistory, touchedIdsOf, withoutSerializedOps, HistoryRestoreError } from './history';
 /** @internal */
 export { _heldOpsInternal } from './history';
 export type {
