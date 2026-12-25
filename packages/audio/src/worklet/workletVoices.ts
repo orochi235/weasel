@@ -1,4 +1,5 @@
 import type { Booking, LiveVoice, Slots, SourceLike, Starter } from '../liveVoice';
+import { resolveEnvelope, type Envelope } from '../envelope';
 import { ownNoise, ownNote } from '../synthVoice';
 import type { NoiseOptions, NoteOptions } from '../types';
 import type { VoiceOut } from '../voiceChains';
@@ -57,7 +58,7 @@ function workletSource(post: (event: ToProcessor) => void, id: number): WorkletS
       if (ended) queueMicrotask(fire);
     },
     stop(when?: number) { post({ kind: 'stop', id, at: when ?? 0 }); },
-    cede(when, by) { post({ kind: 'stop', id, at: when, by }); },
+    cut(when, by) { post({ kind: 'cut', id, at: when, by }); },
     disconnect() {},
     // Queued, as a source node's `onended` is: `dispose` ends every voice from inside the engine's teardown.
     end(cut = false) {
@@ -166,7 +167,11 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
    *  source when the scheduler fires. */
   const starter = (
     event: (voice: LiveVoice, at: number, level: number, pan: number) => ToProcessor,
+    patch: { envelope?: Envelope; duration?: number },
   ): Starter => {
+    // Its kernel ends it on the audio thread; the engine needs the same end to decide steals by.
+    const { release } = resolveEnvelope(patch.envelope);
+    const gate = patch.duration;
     let source: WorkletSource | null = null;
     let post: (e: ToProcessor) => void = () => {};
     return {
@@ -175,6 +180,7 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
         // Everything that can throw, before the engine claims a slot and posts a steal.
         const bus = ensureBus(at.bus);
         const first = event(voice, at.when / 1000, at.level, at.pan);
+        voice.ends = gate === undefined ? Infinity : at.when + gate + release;
         const commit = (): Booking => {
           post = (e) => { bus.node.port.postMessage(e); };
           post(first);
@@ -193,7 +199,11 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
         return { commit };
       },
       start(voice) {
-        voice.release = () => { post({ kind: 'release', id: voice.id }); };
+        voice.release = () => {
+          post({ kind: 'release', id: voice.id });
+          const at = Math.max(ctx.currentTime * 1000, voice.when);
+          if (gate === undefined || at - voice.when < gate) voice.ends = at + release;
+        };
         return source!;
       },
     };
@@ -206,7 +216,7 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
       const { patch } = ownNote(note);
       return starter((voice, at, level, pan) => ({
         kind: 'note', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch,
-      }));
+      }), patch);
     },
     noise(noise) {
       const patch = ownNoise(noise);
@@ -214,7 +224,7 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
         kind: 'noise', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch,
         // A random point in the loop, so two hits in a row are not the same hit.
         seed: deps.random(),
-      }));
+      }), patch);
     },
     dispose() {
       for (const [name, bus] of [...buses]) {

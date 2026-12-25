@@ -6,7 +6,7 @@ import type { VoiceDropReason, VoiceHandle } from './types';
 import type { ChainPool, VoiceOut } from './voiceChains';
 import { reportDrop, type DropWarnings } from './voiceDrops';
 import type { LiveVoice, Slots, SourceLike, Starter, VoiceOptions } from './liveVoice';
-import { admitSlot, claimSlot, freeSlot, holding, readmitSlot, stealGain, stealNode } from './voiceSlots';
+import { admitSlot, claimSlot, freeSlot, holding, readmitSlot, settle, stealGain, stealNode } from './voiceSlots';
 
 /** Every voice the engine has booked or is playing, whatever makes its node. */
 export interface Voices {
@@ -148,9 +148,10 @@ function startVoice(
   voice.unbook = null;
   voice.catchUp = null;
   voice.source = source;
+  settle(voice);
   source.onended = () => {
-    // Cut on the audio thread before its first sample: dropped, as a node voice stolen before it sounds is.
-    if (source.unheard) teardown(voice, 'stopped', true);
+    // Cut before its first sample, on the audio thread or by a steal at its start: dropped, never heard.
+    if (source.unheard || (voice.cut !== null && voice.cut.at <= voice.when)) teardown(voice, 'stopped', true);
     else {
       teardown(voice);
       onDone?.();
@@ -166,7 +167,7 @@ function startVoice(
   // A worklet voice due at the call has its slot already, taken ahead of the post.
   if (voice.slot !== null) return;
   if (voice.remote && scheduledWhen <= now) admitSlot(voice);
-  else claimSlot(voice, now, teardown);
+  else claimSlot(voice, teardown);
 }
 
 function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): VoiceHandle {
@@ -188,8 +189,8 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
         voice.fading = true;
         poolGain(voice);
         voice.out.level(0, fadeMs);
-        holding(voice, () => { voice.until = ctx.currentTime * 1000 + fadeMs; });
-        try { voice.source.stop(ctx.currentTime + fadeMs / 1000); } catch { /* ended */ }
+        // Its own deadline: a steal's cut or its own end, if earlier, still ends it first.
+        holding(voice, () => { voice.fadeEnd = ctx.currentTime * 1000 + fadeMs; });
         return;
       }
       teardown(voice);
@@ -274,14 +275,15 @@ function newVoice(id: number, slots: Slots, common: VoiceOptions, remote: boolea
     id, slots, remote, slot: null, token: 0, key: common.cancelKey, onDrop: common.onDrop,
     source: null, env: null, retune: null, release: null, releasing: false,
     out: null, unbook: null, unqueue: null, catchUp: null,
-    when, until: Infinity, baseGain: common.gain ?? 1, spatialGain: 1, pan: common.pan ?? 0,
+    when, ends: Infinity, endsItself: true, fadeEnd: Infinity, cut: null, written: { stop: Infinity, cut: null },
+    until: Infinity, baseGain: common.gain ?? 1, spatialGain: 1, pan: common.pan ?? 0,
     rate: common.rate ?? 1, detune: common.detune ?? 0,
     position: common.position,
     playing: true, canceled: false, fading: false, rampEnd: 0, rampStart: 0, rampFrom: common.gain ?? 1,
   };
 }
 
-/** Post a worklet voice to its processor. One due at `dueAt` takes its slot between preparing and posting: after
+/** Post a worklet voice to its processor. One due now takes its slot between preparing and posting: after
  *  what can fail, so a booking that throws has stolen no one, and before the post, so the steal reaches the
  *  processor ahead of the voice and it starts with the room made. */
 function bookVoice(
@@ -289,12 +291,12 @@ function bookVoice(
   book: NonNullable<Starter['book']>,
   bus: string,
   spatial: { gain: number; pan: number },
-  dueAt: number | null,
+  due: boolean,
   teardown: VoiceOps['teardown'],
 ): void {
   voice.spatialGain = spatial.gain;
   const prepared = book(voice, { bus, when: voice.when, level: voice.baseGain * spatial.gain, pan: spatial.pan });
-  if (dueAt !== null) claimSlot(voice, dueAt, teardown);
+  if (due) claimSlot(voice, teardown);
   try {
     const booking = prepared.commit();
     voice.out = booking.out;
@@ -382,7 +384,7 @@ export function createVoices(deps: VoicesDeps): Voices {
       const voice = newVoice(id, slots, common, starter.book !== undefined, when);
       const placement = () => voice.position ? spatialOf(voice.position) : { gain: 1, pan: voice.pan };
       const due = starter.book !== undefined && when <= bookedAt;
-      if (starter.book) bookVoice(voice, starter.book, busName, placement(), due ? bookedAt : null, teardown);
+      if (starter.book) bookVoice(voice, starter.book, busName, placement(), due, teardown);
       live.set(id, voice);
       const allocate = (): VoiceOut => {
         const spatial = placement();
@@ -423,7 +425,7 @@ export function createVoices(deps: VoicesDeps): Voices {
     },
     over(voice) {
       voice.catchUp?.();
-      if (voice.source) stealNode(voice.slots, ctx.currentTime * 1000, teardown);
+      if (voice.source) stealNode(voice.slots, teardown);
     },
     kept: readmitSlot,
     fail: (voice) => teardown(voice, 'failed'),

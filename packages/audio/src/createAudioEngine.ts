@@ -21,6 +21,7 @@ import { createChainPool } from './voiceChains';
 import { createDropWarnings, type DropWarnings } from './voiceDrops';
 import { checkSteal, checkVoiceLimit, createVoicePool } from './voicePool';
 import { createVoices, type Voices } from './voices';
+import { soundingNow } from './voiceSlots';
 
 /** A sound engine: named mix buses, a per-bus voice pool, lookahead
  *  scheduling and 2D or 3D spatialization over one `AudioContext`. Times are engine
@@ -114,7 +115,7 @@ function bufferStarter(
         source.playbackRate.value = voice.rate;
         source.detune.value = voice.detune;
         // Retuned partway, it ends at neither rate's time.
-        if (!voice.fading) voice.until = Infinity;
+        voice.ends = Infinity;
       };
       voice.retune();
       // Still live when this runs, so the voice still holds its chain.
@@ -122,7 +123,7 @@ function bufferStarter(
       source.start(when / 1000);
       if (!loop) {
         const ms = (source.buffer.duration * 1000) / (voice.rate * 2 ** (voice.detune / 1200));
-        voice.until = Math.max(when, ctx.currentTime * 1000) + ms;
+        voice.ends = Math.max(when, ctx.currentTime * 1000) + ms;
       }
       return source;
     },
@@ -131,14 +132,18 @@ function bufferStarter(
 
 /** One voice pool per bus, not one global pool: the limit is per bus, and a
  *  shared pool lets a burst of one-shots on `sfx` steal the music bed. */
-function busSlots(busNames: string[], opts: AudioEngineOptions) {
+function busSlots(busNames: string[], opts: AudioEngineOptions, clock: () => number) {
   const slotsByBus = new Map<string, Slots>();
   const limit = opts.voiceLimit ?? 32;
   for (const name of busNames) {
     slotsByBus.set(name, {
       pool: createVoicePool({ limit, steal: opts.steal }),
       limit,
+      steal: opts.steal ?? 'oldest',
+      clock,
       byToken: new Map(),
+      planning: false,
+      dirty: false,
     });
   }
   const requireSlots = (bus: string): Slots => {
@@ -147,9 +152,9 @@ function busSlots(busNames: string[], opts: AudioEngineOptions) {
     return s;
   };
   const active = (bus?: string): number => {
-    if (bus !== undefined) return requireSlots(bus).pool.active();
+    if (bus !== undefined) return soundingNow(requireSlots(bus));
     let total = 0;
-    for (const s of slotsByBus.values()) total += s.pool.active();
+    for (const s of slotsByBus.values()) total += soundingNow(s);
     return total;
   };
   return { requireSlots, active };
@@ -252,7 +257,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   const sounds = createSoundCache(ctx, opts.fetchFn);
   // Handles `free` let go of, so a play of one is not blamed on another engine.
   const freed = new WeakSet<SoundHandle>();
-  const { requireSlots, active } = busSlots(busNames, opts);
+  const { requireSlots, active } = busSlots(busNames, opts, () => ctx.currentTime * 1000);
   const { now, tickTimer, timers, scheduler } = engineClock(ctx, opts);
   const graph = createBusGraph(ctx, busNames, { ...timers, fadeMs: opts.insertFadeMs });
 

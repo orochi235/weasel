@@ -1911,6 +1911,17 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-25 (the ruling's direction, scour fix 1769): an audio voice holds its bus for an interval, from its
+  start to the least of three deadlines kept apart: its own end (where it plays out, or its release does), its
+  fade's end, and a steal's cut naming its thief. One function (`settle` in `voiceSlots.ts`) writes that end to the
+  source and to the processor's hold. A steal is decided by who sounds at the incoming voice's start, by the rule the
+  processor's guard uses (`makeRoom`, now shared), so a voice with no length takes no one's place, and a booked voice
+  that will have ended is not cut. Steals stay revocable until their time: every one still to come is decided again,
+  in start order, when a voice is seated or freed or an end moves, and a withdrawn cut moves a node's stop to
+  `Number.MAX_SAFE_INTEGER` seconds (a source takes no `stop(Infinity)`) and sends the processor a `cut` with `at`
+  null. A worklet voice's end comes from its duration and release at the call, and moves on a release. So two voices
+  booked in turn on a one-voice bus each play until the next starts, where the second used to discard the first.
+
 - Ruled 2026-12-22 (fixer's call): after routing and nudging, an avoid commit rechecks peer labels
   against the final routes and tries up to three repair passes. It keeps the earliest arrangement with
   the fewest crossings and keeps a found route if a retry fails. If spreading a repaired channel

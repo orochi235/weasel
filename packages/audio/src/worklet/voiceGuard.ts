@@ -1,5 +1,5 @@
 import type { VoiceKernel } from '../voiceKernel';
-import { stealRank, type StealPolicy } from '../voicePool';
+import { makeRoom, stealRank, type StealPolicy } from '../voicePool';
 
 /** What the guard reads and writes of a voice in the mixer. Times are absolute frames but for `at`. */
 export interface GuardedVoice {
@@ -8,7 +8,10 @@ export interface GuardedVoice {
   /** The start it was booked for, in context seconds: two voices on one frame can still differ by it. */
   readonly at: number;
   readonly start: number;
+  /** The frame it stops at: the least of its explicit stop, the engine's cut and `taken`. */
   stop: number;
+  /** The frame the guard cut it at, to make room; Infinity while it has not. */
+  taken: number;
   /** The frame it began sounding; -1 while it waits. */
   begin: number;
   /** Its place in the order voices began. */
@@ -55,27 +58,26 @@ export function createVoiceGuard(limit: number, steal: StealPolicy): VoiceGuard 
   let next = Infinity;
   let order = 0;
 
+  // The instant `room` makes room at, and the frame the kernels have rendered to: read by the callbacks below,
+  // which are made once so a start allocates nothing.
+  let at = 0;
+  let frame = 0;
   /** Whether a begun voice still sounds at `at`, given that the kernels have rendered up to `frame`. */
-  const sounds = (v: GuardedVoice, at: number, frame: number): boolean =>
+  const sounds = (v: GuardedVoice): boolean =>
     v.begin >= 0 && v.stop > at && Math.max(v.begin, frame) + v.kernel.remaining() > at;
+  const rank = (v: GuardedVoice): number => stealRank(steal, v.at, v.to, v.releasing);
+  const first = (a: GuardedVoice, b: GuardedVoice): boolean => a.order < b.order;
+  const cut = (v: GuardedVoice): void => {
+    v.taken = at;
+    v.stop = Math.min(v.stop, at);
+  };
 
-  const score = (v: GuardedVoice): number => stealRank(steal, v.at, v.to, v.releasing);
-
-  /** Cut begun voices at `at` until one more fits. False when node voices alone fill the bus. */
-  const makeRoom = (voices: readonly GuardedVoice[], at: number, frame: number): boolean => {
-    let count = 0;
-    for (const h of held.values()) if (h.at <= at && h.until > at) count += 1;
-    for (const v of voices) if (sounds(v, at, frame)) count += 1;
-    for (; count >= limit; count -= 1) {
-      let victim: GuardedVoice | null = null;
-      for (const v of voices) {
-        if (!sounds(v, at, frame)) continue;
-        if (!victim || score(v) < score(victim) || (score(v) === score(victim) && v.order < victim.order)) victim = v;
-      }
-      if (!victim) return false;
-      victim.stop = at;
-    }
-    return true;
+  /** Cut begun voices at `at` until one more fits, by the rule the engine's slots use. False when node voices alone
+   *  fill the bus. */
+  const room = (voices: readonly GuardedVoice[]): boolean => {
+    let fixed = 0;
+    for (const h of held.values()) if (h.at <= at && h.until > at) fixed += 1;
+    return makeRoom(voices, limit, fixed, sounds, rank, first, cut);
   };
 
   return {
@@ -87,8 +89,9 @@ export function createVoiceGuard(limit: number, steal: StealPolicy): VoiceGuard 
       held.clear();
       next = Infinity;
     },
-    begin(voices, frame, n) {
+    begin(voices, from, n) {
       if (over.length > 0) over.length = 0;
+      frame = from;
       if (next >= frame + n) return;
       next = Infinity;
       due.length = 0;
@@ -103,10 +106,10 @@ export function createVoiceGuard(limit: number, steal: StealPolicy): VoiceGuard 
         due[i] = v;
       }
       for (const v of due) {
-        const at = Math.max(v.start, frame);
+        at = Math.max(v.start, frame);
         // Stopped before it starts, or with no length: it never sounds, so it takes no one's place.
         const silent = v.stop <= at || v.kernel.remaining() <= 0;
-        if (!silent && !makeRoom(voices, at, frame)) over.push(v.id);
+        if (!silent && !room(voices)) over.push(v.id);
         v.begin = at;
         v.order = order;
         order += 1;

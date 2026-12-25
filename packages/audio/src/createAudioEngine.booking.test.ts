@@ -95,19 +95,20 @@ describe('createAudioEngine booking a voice already inside the window', () => {
     expect(voice.isPlaying()).toBe(true);
   });
 
-  it('steals in `when` order, the same as a pass booking the same plays', async () => {
+  it('steals in `when` order, the same as a pass booking the same plays: the early voice plays until the late one', async () => {
     const run = async (book: (tick: () => void) => Promise<void>) => {
-      const { engine, tick } = engineHarness({ voiceLimit: 1 });
+      const { ctx, engine, tick } = engineHarness({ voiceLimit: 1 });
       await engine.unlock();
       const sound = await engine.load('/a.wav');
       const late = engine.play(sound, { when: 80, loop: true });
       const early = engine.play(sound, { when: 20, loop: true });
       await book(tick);
-      return { late: late.isPlaying(), early: early.isPlaying() };
+      const source = ctx._sources.find((s) => s.started[0] === 0.02);
+      return { late: late.isPlaying(), early: early.isPlaying(), cut: source?.stopped.at(-1) };
     };
     const onPass = await run(async (tick) => { tick(); });
     const atPlay = await run(endOfTask);
-    expect(onPass).toEqual({ late: true, early: false });
+    expect(onPass).toEqual({ late: true, early: true, cut: 0.08 });
     expect(atPlay).toEqual(onPass);
   });
 
@@ -185,5 +186,59 @@ describe('a start time already past', () => {
     await endOfTask();
     tick();
     expect([a.isPlaying(), b.isPlaying()]).toEqual([false, true]);
+  });
+});
+
+describe('a steal still to come', () => {
+  const held = (over: Record<string, unknown> = {}) => ({ pitch: 440, envelope: { attack: 0, release: 0 }, ...over });
+  const lastStop = (node: { stopped: number[] }) => node.stopped.at(-1);
+
+  async function stolen(over: Record<string, unknown> = {}) {
+    const h = engineHarness({ voiceLimit: 1 });
+    await h.engine.unlock();
+    const victim = h.engine.playNote(held(over));
+    await endOfTask();
+    const thief = h.engine.playNote(held({ when: 50 }));
+    await endOfTask();
+    return { ...h, victim, thief, osc: h.ctx._oscillators[0] };
+  }
+
+  it('cuts the sounding voice at the thief\'s start, and gives it back when the thief is stopped first', async () => {
+    const { victim, thief, osc, engine } = await stolen();
+    expect(lastStop(osc)).toBe(0.05);
+    thief.stop();
+    expect(lastStop(osc)).toBeGreaterThan(1e9);
+    expect(victim.isPlaying()).toBe(true);
+    expect(engine.activeVoices()).toBe(1);
+  });
+
+  it('keeps the cut through a longer fade and a longer release of the stolen voice', async () => {
+    const faded = await stolen();
+    faded.victim.stop(500);
+    expect(lastStop(faded.osc)).toBe(0.05);
+    const released = await stolen({ envelope: { attack: 0, release: 200 } });
+    released.victim.release();
+    expect(lastStop(released.osc)).toBe(0.05);
+  });
+
+  it('cuts nothing from a voice that ends before the thief starts, and leaves its own stop', async () => {
+    const { osc, victim } = await stolen({ duration: 30 });
+    expect(osc.stopped).toEqual([expect.closeTo(0.03, 9)]);
+    expect(victim.isPlaying()).toBe(true);
+  });
+
+  it('lets each of two thieves booked in turn take over at its own start', async () => {
+    const { ctx, engine } = engineHarness({ voiceLimit: 1 });
+    await engine.unlock();
+    engine.playNote(held());
+    await endOfTask();
+    const first = engine.playNote(held({ when: 40 }));
+    const second = engine.playNote(held({ when: 80 }));
+    await endOfTask();
+    expect(ctx._oscillators.map(lastStop)).toEqual([0.04, 0.08, undefined]);
+    expect(first.isPlaying() && second.isPlaying()).toBe(true);
+    second.stop();
+    expect(lastStop(ctx._oscillators[1])).toBeGreaterThan(1e9);
+    expect(lastStop(ctx._oscillators[0])).toBe(0.04);
   });
 });

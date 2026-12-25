@@ -207,9 +207,28 @@ describe('createVoiceMixer', () => {
     for (const id of [1, 2]) mixer.receive(note({ id, patch: held }), 0);
     mixer.receive(note({ id: 3, at: 1, patch: held }), 0);
     run(mixer, 1);
-    expect(mixer.receive({ kind: 'stop', id: 1, at: 0, by: 2 }, BLOCK)).toEqual({ kind: 'kept', id: 1 });
-    expect(mixer.receive({ kind: 'stop', id: 1, at: 0.5, by: 3 }, BLOCK)).toBeUndefined();
+    expect(mixer.receive({ kind: 'cut', id: 1, at: 0, by: 2 }, BLOCK)).toEqual({ kind: 'kept', id: 1 });
+    expect(mixer.receive({ kind: 'cut', id: 1, at: 0.5, by: 3 }, BLOCK)).toBeUndefined();
     expect(run(mixer, 1, BLOCK).ended).toEqual([]);
+  });
+
+  it('keeps a cut apart from a stop: a later stop leaves the cut, and a withdrawn cut leaves the stop', () => {
+    const held = { pitch: 440, envelope: { attack: 0, release: 0 } };
+    const endOf = (events: ToProcessor[]): number => {
+      const mixer = createVoiceMixer(RATE);
+      mixer.receive(note({ id: 1, patch: held }), 0);
+      for (const e of events) mixer.receive(e, 0);
+      for (let block = 0; block < 100; block += 1) {
+        if (mixer.render(new Float32Array(BLOCK), new Float32Array(BLOCK), block * BLOCK).length > 0) return block;
+      }
+      return Infinity;
+    };
+    const at = (block: number) => (block * BLOCK) / RATE;
+    expect(endOf([{ kind: 'cut', id: 1, at: at(3) }, { kind: 'stop', id: 1, at: at(8) }])).toBe(2);
+    expect(endOf([{ kind: 'stop', id: 1, at: at(8) }, { kind: 'cut', id: 1, at: at(3) }])).toBe(2);
+    expect(endOf([{ kind: 'stop', id: 1, at: at(8) }, { kind: 'cut', id: 1, at: at(3) }, { kind: 'cut', id: 1, at: null }])).toBe(7);
+    expect(endOf([{ kind: 'cut', id: 1, at: at(3) }, { kind: 'cut', id: 1, at: null }])).toBe(Infinity);
+    expect(endOf([{ kind: 'cut', id: 1, at: at(3) }, { kind: 'cut', id: 1, at: at(5) }])).toBe(4);
   });
 
   it('renders into arrays it keeps, so a block that ends nothing allocates none', () => {

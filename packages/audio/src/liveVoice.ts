@@ -1,16 +1,24 @@
 import type { SpatialPoint } from './spatialize';
 import type { PlayOptions, VoiceDropReason } from './types';
-import type { VoicePool } from './voicePool';
+import type { StealPolicy, VoicePool } from './voicePool';
 import type { VoiceOut } from './voiceChains';
 
 /** A voice pool and its token index. Tokens restart at 1 in every pool, so the
  *  index has to be per pool — keyed by bus name, a shared pool would look a
  *  steal victim up under the wrong name and silently never tear it down. */
 export interface Slots {
+  /** Numbers the seated voices. Which of them sound, and who is cut for whom, is decided over their intervals, not
+   *  by the pool's count: see `voiceSlots`. */
   pool: VoicePool;
-  /** The pool's limit. */
+  /** The bus's voice limit, and whom it steals at it. */
   limit: number;
+  steal: StealPolicy;
+  /** The context's clock, engine ms. */
+  clock(): number;
   byToken: Map<number, LiveVoice>;
+  /** Set while the steals are being decided again, and when something asked for that meanwhile. */
+  planning: boolean;
+  dirty: boolean;
   /** Set while the bus has a voice processor, which holds the same limit and
    *  has to know which slots node voices hold. */
   watch?: SlotWatch;
@@ -32,9 +40,9 @@ export type SourceLike = Pick<AudioScheduledSourceNode, 'onended' | 'stop' | 'di
   readonly ended?: boolean;
   /** Whether it finished cut before its first sample, so it was never heard. */
   readonly unheard?: boolean;
-  /** `stop(when)`, for voice `by` to take its place: a worklet voice plays on
-   *  if its processor has already made room for that one. */
-  cede?(when: number, by: number): void;
+  /** A worklet voice's steal cut, kept apart from its `stop`: cut at `when` for voice `by` (a worklet voice, which
+   *  if already started means the processor made room for it and plays this one on), or `when` null to withdraw it. */
+  cut?(when: number | null, by?: number): void;
 };
 
 /** Several sources stopped together, as one: the first carries `onended`. */
@@ -103,7 +111,18 @@ export interface LiveVoice {
   catchUp: (() => void) | null;
   /** When it sounds, engine ms. */
   when: number;
-  /** When a started voice will have ended, engine ms; `Infinity` while that is not known. */
+  /** Its own end, engine ms: where it plays out or its release does; `Infinity` while that is not known. */
+  ends: number;
+  /** Whether the source stops at `ends` by itself, as a buffer and a worklet voice do. A synth voice's oscillators
+   *  do not, so its `ends` is written to them as a stop. */
+  endsItself: boolean;
+  /** Where `stop(fadeMs)` silences it, engine ms; `Infinity` with no fade. */
+  fadeEnd: number;
+  /** Where a later voice takes its place, and which: revocable until then (`voiceSlots`). */
+  cut: { at: number; by: LiveVoice } | null;
+  /** The stop and cut last written to the source, so `settle` writes only a change. */
+  written: { stop: number; cut: { at: number; by: LiveVoice } | null };
+  /** When it will have ended, engine ms: the least of `ends`, `fadeEnd` and the cut. Written only by `settle`. */
   until: number;
   baseGain: number;
   spatialGain: number;

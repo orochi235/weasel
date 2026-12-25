@@ -176,10 +176,11 @@ describe("synthVoices: 'worklet'", () => {
     engine.playNote({ pitch: 660, when: 200 });
     await run(25);
     expect(engine.activeVoices()).toBe(1);
-    expect(posted('stop')).toEqual([]);
+    expect(posted('cut')).toEqual([]);
     await run(75);
     expect(engine.activeVoices()).toBe(1);
-    expect(posted('stop')).toEqual([{ kind: 'stop', id: 1, at: 0.2, by: 2 }]);
+    expect(posted('stop')).toEqual([]);
+    expect(posted('cut')).toEqual([{ kind: 'cut', id: 1, at: 0.2, by: 2 }]);
     expect(first.isPlaying()).toBe(true);
   });
 

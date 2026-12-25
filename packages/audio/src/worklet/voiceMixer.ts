@@ -26,6 +26,9 @@ export interface VoiceMixer {
 
 interface Voice extends GuardedVoice {
   readonly kernel: VoiceKernel;
+  /** Its explicit stop, and the engine's cut: kept apart, so neither undoes the other. */
+  halt: number;
+  cut: number;
   pan: number;
   from: number;
   rampStart: number;
@@ -54,7 +57,8 @@ export function createVoiceMixer(
 
   const add = (id: number, kernel: VoiceKernel, at: number, level: number, pan: number): void => {
     const voice: Voice = {
-      id, kernel, at, start: frameOf(at), stop: Infinity, begin: -1, order: 0, releasing: false, pan,
+      id, kernel, at, start: frameOf(at), stop: Infinity, taken: Infinity, halt: Infinity, cut: Infinity,
+      begin: -1, order: 0, releasing: false, pan,
       from: level, to: level, rampStart: 0, rampEnd: 0,
     };
     byId.set(id, voice);
@@ -100,13 +104,17 @@ export function createVoiceMixer(
       } else if (event.kind === 'release') {
         v.releasing = true;
         v.kernel.release();
+      } else if (event.kind === 'stop') {
+        v.halt = Math.max(frame, frameOf(event.at));
+        v.stop = Math.min(v.halt, v.cut, v.taken);
       } else {
         const thief = event.by === undefined ? undefined : byId.get(event.by);
         // Begun, or begun and already over: the guard has made its room.
-        if (event.by !== undefined && (!thief || thief.begin >= 0)) return { kind: 'kept', id: v.id };
-        const at = Math.max(frame, frameOf(event.at));
-        // A steal never puts off the end of a fade.
-        v.stop = event.by === undefined ? at : Math.min(v.stop, at);
+        if (event.at !== null && event.by !== undefined && (!thief || thief.begin >= 0)) {
+          return { kind: 'kept', id: v.id };
+        }
+        v.cut = event.at === null ? Infinity : Math.max(frame, frameOf(event.at));
+        v.stop = Math.min(v.halt, v.cut, v.taken);
       }
       return undefined;
     },

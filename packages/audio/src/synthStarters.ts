@@ -44,20 +44,17 @@ function synthStart(
   const { nodes, retune } = make(t0, filter?.node ?? shaper);
   voice.retune = retune;
   retune();
-  const stopAll = (at: number): void => { for (const n of nodes) n.stop(at); };
+  // Oscillators never end by themselves: the engine writes the voice's end to them as a stop (`settle`).
+  voice.endsItself = false;
   voice.release = () => {
     const at = Math.max(ctx.currentTime, t0);
-    // Already past its gate: the release is running and the stop is booked.
+    // Already past its gate: the release is running and its end is known.
     if (gate !== undefined && (at - t0) * 1000 >= gate) return;
     amp.release(at);
     filter?.release(at);
-    stopAll(at + env.release / 1000);
-    voice.until = at * 1000 + env.release;
+    voice.ends = at * 1000 + env.release;
   };
-  if (gate !== undefined) {
-    stopAll(t0 + (gate + env.release) / 1000);
-    voice.until = t0 * 1000 + gate + env.release;
-  }
+  if (gate !== undefined) voice.ends = t0 * 1000 + gate + env.release;
   return nodes.length === 1 ? nodes[0] : sourceGroup(nodes);
 }
 
