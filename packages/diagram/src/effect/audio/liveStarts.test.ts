@@ -105,4 +105,15 @@ describe('live runner start failures', () => {
     expect(starts).toBe(3);
     expect(runner.state.run?.stages.mic?.error).toBeUndefined();
   });
+
+  it('rejects a play whose source throws undefined, marks its stage, and plays the rest', async () => {
+    const { node } = customSource(() => { throw undefined; });
+    const p = played('mic');
+    const { runner, graphs } = realSetup({ ...p, stages: [...p.stages, stage('osc', 'audio.oscillator')], wires: [...p.wires, wire('osc', 'out')] }, { 'custom.src': node });
+    const outcome = await runner.play().then(() => 'resolved', (err: unknown) => ({ rejected: err }));
+    expect(outcome).toEqual({ rejected: undefined });
+    expect(runner.state.run?.stages.mic?.error).toBe('undefined');
+    expect(runner.state.playing).toBe(true);
+    expect(graphs[0]!.isPlaying()).toBe(true);
+  });
 });

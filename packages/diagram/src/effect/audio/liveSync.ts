@@ -236,15 +236,16 @@ export function syncGraph(
   return { plan, errors: merged, removed };
 }
 
-/** Starts the graph, and returns what its start threw. A start that throws has started every other source, so the
- *  graph plays; each stage whose source threw goes in `broken` and `startFailed`. */
-export function startGraph(book: GraphBook): unknown {
+/** Starts the graph, and returns what its start threw, boxed so a thrown `undefined` is told from success. A start
+ *  that throws has started every other source, so the graph plays; each stage whose source threw goes in `broken`
+ *  and `startFailed`. */
+export function startGraph(book: GraphBook): { error: unknown } | undefined {
   book.starts.clear();
   try {
     book.graph.start();
     return undefined;
-  } catch (err) {
+  } catch (error) {
     drainStarts(book.starts, book.broken, book.startFailed);
-    return err;
+    return { error };
   }
 }

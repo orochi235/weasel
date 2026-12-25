@@ -24,7 +24,7 @@ export async function play(core: LiveCore): Promise<void> {
   // A subscriber told of the errors that sync published may have paused or reset already.
   if (!current()) return;
   core.set({ playing: true });
-  if (failure !== undefined) throw failure;
+  if (failure !== undefined) throw failure.error;
 }
 
 export function pause(core: LiveCore): void {
