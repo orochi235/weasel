@@ -112,6 +112,14 @@ describe('writing a Mermaid timeline', () => {
   });
 });
 
+describe('writing whitespace at the ends of Mermaid timeline text', () => {
+  it('spells it out so a title, section name, period label, and event read back with it', () => {
+    const data = { kind: 'timeline' as const, title: ' Plan ', sections: [{ name: '  Phase', periods: [{ label: '  Phase 1', events: ['Hand-off  ', '\tKickoff'] }] }] };
+    const back = plotOf(writeMermaidTimeline({ kind: 'plot', id: 'p', width: 10, height: 10, data }).text).data;
+    expect(back).toEqual(data);
+  });
+});
+
 describe('the Mermaid format', () => {
   it('reads a timeline by its header and writes a plot page as one', async () => {
     const { document } = await DIAGRAM_MERMAID.read!(fixture('social.mmd'));

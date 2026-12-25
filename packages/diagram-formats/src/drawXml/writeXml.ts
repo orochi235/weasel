@@ -2,6 +2,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { escapeAttr } from '@weasel-js/registry';
 import { trimNumber, type Rect } from '@weasel-js/geom';
+import { writeStyle } from './style';
 
 /** A coordinate to four places, which is as fine as anything here is drawn. */
 export const num = (n: number): string => trimNumber(n, 4);
@@ -40,10 +41,14 @@ export function edgeXml(
     + '          </mxGeometry>\n        </mxCell>\n';
 }
 
-/** A label on edge `parent` at one end, `x` -1 for its source and 1 for its target, as draw.io writes a multiplicity. */
-export function endLabelXml(cell: { id: string; value: string; parent: string }, x: -1 | 1): string {
+/** A label on edge `parent` at one end, `x` -1 for its source and 1 for its target, as draw.io writes a multiplicity, in
+ *  `fontColor`, the color the edge's labels share. */
+export function endLabelXml(cell: { id: string; value: string; parent: string }, x: -1 | 1, fontColor: string | undefined): string {
+  const style = writeStyle([
+    'edgeLabel', ['html', 0], ['resizable', 0], ['align', x < 0 ? 'left' : 'right'], ['verticalAlign', 'bottom'], ['fontColor', fontColor],
+  ]);
   const head = attrs([
-    ['id', cell.id], ['value', cell.value], ['style', `edgeLabel;html=0;resizable=0;align=${x < 0 ? 'left' : 'right'};verticalAlign=bottom;`],
+    ['id', cell.id], ['value', cell.value], ['style', style],
     ['vertex', '1'], ['connectable', '0'], ['parent', cell.parent],
   ]);
   return `        <mxCell${head}>\n          <mxGeometry${attrs([['x', x], ['relative', '1'], ['as', 'geometry']])}>\n`

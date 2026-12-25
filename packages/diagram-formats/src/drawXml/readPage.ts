@@ -9,7 +9,7 @@ import { DODGE_KEY, geometryOf, hasText, pointsOf, type RawCell } from './cells'
 import { pageCells, type PageCells } from './pageCells';
 import { shapeOf, styleNumber } from './style';
 import { BOX_NAMES } from './mapping';
-import { EDGE_KEYS, LABEL_KEYS, REGION_KEYS, VERTEX_KEYS, styleAs } from './vocabulary';
+import { EDGE_KEYS, EDGE_LABEL_KEYS, END_LABEL_KEYS, GROUP_KEYS, REGION_KEYS, VERTEX_KEYS, styleAs } from './vocabulary';
 import {
   colorOf, edgeColorsOf, labelPlacementOf, nodeColorsOf, outlineOf, regionColorsOf, portAt, routerOf, textOf, valueLines, verticalAlignOf, type Warn,
 } from './readStyle';
@@ -68,12 +68,15 @@ function readRegion(r: Reader, cell: RawCell): DataContainer {
   const box = page.boxOf(cell);
   const shape = shapeOf(cell.style);
   if (shape !== undefined && shape !== 'swimlane' && !BOX_NAMES.has(shape)) r.warn(`Containers of kind "${shape}" were drawn as plain containers.`);
-  const common = { id, ...optional('label', labelOf(cell)), box, ...optional('colors', regionColorsOf(styleAs(REGION_KEYS, cell, r.warnings), r.warn)) };
-  if (page.kindOf(cell) === 'container') {
+  const axis = cell.style.values.get('horizontal') === '0' ? 'y' : 'x';
+  const role = page.kindOf(cell) === 'container' ? 'container' : 'pool';
+  const common = { id, ...optional('label', labelOf(cell)), box, ...optional('colors', regionColorsOf(styleAs(REGION_KEYS, cell, r.warnings), role, axis, r.warn)) };
+  if (role === 'container') {
     const members = membersOf(r, cell);
     return { ...common, role: 'container', ...(members.length > 0 ? { members } : {}) };
   }
-  const axis = cell.style.values.get('horizontal') === '0' ? 'y' : 'x';
+  // A pool holds only its lanes; what sits in it outside every lane keeps its place on the page, but not the pool.
+  if (membersOf(r, cell).length > 0) r.warn('Shapes in a pool outside its lanes were placed on the page, outside the pool.');
   const start = (b: Rect) => (axis === 'y' ? b.y : b.x);
   const lanes = page.childrenOf(cell.id).filter((c) => page.kindOf(c) === 'lane')
     .sort((p, q) => start(page.boxOf(p)) - start(page.boxOf(q)))
@@ -82,7 +85,7 @@ function readRegion(r: Reader, cell: RawCell): DataContainer {
       const members = membersOf(r, lane);
       return {
         id: idOf.get(lane)!, ...optional('label', labelOf(lane)), size: axis === 'y' ? b.height : b.width,
-        ...(members.length > 0 ? { members } : {}), ...optional('colors', regionColorsOf(styleAs(REGION_KEYS, lane, r.warnings), r.warn)),
+        ...(members.length > 0 ? { members } : {}), ...optional('colors', regionColorsOf(styleAs(REGION_KEYS, lane, r.warnings), 'lane', axis, r.warn)),
       };
     });
   return { ...common, role: 'pool', axis, lanes };
@@ -110,7 +113,7 @@ function keptGroups(page: PageCells, warn: Warn): Set<RawCell> {
 }
 
 function readGroup({ page, idOf, groups, warn, warnings }: Reader, cell: RawCell): DataCluster {
-  const color = colorOf(styleAs(LABEL_KEYS, cell, warnings), 'fontColor', warn);
+  const color = colorOf(styleAs(GROUP_KEYS, cell, warnings), 'fontColor', warn);
   if (color !== undefined && hasText(cell)) warn('Colors of groups\' titles were dropped.');
   return {
     id: idOf.get(cell)!, members: groupMembers(page, cell, (c) => groups.has(c)).map((c) => idOf.get(c)!), ...optional('label', labelOf(cell)),
@@ -158,13 +161,21 @@ function readEdge({ page, idOf, groups, claimId, warn, warnings }: Reader, cell:
     if (endLabels[at] === undefined) endLabels[at] = labelOf(c)!;
     else warn('Connectors with more than one label at an end kept only the first.');
   }
-  // Each label in a cell of its own may be colored apart; a connector's labels share one color.
+  // Each label in a cell of its own may be colored apart; a connector's labels share one color: the middle label's, else
+  // the first an end label names, else the connector's own.
   const own = edgeColorsOf(style, warn);
-  const labelColors = children.map((c) => ({ c, color: colorOf(styleAs(LABEL_KEYS, c, warnings), 'fontColor', warn) }));
-  const named = labelColors.find(({ c }) => c === holder)?.color ?? own?.label;
-  if (labelColors.some(({ c, color }) => color !== undefined && c !== holder && color !== named)) warn('Labels at connectors\' ends were drawn in the color of the one between them.');
+  const labelColors = children.map((c) => {
+    const at = endOf(c);
+    return { c, color: colorOf(styleAs(at === null ? EDGE_LABEL_KEYS : END_LABEL_KEYS[at], c, warnings), 'fontColor', warn) };
+  });
+  const endColors = labelColors.filter(({ c }) => ends.includes(c));
+  const named = holder === undefined ? endColors.find(({ color }) => color !== undefined)?.color ?? own?.label
+    : labelColors.find(({ c }) => c === holder)?.color ?? own?.label;
+  if (endColors.some(({ color }) => color !== undefined && color !== named)) {
+    warn(holder === undefined ? 'Labels at a connector\'s ends colored apart were drawn in one color.' : 'Labels at connectors\' ends were drawn in the color of the one between them.');
+  }
   const colors = named === undefined ? own : { ...own, label: named };
-  const placement = holder === undefined ? undefined : labelPlacementOf(holder, geometryOf(holder), line);
+  const placement = holder === undefined ? undefined : labelPlacementOf(holder, geometryOf(holder), line, origin);
   const still = style.values.get(DODGE_KEY) === '0' && placement !== undefined ? { dodge: false as const } : {};
   return {
     id: claimId(cell), from, to, router: routerOf(style),
@@ -209,6 +220,7 @@ export function readPage(model: Element, src: PageSource, ids: IdSpace, warnings
   const label = src.name !== undefined ? `"${src.name}"` : 'the page';
   if (page.layers > 1) warn(`The ${page.layers} layers on ${label} were merged into one.`);
   if (page.hidden > 0) warn('Hidden shapes, connectors, and layers were left out.');
+  if (page.folded > 0) warn('What collapsed containers hold was left out, as they show it; connectors reaching into one meet it.');
   const kept = keptGroups(page, warn);
   // Only what the page keeps takes an id, so a dropped group or connector leaves its id to a later page.
   const idOf = new Map<RawCell, string>();

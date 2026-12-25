@@ -129,6 +129,16 @@ describe('readMermaidSequence', () => {
     expect(steps.map((s) => (s as SeqMessage).text)).toEqual(['say "hi"', 'two<', 'a#', 'plain']);
   });
 
+  it('ends a statement at a semicolon as at a line end, but not at one closing a character reference or in quoted metadata', () => {
+    const texts = (text: string) => dataOf(text).steps.map((s) => (s as SeqMessage).text);
+    expect(texts('sequenceDiagram; A->>B: Ready')).toEqual(['Ready']);
+    expect(texts('sequenceDiagram\nA->>B: hi; B->>A: yo')).toEqual(['hi', 'yo']);
+    expect(texts('sequenceDiagram\nA->>B: a #59; b &amp; c')).toEqual(['a ; b & c']);
+    expect(dataOf('sequenceDiagram\nparticipant A@{ "alias": "x; y" }; A->>B: go').participants[0]).toEqual({ id: 'A', label: 'x; y' });
+    expect(() => dataOf('sequenceDiagram junk')).toThrow('Mermaid, line 1: "junk" is not a sequence diagram statement');
+    expect(() => dataOf('sequenceDiagram\nA->>B: x; junk')).toThrow('Mermaid, line 2: "junk" is not a sequence diagram statement');
+  });
+
   it('is what the Mermaid format reads a sequenceDiagram as', async () => {
     const read = await DIAGRAM_MERMAID.read!(CHECKOUT);
     expect(read.document.pages[0]!.kind).toBe('sequence');
@@ -148,5 +158,46 @@ describe('naming a Mermaid sequence page', () => {
       .toEqual(['The front matter title was dropped; the title statement names the chart.']);
     expect(readMermaidSequence('---\ntitle: Checkout\nfoo: 1\n---\nsequenceDiagram\n  A->>B: hi').warnings)
       .toEqual(['Mermaid front matter other than the title was dropped.']);
+  });
+
+  it('reads participant metadata as the YAML scalars every Mermaid metadata holds', () => {
+    const declared = (meta: string) => dataOf(`sequenceDiagram\nparticipant A@{ ${meta} }`).participants[0];
+    expect(declared('"type": "database", "alias": "say \\"hi\\""')).toEqual({ id: 'A', outline: 'cylinder', label: 'say "hi"' });
+    expect(declared("'type': queue, alias: 'It''s, here'")).toEqual({ id: 'A', outline: 'queue', label: "It's, here" });
+    expect(() => dataOf('sequenceDiagram\nparticipant A@{ database }')).toThrow('Mermaid, line 2: cannot read "database" as participant metadata');
+  });
+
+  it('reads a declaration as its id, then its metadata, then an as label, so a quoted value may hold " as " or a brace', () => {
+    const declared = (rest: string) => dataOf(`sequenceDiagram\nparticipant ${rest}`).participants[0];
+    expect(declared('A@{ "type": "database", "alias": "Storage as a Service" }')).toEqual({ id: 'A', outline: 'cylinder', label: 'Storage as a Service' });
+    expect(declared('A@{ "type": "queue", "alias": "a } b" }')).toEqual({ id: 'A', outline: 'queue', label: 'a } b' });
+    expect(declared('A@{ "type": "queue", "alias": "Jobs" } as Work as usual')).toEqual({ id: 'A', outline: 'queue', label: 'Work as usual' });
+    expect(declared('A as B as C')).toEqual({ id: 'A', label: 'B as C' });
+    expect(() => dataOf('sequenceDiagram\nparticipant A@{ "type": "queue" junk')).toThrow('Mermaid, line 2: the metadata of "A" is never closed with }');
+  });
+
+  it('reads a message from a participant named for a statement word, which takes its own separator', () => {
+    for (const word of ['title', 'link', 'links', 'properties', 'details', 'accTitle', 'accDescr']) {
+      for (const declared of ['', `participant ${word} as Service\n`]) {
+        const { steps } = dataOf(`sequenceDiagram\n${declared}${word}->>API: Update`);
+        expect(steps.map((s) => s.kind === 'message' && [s.from, s.to, s.text])).toEqual([[word, 'API', 'Update']]);
+      }
+    }
+    expect(pageOf('sequenceDiagram\ntitle ->>API\nA->>B: x').name).toBe('->>API');
+    expect(pageOf('sequenceDiagram\ntitle: Pay\nA->>B: x').name).toBe('Pay');
+  });
+
+  it('splits a message at the leftmost arrow that leaves no < or > in either end, so a hyphenated id keeps its x', () => {
+    const ends = (text: string) => {
+      const m = dataOf(`sequenceDiagram\n${text}`).steps[0] as SeqMessage;
+      return [m.from, m.to, m.head, m.both ?? false];
+    };
+    expect(ends('api-xray->>DB: Query')).toEqual(['api-xray', 'DB', 'arrow', false]);
+    expect(ends('api-x->>B')).toEqual(['api-x', 'B', 'arrow', false]);
+    expect(ends('A->B-xray')).toEqual(['A', 'B-xray', 'none', false]);
+    expect(ends('A-xB')).toEqual(['A', 'B', 'cross', false]);
+    expect(ends('api-x<<->>B')).toEqual(['api-x', 'B', 'arrow', true]);
+    expect(ends('A<<-->>B-x: y')).toEqual(['A', 'B-x', 'arrow', true]);
+    expect(() => dataOf('sequenceDiagram\nA->>B>C')).toThrow('is not a sequence diagram statement');
   });
 });

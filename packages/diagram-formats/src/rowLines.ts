@@ -1,7 +1,7 @@
 import type { ClusterRow, DataNode, Row } from '@weasel-js/diagram';
 
 /** Whether `node` is drawn as its header alone. */
-const isFolded = (node: DataNode): boolean => node.collapsed === true && node.rows?.[0]?.kind === 'header';
+export const isFolded = (node: DataNode): boolean => node.collapsed === true && node.rows?.[0]?.kind === 'header';
 
 /** The rows `node` is drawn with: its header alone when it is collapsed. */
 export const drawnRows = (node: DataNode): readonly Row[] => (isFolded(node) ? node.rows!.slice(0, 1) : node.rows ?? []);

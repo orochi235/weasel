@@ -7,7 +7,7 @@
 import type { DataContainer, DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
 import type { ImportResult } from '../../document';
 import { Warnings } from '@weasel-js/registry';
-import { IdMint, Membership, decodeEntities, graphPage } from '../../graphRead';
+import { IdMint, Membership, decodeEntities, graphPage, trimmedLine } from '../../graphRead';
 import { DIRECTIONS } from '../class/read';
 import { readPageName, type MermaidDirection } from '../common/lines';
 import { StyleSheet } from '../common/styles';
@@ -31,6 +31,8 @@ class StateReader {
   readonly edges: DataEdge[] = [];
   readonly notes: DataNode[] = [];
   readonly noteEdges: DataEdge[] = [];
+  /** The states notes stand beside, and each note's scope: a note places its state only where nothing else does. */
+  readonly noted: [id: string, scope: string | null][] = [];
   direction: MermaidDirection | undefined;
 
   constructor(readonly compositeIds: ReadonlySet<string>, readonly mint: IdMint) {}
@@ -44,14 +46,14 @@ class StateReader {
     return comp;
   }
 
-  draft(id: string, scope: string | null): StateDraft {
+  draft(id: string, scope: string | null, place = true): StateDraft {
     if (this.compositeIds.has(id)) return { lines: [], named: false, described: false };
     let d = this.states.get(id);
     if (d === undefined) {
       d = { lines: [id], named: false, described: false };
       this.states.set(id, d);
     }
-    this.membership.place(id, scope);
+    if (place) this.membership.place(id, scope);
     return d;
   }
 
@@ -73,6 +75,9 @@ class StateReader {
         this.edges.push({ from, to, ...(s.label !== undefined ? { label: decodeEntities(s.label, true) } : {}) });
         if (s.fromClass !== undefined) this.styles.assign(from, s.fromClass);
         if (s.toClass !== undefined) this.styles.assign(to, s.toClass);
+      } else if (s.kind === 'state' && this.compositeIds.has(s.id)) {
+        // An alias for a composite declared in a statement of its own labels the composite, as a description does.
+        if (s.label !== undefined) this.compositeOf(s.id).label = decodeEntities(s.label, true);
       } else if (s.kind === 'state') {
         const d = this.draft(s.id, scope);
         if (s.label !== undefined) {
@@ -125,8 +130,16 @@ class StateReader {
     const id = this.mint.next('note');
     if (s.side === 'left') this.warnings.add('Mermaid note sides were dropped.');
     this.notes.push({ id, outline: 'note', lines: s.text.split('\n').map((l) => decodeEntities(l, true)) });
-    this.draft(s.id, scope);
+    this.membership.place(id, scope);
+    this.draft(s.id, scope, false);
+    this.noted.push([s.id, scope]);
     this.noteEdges.push({ from: id, to: s.id, colors: { dash: [4, 4], markerEnd: null } });
+  }
+
+  /** Places each state a note stands beside that nothing else placed, in the note's scope, once every statement is read,
+   *  so a note inside a composite never pulls in a state declared outside it, even one declared later. */
+  placeNoted(): void {
+    for (const [id, scope] of this.noted) if (!this.compositeIds.has(id) && !this.membership.has(id)) this.membership.place(id, scope);
   }
 
   node(id: string, d: StateDraft, direction: LayoutDirection | undefined): DataNode {
@@ -135,7 +148,9 @@ class StateReader {
     if (d.type === 'start' || d.type === 'end') return { id, outline: d.type, lines: [], width: 20, height: 40, ...own };
     if (d.type === 'fork' || d.type === 'join') return { id, outline: 'bar', lines: [], ...barSize(direction), ...own };
     if (d.type === 'choice') return { id, outline: 'diamond', lines: [], width: 28, height: 28, ...own };
-    return { id, outline: 'roundRect', lines: d.lines, ...own };
+    // A blank name with nothing described is the writer's spelling of a state with no text.
+    const blank = d.lines.length === 1 && d.named && !d.described && trimmedLine(d.lines[0]!) === '';
+    return { id, outline: 'roundRect', lines: blank ? [] : d.lines, ...own };
   }
 }
 
@@ -158,21 +173,23 @@ export function readStateDiagram(text: string): ImportResult {
   const { source, stmts } = parseStateDiagram(text);
   const r = new StateReader(compositeIdsOf(stmts), new IdMint(namedIds(stmts)));
   r.walk(stmts, null);
+  r.placeNoted();
   const direction = r.direction !== undefined ? DIRECTIONS[r.direction] : undefined;
   const nodes = [...r.states].map(([id, d]) => r.node(id, d, direction));
   const containers: DataContainer[] = [...r.composites].map(([id, c]) => {
-    const label = c.label ?? id;
+    // A composite named blank has no label; one given none is labeled with its id, as Mermaid draws it.
+    const label = c.label === undefined ? id : trimmedLine(c.label) === '' ? undefined : c.label;
     const own = r.styles.colorsOf(id, false);
     const colors = own !== undefined ? { colors: own } : {};
     if (c.lanes.length === 0) {
       const members = r.membership.members(id);
-      return { id, role: 'container', label, ...(members.length > 0 ? { members } : {}), ...colors };
+      return { id, role: 'container', ...(label !== undefined ? { label } : {}), ...(members.length > 0 ? { members } : {}), ...colors };
     }
     const lanes = c.lanes.map((lane) => {
       const members = r.membership.members(lane);
       return { id: lane, ...(members.length > 0 ? { members } : {}) };
     });
-    return { id, role: 'pool', label, axis: 'y', lanes, ...colors };
+    return { id, role: 'pool', ...(label !== undefined ? { label } : {}), axis: 'y', lanes, ...colors };
   });
   const name = readPageName(source, r.warnings);
   const page = graphPage({

@@ -108,6 +108,16 @@ describe('reading cells with no id', () => {
     expect(byText.get('anon')!.id).not.toBe('cell-3');
   });
 
+  it('gives a cell with no id none that a reference to no cell names', async () => {
+    // The vertex is fourth under root, where it would be cell-4; the edge's source names a cell that is not there.
+    const { data, warnings } = await page(box('a', 0, 0)
+      + `<mxCell value="anon" vertex="1" parent="1"><mxGeometry x="100" y="0" width="40" height="20" as="geometry"/></mxCell>`
+      + `<mxCell id="e" edge="1" parent="1" source="cell-4" target="a"><mxGeometry relative="1" as="geometry"/></mxCell>`);
+    expect(data.nodes.find((n) => n.lines?.[0] === 'anon')!.id).not.toBe('cell-4');
+    expect(data.edges).toEqual([]);
+    expect(warnings).toContain('Connectors with a loose end, or with an end on another connector, were left out.');
+  });
+
   it('keeps each of two cells sharing an id at its own place, a connector after both ending on the later', async () => {
     const { data } = await page(`${box('a', 0, 0).replace('value="a"', 'value="first"')}${box('a', 200, 100)}${box('b', 400, 0)}${edge('e', '')}`);
     const byText = new Map(data.nodes.map((n) => [n.lines![0], n]));
@@ -171,5 +181,111 @@ describe('placing connector labels', () => {
       + `<mxPoint x="0" y="10" as="offset"/></mxGeometry></mxCell>`;
     const { data } = await page(box('a', 0, 0) + box('b', 200, 0) + own);
     expect(data.edges[0]!.labelPlacement).toEqual({ at: { near: { x: 70, y: 10 } }, offset: -5 });
+  });
+});
+
+describe('reading routers', () => {
+  it('reads an edge whose noEdgeStyle turns its edgeStyle off as straight', async () => {
+    const { data, warnings } = await page(box('a', 0, 0) + box('b', 200, 100)
+      + edge('off', 'edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;') + edge('on', 'edgeStyle=orthogonalEdgeStyle;noEdgeStyle=0;'));
+    expect(data.edges.map((e) => [e.id, e.router])).toEqual([['off', 'straight'], ['on', 'orthogonal']]);
+    expect(warnings).toEqual([]);
+  });
+});
+
+describe('reading where a shape\'s text sits', () => {
+  it('keeps a verticalAlign the shape is written with when its label position differs from the one written beside it', async () => {
+    const { data } = await page(box('moved', 0, 0, 'shape=umlActor;verticalAlign=top;verticalLabelPosition=middle;')
+      + box('own', 100, 0, 'shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;'));
+    expect(data.nodes.map((n) => [n.id, n.verticalAlign])).toEqual([['moved', 'top'], ['own', undefined]]);
+  });
+});
+
+describe('telling a cell\'s kind by the shape it draws', () => {
+  it('reads a swimlane whose shape pair overrides it as that shape, and a group under a painted shape as a shape', async () => {
+    const { data } = await page(box('lane', 0, 0, 'swimlane;shape=ellipse;') + box('in', 5, 5, '', 'lane')
+      + box('painted', 100, 0, 'group;shape=ellipse;fillColor=#ff0000;') + box('kid', 5, 5, '', 'painted')
+      + box('plain', 200, 0, 'group;shape=ellipse;') + box('held', 5, 5, '', 'plain'));
+    expect(data.containers ?? []).toEqual([]);
+    expect(data.nodes.map((n) => n.id).sort()).toEqual(['held', 'in', 'kid', 'lane', 'painted']);
+    expect(data.clusters?.map((c) => [c.id, c.members])).toEqual([['plain', ['held']]]);
+  });
+});
+
+describe('reading a collapsed container', () => {
+  it('leaves out what it holds, keeps it at its folded size, and has connectors into it meet it', async () => {
+    const link = (id: string, source: string, target: string, parent = '1') =>
+      `<mxCell id="${id}" edge="1" parent="${parent}" source="${source}" target="${target}"><mxGeometry relative="1" as="geometry"/></mxCell>`;
+    const { data, warnings } = await page(
+      `<mxCell id="k" value="Box" style="swimlane;" vertex="1" collapsed="1" parent="1"><mxGeometry x="100" y="0" width="120" height="30" as="geometry"><mxRectangle width="300" height="200" as="alternateBounds"/></mxGeometry></mxCell>`
+      + box('in1', 10, 40, '', 'k') + box('in2', 60, 40, '', 'k') + box('out', 400, 0)
+      + link('reach', 'out', 'in1') + link('inside', 'in1', 'in2') + link('within', 'in1', 'in2', 'k'));
+    expect(data.nodes.map((n) => n.id)).toEqual(['out']);
+    expect(data.containers!.map((c) => [c.id, c.box, c.members])).toEqual([['k', { x: 100, y: 0, width: 120, height: 30 }, undefined]]);
+    expect(data.edges.map((e) => [e.id, e.from, e.to])).toEqual([['reach', 'out', 'k']]);
+    expect(warnings).toContain('What collapsed containers hold was left out, as they show it; connectors reaching into one meet it.');
+    expect(warnings).not.toContain('Hidden shapes, connectors, and layers were left out.');
+  });
+});
+
+describe('reading a pool', () => {
+  it('warns that a shape in a pool outside its lanes leaves the pool', async () => {
+    const lane = (id: string, x: number) =>
+      `<mxCell id="${id}" value="${id}" style="swimlane;" vertex="1" parent="p"><mxGeometry x="${x}" y="40" width="150" height="160" as="geometry"/></mxCell>`;
+    const pool = `<mxCell id="p" value="P" style="swimlane;" vertex="1" parent="1"><mxGeometry width="400" height="200" as="geometry"/></mxCell>`;
+    const { data, warnings } = await page(pool + lane('l1', 0) + lane('l2', 150) + box('loose', 320, 60, '', 'p') + box('kept', 10, 40, '', 'l1'));
+    expect(data.containers!.map((c) => c.role)).toEqual(['pool']);
+    expect(data.nodes.find((n) => n.id === 'loose')!.at).toEqual({ x: 320, y: 60 });
+    expect(warnings).toEqual(['Shapes in a pool outside its lanes were placed on the page, outside the pool.']);
+    const tidy = await page(pool + lane('l1', 0) + lane('l2', 150) + box('kept', 10, 40, '', 'l1'));
+    expect(tidy.warnings).toEqual([]);
+  });
+});
+
+describe('reading a swimlane as the region it became', () => {
+  const swim = (id: string, style: string, at: string, parent = '1') =>
+    `<mxCell id="${id}" value="${id}" style="swimlane;${style}" vertex="1" parent="${parent}"><mxGeometry ${at} as="geometry"/></mxCell>`;
+
+  it('warns of a header depth or side the region does not draw, and says nothing of one it does', async () => {
+    const deep = await page(swim('k', 'startSize=75;', 'width="200" height="100"'));
+    expect(deep.warnings).toEqual(['Swimlane headers were drawn as deep as the diagram draws them; the depths their styles give were dropped.']);
+    expect((await page(swim('k', 'startSize=28;', 'width="200" height="100"'))).warnings).toEqual([]);
+    expect((await page(swim('k', 'horizontal=0;', 'width="200" height="100"'))).warnings)
+      .toEqual(['Containers\' headers were drawn on top; the sides their styles give were dropped.']);
+    // A pool whose lanes stack as rows has its lanes' headers on the left.
+    const rows = `${swim('p', 'horizontal=0;startSize=32;', 'width="400" height="200"')}${swim('l', 'horizontal=1;startSize=28;', 'x="32" width="368" height="200"', 'p')}`;
+    expect((await page(rows)).warnings).toEqual(['Lanes\' headers were drawn on the side their pool\'s are; the sides their styles give were dropped.']);
+    expect((await page(rows.replace('horizontal=1;', 'horizontal=0;'))).warnings).toEqual([]);
+  });
+
+  it('warns of a header filled apart from its body, and keeps the body', async () => {
+    const { data, warnings } = await page(swim('k', 'fillColor=#0000ff;swimlaneFillColor=#ffffff;', 'width="200" height="100"'));
+    expect(data.containers![0]!.colors?.fill).toBe('#ffffff');
+    expect(warnings).toEqual(['Swimlane headers filled apart from their bodies were filled as their bodies.']);
+  });
+
+  it('keeps no outline width or fill of a lane\'s own, and warns of one other than the diagram draws', async () => {
+    const pool = (lane: string) => page(`${swim('p', 'startSize=32;', 'width="400" height="200"')}${swim('l', lane, 'y="32" width="400" height="168"', 'p')}`);
+    const odd = await pool('strokeWidth=4;fillColor=#ff0000;swimlaneFillColor=#ff0000;');
+    const lane = (odd.data.containers![0] as { lanes: readonly { colors?: object }[] }).lanes[0]!;
+    expect(lane.colors).toBeUndefined();
+    expect(odd.warnings).toEqual([
+      'Lanes were outlined as wide as the diagram outlines them; the widths their styles give were dropped.', 'Lanes draw no fill; their fills were dropped.',
+    ]);
+    expect((await pool('strokeWidth=1;fillColor=none;swimlaneFillColor=none;')).warnings).toEqual([]);
+  });
+
+  it('reads the regions it writes with no warning', async () => {
+    const doc = { pages: [{ kind: 'graph' as const, id: 'p', width: 900, height: 600, data: {
+      nodes: [{ id: 'a', lines: ['A'], at: { x: 40, y: 400 } }], edges: [],
+      containers: [
+        { id: 'k', role: 'container' as const, label: 'Box', box: { x: 0, y: 0, width: 200, height: 100 }, colors: { fill: '#ffeeaa', strokeWidth: 3 } },
+        { id: 'r', role: 'pool' as const, axis: 'y' as const, label: 'Rows', box: { x: 300, y: 0, width: 400, height: 200 }, lanes: [{ id: 'r1', label: 'One' }, { id: 'r2' }] },
+        { id: 'c', role: 'pool' as const, axis: 'x' as const, label: 'Cols', box: { x: 0, y: 250, width: 400, height: 200 }, lanes: [{ id: 'c1' }, { id: 'c2', colors: { stroke: '#ff0000' } }] },
+      ],
+    } }] };
+    const written = DIAGRAM_DRAW_XML.write!(doc);
+    const { warnings } = await DIAGRAM_DRAW_XML.read!(written.text);
+    expect(warnings).toEqual([]);
   });
 });

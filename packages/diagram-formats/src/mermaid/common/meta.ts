@@ -2,16 +2,34 @@
 import { lineError } from '../../lineError';
 import { scalarAt } from './scalar';
 
-/** `ticket: MC-1, assigned: 'knsv'` as its pairs, values unquoted. A quoted value may hold commas and braces.
- *  Throws, naming `line` and calling the text `what`, on text that is not pairs. */
+/** A key at `from` and the place just past its colon: a plain word, or quoted as YAML quotes a key, as in the JSON-style
+ *  `"type": "database"` a sequence participant's metadata is written in. `null` where there is none. */
+function keyAt(text: string, from: number): { key: string; next: number } | null {
+  let i = from;
+  while (/\s/.test(text[i] ?? '')) i++;
+  let key: string;
+  if (text[i] === '"' || text[i] === "'") {
+    const s = scalarAt(text, i);
+    if (!s.closed) return null;
+    key = s.value;
+    i = s.end;
+  } else {
+    key = /^[\w-]*/.exec(text.slice(i))![0];
+    if (key === '') return null;
+    i += key.length;
+  }
+  while (text[i] === ' ' || text[i] === '\t') i++;
+  return text[i] === ':' ? { key, next: i + 1 } : null;
+}
+
+/** `ticket: MC-1, assigned: 'knsv'` as its pairs, values unquoted. A key or a value may be quoted, and a quoted value may
+ *  hold commas and braces. Throws, naming `line` and calling the text `what`, on text that is not pairs. */
 export function metaOf(meta: string, line: number, what = 'node metadata'): [string, string][] {
   const out: [string, string][] = [];
   const text = meta.trim();
-  const key = /\s*([\w-]+)[ \t]*:/y;
   for (let i = 0; i < text.length;) {
-    key.lastIndex = i;
-    const k = key.exec(text);
-    const v = k === null ? undefined : scalarAt(text, key.lastIndex, ',');
+    const k = keyAt(text, i);
+    const v = k === null ? undefined : scalarAt(text, k.next, ',');
     let end = v?.end ?? i;
     while (text[end] === ' ' || text[end] === '\t') end++;
     // A comment runs to its line's end.
@@ -19,7 +37,7 @@ export function metaOf(meta: string, line: number, what = 'node metadata'): [str
     if (k === null || !v!.closed || (end < text.length && text[end] !== ',' && text[end] !== '\n')) {
       throw lineError('Mermaid', line, `cannot read "${text.slice(i).trim()}" as ${what}`);
     }
-    out.push([k[1]!, v!.value]);
+    out.push([k.key, v!.value]);
     i = end + 1;
     while (i < text.length && /\s/.test(text[i]!)) i++;
   }

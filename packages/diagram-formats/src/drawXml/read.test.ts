@@ -24,6 +24,14 @@ describe('detecting draw-style XML', () => {
     expect(DIAGRAM_DRAW_XML.detect('<!-- a note -->\n<mxfile><diagram/></mxfile>')).toBe(true);
   });
 
+  it('knows the file past a doctype whose internal subset holds a ">"', async () => {
+    const text = '<!DOCTYPE mxfile [<!ENTITY title "Test">]><mxfile><diagram id="p"><mxGraphModel><root><mxCell id="0"/></root></mxGraphModel></diagram></mxfile>';
+    expect(DIAGRAM_DRAW_XML.detect(text)).toBe(true);
+    expect((await read(text)).document.pages).toHaveLength(1);
+    expect(DIAGRAM_DRAW_XML.detect('<!DOCTYPE x [<!-- a ] and a \' -->]>\n<mxGraphModel/>')).toBe(true);
+    expect(DIAGRAM_DRAW_XML.detect('<!DOCTYPE svg [<!ENTITY a "<mxfile>">]><svg/>')).toBe(false);
+  });
+
   it('turns down other XML and other text', () => {
     expect(DIAGRAM_DRAW_XML.detect('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')).toBe(false);
     expect(DIAGRAM_DRAW_XML.detect('{"format":"weasel-diagram"}')).toBe(false);
@@ -162,6 +170,14 @@ describe('reading other shapes of file', () => {
     expect(doc.pages.map(asGraph)[0]!.width).toBe(340 + 80 + 40);
   });
 
+  it('keeps a page the id it declares, though an earlier page with none would have been given it', async () => {
+    const empty = '<mxGraphModel><root><mxCell id="0"/></root></mxGraphModel>';
+    const { document: doc } = await read(`<mxfile><diagram>${empty}</diagram><diagram id="page-1">${empty}</diagram><diagram id="page-1">${empty}</diagram></mxfile>`);
+    const ids = doc.pages.map((p) => p.id);
+    expect(ids[1]).toBe('page-1');
+    expect(new Set(ids).size).toBe(3);
+  });
+
   it('draws a text cell with no fill or stroke', async () => {
     const { document: doc } = await read(fixture('model.xml'));
     expect(nodes(doc).get('b')!.colors).toEqual({ fill: 'transparent', stroke: 'transparent' });
@@ -173,12 +189,31 @@ describe('reading malformed files', () => {
     await expect(read('<mxfile><diagram></mxfile>')).rejects.toThrow(/not well-formed/);
   });
 
+  it('reads a well-formed file holding an element of its own named parsererror, written out or compressed', async () => {
+    const model = '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="a" value="A" vertex="1" parent="1"><mxGeometry width="40" height="20" as="geometry"/></mxCell></root></mxGraphModel>';
+    const plain = await read(`<mxfile><parsererror>note</parsererror><diagram id="p">${model}</diagram></mxfile>`);
+    expect([...nodes(plain.document).keys()]).toEqual(['a']);
+    // The same model with a <parsererror>note</parsererror> under its root, deflated, URI-encoded, and in base64.
+    const packed = 'dVDRDsIgDPyaviP4AwZ1T34ECc0ggbF0qPj3NoAuS7YHkvaudz0KSscykJndI1kMoG6gNKWUWxWLxhBACm9BXUFKwQ/k/YA9VVbMhnDKOwImFiQkSsTAlDIyyOwW33M2zfllwhMbcukIUsZyuL5C3XLAFDHTh0fe3mbXJs4toXDoR9dVPbUwS+vHv3L9Cxc95a9dz1a5zVW/';
+    const compressed = await read(`<mxfile><diagram id="p">${packed}</diagram></mxfile>`);
+    expect([...nodes(compressed.document).keys()]).toEqual(['a']);
+  });
+
   it('rejects XML whose root is something else', async () => {
     await expect(read('<svg/>')).rejects.toThrow(/root element/);
   });
 
-  it('rejects a file with no pages', async () => {
-    await expect(read('<mxfile></mxfile>')).rejects.toThrow(/no pages/);
+  it('reads a file with no pages as a document of none, with a warning', async () => {
+    const { document: doc, warnings } = await read('<mxfile></mxfile>');
+    expect(doc.pages).toEqual([]);
+    expect(warnings).toEqual(['The file has no pages.']);
+  });
+
+  it('reads back what it writes of a document with no graph page', async () => {
+    const written = DIAGRAM_DRAW_XML.write!({ pages: [{ kind: 'sequence', id: 's', width: 400, height: 300, data: { participants: [], steps: [] } as never }] });
+    expect(written.warnings.some((w) => /sequence page/.test(w))).toBe(true);
+    const { document: doc } = await read(written.text);
+    expect(doc.pages).toEqual([]);
   });
 
   it('rejects a page whose compressed content does not inflate', async () => {

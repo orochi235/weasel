@@ -86,6 +86,11 @@ export class Membership {
     else this.warnings.list(`${this.format} nodes in two clusters, kept in the first`, node);
   }
 
+  /** Whether anything has placed `node`, at the top level or in a cluster. */
+  has(node: string): boolean {
+    return this.parent.has(node);
+  }
+
   /** Each cluster's direct members, nodes in the order first placed and nested clusters after, each nested cluster
    *  under the id `clusterIds` gives it where it gives one. */
   members(cluster: string, clusterIds?: ReadonlyMap<string, string>): string[] {

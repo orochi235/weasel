@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { xyValueDomain, type XyChartData } from '@weasel-js/plot';
 import type { PlotPage } from '../../document';
 import { DIAGRAM_MERMAID } from '../format';
 import { readMermaidXychart } from './read';
@@ -35,14 +36,29 @@ describe('reading a Mermaid xychart', () => {
     expect(plotOf('---\ntitle: Up top\n---\nxychart-beta\n  bar [1]').data.title).toBe('Up top');
   });
 
-  it('warns on what it drops: directives, accessibility text, values past the last category', () => {
+  it('warns on what it drops: directives and accessibility text, but not values past the last category, which are drawn', () => {
     const { document, warnings } = readMermaidXychart('%%{init: {}}%%\nxychart-beta\n  accTitle: A\n  accDescr {\n  long\n  }\n  x-axis [a]\n  bar [1, 2]');
     expect(warnings).toEqual([
       'Mermaid configuration directives were dropped.',
       'Mermaid accessible descriptions were dropped.',
-      '1 value(s) past the last category are not drawn.',
     ]);
     expect(document.pages[0]!.name).toBe('A');
+    expect((document.pages[0] as PlotPage).data).toMatchObject({ x: { categories: ['a'] }, series: [{ values: [1, 2] }] });
+  });
+
+  it('reads character references in bare text as in quoted text, after the list is split', () => {
+    const data = plotOf('xychart-beta\n  title Revenue #38; Costs\n  x-axis Q#38;A [a#38;b, a#44;b, "c#44;d"]\n  line Net#38;Gross [1, 2, 3]').data as XyChartData;
+    expect(data.title).toBe('Revenue & Costs');
+    expect(data.x).toEqual({ kind: 'band', title: 'Q&A', categories: ['a&b', 'a,b', 'c,d'] });
+    expect(data.series[0]!.name).toBe('Net&Gross');
+  });
+
+  it('names the chart by its front matter title where its title statement is blank, as it names the page', () => {
+    const page = plotOf('---\ntitle: Sales\n---\nxychart-beta\n  title ""\n  bar [1]');
+    expect(page.name).toBe('Sales');
+    expect((page.data as XyChartData).title).toBe('Sales');
+    expect(writeMermaidXychart(page).text).toContain('  title "Sales"\n');
+    expect((plotOf('---\ntitle: Sales\n---\nxychart-beta\n  bar [1]').data as XyChartData).title).toBe('Sales');
   });
 
   it('reads accessible titles and descriptions as every line-oriented Mermaid kind does', () => {
@@ -78,6 +94,8 @@ describe('reading a Mermaid xychart', () => {
     expect(() => readMermaidXychart('xychart-beta\n  pie [1]')).toThrow('Mermaid, line 2: "pie" is not an xychart statement');
     expect(() => readMermaidXychart('xychart-beta\n\n  bar [1, x]')).toThrow('Mermaid, line 3: "x" is not a number');
     expect(() => readMermaidXychart('xychart-beta\n  x-axis [a, b')).toThrow(/line 2: a category list with no closing/);
+    expect(() => readMermaidXychart('xychart-beta\n  x-axis [Jan, "February, March]\n  bar [1, 2, 3]')).toThrow('Mermaid, line 2: a quote in the list is never closed');
+    expect(() => readMermaidXychart('xychart-beta\n  x-axis [Jan, "Feb]')).toThrow('Mermaid, line 2: a quote in the list is never closed');
     expect(() => readMermaidXychart('xychart-beta\n  y-axis [a]')).toThrow(/line 2: the y axis takes a range/);
     expect(() => readMermaidXychart('flowchart TD\n  A')).toThrow(/line 1: "flowchart TD" is not an xychart header/);
   });
@@ -121,11 +139,19 @@ describe('writing a Mermaid xychart', () => {
   it('warns on what Mermaid cannot hold', () => {
     const page: PlotPage = { kind: 'plot', id: 'p', width: 10, height: 10, data: { kind: 'xychart', y: { min: 0 }, series: [{ kind: 'bar', values: [Number.NaN] }] } };
     const { text, warnings } = writeMermaidXychart(page);
-    expect(text).toBe('xychart-beta\n  bar [0]\n');
+    expect(text).toBe('xychart-beta\n  y-axis 0 --> 1\n  bar [0]\n');
     expect(warnings).toEqual([
-      'Mermaid holds both ends of the y axis or neither; its one end was dropped.',
+      'Mermaid holds both ends of the y axis or neither; the automatic end was written as the value it is drawn at.',
       'Mermaid holds no missing values; they were written as 0.',
     ]);
+  });
+
+  it('writes a y axis with one end set as the range it is drawn with, so it reads back drawn the same', () => {
+    for (const y of [{ min: 50 }, { max: 50 }, { min: -20 }]) {
+      const data: XyChartData = { kind: 'xychart', y, series: [{ kind: 'bar', values: [80, 100, 120] }] };
+      const back = plotOf(writeMermaidXychart({ kind: 'plot', id: 'p', width: 10, height: 10, data }).text).data as XyChartData;
+      expect(xyValueDomain(back)).toEqual(xyValueDomain(data));
+    }
   });
 
   it('drops an axis range with an end that is not a number, with a warning, so the chart reads back', () => {

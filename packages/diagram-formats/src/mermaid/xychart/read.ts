@@ -12,14 +12,13 @@ export const XYCHART_PAGE = { width: 800, height: 500 } as const;
 export function readMermaidXychart(text: string): ImportResult {
   const parsed = parseXyChart(text);
   const warnings = new Warnings();
-  const warn = (message: string) => warnings.add(message);
-  let title = parsed.source.title;
+  let own: string | undefined;
   let x: XyChartData['x'];
   let y: XyChartData['y'];
   const series: XySeries[] = [];
   for (const s of parsed.statements) {
     switch (s.kind) {
-      case 'title': title = s.text; break;
+      case 'title': own = s.text; break;
       case 'x-axis':
         x = s.range !== undefined
           ? { kind: 'range', ...(s.title !== undefined ? { title: s.title } : {}), min: s.range[0], max: s.range[1] }
@@ -34,11 +33,9 @@ export function readMermaidXychart(text: string): ImportResult {
         break;
     }
   }
-  const named = readPageName(parsed.source, warnings, title);
-  if (x?.kind === 'band' && x.categories.length > 0) {
-    const longest = series.reduce((m, s) => Math.max(m, s.values.length), 0);
-    if (longest > x.categories.length) warn(`${longest - x.categories.length} value(s) past the last category are not drawn.`);
-  }
+  const named = readPageName(parsed.source, warnings, own);
+  // A blank title statement leaves the front matter's title to name the chart, as it names the page.
+  const title = own || parsed.source.title;
   const data: XyChartData = {
     kind: 'xychart',
     ...(title !== undefined && title !== '' ? { title } : {}),

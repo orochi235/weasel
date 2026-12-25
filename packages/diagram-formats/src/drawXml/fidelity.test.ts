@@ -228,10 +228,36 @@ describe('draw-style XML dragged edge labels', () => {
     const { data } = await readCells(vertex('a', 'rounded=0;', 'width="40" height="20"') + vertex('b', 'rounded=0;', 'x="4" y="2" width="40" height="20"')
       + '<mxCell id="e" value="go" edge="1" parent="1" source="a" target="b" style=""><mxGeometry x="1" relative="1" as="geometry">'
       + '<Array as="points"><mxPoint x="21" y="11"/><mxPoint x="24" y="12"/></Array><mxPoint x="0" y="5" as="offset"/></mxGeometry></mxCell>');
+    // The label stands at (24, 17), past the line's end: the point on the line nearest it is that end, and the offset is
+    // how far it stands across the last stretch with length.
     const placement = edge(data, 'e').labelPlacement as { at: { near: { x: number; y: number } }; offset: number };
-    expect(placement.at.near.x).toBeCloseTo(25.5);
-    expect(placement.at.near.y).toBeCloseTo(12.5);
+    expect(placement.at.near.x).toBeCloseTo(24);
+    expect(placement.at.near.y).toBeCloseTo(12);
     expect(placement.offset).toBeCloseTo(-15 / Math.sqrt(10));
+  });
+
+  it('places a label dragged toward the stretch past a bend on that stretch', async () => {
+    // a's middle is (100, 100), b's (200, 200); the edge runs right to the bend at (200, 100), then down. The label's
+    // place on the line is (190, 100), and its drag puts it at (205, 130), 5 beside the stretch down.
+    const { data } = await readCells(vertex('a', '', 'x="80" y="90" width="40" height="20"') + vertex('b', '', 'x="180" y="190" width="40" height="20"')
+      + '<mxCell id="e" value="go" edge="1" parent="1" source="a" target="b" style=""><mxGeometry x="-0.1" relative="1" as="geometry">'
+      + '<Array as="points"><mxPoint x="200" y="100"/></Array><mxPoint x="15" y="30" as="offset"/></mxGeometry></mxCell>');
+    expect(edge(data, 'e').labelPlacement).toEqual({ at: { near: { x: 200, y: 130 } }, offset: 5 });
+  });
+
+  it('reads an edge\'s own label on a geometry that is not relative at the middle of its ends, x and y unread', async () => {
+    const own = (inner: string) => readCells(vertex('a', '', 'width="40" height="20"') + vertex('b', '', 'x="200" width="40" height="20"')
+      + `<mxCell id="e" value="go" edge="1" parent="1" source="a" target="b" style=""><mxGeometry x="20" y="7" as="geometry">${inner}</mxGeometry></mxCell>`);
+    expect(edge((await own('')).data, 'e').labelPlacement).toBeUndefined();
+    expect(edge((await own('<mxPoint x="30" y="-25" as="offset"/>')).data, 'e').labelPlacement).toEqual({ at: { near: { x: 150, y: 10 } }, offset: 25 });
+  });
+
+  it('reads a label cell on a geometry that is not relative as a box placed from its edge\'s corner', async () => {
+    const { data } = await readCells(vertex('a', '', 'width="40" height="20"') + vertex('b', '', 'x="200" width="40" height="20"')
+      + '<mxCell id="e" edge="1" parent="1" source="a" target="b" style=""><mxGeometry relative="1" as="geometry"/></mxCell>'
+      + vertex('l', 'edgeLabel;', 'x="50" y="20" width="20" height="10"', 'go', 'e'));
+    // The box's middle is (60, 25), 15 below the line at x = 60.
+    expect(edge(data, 'e').labelPlacement).toEqual({ at: { near: { x: 60, y: 10 } }, offset: -15 });
   });
 });
 
@@ -297,5 +323,47 @@ describe('draw-style XML placeholders', () => {
     const { data } = await readCells('<UserObject id="u" label="%owner%" owner="Ana">'
       + '<mxCell style="rounded=0;" vertex="1" parent="1"><mxGeometry width="80" height="40" as="geometry"/></mxCell></UserObject>');
     expect(node(data, 'u').lines).toEqual(['%owner%']);
+  });
+
+  it('reports a tooltip a %tooltip% placeholder does not show', async () => {
+    const { data, warnings } = await readCells('<UserObject id="u" label="%tooltip% %owner%" tooltip="Hint" owner="Ana" placeholders="1">'
+      + '<mxCell style="rounded=0;" vertex="1" parent="1"><mxGeometry width="80" height="40" as="geometry"/></mxCell></UserObject>');
+    expect(node(data, 'u').lines).toEqual(['%tooltip% Ana']);
+    expect(warnings.join('\n')).toContain('tooltip');
+    expect(warnings.join('\n')).not.toContain('owner');
+  });
+});
+
+describe('draw-style XML labels at a connector\'s ends', () => {
+  it('writes them in the connector\'s label color and reads that color back, with no warning', async () => {
+    const { text, writeWarnings, data } = await roundTrip({ nodes: TWO, edges: [{ id: 'e', from: 'a', to: 'b', endLabels: { from: '1', to: '*' }, colors: { label: '#ff0000' } }] });
+    expect(text.match(/edgeLabel;[^"]*fontColor=#ff0000;/g)).toHaveLength(2);
+    expect(writeWarnings).toEqual([]);
+    expect(edge(data, 'e').colors?.label).toBe('#ff0000');
+    const read = await DIAGRAM_DRAW_XML.read!(text);
+    expect(read.warnings).toEqual([]);
+  });
+
+  it('reads the color of the only label, at an end, as the connector\'s label color', async () => {
+    const { data, warnings } = await readCells(vertex('a', '', 'width="40" height="20"') + vertex('b', '', 'x="200" width="40" height="20"')
+      + '<mxCell id="e" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>'
+      + vertex('m', 'edgeLabel;fontColor=#ff0000;align=left;verticalAlign=bottom;', 'x="-1" relative="1"', '1', 'e'));
+    expect(edge(data, 'e')).toMatchObject({ endLabels: { from: '1' }, colors: { label: '#ff0000' } });
+    expect(warnings.filter((w) => /color/.test(w))).toEqual([]);
+  });
+
+  it('warns, without naming a middle label, when end labels name different colors', async () => {
+    const { warnings } = await readCells(vertex('a', '', 'width="40" height="20"') + vertex('b', '', 'x="200" width="40" height="20"')
+      + '<mxCell id="e" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>'
+      + vertex('m', 'edgeLabel;fontColor=#ff0000;', 'x="-1" relative="1"', '1', 'e') + vertex('n', 'edgeLabel;fontColor=#0000ff;', 'x="1" relative="1"', '2', 'e'));
+    expect(warnings).toContain('Labels at a connector\'s ends colored apart were drawn in one color.');
+  });
+
+  it('warns of a label at an end set another way than that end sets it, and of a connector label drawn as a figure', async () => {
+    const { warnings } = await readCells(vertex('a', '', 'width="40" height="20"') + vertex('b', '', 'x="200" width="40" height="20"')
+      + '<mxCell id="e" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>'
+      + vertex('m', 'edgeLabel;align=right;', 'x="-1" relative="1"', '1', 'e') + vertex('n', 'shape=group;', 'x="0" relative="1"', 'mid', 'e'));
+    expect(warnings).toContain('Text set to one side was centered.');
+    expect(warnings.join('\n')).toContain('Connectors\' labels drawn as a figure were drawn as text.');
   });
 });

@@ -65,3 +65,25 @@ describe('writing connector labels', () => {
     expect(Number(geometry.getAttribute('x'))).toBeCloseTo(-0.5);
   });
 });
+
+describe('writing a collapsed node', () => {
+  const header = { kind: 'header' as const, text: 'Order' };
+  const node = (rows: DiagramData['nodes'][number]['rows'], collapsed: boolean) =>
+    ({ id: 'n', rows, at: { x: 20, y: 20 }, width: 120, height: 200, collapsed });
+
+  it('writes a folded node at its header band\'s height, and no font loss for the rows it hides', () => {
+    const rows = [header, { kind: 'label' as const, text: 'id', style: { bold: true } }];
+    const out = written({ nodes: [node(rows, true)], edges: [] });
+    const height = Number(cellsOf(out.text).get('n')!.getElementsByTagName('mxGeometry')[0]!.getAttribute('height'));
+    expect(height).toBeGreaterThan(0);
+    expect(height).toBeLessThan(200);
+    expect(out.warnings).not.toContain('Text rows styled apart within one shape were written in its first row\'s style.');
+  });
+
+  it('writes a node marked collapsed whose first row is no header at its stated height, with all its rows', () => {
+    const rows = [{ kind: 'label' as const, text: 'a' }, { kind: 'label' as const, text: 'b' }];
+    const cell = cellsOf(written({ nodes: [node(rows, true)], edges: [] }).text).get('n')!;
+    expect(cell.getElementsByTagName('mxGeometry')[0]!.getAttribute('height')).toBe('200');
+    expect(cell.getAttribute('value')).toBe('a\nb');
+  });
+});

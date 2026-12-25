@@ -88,6 +88,38 @@ describe('reading a Mermaid state diagram', () => {
   it('labels a composite state with a description given before its block', () => {
     expect(page('stateDiagram-v2\nX : Big\nstate X {\n a\n}').data.containers?.[0]).toMatchObject({ id: 'X', label: 'Big' });
   });
+
+  it('labels a composite state with an alias declared apart from its block, before or after it, divided or not', () => {
+    const label = (text: string) => page(`stateDiagram-v2\n${text}`).data.containers?.[0]?.label;
+    expect(label('state "Order processing" as Run\nstate Run {\n a\n}')).toBe('Order processing');
+    expect(label('state Run {\n a\n}\nstate "Order processing" as Run')).toBe('Order processing');
+    expect(label('state "Order processing" as Run\nstate Run {\n a\n --\n b\n}')).toBe('Order processing');
+    expect(label('state "Old" as Run\nstate "New" as Run {\n a\n}')).toBe('New');
+    expect(page('stateDiagram-v2\nstate "Order processing" as Run\nstate Run {\n a\n}').data.nodes.map((n) => n.id)).toEqual(['a']);
+  });
+
+  it('keeps a note in the scope it is written in, read, written, and read again, without pulling in a state from outside', () => {
+    /** Each container's or lane's members, and which hold the note's id. */
+    const scopes = (text: string) => {
+      const p = page(text);
+      const note = p.data.nodes.find((n) => n.outline === 'note')!.id;
+      const of = (members: readonly string[] | undefined) => (members ?? []).map((m) => (m === note ? 'NOTE' : m)).filter((m) => !/region/.test(m));
+      return (p.data.containers ?? []).flatMap((c) => (c.lanes !== undefined ? c.lanes.map((l) => [l.id.replace(/-\d+$/, ''), of(l.members)]) : [[c.id, of(c.members)]]));
+    };
+    const cases: [string, unknown[]][] = [
+      ['state Run {\n  A\n  note right of A : Retry here\n}', [['Run', ['A', 'NOTE']]]],
+      ['state Run {\n  state Inner {\n    A\n    note right of A : x\n  }\n}', [['Run', ['Inner']], ['Inner', ['A', 'NOTE']]]],
+      ['state Run {\n  A\n  note right of A : x\n  --\n  B\n}', [['Run-region', ['A', 'NOTE']], ['Run-region', ['B']]]],
+      ['state Run {\n  A\n}\nnote right of A : x', [['Run', ['A']]]],
+      ['X\nstate Run {\n  A\n  note right of X : x\n}', [['Run', ['A', 'NOTE']]]],
+      ['state Run {\n  A\n  note right of X : x\n}\nstate Other {\n  X\n}', [['Run', ['A', 'NOTE']], ['Other', ['X']]]],
+    ];
+    for (const [body, expected] of cases) {
+      const text = `stateDiagram-v2\n${body}`;
+      expect(scopes(text)).toEqual(expected);
+      expect(scopes(writeStateDiagram(readStateDiagram(text).document).text)).toEqual(expected);
+    }
+  });
 });
 
 describe('writing a Mermaid state diagram', () => {
@@ -140,7 +172,7 @@ describe('writing a Mermaid state diagram', () => {
 
   it('writes a note joined from its state beside that state, never as a transition', () => {
     const out = writeStateDiagram(graph({ nodes: [{ id: 'A' }, { id: 'n1', outline: 'note', lines: ['x'] }], edges: [{ from: 'A', to: 'n1' }] }));
-    expect(out.text).toBe('stateDiagram-v2\n  A\n  note right of A : x\n');
+    expect(out.text).toBe('stateDiagram-v2\n  state " " as A\n  note right of A : x\n');
     expect(out.warnings).toEqual([]);
   });
 
@@ -155,6 +187,31 @@ describe('writing a Mermaid state diagram', () => {
       'Mermaid notes sit beside one state; their other connectors were dropped.',
     ]));
     expect(noteOf(out.text)!.lines).toEqual(['y']);
+  });
+
+  it('writes a state with no text and a composite with no label named blank, so neither reads back named by its id', () => {
+    const out = writeStateDiagram(graph({
+      nodes: [{ id: 'a', lines: [] }, { id: 'b' }, { id: 'c', lines: ['c'] }, { id: 'd' }, { id: 'e' }, { id: 'f' }],
+      containers: [{ id: 'Run', role: 'container', members: ['d'] }, { id: 'Pool', role: 'pool', axis: 'y', lanes: [{ id: 'l1', members: ['e'] }, { id: 'l2', members: ['f'] }] }],
+    }));
+    expect(out.text).toContain('  state " " as a\n  state " " as b\n  c\n');
+    expect(out.text).toContain('  state " " as Run {\n');
+    expect(out.text).toContain('  state " " as Pool {\n');
+    const back = page(out.text);
+    expect(back.data.nodes.map((n) => [n.id, n.lines])).toEqual([['a', []], ['b', []], ['c', ['c']], ['d', []], ['e', []], ['f', []]]);
+    expect(back.data.containers!.map((c) => [c.id, c.label])).toEqual([['Run', undefined], ['Pool', undefined]]);
+    expect(page('stateDiagram-v2\nstate Run {\n  a\n}').data.containers![0]!.label).toBe('Run');
+  });
+
+  it('tells a fork from a join by the transitions it writes, not a note\'s connector or a transition it drops', () => {
+    const noted = writeStateDiagram(readStateDiagram('stateDiagram-v2\nstate F <<fork>>\nA --> F\nF --> B\nF --> C\nnote right of F : split').document);
+    expect(noted.text).toContain('  state F <<fork>>\n');
+    const crossed = writeStateDiagram(graph({
+      nodes: [{ id: 'A' }, { id: 'B' }, { id: 'C' }, { id: 'F', outline: 'bar' }, { id: 's', outline: 'start' }],
+      containers: [{ id: 'K', role: 'container', members: ['s'] }],
+      edges: [{ from: 'A', to: 'F' }, { from: 's', to: 'F' }, { from: 'F', to: 'B' }, { from: 'F', to: 'C' }],
+    }));
+    expect(crossed.text).toContain('  state F <<fork>>\n');
   });
 
   it('drops a transition joining a composite\'s [*] to a state outside it, with a warning, so no state changes container', () => {

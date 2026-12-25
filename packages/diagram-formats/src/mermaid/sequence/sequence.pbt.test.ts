@@ -3,6 +3,7 @@ import * as fc from 'fast-check';
 import type { SeqMessage, SeqNote, SeqParticipant, SeqStep, SequenceData } from '@weasel-js/diagram';
 import { idText, oddText, runs, timeoutFor } from '../../pbt.fixture';
 import type { SequencePage } from '../../document';
+import { trimmedLine } from '../../graphRead';
 import { readMermaidSequence } from './read';
 import { writeMermaidSequence } from './write';
 
@@ -46,12 +47,16 @@ function sequence(ids: fc.Arbitrary<string[]>): fc.Arbitrary<SequenceData> {
   });
 }
 
+/** Text as Mermaid reads it back: trimmed, but of no no-break space, which the writer spells out so it is kept; blank
+ *  text is none. */
+const kept = (t: string | undefined) => (t === undefined || trimmedLine(t) === '' ? undefined : trimmedLine(t));
+
 /** What a reader keeps of a step: its kind, ends, arrow, and text as Mermaid reads it; ids are the reader's own. */
 function shape(steps: readonly SeqStep[]): unknown[] {
-  const text = (t: string | undefined) => (t === undefined || t.trim() === '' ? undefined : t.trim());
+  const text = kept;
   return steps.map((s) => {
     if (s.kind === 'message') return ['message', s.from, s.to, s.line, s.head, s.both === true, text(s.text)];
-    if (s.kind === 'note') return ['note', s.over, s.side, s.text.trim()];
+    if (s.kind === 'note') return ['note', s.over, s.side, trimmedLine(s.text)];
     if (s.kind === 'fragment') return ['fragment', s.type, s.sections.map((sec) => [text(sec.label), shape(sec.steps)])];
     return [s.kind, s.participant];
   });
@@ -65,7 +70,7 @@ describe('Mermaid sequence, property', () => {
       const p = back(pageOf(data));
       expect(p.data.participants.map((x) => [x.id, x.label, x.outline])).toEqual(
         data.participants.map((x) => {
-          const label = x.label === undefined || x.label.trim() === '' ? undefined : x.label.trim();
+          const label = kept(x.label);
           return [x.id, label === x.id ? undefined : label, x.outline];
         }),
       );
@@ -76,9 +81,9 @@ describe('Mermaid sequence, property', () => {
   it('writes any participant ids so they read back, and writing is a fixed point after one read', async () => {
     await fc.assert(fc.property(sequence(fc.uniqueArray(idText, { minLength: 1, maxLength: 4 })), oddText, (data, name) => {
       const first = back(pageOf(data, name));
-      const shown = (p: SeqParticipant) => [p.label, p.id].find((t) => t !== undefined && t.trim() !== '')?.trim();
+      const shown = (p: SeqParticipant) => kept(p.label) ?? kept(p.id);
       expect(first.data.participants.map((p) => p.label ?? p.id)).toEqual(data.participants.map((p, i) => shown(p) ?? first.data.participants[i]!.id));
-      expect(first.name ?? '').toBe(name.trim());
+      expect(first.name ?? '').toBe(trimmedLine(name));
       const once = writeMermaidSequence(first).text;
       expect(writeMermaidSequence(readMermaidSequence(once).document.pages[0] as SequencePage).text).toBe(once);
     }), RUNS);

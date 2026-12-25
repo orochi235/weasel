@@ -100,7 +100,7 @@ export function writeMermaidGantt(page: PlotPage): ExportResult {
     }
     for (const task of section.tasks) {
       const items = ` :${taskItems(task, before, ids, data.dateFormat?.trim() || undefined).join(', ')}`;
-      lines.push(`${named ? '    ' : '  '}${lineOpening(text(task.name).trim(), STATEMENTS, items)}${items}`);
+      lines.push(`${named ? '    ' : '  '}${lineOpening(text(task.name), STATEMENTS, items)}${items}`);
       before = task;
     }
   });
