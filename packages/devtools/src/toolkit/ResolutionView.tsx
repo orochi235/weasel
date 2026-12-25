@@ -27,7 +27,7 @@ import { isApplePlatform, type InputEvent } from '@weasel-js/gestures';
 import { type ReactElement, useLayoutEffect, useMemo, useState } from 'react';
 import { panelClassFor, SPECIFICITY_HEADER, withUniqueIds } from './gridCells';
 import { ResolutionControls, type ResolutionPicks } from './ResolutionControls';
-import { fingerCountsOf, ingestTypesOf, isPredicateTarget, keyOptionsOf, synthesizeInput, targetOptionsFor } from './resolutionInput';
+import { AFFORDANCE_PREFIX, chromeOption, fingerCountsOf, ingestTypesOf, isPredicateTarget, keyOptionsOf, synthesizeInput, targetOptionsFor } from './resolutionInput';
 import s from './tables.module.css';
 import own from './ResolutionView.module.css';
 
@@ -94,7 +94,12 @@ export function ResolutionView({
     fingers: fingerCountsOf(specs, gesture === 'multiTouchTap' ? 'multiTouchTap' : 'multiTouch'),
     types: ingestTypesOf(specs, gesture === 'drop' || gesture === 'paste' ? gesture : 'carry'),
   }), [specs, gesture, picked.mods.shift]);
-  const targetOptions = useMemo(() => targetOptionsFor(contributions), [contributions]);
+  const listedTargets = useMemo(() => targetOptionsFor(contributions), [contributions]);
+  // A chrome kind typed rather than listed stays picked while the list changes; a listed one that disappears does not.
+  const [typed, setTyped] = useState<string | undefined>(undefined);
+  const targetOptions = useMemo(() =>
+    typed === undefined || listedTargets.some((o) => o.value === typed) ? listedTargets : [...listedTargets, chromeOption(typed)],
+  [listedTargets, typed]);
   const keyOption = offers.keys.find((o) => o.value === picked.key) ?? offers.keys[0];
   const key = keyOption?.value;
   const fingers = offered(picked.fingers, offers.fingers);
@@ -148,7 +153,10 @@ export function ResolutionView({
         picks={picks}
         offers={offers}
         targetOptions={targetOptions}
-        onChange={(next) => setPicked((prev) => ({ ...prev, ...next }))}
+        onChange={(next) => {
+          if (next.target !== undefined && next.target.startsWith(AFFORDANCE_PREFIX) && !listedTargets.some((o) => o.value === next.target)) setTyped(next.target);
+          setPicked((prev) => ({ ...prev, ...next }));
+        }}
       />
       <div className={s.scrollXY}>
         {candidates.length === 0 ? (

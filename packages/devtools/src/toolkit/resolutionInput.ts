@@ -279,19 +279,40 @@ export function ingestTypesOf(specs: Iterable<GestureSpec>, gesture: 'drop' | 'p
   return types.size === 0 ? [PLAIN_TYPE] : [...types].sort();
 }
 
-/** The targets the target picker offers: the body targets, then each chrome and node kind a binding among
- *  `contributions` names. Both kind lists are empty for a set that describes its targets with predicates only. */
+/** The targets the target picker offers: the body targets, then each chrome kind a binding among `contributions` names,
+ *  then each node kind one names, in either form, both selected and not, since `kind:<k>` and `selected-body` both
+ *  reach a selected node of that kind. Both kind lists are empty for a set that describes its targets with predicates
+ *  only; a chrome kind can still be typed ({@link typedTarget}). */
 export function targetOptionsFor(contributions: Parameters<typeof buildRouteRegistry>[0]): { value: string; label: string }[] {
   const affordances = new Set<string>();
   const nodes = new Set<string>();
   for (const entry of buildRouteRegistry(contributions)) {
     const parsed = entry.target === undefined ? null : parseTargetSpec(entry.target as TargetSpec);
     if (parsed?.form === 'affordance') affordances.add(parsed.kind);
-    else if (parsed?.form === 'kind') nodes.add(parsed.requireSelected ? `${parsed.kind}:selected` : parsed.kind);
+    else if (parsed?.form === 'kind') nodes.add(parsed.kind);
   }
   return [
     ...RESOLUTION_BODY_TARGETS.map((t) => ({ value: t, label: t })),
-    ...[...affordances].sort().map((k) => ({ value: `${AFFORDANCE_PREFIX}${k}`, label: `chrome: ${k}` })),
-    ...[...nodes].sort().map((k) => ({ value: `${KIND_PREFIX}${k}`, label: `node: ${k}` })),
+    ...[...affordances].sort().map((k) => chromeOption(`${AFFORDANCE_PREFIX}${k}`)),
+    ...[...nodes].sort().flatMap((k) => [
+      { value: `${KIND_PREFIX}${k}`, label: `node: ${k}, unselected` },
+      { value: `${KIND_PREFIX}${k}:selected`, label: `node: ${k}, selected` },
+    ]),
   ];
+}
+
+/** The picker's option for a chrome target. */
+export function chromeOption(target: string): { value: string; label: string } {
+  return { value: target, label: `chrome: ${target.slice(AFFORDANCE_PREFIX.length)}` };
+}
+
+/** The target text typed into the target picker names: an option by its label or value, else a chrome kind, since a
+ *  `kindOf` predicate's kinds cannot be read from it. Undefined for blank text. */
+export function typedTarget(text: string, options: readonly { value: string; label: string }[]): string | undefined {
+  const t = text.trim();
+  if (t === '') return undefined;
+  const listed = options.find((o) => o.label === t || o.value === t);
+  if (listed) return listed.value;
+  const kind = t.startsWith(AFFORDANCE_PREFIX) ? t.slice(AFFORDANCE_PREFIX.length) : t.startsWith('chrome:') ? t.slice('chrome:'.length).trim() : t;
+  return kind === '' ? undefined : `${AFFORDANCE_PREFIX}${kind}`;
 }

@@ -1,10 +1,12 @@
 /** The pickers above {@link ResolutionView}'s table: the input to resolve, a field at a time. */
+import { ComboBox } from '@weasel-js/ui/components/ComboBox';
 import { Select } from '@weasel-js/ui/components/Select';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import type { PointerButton } from '@weasel-js/gestures';
 import type { ReactElement } from 'react';
 import {
   gestureCarriesTarget,
+  typedTarget,
   type KeyOption,
   RESOLUTION_BUTTONS,
   RESOLUTION_GESTURES,
@@ -151,14 +153,21 @@ export function ResolutionControls({ picks, offers, targetOptions, onChange }: R
           ? undefined
           : `target matching doesn't apply to a ${gesture} event — it carries no target for the matcher to read`}
       >
-        <Select
+        <ComboBox
           label="target"
           orientation="row"
           width="fit"
           disabled={!targetApplies}
-          options={[...targetOptions]}
+          allowsCustomValue
+          options={targetOptions}
           selectedKey={picks.target}
-          onSelectionChange={(next) => onChange({ target: next })}
+          onSelectionChange={(next) => { if (next !== null) onChange({ target: next }); }}
+          onCommit={(commit) => {
+            // Typed text names an option or a chrome kind, which no listed option may cover: a `kindOf` predicate's
+            // kinds can't be read from it.
+            const target = commit.source === 'option' ? commit.key : typedTarget(commit.text, targetOptions);
+            if (target !== undefined) onChange({ target });
+          }}
         />
       </span>
       <SegmentedBar<ModKey>

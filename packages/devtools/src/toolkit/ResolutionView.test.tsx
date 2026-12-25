@@ -82,6 +82,19 @@ function choose(label: string, option: string): void {
   fireEvent.click(screen.getByRole('option', { name: option }));
 }
 
+/** Opens the target combo box and picks the option named `option`. */
+function chooseTarget(option: string): void {
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Show options' })); });
+  fireEvent.click(screen.getByRole('option', { name: option }));
+}
+
+/** Types `text` into the target combo box and commits it with Enter. */
+function typeTarget(text: string): void {
+  const input = screen.getByRole('combobox', { name: 'target' });
+  act(() => { fireEvent.change(input, { target: { value: text } }); });
+  act(() => { fireEvent.keyDown(input, { key: 'Enter' }); });
+}
+
 function verdictCells(text: string): HTMLElement[] {
   return screen.queryAllByRole('cell', { name: text });
 }
@@ -138,7 +151,7 @@ describe('ResolutionView', () => {
     // the predicate binding is a real candidate — and it is the only badged
     // row, with viewport's untargeted drag alongside it as the control.
     const withPen = renderView('pen');
-    choose('target', 'chrome: anchor');
+    chooseTarget('chrome: anchor');
     const badges = predicateBadges(withPen.container);
     expect(badges).toHaveLength(1);
     expect(badges[0]!.closest('tr')!.textContent).toContain('pen.adjust');
@@ -232,15 +245,47 @@ describe('ResolutionView', () => {
     };
     renderView('select', { actions: [...ACTIONS, editText] });
     choose('gesture', 'doubleClick');
-    choose('target', 'node: text');
+    chooseTarget('node: text, unselected');
     expect(screen.getByRole('row', { name: /text\.edit/ }).textContent).toContain('fires');
   });
 
   it('falls back to the default target when the tool set stops offering the picked one', () => {
     const { rerender } = renderView('select');
-    choose('target', 'chrome: anchor');
+    chooseTarget('chrome: anchor');
     rerender(<ResolutionView tools={TOOLS.filter((t) => t.id !== 'pen')} actions={ACTIONS} activeToolId="select" apple={false} />);
     expect(screen.getByRole('row', { name: /move/ }).textContent).toContain('fires');
+  });
+
+  it('offers a node kind both selected and not, so a kind binding meets a selection-agnostic one', () => {
+    const tools: Tool[] = [
+      { id: 'select', eligibility: { always: true }, bindings: [
+        { spec: { kind: 'click', target: 'kind:text' }, actionId: 'text.pick' },
+        { spec: { kind: 'click', target: 'selected-body' }, actionId: 'body.pick' },
+      ] },
+    ];
+    const actions = ['text.pick', 'body.pick'].map((id) => ({ id, label: id, invoker: { timing: 'immediate' as const, run: () => {} } }));
+    render(<ResolutionView tools={tools} actions={actions} activeToolId="select" apple={false} />);
+    choose('gesture', 'click');
+    chooseTarget('node: text, selected');
+    expect(screen.getByRole('row', { name: /text\.pick/ })).toBeTruthy();
+    expect(screen.getByRole('row', { name: /body\.pick/ })).toBeTruthy();
+    chooseTarget('node: text, unselected');
+    expect(screen.getByRole('row', { name: /text\.pick/ })).toBeTruthy();
+    expect(screen.queryByRole('row', { name: /body\.pick/ })).toBeNull();
+  });
+
+  it('takes a typed chrome kind no binding spells, and keeps it while the tools change', () => {
+    const isHandle = hitPredicate((hit: unknown): boolean => (hit as { kind?: string } | undefined)?.kind === 'resize-handle');
+    const tools: Tool[] = [
+      { id: 'select', eligibility: { always: true }, bindings: [{ spec: { kind: 'drag', target: { kindOf: isHandle } }, actionId: 'resize' }] },
+    ];
+    const actions = [{ id: 'resize', label: 'resize', invoker: { timing: 'immediate' as const, run: () => {} } }];
+    const { rerender } = render(<ResolutionView tools={tools} actions={actions} activeToolId="select" apple={false} />);
+    expect(screen.queryByRole('row', { name: /resize/ })).toBeNull();
+    typeTarget('resize-handle');
+    expect(screen.getByRole('row', { name: /resize/ }).textContent).toContain('fires');
+    rerender(<ResolutionView tools={[...tools]} actions={actions} activeToolId="select" apple={false} />);
+    expect(screen.getByRole('row', { name: /resize/ }).textContent).toContain('fires');
   });
 
   it('says so when nothing matches', () => {
