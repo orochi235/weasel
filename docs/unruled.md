@@ -7978,8 +7978,3 @@ Calls the lanes made without a ruling:
   a toolbar field to an unrelated field commits. A focused control unmounting or the window losing focus sends no
   `focusin` and leaves the edit open. Leaving the edit open until a press or a blur from the overlay was the
   alternative (text-dom.overlay D12).
-- 2026-12-24 (the ruling's direction, scour fix 1715): the edit overlay sets unwrapped text under `white-space: pre-wrap`
-  as it does wrapped text, in a box at least as wide as its longest line, so the browser hangs trailing spaces and tabs
-  past the aligned edge as the canvas does. The browser test `overlayHang.browser.test.tsx` holds Chromium to hanging them
-  before a line break and at the end of the text. Measuring each line's ink and correcting the placement was the
-  alternative (text-dom.overlay D14).
