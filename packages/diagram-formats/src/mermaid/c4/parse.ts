@@ -49,11 +49,37 @@ export function argsOf(text: string): C4Args {
 
 const CALL = /^(\w+)\s*\((.*)\)\s*(\{)?$/s;
 
+/** How far `text` leaves a macro call's parentheses open, counting only those outside double quotes, as argsOf reads
+ *  quotes. */
+function openParens(text: string): number {
+  let depth = 0;
+  let quoted = false;
+  for (const c of text) {
+    if (c === '"') quoted = !quoted;
+    else if (!quoted && c === '(') depth++;
+    else if (!quoted && c === ')') depth--;
+  }
+  return depth;
+}
+
+/** The statement starting at `lines[at.i]`: one line, or a macro call wrapped over several, its lines joined by line
+ *  breaks until its parenthesis closes, with the first line's number. Throws, naming that line, on a call never closed. */
+function statementAt(lines: MermaidSource['body'], at: { i: number }): { text: string; line: number } {
+  const { line } = lines[at.i]!;
+  let { text } = lines[at.i++]!;
+  if (!/^\w+\s*\(/.test(text)) return { text, line };
+  while (openParens(text) > 0) {
+    if (at.i >= lines.length) throw lineError('Mermaid', line, 'a macro call opened here is never closed');
+    text += `\n${lines[at.i++]!.text}`;
+  }
+  return { text, line };
+}
+
 /** Statements up to the `}` closing a boundary opened on line `opened`, or to the end when `opened` is null. */
 function block(lines: MermaidSource['body'], at: { i: number }, opened: number | null): C4Stmt[] {
   const out: C4Stmt[] = [];
   while (at.i < lines.length) {
-    const { text, line } = lines[at.i++]!;
+    const { text, line } = statementAt(lines, at);
     if (text === '}') {
       if (opened === null) throw lineError('Mermaid', line, '"}" closes no boundary');
       return out;

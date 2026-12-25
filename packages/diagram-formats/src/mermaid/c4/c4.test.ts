@@ -109,8 +109,19 @@ describe('reading a Mermaid C4 diagram', () => {
     expect(names(writeC4(readC4(blank).document).text)).toEqual(['']);
   });
 
+  it('reads a macro call wrapped over several lines as one statement', () => {
+    const data = onlyPage(readC4([
+      'C4Container', '  Boundary(b, "B",', '    "team") {', '  Container(api, "API",', '    "Node.js", "Handles (all) requests")', '  }',
+      '  Person(p, "P")', '  Rel(p, api,', '    "Uses")',
+    ].join('\n')).document).data;
+    expect(texts(data.nodes.find((n) => n.id === 'api')!)).toEqual(['<<container>>', 'API', '[Node.js]', 'Handles (all) requests']);
+    expect(data.containers).toEqual([{ id: 'b', role: 'container', label: 'B [team]', members: ['api'] }]);
+    expect(data.edges).toMatchObject([{ from: 'p', to: 'api', label: 'Uses' }]);
+    expect(() => parseC4('C4Context\n  Person(a, "A",\n  "desc"')).toThrow('Mermaid, line 2: a macro call opened here is never closed');
+  });
+
   it('names the line it cannot read', () => {
-    expect(() => parseC4('C4Context\n  Person(a, "A"')).toThrow(/^Mermaid, line 2: cannot read/);
+    expect(() => parseC4('C4Context\n  Person(a, "A"')).toThrow('Mermaid, line 2: a macro call opened here is never closed');
     expect(() => parseC4('C4Context\n  Boundary(b, "B") {\n  Person(a, "A")')).toThrow('Mermaid, line 2: a boundary opened here is never closed');
     expect(() => parseC4('C4Diagram\n')).toThrow('Mermaid, line 1: expected a C4 header, found "C4Diagram"');
   });
