@@ -29,8 +29,16 @@ export function connectorTextSize(node: { data: unknown; pose: unknown }, measur
   return Math.abs(size.width - node.pose.width) < 1e-6 && Math.abs(size.height - node.pose.height) < 1e-6 ? null : size;
 }
 
+/** The size `id` takes for its text, or `null` where it has that size already, is no label or tag, is missing, or is
+ *  locked: a locked node keeps the box it has, so its neighbors dodge that one. */
+function fitSizeOf(scene: AnyScene, id: string, measure?: MeasureRowText): Size | null {
+  const node = scene.get(id as NodeId);
+  if (node === undefined || scene.isLocked(id as NodeId)) return null;
+  return connectorTextSize(node, measure);
+}
+
 /** The pose writes sizing each label whose data `summary`'s edit changed to its
- *  text, and the size each now takes, by id. */
+ *  text, and the size each now takes, by id. A locked label is left out of both. */
 export function labelFitOps(
   scene: AnyScene,
   summary: SceneEditSummary,
@@ -41,7 +49,7 @@ export function labelFitOps(
   for (const id of summary.dataChanged) {
     const node = scene.get(id as NodeId);
     if (node === undefined || diagramLabelOf(node) === null) continue;
-    const size = connectorTextSize(node, measure);
+    const size = fitSizeOf(scene, id, measure);
     if (size === null) continue;
     sizes.set(id, size);
     ops.push(coreOps.setPose({ id, from: node.pose, to: { ...(node.pose as object), ...size }, label: 'Fit label' }));
@@ -53,8 +61,7 @@ export function labelFitOps(
  *  the batch that changed the text. */
 export function fitConnectorText(scene: AnyScene, ids: Iterable<string>, measure?: MeasureRowText): void {
   for (const id of ids) {
-    const node = scene.get(id as NodeId);
-    const size = node === undefined || scene.isLocked(id as NodeId) ? null : connectorTextSize(node, measure);
-    if (size !== null) scene.setPose(id as NodeId, { ...(node!.pose as object), ...size } as never);
+    const size = fitSizeOf(scene, id, measure);
+    if (size !== null) scene.setPose(id as NodeId, { ...(scene.get(id as NodeId)!.pose as object), ...size } as never);
   }
 }

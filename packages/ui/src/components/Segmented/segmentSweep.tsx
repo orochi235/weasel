@@ -8,9 +8,9 @@
  * segment's slot is never swept, nor is a bar nested in it.
  */
 import { useControlDrags } from '@weasel-js/routing/react';
-import { createSweepDrag, type ModifierState } from '@weasel-js/routing';
-import { useLatest } from '@weasel-js/react';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { createSweepDrag, type ControlDrag, type ModifierState } from '@weasel-js/routing';
+import { useLatest, useListenOn } from '@weasel-js/react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { SLOT_ATTR } from './segmentCell';
 import { createLiveSelectionModel, refill, soloSweepFrom, sweepFrom, type SelectionModel, type SelectState } from '@weasel-js/ui-input';
@@ -58,11 +58,12 @@ export interface SegmentSweeperProps<V> {
   swept(how: SweepEnd, pointer?: number): void;
 }
 
-/** A click guard for a bar with a sweep: `swept` as a sweep ends, and `sweeping()` is true until the click its
- *  release makes has passed. A canceled sweep's pointer is still down, so its guard holds until that pointer's release,
- *  or until it presses again or a key is pressed; another pointer's press leaves it held. It listens in the document
- *  `root` is in, and a guard whose bar has unmounted ignores `swept`. */
-export function useSweepGuard(root?: RefObject<Element | null>): { swept: (how?: SweepEnd, pointer?: number) => void; sweeping: () => boolean } {
+/** A click guard for a bar with a sweep: `swept` as a sweep ends, and `sweeping(click)` is true for a click a pointer
+ *  made until the one its release makes has passed. A canceled sweep's pointer is still down, so its guard holds until
+ *  that pointer releases, is canceled, or presses again; another pointer's press leaves it held. A click no pointer made
+ *  (`detail` 0: a key, assistive tech, `.click()`) is never refused. It listens in the document `root` is in, and a
+ *  guard whose bar has unmounted ignores `swept`. */
+export function useSweepGuard(root?: RefObject<Element | null>): { swept: (how?: SweepEnd, pointer?: number) => void; sweeping: (click: { detail: number }) => boolean } {
   const just = useRef(false);
   const listening = useRef<(() => void) | null>(null);
   const mounted = useRef(true);
@@ -95,29 +96,20 @@ export function useSweepGuard(root?: RefObject<Element | null>): { swept: (how?:
         stop();
         clear();
       };
-      const keyed = (event: KeyboardEvent): void => {
-        if (event.repeat || event.key === 'Escape' || MODIFIER_KEYS.has(event.key)) return;
-        stop();
-        clear();
-      };
       const stop = (): void => {
         if (listening.current === stop) listening.current = null;
         doc.removeEventListener('pointerup', released, true);
         doc.removeEventListener('pointercancel', released, true);
         doc.removeEventListener('pointerdown', pressed, true);
-        doc.removeEventListener('keydown', keyed, true);
       };
       doc.addEventListener('pointerup', released, true);
       doc.addEventListener('pointercancel', released, true);
       doc.addEventListener('pointerdown', pressed, true);
-      doc.addEventListener('keydown', keyed, true);
       listening.current = stop;
     },
-    sweeping: () => just.current,
+    sweeping: (click) => just.current && click.detail !== 0,
   };
 }
-
-const MODIFIER_KEYS = new Set(['Alt', 'Control', 'Meta', 'Shift']);
 
 /** Whether `a` and `b` list the same values in the same order. */
 function sameValues<V>(a: readonly V[], b: readonly V[]): boolean {
@@ -134,17 +126,43 @@ function revertByValue<V>(was: ReadonlyMap<V, boolean>, now: { values: readonly 
   if (changes.size > 0) now.model.edit().apply(changes);
 }
 
-/** The pointer that last pressed in `root`, which is the one a sweep starting there runs on, and whether it is still
- *  down. Its release is heard from mount on, ahead of the pointer session a press opens, so a cancel that session
- *  reports for a lifted pointer finds it already gone. */
-function usePressingPointer(root: RefObject<HTMLElement | null>): RefObject<{ id?: number; down: boolean }> {
-  const pointer = useRef<{ id?: number; down: boolean }>({ down: false });
-  useEffect(() => {
-    const el = root.current;
-    if (el === null) return;
+/** `model`, whose edits call `note` with each index they set and what they set it to. */
+function noting(model: SelectionModel, note: (index: number, on: boolean) => void): SelectionModel {
+  return {
+    get mode() { return model.mode; },
+    get followsFocus() { return model.followsFocus; },
+    stateOf: (i) => model.stateOf(i),
+    press: (i) => model.press(i),
+    edit: (from) => {
+      const edit = model.edit(from);
+      return {
+        set: (i, on) => {
+          note(i, on);
+          edit.set(i, on);
+        },
+        apply: (changes) => {
+          changes.forEach((on, i) => note(i, on));
+          edit.apply(changes);
+        },
+        revert: () => edit.revert(),
+      };
+    },
+  };
+}
+
+/** The pointers now down, and the one that last pressed in `root`, which is the one a sweep starting there runs on.
+ *  Releases are heard from mount on, ahead of the pointer session a press opens, so a cancel that session reports for a
+ *  lifted pointer finds it already gone, and another finger's press or release never stands for the sweep's own. */
+function usePressingPointers(root: RefObject<HTMLElement | null>, active: boolean): RefObject<{ last?: number; down: Set<number> }> {
+  const pointers = useRef<{ last?: number; down: Set<number> }>({ down: new Set() });
+  // A row turning curved or straight draws a new root, which the listeners follow.
+  useListenOn(root, active ? (el) => {
     const doc = el.ownerDocument;
-    const pressed = (event: PointerEvent): void => { pointer.current = { id: event.pointerId, down: true }; };
-    const lifted = (event: PointerEvent): void => { if (event.pointerId === pointer.current.id) pointer.current.down = false; };
+    const pressed = (event: PointerEvent): void => {
+      pointers.current.last = event.pointerId;
+      pointers.current.down.add(event.pointerId);
+    };
+    const lifted = (event: PointerEvent): void => { pointers.current.down.delete(event.pointerId); };
     el.addEventListener('pointerdown', pressed, true);
     doc.addEventListener('pointerup', lifted, true);
     doc.addEventListener('pointercancel', lifted, true);
@@ -153,14 +171,32 @@ function usePressingPointer(root: RefObject<HTMLElement | null>): RefObject<{ id
       doc.removeEventListener('pointerup', lifted, true);
       doc.removeEventListener('pointercancel', lifted, true);
     };
-  }, [root]);
-  return pointer;
+  } : null);
+  return pointers;
 }
 
-/** Runs the sweep on a segmented bar's row. Renders nothing. */
+const NO_DRAGS: readonly ControlDrag[] = [];
+
+/** Runs the sweep on a row that takes its drags itself (`useControlDrags`). Renders nothing. */
 export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
-  const latest = useLatest(props);
-  const pointer = usePressingPointer(props.rootRef);
+  useControlDrags(props.rootRef, useSegmentSweepDrags(props.rootRef, props));
+  return null;
+}
+
+/**
+ * The sweep's drag on the row `rootRef` holds, for a row that offers it a press in one list with drags of its own:
+ * ahead of a curved row's scroll, so a press the sweep declines (its `sweep` function says no, its segment or the bar is
+ * held) scrolls the row. None while `props` is null.
+ */
+export function useSegmentSweepDrags<V>(rootRef: RefObject<HTMLElement | null>, props: SegmentSweeperProps<V> | null): readonly ControlDrag[] {
+  const latest = useLatest(props!);
+  const pointer = usePressingPointers(rootRef, props !== null);
+  // Counts each commit that drew the values in another order, so a sweep sees a reorder it had no step during.
+  const order = useRef<{ values: readonly V[]; moves: number }>({ values: [], moves: 0 });
+  useLayoutEffect(() => {
+    const values = props?.values ?? [];
+    if (!sameValues(order.current.values, values)) order.current = { values, moves: order.current.moves + 1 };
+  });
   const drags = useMemo(() => [createSweepDrag<number>({
     surface: () => latest.current.rootRef.current,
     keyOf: (el) => {
@@ -175,27 +211,32 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
       const p = latest.current;
       const state = p.model.stateOf(key);
       if (typeof p.sweep === 'function' && !p.sweep({ value: p.values[key]!, state, modifiers: ctx.modifiers })) return null;
+      // The run counts segments by their place at the press. Once the bar's values move, it reaches no more, even
+      // after they move back, and a cancel puts back by its value each segment the run changed, and no other.
+      const pressed = p.values;
+      const was = new Map(pressed.map((v, i) => [v, p.model.stateOf(i) === 'on']));
+      const changed = new Set<V>();
       // Each step reports through the bar's latest model, and renders before the next, so its handler sees the
       // value it now holds even when one move reaches several segments.
-      const model = createLiveSelectionModel(() => latest.current.model, () => latest.current.values.length);
+      const model = noting(createLiveSelectionModel(() => latest.current.model, () => latest.current.values.length), (index, on) => {
+        const value = pressed[index];
+        if (value !== undefined && was.get(value) !== on) changed.add(value);
+      });
       const sweepable = (index: number): boolean => latest.current.sweepable(index);
       const run = ctx.modifiers.alt
         ? soloSweepFrom(model, key, p.values.length, sweepable)
         : sweepFrom(model, key);
-      // The run counts segments by their place at the press. Once the bar's values move, it reaches no more, and a
-      // cancel puts each segment back by its value.
-      const pressed = p.values;
-      const was = new Map(pressed.map((v, i) => [v, p.model.stateOf(i) === 'on']));
-      const moved = (): boolean => !sameValues(latest.current.values, pressed);
-      const undo = (): void => (moved() ? revertByValue(was, latest.current) : run.revert());
-      const by = pointer.current.id;
+      const moves = order.current.moves;
+      const moved = (): boolean => order.current.moves !== moves || !sameValues(latest.current.values, pressed);
+      const undo = (): void => (moved() ? revertByValue(new Map([...was].filter(([v]) => changed.has(v))), latest.current) : run.revert());
+      const by = pointer.current.last;
       // The consumer's edit, begun at the sweep's first step, since a press that never travels opens no sweep and
       // ends none, and ended by the same one however the bar re-renders meanwhile.
       const edit = p.edit;
       let begun = false;
       const finish = (end: 'commit' | 'cancel'): void => {
         // Escape and a blur cancel with the pointer still down, to click as it releases; a lost pointer makes no click.
-        const how: SweepEnd = end === 'cancel' && !pointer.current.down ? 'lost' : end;
+        const how: SweepEnd = end === 'cancel' && (by === undefined || !pointer.current.down.has(by)) ? 'lost' : end;
         latest.current.swept(how, by);
         if (how !== 'commit') {
           if (!edit) undo();
@@ -207,7 +248,9 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
       };
       return {
         enter: ({ key: index }) => {
-          if (moved()) return;
+          // Every step passes here, the first one too, which the sweep enters from the press without asking `keyOf`:
+          // a segment, or the whole bar, held since the press is not changed.
+          if (moved() || !latest.current.sweepable(index)) return;
           if (edit && !begun) {
             begun = true;
             edit.begin();
@@ -217,7 +260,6 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
         end: finish,
       };
     },
-  })], [latest, pointer]);
-  useControlDrags(props.rootRef, drags);
-  return null;
+  })], [latest, pointer, order]);
+  return props === null ? NO_DRAGS : drags;
 }

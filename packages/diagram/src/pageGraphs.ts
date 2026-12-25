@@ -43,10 +43,20 @@ function pagesOfItems<TPose>(
   return pageOf;
 }
 
-/** The graph `source` describes in `scene`, page by page. */
+/** `source` with every entry the scene locks marked `locked`, so a locked participant is a pin: no layout plans to move a
+ *  node that will not move, nor lays out routes around where it would have gone. */
+function withSceneLocks<TPose>(scene: Scene<unknown, string, TPose>, source: GraphSource<TPose>): GraphSource<TPose> {
+  return () => [...source()].map((entry) =>
+    (entry.locked !== true && scene.get(entry.node.id as NodeId) !== undefined && scene.isLocked(entry.node.id as NodeId)
+      ? { ...entry, locked: true }
+      : entry));
+}
+
+/** The graph `source` describes in `scene`, page by page. A participant the scene locks is pinned. */
 export function pageGraphsOf<TPose>(
-  scene: Scene<unknown, string, TPose>, source: GraphSource<TPose>, opts: BuildGraphOptions<TPose> = {},
+  scene: Scene<unknown, string, TPose>, sourceIn: GraphSource<TPose>, opts: BuildGraphOptions<TPose> = {},
 ): PageGraphs {
+  const source = withSceneLocks(scene, sourceIn);
   if (!isPaged(scene)) {
     const all = buildGraph(source, opts);
     return { all, parts: [all] };

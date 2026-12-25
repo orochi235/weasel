@@ -75,4 +75,27 @@ describe('createSpecLabelPlacer', () => {
     expect(labelOf(createSpecLabelPlacer({ composition })(specs), `${edgeIdOf(edge)}/label`)).toHaveProperty('placed');
     expect(labelOf(createSpecLabelPlacer()(specs), `${edgeIdOf(edge)}/label`)).not.toHaveProperty('placed');
   });
+
+  it('places afresh when only a fixed label\'s saved station changes', () => {
+    // `fix` runs back along `note`'s line and never dodges; where it stands decides whether `note` must.
+    const node = (id: string, x: number) => ({ id, lines: [], at: { x, y: 0 }, width: 100, height: 40, pinned: true });
+    const note = { from: 'a', to: 'b', label: 'note', router: 'straight' as const, labelPlacement: { at: 'mid' as const, offset: 9 } };
+    const specsWith = (offset: number) => {
+      const fix = {
+        from: 'b', to: 'a', label: 'note', router: 'straight' as const,
+        labelPlacement: { at: 'mid' as const, offset: 9, dodge: false as const, placed: { at: 0.5, offset } },
+      };
+      return diagramScene({ nodes: [node('a', 0), node('b', 600)], edges: [note, fix] }, { layout: 'none' });
+    };
+    const id = `${edgeIdOf(note)}/label`;
+    const over = specsWith(-9);
+    const under = specsWith(9);
+    const freshOver = labelOf(createSpecLabelPlacer()(over), id);
+    const freshUnder = labelOf(createSpecLabelPlacer()(under), id);
+    expect(freshOver).not.toEqual(freshUnder);
+
+    const placer = createSpecLabelPlacer();
+    placer(over);
+    expect(labelOf(placer(under), id)).toEqual(freshUnder);
+  });
 });

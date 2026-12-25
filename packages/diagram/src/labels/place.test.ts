@@ -91,4 +91,57 @@ describe('placeLabels', () => {
     const blocked = { ...input, shapes: [{ id: 's', box: { x: 70, y: -30, width: 60, height: 25 } }] };
     expect(placeLabels(blocked).get('e/label')).toEqual({ at: 0.25, offset: -9 });
   });
+
+  it('slides a wide label along an upright connector by its height, not its width', () => {
+    const route = { id: 'e', points: [{ x: 0, y: 0 }, { x: 0, y: 60 }] };
+    const wide = label('e', { at: 'mid' }, { size: { width: 80, height: 10 } });
+    const shape = { id: 's', box: { x: -50, y: 22, width: 100, height: 16 } };
+    const spot = placeLabels({ shapes: [shape], routes: [route], labels: [wide] }).get('e/label');
+    expect(spot).not.toBeNull();
+    expect(Math.abs(spot!.at * 60 - 30)).toBeCloseTo(18, 9);
+  });
+
+  it('steps a label along a level connector by its width, as before', () => {
+    const shapes = [
+      { id: 'over', box: { x: 175, y: -30, width: 50, height: 25 } },
+      { id: 'under', box: { x: 175, y: 5, width: 50, height: 25 } },
+    ];
+    const spot = placeLabels({ shapes, routes: [flat('e')], labels: [label('e')] }).get('e/label')!;
+    expect(Math.abs(spot.at - 0.5) * 400).toBeCloseTo(48, 9);
+  });
+
+  for (const [end, upright] of [['start', false], ['end', false], ['start', true], ['end', true]] as const) {
+    it(`flips an inset ${end} label across ${upright ? 'an upright' : 'a level'} connector from where it stands`, () => {
+      const route = { id: 'e', points: upright ? [{ x: 0, y: 0 }, { x: 0, y: 400 }] : [{ x: 0, y: 0 }, { x: 400, y: 0 }] };
+      const l = label('e', { at: end, offset: 9, inset: 10 });
+      const path = polylineFromPoints([...route.points]);
+      const home = labelCenter(path, l.placement, l.size)!;
+      // Covers the label's whole side of the line, so no slide along it is clear.
+      const shape = { id: 's', box: upright ? { x: home.x - 23, y: -100, width: 46, height: 600 } : { x: -100, y: home.y - 8, width: 600, height: 16 } };
+      const spot = placeLabels({ shapes: [shape], routes: [route], labels: [l] }).get('e/label')!;
+      expect(spot.offset).toBe(-9);
+      const flipped = labelCenter(path, { ...l.placement, placed: spot }, l.size)!;
+      const mirror = upright ? { x: -home.x, y: home.y } : { x: home.x, y: -home.y };
+      expect(flipped.x).toBeCloseTo(mirror.x, 9);
+      expect(flipped.y).toBeCloseTo(mirror.y, 9);
+    });
+  }
+
+  it('moves a label off another connector to a clear station, however far', () => {
+    // The crossing runs through the label's preference and its flip alike.
+    const input = { shapes: [], routes: [flat('e'), { id: 'x', points: [{ x: 200, y: -100 }, { x: 200, y: 100 }] }], labels: [label('e')] };
+    const spot = placeLabels(input).get('e/label');
+    expect(spot).toEqual({ at: 248 / 400, offset: 9 });
+  });
+
+  it('lets the lesser overlap win a near tie, however far it moves', () => {
+    const shapes = [
+      { id: 'over', box: { x: 178, y: -21, width: 10, height: 14 } },
+      { id: 'under', box: { x: 178, y: 7, width: 9.999, height: 14 } },
+      { id: 'left', box: { x: 0, y: -40, width: 177, height: 80 } },
+      { id: 'right', box: { x: 223, y: -40, width: 177, height: 80 } },
+    ];
+    expect(placeLabels({ shapes, routes: [flat('e')], labels: [label('e')] }).get('e/label')).toEqual({ at: 0.5, offset: -9 });
+  });
 });
+

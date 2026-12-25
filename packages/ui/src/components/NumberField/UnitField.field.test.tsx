@@ -46,6 +46,24 @@ describe('UnitField, as NumberField', () => {
     expect(screen.getByRole(role)).toHaveAccessibleDescription(expect.stringContaining('Too wide.'));
   });
 
+  it('leaves an enclosing Field’s label pointing elsewhere when it draws its own, and still takes the Field’s description and error', () => {
+    render(
+      <Field label="Dimensions" description="Page size." error="Too big.">
+        <UnitField label="Width" value={20} onChange={none} />
+      </Field>,
+    );
+    const input = screen.getByRole('spinbutton', { name: 'Width' });
+    expect((screen.getByText('Dimensions') as HTMLLabelElement).htmlFor).not.toBe(input.id);
+    expect(input).toHaveAccessibleDescription('Page size. Too big.');
+  });
+
+  it('keeps an aria-label as its name beside a visible label, for the input and its steppers', () => {
+    render(<UnitField label="Width" aria-label="Page width in centimeters" steppers value={20} onChange={none} />);
+    const input = screen.getByRole('spinbutton', { name: 'Page width in centimeters' });
+    expect(screen.getByRole('button', { name: 'Increase Page width in centimeters' })).toBeTruthy();
+    expect(screen.getByLabelText('Width')).toBe(input);
+  });
+
   it('shows no error while valid', () => {
     render(<UnitField label="Width" errorMessage="Too wide." value={2} onChange={none} />);
     expect(screen.queryByText('Too wide.')).toBeNull();
@@ -89,6 +107,20 @@ describe('UnitField, as NumberField', () => {
     expect(new FormData(container.querySelector('form')!).has('width')).toBe(false);
   });
 
+  it.each([
+    ['disabled', <NumberField key="d" name="width" aria-label="Width" defaultValue={3} disabled />],
+    ['disabled for a reason', <NumberField key="r" name="width" aria-label="Width" defaultValue={3} disabled disabledReason="Locked." />],
+    ['inside a disabled scope with a reason', <Disabled key="s" reason="Locked."><NumberField name="width" aria-label="Width" defaultValue={3} /></Disabled>],
+  ] as const)('NumberField submits nothing while %s', (_, el) => {
+    const { container } = render(<form>{el}</form>);
+    expect(new FormData(container.querySelector('form')!).has('width')).toBe(false);
+  });
+
+  it('NumberField still submits its value while read-only', () => {
+    const { container } = render(<form><NumberField name="width" aria-label="Width" defaultValue={3} readOnly /></form>);
+    expect(new FormData(container.querySelector('form')!).get('width')).toBe('3');
+  });
+
   it('still submits its value while read-only', () => {
     const { container } = render(
       <form>
@@ -111,15 +143,15 @@ describe('UnitField, as NumberField', () => {
     expect(order).toEqual(['change', 'blur']);
   });
 
-  // A touch decimal keypad has no minus sign, letters, or `=`.
-  it('asks a touch keyboard for text wherever a decimal keypad could not type what the field reads', () => {
+  // A touch decimal keypad has no minus sign, letters, or `=`, and every field reads `+=5`.
+  it('asks a touch keyboard for text, which can type everything the field reads', () => {
     const mode = (props: Partial<UnitFieldProps>) => {
       const { unmount } = render(<UnitField label="Width" value={2} onChange={none} {...props} />);
       const got = screen.getByRole('spinbutton').getAttribute('inputmode');
       unmount();
       return got;
     };
-    expect(mode({ minValue: 0 })).toBe('decimal');
+    expect(mode({ minValue: 0 })).toBe('text');
     expect(mode({})).toBe('text');
     expect(mode({ minValue: -100 })).toBe('text');
     expect(mode({ minValue: 0, accepts: { mm: 0.1, cm: 1 } })).toBe('text');
@@ -137,8 +169,11 @@ describe('UnitField, as NumberField', () => {
     expect(form.checkValidity()).toBe(true);
   });
 
-  // A shortcut's `requestSubmit` leaves the text uncommitted, and the form would submit an empty value under it.
-  it.each(['12', 'x'])('keeps a form from submitting while required with nothing committed but text typed (%o)', (text) => {
+  // A form reads typed text as blur would settle it: a number it reads submits, text it cannot read is missing.
+  it.each([
+    ['12', true, '12'],
+    ['x', false, ''],
+  ])('reads typed text %o, uncommitted, as the value a required field submits', (text, valid, sent) => {
     function Form() {
       const [value, setValue] = useState(Number.NaN);
       return <form><UnitField label="Width" required name="w" settleWhenIdle={false} value={value} onChange={setValue} /></form>;
@@ -147,7 +182,10 @@ describe('UnitField, as NumberField', () => {
     const form = container.querySelector('form')!;
     const input = screen.getByRole('spinbutton');
     fireEvent.change(input, { target: { value: text } });
-    expect(form.checkValidity()).toBe(false);
+    expect(form.checkValidity()).toBe(valid);
+    expect(new FormData(form).get('w')).toBe(sent);
+    // Reading the form ends no typing.
+    expect(input).toHaveValue(text);
     fireEvent.change(input, { target: { value: '12' } });
     fireEvent.blur(input);
     expect(form.checkValidity()).toBe(true);

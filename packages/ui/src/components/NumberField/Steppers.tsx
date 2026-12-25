@@ -62,6 +62,9 @@ function Stepper({ name, glyph, disabled, onHold, onLeave, onTap }: StepperProps
       onPointerDown={(e) => {
         if (!isPrimaryPress(e)) return;
         e.preventDefault();
+        // A touch or pen press captures its pointer to the button, which holds back the leave that ends the hold.
+        const button = e.currentTarget;
+        if (button.hasPointerCapture?.(e.pointerId)) button.releasePointerCapture(e.pointerId);
         onHold(e.nativeEvent);
       }}
       onPointerLeave={(e) => onLeave(e.pointerId)}

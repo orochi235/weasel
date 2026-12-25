@@ -85,6 +85,7 @@
   --_frame-bg: transparent;
   --_frame-border: 1px solid transparent;
   --_frame-fg: var(--wzl-accent-fg);
+  --_frame-shadow: none;
   --_frame-focus-shadow: none;
   font-weight: var(--wzl-font-weight-medium);
 }

@@ -14,6 +14,7 @@ import { createResetRouteAction } from './routeCommands';
 import { commitRouteToScene } from './waypointAction';
 import { waypointFollower } from './waypointFollower';
 import { moveAction } from '@weasel-js/editing';
+import * as coreOps from '@weasel-js/core/ops';
 
 const edgeOf = (scene: { get(id: never): { data: unknown } | undefined }, id: string) =>
   (scene.get(id as never)!.data as { diagram: DiagramEdge }).diagram;
@@ -152,3 +153,82 @@ describe('waypointFollower', () => {
     expect(waypoints(scene)).toEqual([{ x: 200, y: 100 }]);
   });
 });
+
+describe('waypointFollower with derived and regrouped ends', () => {
+  const DATA: DiagramData = {
+    nodes: [
+      { id: 'a', lines: ['a'], at: { x: 0, y: 0 } }, { id: 'a2', lines: ['a2'], at: { x: 0, y: 100 } },
+      { id: 'b', lines: ['b'], at: { x: 400, y: 0 } }, { id: 'c', lines: ['c'], at: { x: 400, y: 300 } },
+    ],
+    edges: [
+      { from: 'g1', to: 'g2', waypoints: [{ x: 200, y: -80 }] },
+      { from: 'g1', to: 'c', waypoints: [{ x: 200, y: 300 }] },
+    ],
+    clusters: [{ id: 'g1', members: ['a', 'a2'] }, { id: 'g2', members: ['b'] }],
+  };
+  const G12 = edgeIdOf({ from: 'g1', to: 'g2' });
+  const G1C = edgeIdOf({ from: 'g1', to: 'c' });
+
+  function load() {
+    return createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], initial: diagramScene(DATA, { layout: 'none' }) as never, registry: withDiagramRegistry(),
+    });
+  }
+  const shifted = (scene: ReturnType<typeof load>, ids: string[], d = { x: 30, y: 20 }) =>
+    new Map(ids.map((id) => {
+      const p = scene.get(id as never)!.pose;
+      return [id, { ...p, x: p.x + d.x, y: p.y + d.y }] as const;
+    }));
+  const previewed = (scene: ReturnType<typeof load>, ids: string[]) =>
+    new Map(waypointFollower(scene).preview(shifted(scene, ids), new Map()).map((n) => [n.id, (n.data as { diagram: DiagramEdge }).diagram.waypoints]));
+  const finished = (scene: ReturnType<typeof load>, ids: string[]) => {
+    const frame = shifted(scene, ids);
+    const ops = [...frame].map(([id, to]) => coreOps.setPose({ id, from: scene.get(id as never)!.pose, to }));
+    const adapter = {
+      setPose: (id: string, pose: RectPose) => scene.setPose(id as never, pose),
+      setData: (id: string, data: unknown) => scene.update(id as never, { data }),
+    };
+    scene.applyBatch(waypointFollower(scene).finish(ops, 'Move') as never, 'Move', adapter);
+  };
+
+  it('carries the waypoints of an edge between two clusters whose members all move together', () => {
+    const scene = load();
+    expect(previewed(scene, ['a', 'a2', 'b']).get(G12)).toEqual([{ x: 230, y: -60 }]);
+    finished(scene, ['a', 'a2', 'b']);
+    expect(edgeOf(scene, G12).waypoints).toEqual([{ x: 230, y: -60 }]);
+  });
+
+  it('carries the waypoints of an edge between a cluster and a node moved together, the cluster once', () => {
+    const scene = load();
+    expect(previewed(scene, ['a', 'a2', 'c']).get(G1C)).toEqual([{ x: 230, y: 320 }]);
+    // Naming the cluster beside its members moves it once, not twice.
+    expect(previewed(scene, ['a', 'a2', 'c', 'g1']).get(G1C)).toEqual([{ x: 230, y: 320 }]);
+  });
+
+  it('leaves the waypoints alone when only some of a cluster\'s members move', () => {
+    const scene = load();
+    expect(previewed(scene, ['a', 'b']).has(G12)).toBe(false);
+  });
+
+  it('carries the waypoints when both ends are regrouped under a moved parent with their poses unchanged', () => {
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: 'G' as never, kind: 'group', layer: 'main', pose: { x: 50, y: 30, width: 500, height: 200 }, data: {} } as never);
+    for (const [id, x] of [['A', 0], ['B', 300]] as const) {
+      scene.add({ id: id as never, kind: 'mark', layer: 'main', pose: { x, y: 0, width: 100, height: 40 }, data: { diagram: {} } });
+    }
+    scene.add({
+      id: 'ab' as never, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 },
+      data: { diagram: { from: {}, to: {}, waypoints: [{ x: 200, y: 100 }] } },
+      dependsOn: ['A' as never, 'B' as never], derivePath: EDGE_DERIVE_PATH as never,
+    });
+    const ops = ['A', 'B'].flatMap((id) => {
+      const pose = scene.get(id as never)!.pose;
+      return [coreOps.reparent({ id, fromParentId: null, toParentId: 'G' }), coreOps.setPose({ id, from: pose, to: pose })];
+    });
+    const out = waypointFollower(scene).finish(ops, 'Group');
+    const write = out?.find((op) => op.name === 'setData');
+    expect(write).toBeDefined();
+    expect(((write!.args as { to: { diagram: DiagramEdge } }).to.diagram.waypoints)).toEqual([{ x: 250, y: 130 }]);
+  });
+});
+

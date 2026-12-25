@@ -5,7 +5,6 @@
  * connector's labels, a split one's on its stubs, are obstacles of their own.
  */
 import {
-  documentPose,
   visualBoundsViaDescriptor,
   AUTO_POSE_DESCRIPTOR,
   type PoseDescriptor,
@@ -63,7 +62,7 @@ export function avoidSceneInput<TPose>(
   const portOpts: PortsOptions<TPose> = { poseDescriptor, ...(opts.read ? { read: opts.read } : {}) };
   const key = opts.routerKey ?? 'avoid';
   const poses = new Map<string, TPose>();
-  const world = worldWith(sc, frame, (node) => documentPose(sc, node));
+  const world = worldWith(sc, frame);
   const pose = (node: SceneNode): TPose => {
     let p = poses.get(node.id);
     if (p === undefined) {

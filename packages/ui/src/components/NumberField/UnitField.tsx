@@ -16,6 +16,7 @@ import { useRequiredValue } from './useRequiredValue';
 import { useNativeLabel } from '../../useNativeLabel';
 import { steppedField } from './stepperLabels';
 import { useUnitTyping } from './useUnitTyping';
+import { useSettleOnSubmit } from './useSettleOnSubmit';
 import { useFieldLocale } from '../../useFieldLocale';
 import { WHEEL_LINE_PX, wheelPixels } from '@weasel-js/ui-input';
 
@@ -150,16 +151,16 @@ export const UnitField = forwardRef(function UnitField(props: UnitFieldProps, re
   const field = useFieldControl({
     id: own.labelId === undefined ? props.id : own.id,
     'aria-label': props['aria-label'],
-    'aria-labelledby': props['aria-labelledby'] ?? own.labelId,
+    // A caller's aria-label names the field over its visible label; only an aria-labelledby outranks it.
+    'aria-labelledby': props['aria-labelledby'] ?? (props['aria-label'] ? undefined : own.labelId),
     'aria-describedby': describedBy(own.describedBy, props['aria-describedby']),
+    labeled: shows(label),
   });
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': field['aria-describedby'] });
-  const shown = props.mixed ? Number.NaN : props.value;
   return hold.wrap(
     <div className={fieldRootClass({ orientation, width, fit: s.fit, className: sized })} {...(invalid ? { 'data-invalid': '' } : {})}>
       {own.labelId !== undefined && <label id={own.labelId} htmlFor={field.id} className={f.label}>{label}</label>}
-      <UnitFieldBody {...body} inputRef={ref} field={{ ...field, 'aria-invalid': invalid || undefined }} required={required} hold={hold} />
-      {name !== undefined && <input type="hidden" name={name} value={Number.isNaN(shown) ? '' : String(shown)} disabled={hold.access.state === 'disabled'} />}
+      <UnitFieldBody {...body} inputRef={ref} field={{ ...field, 'aria-invalid': invalid || undefined }} required={required} name={name} hold={hold} />
       <NativeFieldFoot ids={own} description={description} error={errorMessage} />
     </div>,
   );
@@ -193,6 +194,7 @@ function UnitFieldBody({
   settleRef,
   field,
   required,
+  name,
 }: Omit<UnitFieldProps, keyof HoldProps | 'id' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'> & { hold: NativeHold; field: FieldControlAttrs; required?: boolean; inputRef: Ref<HTMLInputElement> }) {
   const value = mixed ? Number.NaN : valueProp;
   const input = useObjectRef(inputRef);
@@ -209,8 +211,13 @@ function UnitFieldBody({
     callbacks: callbacks({ onChange, onInput, onCancel, onOffset, onClear }),
   });
 
-  useRequiredValue(input, !!required && !mixed && Number.isNaN(value) && !!typing.draft);
+  // A mixed field stands for values, so it is not missing one: neither validated nor announced as required.
+  const needed = !!required && !mixed;
+  // The form sees what blur would commit: the hidden input and the required check read the text as it would settle,
+  // and a submit settles it first.
+  useRequiredValue(input, needed && !!typing.draft && Number.isNaN(typing.pending));
   useImperativeHandle(settleRef, () => typing.settle);
+  useSettleOnSubmit(input, typing.settle);
 
   const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = field;
   const nativeLabel = useNativeLabel(input, !!steppers && !labelledBy && !ariaLabel);
@@ -226,67 +233,68 @@ function UnitFieldBody({
   useWheelSteps(input, latestSpin, latestSpent);
 
   return (
-    <div
-      className={[f.frame, s.frame, ghost && s.ghost].filter(Boolean).join(' ')}
-      data-stepper-side={stepperSide}
-      {...(access.state === 'disabled' ? { 'data-disabled': '' } : {})}
-    >
-      <input
-        ref={input}
-        {...field}
-        type="text"
-        role="spinbutton"
-        inputMode={keypadReads({ accepts, onOffset, minValue, endless, display }) ? 'decimal' : 'text'}
-        autoComplete="off"
-        autoFocus={autoFocus}
-        aria-required={required || undefined}
-        // Mixed shows empty while it stands for values, so it never blocks a submit.
-        required={(required && !mixed) || undefined}
-        aria-valuenow={Number.isFinite(value) ? value : undefined}
-        aria-valuetext={shown?.spoken}
-        aria-valuemin={minValue}
-        aria-valuemax={maxValue}
-        placeholder={mixed ? MIXED_HINT : placeholder}
-        {...held} readOnly={disabled}
-        value={typing.draft ?? shown?.text ?? ''}
-        onChange={(e) => typing.type(e.target.value)}
-        onFocus={(e) => {
-          typing.focus();
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          typing.blur();
-          onBlur?.(e);
-        }}
-        onKeyDown={typing.key}
-        {...typing.composition}
-      />
-      {steppers && (
-        <Steppers
-          spin={latestSpin}
-          spent={latestSpent}
-          disabled={disabled}
-          atMax={typing.atMax}
-          atMin={typing.atMin}
-          naming={{ locale: locale.locale, ...steppedField(labelledBy, ariaLabel, nativeLabel) }}
+    <>
+      <div
+        className={[f.frame, s.frame, ghost && s.ghost].filter(Boolean).join(' ')}
+        data-stepper-side={stepperSide}
+        {...(access.state === 'disabled' ? { 'data-disabled': '' } : {})}
+      >
+        <input
+          ref={input}
+          {...field}
+          type="text"
+          role="spinbutton"
+          // Every field reads `+=` and `-=`, which a touch decimal keypad cannot type.
+          inputMode="text"
+          autoComplete="off"
+          autoFocus={autoFocus}
+          aria-required={needed || undefined}
+          required={needed || undefined}
+          aria-valuenow={Number.isFinite(value) ? value : undefined}
+          aria-valuetext={shown?.spoken}
+          aria-valuemin={minValue}
+          aria-valuemax={maxValue}
+          placeholder={mixed ? MIXED_HINT : placeholder}
+          {...held} readOnly={disabled}
+          value={typing.draft ?? shown?.text ?? ''}
+          onChange={(e) => typing.type(e.target.value)}
+          onFocus={(e) => {
+            typing.focus();
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            typing.blur();
+            onBlur?.(e);
+          }}
+          onKeyDown={typing.key}
+          {...typing.composition}
         />
-      )}
-    </div>
+        {steppers && (
+          <Steppers
+            spin={latestSpin}
+            spent={latestSpent}
+            disabled={disabled}
+            atMax={typing.atMax}
+            atMin={typing.atMin}
+            naming={{ locale: locale.locale, ...steppedField(labelledBy, ariaLabel, nativeLabel) }}
+          />
+        )}
+      </div>
+      {name !== undefined && <input type="hidden" name={name} value={Number.isNaN(typing.pending) ? '' : String(typing.pending)} disabled={access.state === 'disabled'} />}
+    </>
   );
-}
-
-/** Whether a touch decimal keypad, digits and a separator only, can type all the field reads: no minus sign, unit,
- *  infinity, offset for `onOffset`, or a display's own notation. */
-function keypadReads({ accepts, onOffset, minValue, endless, display }: Pick<UnitFieldProps, 'accepts' | 'onOffset' | 'minValue' | 'endless' | 'display'>): boolean {
-  return !accepts && !onOffset && minValue !== undefined && minValue >= 0 && endless === undefined && display === FULL_PRECISION;
 }
 
 /** How far a wheel travels for one step: a mouse notch, three lines in Firefox and 100 px in Chrome, reaches it in one
  *  event, while a trackpad's stream of small deltas has to add up to it. */
 const WHEEL_STEP_PX = 3 * WHEEL_LINE_PX;
 
+/** How long the wheel rests before its next event starts a new gesture, read from the events' own timestamps. */
+const WHEEL_GESTURE_GAP_MS = 500;
+
 /** The wheel steps only a focused field, so scrolling past one changes nothing. One step per `WHEEL_STEP_PX` of travel,
- *  and at most one per event; a ctrl+wheel, a trackpad pinch, is left to zoom the page. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
+ *  and at most one per event, whole steps past the first in one event dropped; a ctrl+wheel, a trackpad pinch, is left to zoom the page, and a
+ *  wheel more sideways than vertical to scroll it. Not passive, so a step can keep the page from scrolling under it; a wheel that cannot
  *  step scrolls it. */
 function useWheelSteps(
   input: RefObject<HTMLInputElement | null>,
@@ -297,19 +305,28 @@ function useWheelSteps(
     const el = input.current;
     if (!el) return;
     let travel = 0;
+    let last = Number.NEGATIVE_INFINITY;
     const onWheel = (e: WheelEvent) => {
-      if ((el.getRootNode() as Document | ShadowRoot).activeElement !== el || e.deltaY === 0) return;
-      const key = e.deltaY < 0 ? 'ArrowUp' : 'ArrowDown';
-      if (e.ctrlKey || spent.current(key, true)) {
+      if ((el.getRootNode() as Document | ShadowRoot).activeElement !== el) return;
+      // A pause between events ends the gesture, and what it left short of a step with it.
+      if (e.timeStamp - last > WHEEL_GESTURE_GAP_MS) travel = 0;
+      last = e.timeStamp;
+      const px = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight });
+      // A mouse without a horizontal wheel sends shift+wheel as vertical, which the page scrolls sideways.
+      const { x: dx, y: dy } = e.shiftKey && e.deltaX === 0 ? { x: px.y, y: 0 } : px;
+      if (dx === 0 && dy === 0) return;
+      const key = dy < 0 ? 'ArrowUp' : 'ArrowDown';
+      // A swipe more sideways than up or down scrolls whatever is beside the field.
+      if (Math.abs(dx) > Math.abs(dy) || e.ctrlKey || spent.current(key, true)) {
         // Travel the page took does not count toward a step.
         travel = 0;
         return;
       }
       e.preventDefault();
-      const dy = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight }).y;
       travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
       if (Math.abs(travel) < WHEEL_STEP_PX) return;
-      travel = 0;
+      // The distance past the step counts toward the next, so the count follows distance however it is sliced.
+      travel %= WHEEL_STEP_PX;
       spin.current(key, true);
     };
     const onBlur = () => { travel = 0; };

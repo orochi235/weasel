@@ -2,6 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { Along, type RunAlign } from '@weasel-js/ui/components/Along';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { layoutWidth } from '../Along/layoutWidth';
@@ -104,3 +105,40 @@ test('a flat bar on an arc keeps every segment where the run placed it, with no 
   await settle();
   for (const w of WORDS) expect(getComputedStyle(screen.getByRole('radio', { name: w })).marginInlineStart, w).toBe('0px');
 });
+
+test('a hovered selected segment of a default curved bar keeps its on-accent label', async () => {
+  render(<Bar c={{ align: 'center', direction: 'cw', span: 180, lit: 'first' }} />);
+  await settle();
+  const on = screen.getByRole('radio', { name: WORDS[0]! });
+  const resting = getComputedStyle(on).color;
+  await userEvent.hover(on);
+  expect(on.matches(':hover')).toBe(true);
+  expect(getComputedStyle(on).color).toBe(resting);
+});
+
+test.each(['minimal', 'default'] as const)('a curved %s bar given a height draws its segments that tall, less a well\'s rim', async (variant) => {
+  render(
+    <div style={{ position: 'relative', width: 280, height: 280 }}>
+      <Along arc={{ at: 0, span: '180deg', direction: 'cw' }}>
+        <SegmentedBar aria-label="Alignment" variant={variant} height={32} items={WORDS.map((w) => ({ value: w, label: w }))} value={WORDS[0]!} onChange={() => {}} />
+      </Along>
+    </div>,
+  );
+  await settle();
+  const rim = variant === 'default' ? 2 * Number.parseFloat(getComputedStyle(screen.getByRole('radiogroup')).paddingInlineStart) : 0;
+  for (const w of WORDS) expect(screen.getByRole('radio', { name: w }).offsetHeight, w).toBe(32 - rim);
+});
+
+test('a disabled selected segment of a default curved bar dims its lit stroke as its label', async () => {
+  render(
+    <div style={{ position: 'relative', width: 280, height: 280 }}>
+      <Along arc={{ at: 0, span: '180deg', direction: 'cw' }}>
+        <SegmentedBar aria-label="Alignment" items={WORDS.map((w, i) => ({ value: w, label: w, disabled: i === 0 }))} value={WORDS[0]!} onChange={() => {}} />
+      </Along>
+    </div>,
+  );
+  await settle();
+  const lit = screen.getByRole('radiogroup').querySelector('[data-lit="on"]')!;
+  expect(Number(getComputedStyle(lit).opacity)).toBeLessThan(1);
+});
+

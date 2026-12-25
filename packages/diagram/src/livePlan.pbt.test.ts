@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { graphOf, type Graph, type GraphEdge, type GraphNode } from './graph';
+import { graphOf, type Graph, type GraphCluster, type GraphEdge, type GraphNode } from './graph';
 import { sameGraph } from './livePlan';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -32,7 +32,7 @@ function modelSame(a: Graph, b: Graph): boolean {
 /** `g` with its nodes and edges in another order. */
 const shuffled = (g: Graph, seed: number): Graph => {
   const turn = <T,>(xs: readonly T[]) => xs.map((x, i) => ({ x, k: (i * 7919 + seed) % 101 })).sort((p, q) => p.k - q.k).map(({ x }) => x);
-  return graphOf(turn(g.nodes), turn(g.edges));
+  return graphOf(turn(g.nodes), turn(g.edges), turn(g.clusters ?? []));
 };
 
 /** Two graphs: drawn apart, or one drawn and the other its nodes with an edge redrawn or a box moved. */
@@ -69,4 +69,39 @@ describe('sameGraph', () => {
       expect(sameGraph(g, shuffled(g, seed))).toBe(true);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
+
+  it('reads a graph with any one field of one node, edge, or cluster changed as a different graph', async () => {
+    const node = (id: string): GraphNode => ({ id, bounds: { x: 0, y: 0, width: 10, height: 10 }, pinned: false });
+    const base = () => graphOf(
+      [{ ...node('a'), cluster: 'k', margin: { top: 1, right: 1, bottom: 1, left: 1 }, ports: [{ id: 'p', at: { u: 1, v: 0.5 } }] }, node('b')],
+      [{ id: 'e', from: 'a', to: 'b', fromPort: 'p', label: { width: 20, height: 8 }, waypoints: [{ x: 5, y: 5 }] }],
+      [{ id: 'k', members: ['a'], inset: { top: 2, right: 2, bottom: 2, left: 2 } }],
+    );
+    type Change = (g: { nodes: GraphNode[]; edges: GraphEdge[]; clusters: GraphCluster[] }) => void;
+    const changes: Record<string, Change> = {
+      'bounds.y': (g) => { g.nodes[0] = { ...g.nodes[0]!, bounds: { ...g.nodes[0]!.bounds, y: 1 } }; },
+      'bounds.width': (g) => { g.nodes[1] = { ...g.nodes[1]!, bounds: { ...g.nodes[1]!.bounds, width: 11 } }; },
+      pinned: (g) => { g.nodes[1] = { ...g.nodes[1]!, pinned: true }; },
+      cluster: (g) => { const { cluster: _c, ...rest } = g.nodes[0]!; g.nodes[0] = rest; },
+      margin: (g) => { g.nodes[0] = { ...g.nodes[0]!, margin: { top: 2, right: 1, bottom: 1, left: 1 } }; },
+      'port place': (g) => { g.nodes[0] = { ...g.nodes[0]!, ports: [{ id: 'p', at: { u: 0, v: 0.5 } }] }; },
+      'port name': (g) => { g.nodes[0] = { ...g.nodes[0]!, ports: [{ id: 'q', at: { u: 1, v: 0.5 } }] }; },
+      'edge id': (g) => { g.edges[0] = { ...g.edges[0]!, id: 'f' }; },
+      'edge ends': (g) => { g.edges[0] = { ...g.edges[0]!, from: 'b', to: 'a' }; },
+      toPort: (g) => { g.edges[0] = { ...g.edges[0]!, toPort: 'p' }; },
+      'label room': (g) => { g.edges[0] = { ...g.edges[0]!, label: { width: 21, height: 8 } }; },
+      waypoints: (g) => { g.edges[0] = { ...g.edges[0]!, waypoints: [{ x: 5, y: 6 }] }; },
+      authored: (g) => { g.edges[0] = { ...g.edges[0]!, authored: true }; },
+      'cluster inset': (g) => { g.clusters[0] = { ...g.clusters[0]!, inset: { top: 3, right: 2, bottom: 2, left: 2 } }; },
+      'cluster members': (g) => { g.clusters[0] = { ...g.clusters[0]!, members: ['a', 'b'] }; },
+    };
+    await fc.assert(fc.property(fc.constantFrom(...Object.keys(changes)), fc.nat(), (name, seed) => {
+      const g = base();
+      const parts = { nodes: [...g.nodes], edges: [...g.edges], clusters: [...g.clusters ?? []] };
+      changes[name]!(parts);
+      expect(sameGraph(g, shuffled(graphOf(parts.nodes, parts.edges, parts.clusters), seed))).toBe(false);
+      expect(sameGraph(g, base())).toBe(true);
+    }), runs(RUNS / 4));
+  }, timeoutFor(RUNS / 4, 1));
 });
+

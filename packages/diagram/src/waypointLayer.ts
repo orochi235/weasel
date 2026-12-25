@@ -54,6 +54,10 @@ export interface EdgeRouteState {
   from: Port;
   to: Port;
   stops: readonly Vec2[];
+  /** Whether the stops between the ends are the author's waypoints. False where the edge has none and the router
+   *  was handed stops of its own, a self-loop's turning point: removing one changes nothing, since it comes back,
+   *  though dragging it is how an author takes the route over. */
+  authored: boolean;
   drawn: readonly Vec2[];
   router: Router;
   handles: readonly RouteHandle[];
@@ -65,7 +69,8 @@ export function routeStateOf(ends: EdgeEnds<unknown>, routers?: Readonly<Record<
   const stops = [route.from.point, ...route.waypoints, route.to.point];
   const router = route.router ?? routerOf(ends.trait, routers);
   const handles = route.stubs !== undefined ? [] : routeHandles(route.points, stops, router);
-  return { from: route.from, to: route.to, stops, drawn: route.points, router, handles };
+  const authored = (ends.trait.waypoints ?? []).length > 0;
+  return { from: route.from, to: route.to, stops, authored, drawn: route.points, router, handles };
 }
 
 /** Options for {@link createWaypointAffordance}. */

@@ -42,6 +42,18 @@ describe('applyDiagramEdit', () => {
     expect(applyNodeResizes(pinned, [{ id: 'a', ...box }], { pin: false }).nodes[0]).toEqual({ id: 'a', at: { x: 0, y: 0 }, width: 10, height: 10 });
   });
 
+  it('stores an authored route as the edge\'s waypoints, and a layout route as routed, each clearing the other', () => {
+    const id = edgeIdOf(DATA.edges[0]!);
+    const authored = applyDiagramEdit({ ...DATA, edges: [{ from: 'a', to: 'b', routed: [{ x: 9, y: 9 }] }] }, {
+      ...none, routes: [{ id, waypoints: [{ x: 1, y: 1 }], ports: { from: 'e' }, authored: true }],
+    });
+    expect(authored.edges[0]).toEqual({ from: 'a', to: 'b', waypoints: [{ x: 1, y: 1 }], routedPorts: { from: 'e' } });
+    const laid = applyDiagramEdit({ ...DATA, edges: [{ from: 'a', to: 'b', waypoints: [{ x: 9, y: 9 }] }] }, {
+      ...none, routes: [{ id, waypoints: [{ x: 1, y: 1 }], ports: {} }],
+    });
+    expect(laid.edges[0]).toEqual({ from: 'a', to: 'b', routed: [{ x: 1, y: 1 }], routedPorts: {} });
+  });
+
   it('stores a route as layout\'s, by the edge\'s id', () => {
     const id = edgeIdOf(DATA.edges[0]!);
     const out = applyDiagramEdit(DATA, { ...none, routes: [{ id, waypoints: [{ x: 1, y: 1 }], ports: { from: 'e' } }] });

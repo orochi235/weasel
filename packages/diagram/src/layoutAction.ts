@@ -85,10 +85,10 @@ function layoutWrites<TPose>(
   result: LayoutResult,
   opts: ApplyLayoutOptions<TPose>,
 ): LayoutWrites<TPose> {
+  // layoutPoses leaves a locked node where it is, as a live run does.
   const poses = layoutPoses(scene, result, frameFor(opts));
   const data = opts.routes === undefined ? new Map<string, unknown>() : routeWrites(scene as never, opts.routes);
-  // A node on a locked layer stays put, as it does under a live run.
-  return { poses: [...poses].filter(([id]) => !scene.isLocked(id as never)), data };
+  return { poses: [...poses], data };
 }
 
 const writesNothing = (w: LayoutWrites<unknown>): boolean => w.poses.length === 0 && w.data.size === 0;
@@ -122,6 +122,15 @@ function writeLayout<TPose>(
  * again so it stays where the layout put it; one holding a node `fixed` names,
  * which another gesture owns, keeps its frame.
  *
+ * A held node, one the scene locks or `fixed` names, is never moved: it is left
+ * out before anything is decided, so a node under it is placed against the
+ * frame it really has, and no carry or re-fit moves it or its subtree. A
+ * container that is held, or holds a held node in its frame, keeps its frame.
+ *
+ * A node the result names lands at that place in world even where its own
+ * document place is unchanged, so a child named where it stands does not ride
+ * a parent the result moves.
+ *
  * The translation is measured from the node's document pose, which a live run
  * in flight never changes, so a frame's answer does not depend on the frame
  * before it. `layout` is the plane the result's places are on.
@@ -143,7 +152,10 @@ export function layoutPoses<TPose>(
     for (let at = scene.get(id as never)?.parent; at != null; at = scene.get(at)?.parent) d++;
     return d;
   };
-  const ids = [...result.keys()].filter((id) => scene.get(id as never) !== undefined).sort((a, b) => depth(a) - depth(b));
+  const held = (id: string): boolean => scene.isLocked(id as never) || fixed(id);
+  const ids = [...result.keys()]
+    .filter((id) => scene.get(id as never) !== undefined && !held(id))
+    .sort((a, b) => depth(a) - depth(b));
   for (const id of ids) {
     const at = result.get(id)!;
     const world = composeWorldPose(stored, id, compose) as TPose;
@@ -151,17 +163,30 @@ export function layoutPoses<TPose>(
     // A place a translate already wrote can land an ulp off it; that is no move.
     const dx = settleWithinRounding(bounds.x, at.x, Math.max(Math.abs(at.x), Math.abs(bounds.x))) - bounds.x;
     const dy = settleWithinRounding(bounds.y, at.y, Math.max(Math.abs(at.y), Math.abs(bounds.y))) - bounds.y;
-    if (dx === 0 && dy === 0) continue;
     const parent = scene.get(id as never)!.parent;
-    const local = rebaseLocalPose(decided, layout.translate(world, dx, dy), parent, compose, decompose);
+    const still = dx === 0 && dy === 0;
+    // Unmoved in world, a node needs a write only where something already decided moves its frame or carried it.
+    if (still && !out.has(id) && !ancestorDecided(scene, out, parent)) continue;
+    const local = rebaseLocalPose(decided, still ? world : layout.translate(world, dx, dy), parent, compose, decompose);
     // A node in a singular frame, which no stored pose places, stays where it is.
     if (local === null) continue;
     out.set(id, local as TPose);
-    const carried = carriedDescendants(sceneCarrySource(sc), id as NodeId, (w) => layout.translate(w as TPose, dx, dy));
+    if (still) continue;
+    const carried = carriedDescendants(
+      sceneCarrySource(sc), id as NodeId, (w) => layout.translate(w as TPose, dx, dy), (d) => held(d as string),
+    );
     for (const [d, pose] of carried) out.set(d, pose as TPose);
   }
-  refitContainers({ scene, decided: decided as never, composition: { compose, decompose } as never, frame: layout, fixed }, out);
+  refitContainers({ scene, decided: decided as never, composition: { compose, decompose } as never, frame: layout, fixed: held }, out);
   return out;
+}
+
+/** Whether `out` holds a pose for `parent` or any node above it. */
+function ancestorDecided(
+  scene: { get(id: NodeId): { parent?: NodeId | null } | undefined }, out: ReadonlyMap<string, unknown>, parent: NodeId | null | undefined,
+): boolean {
+  for (let at = parent; at != null; at = scene.get(at)?.parent) if (out.has(at as string)) return true;
+  return false;
 }
 
 /** The default action id. */

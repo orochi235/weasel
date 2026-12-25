@@ -12,7 +12,7 @@ import {
   type SingleSelection,
   type Sweep,
 } from '@weasel-js/ui-input';
-import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepGuard, type SegmentSweep, type SegmentSweepEdit } from './segmentSweep';
+import { SWEEP_INDEX_ATTR, useSegmentSweepDrags, useSweepGuard, type SegmentSweep, type SegmentSweepEdit } from './segmentSweep';
 import s from './segmentedControl.module.css';
 import { SegmentCell, SLOT_ATTR } from './segmentCell';
 import { SegmentedRow, segmentClassName, segmentPlaceProps, useCurvedRun, useSegmentedTiling, type SegmentedGridProps, type SegmentState } from './segmentedRow';
@@ -24,7 +24,7 @@ import { useRovingTabIndex, type UseRovingTabIndexOptions } from '../../useRovin
 import { FitScope, useFitScope } from '../FitLabel/FitLabel';
 import { ButtonTooltip, useButtonAccess, type TooltipFields } from '../Tooltip/buttonTooltip';
 import { holdScope, type DisableableProps, type ReadOnlyProps } from '../Disabled';
-import type { Orientation } from '../Run';
+import { useRun, type Orientation } from '../Run';
 import { useFieldControl } from '../Field/fieldSemantics';
 import { elementKeyFor } from '../../optionKey';
 
@@ -188,7 +188,11 @@ function behaviorOf<V extends string | number>(
  * `usePrefChoice(store, path)` (`@weasel-js/prefs/react`) onto it rather than holding the state yourself.
  */
 export function SegmentedBar<V extends string | number = string>(props: SegmentedBarProps<V>): ReactElement {
-  const { className, height, size, variant, orientation } = props;
+  const { className, height, size, variant } = props;
+  // The way the row runs, as it draws and announces it.
+  const enclosing = useRun();
+  const curved = useCurvedRun() !== undefined;
+  const orientation = props.orientation ?? enclosing.orientation;
   const naming = useFieldControl({ 'aria-label': props['aria-label'], 'aria-labelledby': props['aria-labelledby'], 'aria-describedby': props['aria-describedby'] });
   const { items, capped } = itemsOf(props);
   useWarnCapped(capped, props['aria-label']);
@@ -198,27 +202,32 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   const usable = (i: number): boolean => !held && items[i] !== undefined && !items[i].disabled;
   const behavior = behaviorOf(props, items, usable);
   const tiles = useSegmentedTiling(props);
-  // The sweep's dispatcher attaches to the row's root once, and a row turning curved or straight draws a new one.
-  const curved = useCurvedRun() !== undefined;
   const resolved = useControlSize(size);
   // One cell in a row makes every segment a cell, so the row's first and last stay the same kind of element.
   const cells = items.some((item) => 'after' in item);
-  const roving = useRovingTabIndex({ itemSelector: `button.${s.segment}, .${s.cellButton}`, ...(tiles ? tilingRoving(tiles) : {}), ...behavior.keys });
+  // A straight, untiled toolbar runs one way and leaves the cross-axis arrows to the page; a radiogroup answers all four,
+  // a tiled bar walks by its columns, and a curved row has no one axis.
+  const oneAxis = props.mode === 'momentary' && !tiles && !curved;
+  const roving = useRovingTabIndex({ itemSelector: `button.${s.segment}, .${s.cellButton}`, orientation: oneAxis ? orientation : 'both', ...(tiles ? tilingRoving(tiles) : {}), ...behavior.keys });
   // Segment labels drawn as `FitLabel`s shorten together when the bar is squeezed or will not fit where it sits.
   const fit = useFitScope(roving.rootRef);
 
   const sweep = props.mode === 'multiple' || props.mode === 'each' ? props.sweep : undefined;
   const guard = useSweepGuard(roving.rootRef);
-  const sweeps = sweep !== undefined && sweep !== false;
-  // A curved row too long for its run scrolls from a drag, except one a slot's control or a sweep owns.
+  // The sweep's drag is offered a press ahead of a curved row's scroll, so a press it declines scrolls the row. Only a
+  // bar some segment of which a sweep can change now keeps touches from panning what it sits in.
+  const sweepDrags = useSegmentSweepDrags(roving.rootRef, sweep && behavior.model
+    ? { rootRef: roving.rootRef, values: items.map((it) => it.value), sweepable: usable, model: behavior.model, sweep, refill: 'refill' in props && props.refill, edit: 'sweepEdit' in props ? props.sweepEdit : undefined, swept: guard.swept }
+    : null);
+  const sweeps = sweepDrags.length > 0 && items.some((_, i) => usable(i));
+  // A curved row too long for its run scrolls from a drag, except one a slot's control owns.
   const ownsPress = (target: Element): boolean => {
     const slot = target.closest(`[${SLOT_ATTR}]`);
-    if (slot !== null && roving.rootRef.current?.contains(slot)) return true;
-    return sweeps && target.closest(`[${SWEEP_INDEX_ATTR}]`) !== null;
+    return slot !== null && roving.rootRef.current?.contains(slot) === true;
   };
-  const press = (i: number, alt: boolean): void => {
-    if (!usable(i) || guard.sweeping()) return;
-    if (alt && behavior.model) soloFrom(behavior.model, i, items.length, usable);
+  const press = (i: number, click: { altKey: boolean; detail: number }): void => {
+    if (!usable(i) || guard.sweeping(click)) return;
+    if (click.altKey && behavior.model) soloFrom(behavior.model, i, items.length, usable);
     else behavior.press(i);
   };
 
@@ -234,6 +243,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
       variant={variant}
       orientation={orientation}
       sweeps={sweeps}
+      drags={sweepDrags}
       ownsPress={ownsPress}
       wrap={(segments) => <FitScope value={fit}>{segments}</FitScope>}
       segments={items.map((item, i) => {
@@ -241,6 +251,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
         return {
           key: elementKeyFor(item.value),
           state,
+          disabled: access === 'disabled' || item.disabled === true,
           draw: (place) => {
             const button = (
               <ButtonTooltip tip={item} disabled={item.disabled} disabledReason={item.disabledReason} holdsValue={holdsValue}>
@@ -252,7 +263,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
                   className={cells ? s.cellButton : segmentClassName(state, place)}
                   {...(cells ? {} : segmentPlaceProps(place))}
                   {...(sweep ? { [SWEEP_INDEX_ATTR]: i } : {})}
-                  onClick={(event) => press(i, event.altKey)}
+                  onClick={(event) => press(i, event)}
                 >
                   {item.label}
                 </button>
@@ -265,11 +276,6 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
       })}
     />
   );
-  if (!sweep || !behavior.model) return holdScope(props, row);
-  return (
-    <>
-      {holdScope(props, row)}
-      <SegmentSweeper key={curved ? 'curved' : 'straight'} rootRef={roving.rootRef} values={items.map((it) => it.value)} sweepable={usable} model={behavior.model} sweep={sweep} refill={'refill' in props && props.refill} edit={'sweepEdit' in props ? props.sweepEdit : undefined} swept={guard.swept} />
-    </>
-  );
+  // The same tree whether or not the bar sweeps, so turning `sweep` on or off keeps the row and its focus.
+  return holdScope(props, row);
 }

@@ -12,28 +12,53 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { Graph } from './graph';
 import type { LayoutPlan } from './layout';
 
-/** The shape of a graph, as a string that changes when a node or edge does. */
+/** The shape of a graph, as a string that changes when a node or edge appears or disappears: an edge by its id as
+ *  well as its ends, so a connector replaced by another between the same nodes changes it. */
 export function shapeOf(graph: Graph): string {
   const nodes = graph.nodes.map((n) => JSON.stringify(n.id)).sort();
-  const edges = graph.edges.map((e) => JSON.stringify([e.from, e.to])).sort();
+  const edges = graph.edges.map((e) => JSON.stringify([e.id, e.from, e.to])).sort();
   return `[${nodes.join(',')}]|[${edges.join(',')}]`;
 }
 
-/** Each edge as a plan names it: its id, its ends, and the ports it names. */
-const edgesOf = (graph: Graph): string[] =>
-  graph.edges.map((e) => JSON.stringify([e.id, e.from, e.to, e.fromPort ?? null, e.toPort ?? null])).sort();
+/** Whether `a` and `b` hold the same value: plain arrays and objects by their entries, a typed array by its numbers
+ *  and kind, any other object by its own enumerable fields under the same prototype. A key holding `undefined` reads
+ *  as absent. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+  if (ArrayBuffer.isView(a)) {
+    const [x, y] = [a as unknown as ArrayLike<number>, b as unknown as ArrayLike<number>];
+    if (x.length !== y.length) return false;
+    for (let i = 0; i < x.length; i++) if (!Object.is(x[i], y[i])) return false;
+    return true;
+  }
+  if (Array.isArray(a)) {
+    const y = b as unknown[];
+    return a.length === y.length && a.every((v, i) => sameValue(v, y[i]));
+  }
+  const defined = (o: object) => Object.entries(o).filter(([, v]) => v !== undefined).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0));
+  const [ea, eb] = [defined(a), defined(b)];
+  return ea.length === eb.length && ea.every(([k, v], i) => k === eb[i]![0] && sameValue(v, eb[i]![1]));
+}
 
-/** Whether `b` is `a` again: the same nodes, every one in the same box, and the same edges, each
- *  under the same id and naming the same ports, since a plan's routes are keyed and ended by them. */
+/** `items` in id order, so two graphs read alike whatever order their source gave. */
+const byId = <T extends { id: string }>(items: readonly T[]): T[] =>
+  [...items].sort((p, q) => (p.id < q.id ? -1 : p.id > q.id ? 1 : 0));
+
+const sameItems = <T extends { id: string }>(a: readonly T[], b: readonly T[]): boolean => {
+  if (a.length !== b.length) return false;
+  const [x, y] = [byId(a), byId(b)];
+  if (x.some((item, i) => item.id !== y[i]!.id)) return false;
+  // Items sharing an id compare as a group, in any order.
+  return x.every((item, i) => sameValue(item, y[i]) || y.some((other) => other.id === item.id && sameValue(item, other)));
+};
+
+/** Whether `b` is `a` again, as a planner was handed it: every node whole (its box, pin, cluster, ports, outline and
+ *  margin), every edge whole (its id, ends, ports, label room, waypoints and authorship), and the clusters. Any field
+ *  a graph gains is compared with the rest. Order does not count. */
 export function sameGraph(a: Graph, b: Graph): boolean {
-  if (shapeOf(a) !== shapeOf(b)) return false;
-  const [ea, eb] = [edgesOf(a), edgesOf(b)];
-  if (ea.some((e, i) => e !== eb[i])) return false;
-  return a.nodes.every((n) => {
-    const m = b.node(n.id)?.bounds;
-    const k = n.bounds;
-    return m !== undefined && m.x === k.x && m.y === k.y && m.width === k.width && m.height === k.height;
-  });
+  return sameItems(a.nodes, b.nodes) && sameItems(a.edges, b.edges) && sameItems(a.clusters ?? [], b.clusters ?? []);
 }
 
 /** A live run's outstanding request for a plan. Stable for the life of the

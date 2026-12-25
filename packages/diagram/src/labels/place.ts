@@ -9,7 +9,7 @@ import { nearestOnSegment, rectBetween, growRect } from '@weasel-js/geom';
 import { SpatialHash } from '../avoid/hash';
 import type { DiagramLabel, LabelSpot } from '../labelTrait';
 import type { Bounds } from '../outline';
-import { labelCenter, namedStation } from './station';
+import { extentAlong, labelCenter, namedStation } from './station';
 
 /** A connector's route as placement reads it: every point it runs through,
  *  its ends included. */
@@ -48,7 +48,8 @@ export interface PlaceLabelsOptions {
   gap?: number;
   /** Stations tried each way along the route. Default 4. */
   tries?: number;
-  /** Room between one station and the next, beyond the label's width. Default 8. */
+  /** Room between one station and the next, beyond the label's extent along the route: its width along a level
+   *  route, its height along an upright one. Default 8. */
   spacing?: number;
 }
 
@@ -124,21 +125,43 @@ function arcNearest(points: readonly Vec2[], p: Vec2): number {
   return at;
 }
 
-/** The label's preferred station, then stations a label-width-and-`spacing`
- *  apart along the route each way, each on both sides of the line. */
+/** The unit heading of `points` at arc length `s`: of the segment `s` falls on, the first where it is a vertex. */
+function headingAt(points: readonly Vec2[], s: number): Vec2 {
+  let walked = 0;
+  let last: Vec2 = { x: 1, y: 0 };
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len === 0) continue;
+    last = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+    if (s <= walked + len) return last;
+    walked += len;
+  }
+  return last;
+}
+
+/** The label's preferred station, then stations apart along the route each
+ *  way by its extent along the route there plus `spacing`, each on both sides
+ *  of the line. A label at an end with an `inset` starts from where it stands,
+ *  that far in from the end, so its flip mirrors it across the line. */
 function candidatesOf(label: PlaceLabel, route: Route, tries: number, spacing: number): Candidate[] {
   const { at, offset = 0, inset } = label.placement;
   const out: Candidate[] = [{ placement: { at, offset, ...(inset !== undefined ? { inset } : {}) }, spot: null }];
   const length = route.length;
   if (length === 0) return out;
-  const start = typeof at === 'object' ? arcNearest(route.points, at.near) : namedStation(at) * length;
+  let start = typeof at === 'object' ? arcNearest(route.points, at.near) : namedStation(at) * length;
+  if ((at === 'start' || at === 'end') && inset !== undefined) {
+    const reach = inset + extentAlong(headingAt(route.points, start), label.size) / 2;
+    start = at === 'start' ? Math.min(reach, length) : Math.max(length - reach, 0);
+  }
   const sides = offset === 0 ? [0] : [offset, -offset];
   const push = (s: number, side: number) => {
     const spot = { at: s / length, offset: side };
     out.push({ placement: { at: spot.at, offset: side }, spot });
   };
   if (offset !== 0) push(start, -offset);
-  const step = label.size.width + spacing;
+  const step = extentAlong(headingAt(route.points, start), label.size) + spacing;
   for (let k = 1; k <= tries; k++) {
     for (const dir of [1, -1]) {
       const s = start + dir * k * step;
@@ -152,30 +175,45 @@ function candidatesOf(label: PlaceLabel, route: Route, tries: number, spacing: n
 const boxAround = (c: Vec2, size: { width: number; height: number }): Bounds =>
   ({ x: c.x - size.width / 2, y: c.y - size.height / 2, width: size.width, height: size.height });
 
-/** What a label standing on `box` costs: area over shapes, then over other
- *  labels, then the other routes it covers. */
-function costOf(box: Bounds, edge: string, field: Field): number {
+/** What a label standing on `box` costs, in the order it counts: area over shapes, then area over other labels, then
+ *  how many other routes it covers. */
+type Cost = readonly [shapes: number, labels: number, routes: number];
+
+function costOf(box: Bounds, edge: string, field: Field): Cost {
   const probe = growRect(box, field.gap);
-  let cost = 0;
-  for (const s of field.shapes.query(probe)) cost += 1000 * overlapArea(probe, s);
-  for (const l of field.labels.query(probe)) cost += 100 * overlapArea(probe, l);
+  let shapes = 0;
+  let labels = 0;
+  for (const s of field.shapes.query(probe)) shapes += overlapArea(probe, s);
+  for (const l of field.labels.query(probe)) labels += overlapArea(probe, l);
   const covered = new Set<string>();
   for (const s of field.segments.query(probe)) if (s.edge !== edge && crossesBox(s.a, s.b, probe)) covered.add(s.edge);
-  return cost + 10 * covered.size;
+  return [shapes, labels, covered.size];
 }
 
-/** The cheapest of `label`'s candidates, and the box it takes. */
+/** Whether a candidate costing `a` and moving `da` is better than one costing `b` and moving `db`: each term of the
+ *  cost in turn decides, and distance only between equal costs. */
+function better(a: Cost, da: number, b: Cost, db: number): boolean {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i]! < b[i]!;
+  return da < db;
+}
+
+const isClear = (c: Cost): boolean => c[0] === 0 && c[1] === 0 && c[2] === 0;
+
+/** The best of `label`'s candidates, and the box it takes. */
 function settle(label: PlaceLabel, route: Route, field: Field, tries: number, spacing: number): { spot: LabelSpot | null; box: Bounds } | null {
-  let best: { spot: LabelSpot | null; box: Bounds; score: number } | null = null;
+  let best: { spot: LabelSpot | null; box: Bounds; cost: Cost; moved: number } | null = null;
   let home: Vec2 | null = null;
   for (const c of candidatesOf(label, route, tries, spacing)) {
     const center = labelCenter(route.path, c.placement, label.size);
     if (center === null) continue;
+    const first = home === null;
     home ??= center;
     const box = boxAround(center, label.size);
-    const score = costOf(box, label.edge, field) + Math.hypot(center.x - home.x, center.y - home.y);
-    if (best === null || score < best.score) best = { spot: c.spot, box, score };
-    if (score === 0) break;
+    const cost = costOf(box, label.edge, field);
+    const moved = Math.hypot(center.x - home.x, center.y - home.y);
+    if (best === null || better(cost, moved, best.cost, best.moved)) best = { spot: c.spot, box, cost, moved };
+    // A clear preferred station is as good as any can be.
+    if (first && isClear(cost)) break;
   }
   return best;
 }
@@ -192,8 +230,9 @@ function fileSegments(field: Field, edge: string, run: readonly Vec2[]): void {
 /**
  * Where each moving label settles. Each tries its preferred station, then
  * the stations either side of it along its route and across the line, and
- * keeps the cheapest: area over shapes ×1000, area over labels already
- * placed ×100, other routes it covers ×10, plus how far it moved. Labels
+ * keeps the best, judged in order: least area over shapes, then least area
+ * over labels already placed, then fewest other routes covered, and only
+ * between candidates equal on all three, the least distance moved. Labels
  * that are not moving are placed already; moving ones go in id order, each
  * an obstacle for the next, so the answer depends on nothing else.
  */

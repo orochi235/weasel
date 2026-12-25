@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene, scenePoseFrame, type NodeId, type RectPose } from '@weasel-js/core';
 import { withDiagramRegistry } from './edge';
 import type { DataPlainContainer } from './dataTypes';
 import { diagramScene, edgeIdOf, type DataNode, type DiagramData, type DiagramSceneData, type DiagramSpec } from './fromData';
 import { diagramLayoutOf, useSceneSync, type ContainerEdit, type EdgeRoute, type NodeMove } from './sceneSync';
+import { applyDiagramEdit } from './applyEdit';
+import { diagramEdgeOf } from './edgeTrait';
 
 /** `a -> c` skips a rank, so `layered` gives it waypoints. */
 const DATA: DiagramData = {
@@ -47,6 +49,20 @@ describe('diagramLayoutOf', () => {
     });
   });
 
+  it('reads specs built under another composition with that composition, reporting world places', () => {
+    const data: DiagramData = {
+      nodes: [{ id: 'a', lines: ['a'] }],
+      edges: [],
+      containers: [{ id: 'k', role: 'container', members: ['a'], box: { x: 100, y: 50, width: 200, height: 120 } }],
+    };
+    const composition = IDENTITY_POSE_COMPOSITION;
+    const specs = diagramScene(data, { composition });
+    const scene = createScene<DiagramSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }], initial: specs, registry: withDiagramRegistry(), composition });
+    const world = scenePoseFrame(scene as never).world('a' as never) as RectPose;
+    const a = diagramLayoutOf(specs, { composition }).moves.find((m) => m.id === 'a')!;
+    expect({ x: a.x, y: a.y }).toEqual({ x: world.x, y: world.y });
+  });
+
   it('leaves out a pinned node, which stands where the data put it', () => {
     const data = { ...DATA, nodes: DATA.nodes.map((n) => (n.id === 'a' ? { ...n, at: { x: 500, y: 500 }, pinned: true } : n)) };
     expect(diagramLayoutOf(diagramScene(data)).moves.map((m) => m.id).sort()).toEqual(['b', 'c']);
@@ -58,6 +74,14 @@ describe('diagramLayoutOf', () => {
       edges: [{ from: 'a', to: 'c', waypoints: [{ x: -100, y: 0 }], fromPort: 'e', toPort: 'e' }],
     };
     expect(diagramLayoutOf(diagramScene(data)).routes).toEqual([]);
+  });
+
+  it('reports an author\'s route with the ports layout named, marked as the author\'s, so storing it keeps it', () => {
+    const data: DiagramData = { ...DATA, edges: [{ from: 'a', to: 'c', waypoints: [{ x: -100, y: 0 }] }] };
+    const id = edgeIdOf(data.edges[0]!);
+    const route = diagramLayoutOf(diagramScene(data)).routes.find((r) => r.id === id);
+    expect(route).toMatchObject({ id, waypoints: [{ x: -100, y: 0 }], authored: true });
+    expect(applyDiagramEdit(data, { moves: [], routes: [route!], containers: [] }).edges[0]!.waypoints).toEqual([{ x: -100, y: 0 }]);
   });
 
   it('stored as onMove says, rebuilds to the same places and leaves nothing for layout to place', () => {
@@ -148,5 +172,44 @@ describe('useSceneSync with regions', () => {
     }));
     expect(onMove).not.toHaveBeenCalled();
     expect(onEditContainer).not.toHaveBeenCalled();
+  });
+});
+
+describe('useSceneSync with an author\'s route', () => {
+  const HAND: DiagramData = {
+    nodes: [{ id: 'a', lines: ['a'], at: { x: 0, y: 0 } }, { id: 'b', lines: ['b'], at: { x: 400, y: 0 } }],
+    edges: [{ from: 'a', to: 'b', waypoints: [{ x: 200, y: -100 }] }],
+  };
+  const EDGE = edgeIdOf(HAND.edges[0]!);
+  const shift = (scene: ReturnType<typeof synced>['scene'], d: number) => scene.batch('Move', () => {
+    for (const id of ['a', 'b']) {
+      const pose = scene.get(id as NodeId)!.pose;
+      scene.setPose(id as NodeId, { ...pose, x: pose.x + d, y: pose.y + d });
+    }
+    // What waypointFollower adds to a move of both ends.
+    const edge = scene.get(EDGE as NodeId)!;
+    const trait = diagramEdgeOf(edge)!;
+    const waypoints = trait.waypoints!.map((p) => ({ x: p.x + d, y: p.y + d }));
+    scene.update(edge.id, { data: { ...edge.data, diagram: { ...trait, waypoints } } as never });
+  });
+  const rebuiltWaypoints = (data: DiagramData) => {
+    const spec = diagramScene(data, { layout: 'none' }).find((s) => s.id === EDGE)!;
+    return diagramEdgeOf(spec as never);
+  };
+
+  it('reports waypoints a move carried as the author\'s, and stored they rebuild where they were carried', () => {
+    const { scene, onMove } = synced(HAND);
+    act(() => shift(scene, 30));
+    const routes = onMove.mock.lastCall![1];
+    expect(routes).toEqual([{ id: EDGE, waypoints: [{ x: 230, y: -70 }], ports: {}, authored: true }]);
+    const stored = applyDiagramEdit(HAND, { moves: onMove.mock.lastCall![0], routes, containers: [] });
+    expect(stored.edges[0]).toEqual({ from: 'a', to: 'b', waypoints: [{ x: 230, y: -70 }], routedPorts: {} });
+    const trait = rebuiltWaypoints(stored)!;
+    expect(trait.waypoints).toEqual([{ x: 230, y: -70 }]);
+    expect(trait.laidOut).toBeUndefined();
+
+    act(() => scene.undo());
+    const back = applyDiagramEdit(stored, { moves: onMove.mock.lastCall![0], routes: onMove.mock.lastCall![1], containers: [] });
+    expect(rebuiltWaypoints(back)!.waypoints).toEqual([{ x: 200, y: -100 }]);
   });
 });

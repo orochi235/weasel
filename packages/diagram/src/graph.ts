@@ -32,7 +32,8 @@ export interface GraphNodeLike extends DiagramNodeLike {
 /** Where the graph gets its nodes. The same thunk shape the port affordance
  *  takes, so one source answers both. `hidden` and `locked` are what
  *  `sceneParticipants` reports of each: a locked edge's route and a locked
- *  label's place are never written, so layout keeps no room for them. */
+ *  label's place are never written, so layout keeps no room for them, and a
+ *  locked participant never moves, so it is pinned. */
 export type GraphSource<TPose> = () => Iterable<{ node: GraphNodeLike; pose: TPose; hidden?: boolean; locked?: boolean }>;
 
 /** One participant. */
@@ -231,7 +232,8 @@ export function buildGraph<TPose>(
       id: node.id,
       bounds,
       ...(frame.box3 !== undefined ? { box3: frame.box3(pose) } : {}),
-      pinned: trait.pinned === true,
+      // A locked participant stays where it is, so a layout plans around it as around a pin.
+      pinned: trait.pinned === true || locked === true,
       ...(trait.ports !== undefined ? { ports: portsAt(trait, trait.ports, bounds) } : {}),
       ...(trait.outline !== undefined ? { outline: trait.outline } : {}),
       ...(trait.margin !== undefined ? { margin: trait.margin } : {}),

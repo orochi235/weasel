@@ -40,8 +40,10 @@ export interface LayoutOptions {
    *  crossings, for a generated diagram with no arranged order to keep.
    *  Other layouts ignore it. */
   order?: 'seeded' | 'barycenter';
-  /** Ids layout must not move, on top of whatever carries `pinned: true`. */
-  pin?: Iterable<string>;
+  /** Ids layout must not move, on top of whatever carries `pinned: true`. A list or a set, which a layout may read
+   *  many times — every pass of one that settles, and every re-plan of an action or a live run holding these options —
+   *  never an iterator, which is empty from its second read on. */
+  pin?: readonly string[] | ReadonlySet<string>;
   /** How far a node has to move to be worth moving, in world units. Default
    *  `1e-6` — a float-noise floor, not a snapping quantum. Raise it to let a
    *  `force` pass that has stopped doing anything useful commit nothing. */
@@ -179,12 +181,6 @@ export function pinnedSet(graph: Graph, opts: LayoutOptions = {}): Set<string> {
   return pinned;
 }
 
-/** `opts` with its `pin` held as a `Set`, for a layout that reads the pins more than once: `pin` may be an iterator,
- *  which is empty from the second read on. */
-export function withPinSet(opts: LayoutOptions): LayoutOptions {
-  return opts.pin === undefined ? opts : { ...opts, pin: new Set(opts.pin) };
-}
-
 /**
  * A placement in the canonical `(cross, rank)` frame, before it is turned into
  * world coordinates. `cross` and `rank` are the node's low corner along each.
@@ -240,10 +236,9 @@ export function worldOf(slot: Slot, depth: number, axes: LayoutAxes): Vec2 {
 export function untilSettled(
   once: LayoutFn,
   graph: Graph,
-  options: LayoutOptions = {},
+  opts: LayoutOptions = {},
   passes = 8,
 ): LayoutResult {
-  const opts = withPinSet(options);
   const first = once(graph, opts);
   if (first.size === 0) return first;
   const at = new Map<string, Vec2>(first);

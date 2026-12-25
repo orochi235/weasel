@@ -39,14 +39,21 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   const settleNow = useRef<() => void>(() => {});
   const [settleLatest] = useState(() => () => settleNow.current());
   useSettleOnRemoval(settleLatest);
-  const { draft, typing, take, commit, type, pause } = useTypedDraft({
-    value, disabled, reads: (typed) => settled(read(typed), bounds), callbacks: { onInput, onChange, onCancel },
+  const { draft, typing, take, commit, type, pause, owner } = useTypedDraft({
+    value, disabled, mixed, reads: (typed) => settled(read(typed), bounds), callbacks: { onInput, onChange, onCancel },
   });
   const canceled = useRef(false);
   const idle = useIdleSettle(() => {
     const n = disabled ? null : idleValue(typing.current?.text ?? null, read, bounds);
     if (n !== null) pause(n);
   }, settleWhenIdle);
+  // Typing a field turning mixed has ended leaves no pause to commit.
+  const ownerSeen = useRef(owner);
+  useLayoutEffect(() => {
+    if (ownerSeen.current === owner) return;
+    ownerSeen.current = owner;
+    idle.stop();
+  });
   // An input method's text is no one's yet: it may still be replaced or canceled, so nothing reads it as typed — no
   // pause commits it, no step starts from it, and a removal or `settle` mid-composition settles the text as it stood
   // when the composition began (`before`), or cancels the edit where there was none.
@@ -110,8 +117,17 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   useLayoutEffect(() => {
     settleNow.current = settle;
   });
+  /** The number the text drawn would settle to as blur settles it, NaN for text that reads as none; `value` with no
+   *  text, or for an offset, which a caller taking offsets applies to values of its own. */
+  const pending = (): number => {
+    if (draft === null || disabled) return value;
+    const by = offsetIn(draft, readOffset);
+    if (by !== null) return onOffset ? value : settled(value + by, bounds);
+    return draft.trim() === '' ? Number.NaN : settled(read(draft), bounds);
+  };
   return {
     draft, spin, settle,
+    pending: pending(),
     /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
     spent: (key: string, carry = false): boolean => next(key, carry) === null,
     atMax: step('ArrowUp', draft, value) === null,

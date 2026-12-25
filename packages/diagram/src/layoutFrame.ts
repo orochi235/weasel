@@ -66,7 +66,7 @@ export function createSolidFrame<TPose>(read: SolidReader<TPose>): LayoutFrame<T
   };
   return {
     box,
-    box3: read.box3,
+    box3: (pose) => read.box3(pose),
     translate: (pose, dx, dy) => translate3(pose, { x: dx, y: dy, z: 0 }),
     translate3,
     fromBox: (b, pose) => {

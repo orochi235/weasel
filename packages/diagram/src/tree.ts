@@ -29,7 +29,6 @@ import {
   seededOrder,
   placeSlots,
   untilSettled,
-  withPinSet,
   type LayoutFn,
   type PlaneAxis,
   type Slot,
@@ -51,25 +50,24 @@ export function forestOf(graph: Graph, crossAxis: PlaneAxis): Forest {
   const depth = new Map<string, number>();
   const roots: GraphNode[] = [];
 
+  // A true depth-first walk: a node is claimed when the walk reaches it, by the first parent to reach it, so a
+  // descendant shared with a later sibling belongs to the earlier sibling's subtree, as deep as that puts it.
   const claim = (root: GraphNode, at: number): void => {
-    depth.set(root.id, at);
-    const stack = [root];
+    const stack: { node: GraphNode; parent: string | null; at: number }[] = [{ node: root, parent: null, at }];
     while (stack.length > 0) {
-      const node = stack.pop()!;
-      const below = depth.get(node.id)! + 1;
+      const { node, parent, at: d } = stack.pop()!;
+      if (depth.has(node.id)) continue;
+      depth.set(node.id, d);
+      children.set(node.id, []);
+      if (parent !== null) children.get(parent)!.push(node);
       const kids: GraphNode[] = [];
       for (const edge of graph.outgoing(node.id)) {
         if (edge.to === node.id || depth.has(edge.to)) continue;
         const child = graph.node(edge.to);
-        if (child === undefined) continue;
-        // Claimed on sight rather than when walked, so two siblings
-        // sharing a descendant cannot both take it.
-        depth.set(child.id, below);
-        kids.push(child);
+        if (child !== undefined && !kids.includes(child)) kids.push(child);
       }
       const ordered = seededOrder(kids, crossAxis, order);
-      children.set(node.id, ordered);
-      for (let i = ordered.length - 1; i >= 0; i--) stack.push(ordered[i]!);
+      for (let i = ordered.length - 1; i >= 0; i--) stack.push({ node: ordered[i]!, parent: node.id, at: d + 1 });
     }
   };
 
@@ -138,8 +136,7 @@ export function subtreeBlocks(
 /** The hierarchy layout: each parent centered over its children's block, one
  *  rank per depth. A graph that is not a tree lays out as the forest
  *  {@link forestOf} reads from it. */
-export const tree: LayoutFn = (graph, options = {}) => {
-  const opts = withPinSet(options);
+export const tree: LayoutFn = (graph, opts = {}) => {
   const settles = (graph.clusters?.length ?? 0) > 0 || pinnedSet(graph, opts).size > 1;
   return settles ? untilSettled(treeOnce, graph, opts) : treeOnce(graph, opts);
 };

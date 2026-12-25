@@ -35,6 +35,18 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   component heading back in is kept and coasts in from there; one heading out has met that edge, so under 'stop' the
   node rests there at once and under 'continue' that axis stays on it. Stopping an inward flick at once under 'stop'
   was the alternative; it would hold a node outside the area the bounds promise.
+## Audit scour fix 1777 (2026-12-25): diagram layout and labels
+
+- 2026-12-25 (the ruling's direction, scour fix 1777): `LayoutOptions.pin` is `readonly string[] | ReadonlySet<string>`,
+  no longer any `Iterable`, since one layout reads it many times (each pass, each re-plan of an action or a live run
+  holding the options) and an iterator is empty from its second read on. Breaking for a caller passing an iterator;
+  `withPinSet` is gone. Caching the pins by identity was the alternative; a caller may mutate its set between runs.
+- 2026-12-25 (the ruling's direction, scour fix 1777): label placement compares candidates in the README's order,
+  area over shapes, then area over other labels, then connectors covered, with distance only breaking a tie, rather
+  than summing them with distance added. A label now travels as far as it must to stop covering a connector.
+- 2026-12-25 (the ruling's direction, scour fix 1777): a label at `start` or `end` with an `inset` slides and flips
+  from where it stands, the inset plus half its extent along the route in from the end, so its flip mirrors it across
+  the line. `LabelSpot` gains no `inset`, and `labelCenter` still ignores `inset` once `placed` is set.
 
 ## Audit scour fix 1747 (2026-12-25): effect symbols and the runner
 
@@ -8779,3 +8791,30 @@ Calls the lanes made without a ruling:
   by an enclosing `Disabled` or `ReadOnly` scope) drops native `required`, so it never blocks a submit with an error
   the user cannot clear, as a natively disabled box already does not; `aria-required` stays, so it is still announced
   as required. Released, it blocks again (ui.components.part1_2 D28).
+## Audit scour fix 1779 (2026-12-25): NumberField and UnitField
+
+- 2026-12-25 (the ruling's direction, scour fix 1779): a `UnitField` given both `label` and `aria-label` is named by
+  the `aria-label`, input and steppers alike; its visible label keeps `htmlFor`, so a click on it still focuses the
+  input, and an `aria-labelledby` still outranks both (NumberField_1 D38).
+- 2026-12-25 (the ruling's direction, scour fix 1779): a form reset returns a `NumberField` to its `defaultValue`, or
+  for a controlled field to the caller's value at mount, even when it mounted mixed; it never resets to the NaN mixed
+  shows. The wrapper hands that baseline to React Aria as `defaultValue` beside its controlled value, which
+  `useNumberFieldState` prefers as its reset value (NumberField_1 D32).
+- 2026-12-25 (the ruling's direction, scour fix 1779): a `UnitField` that turns mixed under typing begun while it was
+  not mixed drops the draft and shows Mixed; the typing's edit ends under a new owner, so it reports to the callbacks
+  it began with, and its pending idle settle stops. Typing begun mixed goes on through any later change to `mixed`,
+  since its own preview can clear mixed and a clamp can set it again (NumberField_1 D37).
+
+## Audit scour fix 1779 (2026-12-25): SegmentedBar sweeps
+
+- 2026-12-25 (the ruling's direction, scour fix 1779): a curved `SegmentedBar` offers a press to its sweep and then
+  to the row's scroll, in one list on the row's root, so a press the sweep declines (its `sweep` function says no,
+  the segment is disabled, the bar is held) scrolls the row; and a bar marks itself `data-sweeps` (touch-action none)
+  only while some segment can be swept now. `useRunRow` and `useRunScroll` take `drags` for this (Segmented D24, D31).
+- 2026-12-25 (the ruling's direction, scour fix 1779): a form sees what blur would commit. A `UnitField`'s hidden
+  input and its required check read one number, the one its text would settle to (else its value), with text that
+  cannot be read missing; and a submit of the field's form settles the typing inside `flushSync`, from a capture
+  listener on the input's root, before the form's own handlers and before the browser builds what it sends, so a
+  caller's rounding and an update still pending from `onBlur` reach the form. A required field showing `12` it has not
+  committed now submits 12 rather than blocking. `NumberField` commits its text the same way on submit
+  (NumberField_1 D23, D29).

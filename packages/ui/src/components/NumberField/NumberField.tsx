@@ -1,4 +1,5 @@
-import { forwardRef, useContext, useId, useMemo, useState, type Ref } from 'react';
+import { forwardRef, useContext, useId, useMemo, useState, type Ref, type RefObject } from 'react';
+import { useObjectRef } from 'react-aria';
 import {
   NumberField as RACNumberField,
   NumberFieldStateContext,
@@ -21,6 +22,8 @@ import { useFieldSizeClass } from '../Field/fieldSize';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
 import { stepperLabelsFor, stepperName, type StepperLabel } from './stepperLabels';
+import { useNativeLabel } from '../../useNativeLabel';
+import { useSettleOnSubmit } from './useSettleOnSubmit';
 import f from '../Field/Field.module.css';
 import s from './NumberField.module.css';
 
@@ -87,16 +90,27 @@ export const NumberField = forwardRef(function NumberField(
   // uncontrolled field holds its own value and React Aria always sees a controlled one.
   const controlled = rest.value !== undefined;
   const [own, setOwn] = useState(defaultValue ?? Number.NaN);
+  // What a form reset returns to: the field's own default, or the caller's value at mount, never mixed's NaN. React
+  // Aria resets to `defaultValue` where it has one, else to the first value it saw.
+  const [baseline] = useState(controlled ? rest.value : defaultValue);
   const { locale } = useLocale();
   const labels = useMemo(() => stepperLabelsFor(locale), [locale]);
   const sized = useFieldSizeClass(size, className);
-  const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
+  // A mixed field stands for values, so it is not missing one: neither validated nor announced as required.
+  const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required: required && !mixed, labeled: shows(label) });
+  const input = useObjectRef(ref);
+  // A `<label htmlFor>` or one wrapped around the field names the input natively, and nothing tells React Aria's
+  // buttons, so the steppers read it themselves where nothing else names the field.
+  const native = useNativeLabel(input, !hideSteppers && !shows(label) && !rest['aria-label'] && !field['aria-labelledby']);
+  const labelledBy = field['aria-labelledby'] ?? native?.labelledBy;
+  const fieldLabel = rest['aria-label'] ?? native?.text;
   return hold.wrap(
     <RACNumberField
       {...rest}
       {...hold.rac}
       {...field}
       value={mixed ? Number.NaN : controlled ? rest.value : own}
+      defaultValue={baseline}
       onChange={(v) => {
         if (!controlled) setOwn(v);
         onChange?.(v);
@@ -108,16 +122,19 @@ export const NumberField = forwardRef(function NumberField(
         className={[f.frame, s.frame, ghost && s.ghost].filter(Boolean).join(' ')}
         data-stepper-side={stepperSide}
       >
-        <RACInput ref={ref} {...hold.focus} placeholder={mixed ? MIXED_HINT : placeholder} />
+        {/* The form the value submits with also validates and resets the input React Aria reads. */}
+        <RACInput ref={input} {...hold.focus} form={rest.form} placeholder={mixed ? MIXED_HINT : placeholder} />
         {!hideSteppers && (
           <div className={s.steppers}>
-            <Stepper slot="increment" label={labels.increase} own={rest.incrementAriaLabel} labelledBy={field['aria-labelledby']} fieldLabel={rest['aria-label']} glyph="▲" />
-            <Stepper slot="decrement" label={labels.decrease} own={rest.decrementAriaLabel} labelledBy={field['aria-labelledby']} fieldLabel={rest['aria-label']} glyph="▼" />
+            <Stepper slot="increment" label={labels.increase} own={rest.incrementAriaLabel} labelledBy={labelledBy} fieldLabel={fieldLabel} glyph="▲" />
+            <Stepper slot="decrement" label={labels.decrease} own={rest.decrementAriaLabel} labelledBy={labelledBy} fieldLabel={fieldLabel} glyph="▼" />
           </div>
         )}
       </Group>
       <FieldFoot description={description} errorMessage={errorMessage} />
-      {name && <FormValue name={name} form={rest.form} disabled={hold.rac.isDisabled} />}
+      <CommitOnSubmit input={input} />
+      {/* From the kit's access, not React Aria's: a reason turns disabled into React Aria's read-only, which submits. */}
+      {name && <FormValue name={name} form={rest.form} disabled={hold.access.state === 'disabled'} />}
     </RACNumberField>,
   );
 });
@@ -137,13 +154,30 @@ function Stepper({ slot, label, own, labelledBy, fieldLabel, glyph }: {
   const id = context?.id ?? ownId;
   const visible = context?.['aria-labelledby']?.split(' ').filter((ref) => ref !== id).join(' ');
   const refs = labelledBy || (fieldLabel ? undefined : visible);
-  const name = own ? { 'aria-label': own } : stepperName(label, id, refs ? { labelledBy: refs } : { fieldLabel: fieldLabel ?? '' });
-  return <RACButton slot={slot} className={s.stepper} data-wzl-subordinate="" {...name}>{glyph}</RACButton>;
+  if (own) return <RACButton slot={slot} className={s.stepper} data-wzl-subordinate="" aria-label={own}>{glyph}</RACButton>;
+  const { id: named, ...name } = stepperName(label, id, refs ? { labelledBy: refs } : { fieldLabel: fieldLabel ?? '' });
+  // React Aria's context sets the button's id, and with none of its own it mints one the name cannot refer to, so a
+  // name by reference refers to a word of its own beside the glyph.
+  const word = refs !== undefined && context?.id == null;
+  return (
+    <RACButton slot={slot} className={s.stepper} data-wzl-subordinate="" {...(word ? {} : { id: named })} {...name}>
+      {glyph}
+      {word && <span id={named} hidden>{label({ fieldLabel: '' }).trim()}</span>}
+    </RACButton>
+  );
 }
 
 /** The number a form submits. React Aria draws its own beside the field, where the hold reason's tooltip would take it
  *  for the control. */
-function FormValue({ name, form, disabled }: { name: string; form: string | undefined; disabled: boolean | undefined }) {
+function FormValue({ name, form, disabled }: { name: string; form: string | undefined; disabled: boolean }) {
   const value = useContext(NumberFieldStateContext)?.numberValue ?? Number.NaN;
   return <input type="hidden" name={name} form={form} value={Number.isNaN(value) ? '' : value} disabled={disabled} />;
+}
+
+/** Commits the text being typed when the field's form submits, so the form and its handlers see the value blur would
+ *  commit. */
+function CommitOnSubmit({ input }: { input: RefObject<HTMLInputElement | null> }) {
+  const state = useContext(NumberFieldStateContext);
+  useSettleOnSubmit(input, () => state?.commit());
+  return null;
 }
