@@ -32,14 +32,20 @@ export function menuNumberCanStep(e: MenuNumberEntry, value: number | undefined,
 export function createNumberValues(
   changed: () => void, closed: () => boolean,
 ): MenuNumberValues & { carry(moved: ReadonlyMap<object, object>): void } {
-  const { heldValue: numberValue, write, clear, carry } = createHeld<MenuNumberEntry, number>(changed, closed);
+  const { heldValue: numberValue, write, clear, carry, live } = createHeld<MenuNumberEntry, number>(changed, closed);
+  /** Written within the bounds of the row `e` is now. */
   const writeNumber = (e: MenuNumberEntry, value: number): boolean => {
-    const next = clampToBounds(value, bounds(e));
-    return !Number.isNaN(next) && write(e, next);
+    const at = live(e);
+    const next = clampToBounds(value, bounds(at));
+    return !Number.isNaN(next) && write(at, next);
   };
   const spin = (e: MenuNumberEntry, key: string): boolean => {
-    const next = spinKey(key, stepFrom(e, numberValue(e)), bounds(e));
-    return next !== null && writeNumber(e, next);
+    const at = live(e);
+    const next = spinKey(key, stepFrom(at, numberValue(at)), bounds(at));
+    return next !== null && writeNumber(at, next);
   };
-  return { numberValue, setNumber: (e, value) => { writeNumber(e, value); }, clearNumber: (e) => clear(e, e.clear && (() => e.clear!())), spin, carry };
+  return {
+    numberValue, setNumber: (e, value) => { writeNumber(e, value); },
+    clearNumber: (e) => clear(e, (at) => at.clear && (() => at.clear!())), spin, carry,
+  };
 }
