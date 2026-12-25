@@ -10,7 +10,7 @@
 import { useControlDrags } from '@weasel-js/routing/react';
 import { createSweepDrag, type ControlDrag, type ModifierState } from '@weasel-js/routing';
 import { useLatest, useListenOn } from '@weasel-js/react';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { SLOT_ATTR } from './segmentCell';
 import { createLiveSelectionModel, refill, soloSweepFrom, sweepFrom, type SelectionModel, type SelectState } from '@weasel-js/ui-input';
@@ -191,6 +191,12 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
 export function useSegmentSweepDrags<V>(rootRef: RefObject<HTMLElement | null>, props: SegmentSweeperProps<V> | null): readonly ControlDrag[] {
   const latest = useLatest(props!);
   const pointer = usePressingPointers(rootRef, props !== null);
+  // Counts each commit that drew the values in another order, so a sweep sees a reorder it had no step during.
+  const order = useRef<{ values: readonly V[]; moves: number }>({ values: [], moves: 0 });
+  useLayoutEffect(() => {
+    const values = props?.values ?? [];
+    if (!sameValues(order.current.values, values)) order.current = { values, moves: order.current.moves + 1 };
+  });
   const drags = useMemo(() => [createSweepDrag<number>({
     surface: () => latest.current.rootRef.current,
     keyOf: (el) => {
@@ -220,8 +226,8 @@ export function useSegmentSweepDrags<V>(rootRef: RefObject<HTMLElement | null>, 
       const run = ctx.modifiers.alt
         ? soloSweepFrom(model, key, p.values.length, sweepable)
         : sweepFrom(model, key);
-      let left = false;
-      const moved = (): boolean => (left ||= !sameValues(latest.current.values, pressed));
+      const moves = order.current.moves;
+      const moved = (): boolean => order.current.moves !== moves || !sameValues(latest.current.values, pressed);
       const undo = (): void => (moved() ? revertByValue(new Map([...was].filter(([v]) => changed.has(v))), latest.current) : run.revert());
       const by = pointer.current.last;
       // The consumer's edit, begun at the sweep's first step, since a press that never travels opens no sweep and
@@ -254,6 +260,6 @@ export function useSegmentSweepDrags<V>(rootRef: RefObject<HTMLElement | null>, 
         end: finish,
       };
     },
-  })], [latest, pointer]);
+  })], [latest, pointer, order]);
   return props === null ? NO_DRAGS : drags;
 }
