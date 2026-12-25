@@ -170,7 +170,9 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         const variant = variantOf(id);
         if (variant === undefined) return null;
         // JSON.parse, as a build's module does: in an object literal a glyph named __proto__ would set the prototype.
-        return dev ? `export default JSON.parse(${JSON.stringify(JSON.stringify(catalog.variant(this, variant, dev)))});` : marker.moduleFor(variant);
+        if (dev) return `export default JSON.parse(${JSON.stringify(JSON.stringify(catalog.variant(this, variant, dev)))});`;
+        // No source of its own in a map: its loaded text holds the random marker, which would make two builds' maps differ.
+        return { code: marker.moduleFor(variant), map: { mappings: '' } };
       },
       // A failed build's module graph is partial, and its own error is the one to report.
       buildEnd(error?: unknown) {

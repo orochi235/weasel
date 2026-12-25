@@ -140,7 +140,7 @@ describe('two copies of one package', () => {
     await handler(main!.transform).call(ctx, `import { icon } from './a/icons.gen';\nexport const x = icon('a');\n`, ids[0]);
     await handler(main!.transform).call(ctx, `export const y = /* @icon */ 'pkg:extra';\n`, ids[1]);
     handler(main!.buildEnd).call(ctx);
-    const variant = String(handler(main!.load).call(ctx, '\0virtual:weasel-icons'));
+    const variant = (handler(main!.load).call(ctx, '\0virtual:weasel-icons') as { code: string }).code;
     const out = String((handler(main!.renderChunk).call(ctx, variant, { fileName: 'a.js' }) as { code: string }).code);
     expect(out).toContain('B-extra');
     expect(out).toMatch(/\\"a\\":\{\\"body\\":\\"A\\"/);
