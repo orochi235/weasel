@@ -248,6 +248,16 @@ class Remove implements fc.Command<Model, Real> {
     const skin: Record<string, readonly number[]> = {};
     for (const name in m.doc.skin) if (!gone.has(name)) skin[name] = m.doc.skin[name];
     m.active = m.doc.joints.find((j) => j.name === active)!.parent;
+    // A point only the removed joints weighed goes wholly to their parent, when there is one.
+    const orphans = POINTS.map((_, i) => {
+      const weighed = Object.keys(m.doc.skin).filter((name) => (m.doc.skin[name]![i] ?? 0) > 0);
+      return weighed.length > 0 && weighed.every((name) => gone.has(name));
+    });
+    if (m.active !== null && orphans.includes(true)) {
+      const had = skin[m.active];
+      skin[m.active] = orphans.map((orphan, i) => (orphan ? 1 : had?.[i] ?? 0));
+      seen.count('inherited point');
+    }
     commit(m, { joints: m.doc.joints.filter((j) => !gone.has(j.name)), skin });
     seen.count('remove');
     check(m, r);
@@ -367,6 +377,7 @@ describe('bone and weight actions, stateful', () => {
       fc.modelRun(() => ({ model, real }), cmds);
     }), runs(120));
     for (const what of ['add bone', 'new root', 'move joint', 'remove', 'pick', 'undo', 'drag cancel', 'no-op edit']) seen.atLeast(what, 30);
+    seen.atLeast('inherited point', 5);
     for (const what of ['redo', 'dab', 'stroke', 'painted point']) seen.atLeast(what, 12);
   }, timeoutFor(120, 30));
 });

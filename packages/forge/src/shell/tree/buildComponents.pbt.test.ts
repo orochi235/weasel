@@ -84,12 +84,12 @@ describe('filterComponents', () => {
         const byPath = new Map(kept.map((r) => [r.path, r]));
         for (const row of rows) {
           const got = byPath.get(row.path);
-          if (`${row.path}/${row.library}`.toLowerCase().includes(needle)) {
+          if (row.path.toLowerCase().includes(needle) || row.library.toLowerCase().includes(needle)) {
             expect(got).toEqual(row);
             seen.count('whole');
             continue;
           }
-          const stories = row.entries.filter((e) => e.name.toLowerCase().includes(needle));
+          const stories = row.entries.filter((e) => `${e.title}/${e.name}`.toLowerCase().includes(needle));
           if (stories.length === 0) expect(got).toBeUndefined();
           else {
             expect(got?.entries).toEqual(stories);
