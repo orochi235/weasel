@@ -10,7 +10,7 @@ import type { Journal } from './journal';
 import type { Op } from './op';
 
 const DEEP = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-const RUNS = { numRuns: Number.isSafeInteger(DEEP) && DEEP > 0 ? DEEP : 300 };
+const RUNS = { numRuns: Number.isSafeInteger(DEEP) && DEEP > 300 ? DEEP : 300 };
 const KEYS = ['a', 'b', 'c'] as const;
 type Key = (typeof KEYS)[number];
 

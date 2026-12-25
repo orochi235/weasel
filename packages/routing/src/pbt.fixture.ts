@@ -5,10 +5,10 @@ import * as fc from 'fast-check';
 import { expect } from 'vitest';
 import type { ModSpec } from '@weasel-js/gestures';
 
-/** `numRuns` for a property: `n` locally, `WEASEL_PBT_RUNS` on a deep run. */
+/** `numRuns` for a property: `n` locally, `WEASEL_PBT_RUNS` on a deep run that raises it; a lower count is ignored. */
 export function runs(n: number): { numRuns: number } {
   const deep = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-  return { numRuns: Number.isSafeInteger(deep) && deep > 0 ? deep : n };
+  return { numRuns: Number.isSafeInteger(deep) && deep > n ? deep : n };
 }
 
 /** A test timeout for a property costing about `msPerRun` a run, at the count {@link runs} settles on. */

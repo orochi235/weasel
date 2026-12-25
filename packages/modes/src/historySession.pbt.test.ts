@@ -111,7 +111,7 @@ function line(w: World): unknown[] {
 }
 
 const DEEP = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-const RUNS = { numRuns: Number.isSafeInteger(DEEP) && DEEP > 0 ? DEEP : 400 };
+const RUNS = { numRuns: Number.isSafeInteger(DEEP) && DEEP > 400 ? DEEP : 400 };
 
 describe('discarding a soft mode without a journal', () => {
   it('returns the document to entry whatever left the history, with no edit of the mode reachable', async () => {

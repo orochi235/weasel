@@ -20,7 +20,7 @@ interface Entry { state: unknown; before: readonly NodeId[]; after: readonly Nod
 interface Model { entries: Entry[]; cursor: number }
 
 const DEEP = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-const RUNS = { numRuns: Number.isSafeInteger(DEEP) && DEEP > 0 ? DEEP : 100 };
+const RUNS = { numRuns: Number.isSafeInteger(DEEP) && DEEP > 100 ? DEEP : 100 };
 /** A deep run's time grows with its runs: about 2 ms each on the slowest node seen. */
 const TIMEOUT = Math.max(5_000, RUNS.numRuns * 5);
 
