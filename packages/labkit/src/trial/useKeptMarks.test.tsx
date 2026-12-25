@@ -36,6 +36,34 @@ describe('useKeptMarks', () => {
     await waitFor(() => expect(result.current).toEqual({ ready: true, value: 'after' }));
   });
 
+  it.each([
+    ['still pending', false],
+    ['finished', true],
+  ])('loads A again on returning to it from B, with B\'s load %s', async (_, bFinishes) => {
+    let docA = 'before';
+    const a: AnnotationStorage = { load: vi.fn(async () => docA as never), save: vi.fn() };
+    let finishB: (v: unknown) => void = () => {};
+    const b: AnnotationStorage = {
+      load: vi.fn(() => new Promise((resolve) => (finishB = resolve)) as never),
+      save: vi.fn(),
+    };
+    const { result, rerender } = renderHook(
+      ({ storage }: { storage: AnnotationStorage }) => useKeptMarks(storage, 't'),
+      { initialProps: { storage: a } },
+    );
+    await waitFor(() => expect(result.current).toEqual({ ready: true, value: 'before' }));
+    rerender({ storage: b });
+    docA = 'flushed';
+    if (bFinishes) {
+      finishB('B');
+      await waitFor(() => expect(result.current).toEqual({ ready: true, value: 'B' }));
+    }
+    rerender({ storage: a });
+    expect(result.current.ready).toBe(false);
+    await waitFor(() => expect(result.current).toEqual({ ready: true, value: 'flushed' }));
+    expect(a.load).toHaveBeenCalledTimes(2);
+  });
+
   it('opens with no marks when the load throws before returning its promise, as when it rejects', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const broken: AnnotationStorage = {
