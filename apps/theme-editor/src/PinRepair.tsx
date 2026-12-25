@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { isByAxis, parseTokenValue, serializeTokenValue, type ThemeDefinition, type TokenValue } from '@weasel-js/theme';
+import { isByAxis, serializeTokenValue, type ThemeDefinition, type TokenValue } from '@weasel-js/theme';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Input } from '@weasel-js/ui/components/Input';
 import styles from './ThemeEditor.module.css';
-import { keepNumberness, removePin, setPin, textTypeOf } from './theme/model';
+import { removePin, setPin, textTypeOf, tokenValueFromText } from './theme/model';
 
 export interface PinRepairProps {
   readonly draft: ThemeDefinition;
@@ -15,12 +15,12 @@ export interface PinRepairProps {
 const isList = (v: unknown): v is readonly (string | number)[] =>
   Array.isArray(v) && v.every((x) => typeof x === 'string' || typeof x === 'number');
 
-/** A token value as text and back: a number stays one, a list keeps its type's spelling. */
+/** A token value as text and back, through the app's one conversion from typed text: a number stays one, a pin
+ *  declared a number becomes one, and a list keeps its type's spelling. */
 function edit(value: unknown, type: unknown): { text: string; parse: (text: string) => TokenValue } | null {
-  if (typeof value === 'string' || typeof value === 'number') return { text: String(value), parse: (text) => keepNumberness(text, value) };
-  if (!isList(value)) return null;
-  const t = textTypeOf(type, value);
-  return { text: serializeTokenValue(t, value), parse: (text) => parseTokenValue(t, text) };
+  if (typeof value !== 'string' && typeof value !== 'number' && !isList(value)) return null;
+  const declared = typeof type === 'string' ? type : undefined;
+  return { text: serializeTokenValue(textTypeOf(type, value), value), parse: (text) => tokenValueFromText(declared, text, value) };
 }
 
 /** A pin's value, bare or under `value`, as text; null for one that varies by axis or holds no token value. */

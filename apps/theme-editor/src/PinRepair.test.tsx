@@ -66,6 +66,17 @@ describe('<PinRepair>', () => {
     expect(onChange.mock.calls[0]![0].pins.fg).toBe('{bg}');
   });
 
+  it('writes a pin declared a number as a number, and keeps an alias typed over it a string', () => {
+    const typed = { name: 'probe', pins: { weight: { value: '{missing}', type: 'number' } } } as unknown as ThemeDefinition;
+    const onChange = vi.fn();
+    render(<PinRepair draft={typed} error="unknown token missing" onChange={onChange} />);
+    const field = screen.getByRole('textbox', { name: 'weight' });
+    fireEvent.change(field, { target: { value: '4' } });
+    expect(onChange.mock.calls[0]![0].pins.weight).toEqual({ value: 4, type: 'number' });
+    fireEvent.change(field, { target: { value: '{other}' } });
+    expect(onChange.mock.calls[1]![0].pins.weight).toEqual({ value: '{other}', type: 'number' });
+  });
+
   it('edits an easing or a font stack pin as text and writes it back as a list', () => {
     const lists = {
       name: 'probe',
