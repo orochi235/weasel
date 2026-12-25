@@ -71,7 +71,7 @@ const syncCmd = fc.oneof(fc.constantFrom(0, 16, 16.7, 100, 1000, 1e4, 1e7), fc.d
         const turns = m.ramp && m.rate * m.ramp.to < 0 ? (m.ramp.left * m.rate) / (m.rate - m.ramp.to) : Infinity;
         const turnsAt = m.elapsed + (m.rate * turns) / 2;
         let area: number;
-        if (turns < dt && (turnsAt < 0 || turnsAt > span)) { area = turnsAt - m.elapsed; m.ramp = null; }
+        if (turns < dt && (turnsAt <= 0 || turnsAt >= span)) { area = turnsAt - m.elapsed; m.ramp = null; }
         else if (!m.ramp) area = m.rate * dt;
         // A ramp settles once its time is up, to within the drift its frames' subtraction leaves.
         else if (dt >= m.ramp.left - 8 * Number.EPSILON * m.ramp.over) {

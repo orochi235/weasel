@@ -14,12 +14,16 @@ function turnBefore(run: Run, timestamp: number): number {
   return at < timestamp ? run.t.time(at) : Number.NaN;
 }
 
-/** The end of the run a sync to `timestamp` would carry the clock past, the first it reaches; NaN for none. */
+/** The end of the run a sync to `timestamp` would carry the clock past, the first it reaches; NaN for none. A ramp
+ *  that turns on an end has reached it, whether or not a frame lands on the turn; the frame's own destination counts
+ *  only past an end, since `stopAtEnd` stops a clock landing on one. */
 function endPassed(run: Run, timestamp: number): number {
-  for (const ahead of [turnBefore(run, timestamp), run.t.time(timestamp)]) {
-    if (ahead > run.span) return run.span;
-    if (ahead < 0) return 0;
-  }
+  const turn = turnBefore(run, timestamp);
+  if (turn >= run.span) return run.span;
+  if (turn <= 0) return 0;
+  const ahead = run.t.time(timestamp);
+  if (ahead > run.span) return run.span;
+  if (ahead < 0) return 0;
   return Number.NaN;
 }
 

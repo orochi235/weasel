@@ -629,6 +629,32 @@ describe('a ramp that turns the clock back within one frame', () => {
   });
 });
 
+describe('a ramp that turns on an end of the run', () => {
+  /** A 100 ms run at `from`, moving at `rate`, ramped to `-rate` over 100 ms: it turns at 50 ms, exactly on an end. */
+  function turning(from: number, rate: number) {
+    const { clock } = started({ duration: 100, rate });
+    clock.seek(from);
+    clock.sync(0);
+    clock.ramp(-rate, 100);
+    return clock;
+  }
+
+  it.each([
+    ['the end', 75, 1, 100],
+    ['the start', 25, -1, 0],
+  ])('stops on %s whether a frame lands on the turn or passes it', (_, from, rate, end) => {
+    const onTurn = turning(from, rate);
+    onTurn.sync(50);
+    const across = turning(from, rate);
+    across.sync(100);
+    for (const clock of [onTurn, across]) {
+      expect(clock.elapsed).toBe(end);
+      expect(clock.rate).toBe(0);
+      expect(clock.ramping).toBe(false);
+    }
+  });
+});
+
 describe('clockPosition and a loop set since the declaration', () => {
   it('reopens the run with that loop, in the pass it stood in', () => {
     const spec = { duration: 1000 };
