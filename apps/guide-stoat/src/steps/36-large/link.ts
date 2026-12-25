@@ -18,8 +18,8 @@ type End = DerivedDep<RectPose> | undefined;
  *  outline. At 1 or more, the line ends inside. */
 function shareToOutline(halfWidth: number, halfHeight: number, dx: number, dy: number): number {
   // An axis the line does not travel along never stops it, even on a box with no extent on that axis.
-  const along = (half: number, d: number) => (d === 0 ? Infinity : half / Math.abs(d));
-  const share = Math.min(along(halfWidth, dx), along(halfHeight, dy));
+  const limit = (half: number, d: number) => (d === 0 ? Infinity : half / Math.abs(d));
+  const share = Math.min(limit(halfWidth, dx), limit(halfHeight, dy));
   // The painter's radius, held as it holds it to half the smaller side, and the center of the corner's circle.
   const radius = Math.min(CORNER, halfWidth, halfHeight);
   const x = halfWidth - radius;
