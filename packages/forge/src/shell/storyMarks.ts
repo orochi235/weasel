@@ -78,7 +78,7 @@ const NOT_RESTATED = new Set(['display', 'content']);
  * document refers to, read on that one element. Made in a document of their own, where a custom element's tag runs no
  * constructor.
  */
-function ancestorStandIns(host: HTMLElement): { outer: Element; inner: HTMLElement } {
+function ancestorStandIns(host: HTMLElement): { outer: Element; inner: HTMLElement; inherited: string } {
   const doc = host.ownerDocument;
   const inert = doc.implementation.createHTMLDocument('');
   const chain: Element[] = [];
@@ -91,6 +91,7 @@ function ancestorStandIns(host: HTMLElement): { outer: Element; inner: HTMLEleme
   if (stands.length === 0) stands.push(inert.createElement('div'));
   for (let i = 1; i < stands.length; i++) stands[i - 1]!.append(stands[i]!);
   const inner = stands.at(-1) as HTMLElement;
+  const inherited: string[] = [];
   const parent = host.parentElement;
   if (parent) {
     const baselines = createBaselines(doc);
@@ -101,11 +102,11 @@ function ancestorStandIns(host: HTMLElement): { outer: Element; inner: HTMLEleme
       for (const name of Array.from(live)) {
         if (name.startsWith('--') || MOTION.test(name) || NOT_RESTATED.has(name)) continue;
         const value = live.getPropertyValue(name);
-        if (value === bare.getPropertyValue(name)) inner.style.setProperty(name, value);
+        if (value === bare.getPropertyValue(name)) inherited.push(`${name}:${value};`);
       }
       for (const name of cssVarNames(doc)) {
         const value = live.getPropertyValue(name).trim();
-        if (value) inner.style.setProperty(name, value);
+        if (value) inherited.push(`${name}: ${value};`);
       }
     } finally {
       baselines.dispose();
@@ -113,7 +114,7 @@ function ancestorStandIns(host: HTMLElement): { outer: Element; inner: HTMLEleme
   }
   for (const stand of stands) (stand as HTMLElement).style?.setProperty('display', 'contents', 'important');
   inner.setAttribute('data-fg-capture', '');
-  return { outer: stands[0]!, inner };
+  return { outer: stands[0]!, inner, inherited: inherited.join('') };
 }
 
 /** The background `host` paints, for a backdrop behind its whole content rather than only the window the host shows. */
@@ -139,7 +140,7 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
   const { box, scroll, client } = measureStory(host);
   const { content, shown } = box;
   const { width: w, height: h } = content;
-  const { outer, inner } = ancestorStandIns(host);
+  const { outer, inner, inherited } = ancestorStandIns(host);
   const scroller = host.querySelector<HTMLElement>(':scope > .fg-story__scroll');
   const { copy, shadowRules } = copyCapture(host, scroller);
   // Pending only hides the host from view until its fonts have painted; a still picture has no jump to hide.
@@ -152,6 +153,9 @@ ${shadowRules.join('\n')}}`;
   style.textContent = [
     documentCss(doc),
     LIVE_STATE_CSS,
+    // What the host's parent hands down, on the stand-in for it: a rule rather than inline, which keeps the inline
+    // styles the restated elements' own.
+    `[data-fg-capture]{${inherited}}`,
     // The host is the size container cells sized in `cqb` read: its copy keeps the host's size, where the host's window
     // was, for the overlays it holds beside the scroller to stay where they were drawn over the content.
     `[data-fg-capture] > .fg-story{width:${shown.width}px;height:${shown.height}px;contain:none;overflow:visible;translate:${shown.x}px ${shown.y}px;background:none}`,

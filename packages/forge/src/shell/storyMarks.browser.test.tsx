@@ -95,7 +95,17 @@ test('a right-to-left host scrolled part way measures and pictures its content f
   expect(inPicture(svg.querySelector('.dot')!, svg)).toEqual({ x: 700, y: 10 });
 });
 
-test('a scroller with a classic scrollbar lays its copy out at the width it showed live', () => {
+/** Whether this browser draws scrollbars that take room: headless Chromium hides them unless asked otherwise. */
+const classicScrollbars = (() => {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'width:100px;height:100px;overflow:scroll;position:absolute';
+  document.body.append(probe);
+  const taken = probe.offsetWidth - probe.clientWidth;
+  probe.remove();
+  return taken > 0;
+})();
+
+test.runIf(classicScrollbars)('a scroller with a classic scrollbar lays its copy out at the width it showed live', () => {
   sheet('.fg-classic .fg-story__scroll::-webkit-scrollbar{width:15px;height:15px}.fg-classic .fg-story__scroll::-webkit-scrollbar-thumb{background:gray}');
   const { host, scroller } = bareHost(
     '<div style="height:1200px;display:flex;justify-content:center"><i class="dot" style="width:10px;height:10px"></i></div>',

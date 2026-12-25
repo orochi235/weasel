@@ -226,8 +226,8 @@ describe('captureHost', () => {
       host.remove();
       sheet.remove();
     });
-    const capture = parse(captureHost(host).markup).querySelector('[data-fg-capture]');
-    expect(capture?.getAttribute('style')).toContain('--fg-probe: #123456');
+    const markup = captureHost(host).markup;
+    expect(markup).toMatch(/\[data-fg-capture\]\{[^}]*--fg-probe: #123456;/);
   });
 
   it('restates only what the host inherits, not a custom property one element inside it declares', () => {
@@ -241,8 +241,20 @@ describe('captureHost', () => {
       host.remove();
       sheet.remove();
     });
-    const capture = parse(captureHost(host).markup).querySelector('[data-fg-capture]');
-    expect(capture?.getAttribute('style') ?? '').not.toContain('--pad-bg');
+    const markup = captureHost(host).markup;
+    expect(markup).not.toMatch(/\[data-fg-capture\]\{[^}]*--pad-bg/);
+  });
+
+  it('lays a scroller with a classic scrollbar out at its client size, the host at its own', () => {
+    const host = scrolled(400, 300, { width: 400, height: 1200, top: 450 });
+    const scroller = host.querySelector<HTMLElement>('.fg-story__scroll')!;
+    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 385 });
+    Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 300 });
+    document.body.append(host);
+    cleanups.push(() => host.remove());
+    const markup = captureHost(host).markup;
+    expect(markup).toContain('[data-fg-capture] > .fg-story{width:400px;height:300px;');
+    expect(markup).toContain('[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible;width:385px;height:300px;translate:0px -450px}');
   });
 
   it("wraps the copy in stand-ins for the host's ancestors, with their tags and attributes, laid out as if absent", () => {
