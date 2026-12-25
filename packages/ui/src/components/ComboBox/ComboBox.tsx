@@ -184,6 +184,8 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
       {...rest}
       {...hold.rac}
       {...field}
+      // A disabled control submits nothing, as a native one does; read-only still submits.
+      name={hold.access.state === 'disabled' ? undefined : rest.name}
       // 'contains' leaves this unset so React Aria uses its own locale-aware
       // match rather than a reimplementation of it.
       defaultFilter={filter === undefined ? rest.defaultFilter : filter === 'none' ? admitEverything : filter === 'contains' ? undefined : filter}

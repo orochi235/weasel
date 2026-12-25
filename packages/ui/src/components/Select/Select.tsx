@@ -179,6 +179,8 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
       {...rest}
       {...racHeld}
       {...field}
+      // A disabled select submits nothing, as a native one does, held for a reason too; read-only still submits.
+      name={hold.access.state === 'disabled' ? undefined : rest.name}
       // React Aria's native select reads a chosen `''` as its own empty placeholder, which `required` refuses.
       {...(shownKey === '' && !mixed ? { isRequired: false } : {})}
       isOpen={opened.isOpen}
