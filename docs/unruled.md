@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1783 (2026-12-25): react testing helpers and settings
+
+- 2026-12-25 (the ruling's direction, scour fix 1783): the leak probe watches more windows than the ambient one only
+  when the test names them: `installLeakProbe({ windows })` at install, or `probe.watch(win)` for one opened later,
+  both undone by `restore`. It does not patch `window.open` or search for frames. Timers and frames are kept per
+  window, and a target is told by shape rather than `instanceof`, so a frame's window, document and nodes count.
+
 ## Audit scour fix 1774 (2026-12-25): labkit lens routing
 
 - 2026-12-25 (the ruling's direction, scour fix 1774): a routed lens source no longer guesses the document a slotless

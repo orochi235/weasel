@@ -2,9 +2,15 @@
  * Counts what a mounted tree registers with something that outlives it — listeners, timers, frames, observers,
  * media-query listeners — so a teardown test can mount, unmount and check that the count went back down.
  *
- * A registration counts while its target is reachable without the component: `window`, `document`, a node still
- * in the document, or a media query list (the document keeps one alive while it has listeners). A listener on an
- * element the unmount took out of the document goes with that element, so it is not one.
+ * A registration counts while its target is reachable without the component: a window still open, a document with
+ * a window (or the ambient one), a node still in its document, or a media query list (the document keeps one alive
+ * while it has listeners). A listener on an element the unmount took out of the document goes with that element, so
+ * it is not one. Targets are told apart by shape, not by `instanceof`, so a window, document or node from another
+ * realm counts as one from this realm does.
+ *
+ * The ambient global scope is always watched. A same-origin frame or popout a test mounts into is watched too when
+ * the test names its window, to `installLeakProbe({ windows })` or later to `watch`: its listeners, timers, frames,
+ * observers and media lists are counted as the ambient ones are.
  */
 import { act } from '@testing-library/react';
 import { mediaList, type MediaSubscription } from './mediaList';
@@ -28,8 +34,15 @@ export interface LeakProbe {
   live(): Live[];
   /** Runs every timeout and frame callback pending, then the ones those queue, up to `rounds` deep. */
   flush(rounds?: number): void;
-  /** Puts back everything the probe replaced. */
+  /** Watches another window, such as a frame or popout opened after the probe was installed. `restore` undoes it. */
+  watch(win: Window): void;
+  /** Puts back everything the probe replaced, in every window it watches. */
   restore(): void;
+}
+
+export interface LeakProbeOptions {
+  /** Windows to watch beside the ambient global scope: same-origin frames or popouts the test mounts into. */
+  windows?: readonly Window[];
 }
 
 type Scope = typeof globalThis & Record<string, unknown>;
@@ -65,20 +78,39 @@ function onTarget(rec: Omit<Live, 'held'>, target: object): Live {
 /** Whether `rec`'s target has been collected, so nothing can ever reach it again. */
 const collected = (rec: Live): boolean => targetOf.get(rec)?.deref() === undefined && targetOf.has(rec);
 
+/** The fields that tell a window, a document and a node apart, whichever realm made them. */
+interface Shaped {
+  window?: unknown;
+  closed?: boolean;
+  nodeType?: unknown;
+  defaultView?: unknown;
+  isConnected?: boolean;
+  tagName?: unknown;
+  className?: unknown;
+}
+
+const isWindow = (t: Shaped): boolean => t.window === t;
+const ambient = (key: 'window' | 'document'): unknown => (globalThis as Record<string, unknown>)[key];
+
 function nameOf(target: unknown): string {
-  if (typeof window !== 'undefined' && target === window) return 'window';
-  if (typeof document !== 'undefined' && target === document) return 'document';
-  if (typeof Element !== 'undefined' && target instanceof Element) {
-    const cls = typeof target.className === 'string' && target.className ? `.${target.className.split(' ')[0]}` : '';
-    return `<${target.tagName.toLowerCase()}${cls}>`;
+  if (typeof target === 'object' && target !== null) {
+    const t = target as Shaped;
+    if (isWindow(t)) return target === ambient('window') ? 'window' : 'window (frame)';
+    if (t.nodeType === 9) return target === ambient('document') ? 'document' : 'document (frame)';
+    if (t.nodeType === 1 && typeof t.tagName === 'string') {
+      const cls = typeof t.className === 'string' && t.className ? `.${t.className.split(' ')[0]}` : '';
+      return `<${t.tagName.toLowerCase()}${cls}>`;
+    }
   }
   return Object.prototype.toString.call(target);
 }
 
 function reachable(target: unknown): boolean {
-  if (typeof window !== 'undefined' && target === window) return true;
-  if (typeof document !== 'undefined' && target === document) return true;
-  if (typeof Node !== 'undefined' && target instanceof Node) return target.isConnected;
+  if (typeof target !== 'object' || target === null) return false;
+  const t = target as Shaped;
+  if (isWindow(t)) return !t.closed;
+  if (t.nodeType === 9) return target === ambient('document') || t.defaultView != null;
+  if (typeof t.nodeType === 'number') return t.isConnected === true;
   return false;
 }
 
@@ -200,7 +232,7 @@ function watchListeners({ scope, records, replace, teardown }: Patch): void {
       const entry = find(target, type, cb, captureOf(options));
       if (entry) drop(target, entry);
     };
-  const proto = EventTarget.prototype;
+  const proto = (scope.EventTarget as typeof EventTarget).prototype;
   replace(proto, 'addEventListener', watching(proto.addEventListener, proto.removeEventListener, receiverOr));
   replace(proto, 'removeEventListener', unwatching(proto.removeEventListener, receiverOr));
   // jsdom test environments copy the window's methods onto the global scope, bound, where the prototype's patch misses them.
@@ -266,7 +298,8 @@ function watchFrames({ scope, records, replace }: Patch, frames: Map<number, Pen
   const realCancel = scope.cancelAnimationFrame.bind(scope);
   replace(scope, 'requestAnimationFrame', (cb: FrameRequestCallback) => {
     const rec: Live = { kind: 'frame', what: 'animation frame', stack: stackHere(), held: always };
-    const run = (time = performance.now()) => {
+    const clock = (scope.performance as Performance | undefined) ?? performance;
+    const run = (time = clock.now()) => {
       frames.delete(id);
       records.delete(rec);
       cb(time);
@@ -386,8 +419,17 @@ function runAll(map: Map<number, Pending>): number {
   return ran;
 }
 
-/** Install the probe. Everything registered from here on is tracked; call `restore` when done. */
-export function installLeakProbe(): LeakProbe {
+/** The timers and frames one window has pending, by handle: a handle is unique only within its window. */
+interface Clocks {
+  pending: Map<number, Pending>;
+  frames: Map<number, Pending>;
+}
+
+/**
+ * Install the probe. Everything registered from here on is tracked, in the ambient global scope and in each of
+ * `options.windows`; call `restore` when done.
+ */
+export function installLeakProbe(options: LeakProbeOptions = {}): LeakProbe {
   const records = new Set<Live>();
   const undo: (() => void)[] = [];
   const own: (() => void)[] = [];
@@ -400,17 +442,32 @@ export function installLeakProbe(): LeakProbe {
       else delete obj[key];
     });
   };
-  const patch: Patch = { scope: globalThis as Scope, records, replace, teardown: (fn) => own.push(fn) };
-  const pending = new Map<number, Pending>();
-  const frames = new Map<number, Pending>();
-  watchListeners(patch);
-  watchTimer(patch, pending, 'timeout', 'setTimeout', 'clearTimeout');
-  watchTimer(patch, pending, 'interval', 'setInterval', 'clearInterval');
-  watchFrames(patch, frames);
-  watchObservers(patch);
-  watchMedia(patch);
+  const clocks: Clocks[] = [];
+  // The ambient scope and its window are one: a jsdom environment's global scope holds the window's methods bound,
+  // and patching the window as well would count each registration twice.
+  const watched = new Set<unknown>([globalThis, ambient('window')]);
+  const watchScope = (scope: Scope): void => {
+    const patch: Patch = { scope, records, replace, teardown: (fn) => own.push(fn) };
+    const pending = new Map<number, Pending>();
+    const frames = new Map<number, Pending>();
+    clocks.push({ pending, frames });
+    watchListeners(patch);
+    watchTimer(patch, pending, 'timeout', 'setTimeout', 'clearTimeout');
+    watchTimer(patch, pending, 'interval', 'setInterval', 'clearInterval');
+    watchFrames(patch, frames);
+    watchObservers(patch);
+    watchMedia(patch);
+  };
+  const watch = (win: Window): void => {
+    if (watched.has(win)) return;
+    watched.add(win);
+    watchScope(win as unknown as Scope);
+  };
+  watchScope(globalThis as Scope);
+  for (const win of options.windows ?? []) watch(win);
 
   return {
+    watch,
     live() {
       for (const r of records) if (collected(r)) records.delete(r);
       return [...records].filter((r) => r.held());
@@ -419,7 +476,7 @@ export function installLeakProbe(): LeakProbe {
       for (let i = 0; i < rounds; i++) {
         let ran = 0;
         act(() => {
-          ran = runAll(pending) + runAll(frames);
+          for (const { pending, frames } of clocks) ran += runAll(pending) + runAll(frames);
         });
         if (ran === 0) return;
       }
@@ -428,9 +485,11 @@ export function installLeakProbe(): LeakProbe {
       // The probe's own registrations first, through methods still patched, so a probe installed around this one
       // hears them go; then the patches.
       while (own.length) own.pop()!();
-      for (const p of [...pending.values(), ...frames.values()]) p.clear();
-      pending.clear();
-      frames.clear();
+      for (const { pending, frames } of clocks) {
+        for (const p of [...pending.values(), ...frames.values()]) p.clear();
+        pending.clear();
+        frames.clear();
+      }
       records.clear();
       while (undo.length) undo.pop()!();
     },

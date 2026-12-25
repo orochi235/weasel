@@ -245,3 +245,49 @@ describe('installLeakProbe', () => {
     expect(grownSince(before, probe.live())).toEqual([]);
   });
 });
+
+describe('installLeakProbe in a frame', () => {
+  let frame: HTMLIFrameElement;
+  beforeEach(() => {
+    frame = document.body.appendChild(document.createElement('iframe'));
+  });
+  afterEach(() => frame.remove());
+
+  const win = () => frame.contentWindow as Window & typeof globalThis;
+
+  it.each<[string, (w: Window & typeof globalThis) => void, LeakKind]>([
+    ['its window', (w) => w.addEventListener('resize', noop), 'listener'],
+    ['its document', (w) => w.document.addEventListener('keydown', noop), 'listener'],
+    ['a node still in its document', (w) => w.document.body.appendChild(w.document.createElement('div')).addEventListener('click', noop), 'listener'],
+    ['a timer', (w) => { w.setTimeout(noop, 60_000); }, 'timeout'],
+    ['a frame', (w) => { w.requestAnimationFrame(noop); }, 'frame'],
+  ])('counts a registration on %s', (_, leak, kind) => {
+    probe.watch(win());
+    const before = probe.live();
+    leak(win());
+    expect(grownSince(before, probe.live()).map((line) => line.split(' ')[0])).toEqual([kind]);
+  });
+
+  it('watches the windows it is installed with, and lets them go on restore', () => {
+    const inner = installLeakProbe({ windows: [win()] });
+    win().addEventListener('resize', noop);
+    expect(inner.live().map((r) => r.what)).toEqual(['window (frame) resize']);
+    inner.restore();
+    expect(inner.live()).toEqual([]);
+    win().removeEventListener('resize', noop);
+  });
+
+  it('runs a frame window\'s timers on flush, and stops counting a node taken out of its document', () => {
+    probe.watch(win());
+    const ran = vi.fn();
+    const before = probe.live().length;
+    win().setTimeout(ran, 60_000);
+    const node = win().document.body.appendChild(win().document.createElement('div'));
+    node.addEventListener('click', noop);
+    expect(probe.live().length).toBe(before + 2);
+    node.remove();
+    probe.flush();
+    expect(ran).toHaveBeenCalledTimes(1);
+    expect(probe.live().length).toBe(before);
+  });
+});
