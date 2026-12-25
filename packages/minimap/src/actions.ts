@@ -30,8 +30,17 @@ function zoomedAbout(v: View, at: { x: number; y: number }, factor: number, clam
   return zoomAt(v, viewWorldToScreen(v, at), factor, clampOf(clamp));
 }
 
-// Main cameras a touch pinch is steering. The finger that opened a pan keeps it through the pinch, and holds still.
-const pinching = new WeakSet<ViewApi>();
+/** A main camera's touch pinches: whether one is steering it now, and how many have begun on it. The finger that
+ *  opened a pan keeps it through a pinch, and the count is how the pan learns one moved the camera, even one in
+ *  which its own finger never moved, and after it has ended. */
+interface PinchRecord { active: boolean; count: number }
+const pinches = new WeakMap<ViewApi, PinchRecord>();
+
+function pinchesOf(root: ViewApi): PinchRecord {
+  let record = pinches.get(root);
+  if (!record) pinches.set(root, record = { active: false, count: 0 });
+  return record;
+}
 
 /** Move `root` so world point (`x`, `y`) sits at the center of its host,
  *  keeping its scale. A no-op while the host is unmeasured. */
@@ -95,18 +104,20 @@ export function createMinimapPanAction(): Action {
         // (`minimap.center`); a pinch the pan sat out moves the center, so the pan resumes from where it left it.
         let offset = { x: 0, y: 0 };
         let last = ctx.drag?.current ?? ctx.world;
-        let rebase = false;
+        const record = pinchesOf(root);
+        // The pinches this pan has accounted for.
+        let seen = record.count;
         const follow = (m: InvocationCtx): void => {
           const p = m.drag?.current ?? m.world;
-          if (pinching.has(root)) {
-            rebase = true;
+          if (record.active) {
             last = p;
             return;
           }
-          if (rebase) {
+          if (record.count !== seen) {
+            // `last` is still under the finger: it is where the finger was when the pinch took the camera.
             const c = centerOf(root);
             if (c) offset = { x: c.x - last.x, y: c.y - last.y };
-            rebase = false;
+            seen = record.count;
           }
           last = p;
           centerRootOn(root, p.x + offset.x, p.y + offset.y);
@@ -174,7 +185,9 @@ export function createMinimapTouchZoomAction(clamp?: MinimapZoomClamp): Action {
         if (!root) return {};
         let spread = mt.spread;
         let at = viewScreenToWorld(camera.get(), mt.centroid);
-        pinching.add(root);
+        const record = pinchesOf(root);
+        record.active = true;
+        record.count++;
         return {
           kind: 'pinch',
           onMove(m) {
@@ -193,7 +206,7 @@ export function createMinimapTouchZoomAction(clamp?: MinimapZoomClamp): Action {
             root.set({ scale: zoomed.scale, x: zoomed.x + next.x - at.x, y: zoomed.y + next.y - at.y });
             at = next;
           },
-          onEnd: () => { pinching.delete(root); },
+          onEnd: () => { record.active = false; },
         };
       },
     },
