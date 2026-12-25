@@ -213,4 +213,39 @@ describe('live runner previews', () => {
     runner.frame();
     expect(runner.state.run!.stages.a?.previews?.out).toMatchObject({ kind: 'scope' });
   });
+
+  it('holds only the newest run\'s bitmaps while detached, and attaches again to it', () => {
+    const { runner } = setup();
+    runner.setPreviews('scope');
+    runner.frame();
+    const shown = runner.state.run!;
+    const bitmap = (r: typeof shown) => r.stages.a!.previews!.out as unknown as { close: ReturnType<typeof vi.fn> };
+    runner.drawn(undefined);
+    const runs = [1, 2, 3].map(() => { runner.frame(); return runner.state.run!; });
+    expect(bitmap(shown).close).toHaveBeenCalledOnce();
+    expect(bitmap(runs[0]!).close).toHaveBeenCalledOnce();
+    expect(bitmap(runs[1]!).close).toHaveBeenCalledOnce();
+    expect(bitmap(runs[2]!).close).not.toHaveBeenCalled();
+    runner.drawn(runs[2]);
+    runner.frame();
+    const next = runner.state.run!;
+    expect(bitmap(runs[2]!).close).not.toHaveBeenCalled();
+    runner.drawn(next);
+    expect(bitmap(runs[2]!).close).toHaveBeenCalledOnce();
+    expect(bitmap(next).close).not.toHaveBeenCalled();
+  });
+
+  it('keeps a bitmap an edit carries into a new run while detached', () => {
+    const { runner } = setup(pipeline('a', 'b'));
+    runner.setPreviews('scope');
+    runner.frame();
+    const shown = runner.state.run!.stages.a!.previews!.out as unknown as { close: ReturnType<typeof vi.fn> };
+    runner.drawn(undefined);
+    const both = pipeline('a', 'b');
+    runner.setPipeline({ ...both, stages: [both.stages[0]!, stage('b', 'audio.file'), both.stages[2]!] });
+    expect(runner.state.run!.stages.a!.previews!.out).toBe(shown);
+    expect(shown.close).not.toHaveBeenCalled();
+    runner.frame();
+    expect(shown.close).toHaveBeenCalledOnce();
+  });
 });
