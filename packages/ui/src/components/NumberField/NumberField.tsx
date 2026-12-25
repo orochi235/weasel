@@ -100,7 +100,9 @@ export const NumberField = forwardRef(function NumberField(
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required: required && !mixed, labeled: shows(label) });
   const input = useObjectRef(ref);
   // A `<label htmlFor>` or one wrapped around the field names the input natively, and nothing tells React Aria's
-  // buttons, so the steppers read it themselves where nothing else names the field.
+  // buttons, so the steppers read it themselves where nothing else names the field: React Aria is handed a label
+  // outside the field by reference, which names the input as the label already does, and the steppers a wrapping
+  // label's text.
   const native = useNativeLabel(input, !hideSteppers && !shows(label) && !rest['aria-label'] && !field['aria-labelledby']);
   const labelledBy = field['aria-labelledby'] ?? native?.labelledBy;
   const fieldLabel = rest['aria-label'] ?? native?.text;
@@ -109,6 +111,7 @@ export const NumberField = forwardRef(function NumberField(
       {...rest}
       {...hold.rac}
       {...field}
+      aria-labelledby={labelledBy}
       value={mixed ? Number.NaN : controlled ? rest.value : own}
       defaultValue={baseline}
       onChange={(v) => {
