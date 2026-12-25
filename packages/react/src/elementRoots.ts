@@ -41,19 +41,26 @@ export function trackElement<E extends Element>(
 ): { sync(): void; stop(): void } {
   let el: E | null | undefined;
   let doc: Document | null = null;
+  /** The roots the element is in: none while it sits in a detached subtree. */
+  let placed: Root[] = [];
+  /** The roots watched: those it is in, and its document, which sees it come back from a detached subtree. */
   let roots: Root[] = [];
   let unwatch: (() => void) | undefined;
   let live = true;
+  const same = (a: readonly Root[], b: readonly Root[]): boolean =>
+    a.length === b.length && a.every((root, i) => root === b.at(i));
   const sync = () => {
     if (!live) return;
     const next = current();
     const nextDoc = next?.ownerDocument ?? (typeof document === 'undefined' ? null : document);
-    const nextRoots = next ? rootsOf(next) : [];
-    if (nextDoc && !nextRoots.includes(nextDoc)) nextRoots.push(nextDoc);
-    const sameRoots = roots.length === nextRoots.length && roots.every((root, i) => root === nextRoots.at(i));
-    if (el === next && doc === nextDoc && sameRoots) return;
+    const nextPlaced = next ? rootsOf(next) : [];
+    const nextRoots = nextDoc && !nextPlaced.includes(nextDoc) ? [...nextPlaced, nextDoc] : nextPlaced;
+    const sameRoots = same(roots, nextRoots);
+    // Moving between a detached subtree and the document watches the same roots, but is still a change of placement.
+    if (el === next && doc === nextDoc && sameRoots && same(placed, nextPlaced)) return;
     el = next;
     doc = nextDoc;
+    placed = nextPlaced;
     if (!sameRoots) {
       unwatch?.();
       roots = nextRoots;
