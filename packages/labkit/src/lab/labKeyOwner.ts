@@ -4,19 +4,19 @@ import {
   isElement,
   pressedElementOf,
 } from '@weasel-js/gestures';
-import { createEmitter, createPart } from '@weasel-js/registry';
+import { createEmitter, createHolds, createPart, type Holds } from '@weasel-js/registry';
 import { useCallback, useSyncExternalStore } from 'react';
 
 /** A document's mounted lab roots, the one a pointer last pressed in, and a way to hear either change. */
 interface LabOwners {
-  roots: Set<Element>;
+  roots: Holds<Element>;
   /** The mounted lab a press last landed in; `null` for a press in none, or once that lab is gone. */
   pressed: Element | null;
   changes: ReturnType<typeof createEmitter>;
 }
 
 const ownersOf = createPart(
-  (_doc: Document): LabOwners => ({ roots: new Set(), pressed: null, changes: createEmitter() }),
+  (_doc: Document): LabOwners => ({ roots: createHolds(), pressed: null, changes: createEmitter() }),
 );
 
 /** The nearest mounted lab root holding `el`, through shadow roots and slots, or `null`. */
@@ -73,7 +73,7 @@ function subscribeOwner(root: Element, notify: () => void): () => void {
     scope.addEventListener('focusout', left, true);
   }
   const off = owners.changes.subscribe(notify);
-  owners.roots.add(root);
+  const unmount = owners.roots.hold(root);
   owners.changes.emit();
   return () => {
     doc.removeEventListener('pointerdown', press, true);
@@ -82,8 +82,8 @@ function subscribeOwner(root: Element, notify: () => void): () => void {
       scope.removeEventListener('focusout', left, true);
     }
     off();
-    owners.roots.delete(root);
-    if (owners.pressed === root) owners.pressed = null;
+    unmount();
+    if (owners.pressed === root && !owners.roots.has(root)) owners.pressed = null;
     // The lab that went may have held the key: the rest may answer it now.
     owners.changes.emit();
   };

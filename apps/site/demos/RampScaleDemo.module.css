@@ -10,7 +10,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
-  gap: 2px;
+  gap: var(--wzl-space-1);
 }
 
 .cell {
@@ -34,14 +34,14 @@
 
 .ticks {
   position: relative;
-  height: 24px;
+  height: var(--wzl-control-h-sm);
 }
 
 .tick {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   position: absolute;
   inset-inline-start: calc(var(--at) * 100%);
-  padding-top: 8px;
+  padding-top: var(--wzl-space-4);
   font-size: 11px;
   color: var(--wzl-fg-muted);
   translate: -50%;

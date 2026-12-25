@@ -138,20 +138,8 @@ export function useCameraView({
     max: Math.max(maxZoom, placed?.max ?? maxZoom),
   });
 
-  // After the insertion effects above wrote `live` and `bounds`, so a listener reads this commit's view and range.
   const changes = useMemo(() => createEmitter(), []);
-  const told = useRef<{ view: View; range: ZoomRange } | null>(null);
-  useLayoutEffect(() => {
-    const now = {
-      view: toCameraView(live.current.view, live.current.frame),
-      range: bounds.current,
-    };
-    const was = told.current;
-    told.current = now;
-    if (was && !(sameView(was.view, now.view) && sameRange(was.range, now.range))) changes.emit();
-  });
-
-  return useMemo<CameraView>(() => {
+  const camera = useMemo<CameraView>(() => {
     const get = (): View => toCameraView(live.current.view, live.current.frame);
     return {
       get,
@@ -173,6 +161,16 @@ export function useCameraView({
       subscribe: changes.subscribe,
     };
   }, [bounds, hostRef, changes]);
+
+  // After the insertion effects above wrote `live` and `bounds`, so a listener reads this commit's view and range.
+  const told = useRef<{ view: View; range: ZoomRange } | null>(null);
+  useLayoutEffect(() => {
+    const now = { view: camera.get(), range: camera.zoomRange() };
+    const was = told.current;
+    told.current = now;
+    if (was && !(sameView(was.view, now.view) && sameRange(was.range, now.range))) changes.emit();
+  });
+  return camera;
 }
 
 /** Props for `<CameraInput>`. */

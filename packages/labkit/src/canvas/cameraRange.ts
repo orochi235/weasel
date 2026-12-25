@@ -1,3 +1,4 @@
+import { createEmitter } from '@weasel-js/registry';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CameraView, ZoomRange } from './CameraInput';
 
@@ -13,22 +14,13 @@ export interface RangeChanges {
  * no one.
  */
 export function useRangeChanges(range: () => ZoomRange): RangeChanges {
-  const [changes] = useState(() => {
-    const listeners = new Set<() => void>();
-    return {
-      listeners,
-      subscribe(fn: () => void): () => void {
-        listeners.add(fn);
-        return () => listeners.delete(fn);
-      },
-    };
-  });
+  const [changes] = useState(createEmitter);
   const last = useRef<ZoomRange | null>(null);
   useEffect(() => {
     const { min, max } = range();
     const was = last.current;
     last.current = { min, max };
-    if (was && (was.min !== min || was.max !== max)) for (const fn of [...changes.listeners]) fn();
+    if (was && (was.min !== min || was.max !== max)) changes.emit();
   });
   return changes;
 }

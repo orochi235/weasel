@@ -28,9 +28,7 @@ export function useSceneCamera(
   zoom?: SceneCanvasViewport['zoom'],
 ): void {
   const options = useLatest(zoom);
-  const rangeChanges = useRangeChanges(() =>
-    rangeOf(api.current?.getView() ?? HOME, limitsOf(options.current)),
-  );
+  const rangeChanges = useRangeChanges(() => rangeNow(api, options));
   const camera = useMemo<CameraView>(() => {
     const get = (): View => api.current?.getView() ?? HOME;
     const limits = (): ZoomLimits => limitsOf(options.current);
@@ -42,7 +40,7 @@ export function useSceneCamera(
         const box = hostBox(host.current);
         return box ? { width: box.width, height: box.height } : null;
       },
-      zoomRange: () => rangeOf(get(), limits()),
+      zoomRange: () => rangeNow(api, options),
       zoomOf: () => {
         const view = api.current?.getView();
         return view ? zoomOf(view) : null;
@@ -86,6 +84,14 @@ function zoomAlong(view: View, { axis }: ZoomLimits): number {
 function rangeOf(view: View, limits: ZoomLimits): ZoomRange {
   const held = zoomAlong(view, limits);
   return limits.axis === 'none' ? { min: held, max: held } : { min: limits.min, max: limits.max };
+}
+
+/** The range as the canvas and its `zoom` stand now. */
+function rangeNow(
+  api: RefObject<SceneCanvasApi | null>,
+  zoom: { readonly current: SceneCanvasViewport['zoom'] },
+): ZoomRange {
+  return rangeOf(api.current?.getView() ?? HOME, limitsOf(zoom.current));
 }
 
 /** The view a canvas on `prev` takes when the lab proposes `next`: an axis the canvas does not zoom stays as it was

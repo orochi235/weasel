@@ -27,8 +27,24 @@ test('a slider and a segmented bar beside a tab list, in a Split pane, mount wit
             <Tab id="a">A</Tab>
             <Tab id="b">B</Tab>
           </TabList>
-          <Slider thumbs={[{ value: 6 }]} min={1} max={12} step={1} onInput={() => {}} aria-label="Bands" />
-          <SegmentedBar size="sm" aria-label="Align" items={[{ value: 'l', label: 'Left' }, { value: 'r', label: 'Right' }]} value="l" onChange={() => {}} />
+          <Slider
+            thumbs={[{ value: 6 }]}
+            min={1}
+            max={12}
+            step={1}
+            onInput={() => {}}
+            aria-label="Bands"
+          />
+          <SegmentedBar
+            size="sm"
+            aria-label="Align"
+            items={[
+              { value: 'l', label: 'Left' },
+              { value: 'r', label: 'Right' },
+            ]}
+            value="l"
+            onChange={() => {}}
+          />
           <TabPanel id="a">panel a</TabPanel>
           <TabPanel id="b">panel b</TabPanel>
         </Tabs>
@@ -39,5 +55,9 @@ test('a slider and a segmented bar beside a tab list, in a Split pane, mount wit
   for (let i = 0; i < 3; i++) await frame();
   expect(slider.getBoundingClientRect().width).toBeGreaterThan(0);
   // The hidden copy this is about is there.
-  expect([...document.querySelectorAll('template')].some((t) => t.content.querySelector('[data-slider-rail]'))).toBe(true);
+  expect(
+    [...document.querySelectorAll('template')].some((t) =>
+      t.content.querySelector('[data-slider-rail]'),
+    ),
+  ).toBe(true);
 });

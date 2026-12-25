@@ -1,4 +1,4 @@
-import { type Instrument, LabContext, type LabContextValue } from '@weasel-js/labkit';
+import { type Instrument, LabContextProvider, type LabContextValue } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
@@ -25,9 +25,9 @@ describe('StoryInfoDialog', () => {
       instruments: [instrument],
     } as unknown as LabContextValue;
     const tree = (open: boolean) => (
-      <LabContext.Provider value={lab}>
+      <LabContextProvider value={lab}>
         <StoryInfoDialog index={[entry]} isReady={() => true} open={open} onOpenChange={() => {}} />
-      </LabContext.Provider>
+      </LabContextProvider>
     );
     const view = renderWithIcons(tree(false));
     expect(subscribe).not.toHaveBeenCalled();

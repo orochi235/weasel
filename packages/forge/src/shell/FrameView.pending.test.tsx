@@ -1,4 +1,4 @@
-import { LabContext, type LabContextValue, type RenderContext, TrialIdContext } from '@weasel-js/labkit';
+import { LabContextProvider, type LabContextValue, type RenderContext, TrialIdContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,7 +32,7 @@ const ctx = { config: { label: 'A' }, state: null, setConfig: () => {}, setState
 
 function tree(generation: number, actions?: FrameActions) {
   return (
-    <LabContext.Provider value={lab}>
+    <LabContextProvider value={lab}>
       <TrialFramesContext.Provider value={frames}>
         <TrialIdContext.Provider value="t1">
           <StoryGlobalsContext.Provider value={{}}>
@@ -49,7 +49,7 @@ function tree(generation: number, actions?: FrameActions) {
           </StoryGlobalsContext.Provider>
         </TrialIdContext.Provider>
       </TrialFramesContext.Provider>
-    </LabContext.Provider>
+    </LabContextProvider>
   );
 }
 const frames = createTrialFrames();
