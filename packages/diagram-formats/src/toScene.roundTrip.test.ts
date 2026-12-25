@@ -5,7 +5,6 @@ import {
   type DiagramData, type DiagramEdge, type DiagramLabel, type DiagramTypeDoc,
 } from '@weasel-js/diagram';
 import type { DiagramDocument, GraphPage, ImportResult, PageEmbed } from './document';
-import { embedGroupIdOf } from './embeds';
 import { documentFromScene } from './fromScene';
 import { DIAGRAM_JSON } from './jsonFormat';
 import { documentSpecs } from './toScene';
@@ -15,6 +14,8 @@ import { MEASURE, THEME, drawnScene, type DocScene } from './testing/docScene';
 /** `doc` written as Diagram JSON and read back. */
 const throughJson = (doc: DiagramDocument): DiagramDocument =>
   (DIAGRAM_JSON.read!(DIAGRAM_JSON.write!(doc).text) as ImportResult).document;
+
+const reopened = (doc: DiagramDocument) => drawnScene(documentSpecs(throughJson(doc), { measure: MEASURE }));
 
 const typeOf = (doc: DiagramDocument) =>
   (documentSpecs(doc, { measure: MEASURE }).doc[DIAGRAM_TYPE_DOC_KEY] as DiagramTypeDoc | undefined)?.type;
@@ -103,12 +104,11 @@ describe('a plot and a sequence nested on a graph page, through Diagram JSON', (
       },
     }],
   };
-  const reopened = (doc: DiagramDocument) => drawnScene(documentSpecs(throughJson(doc), { measure: MEASURE }));
-
+  
   it('draws the plot in its container and the sequence in a group of its own', () => {
     const scene = reopened(DOC);
     expect(scene.get('pie' as NodeId)!.parent).toBe('k');
-    expect(scene.get('seq' as NodeId)!.parent).toBe(embedGroupIdOf('seq'));
+    expect(scene.get('seq' as NodeId)!.parent).toBe('seq/group');
     expect(worldPoses(scene, 'document')('pie' as NodeId)).toMatchObject(pie.box);
   });
 
@@ -121,5 +121,25 @@ describe('a plot and a sequence nested on a graph page, through Diagram JSON', (
     expect(page.data.nodes.map((n) => n.id)).toEqual(['a']);
     expect(page.embeds).toEqual([pie, { ...seq, box: { ...seq.box, width: expect.any(Number), height: expect.any(Number) } }]);
     expect(documentFromScene(reopened(back))).toEqual(back);
+  });
+});
+
+describe('an embed\'s group beside a shape holding the id it would take', () => {
+  const chart: PageEmbed = { kind: 'plot', id: 'chart', box: { x: 300, y: 100, width: 200, height: 150 }, data: { kind: 'pie', slices: [{ label: 'A', value: 1 }] } };
+  const shape = { id: 'chart/group', lines: ['S'], at: { x: 40, y: 40 } };
+  const page = (id: string, nodes: GraphPage['data']['nodes'], embeds?: PageEmbed[]): GraphPage =>
+    ({ kind: 'graph', id, width: 1000, height: 700, data: { nodes, edges: [] }, ...(embeds ? { embeds } : {}) });
+
+  it.each([
+    ['on the same page', { pages: [page('g', [shape], [chart])] }],
+    ['on another page', { pages: [page('g', [], [chart]), page('h', [shape])] }],
+  ])('takes a free id, so both are drawn and read back, %s', (_, doc: DiagramDocument) => {
+    const ids = documentSpecs(doc, { measure: MEASURE }).specs.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const scene = reopened(doc);
+    expect(scene.get('chart' as NodeId)!.parent).toBe('chart/group-2');
+    const back = documentFromScene(scene).pages as GraphPage[];
+    expect(back.flatMap((p) => p.data.nodes.map((n) => n.id))).toEqual(['chart/group']);
+    expect(back.flatMap((p) => (p.embeds ?? []).map((e) => e.id))).toEqual(['chart']);
   });
 });

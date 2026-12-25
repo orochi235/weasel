@@ -112,16 +112,13 @@ function placedSpecs<TLayer extends string>(
   const layer = (layerIn ?? 'main') as TLayer;
   const graphs = pages.flatMap(({ page, at }) => (page.kind === 'graph' ? [{ page, at }] : []));
   const drawn = graphSpecs(graphs, crossPageEdges, draw);
-  const specs = [
-    ...drawn,
-    ...embedSpecs(graphs, drawn, draw),
-    ...pages.flatMap(({ page, at }) => (page.kind === 'sequence' ? sequencePageSpecs(page, at, draw) : [])),
-  ].map((s) => ({ ...s, layer })) as DiagramSpec<TLayer>[];
+  const sequences = pages.flatMap(({ page, at }) => (page.kind === 'sequence' ? sequencePageSpecs(page, at, draw) : []));
   // A plot root's scene data is the plot package's, which a diagram scene carries as it carries any node's.
-  for (const { page, at } of pages) {
-    if (page.kind === 'plot') specs.push(...(plotPageSpecs(page, at, { layer, ...draw }) as unknown as DiagramSpec<TLayer>[]));
-  }
-  return specs;
+  const plots = pages.flatMap(({ page, at }) => (page.kind === 'plot' ? plotPageSpecs(page, at, { layer, ...draw }) as unknown as DiagramSpec<TLayer>[] : []));
+  // An embed's group is minted last, free of every id the rest of the document draws.
+  const taken = new Set([...drawn, ...sequences, ...plots].map((s) => s.id as string));
+  const embeds = embedSpecs(graphs, drawn, draw, taken);
+  return [...[...drawn, ...embeds, ...sequences].map((s) => ({ ...s, layer })) as DiagramSpec<TLayer>[], ...plots];
 }
 
 /**
