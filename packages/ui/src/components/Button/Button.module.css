@@ -321,10 +321,12 @@
 }
 
 /* An icon slot is the size measureButton reserves for an icon, whatever the icon is: an svg fills it, and an image
-   or any other child is held inside it. */
+   or any other child is held inside it. Text, which no child rule reaches, and anything that overflows its own box
+   are clipped at the slot rather than spilling into the gap and the label. A spinner slot is not clipped. */
 .size_xs .iconSlot,
 .size_sm .iconSlot { inline-size: var(--wzl-button-icon-size, 12px); block-size: var(--wzl-button-icon-size, 12px); }
 .size_md .iconSlot { inline-size: var(--wzl-button-icon-size, 14px); block-size: var(--wzl-button-icon-size, 14px); }
+.iconSlot { overflow: clip; }
 .iconSlot > * { max-inline-size: 100%; max-block-size: 100%; }
 .iconSlot > svg { inline-size: 100%; block-size: 100%; }
 

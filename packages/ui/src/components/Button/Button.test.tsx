@@ -332,6 +332,12 @@ describe('Button stylesheet selectors', () => {
     expect(el('button variant_solid pressed', { 'data-stance': 'confirm', 'data-disabled': '' }).matches(sel)).toBe(false);
   });
 
+  it('clips an icon slot at the size it reserves, text included, and leaves the spinner slot alone', () => {
+    const sel = selectorOf('overflow: clip; }');
+    expect(el('iconSlot').matches(sel)).toBe(true);
+    expect(el('spinnerSlot').matches(sel)).toBe(false);
+  });
+
   it('keeps a held graded ghost on its pressed bevel when hovered', () => {
     const sel = selectorOf('box-shadow: inset 0 0 0 1px var(--_s-accent)').replace(/:hover/g, '');
     expect(el('button variant_ghost', { 'data-grade': 'danger' }).matches(sel)).toBe(true);
