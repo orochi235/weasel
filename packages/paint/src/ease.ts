@@ -56,8 +56,8 @@ const plains = new WeakSet<object>();
 
 /**
  * `ease` as every reader of a ramp draws it: a name as it is, and an easing object as its own numbers in plain arrays,
- * so it can be written as JSON whatever typed array or `Set` untyped data holds them in. An object is read once, and
- * one changed in place later keeps the easing it had. `undefined` for none, and for one that cannot be drawn.
+ * so it can be written as JSON whatever typed array or `Set` untyped data holds them in. The outputs of a `bezier` or a
+ * `linear` are held to ±10,000. An object is read once, and one changed in place later keeps the easing it had. `undefined` for none, and for one that cannot be drawn.
  */
 export function plainEase(ease: unknown): Ease | undefined {
   try {
