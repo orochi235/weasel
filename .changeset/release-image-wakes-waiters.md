@@ -3,6 +3,6 @@
 '@weasel-js/core': patch
 ---
 
-Releasing an image while it loads tells `subscribeImageReady` listeners, so a render worker waiting on that SVG gets it loaded again instead of waiting forever
+Releasing an image mid-load tells `subscribeImageReady` listeners, so a render worker waiting on it loads it again
 
 <!-- entry: fix -->

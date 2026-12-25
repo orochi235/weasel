@@ -2,6 +2,8 @@
 '@weasel-js/core': patch
 ---
 
-A worker animation played between a `pause()` and a `resume()` queued for the same frame starts with the worker's animator paused, as it would on separate frames; the same holds for `setTimeScale` and the by-key calls
+A worker animation played after a `pause()` queued for the same frame starts paused, as it would on separate frames
+
+The same holds for `setTimeScale` and the by-key calls queued ahead of a `play`.
 
 <!-- entry: fix -->

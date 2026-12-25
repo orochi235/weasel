@@ -2,6 +2,8 @@
 '@weasel-js/core': patch
 ---
 
-A worker canvas's `colorAt` reads a node a gesture is ghosting at its stored pose, path and data, and leaves out nodes the gesture only proposes
+A worker canvas's `colorAt` reads a ghosted node where the scene holds it, and leaves out proposed nodes
+
+The ghosted node reads its stored pose, path, data and alpha.
 
 <!-- entry: fix -->

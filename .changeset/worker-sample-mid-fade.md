@@ -2,6 +2,6 @@
 '@weasel-js/core': patch
 ---
 
-A worker canvas's `colorAt` during a level-of-detail fade answers the blended color the canvas shows, and an id read then leaves the fade where it was
+A worker canvas's `colorAt` mid-fade answers the blended color shown, and an id read leaves the fade in place
 
 <!-- entry: fix -->

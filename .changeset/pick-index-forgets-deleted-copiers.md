@@ -2,6 +2,6 @@
 '@weasel-js/core': patch
 ---
 
-Picking stops paying for copy lookups once the last group that draws copies is deleted, and the pick index no longer grows with deleted copying groups
+The pick index stops paying for copy lookups, and stops growing, once the groups that draw copies are deleted
 
 <!-- entry: fix perf -->
