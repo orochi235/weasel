@@ -7,7 +7,7 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Slider, type Thumb } from '@weasel-js/ui/components/Slider';
 import { Switch } from '@weasel-js/ui/components/Switch';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import { useState, type MouseEvent, type SyntheticEvent } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from 'react';
 import styles from './ThemeEditor.module.css';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from './icons.gen';
@@ -68,6 +68,16 @@ export function ThemePreview({ variants, selection, inspecting = false, onInspec
     swallow(e);
     onInspect?.(e.target as Element, e.currentTarget);
   };
+  // The keyboard inspects as a click does: Enter or Space inspects the focused control, Tab still moves focus, and
+  // no other key reaches a component, so an arrow cannot move a slider unseen.
+  const keyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Tab') return;
+    swallow(e);
+    if (e.key === 'Enter' || e.key === ' ') onInspect?.(e.target as Element, e.currentTarget);
+  };
+  const keyUp = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab') swallow(e);
+  };
   return (
     <div className={styles.preview}>
       {variants.map((variant) => {
@@ -88,6 +98,8 @@ export function ThemePreview({ variants, selection, inspecting = false, onInspec
                     onPointerDownCapture={inspecting ? swallow : undefined}
                     onMouseDownCapture={inspecting ? swallow : undefined}
                     onClickCapture={inspecting ? capture : undefined}
+                    onKeyDownCapture={inspecting ? keyDown : undefined}
+                    onKeyUpCapture={inspecting ? keyUp : undefined}
                   >
                     <Specimen caption={mode ?? 'default'} />
                   </div>

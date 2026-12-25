@@ -60,4 +60,21 @@ describe('<ThemePreview>', () => {
       expect(event.defaultPrevented).toBe(true);
     }
   });
+
+  it('while inspecting, an arrow key leaves a slider as it was and Enter inspects the focused control', () => {
+    const onInspect = vi.fn();
+    render(<ThemePreview variants={[{ id: 'draft', label: 'Draft', theme }]} selection={{}} inspecting onInspect={onInspect} />);
+    const thumb = screen.getAllByRole('slider', { name: 'Slider' })[0];
+    const before = thumb.getAttribute('aria-valuenow');
+    thumb.focus();
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' });
+    fireEvent.keyUp(thumb, { key: 'ArrowRight' });
+    expect(thumb.getAttribute('aria-valuenow')).toBe(before);
+    expect(onInspect).not.toHaveBeenCalled();
+    fireEvent.keyDown(thumb, { key: 'Enter' });
+    expect(onInspect).toHaveBeenCalledTimes(1);
+    const [target, pane] = onInspect.mock.calls[0] as [Element, Element];
+    expect(target).toBe(thumb);
+    expect(pane.contains(target)).toBe(true);
+  });
 });
