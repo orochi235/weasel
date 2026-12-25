@@ -9,10 +9,10 @@ describe('runs', () => {
     expect(runs(20)).toEqual({ numRuns: 500 });
   });
 
-  it('floors a fractional count and ignores one that is not finite or under one', () => {
-    vi.stubEnv('WEASEL_PBT_RUNS', '2.5');
-    expect(runs(20)).toEqual({ numRuns: 2 });
-    for (const raw of ['Infinity', '0.5', '-3', 'many']) {
+  it('floors a fractional count and ignores one that is not finite or under the default', () => {
+    vi.stubEnv('WEASEL_PBT_RUNS', '25.5');
+    expect(runs(20)).toEqual({ numRuns: 25 });
+    for (const raw of ['Infinity', '2.5', '10', '0.5', '-3', 'many']) {
       vi.stubEnv('WEASEL_PBT_RUNS', raw);
       expect(runs(20), raw).toEqual({ numRuns: 20 });
     }

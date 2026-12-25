@@ -11,7 +11,7 @@ import { FONT_GLOBALS, fontRule, fontTheme } from './fonts';
 import { resolveMode } from './mode';
 
 const DEEP = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-const RUNS = Number.isSafeInteger(DEEP) && DEEP > 0 ? DEEP : 200;
+const RUNS = Number.isSafeInteger(DEEP) && DEEP > 200 ? DEEP : 200;
 const PROTO = ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf'];
 
 const family = fc.constantFrom('oswald', 'helvetica', 'inter', 'mono', 'theme', 'nope', '', ...PROTO);

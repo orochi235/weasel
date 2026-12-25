@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { Feature, Font } from './vendor/harfbuzzjs/index';
+import { Buffer, Feature, Font } from './vendor/harfbuzzjs/index';
 import { loadShaper, type TextShaper } from './index';
 import { ARABIC, DEVANAGARI, LATIN } from './__fixtures__/fonts';
 
@@ -107,6 +107,17 @@ describe('loadShaper — features, outlines and mixed scripts', () => {
     expect(shaper.shape(ARABIC, 'م', [], '')).toBe(plain);
   });
 
+  it('shapes a piece a closing bracket opens in its opener\'s script, though it holds no letter of it', () => {
+    const set = vi.spyOn(Buffer.prototype, 'setScript');
+    try {
+      // `) 123` holds no Arabic letter; the face's Urdu or Sindhi digits need HarfBuzz told it is Arabic.
+      shaper.shape(ARABIC, 'متن (ABC) 123', [], 'ur');
+      expect(set.mock.calls.map(([s]) => s)).toEqual(['Arab', 'Latn', 'Arab']);
+    } finally {
+      set.mockRestore();
+    }
+  });
+
   it('hands back the same array for the same request', () => {
     expect(shaper.shape(LATIN, 'Abc')).toBe(shaper.shape(LATIN, 'Abc'));
   });
@@ -168,6 +179,14 @@ describe('loadShaper — refusals', () => {
 
   it('refuses a language tag holding a character outside ASCII with its own error', () => {
     expect(() => shaper.shape(LATIN, 'abc', [], 'sr\u2011Latn')).toThrow(/weasel shape: ".*" is not a BCP 47 language tag/);
+  });
+
+  it('refuses a language tag HarfBuzz would read only a prefix of', () => {
+    // `sd,en` would select the Sindhi meem from the prefix `sd`.
+    for (const tag of ['sd,en', 'en_US', 'sr-', '-sr', 'sr--Latn', 'sr Latn', 'toolongtag', 'sr\u0000']) {
+      expect(() => shaper.shape(ARABIC, 'م', [], tag)).toThrow(/weasel shape: ".*" is not a BCP 47 language tag/);
+    }
+    for (const tag of ['sr-Latn', 'x-bogus', 'en-x-doc00001', 'zh-Hant-TW']) expect(() => shaper.shape(LATIN, 'abc', [], tag)).not.toThrow();
   });
 
   it('keeps a bounded number of parsed feature settings', () => {

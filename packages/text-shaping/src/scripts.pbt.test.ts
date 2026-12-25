@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { bidiClassOf, pairedBracket } from '@weasel-js/bidi';
 import { scriptPieces, SCRIPT_NAMES } from './scripts';
-import { mixedText, runs, tally, timeoutFor } from './pbt.fixture';
+import { mixedText, PAIRS, runs, tally, timeoutFor } from './pbt.fixture';
 
 const RUNS = 500;
 
@@ -38,6 +38,14 @@ function chars(text: string, from = 0, to = text.length): [number, string][] {
 }
 
 describe('scriptPieces, property', () => {
+  it('brackets its text only with real bidi bracket pairs', () => {
+    // Mirrored punctuation without a pair (guillemets) would never reach the branch restoring an opener's script.
+    for (const [o, c] of PAIRS) {
+      expect(pairedBracket(o.codePointAt(0)!)?.kind).toBe('open');
+      expect(pairedBracket(c.codePointAt(0)!)?.kind).toBe('close');
+    }
+  });
+
   it('tiles the text exactly, cutting only between code points', async () => {
     const t = tally();
     await fc.assert(fc.property(mixedText, (text) => {
@@ -63,8 +71,13 @@ describe('scriptPieces, property', () => {
     await fc.assert(fc.property(mixedText, (text) => {
       const pieces = scriptPieces(text);
       const scriptsOf = pieces.map(({ start, end }) => [...new Set(chars(text, start, end).map(([, ch]) => scriptOf(ch)).filter((s) => s !== null))]);
+      const lettered = scriptsOf.some((s) => s.length > 0);
       for (const [k, p] of pieces.entries()) {
         expect(scriptsOf[k]!.length).toBeLessThanOrEqual(1);
+        // A piece names its letters' script; one with none (a closing bracket's) still names one, unless no piece has letters.
+        if (scriptsOf[k]!.length === 1) expect(p.script).toBe(scriptsOf[k]![0]);
+        else if (lettered) expect(p.script).not.toBeNull();
+        else expect(p.script).toBeNull();
         if (k === 0) continue;
         const [[, first]] = chars(text, p.start, p.end) as [[number, string]];
         const own = scriptsOf[k]![0];

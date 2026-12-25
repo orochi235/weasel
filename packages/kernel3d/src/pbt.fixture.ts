@@ -8,10 +8,11 @@ import { createCamera, MAX_PITCH, type Camera3d } from './camera';
 import type { Pose3 } from './pose3';
 import type { Viewport3d } from './project';
 
-/** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when set: a deep run on the fleet raises every property's at once. */
+/** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a whole number above `n`: a deep run on the fleet
+ *  raises every property's at once. A lower count is ignored, since each property's coverage floors were set for its own. */
 export function runs(n: number): { numRuns: number } {
   const deep = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-  return { numRuns: Number.isFinite(deep) && deep >= 1 ? Math.floor(deep) : n };
+  return { numRuns: Number.isFinite(deep) && Math.floor(deep) > n ? Math.floor(deep) : n };
 }
 
 /** A test timeout for a property costing about `msPerRun` a run, at the count {@link runs} settles on. */

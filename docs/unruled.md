@@ -4033,6 +4033,11 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): text-shaping refuses embedded NUL in feature settings and language tags.
   HarfBuzz reads both as NUL-terminated strings, so accepting them silently applies only the prefix. There is no
   override. Treating the suffix as padding was the alternative.
+- 2026-12-24 (ruled on scour text-shaping D12): text-shaping's `shape` refuses a `language` that is not
+  hyphen-joined subtags of 1 to 8 ASCII letters or digits (`'sd,en'`, `'en_US'`, `'sr-'`), before it reads its
+  cache. HarfBuzz reads a tag only up to the first other character, so `'sd,en'` drew the Sindhi forms of its
+  prefix. No subtag registry is consulted, so a private-use tag still shapes. Checking only that the tag was ASCII
+  was the alternative.
 - 2026-12-22 (the fixer's call): a text-shaping face buffer keeps its bytes unchanged after first use. A caller
   with new font bytes passes a fresh buffer. Comparing font contents on each shaping, outline, or feature lookup
   was the alternative.
