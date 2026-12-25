@@ -120,6 +120,18 @@ describe('MeasureReadout', () => {
     expect(button('Delete').getAttribute('aria-disabled')).toBeNull();
   });
 
+  it('offers no Delete while a drawing shows, and offers it again once the drawing ends', () => {
+    const rig = setup();
+    render(rig.view([]));
+    rig.add('a', { x: 0, y: 0 }, { x: 5, y: 0 });
+    act(() => rig.ms.draft.set({ start: { x: 0, y: 0 }, end: { x: 0, y: 7 }, dx: 0, dy: 7, distance: 7, angle: -Math.PI / 2 }));
+    expect(button('Delete').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(button('Delete'));
+    expect(measureIds(rig.scene, rig.ms)).toEqual(['a']);
+    act(() => rig.ms.draft.set(null));
+    expect(button('Delete').getAttribute('aria-disabled')).toBeNull();
+  });
+
   it('deletes the current measurement, and clears them all', () => {
     const rig = setup();
     render(rig.view([]));

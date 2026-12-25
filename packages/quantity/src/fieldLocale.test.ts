@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fieldLocale } from './fieldLocale';
-import { defaultLocale } from './localized';
+import { defaultLocale, formatNumber } from './localized';
 import { decimal, decimalKind } from './kinds/plain';
 import { parseAs, registerDisplayKind } from './present';
 import { qty } from './view';
@@ -25,6 +25,31 @@ describe('fieldLocale', () => {
       release();
     }
     expect(fieldLocale('de-DE')).toBe('de-DE');
+  });
+});
+
+describe('fieldLocale asked again from inside its own probes', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('answers the tag under trial, so a decimal kind that formats a number settles without recursing', () => {
+    vi.stubGlobal('navigator', { language: 'de-DE' });
+    let calls = 0;
+    const release = registerDisplayKind({
+      ...decimalKind,
+      format: (value, d, ctx) => {
+        calls++;
+        formatNumber(value);
+        return decimalKind.format(value, d, ctx);
+      },
+    });
+    try {
+      expect(fieldLocale('de-DE')).toBe('de-DE');
+      // A few texts per probe number and display: nothing re-entered the probes, which recursed to the stack's end.
+      expect(calls).toBeLessThan(200);
+      expect(qty(1500.5, decimal()).text).toBe('1.500,5');
+    } finally {
+      release();
+    }
   });
 });
 

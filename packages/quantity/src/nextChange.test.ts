@@ -168,6 +168,18 @@ describe('relative', () => {
     expect(nextChangeFor(tag(2 * 3600 + 600, relative()), -1, undefined, en)).toBeCloseTo(600, 1);
   });
 
+  it('wakes a hair past an exact boundary or now, however slow the rate, in seconds and in ms', () => {
+    for (const rate of [-1, -1 / 1000, -1e-6]) {
+      for (const [value, unit] of [[60, undefined], [3600, undefined], [0, undefined], [60_000, 'ms'], [0, 'ms']] as const) {
+        const own = nextChangeFor(tag(value, relative(), unit), rate, undefined, en);
+        const label = `${value}${unit ?? 's'} at ${rate}`;
+        expect(textAfter(value, relative(), rate, own, unit), label).not.toBe(textAfter(value, relative(), rate, 0, unit));
+        // At the boundary already, so the wake is a hair of offset away, not a fixed span divided by the rate.
+        expect(own * Math.abs(rate) * (unit === 'ms' ? 1e-3 : 1), label).toBeLessThan(1e-6);
+      }
+    }
+  });
+
   it('agrees with a search of its text at every scale and direction', () => {
     for (const s of [-0.4, -59.5, -61, -3599, 3601, -86399, 86401, -6.9 * 86400, -40 * 86400, 400 * 86400, -2e8]) {
       for (const rate of [-1, 1, -1 / 1000]) {
@@ -175,8 +187,8 @@ describe('relative', () => {
         const own = nextChangeFor(q, rate, undefined, en);
         const found = searchedChange((v) => present(tag(v, relative()), undefined, en).text, s, rate);
         expect(own, `${s} at ${rate}`).toBeGreaterThan(0);
-        // Its own answer lands a millisecond past the change; the search, within its tolerance.
-        expect(Math.abs(own - found), `${s} at ${rate}`).toBeLessThan(Math.max(found * 1e-3, 2e-3 / Math.abs(rate)));
+        // Its own answer lands a hair past the change; the search, within its tolerance.
+        expect(Math.abs(own - found), `${s} at ${rate}`).toBeLessThan(Math.max(found * 1e-3, 1e-9 / Math.abs(rate)));
         expect(textAfter(s, relative(), rate, own)).not.toBe(textAfter(s, relative(), rate, 0));
       }
     }

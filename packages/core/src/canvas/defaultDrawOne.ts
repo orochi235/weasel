@@ -30,6 +30,14 @@ const NOTHING: Bounds = { x: 0, y: 0, width: 0, height: 0 };
 // `globalThis`, not `window`: a render worker has no window, and sets the density it paints at here.
 const ambientDpr = (): number => globalThis.devicePixelRatio || 1;
 
+/** `ctx` filled from `filled`, the view's: a caller's own `scale` stays, and with it the caller's `viewScale`
+ *  or none, never the view's axes beside another view's mean. */
+function withViewScales(ctx: NodePaintCtx, filled: NodePaintCtx): NodePaintCtx {
+  if (ctx.scale === undefined) return { ...ctx, ...filled };
+  const { viewScale: _view, ...rest } = { ...ctx, ...filled, scale: ctx.scale };
+  return ctx.viewScale ? { ...rest, viewScale: ctx.viewScale } : rest;
+}
+
 /** Paint one node the way the kit does by default: dispatch to the first
  *  registered node-shape painter that matches, then draw its `data.label` on
  *  top when it has one and the painter does not draw it itself (`drawsLabel`): on top of a
@@ -45,7 +53,7 @@ export function defaultDrawOne<TData, TLayer extends string, TPose>(
   // A frame builder that knows the density it paints at fills `pixelScale`; the window's is the fallback.
   const paintCtx = !view || ctx?.pixelScale !== undefined
     ? ctx
-    : ctx ? { ...ctx, ...pixelScaleCtx(view, ambientDpr()), ...(ctx.scale !== undefined ? { scale: ctx.scale } : {}) } : pixelScaleCtx(view, ambientDpr());
+    : ctx ? withViewScales(ctx, pixelScaleCtx(view, ambientDpr())) : pixelScaleCtx(view, ambientDpr());
   const rung = ctx?.rung;
   if (rung !== undefined && rung !== 'full') {
     if (rung === 'box') return paintLodBox(node, pose, ctx?.inherited);

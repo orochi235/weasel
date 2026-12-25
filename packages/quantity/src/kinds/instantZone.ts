@@ -58,7 +58,7 @@ const DAY_MS = 86_400_000;
 
 /**
  * Every instant that reads as `wall` in `timeZone`: none where a clock change skips it, two where one repeats it.
- * Of two, the one the offset in force around it points to is first.
+ * Of two, the earlier is first, as `Date` and Temporal's `'compatible'` take it, on either side of UTC.
  */
 export function instantsInZone(wall: WallTime, timeZone: string): number[] {
   const asUtc = utcMs(wall);
@@ -67,7 +67,8 @@ export function instantsInZone(wall: WallTime, timeZone: string): number[] {
     offsetAt(asUtc - near, timeZone), near, offsetAt(asUtc - DAY_MS, timeZone), offsetAt(asUtc + DAY_MS, timeZone),
   ]);
   return [...offsets].map((offset) => asUtc - offset)
-    .filter((ms) => Math.abs(ms) <= MAX_DATE_MS && asUtc - ms === offsetAt(ms, timeZone));
+    .filter((ms) => Math.abs(ms) <= MAX_DATE_MS && asUtc - ms === offsetAt(ms, timeZone))
+    .sort((a, b) => a - b);
 }
 
 /**

@@ -47,6 +47,20 @@ describe('editing a measurement', () => {
     expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 50, y: 0 } });
   });
 
+  it('previews an end dragged onto the other end as the measurement release keeps', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
+    const [id] = rig.ids();
+    const g = rig.press(MEASURE_ACTION_IDS.drag, { x: 0, y: 0 }, { affordance: onHit({ id: id!, part: 'start' }) });
+    g.move({ x: 50, y: 0 });
+    expect(g.handle.previewData?.(id!)).toEqual(rig.scene.get(id as never)!.data);
+    expect(g.handle.previewPose?.(id!)).toEqual(rig.pose(id!));
+    g.move({ x: 10, y: 5 });
+    expect((g.handle.previewData?.(id!) as { measure: { start: unknown } }).measure.start).toEqual({ x: 10, y: 5 });
+    g.end({ x: 50, y: 0 });
+    expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 50, y: 0 } });
+  });
+
   it("holds a dragged end's angle about the other end with Shift, as drawing does", () => {
     const rig = setup();
     rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
@@ -59,6 +73,21 @@ describe('editing a measurement', () => {
       shift: true, params: () => ({ angleStep: Math.PI / 4 }), affordance: onHit({ id: id!, part: 'start' }),
     });
     expect(angle()).toBeCloseTo(Math.PI / 4, 12);
+  });
+
+  it("holds a dragged end to the measurements' shared step, read as the drag runs", () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 50, y: 0 });
+    const [id] = rig.ids();
+    const angle = () => measurementOf(rig.scene.get(id as never))!.angle;
+    rig.ms.angleStep?.set(Math.PI / 4);
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 50, y: 0 }, { x: 50, y: 40 }, { shift: true, affordance: onHit({ id: id!, part: 'end' }) });
+    expect(angle()).toBeCloseTo(-Math.PI / 4, 12);
+    const g = rig.press(MEASURE_ACTION_IDS.drag, { x: 50, y: -50 }, { affordance: onHit({ id: id!, part: 'end' }) });
+    g.move({ x: 50, y: -20 }, true);
+    rig.ms.angleStep?.set(Math.PI / 2);
+    g.end({ x: 50, y: -20 }, 'commit', true);
+    expect(angle()).toBeCloseTo(-Math.PI / 2, 12);
   });
 
   it('carries the whole measurement when the drag starts on its line', () => {
