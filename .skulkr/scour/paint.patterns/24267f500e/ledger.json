@@ -1,0 +1,557 @@
+{
+ "area": "paint.patterns",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/paint/src/mix.ts",
+  "packages/paint/src/paint.ts",
+  "packages/paint/src/paintDefaults.ts",
+  "packages/paint/src/paintKey.ts",
+  "packages/paint/src/paintPreview.ts",
+  "packages/paint/src/paintValue.ts",
+  "packages/paint/src/palette.ts",
+  "packages/paint/src/patternPaint.ts",
+  "packages/paint/src/patternTransform.ts",
+  "packages/paint/src/pbt.fixture.ts",
+  "packages/paint/src/ramp.ts",
+  "packages/paint/src/resolvePaint.ts",
+  "packages/paint/src/scalar.ts",
+  "packages/paint/src/shortArc.ts",
+  "packages/paint/src/strokeTrim.ts",
+  "packages/paint/src/texture.ts",
+  "packages/paint/src/vertexWidth.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.15056920000000001,
+   "minutes": 0.11996666666666667,
+   "at": "2026-12-23T23:46:09.935Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.39194249999999997,
+   "minutes": 1.69705,
+   "at": "2026-12-23T23:47:52.650Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3692265,
+   "minutes": 1.6285666666666667,
+   "at": "2026-12-23T23:49:33.680Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3648384,
+   "minutes": 1.4915833333333335,
+   "at": "2026-12-23T23:51:05.130Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.38397860000000006,
+   "minutes": 1.5553666666666668,
+   "at": "2026-12-23T23:52:39.670Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.37666999999999995,
+   "minutes": 1.6495166666666667,
+   "at": "2026-12-23T23:54:19.686Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Gradient CSS preview drops coincident stops at hard transitions, so the browser blends colors absent from the authored gradient",
+   "where": "packages/paint/src/paintPreview.ts:75",
+   "severity": "low",
+   "scenario": "Red at offsets 0 and 0.5, blue at 0.5 and 1: preview emits red at 45.8% and blue at 50% with no coincident stop, adding blended colors absent from the authored gradient",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "paint",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Gradient swatch preview samples at evenly spaced positions without forwarding stop offsets to the sampler, so a hard color transition becomes a band of blended colors",
+   "where": "packages/paint/src/paintPreview.ts:104",
+   "severity": "low",
+   "scenario": "A gradient with a hard transition between the evenly spaced sample positions shows a band of blended colors in the swatch, while the scene draws an abrupt edge",
+   "cause": "stop offsets not forwarded to the sampler",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Decomposing a pattern transform with zero X scale sets rotation to zero and keeps only the vertical component of the second column, so a rotated pattern's surviving axis changes direction on recomposition",
+   "where": "packages/paint/src/patternTransform.ts:46",
+   "severity": "low",
+   "scenario": "A rotated pattern with zero X scale is edited through the decomposed controls, and its remaining axis loses its direction on recomposition",
+   "cause": "rotation is set to zero when the first column vanishes, so only the vertical component of the second column is retained",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     6
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/paint/src/patternTransform.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "An unparseable gradient stop color can crash a layer chip",
+   "where": "packages/paint/src/paintPreview.ts:165 (paintChipColor)",
+   "severity": "medium",
+   "scenario": "A layer has a gradient with a CSS stop such as var(--accent). paintPreviewCss treats the unparseable stop as a missing preview, but the LayersPanel calls paintChipColor, which passes the stop through sampleGradientStops to throwing parseColor. The layer chip should fall back when no representative color can be computed.",
+   "size": "function",
+   "cause": "throwing gradient sampler in a preview fallback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/paint/src/paintPreview.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A hard stop at the end of a gradient is smeared across the preview",
+   "where": "packages/paint/src/paintPreview.ts:75 (rampSamples)",
+   "severity": "medium",
+   "scenario": "Preview a gradient whose stops are red at 0, red at 1, and blue at 1. The renderer's ramp is red until the endpoint, but 1 is sampled only as blue, so the browser interpolates a red-to-blue band across the last sample interval. The preview should emit the incoming red and the endpoint blue at 100%.",
+   "size": "function",
+   "cause": "endpoint breaks sampled from one side",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/paint/src/paintPreview.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Rounding stop positions erases narrow gradient bands in the preview",
+   "where": "packages/paint/src/paintPreview.ts:105 (sampledStops)",
+   "severity": "low",
+   "scenario": "Use hard stops to place a bright stripe between offsets 0.5001 and 0.5004 in a ramp shown in a wide preview. Both boundaries are emitted at 50.0%, so the CSS stripe has zero width even though the gradient has a nonzero band.",
+   "size": "line",
+   "cause": "CSS stop positions rounded to tenths of a percent",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A malformed eight-digit hex color can become a valid solid",
+   "where": "packages/paint/src/paintDefaults.ts:75 (hasHexAlpha)",
+   "severity": "medium",
+   "scenario": "During text entry, pass #ff0000zz to solid. toHex8 returns the original malformed string, which still passes the length test, so solid truncates it to valid red. paintWithColor also treats it as carrying explicit alpha and drops existing opacity. The unreadable color should stay as written per solid's contract.",
+   "size": "line",
+   "cause": "normalization pass-through mistaken for success",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/paint/src/paintDefaults.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Whitespace around an opaque hex alpha color changes recoloring behavior",
+   "where": "packages/paint/src/paintDefaults.ts:75 (hasHexAlpha)",
+   "severity": "low",
+   "scenario": "Recolor a 50%-opaque paint with pasted text \" #ff0000ff \". The general parser accepts it as opaque red, but the hex-alpha detector misses it, so paintWithColor carries the old 50% opacity. The explicit ff channel should win just as it does without surrounding whitespace.",
+   "size": "line",
+   "cause": "hex alpha detection uses untrimmed input",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The CSS ramp and numeric ramp disagree on a longer arc between equal hues",
+   "where": "packages/paint/src/ramp.ts:55 (colorRampCss)",
+   "severity": "medium",
+   "scenario": "Build a longer-hue HSL ramp from #800000 to #ff0000. rampColor keeps hue at red while interpolating lightness because lerpHueDeg fixes equal hues in place. colorRampCss delegates longer hue to CSS, which takes a full turn for equal hues, so a ramp preview can show a rainbow for red-only samples.",
+   "fix": [
+    "packages/paint/src/hue.ts"
+   ],
+   "size": "design",
+   "cause": "equal-hue policy differs between interpolation paths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Mesh swatches apply opacity separately to each overlapping layer",
+   "where": "packages/paint/src/paintPreview.ts:48 (meshPreview)",
+   "severity": "medium",
+   "scenario": "Preview a mesh whose first patch has four opaque red corners and whose opacity is 0.5. At a chip corner, a half-opaque radial already covers the half-opaque base, giving at least 0.75 alpha. The rendered mesh applies opacity once, giving 0.5.",
+   "size": "function",
+   "cause": "alpha applied before CSS layer compositing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Indexed palette reads can replay generator prefixes exponentially",
+   "where": "packages/paint/src/palette.ts:94 (resolver)",
+   "severity": "medium",
+   "scenario": "Define a generated tint sequence that yields a base and then computes tint i by calling ctx.resolve on tint i-1 in the generator body before yielding. Looking up tint 30 replays the prefix, whose calls to resolve each restart the generator and replay their prefixes again. Each recursive index differs, so cycle detection leaves an exponential walk that can stall an ordinary palette request.",
+   "size": "design",
+   "cause": "prior sequence items recomputed recursively",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Indexed and bulk palette resolution disagree during sequence construction",
+   "where": "packages/paint/src/palette.ts:132 (resolvePaletteColors)",
+   "severity": "medium",
+   "scenario": "A sequence named accent returns [ctx.resolve({ ref: 'accent' }) ? blue : red], using red when its own reference is cyclic. Resolving accent at index 0 marks the reference before calling the factory and yields red. Bulk iteration calls the factory with an empty visited set, so its lookup enters indexed resolution and gets red, causing the outer factory to yield blue for that same index.",
+   "size": "design",
+   "cause": "unguarded sequence factory context in bulk resolution",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/paint/src/palette.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A palette color function that returns itself overflows the stack",
+   "where": "packages/paint/src/palette.ts:85 (visit)",
+   "severity": "low",
+   "scenario": "Two named entries store ColorFn values that return one another directly, as can happen when composing computed palette sources. Looking up either loops through the function branch until it throws a stack overflow. The resolver only detects cycles that pass through ColorRef values.",
+   "size": "function",
+   "cause": "cycle tracking skips callable sources",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Stroke keys collapse marker-only strokes into absent strokes",
+   "where": "packages/paint/src/paintKey.ts:89 (strokeKey)",
+   "severity": "medium",
+   "scenario": "Convert two same-fill text runs to paths, with an end marker on one run's stroke and no line paint, and no stroke on the other. glyphOutlines.paintsOf gives both runs the same paint record because strokeKey returns 'none' for both. Depending on which run comes first the marker is dropped or the marker stroke is shared with the other run. resolveStroke preserves marker-only strokes and path rendering draws the heads separately.",
+   "size": "function",
+   "cause": "stroke identity tests only shaft ink",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/paint/src/paintKey.ts",
+    "packages/text/src/glyphOutlines.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "A zero-weight member can change the hue of a weighted mix",
+   "where": "packages/paint/src/mix.ts:46 (mixRgbaWeighted)",
+   "severity": "medium",
+   "scenario": "Mix transparent red and opaque blue with equal weights in HSL. The hue moves halfway between them and the result is half-alpha magenta. Prepending any zero-weight member makes the first reduction combine two sides with zero weighted alpha, replacing transparent red with transparent black. Its hue is then treated as powerless, and the result becomes half-alpha blue. A member weighing nothing should leave the result intact.",
+   "size": "function",
+   "cause": "zero-weight member seeds the reduction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Scaling a dash returns a type that still promises the original literal values",
+   "where": "packages/paint/src/paint.ts:329 (scaledDash)",
+   "severity": "low",
+   "scenario": "Passing a preset typed as { dashOffset: 2 } and scaling by 3 returns an object whose dashOffset still typechecks as literal 2, although its runtime value is 6. A caller can assign the result to an offset-2 preset without a type error.",
+   "fix": [
+    "packages/paint/src/paint.ts"
+   ],
+   "size": "design",
+   "cause": "changed fields preserve the input's narrowed type",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The image preview can request a different SVG data URI from the one the image paint uses",
+   "where": "packages/paint/src/paintPreview.ts:149 (paintPreviewCss)",
+   "severity": "low",
+   "scenario": "Use an inline SVG data URI containing raw tabs between attributes. The image URL parser strips those tabs. JSON.stringify emits backslash-t in the CSS string, where the CSS tokenizer interprets it as an escaped letter t. The swatch requests modified SVG markup and can fail to decode the image. Quotes and backslashes are separate from the control characters that need CSS-specific escaping.",
+   "fix": [
+    "packages/paint/src/paintPreview.ts"
+   ],
+   "size": "function",
+   "cause": "JSON escaping used for CSS strings",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Image preview crops the picture it promises to show whole",
+   "where": "packages/paint/src/paintPreview.ts:149 (paintPreviewCss)",
+   "severity": "low",
+   "scenario": "Preview a 2:1 picture in a square chip. The CSS cover sizing cuts off a quarter of the source from each side, so the preview can hide distinctive features of a tile even though the helper says it shows the whole picture.",
+   "size": "line",
+   "cause": "cover sizing crops when aspect ratios differ",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "paint",
+ "carried": {
+  "area": "paint",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16677840000000002,
+    "minutes": 0.14915,
+    "at": "2026-11-26T05:15:20.935Z",
+    "findings": 2
+   }
+  ],
+  "lines": 3169
+ },
+ "firstArea": "paint_2",
+ "reviewAt": "2d49eaf1726a48f6aa19ea9b08b4af9ba614e31e",
+ "fixMoves": [
+  {
+   "run": 761,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2df492f229af44a5cede92de566cc0cc23b101a8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "2df492f229af44a5cede92de566cc0cc23b101a8",
+   "to": "2d49eaf1726a48f6aa19ea9b08b4af9ba614e31e",
+   "kept": 0.997
+  }
+ ],
+ "lines": 1547
+}

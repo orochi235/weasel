@@ -1,11 +1,11 @@
 # clock: saturation
 
-Repeated blind reviews of the area `clock` (13 files, 1078 lines) at the frozen commit
+Repeated blind reviews of the area `clock` (14 files, 1078 lines) at the frozen commit
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.27. `skulkr scour report clock` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D19 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report clock` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -29,6 +29,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  12 | claude |        3 |   0 |       17 |   7 |   3 |       24.5 |    7.5 |    14.8% | $1.05 |    $0.62 |     3.7 |
 |  13 | codex  |        1 |   1 |       18 |   8 |   3 |       27.8 |    9.8 |    16.7% | $0.23 |    $0.60 |     0.2 |
 |  14 | codex  |        1 |   0 |       18 |   7 |   4 |       23.7 |    5.7 |    14.0% | $0.14 |    $0.60 |     0.2 |
+|  15 | codex  |       10 |  10 |       28 |  17 |   4 |       61.7 |   33.7 |    29.4% | $0.30 |    $0.40 |     1.3 |
+|  16 | codex  |        7 |   1 |       29 |  12 |  10 |       35.8 |    6.8 |    17.1% | $0.32 |    $0.40 |     1.2 |
+|  17 | codex  |        9 |   3 |       32 |  12 |  10 |       38.8 |    6.8 |    15.1% | $0.33 |    $0.37 |     1.6 |
+|  18 | codex  |        6 |   2 |       34 |  14 |   9 |       44.3 |   10.3 |    16.7% | $0.28 |    $0.36 |     1.0 |
+|  19 | codex  |       11 |   2 |       36 |  13 |  10 |       44.0 |    8.0 |    13.5% | $0.38 |    $0.35 |     1.8 |
 
 ## Estimates
 
@@ -37,9 +42,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         2 |        1 |        1.0 |    0.0 |     0.0% |       – |
-| all sources    | Chao2     |        14 |       18 |       14.0 |   56.0 |    75.7% |       – |
-| codex × claude | Chapman   |         – |       18 |       74.0 |   56.0 |        – |       0 |
+| codex          | Chao2     |         5 |       18 |       20.4 |    2.4 |     9.3% |       – |
+| all sources    | Chao2     |        19 |       36 |       19.0 |  308.0 |    89.5% |       – |
+| codex × claude | Chapman   |         – |       36 |      344.0 |  308.0 |        – |       0 |
 
 ## Defects
 
@@ -65,3 +70,21 @@ Each source's column counts the occasions that found the defect.
 | D16 | A clock that is not seekable still moves its playhead backward or forward when it is declared or overridden, or when its duration or loop is written            | packages/clock/src/clock.ts:142 (applyRun), packages/clock/src/clock.ts:92 (setDuration)                                                   |    10 |     0 |      2 | medium   |
 | D17 | holdPosition treats a record with no duration as if it were recorded under the clock's current duration, so it misplaces the time once the duration has changed | packages/clock/src/hold.ts:74 (elapsedOn)                                                                                                  |    11 |     0 |      1 | low      |
 | D18 | A sleeping clock loop never wakes when its offscreen target is cleared to null, so the playing clock stays frozen                                               | packages/clock/src/useClockLoop.ts:123 (sleeping loop's target check)                                                                      |    13 |     2 |      0 | medium   |
+| D19 | A mix on a different transport passes the ownership check                                                                                                       | packages/clock/src/clock.ts:178 (openTransport)                                                                                            |    15 |     5 |      0 | medium   |
+| D20 | Reset called from a declaration subscriber uses the preceding opening rate                                                                                      | packages/clock/src/clock.ts:304 (declare)                                                                                                  |    15 |     5 |      0 | medium   |
+| D21 | Assigning the handle's frame step has no effect on runTo                                                                                                        | packages/clock/src/clock.ts:290 (createClock)                                                                                              |    15 |     2 |      0 | medium   |
+| D22 | Holding a recorded pass start can restore it into the previous pass                                                                                             | packages/clock/src/hold.ts:96 (elapsedOn)                                                                                                  |    15 |     4 |      0 | medium   |
+| D23 | A recorded default origin inherits the destination clock's new origin                                                                                           | packages/clock/src/hold.ts:87 (elapsedOn)                                                                                                  |    15 |     2 |      0 | medium   |
+| D24 | A span shrink can leave a mixed clock beyond its new end                                                                                                        | packages/clock/src/run.ts:130 (applyRun)                                                                                                   |    15 |     3 |      0 | medium   |
+| D25 | The property-test tolerance accepts any finite position on an endless run                                                                                       | packages/clock/src/pbt.fixture.ts:32 (near)                                                                                                |    15 |     5 |      0 | medium   |
+| D26 | Removing a clock during another clock's frame still lets the removed clock advance once                                                                         | packages/clock/src/useClockLoop.ts:98 (useClockLoop)                                                                                       |    15 |     2 |      0 | medium   |
+| D27 | Visibility targets in popout windows bypass clock gating                                                                                                        | packages/clock/src/useClockLoop.ts:28 (outOfSight)                                                                                         |    15 |     3 |      0 | low      |
+| D28 | A failed sync can strand the only playing clock                                                                                                                 | packages/clock/src/useClockLoop.ts:108 (useClockLoop)                                                                                      |    15 |     2 |      0 | medium   |
+| D29 | Seeking to the end of a pass with a fractional duration can land in the next pass                                                                               | packages/clock/src/hold.ts:23 (seekInPass)                                                                                                 |    16 |     1 |      0 | low      |
+| D30 | A recorded pass end can reopen in the following pass after the loop count changes                                                                               | packages/clock/src/hold.ts:96 (elapsedOn)                                                                                                  |    17 |     1 |      0 | medium   |
+| D31 | A held position with a legacy record that has no duration changes its source duration as the clock resizes                                                      | packages/clock/src/hold.ts:86 (elapsedOn)                                                                                                  |    17 |     1 |      0 | medium   |
+| D32 | runTo rejects a negative target that seek clamps to zero                                                                                                        | packages/clock/src/sync.ts:92 (runForward)                                                                                                 |    17 |     1 |      0 | low      |
+| D33 | A nested override can leave a different override stored from the one applied                                                                                    | packages/clock/src/clock.ts:311 (override)                                                                                                 |    18 |     2 |      0 | medium   |
+| D34 | A ramp that touches the end and reverses stops the run only if a frame lands on the turn                                                                        | packages/clock/src/sync.ts:18 (endPassed)                                                                                                  |    18 |     2 |      0 | medium   |
+| D35 | Property-test comparisons accept a finite and an infinite reading as equal                                                                                      | packages/clock/src/pbt.fixture.ts:32 (near)                                                                                                |    19 |     1 |      0 | low      |
+| D36 | Running to a position already reached leaves the host timestamp anchored                                                                                        | packages/clock/src/sync.ts:116 (runForward)                                                                                                |    19 |     1 |      0 | low      |

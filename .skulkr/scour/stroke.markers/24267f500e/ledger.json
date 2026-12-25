@@ -1,0 +1,612 @@
+{
+ "area": "stroke.markers",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/stroke/src/alignedRibbonStroke.ts",
+  "packages/stroke/src/index.ts",
+  "packages/stroke/src/markerHeads.ts",
+  "packages/stroke/src/markerInset.ts",
+  "packages/stroke/src/markerSites.ts",
+  "packages/stroke/src/offsetPath.ts",
+  "packages/stroke/src/pbt.fixture.ts",
+  "packages/stroke/src/strokeAtScale.ts",
+  "packages/stroke/src/strokeEdge.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1463652,
+   "minutes": 0.11508333333333333,
+   "at": "2026-12-23T22:47:40.162Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3052346,
+   "minutes": 1.3115833333333333,
+   "at": "2026-12-23T22:49:00.673Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4179039,
+   "minutes": 2.3792166666666668,
+   "at": "2026-12-23T22:51:30.395Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2877052,
+   "minutes": 1.0608,
+   "at": "2026-12-23T22:52:36.586Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3742556,
+   "minutes": 1.86575,
+   "at": "2026-12-23T22:54:31.015Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3462922,
+   "minutes": 1.3842333333333334,
+   "at": "2026-12-23T22:56:08.001Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Stroke-edge query ignores stroke.trim, reporting edges on trimmed-away sections and when nothing is drawn",
+   "where": "packages/stroke/src/strokeEdge.ts:72",
+   "severity": "medium",
+   "scenario": "A stroke with a trim window excluding part of the path (or the whole path): the query returns a nearby edge on the excluded section, and a width handle using it locates ink that isn't drawn",
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts"
+   ],
+   "cause": "trim not applied before edge query",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "stroke",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Stroke-edge query ignores stroke trim, so it reports edges on trimmed-away sections the stroke no longer paints",
+   "where": "packages/stroke/src/strokeEdge.ts:71",
+   "severity": "",
+   "scenario": "On a stroke with trim (or dashes), the width-edit tool queries the stroke edge and can offer an edge on a section the stroke does not paint",
+   "cause": "edge query walks the uncut path, ignoring trim and dashes",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Stroke-edge query ignores dashes, so it reports edges inside dash gaps where nothing is painted",
+   "where": "packages/stroke/src/strokeEdge.ts:71",
+   "severity": "medium",
+   "scenario": "On a stroke with trim (or dashes), the width-edit tool queries the stroke edge and can offer an edge on a section the stroke does not paint",
+   "cause": "edge query walks the uncut path, ignoring trim and dashes",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D4",
+   "claim": "Rect-shaped registered markers lose their geometry",
+   "where": "packages/stroke/src/markerHeads.ts:55 (markerShape)",
+   "severity": "medium",
+   "scenario": "Register a marker whose path callback returns a RectPath, as its declared return type permits. markerShape casts the rectangle to PolygonPath without converting it and returns an object with no polygon commands or coordinates. A caller using markerShape as documented receives an invalid polygon.",
+   "fix": [
+    "packages/stroke/src/markerHeads.ts"
+   ],
+   "size": "line",
+   "cause": "path type assertion in place of conversion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Marker reach scales constant geometry as though it were proportional to size",
+   "where": "packages/stroke/src/markerHeads.ts:201 (measureUnitReach)",
+   "severity": "medium",
+   "scenario": "Register a marker whose callback returns a constant circle of radius 10, which MarkerCtx explicitly permits. With marker size 0.25, the drawn circle still reaches 10 units from its anchor, but markerReach budgets about 3.54 units, allowing culling or grab bounds to omit visible ink.",
+   "fix": [
+    "packages/stroke/src/markerHeads.ts"
+   ],
+   "size": "design",
+   "cause": "assumed linear scaling of arbitrary callbacks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Marker placement discards a polygon's coordinate origin",
+   "where": "packages/stroke/src/markerHeads.ts:55 (markerShape)",
+   "severity": "medium",
+   "scenario": "Register a marker whose callback builds a triangle with vertices (0,0), (-8,2), and (-8,-2), using PathBuilder.setOrigin(-8, 0) to store it. The triangle's tip should sit at the marker anchor. Stripping the origin without rebasing the offsets shifts the tip eight units along the marker axis. Reach measurement still reads the original coordinates.",
+   "fix": [
+    "packages/stroke/src/markerHeads.ts"
+   ],
+   "size": "function",
+   "cause": "origin stripped without rebasing coordinates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A fixed-angle inset head can lose contact with its shaft",
+   "where": "packages/stroke/src/markerHeads.ts:145 (markerPlacements)",
+   "severity": "medium",
+   "scenario": "Register a triangle with its tip at the anchor, its rear base one size unit back, an inset of one, and orient: 0. On an upward vertical line the shaft stops one unit short vertically, and markerSites extrapolates vertically back to the original endpoint. markerPlacements rotates the head horizontally around that point, leaving its rear base beside the endpoint instead of at the shaft cut.",
+   "fix": [
+    "packages/stroke/src/markerHeads.ts",
+    "packages/stroke/src/markerSites.ts"
+   ],
+   "size": "function",
+   "cause": "seating uses the automatic angle before fixed orientation overrides it",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Inward offsets cut grooves along interior contour edges",
+   "where": "packages/stroke/src/offsetPath.ts:35 (offsetPath)",
+   "severity": "medium",
+   "scenario": "Fill two same-winding overlapping rectangles with nonzero fill, one spanning x=0–60 and the other x=40–100, both spanning y=0–100. An inward offset of 5 should yield a single rectangle spanning x=5–95 and y=5–95. The stroke band also traces x=40 and x=60, so subtraction cuts through the middle of the filled region.",
+   "fix": [
+    "packages/stroke/src/offsetPath.ts"
+   ],
+   "size": "function",
+   "cause": "band follows authored contours before resolving the filled region",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Outer edge queries select the wrong side of a curved segment",
+   "where": "packages/stroke/src/strokeEdge.ts:167 (inkedSide)",
+   "severity": "medium",
+   "scenario": "Use a closed polygonal path with a convex circular arc whose flattened chords all span substantial lengths, such as a circle approximated with a coarse flattenTolerance. Both sides of a chord midpoint can lie inside the true curve because the fixed 0.001-unit probe is much smaller than the chord's sagitta. If the longest chord is traversed with the interior on its left, the right-side probe still reads as interior and outer alignment selects the inward normal for the entire contour.",
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts"
+   ],
+   "size": "function",
+   "cause": "probing the true fill at a flattened chord midpoint",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Aligned edge queries can return an edge beyond the clipped fill",
+   "where": "packages/stroke/src/strokeEdge.ts:79 (nearestStrokeEdge)",
+   "severity": "medium",
+   "scenario": "An inner stroke of width 12 on a 100-by-8 rectangle fills its entire interior. At the midpoint of the long side, the search computes a 12-unit inward edge distance, placing the proposed edge outside the shape. The rendered ribbon is clipped to the fill, whose opposite side is only 8 units away.",
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts"
+   ],
+   "size": "design",
+   "cause": "doubled side widths are returned without fill clipping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A seated marker can extend outside the reach markerReach reports",
+   "where": "packages/stroke/src/markerHeads.ts:248 (markerReach)",
+   "severity": "medium",
+   "scenario": "Use an end marker of size 10 with inset 3 and linear geometry from x=-3 to x=10 marker units on M0 0 L100 0 L100 29. The ribbon cuts at (99,0), and the head is seated at (129,0), pointing right. Its forward point reaches x=229, beyond x≈200 from padding the path bounds by the reported marker reach.",
+   "size": "function",
+   "cause": "reach includes the shape radius but omits the seating translation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/markerHeads.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Marker overlap order changes when a view stretches",
+   "where": "packages/stroke/src/markerHeads.ts:133 (markerPlacements)",
+   "severity": "low",
+   "scenario": "On a short open polyline use overlapping world-size start and end markers and a screen-size mid marker with distinct opaque fills. A uniform view emits start, mid, end. A stretched view groups the two world markers and emits start, end, mid, so the mid marker now covers the end marker wherever they overlap. The renderer paints the placements in returned order, so the stacking order should stay stable across views.",
+   "size": "function",
+   "cause": "grouping by metric changes paint order",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Repeated endpoint vertices bypass butt and square cap handling in the stroke-edge query",
+   "where": "packages/stroke/src/strokeEdge.ts:101 (nearestStrokeEdge)",
+   "severity": "medium",
+   "scenario": "Query a width-10 butt stroke of M0 0 L0 0 L20 0 at (-3,0). The initial zero-length span is skipped and the first nonzero span is no longer index zero. The query falls through to radialGap and reports -2, inside ink, even though the butt stroke stops at x=0. Cap classification should use the first and last nonzero spans, as ribbon expansion does.",
+   "size": "function",
+   "cause": "cap checks use raw segment indices after skipping degenerate spans",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Round cap hit testing uses the wrong center for asymmetric widths",
+   "where": "packages/stroke/src/strokeEdge.ts:104 (nearestStrokeEdge)",
+   "severity": "medium",
+   "scenario": "Give both ends of a horizontal open line left width 2 and right width 8 and use round caps. At the start, the ribbon constructs a semicircle of radius 5 centered at (0,3). Query (-7,3). The function measures from (0,0) against the right width 8 and reports a negative gap, but the point is 2 units outside the actual cap.",
+   "size": "function",
+   "cause": "cap radius is treated as one side's width and the cap center stays on the path",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "An authored mid vertex coincident with the path's start or end loses its marker",
+   "where": "packages/stroke/src/markerSites.ts:108 (markerSites)",
+   "severity": "low",
+   "scenario": "Put a mid marker on M0 0 L0 0 L20 0. The second authored anchor is interior, and the outgoing segment supplies a direction. prevDistinct finds no incoming direction and the function drops the marker altogether. The mid marker should use the available direction at the repeated vertex, as endpoint orientation already does for a zero-length neighboring segment.",
+   "size": "function",
+   "cause": "missing one side of the bisector suppresses the placement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Asymmetric stroke edge queries can return the farther edge instead of the nearest one",
+   "where": "packages/stroke/src/strokeEdge.ts:96 (nearestStrokeEdge)",
+   "severity": "medium",
+   "scenario": "On a horizontal centered stroke with left distance 1 and right distance 9 at both endpoints, query an interior point 0.5 units to the right of the centerline. The left edge is 1.5 units away and the right edge is 8.5 units away. The side is chosen by the sign of the centerline distance, so the right edge wins without comparing distances.",
+   "size": "function",
+   "cause": "choosing a side before measuring the two edge distances",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A self-crossing aligned stroke reports ink on the wrong side of a segment",
+   "where": "packages/stroke/src/strokeEdge.ts:82 (nearestStrokeEdge)",
+   "severity": "medium",
+   "scenario": "An inner stroke on the bow tie (0,0) → (100,100) → (0,100) → (100,0) → close has fill on opposite sides of the first diagonal before and after its crossing. The hit test samples one side once for the entire run, so a query near at least one half of that diagonal measures an edge on the uninked side.",
+   "size": "design",
+   "cause": "treating the fill side as constant across a subpath",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Marker callbacks receive unresolved screen stroke widths",
+   "where": "packages/stroke/src/markerHeads.ts:98 (markerHeads)",
+   "severity": "medium",
+   "scenario": "Register a marker that branches on the numeric resolved width documented by MarkerCtx, then call markerHeads with stroke.width={px: 4} and strokeWidth=2. The callback receives the screen length object and takes the wrong branch even though the resolved width was supplied.",
+   "fix": [
+    "packages/stroke/src/markerHeads.ts"
+   ],
+   "size": "line",
+   "cause": "original stroke passed to geometry callback",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A rounded authored corner can receive two mid markers",
+   "where": "packages/stroke/src/markerSites.ts:105 (markerSites)",
+   "severity": "medium",
+   "scenario": "Put a dot mid marker on a two-segment elbow and round its single interior anchor. extractPolylines indexes the expanded cut, so the two arc endpoints both pass the authored-anchor test. The stroke gets two dots for its one authored interior vertex.",
+   "fix": [
+    "packages/stroke/src/markerHeads.ts",
+    "packages/stroke/src/markerSites.ts"
+   ],
+   "size": "design",
+   "cause": "expanded corner anchors mistaken for authored anchors",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Combined start and end marker insets can consume a short connector without either head noticing",
+   "where": "packages/stroke/src/markerSites.ts:141 (seated)",
+   "severity": "low",
+   "scenario": "Put inset-8 start and end heads on a 12-unit connector. The ribbon trims both insets together and disappears. Each marker seats independently as if enough shaft remains at its cut, yielding crossed seating points and overlapping heads. The documented fallback for an inset that consumes the run should be decided from the actual shared ribbon cut.",
+   "fix": [
+    "packages/stroke/src/markerSites.ts",
+    "packages/stroke/src/markerHeads.ts"
+   ],
+   "size": "function",
+   "cause": "independent endpoint trimming",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "stroke",
+ "carried": {
+  "area": "stroke",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2454836,
+    "minutes": 0.24185,
+    "at": "2026-11-26T23:10:23.376Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ],
+  "lines": 3497
+ },
+ "firstArea": "stroke_1",
+ "reviewAt": "b8fcd0d81a87d94b0c351c248fc0bbeaa8b4d1bf",
+ "fixMoves": [
+  {
+   "run": 757,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "ac3dc806ffc7f0444d416ef5cc8dab05d6c92348",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ac3dc806ffc7f0444d416ef5cc8dab05d6c92348",
+   "to": "b8fcd0d81a87d94b0c351c248fc0bbeaa8b4d1bf",
+   "kept": 0.937,
+   "gained": 1
+  }
+ ],
+ "lines": 800
+}

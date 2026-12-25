@@ -6,9 +6,11 @@
   "packages/diagram-formats/src/mermaid/c4/parse.ts",
   "packages/diagram-formats/src/mermaid/c4/read.ts",
   "packages/diagram-formats/src/mermaid/c4/write.ts",
+  "packages/diagram-formats/src/mermaid/class/coverage.ts",
   "packages/diagram-formats/src/mermaid/class/parse.ts",
   "packages/diagram-formats/src/mermaid/class/read.ts",
-  "packages/diagram-formats/src/mermaid/class/write.ts"
+  "packages/diagram-formats/src/mermaid/class/write.ts",
+  "packages/diagram-formats/src/mermaid/common/coverage.ts"
  ],
  "occasions": [
   {
@@ -22,6 +24,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2976428,
+   "minutes": 1.0383166666666666,
+   "at": "2026-12-24T07:31:59.074Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3127842,
+   "minutes": 1.4244666666666665,
+   "at": "2026-12-24T07:33:25.576Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3169683,
+   "minutes": 1.1503,
+   "at": "2026-12-24T07:34:35.809Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3254568,
+   "minutes": 1.2478333333333333,
+   "at": "2026-12-24T07:35:52.034Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3334786,
+   "minutes": 1.3528666666666667,
+   "at": "2026-12-24T07:37:14.262Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -214,6 +271,456 @@
      9
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "C4 export can change a bracket-only relationship label into technology",
+   "where": "packages/diagram-formats/src/mermaid/c4/write.ts:92 (C4Writer.rel)",
+   "severity": "medium",
+   "scenario": "Import Rel(a, b, \"[pending]\") and export the page. The writer emits an empty relationship label and puts \"pending\" in the technology argument, changing the meaning in Mermaid.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/c4/read.ts"
+   ],
+   "size": "design",
+   "cause": "label and technology share an ambiguous flattened string",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "C4 boundary export interprets ordinary bracketed titles as types",
+   "where": "packages/diagram-formats/src/mermaid/c4/write.ts:66 (C4Writer.boundary)",
+   "severity": "medium",
+   "scenario": "Import Boundary(a, \"Payments [system]\") with a body. The generic boundary comes back as System_Boundary(a, \"Payments\"), changing the macro and title.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/c4/read.ts",
+    "packages/diagram-formats/src/mermaid/c4/write.ts"
+   ],
+   "size": "design",
+   "cause": "boundary title and type share an ambiguous flattened string",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Compact class aggregation changes the source class ID",
+   "where": "packages/diagram-formats/src/mermaid/class/parse.ts:37 (ClassParser.stmt)",
+   "severity": "medium",
+   "scenario": "With classes Order and Item declared, Ordero--Item is read as an unmarked connector from a new Ordero class. The greedy source ID consumes the aggregation token o before the optional source head can match it.",
+   "size": "function",
+   "cause": "source identifier takes precedence over an adjacent aggregation token",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/class/parse.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Class members declared inside namespaces can escape to the root",
+   "where": "packages/diagram-formats/src/mermaid/class/read.ts:62 (ClassReader.walk)",
+   "severity": "medium",
+   "scenario": "Put A : +run() within namespace Tools without a separate class A declaration. The member creates A at the root even though the surrounding namespace is available and a class block in that same position would place A inside Tools.",
+   "size": "function",
+   "cause": "implicit class declarations discard the current namespace",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/class/read.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A class note connector can lose its edge label without warning",
+   "where": "packages/diagram-formats/src/mermaid/class/write.ts:82 (ClassWriter.constructor)",
+   "severity": "medium",
+   "scenario": "Export a note with one connector to a class whose edge label is \"review before release\". The connector becomes a note for statement, its label disappears, and class coverage marks that label as kept.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/class/coverage.ts",
+    "packages/diagram-formats/src/mermaid/class/write.ts"
+   ],
+   "size": "function",
+   "cause": "note connector conversion bypasses relation field handling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Collapsed class notes lose their hidden text on export",
+   "where": "packages/diagram-formats/src/mermaid/class/write.ts:146 (ClassWriter.noteLines)",
+   "severity": "medium",
+   "scenario": "Export a note with a header and body rows while it is collapsed. Class coverage says collapsed shapes are written open, but noteLines calls nodeLines, which takes only the visible header. Reimporting the note cannot recover its body.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/class/coverage.ts"
+   ],
+   "size": "function",
+   "cause": "note export flattens drawn rows while class export uses all rows",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Class relation references reject generic arguments containing spaces",
+   "where": "packages/diagram-formats/src/mermaid/class/parse.ts:35 (ClassParser.stmt)",
+   "severity": "low",
+   "scenario": "Declare class Items~List of Item~ and then use Items~List of Item~ --> Owner. The class declaration accepts the generic, but the relation fails to parse because its separate ID expression forbids spaces inside the generic suffix.",
+   "size": "function",
+   "cause": "declaration and reference use different generic grammars",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "C4 reader drops named values for fields it already represents",
+   "where": "packages/diagram-formats/src/mermaid/c4/read.ts:68 (C4Reader.walk)",
+   "severity": "medium",
+   "scenario": "`Container(api, \"API\", $techn=\"Go\", $descr=\"Handles orders\")` imports without technology or description. The parser collects both named values, and the equivalent positional call produces both rows.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/c4/read.ts"
+   ],
+   "size": "function",
+   "cause": "supported fields are read only from positional arguments",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "C4 writer silently drops a rectangular outline when the stereotype requires a different shape",
+   "where": "packages/diagram-formats/src/mermaid/c4/write.ts:50 (C4Writer.element)",
+   "severity": "low",
+   "scenario": "A system database is imported and its outline is changed to `rect`. Export emits `SystemDb` and the cylinder returns on reimport. The allowlist suppresses the outline-loss warning even though the emitted macro cannot draw the chosen rectangle.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/c4/write.ts"
+   ],
+   "size": "line",
+   "cause": "unconditional outline exemptions ignore the resolved kind",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Generics on classes declared implicitly by a relation disappear",
+   "where": "packages/diagram-formats/src/mermaid/class/parse.ts:35 (RELATION)",
+   "severity": "medium",
+   "scenario": "`Repository~User~ --> Store` creates the implicit Repository class, but its name row loses `<User>`. Adding a separate declaration with exactly the same generic preserves it.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/class/read.ts"
+   ],
+   "size": "function",
+   "cause": "the relation grammar consumes generic text without retaining it",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An explicit down direction disappears on class diagram round-trip",
+   "where": "packages/diagram-formats/src/mermaid/class/write.ts:168 (writeClassDiagram)",
+   "severity": "low",
+   "scenario": "Import `direction TB`, export the resulting page and import it again. The first page has `direction: 'down'` and the second has no direction, despite coverage promising to retain it.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/class/write.ts"
+   ],
+   "size": "line",
+   "cause": "writer elides an explicit default that reader leaves unset",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Positioned nodes lose explicit dimensions without a size warning",
+   "where": "packages/diagram-formats/src/mermaid/common/coverage.ts:37 (mermaidNode)",
+   "severity": "medium",
+   "scenario": "Export a positioned class box with a short title and an explicit width of 400. The class text discards both the position and width. Only the position loss is reported, although the explicit width is independent of where the box was placed.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/common/coverage.ts"
+   ],
+   "size": "line",
+   "cause": "a position suppresses warnings for both explicit dimensions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "C4 styling macros silently discard colors given positionally",
+   "where": "packages/diagram-formats/src/mermaid/c4/read.ts:125 (elementStyle and relStyle)",
+   "severity": "medium",
+   "scenario": "After declaring a system a, `UpdateElementStyle(a, \"red\")` leaves its fill unchanged and emits no warning. After declaring a relationship, `UpdateRelStyle(a, b, \"red\", \"blue\")` likewise loses the text and line colors. The same colors supplied by name are applied.",
+   "size": "function",
+   "cause": "color lookups ignore positional arguments",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Nested generics break when the inner type starts with a non-ASCII letter",
+   "where": "packages/diagram-formats/src/mermaid/class/read.ts:28 (angled)",
+   "severity": "medium",
+   "scenario": "`class Index~List~客户~~` should display Index<List<客户>>. The tilde before 客 is treated as a closing bracket, producing Index<List>客户>>. The declaration parser already accepts the characters.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/class/write.ts"
+   ],
+   "size": "function",
+   "cause": "tilde direction uses an ASCII word-character test",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "On class export a multiline stereotype row takes the class name's place",
+   "where": "packages/diagram-formats/src/mermaid/class/write.ts:37 (classParts)",
+   "severity": "low",
+   "scenario": "Export a class whose heading rows are a label containing `<<service\\ninternal>>` with an actual newline, followed by the label Customer. The first row becomes the display name and Customer becomes an attribute. With a single-line stereotype the same rows produce an annotation and the display name Customer.",
+   "size": "function",
+   "cause": "heading stereotype recognition excludes line breaks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Explicit empty C4 element names become aliases",
+   "where": "packages/diagram-formats/src/mermaid/c4/read.ts:72 (C4Reader.walk)",
+   "severity": "low",
+   "scenario": "A label-free box exported as `System(payments, \"\")` comes back with the visible name `payments`. The explicit empty name should stay empty, with the alias used as a fallback for omitted names.",
+   "size": "line",
+   "cause": "empty text treated as an omitted argument",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Multiline class annotations are reimported as members",
+   "where": "packages/diagram-formats/src/mermaid/class/write.ts:103 (ClassWriter.node)",
+   "severity": "low",
+   "scenario": "A class box with annotation row `<<internal\\nservice>>` and name row `Billing` writes the annotation across two physical lines. Reimport interprets the fragments as two attributes. The writer should preserve it as one annotation or warn about flattening it.",
+   "size": "function",
+   "cause": "annotations bypass single-line encoding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Class export silently discards the end markers of a connector that attaches a note",
+   "where": "packages/diagram-formats/src/mermaid/class/write.ts:171 (writeClassDiagram)",
+   "severity": "medium",
+   "scenario": "Export a note with one connector to a class, labeled \"Review before release\" and with an arrowhead. The edge is removed from relation output and encoded only as `note for Class`. Import recreates a dashed, headless, unlabeled connector, and export reports no loss for the label or arrowhead. The ordinary relation path accounts for these fields.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/class/coverage.ts"
+   ],
+   "size": "function",
+   "cause": "ordinary connector coverage is applied before note attachments take a separate output path",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "C4 parser rejects macro calls wrapped across several lines",
+   "where": "packages/diagram-formats/src/mermaid/c4/parse.ts:66 (block)",
+   "severity": "medium",
+   "scenario": "Format a long C4 element over two lines, with `Container(api, \"API\",` on one line and `\"Node.js\", \"Handles requests\")` on the next. The importer throws at the first line although the same macro and arguments on one line import successfully. The macro regexp's dot-all flag cannot help because it only receives the first statement line.",
+   "size": "function",
+   "cause": "calls are matched independently against physical lines",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -352,8 +859,39 @@
     "at": "2026-11-26T11:03:13.692Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4066
  },
  "lines": 935,
- "firstArea": "diagram-formats.mermaid.part1_2"
+ "firstArea": "diagram-formats.mermaid.part1_2",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 627,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "446c83fc16c928210ae42521d9b7e25db2e05d25",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "446c83fc16c928210ae42521d9b7e25db2e05d25",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.834,
+   "gained": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 6,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  }
+ ]
 }

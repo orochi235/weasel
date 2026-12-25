@@ -9,9 +9,7 @@
   "packages/diagram-formats/src/mermaid/gantt/write.ts",
   "packages/diagram-formats/src/mermaid/gitgraph/parse.ts",
   "packages/diagram-formats/src/mermaid/gitgraph/read.ts",
-  "packages/diagram-formats/src/mermaid/gitgraph/write.ts",
-  "packages/diagram-formats/src/mermaid/journey/read.ts",
-  "packages/diagram-formats/src/mermaid/journey/write.ts"
+  "packages/diagram-formats/src/mermaid/gitgraph/write.ts"
  ],
  "occasions": [
   {
@@ -25,6 +23,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3470634,
+   "minutes": 1.2744666666666666,
+   "at": "2026-12-24T07:07:40.354Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3795655,
+   "minutes": 1.54075,
+   "at": "2026-12-24T07:09:15.389Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4296346,
+   "minutes": 2.1555999999999997,
+   "at": "2026-12-24T07:11:26.184Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3672084,
+   "minutes": 1.6376,
+   "at": "2026-12-24T07:13:06.785Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.407404,
+   "minutes": 2.301266666666667,
+   "at": "2026-12-24T07:15:26.402Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -46,6 +99,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "diagram-formats.mermaid.charts",
+    "id": "D5"
    }
   },
   {
@@ -222,6 +279,10 @@
     "sightings": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "diagram-formats.mermaid.charts",
+    "id": "D6"
    }
   },
   {
@@ -241,6 +302,343 @@
     "id": "D30",
     "sightings": [
      10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Flowchart export discards the default connector width and dash pattern",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/write.ts:133 (MermaidWriter.styles)",
+   "severity": "medium",
+   "scenario": "Export a graph with a default connector width of 2 px and dash pattern [8, 4]. The link syntax captures only the dotted category, and the default link style emits only stroke and label colors. Edges inheriting the default fail to recover its width and dash pattern, while equivalent per-edge overrides can be serialized.",
+   "size": "function",
+   "cause": "link style delta assumes an emitted default",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/flowchart/write.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Mermaid dispatch mistakes accessibility metadata before a plot header for the diagram kind",
+   "where": "packages/diagram-formats/src/mermaid/format.ts:117 (kindOf)",
+   "severity": "medium",
+   "scenario": "Read a document beginning with `accTitle: Release schedule`, then `gantt` and a task. The Gantt reader's statement scanner consumes the accessibility title and finds the header, but format-level detection rejects the document and direct format-level reading sends it to the flowchart reader.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/common/header.ts"
+   ],
+   "size": "function",
+   "cause": "header probe and statement scanner recognize different metadata",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "GitGraph export collapses distinct branch names and commit IDs containing line breaks",
+   "where": "packages/diagram-formats/src/mermaid/gitgraph/write.ts:21 (spellings)",
+   "severity": "medium",
+   "scenario": "Export two branches named `Release Candidate` and `Release\\nCandidate` after a main commit. Both declarations are written as `branch \"Release Candidate\"`, so import rejects the second branch. Commit IDs with the same difference likewise collide and their references lose their distinction.",
+   "size": "function",
+   "cause": "uniqueness assigned before flattening line breaks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/gitgraph/write.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Gantt export writes comma-formatted dates as extra task fields",
+   "where": "packages/diagram-formats/src/mermaid/gantt/write.ts:42 (taskItems)",
+   "severity": "medium",
+   "scenario": "Use the plot date format `YYYY[,]MM-DD` with a task whose ID is `kickoff`, start date is `2026,01-05` and duration is one day. Export returns `Kickoff :kickoff, 2026,01-05, 1d` without warning. Import sees four items and throws. The plot date-format editor supports literal commas.",
+   "size": "design",
+   "cause": "date serialization shares the task field delimiter",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/gantt/parse.ts",
+    "packages/diagram-formats/src/mermaid/gantt/write.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "GitGraph import takes a main branch name from unrelated configuration",
+   "where": "packages/diagram-formats/src/mermaid/gitgraph/read.ts:22 (readMermaidGitGraph)",
+   "severity": "low",
+   "scenario": "Import a GitGraph whose front matter contains `config:\\n  other:\\n    mainBranchName: trunk` and whose body includes `commit` and `checkout main`. The setting lookup matches the key without checking its parent section. Replay starts on trunk and throws on the valid checkout of main.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/common/setting.ts"
+   ],
+   "size": "function",
+   "cause": "setting lookup ignores configuration nesting",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Flowchart export omits edge identifiers that require renaming",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/write.ts:54 (MermaidWriter.namedEdges)",
+   "severity": "medium",
+   "scenario": "Export an edge from `a` to `b` with ID `review handoff`. The writer allocates `review_handoff` but excludes renamed IDs from explicit emission. The exported edge is anonymous and import gives it `a-b` instead of the unique sanitized ID.",
+   "size": "function",
+   "cause": "edge naming tests the original ID instead of its allocated spelling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Flowchart export spells an ID shared by a node and an edge as an explicit edge ID that import cannot retain",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/write.ts:55 (namedEdges)",
+   "severity": "low",
+   "scenario": "Export nodes A and B and an A-to-B edge whose ID is B. The naming loop adds B as an explicit edge ID even though the node already occupies it. The next simulation still assigns A-B, and export nevertheless emits B@, which cannot preserve the supplied identity.",
+   "size": "function",
+   "cause": "explicit ID eligibility ignores IDs reserved by nodes and clusters",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A DOT block comment after the graph header makes extensionless import select Mermaid",
+   "where": "packages/diagram-formats/src/mermaid/format.ts:109 (bracedBody)",
+   "severity": "medium",
+   "scenario": "Import extensionless DOT text with lines graph, /* generated */, and { a -- b }. DOT detects it, but the Mermaid detector stops at the block comment before seeing the opening brace and also claims it. The format registry chooses Mermaid first.",
+   "size": "function",
+   "cause": "DOT block comments are missing from the brace lookahead",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Gantt export can turn a missing dependency into a dependency on an unrelated task",
+   "where": "packages/diagram-formats/src/mermaid/gantt/write.ts:58 (taskIds)",
+   "severity": "medium",
+   "scenario": "Import a dated task with ID draft#1 and a second task starting after draft_1, as can happen when someone mistypes the ID in a Mermaid file. The reader keeps the unresolved reference. Export renames draft#1 to draft_1, and the next import now schedules the second task after the first.",
+   "size": "function",
+   "cause": "generated spellings reserve defined IDs but ignore unresolved references",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/gantt/write.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "GitGraph export leaves references to generated commit IDs unresolved in Mermaid",
+   "where": "packages/diagram-formats/src/mermaid/gitgraph/write.ts:61 (commandLine)",
+   "severity": "medium",
+   "scenario": "Start with an unlabelled commit on main, branch to feature, make an unlabelled commit, return to main, and cherry-pick the feature commit by its Weasel replay ID #1. Export writes the feature commit without an ID and writes cherry-pick id: \"#1\". Mermaid gives unlabelled commits its own IDs, so that reference cannot reliably identify the feature commit there. The same gap applies to a merge parent named by a replay-generated ID.",
+   "size": "function",
+   "cause": "references are exported without materializing the implicit IDs they name",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/gitgraph/write.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "GitGraph export flattens line breaks in a main branch reference but preserves them in its declaration, so the two spellings differ",
+   "where": "packages/diagram-formats/src/mermaid/gitgraph/write.ts:91 (writeMermaidGitGraph)",
+   "severity": "medium",
+   "scenario": "Call setGitMainBranch with \"release\\nmain\" on a graph containing a checkout of main. The setter accepts the name and updates the checkout. Export quotes the newline in front matter, but emits checkout \"release main\". Reimport restores the newline from front matter and rejects the checkout as an unknown branch. Likewise, two ordinary branch names that become equal after newline flattening are numbered before the flattening happens and import as duplicate branches.",
+   "size": "function",
+   "cause": "line break normalization happens after identity allocation and only in command text",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/gitgraph/write.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Naming a Gantt dependency during export can change which task it follows",
+   "where": "packages/diagram-formats/src/mermaid/gantt/write.ts:45 (taskItems)",
+   "severity": "medium",
+   "scenario": "Import two dated tasks with the same id `build`, then give the following task an id and a previous start through the plot setters. Its start uses the second build task's end in the plot. Export emits `after build`, which the importer accepts and the scheduler resolves to the first build task, moving the following task.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/gantt/write.ts"
+   ],
+   "size": "function",
+   "cause": "positional dependency is serialized as a nonunique id reference",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Gantt export reports a dependency fallback even when another of the task's dependency targets survives",
+   "where": "packages/diagram-formats/src/mermaid/gantt/write.ts:32 (writableIds)",
+   "severity": "low",
+   "scenario": "Give the first task the id `a` and an implicit start, give a later task `b` an explicit date, then start a third task `after a b`. Export drops `a` and retains `after b`, yet warns that tasks naming a dropped id follow the preceding task or last a day. The warning should describe the surviving dependency and reserve fallback wording for references that become empty.",
+   "size": "function",
+   "cause": "warning checks for any removed target",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Gantt export can turn a duration into a calendar date on reimport",
+   "where": "packages/diagram-formats/src/mermaid/gantt/write.ts:42 (taskItems)",
+   "severity": "low",
+   "scenario": "Use `dateFormat: 'D[d]'`, a task starting on `2d`, and an end specified as a duration of three days. The writer emits `3d` as its end. The reader checks the date format first and treats that text as the third day of the month, so the task no longer lasts three days.",
+   "size": "function",
+   "cause": "duration spelling can match the active custom date format",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
@@ -381,8 +779,39 @@
     "at": "2026-11-26T11:03:13.692Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4066
  },
  "lines": 884,
- "firstArea": "diagram-formats.mermaid.part1_5"
+ "firstArea": "diagram-formats.mermaid.part1_5",
+ "reviewAt": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+ "fixMoves": [
+  {
+   "run": 758,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "782bdcc73273934370e309decae47f5b85029b82",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "782bdcc73273934370e309decae47f5b85029b82",
+   "to": "8a4bee0215acf9a692d036d200c1b565d22bcbf4",
+   "kept": 0.905,
+   "lost": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "8a4bee0215acf9a692d036d200c1b565d22bcbf4",
+   "to": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "changed": true
+  }
+ ]
 }
