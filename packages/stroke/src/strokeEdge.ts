@@ -95,6 +95,8 @@ export function nearestStrokeEdge(
     const n = P.length / 2;
     const segCount = pl.closed ? n : n - 1;
     const inked = align === 'center' ? null : inkedSide(path, P, segCount, align === 'inner');
+    // An open run's caps sit on its first and last spans of any length, as the ribbon puts them.
+    const [first, last] = pl.closed ? [-1, -1] : spanEnds(P, segCount);
     for (let i = 0; i < segCount; i++) {
       const j = (i + 1) % n;
       const ax = P[i * 2], ay = P[i * 2 + 1];
@@ -117,7 +119,7 @@ export function nearestStrokeEdge(
       const left = inked === 'right' ? 0 : scale * (w / 2 - o);
       const right = inked === 'left' ? 0 : scale * (w / 2 + o);
       const edge = side === 'right' ? right : left;
-      const past = pl.closed ? 0 : pastEnd(x - ax, y - ay, dx, dy, len, i === 0, i === segCount - 1);
+      const past = pl.closed ? 0 : pastEnd(x - ax, y - ay, dx, dy, len, i === first, i === last);
       const sign = side === 'right' ? 1 : -1;
       const { gap, ...outline } = edgePointNear(x, y, {
         fx, fy, nx: rx * sign, ny: ry * sign, edge, acrossInk: on !== side,
@@ -171,6 +173,19 @@ function segmentOf(pl: Polyline, sources: Uint32Array | null, i: number, j: numb
     to: authored(closes ? pl.closeAnchor ?? A?.[0] ?? 0 : B?.[j] ?? j),
     t: lerp(start, end, f),
   };
+}
+
+/** The first and last of a polyline's `segCount` spans that have any length; -1 for both when none has. */
+function spanEnds(P: ArrayLike<number>, segCount: number): [number, number] {
+  const n = P.length / 2;
+  const long = (i: number) => {
+    const j = (i + 1) % n;
+    return P[j * 2] !== P[i * 2] || P[j * 2 + 1] !== P[i * 2 + 1];
+  };
+  let first = 0, last = segCount - 1;
+  while (first < segCount && !long(first)) first++;
+  while (last > first && !long(last)) last--;
+  return first < segCount ? [first, last] : [-1, -1];
 }
 
 /** How far a point `(px, py)` from a segment's start, the segment running `(dx, dy)` of length `len`, lies past the

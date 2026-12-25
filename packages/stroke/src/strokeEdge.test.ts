@@ -49,6 +49,17 @@ describe('nearestStrokeEdge', () => {
     expect(nearestStrokeEdge(LINE, wide, 123, 24)!.gap).toBeCloseTo(5, 6);
   });
 
+  it('caps an open end at its first and last spans of any length, however many times its end vertex repeats', () => {
+    const wide: Stroke = { ...stroke, width: 10 };
+    const starts = new PathBuilder().moveTo(0, 0).lineTo(0, 0).lineTo(20, 0).build();
+    const ends = new PathBuilder().moveTo(0, 0).lineTo(20, 0).lineTo(20, 0).lineTo(20, 0).build();
+    for (const [path, x] of [[starts, -3], [ends, 23]] as const) {
+      expect(nearestStrokeEdge(path, { ...wide, cap: 'butt' }, x, 0)!.gap).toBeCloseTo(Math.hypot(3, 5), 6);
+      expect(nearestStrokeEdge(path, { ...wide, cap: 'square' }, x, 0)!.gap).toBeCloseTo(-5, 6);
+      expect(nearestStrokeEdge(path, { ...wide, cap: 'round' }, x < 0 ? x - 4 : x + 4, 0)!.gap).toBeCloseTo(2, 6);
+    }
+  });
+
   it('takes the side a point is on beside a corner and in the wedge outside it', () => {
     const corner = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).build();
     const wide: Stroke = { ...stroke, width: 20 };
