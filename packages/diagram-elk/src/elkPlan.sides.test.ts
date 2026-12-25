@@ -91,3 +91,23 @@ describe('toElk ends that name no port on a node with a fixed one', () => {
     expect(route('za').endPoint).toEqual({ x: a.x! + 40, y: a.y! });
   });
 });
+
+describe('elkPlan on a straight edge between fractional boxes', () => {
+  it('adds no waypoints where ELK\'s end and the port differ by rounding', async () => {
+    let rounded = 0;
+    for (const x of [0.1, 0.7, 1.3, 12.9, 33.3]) for (const shift of [0.2, 0.3, 0.6, 7.1]) for (const width of [83.7, 61.3]) {
+      const pin = x + shift;
+      const d = pin - x;
+      if (x + width / 2 + d !== x + d + width / 2) rounded++;
+      const graph = graphOf([
+        node('a', { pinned: true, bounds: { x: pin, y: 0, width, height: 40 } }),
+        node('b', { bounds: { x: 0, y: 0, width, height: 40 } }),
+      ], [{ id: 'ab', from: 'a', to: 'b' }]);
+      const plan = await elkPlan(graph, { elk: laidAs([{ x, y: 0 }, { x, y: 200 }], [{ x: x + width / 2, y: 40 }, { x: x + width / 2, y: 200 }]) });
+      const label = `${x} ${shift} ${width}`;
+      expect(plan.waypoints?.get('ab'), label).toBeUndefined();
+      expect(plan.routes.get('ab')!.length, label).toBe(2);
+    }
+    expect(rounded).toBeGreaterThan(0);
+  });
+});

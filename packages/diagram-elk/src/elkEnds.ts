@@ -99,19 +99,25 @@ function approachFace(box: Bounds, end: Vec2, next: Vec2): Face {
 function ontoPort(route: readonly Vec2[], port: Vec2): Vec2[] {
   const [end, next, after] = [route[0]!, route[1]!, route[2]];
   const rest = route.slice(1);
-  const vertical = end.x === next.x && end.y !== next.y;
-  if (!vertical && !(end.y === next.y && end.x !== next.x)) return [port, ...rest];
+  const vertical = same(end.x, next.x) && !same(end.y, next.y);
+  if (!vertical && !(same(end.y, next.y) && !same(end.x, next.x))) return [port, ...rest];
   // `u` runs across the leg, `v` along it.
   const u = (p: Vec2) => (vertical ? p.x : p.y);
   const v = (p: Vec2) => (vertical ? p.y : p.x);
   const at = (across: number, along: number): Vec2 => (vertical ? { x: across, y: along } : { x: along, y: across });
-  if (u(next) === u(port)) return [port, ...rest];
-  if (after !== undefined && u(after) !== u(next)) {
+  // ELK's end and the port are summed in different orders, so a leg already square with the port can be an ulp off it.
+  if (same(u(next), u(port))) return [port, at(u(port), v(next)), ...route.slice(2)];
+  if (after !== undefined && !same(u(after), u(next))) {
     const slid = at(u(port), v(next) + ((v(next) - v(after)) * (u(port) - u(next))) / (u(next) - u(after)));
     return [port, slid, ...route.slice(2)];
   }
   const mid = (v(end) + v(next)) / 2;
   return [port, at(u(port), mid), at(u(next), mid), ...rest];
+}
+
+/** Whether two coordinates are one, allowing for the rounding of summing them in another order. */
+function same(a: number, b: number): boolean {
+  return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 }
 
 /** The path from `port`, on `box`'s `portFace`, out past `box` by `clearance`, around its corners the shorter way, to
