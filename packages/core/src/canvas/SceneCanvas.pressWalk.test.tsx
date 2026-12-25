@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
-import { createRef, type ComponentProps } from 'react';
+import { createRef } from 'react';
 import { SceneCanvas } from './SceneCanvas';
 import { CanvasView } from './CanvasView';
 import { ViewMarker } from './ViewMarker';
@@ -12,6 +12,8 @@ import { useOptionalViewRegistry, type ViewRegistry } from './viewRegistry';
 import { createScene } from 'core/scene/scene';
 import type { RenderLayer } from 'core/layers/render';
 import type { SceneCanvasApi } from './canvasExtension';
+import type { SceneCanvasLayers } from './SceneCanvas/props';
+import type { Node } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import { rectAim } from 'domains/viewports/aim';
 import type { ViewMarkerProps } from 'domains/viewports/viewMarker';
@@ -49,7 +51,13 @@ const marker = (id: string, x: number, target: string | null): ViewMarkerProps =
   id, target, source: { aim: () => rectAim(null, { x, y: x, width: 100, height: 100 }), setAim: vi.fn() },
 });
 
-type Props = Partial<ComponentProps<typeof SceneCanvas>> & { markers?: ViewMarkerProps[]; pip?: boolean };
+type Props = {
+  layers?: SceneCanvasLayers<Node<D, 'main', P>, P>;
+  layerOrder?: string[];
+  layerVisibility?: Record<string, boolean>;
+  markers?: ViewMarkerProps[];
+  pip?: boolean;
+};
 
 function mount({ markers = [], pip = false, ...props }: Props): ViewRegistry {
   let registry: ViewRegistry | null = null;
