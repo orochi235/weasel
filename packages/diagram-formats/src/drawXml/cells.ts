@@ -24,6 +24,8 @@ export interface RawCell {
   target: string | null;
   /** `false` for a cell its `visible="0"` hides. */
   visible: boolean;
+  /** `true` for a cell its `collapsed="1"` folds, which hides what it holds. */
+  collapsed: boolean;
   geometry: Element | null;
 }
 
@@ -87,6 +89,7 @@ function rawCell(outer: Element, cell: Element, id: string, styleOf: (text: stri
     source: cell.getAttribute('source'),
     target: cell.getAttribute('target'),
     visible: cell.getAttribute('visible') !== '0',
+    collapsed: cell.getAttribute('collapsed') === '1',
     geometry: childElements(cell).find((c) => c.tagName === 'mxGeometry') ?? null,
   };
 }

@@ -211,3 +211,19 @@ describe('telling a cell\'s kind by the shape it draws', () => {
     expect(data.clusters?.map((c) => [c.id, c.members])).toEqual([['plain', ['held']]]);
   });
 });
+
+describe('reading a collapsed container', () => {
+  it('leaves out what it holds, keeps it at its folded size, and has connectors into it meet it', async () => {
+    const link = (id: string, source: string, target: string, parent = '1') =>
+      `<mxCell id="${id}" edge="1" parent="${parent}" source="${source}" target="${target}"><mxGeometry relative="1" as="geometry"/></mxCell>`;
+    const { data, warnings } = await page(
+      `<mxCell id="k" value="Box" style="swimlane;" vertex="1" collapsed="1" parent="1"><mxGeometry x="100" y="0" width="120" height="30" as="geometry"><mxRectangle width="300" height="200" as="alternateBounds"/></mxGeometry></mxCell>`
+      + box('in1', 10, 40, '', 'k') + box('in2', 60, 40, '', 'k') + box('out', 400, 0)
+      + link('reach', 'out', 'in1') + link('inside', 'in1', 'in2') + link('within', 'in1', 'in2', 'k'));
+    expect(data.nodes.map((n) => n.id)).toEqual(['out']);
+    expect(data.containers!.map((c) => [c.id, c.box, c.members])).toEqual([['k', { x: 100, y: 0, width: 120, height: 30 }, undefined]]);
+    expect(data.edges.map((e) => [e.id, e.from, e.to])).toEqual([['reach', 'out', 'k']]);
+    expect(warnings).toContain('What collapsed containers hold was left out, as they show it; connectors reaching into one meet it.');
+    expect(warnings).not.toContain('Hidden shapes, connectors, and layers were left out.');
+  });
+});
