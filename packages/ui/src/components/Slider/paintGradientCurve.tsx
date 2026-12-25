@@ -1,6 +1,6 @@
 import { useId, type ReactElement } from 'react';
 import { trackShapeD, type Point, type TrackRun } from '@weasel-js/geom';
-import { rampSamples } from '@weasel-js/paint';
+import { rampSamples, type RampSample } from '@weasel-js/paint';
 import type { TrackCtx } from './';
 import type { GradientTrackOptions } from './paintGradientTrack';
 import s from './paintGradientTrack.module.css';
@@ -71,8 +71,6 @@ export function GradientCurve({ ctx, gradient, samples, breaks, active, hatch }:
   );
 }
 
-type Samples = ReturnType<typeof rampSamples>;
-
 /** What a band paints: one ramp per pair of neighboring samples, solid ends, and the stretches dimmed. */
 interface BandPaint {
   ramps: { id: string; a: Point; b: Point; from: string; to: string; d: string }[];
@@ -81,7 +79,7 @@ interface BandPaint {
 }
 
 /** A band over a value span: the ramps along it, the end colors past each end of it. */
-function spannedBand(run: TrackRun, at: Samples, low: number, high: number, id: string): BandPaint {
+function spannedBand(run: TrackRun, at: readonly RampSample[], low: number, high: number, id: string): BandPaint {
   const [bandLo, bandHi] = bandEnds(run);
   const ramps = at.slice(1).map((end, i) => {
     const start = at[i]!;
@@ -97,7 +95,7 @@ function spannedBand(run: TrackRun, at: Samples, low: number, high: number, id: 
 
 /** A band whose value span collapsed to one point: the first color from the band's reading start to it, the last
  *  from it to the reading end. Worked in shape fractions, the span having no length to divide by. */
-function collapsedBand(run: TrackRun, at: Samples, low: number, high: number): BandPaint {
+function collapsedBand(run: TrackRun, at: readonly RampSample[], low: number, high: number): BandPaint {
   const c = run.from;
   const [before, after] = run.reversed ? [[c, 1], [0, c]] as const : [[0, c], [c, 1]] as const;
   const d = ([a, b]: readonly [number, number]) => (a < b ? trackShapeD(run.shape, a, b) : null);
