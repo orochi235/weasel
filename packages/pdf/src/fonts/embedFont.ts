@@ -25,6 +25,10 @@ export interface EmbeddedFont {
   widthOf(code: number): number;
   /** A glyph's advance in 1000/em units. */
   glyphWidth(gid: number): number;
+  /** Where its glyphs, codes and font object stand, for `rollback`. */
+  mark(): FaceMark;
+  /** Takes back every glyph, code and font object since `mark` answered `m`. */
+  rollback(m: FaceMark): void;
 }
 
 const encoder = new TextEncoder();
@@ -53,7 +57,7 @@ function subsetTag(baseFont: string, gids: Iterable<number>, salt: number): stri
   return tag;
 }
 
-interface FaceMark {
+export interface FaceMark {
   used: number;
   codes: number;
   spare: number;

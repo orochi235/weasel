@@ -34,7 +34,7 @@ function joins(seg: TextSegment | undefined, g: PlacedGlyph, line: number): seg 
  * draws its cluster's glyphs, one reading back as the cluster's text and the rest as nothing;
  * a cluster of more than one glyph carries its text as `actual` too.
  */
-function segmentGlyph(font: EmbeddedFont, g: PlacedGlyph): SegmentGlyph | null {
+export function segmentGlyph(font: EmbeddedFont, g: PlacedGlyph): SegmentGlyph | null {
   if (!g.shaped) {
     const code = font.use(g.cp);
     return code === null ? null : { g, glyphs: [{ code, x: 0, y: 0 }] };
@@ -42,10 +42,15 @@ function segmentGlyph(font: EmbeddedFont, g: PlacedGlyph): SegmentGlyph | null {
   const { glyphs, text } = g.shaped;
   const placed: SegmentGlyph['glyphs'][number][] = [];
   const claim = widest(font, glyphs);
+  // A cluster is drawn whole or not at all, so one glyph the face lacks takes back those before it.
+  const before = font.mark();
   for (const [i, { gid, x, y, advance }] of glyphs.entries()) {
     const reads = i === claim ? text : '';
     const code = font.useGlyph(gid, reads, advance === 0 ? markWidth(reads, x, g.shaped.rtl) : undefined);
-    if (code === null) return null;
+    if (code === null) {
+      font.rollback(before);
+      return null;
+    }
     placed.push({ code, gid, x, y });
   }
   return placed.length === 1 ? { g, glyphs: placed } : { g, glyphs: placed, actual: text };
