@@ -4,12 +4,13 @@ import {
   add, cross, dot, len, normalize, scale, sub, transformPoint4, type Vec3,
 } from '@weasel-js/geom/3d';
 import { cameraBasis, unitUpFor } from '../camera';
+import { groundAxes } from '../ground';
 import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../project';
 import { inDepth, projectAabbToScreen } from '../screen';
 import { dragOnLevel, heldInReach, levelAnchor, type LevelDrag } from '../screenPose';
 import { foldedIn, lodStateOf, viewportOf, type World3d } from '../world';
 import { drawnAsIn, type LodState } from '@weasel-js/core';
-import { inputFlat3d, planeBasis, tuple, vec3Of } from './plane';
+import { inputFlat3d, tuple, vec3Of } from './plane';
 import { landingOf, type Landing3d } from './landing';
 import { boxProbes, subjectOf } from './probes3d';
 import { createSnapReach3d, type Lens3d } from './reach3d';
@@ -62,7 +63,7 @@ interface Frame {
 export function createSession3d<TData, TLayer extends string>(inputs: Session3dInputs<TData, TLayer>): SnapSession {
   const { req, world, store } = inputs;
   const up = unitUpFor(world.up);
-  const basis = planeBasis(up);
+  const { u, v } = groundAxes(up).dirs;
   const frame = frameOf(req, world, up);
   const sources = snapSourcesFor(inputs.sources, req.gesture);
   const offering = offeringOf(inputs);
@@ -90,7 +91,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       const origin = req.origin ? castOntoPlane(vp, req.origin, plane.normal, plane.offset) : null;
       const input = frame.along
         ? { at: [0, 0, 0], dirs: [tuple(frame.along)] }
-        : inputFlat3d(req.constrain, mods.constrain && (pressed || req.constrain !== 'axis'), basis, delta0, origin ? sub(origin, anchor) : ZERO);
+        : inputFlat3d(req.constrain, mods.constrain && (pressed || req.constrain !== 'axis'), [u, v], delta0, origin ? sub(origin, anchor) : ZERO);
       const probes = frame.probes(anchor);
       const at = probes.map((q) => ({ id: q.id, at: tuple(q.at), role: q.role }));
       const lens = { viewProjection: viewProjectionOf(vp), rect: rectOf(vp) };

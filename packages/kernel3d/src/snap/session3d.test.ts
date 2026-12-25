@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createLodState, createScene, createSnapOutcomeStore, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapCollect, type SnapSource } from '@weasel-js/core';
-import { add, intersectRayPlane, pointOnRay, type Vec3 } from '@weasel-js/geom/3d';
+import { add, dot, intersectRayPlane, normalize, pointOnRay, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { MAX_PITCH, cameraBasis, createCamera } from '../camera';
 import { createPoseDescriptor, createSnap3dDep, screenBoxOf } from '../deps';
+import { groundAxes } from '../ground';
 import { createInsert3dDep, type Footprint } from '../insert';
 import { aabbOfPose, pose3, type Pose3 } from '../pose3';
 import { projectPoint, rayAt, type Viewport3d } from '../project';
 import type { Scene3d, World3d } from '../world';
 import { landing3dOf } from './landing';
+import { ballReach } from './reach.fixture';
 import { alignPlaneSource, boxSnapSource, groundGridSource } from './sources';
 import { insertAction, placeAction } from '@weasel-js/editing';
 
@@ -390,6 +392,29 @@ describe('createSnap3dDep: a 3D move', () => {
     const { to } = landing3dOf(out.landing)!;
     expect(to.x).toBe(0);
     expect(to.z).toBeGreaterThan(4);
+  });
+
+  it('runs Shift moves and the ground grid along the ground\'s own directions under an oblique up', () => {
+    const up: Vec3 = { x: 0.7, y: 0.6, z: 0.39 };
+    const { u, v } = groundAxes(up).dirs;
+    const parallel = (d: Vec3) => Math.max(Math.abs(dot(normalize(d), u)), Math.abs(dot(normalize(d), v)));
+    const { world: base, ids } = worldOf([pose3({ x: 0, y: 0, z: 0 })]);
+    const world: W = { ...base, up };
+    const vp = { ...world.viewport(), up };
+    const press = projectPoint({ x: 0, y: 0, z: 0 }, vp)!;
+    const pointer = projectPoint(add(scale(u, 2), scale(v, 0.2)), vp)!;
+    const out = createSnap3dDep(world, { sources: [] })
+      .begin({ gesture: 'move', ids: [ids[0]!], press, constrain: 'axis' })
+      .at(pointer, { suspend: false, constrain: true });
+    const { from, to } = landing3dOf(out.landing)!;
+    expect(parallel(sub(to, from))).toBeCloseTo(1, 9);
+
+    const at = add(scale(u, 0.3), scale(v, 0.4));
+    const lines = [...groundGridSource({ world, step: 1 }).collect({
+      gesture: 'point', probes: [{ id: 'p', at, role: 'pointer' }], delta0: { x: 0, y: 0, z: 0 }, exclude: [], ...ballReach(1),
+    })];
+    expect(lines).toHaveLength(4);
+    for (const { locus } of lines) expect(parallel(locus.dirs[0] as Vec3)).toBeCloseTo(1, 12);
   });
 
   it('looks for targets around where a Shift move is held to, not the raw pointer', () => {
