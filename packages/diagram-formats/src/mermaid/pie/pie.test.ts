@@ -9,6 +9,15 @@ import { writeMermaidPie } from './write';
 const fixture = (name: string) => readFileSync(join(__dirname, '..', '..', '__fixtures__', 'mermaid', 'pie', name), 'utf8');
 const plotOf = (text: string) => readMermaidPie(text).document.pages[0] as PlotPage;
 
+describe('a pie slice label holding an entity name with digits', () => {
+  it('round-trips beside the character the entity names', () => {
+    const page: PlotPage = { kind: 'plot', id: 'page-1', width: 640, height: 400, data: { kind: 'pie', slices: [{ label: '&frac12;', value: 1 }, { label: '½', value: 2 }] } };
+    const { text, warnings } = writeMermaidPie(page);
+    expect(warnings).toEqual([]);
+    expect(plotOf(text).data).toEqual(page.data);
+  });
+});
+
 describe('reading a Mermaid pie', () => {
   it('reads its header\'s showData and title and each slice onto one plot page', () => {
     const { document, warnings } = readMermaidPie(fixture('elements.mmd'));

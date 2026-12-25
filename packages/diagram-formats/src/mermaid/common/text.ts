@@ -1,5 +1,5 @@
 /** Mermaid text and ids, read and written alike by every diagram kind. */
-import { markupLines } from '../../graphRead';
+import { ENTITY_NAME, markupLines } from '../../graphRead';
 import { freshId } from '@weasel-js/registry';
 
 /** Mermaid's text: markdown string quotes and bold dropped, entities and `<br>` read. */
@@ -66,6 +66,9 @@ export function lineOpening(text: string, words: readonly string[], after = ''):
 /** `text` without the double quotes around it, if it has them. */
 export const unquote = (text: string): string => (/^".*"$/s.test(text) ? text.slice(1, -1) : text);
 
+/** An `&` that opens an entity reference the reader decodes, counting one the `&`s after it open once spelled. */
+const OPENS_ENTITY = new RegExp(`&(?=&*(?:${ENTITY_NAME});)`, 'gi');
+
 const RESERVED = new Set(['end', 'subgraph', 'graph', 'flowchart', 'style', 'classDef', 'class', 'click', 'linkStyle', 'direction', 'default', 'call', 'href']);
 const ASCII = { id: /^[A-Za-z_]\w*$/, other: /\W+/g };
 const UNICODE = { id: /^[\p{L}_][\p{L}\p{N}_]*$/u, other: /[^\p{L}\p{N}_]+/gu };
@@ -103,7 +106,7 @@ export function mermaidIds(
  *  spelled `#38;` where it would open an entity, one of those among them. */
 export const spelledBreaks = (text: string): string => text
   .replace(/[\r\n]/g, (c) => `#${c.codePointAt(0)};`)
-  .replace(/&(?=&*(?:#x[\da-f]+|#\d+|[a-z]+);)/gi, '#38;');
+  .replace(OPENS_ENTITY, '#38;');
 
 /** Text with the characters Mermaid reads as syntax spelled as entities, line ends within a line among them, and a no-break
  *  space, which a reader trims off the ends of a label where it stands as itself, lines
@@ -114,7 +117,7 @@ export function mermaidEscaped(lines: readonly string[], { also }: { also?: RegE
   const text = lines.map((l) => l
     .replace(/#/g, '#35;').replace(/\u00a0/g, '#160;').replace(also ?? /(?!)/g, (c) => `#${c.codePointAt(0)};`)
     .replace(/[\r\n]/g, (c) => `#${c.codePointAt(0)};`)
-    .replace(/&(?=&*(?:#x[\da-f]+|#\d+|[a-z]+);)/gi, '#38;')
+    .replace(OPENS_ENTITY, '#38;')
     .replace(/"/g, '#quot;').replace(/</g, '#lt;').replace(/>/g, '#gt;')).join('<br>');
   return /^`[\s\S]*`$/.test(text) ? `#96;${text.slice(1)}` : text;
 }
