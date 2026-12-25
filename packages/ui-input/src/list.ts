@@ -1,5 +1,5 @@
 import { heldAt } from './heldAt';
-import { chordKey } from '@weasel-js/gestures';
+import { chordKey, typedWithAltGraph } from '@weasel-js/gestures';
 import { treeKey, type TreeShape } from './tree';
 import { isOneChar } from '@weasel-js/registry';
 
@@ -79,6 +79,9 @@ export interface KeyPress {
   ctrlKey?: boolean;
   metaKey?: boolean;
   altKey?: boolean;
+  /** Whether a modifier such as `'AltGraph'` is held, as a DOM or React keyboard event answers. Without it, Ctrl and
+   *  Alt held together are always a chord, never AltGr typing a character. */
+  getModifierState?(key: string): boolean;
 }
 
 /** A list of rows, and which of the keys past the arrows its caller answers. */
@@ -131,9 +134,11 @@ export function rowKey<T>(
     if (!t.handled) return null;
     return 'toggle' in t ? { kind: 'toggle', at: t.toggle } : { kind: 'move', at: t.at, extend: false };
   }
+  // Whether the key typed a character rather than making a chord: AltGr's Ctrl and Alt are part of what it typed.
+  const types = isOneChar(key) && (typedWithAltGraph(press) || (!chord && !press.altKey));
   // Mid-search a space is a typed character: "new f" must not activate at the space.
-  if (key === ' ' && shape.typeahead && searching) return { kind: 'type', held: true };
+  if (key === ' ' && shape.typeahead && searching && types) return { kind: 'type', held: true };
   if (key === 'Enter' || key === ' ') return shape.activate ? { kind: 'activate' } : null;
-  if (shape.typeahead && isOneChar(key) && !chord && !press.altKey) return { kind: 'type', held: false };
+  if (shape.typeahead && types) return { kind: 'type', held: false };
   return null;
 }
