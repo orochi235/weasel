@@ -46,7 +46,7 @@ per-action alias pins. Every member is optional.
 | `onMove` | `(ctx, proposed: TProposed) => TMoveResult | void` | Each frame, in array order. Each sees what the ones before it made of `proposed`. |
 | `onEnd` | `(ctx, end: TEnd) => Op[] | null | void` | On a commit, for every behavior, in array order. |
 | `onCancel` | `(ctx) => void` | Instead of `onEnd` when the gesture closes without a commit (Escape, `pointercancel`). |
-| `onSettled` | `(ctx, committed: boolean) => void` | Once, for every behavior whose `onStart` ran, after the commit's ops applied or the cancel ran, and after the preview overrides are dropped. |
+| `onSettled` | `(ctx, committed: boolean) => void` | Once, for every behavior the gesture started (each one before any whose `onStart` threw, with or without an `onStart` of its own), after the commit's ops applied or the cancel ran, and after the preview overrides are dropped. |
 | `defaultTransient` | `boolean` | Read at start ("Transient commits"). |
 
 **`onEnd` decides the commit.** Every behavior's `onEnd` runs, and the first answer that is not `undefined` wins:
@@ -57,8 +57,9 @@ per-action alias pins. Every member is optional.
 | `null` | Abort: nothing commits. |
 | `undefined` | Defer to the behaviors after it, and with none answering, to the action's own commit. |
 
-`BehaviorEnd` is `{ answered: boolean }`: `true` when an earlier behavior already decided, so this one's answer is
-ignored. A behavior holding state outside the gesture (published guides, a timer) still releases it in `onEnd`
+`BehaviorEnd` is `{ answered: boolean }`: `true` when the commit is already decided, so this one's answer is
+ignored: an earlier behavior answered or threw, or the action claimed the commit before any behavior ran
+(`runBehaviorEnd`), in which case even the first behavior is told `true`. A behavior holding state outside the gesture (published guides, a timer) still releases it in `onEnd`
 when `answered` is true; one that acts on the scene from `onEnd` (starts an animation, applies ops) only cleans up
 then.
 
