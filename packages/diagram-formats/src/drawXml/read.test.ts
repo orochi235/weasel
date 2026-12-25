@@ -181,6 +181,16 @@ describe('reading malformed files', () => {
     await expect(read('<mxfile><diagram></mxfile>')).rejects.toThrow(/not well-formed/);
   });
 
+  it('reads a well-formed file holding an element of its own named parsererror, written out or compressed', async () => {
+    const model = '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="a" value="A" vertex="1" parent="1"><mxGeometry width="40" height="20" as="geometry"/></mxCell></root></mxGraphModel>';
+    const plain = await read(`<mxfile><parsererror>note</parsererror><diagram id="p">${model}</diagram></mxfile>`);
+    expect([...nodes(plain.document).keys()]).toEqual(['a']);
+    // The same model with a <parsererror>note</parsererror> under its root, deflated, URI-encoded, and in base64.
+    const packed = 'dVDRDsIgDPyaviP4AwZ1T34ECc0ggbF0qPj3NoAuS7YHkvaudz0KSscykJndI1kMoG6gNKWUWxWLxhBACm9BXUFKwQ/k/YA9VVbMhnDKOwImFiQkSsTAlDIyyOwW33M2zfllwhMbcukIUsZyuL5C3XLAFDHTh0fe3mbXJs4toXDoR9dVPbUwS+vHv3L9Cxc95a9dz1a5zVW/';
+    const compressed = await read(`<mxfile><diagram id="p">${packed}</diagram></mxfile>`);
+    expect([...nodes(compressed.document).keys()]).toEqual(['a']);
+  });
+
   it('rejects XML whose root is something else', async () => {
     await expect(read('<svg/>')).rejects.toThrow(/root element/);
   });

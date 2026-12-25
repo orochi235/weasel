@@ -3,7 +3,7 @@
  * written out or compressed, or one bare graph model.
  */
 import type { LayoutDirection } from '@weasel-js/diagram';
-import { freshId, Warnings } from '@weasel-js/registry';
+import { freshId, Warnings, xmlParseError } from '@weasel-js/registry';
 import type { DocumentPage, ImportResult } from '../document';
 import { DIRECTION_ATTR, UNNAMED_ATTR } from './cells';
 import { readPage, type IdSpace } from './readPage';
@@ -12,7 +12,7 @@ const childElements = (el: Element): Element[] => Array.from(el.childNodes).filt
 
 function parseXml(text: string, what: string): Element {
   const doc = new DOMParser().parseFromString(text, 'application/xml');
-  const error = doc.getElementsByTagName('parsererror')[0];
+  const error = xmlParseError(doc);
   if (error !== undefined) throw new Error(`${what} is not well-formed XML: ${(error.textContent ?? '').trim().split('\n')[0]}`);
   return doc.documentElement;
 }
