@@ -113,16 +113,21 @@ scratchpad), several at once (they share landing trains). Keep four drives FIXIN
 The fixer brief is `/private/tmp/claude-501/s/914385021829/scratchpad/fixer-brief.md` (copy it forward: `env CI=1` on
 fleet test runs, the core-exports inventory trap, no `--land`, plain `git commit` with `Defect:` trailers).
 
-State at ~20:30 EST (check `skulkr scour drive ls`):
-- Landed today from here: 1689, 1692, 1693, 1699, 1700, 1701, 1703, 1707. 2f04d32cc7 (unpushed) untangles a README
-  paragraph 1707's landing merge interleaved (skulkr resolves a conflict by keeping both sides' lines).
-- Landing (logs `land-<N>.log` in the scratchpad above): 1706 (pathEdit anchors+handles), 1709 (text.measure+glyphs),
-  1710 (pen.actions+constraints; three honest `major` changesets), 1713 (MotifFrame_2), 1716 (minimap canvas+view).
-- 1715 (text-dom overlay+typing): verify red on useTextEdit.overlayScroll and useSceneTextEdit tests; its fixer is
-  fixing; land it again once green.
-- Fixing (subagents): theme.engine, core.interactions.actions.deps, labkit.controls.fields, devtools.views.registry.
-- Waiting on Mike: whether 1709's unexplained +13-15% on wrapped non-kerning text in `textLineBounds` gets chased
-  before or after it lands (it is landing now); and whether this account takes `fix/stroke-tiny-dash`.
+State at the baton pass (check `skulkr scour drive ls`; landing logs are `land-<N>.log` in the scratchpad above):
+- Landed from here: 1689, 1692, 1693, 1699, 1700, 1701, 1703, 1706, 1707, 1709. Since 1706 skulkr HOLDS each landing's push,
+  because main carries this session's unpushed 2f04d32cc7 (README untangle) and handoff commits: asked Mike whether to
+  push main; nothing reaches origin until someone does.
+- Landing (detached `--land`, may have finished): 1710, 1713 (second try), 1714 (theme.engine, one `major`), 1715
+  (second try), 1717 (actions.deps+viewport, two `major`), 1718 (labkit controls). A `--land` whose verify goes red: hand
+  the failures to a fresh fixer subagent with the brief, then `--land` again.
+- 1716 (minimap): verify red on one `ci-checks.gate.ts` step; its fixer was finding it at the pass. If that subagent is
+  gone, take the drive back up (`skulkr scour drive minimap.canvas`) and fix.
+- 1719 (devtools registry+dispatch, 21 fixed, one `major`): green on scour1719-group-b1 at c31429f904, land it.
+- Fixing (subagents that die with this session; their committed work survives, take each up with
+  `skulkr scour drive <area>` and a new fixer): labkit.annotations.part1, Along.textRuns.
+- Waiting on Mike: push main?; 1709's unexplained +13-15% on wrapped non-kerning `textLineBounds` (landed); whether this
+  account takes `fix/stroke-tiny-dash`; 1717's asked D4 (rehomedFollowers under landed roots changes seven callers in
+  core and editing; run it as its own drive over core.core.pages plus editing's move/swap/group commits?).
 - skulkr main has ae74c501 (environmental verifies) and 7c6dbe6e (landing holds its push when main holds others'
   unpushed commits); weasel's config sets `checks.verify.env` CI=1 (ab9546a975).
 Next drives: pick non-guide areas from `skulkr scour fix ls --tenant weasel` that no run holds (`hybrid.mjs --plan`
