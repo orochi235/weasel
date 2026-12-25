@@ -33,6 +33,16 @@ When work merges, retire its entry here in the same change.
 
 ---
 
+## Quantity
+
+- **(P3) [agent] The first read of a localized date in a non-Gregorian calendar can take a second or more.** `calendarOf`
+  (`packages/quantity/src/kinds/instantCalendar.ts`) formats 262 sample days to learn the calendar's eras and years, twice each: once
+  through its own numeric formatter and once through the display's reader. Later reads by the same display reuse the samples. A rough
+  local timing put the first read at 1 to 2 s for Korean and it was not measured on the fleet. Closes when the first
+  read in every calendar Intl supports takes under 50 ms on a fleet node.
+
+---
+
 ## Measuring
 
 - **(P3) [maintainer] The GPU timer query misreads some draws under ANGLE's Metal backend.** On teitou
