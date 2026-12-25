@@ -87,6 +87,8 @@ describe('reading a Mermaid xychart', () => {
     expect(() => readMermaidXychart('xychart-beta\n  pie [1]')).toThrow('Mermaid, line 2: "pie" is not an xychart statement');
     expect(() => readMermaidXychart('xychart-beta\n\n  bar [1, x]')).toThrow('Mermaid, line 3: "x" is not a number');
     expect(() => readMermaidXychart('xychart-beta\n  x-axis [a, b')).toThrow(/line 2: a category list with no closing/);
+    expect(() => readMermaidXychart('xychart-beta\n  x-axis [Jan, "February, March]\n  bar [1, 2, 3]')).toThrow('Mermaid, line 2: a quote in the list is never closed');
+    expect(() => readMermaidXychart('xychart-beta\n  x-axis [Jan, "Feb]')).toThrow('Mermaid, line 2: a quote in the list is never closed');
     expect(() => readMermaidXychart('xychart-beta\n  y-axis [a]')).toThrow(/line 2: the y axis takes a range/);
     expect(() => readMermaidXychart('flowchart TD\n  A')).toThrow(/line 1: "flowchart TD" is not an xychart header/);
   });

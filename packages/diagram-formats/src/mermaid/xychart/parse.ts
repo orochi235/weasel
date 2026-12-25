@@ -25,14 +25,15 @@ const HEADER = /^xychart(?:-beta)?(?:\s+(horizontal|vertical))?\s*$/;
 /** A quoted string's text, its Mermaid and HTML references read, as `mermaidQuoted` writes them. */
 export const unquote = (s: string): string => decodeEntities(s.slice(1, -1), true);
 
-/** Splits `list` (what lies between the brackets) on commas outside quotes. */
-function listItems(list: string): string[] {
+/** Splits `list` (what lies between the brackets) on commas outside quotes. Throws, naming `line`, on a quote left open. */
+function listItems(list: string, line: number): string[] {
   const out: string[] = [];
   let at = 0;
   let quoted = false;
   for (let i = 0; i <= list.length; i++) {
     const c = list[i];
     if (c === '"') quoted = !quoted;
+    if (i === list.length && quoted) throw lineError(FORMAT, line, 'a quote in the list is never closed');
     if (i === list.length || (c === ',' && !quoted)) {
       out.push(list.slice(at, i).trim());
       at = i + 1;
@@ -57,7 +58,7 @@ function axisBody(rest: string, line: number): { categories?: string[]; range?: 
   if (rest === '') return null;
   if (rest.startsWith('[')) {
     if (!rest.endsWith(']')) throw lineError(FORMAT, line, 'a category list with no closing "]"');
-    return { categories: listItems(rest.slice(1, -1)).map((c) => (c.startsWith('"') && c.endsWith('"') ? unquote(c) : c)) };
+    return { categories: listItems(rest.slice(1, -1), line).map((c) => (c.startsWith('"') && c.endsWith('"') ? unquote(c) : c)) };
   }
   const m = RANGE.exec(rest);
   if (m === null) throw lineError(FORMAT, line, `"${rest}" is neither a category list nor a range`);
@@ -79,7 +80,7 @@ function statementOf(keyword: string, rest: string, line: number): XyStatement {
     case 'line': {
       const { title, rest: body } = leadingTitle(rest);
       if (!body.startsWith('[') || !body.endsWith(']')) throw lineError(FORMAT, line, `a ${keyword} series needs its values in brackets`);
-      const values = listItems(body.slice(1, -1)).map((v) => requireNumber(v, line));
+      const values = listItems(body.slice(1, -1), line).map((v) => requireNumber(v, line));
       return { kind: keyword, ...(title !== undefined ? { name: title } : {}), values, line };
     }
     default:
