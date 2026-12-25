@@ -19,9 +19,22 @@ export interface SettledRoute {
   to?: string;
 }
 
-type Face = 'top' | 'right' | 'bottom' | 'left';
+/** A side of a box. */
+export type Face = 'top' | 'right' | 'bottom' | 'left';
 const FACES: readonly Face[] = ['top', 'right', 'bottom', 'left'];
 const INWARD: Record<Face, Vec2> = { top: { x: 0, y: 1 }, right: { x: -1, y: 0 }, bottom: { x: 0, y: -1 }, left: { x: 1, y: 0 } };
+
+/** The sides of its box a resolved port is on, read from `Port.normal`, the direction an edge leaves it along: the one
+ *  its dominant axis points to, both at an exact diagonal (a corner), and none for a port with no direction. */
+export function sidesOf(port: Pick<Port, 'normal'>): Face[] {
+  const n = port.normal;
+  if (n === null || (n.x === 0 && n.y === 0)) return [];
+  const across: Face = n.x > 0 ? 'right' : 'left';
+  const down: Face = n.y > 0 ? 'bottom' : 'top';
+  const lean = Math.abs(n.x) - Math.abs(n.y);
+  if (Math.abs(lean) <= 1e-9 * Math.hypot(n.x, n.y)) return [down, across];
+  return lean > 0 ? [across] : [down];
+}
 
 /** `route` with each node end settled onto a port, both chosen from the route as ELK laid it: an end with no
  *  {@link RouteEnd}, a cluster's, stays where ELK put it. `clearance` is how far a leg taken around a box keeps off it. */
@@ -38,21 +51,29 @@ export function settledRoute(route: readonly Vec2[], from: RouteEnd | undefined,
   };
 }
 
-/** The port the end of `route` at its first point takes: the one on the face it meets nearest where ELK met the box,
- *  or else the one the shortest way around the box. `onto` ends a route, as it stands by then, on that port. */
+/** The port the end of `route` at its first point takes: the one met nearest where ELK met the box, a port being met
+ *  when the face the route meets is among its sides, or always when it has none; or else the one the shortest way
+ *  around the box. `onto` ends a route, as it stands by then, on that port. A port with no side is reached straight
+ *  from ELK's next point, since no face of the box stands in the way. */
 function pickPort(route: readonly Vec2[], end: RouteEnd, clearance: number): { port: string; onto: (route: readonly Vec2[]) => Vec2[] } | undefined {
   const [at, next] = [route[0]!, route[1]!];
   const face = approachFace(end.box, at, next);
-  const met = end.ports.filter((p) => faceOf(end.box, p.point) === face);
+  const met = end.ports.filter((p) => {
+    const sides = sidesOf(p);
+    return sides.length === 0 || sides.includes(face);
+  });
   if (met.length > 0) {
     const port = met.reduce((a, b) => (dist(b.point, at) < dist(a.point, at) ? b : a));
-    return { port: port.id, onto: (r) => ontoPort(r, port.point) };
+    const straight = sidesOf(port).length === 0;
+    return { port: port.id, onto: (r) => (straight ? [port.point, ...r.slice(1)] : ontoPort(r, port.point)) };
   }
   let best: { path: Vec2[]; length: number; port: string } | undefined;
   for (const port of end.ports) {
-    const path = around(end.box, clearance, at, face, port.point);
-    const length = path.slice(1).reduce((sum, p, i) => sum + dist(p, path[i]!), 0);
-    if (best === undefined || length < best.length) best = { path, length, port: port.id };
+    for (const side of sidesOf(port)) {
+      const path = around(end.box, clearance, at, face, port.point, side);
+      const length = pathLength(path);
+      if (best === undefined || length < best.length) best = { path, length, port: port.id };
+    }
   }
   if (best === undefined) return undefined;
   const path = best.path;
@@ -93,9 +114,9 @@ function ontoPort(route: readonly Vec2[], port: Vec2): Vec2[] {
   return [port, at(u(port), mid), at(u(next), mid), ...rest];
 }
 
-/** The path from `port` out past `box` by `clearance`, around its corners the shorter way, to the face `end` met,
- *  ending level with `end` there. */
-function around(box: Bounds, clearance: number, end: Vec2, face: Face, port: Vec2): Vec2[] {
+/** The path from `port`, on `box`'s `portFace`, out past `box` by `clearance`, around its corners the shorter way, to
+ *  the face `end` met, ending level with `end` there. */
+function around(box: Bounds, clearance: number, end: Vec2, face: Face, port: Vec2, portFace: Face): Vec2[] {
   const o = { l: box.x - clearance, t: box.y - clearance, r: box.x + box.width + clearance, b: box.y + box.height + clearance };
   const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
   const out = (f: Face, p: Vec2): Vec2 =>
@@ -110,15 +131,13 @@ function around(box: Bounds, clearance: number, end: Vec2, face: Face, port: Vec
     bottom: [{ x: o.r, y: o.b }, { x: o.l, y: o.b }],
     left: [{ x: o.l, y: o.b }, { x: o.l, y: o.t }],
   };
-  const portFace = faceOf(box, port);
   const walk = (step: 1 | 3): Vec2[] => {
     const path = [port, out(portFace, port)];
     for (let f = portFace; f !== face; f = FACES[(FACES.indexOf(f) + step) % 4]!) path.push(corners[f][step === 1 ? 1 : 0]);
     return [...path, out(face, end)];
   };
-  const length = (path: readonly Vec2[]) => path.slice(1).reduce((sum, p, i) => sum + dist(p, path[i]!), 0);
   const [cw, ccw] = [walk(1), walk(3)];
-  return length(cw) <= length(ccw) ? cw : ccw;
+  return pathLength(cw) <= pathLength(ccw) ? cw : ccw;
 }
 
 /** Where the line from `from` through `to`, carried on past `to`, first meets `box`, if it does. */
@@ -148,9 +167,5 @@ function gap(box: Bounds, face: Face, p: Vec2): number {
   return Math.abs(p.x - box.x);
 }
 
-/** The face of `box` nearest `p`. */
-function faceOf(box: Bounds, p: Vec2): Face {
-  return FACES.reduce((a, b) => (gap(box, b, p) < gap(box, a, p) ? b : a));
-}
-
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.y - b.y);
+const pathLength = (path: readonly Vec2[]) => path.slice(1).reduce((sum, p, i) => sum + dist(p, path[i]!), 0);

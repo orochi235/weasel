@@ -19,6 +19,7 @@ import {
   type Port,
 } from '@weasel-js/diagram/layout';
 import type { ElkExtendedEdge, ElkLabel, ElkNode, ElkPort } from 'elkjs/lib/elk-api.js';
+import { sidesOf, type Face } from './elkEnds';
 
 /** One drawn edge: a stand-in `expandClusterEdges` made folds back into this. */
 export interface DrawnEdge {
@@ -135,8 +136,9 @@ export function toElk(
   // A node or cluster naming a cluster the graph does not hold sits at the top level, as it would with no cluster named.
   const known = (cluster: string | undefined) => (cluster !== undefined && index.clusters.has(elkIdOf.get(cluster) ?? '') ? cluster : undefined);
   const parentOf = clusterParents(clusters, known);
+  const direction = directionOf(layoutOptions);
   for (const n of graph.nodes) {
-    pushTo(leaves, known(n.cluster), leafOf(n, elkIdOf.get(n.id)!, named.get(n.id)));
+    pushTo(leaves, known(n.cluster), leafOf(n, elkIdOf.get(n.id)!, named.get(n.id), direction));
   }
   const transposed = minimumTransposed(layoutOptions);
   // An ordered cluster's members keep their order through ELK's crossing minimization. Laid out on its own, a cluster
@@ -201,14 +203,30 @@ function clusterParents(clusters: readonly GraphCluster[], known: (cluster: stri
   return out;
 }
 
-function leafOf(node: GraphNode, id: string, ports: ReadonlyMap<string, { port: string; site: number }> | undefined): ElkNode {
+function leafOf(node: GraphNode, id: string, ports: ReadonlyMap<string, { port: string; site: number }> | undefined, direction: string | undefined): ElkNode {
   const leaf: ElkNode = { id, width: node.bounds.width, height: node.bounds.height };
   if (ports === undefined) return leaf;
   const elkPorts: ElkPort[] = [...ports].map(([elkId, { port, site }]) => {
-    const { point } = portSites(node, { x: 0, y: 0 }, port)[site]!;
-    return { id: elkId, x: point.x, y: point.y, width: 0, height: 0 };
+    const placed = portSites(node, { x: 0, y: 0 }, port)[site]!;
+    return { id: elkId, x: placed.point.x, y: placed.point.y, width: 0, height: 0, ...sideOptions(placed, node.bounds, direction) };
   });
   return { ...leaf, ports: elkPorts, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' } };
+}
+
+const ELK_SIDES: Record<Face, string> = { top: 'NORTH', right: 'EAST', bottom: 'SOUTH', left: 'WEST' };
+
+/** The ELK side of a fixed port, from the sides `sidesOf` reads off its normal, so ELK does not guess one from where the
+ *  port sits in a footprint grown by a margin. A corner takes the side the ranks run through, so its edge leaves along
+ *  them. ELK moves a fixed port onto its side's border, so one inside the footprint gets a border offset that keeps it
+ *  where it is. A port with no side is left to ELK. */
+function sideOptions(port: Port, box: { width: number; height: number }, direction: string | undefined): Pick<ElkPort, 'layoutOptions'> {
+  const sides = sidesOf(port);
+  if (sides.length === 0) return {};
+  const ranksAcross = direction === 'RIGHT' || direction === 'LEFT';
+  const side = sides.find((f) => (f === 'left' || f === 'right') === ranksAcross) ?? sides[0]!;
+  const { x, y } = port.point;
+  const inside = side === 'top' ? y : side === 'bottom' ? box.height - y : side === 'left' ? x : box.width - x;
+  return { layoutOptions: { 'elk.port.side': ELK_SIDES[side], ...(Math.abs(inside) > 1e-9 ? { 'elk.port.borderOffset': String(-inside) } : {}) } };
 }
 
 /** The root options in `options` a compound node takes as its own, since ELK configures each nested graph from that
