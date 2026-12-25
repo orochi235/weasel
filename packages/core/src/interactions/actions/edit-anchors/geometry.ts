@@ -1,4 +1,4 @@
-import { forEachSegment, originOf, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, worldCoords, type PolygonPath } from '@weasel-js/geom';
+import { forEachSegment, isSpelledClosingEdge, originOf, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, worldCoords, type PolygonPath } from '@weasel-js/geom';
 
 /** A single anchor on a `PolygonPath`, with its incoming/outgoing bezier
  *  control points (when present). `coordIndex` points at the anchor's own
@@ -34,7 +34,8 @@ export interface PathAnchor {
  *  anchor on the closed subpath's opening point. A closing
  *  curve that ends exactly on the subpath's first point is not a second
  *  anchor: its control becomes the first anchor's `controlIn`, the way
- *  `pathToAnchors` reads it, so the two walkers count alike. */
+ *  `pathToAnchors` reads it, so the two walkers count alike; the straight closing edge `writeAnchors`
+ *  spells out that way gives no handle to either end. */
 export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
   const { commands } = path;
   const coords = worldCoords(path);
@@ -95,10 +96,17 @@ export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
   return anchors;
 }
 
+/** Fold a closing curve's end anchor into the subpath's first, as `pathToAnchors` does: one that is the
+ *  straight closing edge `writeAnchors` spells out (`isSpelledClosingEdge`) gives neither anchor a handle. */
 function foldClosingCurve(anchors: PathAnchor[], first: PathAnchor | null, last: PathAnchor | null): void {
   if (!first || !last || first === last) return;
   if (!last.controlIn || last.x !== first.x || last.y !== first.y) return;
   anchors.pop();
+  const prev = anchors[anchors.length - 1];
+  if (isSpelledClosingEdge(prev, first, prev.controlOut, last.controlIn)) {
+    delete prev.controlOut;
+    return;
+  }
   first.closeCoordIndex = last.coordIndex;
   first.controlIn = last.controlIn;
 }

@@ -16,6 +16,8 @@ import {
   worldCoords,
   type PolygonPath,
   pathToAnchors,
+  anchorsToPath,
+  type PenAnchor,
 } from '@weasel-js/geom';
 
 const path = (commands: number[], coords: number[]): PolygonPath => ({
@@ -198,5 +200,47 @@ describe('a one-segment quadratic loop', () => {
   it('moves its control once with the anchor', () => {
     const moved = translateAnchor(p, 0, 5, 0);
     expect([...moved.coords]).toEqual([5, 0, 15, 10, 5, 0]);
+  });
+});
+
+describe('enumerateAnchors against pathToAnchors over written paths', () => {
+  const at = (x: number, y: number, inHandle?: [number, number], outHandle?: [number, number]): PenAnchor => ({
+    x, y,
+    ...(inHandle ? { inHandle: { x: inHandle[0], y: inHandle[1] } } : {}),
+    ...(outHandle ? { outHandle: { x: outHandle[0], y: outHandle[1] } } : {}),
+  });
+  const cases: Record<string, [PenAnchor[][], boolean[]]> = {
+    'an open polyline': [[[at(0, 0), at(10, 0), at(10, 10)]], [false]],
+    'a closed curve': [[[at(0, 0, [-3, 3], [3, -3]), at(10, 0, [7, -3], [13, 3]), at(5, 8)]], [true]],
+    // The last anchor sits on the first after a curve into it, so the closing edge is spelled out.
+    'a spelled straight closing edge': [[[at(0, 0, undefined, [4, -6]), at(20, 0, [16, -6]), at(0, 0, [-4, 6])]], [true]],
+    'a spelled closing edge after a line': [[[at(0, 0), at(20, 0), at(0, 0)]], [true]],
+    'a one-anchor loop': [[[at(0, 0, [-5, 8], [5, 8])]], [true]],
+    'a one-anchor loop with one handle': [[[at(0, 0, undefined, [5, 8])]], [true]],
+    'several subpaths, spelled and not': [[
+      [at(0, 0, undefined, [4, -6]), at(20, 0, [16, -6]), at(0, 0, [-4, 6])],
+      [at(50, 50), at(60, 50, [58, 45]), at(55, 60)],
+      [at(90, 90, [85, 95], [95, 95])],
+    ], [true, true, true]],
+  };
+
+  for (const [name, [anchors, closed]] of Object.entries(cases)) {
+    it(`agrees on the anchors and their handles for ${name}`, () => {
+      const p = anchorsToPath(anchors, closed);
+      const decoded = pathToAnchors(p).anchors.flat()
+        .map((a) => ({ x: a.x, y: a.y, in: a.inHandle !== undefined, out: a.outHandle !== undefined }));
+      const walked = enumerateAnchors(p)
+        .map((a) => ({ x: a.x, y: a.y, in: a.controlIn !== undefined, out: a.controlOut !== undefined }));
+      expect(walked).toEqual(decoded);
+    });
+  }
+
+  it('gives neither end of a spelled closing edge a handle', () => {
+    const p = anchorsToPath(...cases['a spelled straight closing edge']);
+    const a = enumerateAnchors(p);
+    expect(a).toHaveLength(3);
+    expect(a[0].controlIn).toBeUndefined();
+    expect(a[2].controlOut).toBeUndefined();
+    expect(a[2].controlIn).toBeDefined();
   });
 });
