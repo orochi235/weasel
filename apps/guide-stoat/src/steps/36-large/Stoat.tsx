@@ -29,7 +29,7 @@ import { CommandDialogs } from '../32-editor/CommandDialogs';
 import { ZOOM_LIMITS, useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from './edits';
-import { DispatchLog } from '../14-drags/DispatchLog';
+import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { ICONS } from './icons';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
@@ -301,6 +301,8 @@ function StoatEditor() {
               >
                 {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
                 <KeymapHint className="stoat-keymap" />
+                {/* Keeps this canvas's trace recording from mount, so the log holds the press that makes it active. */}
+                <WatchTrace />
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
@@ -339,7 +341,9 @@ function StoatEditor() {
                   layers={layers}
                   yoke={yoke}
                   toolOptionValues={toolOptions}
-                />
+                >
+                  <WatchTrace />
+                </SceneCanvas>
               </div>
             )}
           />
