@@ -180,7 +180,7 @@ function StoatEditor() {
     ],
     [spacing, accentEvery, snap.toBoxes, run],
   );
-  const { rulers, preset: rulersPreset, guides } = useRulers();
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
     () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
@@ -214,10 +214,13 @@ function StoatEditor() {
   }, [overview, run]);
   // The rest of Stoat's commands: New, Open, and Save, zooming and fitting, recoloring, and moving the group, each an
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
-  // so the view goes to its first page.
+  // so the view goes to its first page, and drops the last one's guides.
   useCommands({
     scene, onView: setView, canvasSize, pages, group: ID.group, report: setFileStatus,
-    onDocument: () => setDocuments((count) => count + 1),
+    onDocument: () => {
+      setDocuments((count) => count + 1);
+      clearGuides();
+    },
   });
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
