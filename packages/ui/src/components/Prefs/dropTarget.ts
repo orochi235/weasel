@@ -22,8 +22,8 @@ const FRAGMENT_EDGE = 6;
 interface Rect { left: number; top: number; right: number; bottom: number }
 
 /** A scroller as measured: its rect, its scroll offsets, and how many client pixels a CSS pixel of its scroll moves
- *  what it holds, under any scale an ancestor draws it at. */
-interface Scroller { el: Element; rect: Rect; left: number; top: number; sx: number; sy: number }
+ *  what it holds, under any scale an ancestor draws it at. `parent` is the index of the scroller it lies in, or -1. */
+interface Scroller { el: Element; parent: number; rect: Rect; left: number; top: number; sx: number; sy: number }
 
 interface Box {
   kind: 'rail' | 'row' | 'group';
@@ -103,10 +103,11 @@ function measure(form: Element): Frame {
     if (!s || !form.contains(s)) return -1;
     const at = scrollers.findIndex((x) => x.el === s);
     if (at >= 0) return at;
+    const parent = scrollerOf(s);
     const rect = rectOf(s);
     const { offsetWidth: w = 0, offsetHeight: h = 0 } = s as Partial<HTMLElement>;
     const [sx, sy] = [scaleOf(rect.right - rect.left, w), scaleOf(rect.bottom - rect.top, h)];
-    scrollers.push({ el: s, rect, left: s.scrollLeft, top: s.scrollTop, sx, sy });
+    scrollers.push({ el: s, parent, rect, left: s.scrollLeft, top: s.scrollTop, sx, sy });
     return scrollers.length - 1;
   };
   const twoAcross = form.getAttribute('data-across') === '2';
@@ -190,12 +191,19 @@ function hit(frame: Frame, form: Element, clientX: number, clientY: number): Pre
   const now = form.getBoundingClientRect();
   const x = clientX - (now.left - frame.left);
   const y = clientY - (now.top - frame.top);
-  /** The point in the coordinates `box` was measured in, or null where its scroller, or a title stuck over it, does not show it. */
+  /** The point in the coordinates `box` was measured in, or null where a scroller it lies in, or a title stuck over it,
+   *  does not show it. */
   const pointIn = (box: Box): { x: number; y: number } | null => {
-    const s = frame.scrollers[box.scroller];
-    if (!s) return { x, y };
-    if (!inside(s.rect, x, y)) return null;
-    const p = { x: x + (s.el.scrollLeft - s.left) * s.sx, y: y + (s.el.scrollTop - s.top) * s.sy };
+    const chain: Scroller[] = [];
+    for (let i = box.scroller; i >= 0; i = frame.scrollers[i]!.parent) chain.unshift(frame.scrollers[i]!);
+    let p = { x, y };
+    // From the outermost in, each scroller's rect in the coordinates the point has reached, measured there.
+    for (const at of chain) {
+      if (!inside(at.rect, p.x, p.y)) return null;
+      p = { x: p.x + (at.el.scrollLeft - at.left) * at.sx, y: p.y + (at.el.scrollTop - at.top) * at.sy };
+    }
+    const s = chain.at(-1);
+    if (!s) return p;
     const c = frame.covers[box.cover];
     if (c) {
       // The title holds to the scroller's top edge from when its section reaches it until the section's end.

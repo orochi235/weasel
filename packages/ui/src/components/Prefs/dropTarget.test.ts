@@ -110,6 +110,33 @@ describe('prefDropTargetAt', () => {
     }
   });
 
+  it('follows a scroller inside a scroller through either scroll, and shows nothing the outer one clips', () => {
+    const form = draw(`<div data-pref-form data-dropping data-r="0,0,300,400">
+      <div id="under" data-pref-scroll data-r="0,0,300,200">
+        <div data-pref-path="o" data-pref-leaf data-r="0,0,300,100"></div>
+        <div data-pref-scroll data-r="0,100,300,300">
+          <div data-pref-path="i.a" data-pref-leaf data-r="0,100,300,150"></div>
+          <div data-pref-path="i.b" data-pref-leaf data-r="0,150,300,200"></div>
+          <div data-pref-path="i.c" data-pref-leaf data-r="0,200,300,300"></div>
+        </div>
+      </div>
+    </div>`);
+    const outer = form.firstElementChild!;
+    const inner = outer.lastElementChild!;
+    expect(prefDropTargetAt(form, 150, 110)).toEqual({ path: 'i.a', where: 'before' });
+    inner.scrollTop = 50;
+    expect(prefDropTargetAt(form, 150, 110)).toEqual({ path: 'i.b', where: 'before' });
+    inner.scrollTop = 0;
+    outer.scrollTop = 50;
+    expect(prefDropTargetAt(form, 150, 60)).toEqual({ path: 'i.a', where: 'before' });
+    inner.scrollTop = 50;
+    expect(prefDropTargetAt(form, 150, 60)).toEqual({ path: 'i.b', where: 'before' });
+    inner.scrollTop = 0;
+    outer.scrollTop = 0;
+    // Inside the inner scroller's rect, but below the outer one's bottom edge.
+    expect(prefDropTargetAt(form, 150, 250)).toBeNull();
+  });
+
   it('drops before a cell set across from its leading side, which is its right in a right-to-left row', () => {
     // A fragment's rows: `a` is first, so drawn rightmost.
     const form = draw(`<div data-pref-form data-r="0,0,300,30">
