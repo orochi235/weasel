@@ -17,7 +17,7 @@ export interface ConditionFlowEdge {
   to: string;
 }
 
-/** A `not`: the boxes it wraps, passed only where no path through them reaches their end. */
+/** A `not`: the boxes it wraps, entered at its `open:` box and passed only where no path through them reaches their end. */
 export interface ConditionFlowCluster {
   id: string;
   members: readonly string[];
@@ -68,63 +68,78 @@ function testLines({ test, negated }: TestRow, found: ConditionLeaf | undefined)
 
 /**
  * `condition` as a flow from a first box to a last: the condition holds where a path runs between them through
- * tests that hold. The parts of an `all` stand in a line, each after the one before; the parts of an `any` stand
- * side by side, any one of them a way through. A `not` is a cluster round what it wraps, passed where no path gets
- * through it, but for the ones a single comparison says: is not set, and is none of; a route through it that meets
- * no test is an `always` box in the cluster, which nothing then leaves. An `all` of nothing is the
- * bare path and an `any` of nothing a box nothing leaves, as each evaluates.
+ * tests that hold. The parts of an `all` stand in a line, each after the one before, and stop at a part nothing
+ * leaves, since what follows it is never reached; the parts of an `any` stand side by side, any one of them a way
+ * through. A `not` is a cluster round what it wraps, entered at an `enter` box inside it and passed where no path
+ * gets from there through it, but for the ones a single comparison says: is not set, and is none of. A route through
+ * it that meets no test is an `always` box in the cluster, and a `not` whose inside cannot fail is left by nothing.
+ * An `all` of nothing is the bare path and an `any` of nothing a box nothing leaves, as each evaluates.
  */
 export function prefConditionFlow(condition: PrefCondition | undefined, schema: PrefGroup | PrefSection, opts: ConditionFlowOptions = {}): ConditionFlow {
   const leaves = conditionLeaves(schema, opts.entryOf, opts.over, opts.group);
   const flow: ConditionFlow = { nodes: [{ id: CONDITION_FLOW_START, lines: ['start'], outline: 'stadium' }], edges: [], clusters: [] };
-  const join = (from: readonly string[], to: string): void => { for (const id of from) flow.edges.push({ from: id, to }); };
-  const box = (id: string, lines: readonly string[], entries: readonly string[]): string => {
+  const joined = new Set<string>();
+  const join = (from: Iterable<string>, to: string): void => {
+    for (const id of from) {
+      const key = JSON.stringify([id, to]);
+      if (joined.has(key)) continue;
+      joined.add(key);
+      flow.edges.push({ from: id, to });
+    }
+  };
+  const box = (id: string, lines: readonly string[], entries: Iterable<string>): string => {
     flow.nodes.push({ id, lines });
     join(entries, id);
     return id;
   };
 
-  /** Draws `part` after `entries`, and says what a path leaves it by and which of its boxes stand outside any cluster it made. */
-  const draw = (part: PrefCondition, entries: readonly string[], at: string): { exits: string[]; made: string[] } => {
+  /**
+   * Draws `part` after `entries`, and says what a path leaves it by, once each and none where it cannot pass, which
+   * of its boxes stand outside any cluster it made, and whether it can fail.
+   */
+  const draw = (part: PrefCondition, entries: ReadonlySet<string>, at: string): { exits: Set<string>; made: string[]; fails: boolean } => {
     const row = testRowOf(part);
     const lines = row && testLines(row, conditionLeafOf(leaves, row.test));
     if (lines) {
       const id = box(`test:${at}`, lines, entries);
-      return { exits: [id], made: [id] };
+      return { exits: new Set([id]), made: [id], fails: true };
     }
     if (part.not !== undefined) {
-      // Drawn from a stand-in entry, so a route through it that meets no test reaches its exits.
+      // Entered at a box of its own, so the routes in keep their shape, one that meets no test included.
       const opening = `open:${at}`;
-      const inner = draw(part.not, [opening], `${at}.not`);
-      flow.edges = flow.edges.filter((e) => e.from !== opening);
-      const id = `not:${at}`;
+      const inner = draw(part.not, new Set([opening]), `${at}.not`);
       // Nothing inside to pass or fail: the not of what always holds is a dead end.
-      if (inner.made.length === 0) return { exits: [], made: [box(`never:${at}`, ['never'], entries)] };
-      const always = inner.exits.includes(opening);
-      // A route that always passes is a box of its own, and leaves the not nothing to pass.
-      const members = always ? [...inner.made, box(`always:${at}`, ['always'], [])] : inner.made;
-      flow.clusters.push({ id, members, label: 'not' });
+      if (inner.made.length === 0) return { exits: new Set(), made: [box(`never:${at}`, ['never'], entries)], fails: true };
+      flow.nodes.push({ id: opening, lines: ['enter'], outline: 'stadium' });
+      // A route that meets no test is a box of its own, which always passes.
+      const always = inner.exits.has(opening) ? [box(`always:${at}`, ['always'], [opening])] : [];
+      const id = `not:${at}`;
+      flow.clusters.push({ id, members: [opening, ...inner.made, ...always], label: 'not' });
       join(entries, id);
-      return { exits: always ? [] : [id], made: [id] };
+      return { exits: new Set(inner.fails ? [id] : []), made: [id], fails: inner.exits.size > 0 };
     }
     if (part.all !== undefined) {
-      let exits = [...entries];
+      let exits = new Set(entries);
       const made: string[] = [];
-      part.all.forEach((each, i) => {
+      let fails = false;
+      for (const [i, each] of part.all.entries()) {
+        // A part nothing leaves ends the line: what follows it is never reached.
+        if (exits.size === 0) break;
         const drawn = draw(each, exits, `${at}.${i}`);
         exits = drawn.exits;
         made.push(...drawn.made);
-      });
-      return { exits, made };
+        fails ||= drawn.fails;
+      }
+      return { exits, made, fails };
     }
     // A test is drawn above, so what is left is an `any`.
     const { any } = part as { any: readonly PrefCondition[] };
-    if (any.length === 0) return { exits: [], made: [box(`never:${at}`, ['never'], entries)] };
+    if (any.length === 0) return { exits: new Set(), made: [box(`never:${at}`, ['never'], entries)], fails: true };
     const drawn = any.map((each, i) => draw(each, entries, `${at}.${i}`));
-    return { exits: drawn.flatMap((d) => d.exits), made: drawn.flatMap((d) => d.made) };
+    return { exits: new Set(drawn.flatMap((d) => [...d.exits])), made: drawn.flatMap((d) => d.made), fails: drawn.every((d) => d.fails) };
   };
 
-  const { exits } = condition === undefined ? { exits: [CONDITION_FLOW_START] } : draw(condition, [CONDITION_FLOW_START], '0');
+  const { exits } = condition === undefined ? { exits: [CONDITION_FLOW_START] } : draw(condition, new Set([CONDITION_FLOW_START]), '0');
   flow.nodes.push({ id: CONDITION_FLOW_END, lines: [opts.holds ?? 'holds'], outline: 'stadium' });
   join(exits, CONDITION_FLOW_END);
   return flow;
