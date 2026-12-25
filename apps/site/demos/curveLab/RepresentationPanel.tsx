@@ -77,7 +77,7 @@ export function RepresentationPanel({
     regions: (): AffordanceRegion[] => {
       const all = anchorsOf(scene);
       // A seam's last anchor stands on its first, so the first's one handle moves both.
-      return (closesOnSeam(all) ? all.slice(0, -1) : all).map((a, i) => ({
+      return (closesOnSeam(scene) ? all.slice(0, -1) : all).map((a, i) => ({
         id: `anchor-${i}`,
         targetId: null,
         shape: { kind: 'point', x: a.x, y: a.y, hitRadiusPx: ANCHOR_HIT_BASE_PX },
@@ -112,7 +112,7 @@ export function RepresentationPanel({
           setAnchors(scene, withAnchorAt(anchorsOf(scene), index, {
             x: origin.x + (at.world.x - from.x),
             y: origin.y + (at.world.y - from.y),
-          }));
+          }, closesOnSeam(scene)));
         };
         return {
           kind: 'move-curve-anchor',
@@ -132,7 +132,8 @@ export function RepresentationPanel({
     ...(overlays.anchors ? { anchorsOverlay: { layer: anchorsLayer, after: 'scene' as const } } : {}),
     ...(overlays.comb ? { combOverlay: { layer: combLayer, after: 'scene' as const } } : {}),
     ...(overlays.inflections ? { inflectionsOverlay: { layer: inflectionsLayer, after: 'scene' as const } } : {}),
-    anchorHandles: { layer: handlesLayer },
+    // The handles go with the anchors they grab: a hidden anchor takes no press.
+    ...(overlays.anchors ? { anchorHandles: { layer: handlesLayer } } : {}),
   };
 
   const actions = useMemo<ActionsProp>(() => ({

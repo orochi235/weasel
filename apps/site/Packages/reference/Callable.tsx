@@ -11,7 +11,7 @@ export function CallDetails({ params = [], returns = null }: Partial<Pick<Refere
       {params.map((param, i) => (
         <div key={i} className={s.detail}>
           <dt>
-            <code>{param.name}{param.optional ? '?' : ''}</code>
+            <code>{param.rest ? '...' : ''}{param.name}{param.optional ? '?' : ''}</code>
             <code className={s.detailType}><CodeText code={param.type} /></code>
           </dt>
           <dd><Prose blocks={param.doc} /></dd>

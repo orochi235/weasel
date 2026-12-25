@@ -44,3 +44,16 @@ describe.each(reps)('CurveRepresentation contract: $kind', (rep) => {
     expect(path.coords.length).toBe(0);
   });
 });
+
+describe('segmentCount', () => {
+  const line = (n: number): SharedAnchor[] => Array.from({ length: n }, (_, i) => ({ x: i * 10, y: (i % 2) * 10 }));
+  const counts = (rep: CurveRepresentation) => [0, 1, 2, 3, 4, 7].map((n) => rep.segmentCount(line(n)));
+
+  it('counts a piece per pair of neighbours for the curves through the anchors', () => {
+    for (const rep of [bezierCubic, bezierQuadratic, spiro]) expect(counts(rep), rep.kind).toEqual([0, 0, 1, 2, 3, 6]);
+  });
+
+  it('counts the nonempty knot spans for NURBS, whose degree grows with the anchors to cubic', () => {
+    expect(counts(nurbs)).toEqual([0, 0, 1, 1, 1, 4]);
+  });
+});

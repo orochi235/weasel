@@ -80,9 +80,15 @@
 }
 
 .loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: 120px;
+  margin: 0;
   border-radius: var(--wzl-radius-md);
   background: var(--wzl-surface-sunken);
+  color: var(--wzl-fg-subtle);
+  font-size: var(--wzl-font-size-sm);
 }
 
 .current {
@@ -158,6 +164,8 @@
   padding: 0;
   list-style: none;
   font-size: var(--wzl-font-size-sm);
+  /* A specifier is one long word; `anywhere` also lets its item shrink below it, which `break-word` does not. */
+  overflow-wrap: anywhere;
 }
 
 .inlineList code {

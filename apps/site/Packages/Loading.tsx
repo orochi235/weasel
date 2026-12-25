@@ -8,9 +8,13 @@ export function Loading<T>({ value, what, children }: {
   what: string;
   children: (loaded: T) => ReactNode;
 }) {
-  if (value === 'failed') {
-    return <p className={s.note} role="status">{what} could not be loaded. Reload the page to try again.</p>;
+  if (value === null || value === 'failed') {
+    // One status element for both, so a screen reader hears the change from one to the other.
+    return (
+      <p className={value === null ? s.loading : s.note} role="status">
+        {value === null ? `${what} is loading.` : `${what} could not be loaded. Reload the page to try again.`}
+      </p>
+    );
   }
-  if (value === null) return <div className={s.loading} />;
   return <>{children(value)}</>;
 }
