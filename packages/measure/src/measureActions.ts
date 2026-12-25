@@ -1,5 +1,5 @@
 import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
-import { defineAction, resolveParams } from '@weasel-js/routing';
+import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/routing';
 import {
   type AnyScene, commitOps, createBareSnapSession, type NodeId, SNAP_ANGLE_STEP, SNAP_ROLES, type SnapBegin, snapMods,
   createSpanSnap, createUnitFrameLookup,
@@ -10,7 +10,7 @@ import {
 } from './measurement';
 import type { Measurements } from './measurements';
 import { measureHitAt, type MeasureHit } from './measureHit';
-import { addMeasureOp, moveEndOps, moveMeasureOps, translatedMeasure } from './measureEdits';
+import { addMeasureOp, measureEditAllowed, moveEndOps, moveMeasureOps, translatedMeasure } from './measureEdits';
 import { MEASURE_ACTION_IDS } from './actionIds';
 import type {} from './actionParamSchema';
 import { pxReach } from '@weasel-js/geom';
@@ -32,7 +32,8 @@ const framesOf = (scene: AnyScene | undefined): MeasureFrameAt => (scene ? creat
  * meets a target. Each end records the unit-scope frame it lands in
  * (`createUnitFrameLookup`), so the measurement reads in that frame's units. The drawing
  * shows in `ms.draft`; on release it becomes a measurement node, one undo
- * step, and the picked one.
+ * step, and the picked one. Disabled while `ms.layer` is locked; a lock that
+ * lands mid-drag discards the drawing on release.
  */
 export function measureCreateAction(ms: Measurements): Action {
   return defineAction({
@@ -40,6 +41,10 @@ export function measureCreateAction(ms: Measurements): Action {
     label: 'Measure',
     modifierRoles: SNAP_ROLES,
     requires: ['snap', 'scene', 'applyOps', 'operands'],
+    enabled: (deps) => {
+      const scene = deps?.scene as AnyScene | undefined;
+      return scene && !measureEditAllowed(scene, { layer: ms.layer }) ? ActionDisabledReason.Locked : true;
+    },
     invoker: {
       timing: 'ongoing',
       // The dispatcher builds deps once, for `start`; later events carry none.
@@ -64,7 +69,7 @@ export function measureCreateAction(ms: Measurements): Action {
               ms.draft.set(null);
               if (reason !== 'commit' || !scene) return;
               const end = endAt(endCtx);
-              if (samePoint(start, end)) return;
+              if (samePoint(start, end) || !measureEditAllowed(scene, { layer: ms.layer })) return;
               const { id, op } = addMeasureOp(scene, ms.layer, start, end, between(end).frames);
               commitOps(deps, [op], 'Measure');
               ms.picked.set(id);
@@ -138,7 +143,8 @@ function nodeOf(scene: AnyScene | undefined, id: NodeId) {
  * `angleStep` (radians, default 15°), as when drawing one. Anywhere else on a
  * measurement it carries the whole measurement with the pointer. Either way
  * each moved end records the unit-scope frame it lands in. Previewed while it
- * runs; one undo step on release.
+ * runs; one undo step on release, unless the measurement was deleted or
+ * locked while the drag ran.
  */
 export function measureDragAction(ms: Measurements): Action {
   return {
@@ -153,7 +159,7 @@ export function measureDragAction(ms: Measurements): Action {
         const deps = ctx.deps;
         const scene = deps.scene as AnyScene | undefined;
         const node = hit ? nodeOf(scene, hit.id) : undefined;
-        if (!hit || !node) return {};
+        if (!hit || !node || !measureEditAllowed(scene!, { id: hit.id })) return {};
         const end: MeasureEnd | null = hit.part !== 'line' && ms.picked.get() === hit.id ? hit.part : null;
         const from = ctx.drag?.start ?? ctx.world;
         const ends = measureEndsOf(node);
@@ -180,7 +186,7 @@ export function measureDragAction(ms: Measurements): Action {
           onMove: follow,
           onEnd: (endCtx, reason) => {
             try {
-              if (reason !== 'commit') return;
+              if (reason !== 'commit' || !scene || !measureEditAllowed(scene, { id: hit.id })) return;
               follow(endCtx);
               const ops = end
                 ? moveEndOps(node, end, landed, frameAt(landed))

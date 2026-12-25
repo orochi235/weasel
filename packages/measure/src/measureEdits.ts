@@ -16,6 +16,20 @@ export const MEASURE_LABELS = {
   clear: 'Clear Measurements',
 } as const;
 
+/** What a measurement edit writes to: an existing measurement by id, or the layer a new one is added to. */
+export type MeasureEditTarget = { readonly id: NodeId } | { readonly layer: string };
+
+/** Whether an edit may write to `target` now: the measurement is still in the scene and not locked, by its own
+ *  flag, a group holding it, or its layer; or the layer a new one goes on is not locked. Asked when a gesture
+ *  commits, as well as when it starts, since a lock can land while it runs. */
+export function measureEditAllowed(
+  scene: Pick<AnyScene, 'get' | 'isLocked' | 'layers'>,
+  target: MeasureEditTarget,
+): boolean {
+  if ('id' in target) return scene.get(target.id) !== undefined && !scene.isLocked(target.id);
+  return scene.layers.find((l) => l.id === target.layer)?.locked !== true;
+}
+
 /** The op adding a measurement from `start` to `end` on `layer`, at the top,
  *  its ends landed in `frames`. */
 export function addMeasureOp(

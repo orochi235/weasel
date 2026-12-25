@@ -57,6 +57,21 @@ export function setup() {
     handle.onEnd?.(moved, opts.release ?? 'commit');
     return handle;
   };
+  /** Press an ongoing action and step it by hand, for what changes between its events. */
+  const press = (id: string, from: Pt, opts: { params?: () => Record<string, unknown>; affordance?: unknown } = {}) => {
+    const startCtx = ctx(from, from);
+    if (opts.affordance) startCtx.drag = { ...startCtx.drag!, affordance: opts.affordance } as never;
+    const handle = (action(id).invoker as OngoingInvoker)
+      .start(startCtx, opts.params ? { params: opts.params } : undefined);
+    const at = (to: Pt, shift = false): InvocationCtx => ({
+      ...ctx(to, from), modifiers: { alt: false, ctrl: false, meta: false, shift }, deps: {} as never,
+    });
+    return {
+      handle,
+      move: (to: Pt, shift = false) => handle.onMove?.(at(to, shift)),
+      end: (to: Pt, release: 'commit' | 'cancel' = 'commit', shift = false) => handle.onEnd?.(at(to, shift), release),
+    };
+  };
   const measure = (from: Pt, to: Pt, opts: Parameters<typeof drag>[3] = {}) => drag(MEASURE_ACTION_IDS.measure, from, to, opts);
   const enabled = (id: string, params?: Record<string, unknown>) => checkEnabled(action(id), deps as never, undefined, params);
   const run = (id: string, params?: Record<string, unknown>) =>
@@ -67,7 +82,7 @@ export function setup() {
     const e = measureEndsOf(scene.get(id as never));
     return e && { start: e.start, end: e.end };
   };
-  return { scene, box, selection, ms, deps, pose, measure, drag, enabled, run, ids, ends };
+  return { scene, box, selection, ms, deps, pose, measure, drag, press, enabled, run, ids, ends };
 }
 
 /** The affordance a press on `hit` routes with. */
