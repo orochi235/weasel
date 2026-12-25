@@ -30,7 +30,7 @@ async function mount(arc: AlongArc, props: Partial<SliderProps> & Pick<SliderPro
   const path = container.querySelector<SVGPathElement>('[data-slider-band]')!;
   const total = path.getTotalLength();
   /** The screen point at shape fraction `s` of the band, past either end too on a ring. */
-  const point = (s: number) => path.getPointAtLength(total * (((s % 1) + 1) % 1)).matrixTransform(path.getScreenCTM()!);
+  const point = (s: number) => path.getPointAtLength(total * (s >= 0 && s <= 1 ? s : ((s % 1) + 1) % 1)).matrixTransform(path.getScreenCTM()!);
   const thumbs = [...container.querySelectorAll<HTMLElement>('[role="slider"]')];
   const place = (v: number) => {
     const r = thumbs.find((t) => Number(t.getAttribute('aria-valuenow')) === v)!.getBoundingClientRect();
