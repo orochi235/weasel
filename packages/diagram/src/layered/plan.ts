@@ -91,8 +91,10 @@ export interface Pass {
   level: ReadonlySet<string>;
 }
 
-/** `edge` carrying the last pass's route as its placeholders' seed. */
+/** `edge` carrying the last pass's route as its placeholders' seed. An authored
+ *  edge keeps its own route, which no pass replaces. */
 export function routed(edge: GraphEdge, { plan, level }: Pass): GraphEdge {
+  if (edge.authored) return edge;
   const { waypoints: _, ...rest } = edge;
   const id = edge.origin?.id ?? edge.id;
   const route = level.has(id) ? undefined : plan.waypoints.get(id);
@@ -176,8 +178,10 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
   rows.forEach((row, r) => row.forEach((n) => rankOf.set(n.id, r)));
   const reach = boxReach(graph, rows, axes);
   const widthOf = new Map(rows.flat().map((n) => [n.id, extent(n.bounds, axes.cross)]));
+  // An authored edge's route is its author's: the plan publishes none for it.
+  const authored = new Set(graph.edges.filter((e) => e.authored).map((e) => e.origin?.id ?? e.id));
   for (const [edge, chain] of expanded.chains) {
-    if (chain.ends.some((id) => displaced.has(id))) continue;
+    if (authored.has(edge) || chain.ends.some((id) => displaced.has(id))) continue;
     const beside = chain.ids.indexOf(expanded.labels.get(edge) ?? '');
     const points: Vec2[] = [];
     for (const id of chain.ids) {

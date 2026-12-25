@@ -26,4 +26,16 @@ describe('layeredPlan, seeding a pass from the last', () => {
     expect(routed(edges[4]!, pass).waypoints).toEqual(pass.plan.waypoints.get('aq'));
     expect(pass.plan.waypoints.get('aq')).toHaveLength(2);
   });
+
+  it('leaves an authored edge its own route on every pass, and publishes none for it', () => {
+    const own = [{ x: 500, y: 60 }, { x: 500, y: 140 }];
+    const authored = { id: 'aq', from: 'a', to: 'q', authored: true, waypoints: own };
+    const withAuthored: Graph = { ...graph, edges: edges.map((e) => (e.id === 'aq' ? authored : e)) };
+    const pass = planPass(withAuthored, { rankGap: 96 });
+    expect(pass.plan.waypoints.has('aq')).toBe(false);
+    expect(pass.plan.labels.has('aq')).toBe(false);
+    expect(routed(authored, pass)).toBe(authored);
+    const again = planPass({ ...withAuthored, edges: withAuthored.edges.map((e) => routed(e, pass)) }, { rankGap: 96 });
+    expect(routed(authored, again).waypoints).toEqual(own);
+  });
 });
