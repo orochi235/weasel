@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui-logic': minor
+'@weasel-js/ui-logic': major
 ---
 
 A button's and a row list's layout carry the label text they measured.
