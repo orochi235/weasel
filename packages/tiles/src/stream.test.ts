@@ -50,6 +50,13 @@ describe('TileStream', () => {
     expect(started.findIndex((id) => ahead.has(id))).toBeGreaterThan(firstOff);
   });
 
+  it('wants only what a fling\'s destination shows, not the ring around it', () => {
+    const { stream, started } = setup(1000, 1000);
+    stream.update(view(0, 0), { box: [5010, 5010, 5020, 5020], pxPerUnit: 1 });
+    const near = new Set(scheme.wanted(view(0, 0), 0).map((w) => scheme.idOf(w.key)));
+    expect(started.filter((id) => !near.has(id))).toEqual(['0/50/50']);
+  });
+
   it('aborts a load the view stops wanting, and frees what it returns', async () => {
     const { stream, pending, released } = setup(2);
     stream.update(view(0, 0));
@@ -102,6 +109,22 @@ describe('TileStream coarsening', () => {
     stream.update({ box: [0, 0, 1000, 1000], pxPerUnit: 1, ring: 0 });
     expect(started).toHaveLength(25);
     expect(started.every((id) => id.startsWith('-1/'))).toBe(true);
+  });
+});
+
+describe('TileStream coarsening past a long run of levels with as many tiles', () => {
+  it('reaches the finest coarser level that fits maxHeld, more than eight levels down', () => {
+    const plane = createPlaneScheme(512);
+    const started: string[] = [];
+    const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme: plane, level: 0, maxConcurrent: 100, maxHeld: 9,
+      load: (k) => { started.push(plane.idOf(k)); return new Promise(() => {}); },
+      release: () => {},
+    });
+    // 524288 is a tile edge from level 0 to -10: twelve tiles with the ring there, nine at -11.
+    stream.update({ box: [524287, 100, 524289, 102], pxPerUnit: 1 });
+    expect(started).toHaveLength(9);
+    expect(started.every((id) => id.startsWith('-11/'))).toBe(true);
   });
 });
 

@@ -2391,6 +2391,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-23 (the fixer's call): journey section headings too wide for their steps stagger onto rows, as step names do,
   each with its colored span, the first nearest the plot. Heading rows past the first and the step name rows together
   take at most half the plot's room; past that, headings overlap rather than being cut.
+- 2026-12-25 (the ruling's direction, scour fix 1790): a quadrant point's name stays inside the chart's padding. It
+  stands right of the point, clear of its radius, where it fits there; else left of it, ending clear of the radius,
+  where it fits there; else on the side with more room, set smaller until it fits, and written whole, as a title is.
 - 2026-12-23 (the fixer's call, scour fix 1155): a chart title wider than its box inside the padding is set smaller
   until it fits, down to 1px, and is written whole on one line. It is not wrapped, cut, or ellipsized: in-place
   editing starts from the drawn text, so a shortened one would be edited back into the spec.
@@ -2413,6 +2416,21 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Ruled 2026-11-10: an xychart's and a radar's data are clipped to the plot area at compile time: a bar is cut at the
   plot's edge, its handle on the cut end; a line is clipped to the plot rect, a radar's outline and fill to its rim;
   a point whose center falls outside is not drawn. Nothing past the area is drawn, and any value stays finite.
+- 2026-12-25 (the ruling's direction, scour fix 1790): a drag's preview, compiled on the axis held from the press,
+  draws a point past a fitted end on that end, so the dragged point stays in reach until the commit refits the axis:
+  a radar's rim with no `max`, and either end of an xychart's value axis with no `y.min` or `y.max`. A point past a set
+  end stays hidden, and every compile without a hold keeps the 2026-11-10 rule (plot.pie D16).
+- 2026-12-25 (the ruling's direction, scour fix 1790): a plot redraw places its marks by one rule, `plotRedrawOrder`,
+  for the commit and for a drag's or resize's preview: old and new marks match by key; a root child that is no mark
+  stays directly above the nearest mark before it whose key survives, or below every mark when none does; new marks
+  keep compile order, and the other children keep their order among themselves. A new mark whose id (`<root>/<key>`)
+  a node the redraw keeps already holds takes the first free `<id>~N`; its trait keeps the key (plot.pie D5, D19).
+- 2026-12-25 (the ruling's direction, scour fix 1790): a plot root's trait remembers the measure it was compiled with,
+  beside it (a `createPart` slot keyed by the trait object) rather than in its data, which is saved and copied.
+  `plotMeasureOf` resolves a layout's measure as the one named, then the trait's, then `textMeasure`, for every reader:
+  `replacePlotData`, the resize follower, the drag, `foldPlotText`, and the summary painter. Undo restores the older
+  trait object and its measure with it; a pasted or reloaded root has a new trait and needs the measure named again
+  (plot.pie D15).
 - 2026-11-10 (property tests, my call): audio's `biquadCoefficients` clamps a shelf or peaking gain to ±1541 dB, the
   most a `BiquadFilterNode` takes, on both sides (the node clamps only the top); a lowpass or highpass Q far enough
   below 0 dB that 10^(Q/20) underflows is read as 10^-300, so its pole sits at -1 rather than at `NaN`.
@@ -9015,3 +9033,44 @@ Calls the lanes made without a ruling:
   solid border 1 unit wide, a default under its own colors, rather than taking the theme container's width and dash.
   The ruling said to draw them as the merged style holds them, but the theme's container is dashed, so every unstyled
   fragment would have turned dashed. Dividers stay dashed, at the border's width (diagram.sequence.tools D10, D17).
+
+## Audit scour fix 1796 (2026-12-25): text runs, bidi, and the edit overlay
+
+- 2026-12-25 (the ruling's direction, scour fix 1796): a patch names `fontWeight` or `fontSize` by holding the key at
+  all, `undefined` included, as it already named `bold`, so clearing the weight drops a `bold` it shadowed and clearing
+  the size drops a `fontScale` it hid, and the node's value shows rather than the stale key. `fontScale` stays named only
+  by a value, since taking off a scale a size hides changes nothing. A pasted run's explicit `undefined` sets nothing
+  where it lands (`styledFor`) (text.runs D15).
+- 2026-12-25 (the ruling's direction, scour fix 1796): small caps stay settled by `resolveRuns` before layout, not moved
+  into layout; `resolveRuns`, `resolveRunsInto` and `hasOwnSmallCaps` take an optional last `shaper`, defaulting to the
+  registered one as `layoutRuns` does, and a caller overriding `layoutRuns`' shaper is told to pass the same one to
+  both (text.runs D21).
+## Audit scour fix 1795 (2026-12-25): export
+
+- 2026-12-25 (the ruling's direction, scour fix 1795): `registerExportFormat` refuses, at compile time, a format whose
+  `TOptions` requires a key, since `exportRegions` looks a format up by id and hands it whatever its caller passed,
+  `{}` included. A way for a format to declare required options, checked against the caller's, was the alternative;
+  the caller's options cannot be checked against a format named by a run-time id.
+
+## Audit scour fix 1795 (2026-12-25): PDF fonts and texel color matrices
+
+- 2026-12-25 (the ruling's direction, scour fix 1795): an enlarged, smoothed image, sprite, or texture fill under a
+  color matrix stays an embedded image, its texels put through the matrix, wherever the matrix leaves alpha alone
+  and maps none of its texels' channels outside 0 to 1, since an affine map commutes with linear filtering unless it
+  clamps. One whose texels it does clamp, drawn larger than a raster's pixel, goes to `rasterize` inside a group
+  carrying the matrix; with no hook it keeps the folded image and is reported. The renderer samples first and maps
+  after (`PATTERN_PAINT_GLSL`), and this picks its order. Deciding on the matrix alone, whatever the texels, was the
+  alternative, and rasterized images the matrix never clamps (pdf.fonts D28).
+- 2026-12-25 (departs from the ruling, scour fix 1795): a composite's backdrop keeps leaving out what the stream
+  does not hold through the record of what was dropped, keyed by each command's place (`replay.ts`), rather than
+  a record of what each level wrote. The ruling described an older writer whose drops were a page-wide set keyed by
+  object identity and filled at two sites; 06e7e09232 (2026-12-24) had already keyed them by place and recorded every
+  skip that leaves a command or part of one out, so each symptom is met, and tests pin each (pdf.fonts D21, D23, D26).
+
+- 2026-12-25 (the ruling's direction, scour fix 1795): an export waits for what it draws and reports exactly what the
+  written file lacks. `warmRender` plans the render again after a wait that loaded something and loads what that plan
+  asks for and was not waited for yet (faces, paint kinds, pictures, an SVG's raster at the size drawn), until a plan
+  asks for nothing new, waiting for each at most once (a picture twice: its load, then a raster or a reload); it
+  reports only what its last plan draws without. `reportCommandLosses` counts a picture still loading when drawn as a
+  loss, so a strict export refuses a placeholder and a best-effort one says so. A loss reported by the warm's last
+  plan still stands when a registration lands between that plan and the export's read.

@@ -26,7 +26,7 @@
 import { MIXED, deepEqual, setOwn } from '@weasel-js/registry';
 import type { Mixed } from '@weasel-js/registry';
 import type { StyledRun } from '../runs';
-import { snapToCodePoints } from './codePointCuts';
+import { rejoinSplitPairs, snapToCodePoints } from './codePointCuts';
 import { inheritedValue, type InheritedStyle } from './inheritedStyle';
 
 export { MIXED };
@@ -121,9 +121,13 @@ function totalLength(runs: readonly StyledRun[]): number {
  * only in leaving it to the node or setting the node's own value is not
  * `MIXED`: it reads as that value, as it renders. So runs `undefined` and
  * `italic: true` in an italic node read `italic: true`.
+ *
+ * Runs are read as layout draws them: a surrogate pair split across two runs
+ * is styled whole by the run holding its high half, so the low half's run
+ * reports nothing for it.
  */
 export function styleAtRange(
-  runs: readonly StyledRun[],
+  authored: readonly StyledRun[],
   start: number,
   end: number,
   node?: InheritedStyle,
@@ -131,6 +135,7 @@ export function styleAtRange(
   // Negated `<` rather than `>=` so a non-numeric offset reads as empty
   // instead of matching every run.
   if (!(Math.max(0, start) < end)) return {};
+  const runs = rejoinSplitPairs(authored);
   const [lo, hi] = snapToCodePoints(runs, Math.max(0, start), end);
 
   const first = new Map<StyleKey, unknown>();
@@ -203,11 +208,16 @@ const EXCLUSIVE: readonly (readonly [keyof RunStylePatch, keyof RunStylePatch])[
  * The keys a patch clears without naming them. Of each pair saying one thing
  * two ways (`bold` and `fontWeight`, `fontSize` and `fontScale`) a run keeps
  * at most one: writing either drops the other. Naming both writes both.
- * `bold` is named by being present at all, since `bold: false` clears a weight
- * too; the other keys only by a value, as `undefined` takes the key off.
+ * A key is named by being present at all, `undefined` included: clearing
+ * `fontWeight` means inheriting the node's weight, so a `bold` it shadowed
+ * must not come back and draw 700; clearing `fontSize` likewise drops a scale
+ * it hid; and `bold: false` clears a weight too. `fontScale` is the one key
+ * named only by a value: a scale under a size that wins over it shows
+ * nothing, so taking it off leaves the size.
  */
 export function supersededKeys(patch: RunStylePatch): (keyof RunStylePatch)[] {
-  const names = (key: keyof RunStylePatch): boolean => (key === 'bold' ? 'bold' in patch : patch[key] !== undefined);
+  const names = (key: keyof RunStylePatch): boolean =>
+    (key === 'fontScale' ? patch.fontScale !== undefined : Object.hasOwn(patch, key));
   const out: (keyof RunStylePatch)[] = [];
   for (const [a, b] of EXCLUSIVE) {
     if (names(a) && !Object.hasOwn(patch, b)) out.push(b);
@@ -275,6 +285,20 @@ export function applyStyleToRange(
   end: number,
   patch: RunStylePatch,
 ): StyledRun[] {
+  return applyPatchesToRange(runs, start, end, () => patch);
+}
+
+/**
+ * {@link applyStyleToRange} with a patch chosen per run: each run overlapping
+ * `[start, end)` is split at the range's ends and its piece takes
+ * `patchFor(run)`, all in one pass with one normalization at the end.
+ */
+export function applyPatchesToRange(
+  runs: readonly StyledRun[],
+  start: number,
+  end: number,
+  patchFor: (run: StyledRun) => RunStylePatch,
+): StyledRun[] {
   if (!(Math.max(0, start) < Math.min(totalLength(runs), end))) return coalesceRuns(runs);
   const [lo, hi] = snapToCodePoints(runs, Math.max(0, start), Math.min(totalLength(runs), end));
 
@@ -286,7 +310,7 @@ export function applyStyleToRange(
     const b = Math.min(runEnd, hi);
     if (a < b) {
       if (pos < a) out.push({ ...run, text: run.text.slice(0, a - pos) });
-      out.push(patchRun({ ...run, text: run.text.slice(a - pos, b - pos) }, patch));
+      out.push(patchRun({ ...run, text: run.text.slice(a - pos, b - pos) }, patchFor(run)));
       if (b < runEnd) out.push({ ...run, text: run.text.slice(b - pos) });
     } else {
       out.push({ ...run });

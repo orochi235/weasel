@@ -122,6 +122,8 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
       childFrame?(id: string, world: TPose): TPose;
       /** The `pickId` a node's paint carries into an id frame: `scenePickIds`. */
       pickIdOf?(id: string): number;
+      /** `Scene.childrenVersion`: moves whenever a child of `id` or the list of them can have changed. */
+      childrenVersion?(id: string): number;
       /** `Scene.incarnation`: tells the node `id` names from a later one of the same id. */
       incarnation(id: string): number | undefined;
       getSelection(): readonly string[];
@@ -224,6 +226,7 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
     poseTarget: (id, descriptor) => scenePoseTarget(scene, id, descriptor ?? d),
     getLayers: () => scene.layers.map((l) => ({ id: l.id, visible: l.visible, locked: l.locked, parallax: l.parallax })),
     pickIdOf: (id) => scenePickIds(scene).pickIdOf(id),
+    childrenVersion: (id) => scene.childrenVersion(asNodeId(id)),
     incarnation: (id) => scene.incarnation(asNodeId(id)),
     subscribeLayers: (listener) => scene.subscribe(listener),
     getLayout: (id) => scene.layoutOf(asNodeId(id)),

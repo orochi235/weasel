@@ -34,3 +34,27 @@ describe('TilePyramid prefetch on a cold cache', () => {
     expect(frame.pending).toBe(0);
   });
 });
+
+describe('TilePyramid prefetch after a pan fills the cache', () => {
+  it('evicts tiles nothing uses to bake the new ring, then settles with no more bakes', () => {
+    let made = 0;
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, maxBytes: 4, minCount: 1, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
+    });
+    const at = (x: number): PlaneTileView => ({ box: [x, 10, x + 20, 30], pxPerUnit: 1, ring: 1 });
+    const all = { ...budget, tiles: 100 };
+    let f = 0;
+    for (const x of [10, 266, 522, 778, 1034]) pyramid.run(at(x), f++, () => ++made, all);
+    const v = at(1034);
+    for (let i = 0; i < 5; i++) pyramid.run(v, f++, () => ++made, all);
+    const near = new Set([...scheme.wanted(v, -1), ...scheme.wanted(v, 0)].map((w) => scheme.idOf(w.key)));
+    const held = [...pyramid.cache.tiles()].map((t) => t.id);
+    expect(held.every((id) => near.has(id))).toBe(true);
+    expect(held.length).toBeGreaterThan(1);
+    expect(pyramid.cache.bytes).toBeLessThanOrEqual(4);
+    const before = made;
+    const last = pyramid.run(v, f++, () => ++made, all);
+    expect(made).toBe(before);
+    expect(last.pending).toBe(0);
+  });
+});

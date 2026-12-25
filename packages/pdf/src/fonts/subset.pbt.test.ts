@@ -142,7 +142,9 @@ describe('a damaged face in a document', () => {
       }),
       runs(RUNS),
     );
-    seen.atLeast('embedded', 20);
+    // The font package's reader refuses a damaged glyph's out-of-order contours and overlong flag runs, so a poke
+    // into `glyf` sends more faces to outlines than the subsetter's own looser reader did.
+    seen.atLeast('embedded', 12);
     seen.atLeast('outlines', 3);
   }, timeoutFor(RUNS, 100));
 });

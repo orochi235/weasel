@@ -21,6 +21,7 @@ import type { ResolvedTextStyle } from '../textStyle';
 import { transformRunTexts, type RunSourceMap } from './textTransform';
 import { hasOwnSmallCaps, smallCapsScaleFor, smallCapsText } from './smallCaps';
 import { rejoinSplitPairs } from './codePointCuts';
+import type { TextShaper } from '../layout/shaperSeam';
 import { createPart } from '@weasel-js/registry';
 
 /** A run with every style resolved against the node's text style — no
@@ -197,14 +198,18 @@ export function runFontSize(run: StyledRun, style: RunSizeStyle, viewScale = 1):
 /** Resolve each run's styling against the node's text style, filling in
  *  everything the run left inherited. `viewScale` resolves a run's own
  *  `{ px }` size or spacing; the inherited ones arrived already resolved on
- *  `style`. */
+ *  `style`. `shaper` decides whether small caps come from the face's own
+ *  `smcp` or are synthesized, and defaults to the registered one, as
+ *  `layoutRuns` does: a caller handing `layoutRuns` a `shaper` of its own
+ *  passes the same one here. */
 export function resolveRuns(
   runs: readonly StyledRun[],
   style: ResolvedTextStyle,
   viewScale = 1,
+  shaper?: TextShaper | null,
 ): ResolvedRun[] {
   // Sized up front: pushing onto `[]` gives even a one-run array room for 17.
-  return resolveRunsInto(new Array<ResolvedRun>(runs.length), runs, style, viewScale);
+  return resolveRunsInto(new Array<ResolvedRun>(runs.length), runs, style, viewScale, shaper);
 }
 
 /**
@@ -212,13 +217,14 @@ export function resolveRuns(
  * run already at an index is rewritten when it has the same optional fields as
  * its replacement. For a caller that owns `out` and hands nothing it held
  * to anyone who keeps it; one whose runs the text caches have seen calls
- * `evictRunsForRefill` on them first.
+ * `evictRunsForRefill` on them first. `shaper` is {@link resolveRuns}'s.
  */
 export function resolveRunsInto(
   out: ResolvedRun[],
   authored: readonly StyledRun[],
   style: ResolvedTextStyle,
   viewScale = 1,
+  shaper?: TextShaper | null,
 ): ResolvedRun[] {
   const runs = rejoinSplitPairs(authored);
   if (out.length !== runs.length) out.length = runs.length;
@@ -245,7 +251,7 @@ export function resolveRunsInto(
     let fontFeatures: readonly string[] | undefined;
     const smallCaps = (run.fontVariantCaps ?? style.fontVariantCaps) === 'small-caps';
     // A face with small capitals of its own draws them; the rest are synthesized.
-    if (smallCaps && hasOwnSmallCaps(fontFamily, fontWeight, fontStyle)) {
+    if (smallCaps && hasOwnSmallCaps(fontFamily, fontWeight, fontStyle, shaper)) {
       fontFeatures = SMALL_CAPS_FEATURES;
     } else if (smallCaps) {
       const caps = smallCapsText(text, srcMap, run.lang ?? style.lang);

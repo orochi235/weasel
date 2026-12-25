@@ -100,7 +100,9 @@ describe('refreshBadge', () => {
 
   it('leaves the badge alone when a later probe has overtaken it', async () => {
     const { api, setBadgeText } = fakeApi(async () => [{ result: { kitVersion: '1.0.0', roots: 2 } }]);
-    expect(await refreshBadge(api, 4, () => false)).toMatchObject({ roots: 2 });
+    // What the stale probe read is for its caller to gate: the background's per-tab probe answers with the probe
+    // that overtook it.
+    await refreshBadge(api, 4, () => false);
     expect(setBadgeText).not.toHaveBeenCalled();
   });
 

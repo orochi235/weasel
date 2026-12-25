@@ -69,6 +69,10 @@ export interface DependentsIndex {
   clear(): void;
   /** True when nothing derives from anything. */
   isEmpty(): boolean;
+  /** Each node something derives from, with what derives from it. */
+  links(): Iterable<readonly [NodeId, ReadonlySet<NodeId>]>;
+  /** Moves whenever a registration is made or dropped. */
+  version(): number;
   dependentsOf(id: NodeId): Iterable<NodeId>;
   /** Nodes that derive from `id` directly or through a chain. Excludes `id`
    *  itself unless a cycle leads back to it. */
@@ -80,12 +84,14 @@ export function createDependentsIndex(): DependentsIndex {
   const forward = new Map<NodeId, Set<NodeId>>();
   /** dependent -> the dependencies it registered against */
   const reverse = new Map<NodeId, readonly NodeId[]>();
+  let version = 0;
 
   /** Drop `id`'s registrations against its current dependencies. Shared by
    *  `add` (which re-registers after) and `remove` (which does not). */
   function detachOwnDeps(id: NodeId): void {
     const old = reverse.get(id);
     if (old === undefined) return;
+    version++;
     for (const dep of old) {
       const set = forward.get(dep);
       if (set === undefined) continue;
@@ -99,6 +105,7 @@ export function createDependentsIndex(): DependentsIndex {
     add(id, deps) {
       detachOwnDeps(id);
       if (deps.length === 0) return;
+      version++;
       reverse.set(id, [...deps]);
       for (const dep of deps) {
         let set = forward.get(dep);
@@ -112,6 +119,7 @@ export function createDependentsIndex(): DependentsIndex {
     },
 
     clear() {
+      version++;
       forward.clear();
       reverse.clear();
     },
@@ -119,6 +127,10 @@ export function createDependentsIndex(): DependentsIndex {
     isEmpty() {
       return forward.size === 0;
     },
+
+    links: () => forward,
+
+    version: () => version,
 
     dependentsOf(id) {
       const set = forward.get(id);

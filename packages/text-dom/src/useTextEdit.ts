@@ -174,11 +174,13 @@ function shownStyle(
   rangeRuns: RangeRuns | undefined,
 ): RangeStyle | null {
   if (editingId === null) return null;
+  // The runs describe the range only while nothing is armed over it: armed styling is not in them.
+  const armed = Object.keys(pendingStyle).length > 0;
   return effectiveRangeStyle(
     armedOver(rangeStyle ?? {}, pendingStyle),
     nodeStyle ?? opts.getStyle(editingId),
     opts.getPaint?.(editingId),
-    rangeRuns,
+    armed ? undefined : rangeRuns,
   );
 }
 

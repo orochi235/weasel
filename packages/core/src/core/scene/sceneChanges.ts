@@ -15,7 +15,7 @@ export interface SceneChanges extends SceneTouchesMembers {
 }
 
 /** A scene's change members, over its notifier and its selection's own count of changes. */
-export function sceneChanges(notifier: Notifier, selection: { changes(): number }): Omit<SceneChanges, 'changesSince'> {
+export function sceneChanges(notifier: Notifier, selection: { changes(): number }): Omit<SceneChanges, 'changesSince' | 'childrenVersion'> {
   return {
     subscribe: notifier.subscribe,
     getVersion: notifier.version,

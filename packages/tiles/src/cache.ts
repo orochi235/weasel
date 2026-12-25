@@ -83,19 +83,21 @@ export class TileCache<K, P> {
     return this.held.values();
   }
 
-  /** Keep `payload` as `key`'s, freeing what it replaces. A tile arriving where nothing was fades
-   *  in from `now`; one replacing a tile carries on that tile's fade, if any is left. */
+  /** Keep `payload` as `key`'s, freeing what it replaces once the new tile is held, so a release that
+   *  throws or puts again leaves every payload owned and counted once. A tile arriving where nothing was
+   *  fades in from `now`; one replacing a tile carries on that tile's fade, if any is left. Answers the
+   *  tile held for `key` after the release, which a `put` from inside it may have replaced. */
   put(key: K, payload: P, frame: number, now: number): HeldTile<K, P> {
     const id = this.scheme.idOf(key);
-    const was = this.held.get(id);
     const bytes = this.opts.bytesOf(payload);
-    if (was) this.drop(was, was.payload !== payload);
+    const was = this.held.get(id);
     const tile: HeldTile<K, P> = {
       key, id, payload, bytes, stale: false, drawnAt: frame - 1, bornAt: was ? was.bornAt : now, dirtiedAt: -1,
     };
     this.held.set(id, tile);
-    this.total += tile.bytes;
-    return tile;
+    this.total += bytes - (was?.bytes ?? 0);
+    if (was && was.payload !== payload) this.opts.release(was.payload);
+    return this.held.get(id) ?? tile;
   }
 
   /** Mark `ids` the floor: never evicted. Replaces the previous floor. */
@@ -158,9 +160,11 @@ export class TileCache<K, P> {
     if (failed) throw failed.error;
   }
 
-  private drop(tile: HeldTile<K, P>, release = true): void {
+  /** Free `tile`, unless a release run from a walk over a snapshot already replaced or freed it. */
+  private drop(tile: HeldTile<K, P>): void {
+    if (this.held.get(tile.id) !== tile) return;
     this.held.delete(tile.id);
     this.total -= tile.bytes;
-    if (release) this.opts.release(tile.payload);
+    this.opts.release(tile.payload);
   }
 }

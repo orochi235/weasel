@@ -25,6 +25,7 @@ export interface Component {
   matrix: [number, number, number, number];
 }
 
+/** One `glyf` record as read: empty, a simple outline with its points, or a composite of other glyphs. */
 export type Glyph =
   | { kind: 'empty' }
   | { kind: 'simple'; points: Points; instructions: Uint8Array }
@@ -107,6 +108,7 @@ function parseSimple(v: DataView, contours: number): Glyph {
   for (let i = 0; i < count;) {
     const flag = v.getUint8(at++);
     const run = flag & REPEAT ? v.getUint8(at++) + 1 : 1;
+    if (i + run > count) throw new RangeError('a glyph\'s flags repeat past its last point');
     flags.fill(flag, i, i + run);
     i += run;
   }

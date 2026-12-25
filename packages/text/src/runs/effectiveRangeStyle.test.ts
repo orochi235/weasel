@@ -207,3 +207,66 @@ describe('rangeWeight given the runs', () => {
     expect(rangeWeight(range, {}, { runs: flagged, start: 0, end: 2 }).bold).toBe(true);
   });
 });
+
+describe('effectiveRangeStyle given the runs resolves each run before comparing', () => {
+  const whole = (runs: StyledRun[]) => ({ runs, start: 0, end: runsToPlainText(runs).length });
+  const shown = (runs: StyledRun[], style: TextStyle) =>
+    effectiveRangeStyle(styleAtRange(runs, 0, runsToPlainText(runs).length), style, undefined, whole(runs));
+
+  it('reads two regular weights as mixed weight but not bold', () => {
+    const runs: StyledRun[] = [{ text: 'a', fontWeight: 300 }, { text: 'b', fontWeight: 400 }];
+    expect(rangeWeight(styleAtRange(runs, 0, 2), {}, whole(runs))).toEqual({ fontWeight: MIXED, bold: false });
+    expect(shown(runs, {})).toMatchObject({ fontWeight: MIXED, bold: false });
+  });
+
+  it('still reads 300 beside 700 as mixed bold', () => {
+    const runs: StyledRun[] = [{ text: 'a', fontWeight: 300 }, { text: 'b', fontWeight: 700 }];
+    expect(shown(runs, {})).toMatchObject({ fontWeight: MIXED, bold: MIXED });
+  });
+
+  it('reads a bold flag and a 700 weight as 700 throughout', () => {
+    const runs: StyledRun[] = [{ text: 'a', bold: true }, { text: 'b', fontWeight: 700 }];
+    expect(rangeWeight(styleAtRange(runs, 0, 2), { fontWeight: 400 }, whole(runs))).toEqual({ fontWeight: 700, bold: true });
+    expect(shown(runs, { fontWeight: 400 })).toMatchObject({ fontWeight: 700, bold: true });
+  });
+
+  it('reads a redundant scale of one beside no scale as the node size', () => {
+    const runs: StyledRun[] = [{ text: 'a', fontScale: 1 }, { text: 'b' }];
+    expect(shown(runs, { fontSize: 20 }).fontSize).toBe(20);
+  });
+
+  it('reads a superscript size as one size across weights that share its scale', () => {
+    const runs: StyledRun[] = [{ text: 'a', fontWeight: 400 }, { text: 'b', fontWeight: 700 }];
+    const size = shown(runs, { fontSize: 20, script: 'super' }).fontSize;
+    expect(size).not.toBe(MIXED);
+    expect(size).toBe(shown([{ text: 'a' }], { fontSize: 20, script: 'super' }).fontSize);
+  });
+
+  it('reads a family set to the node value as that family', () => {
+    const runs: StyledRun[] = [{ text: 'a', fontFamily: 'Inter' }, { text: 'b' }];
+    expect(shown(runs, { fontFamily: 'Inter' }).fontFamily).toBe('Inter');
+  });
+
+  it('keeps reading the aggregate without runs', () => {
+    const runs: StyledRun[] = [{ text: 'a', fontWeight: 300 }, { text: 'b', fontWeight: 400 }];
+    expect(rangeWeight(styleAtRange(runs, 0, 2), {})).toEqual({ fontWeight: MIXED, bold: MIXED });
+  });
+});
+
+describe('a surrogate pair split across runs reads as the high half styles it', () => {
+  // 😀 is \uD83D\uDE00: bold on the high half, regular on the low.
+  const split: StyledRun[] = [{ text: 'x\uD83D', bold: true }, { text: '\uDE00y' }];
+
+  it('reads the whole emoji bold', () => {
+    expect(styleAtRange(split, 1, 3).bold).toBe(true);
+  });
+
+  it('reads the low unit alone bold', () => {
+    expect(styleAtRange(split, 2, 3).bold).toBe(true);
+  });
+
+  it('reads the effective weight over the pair as the high half draws it', () => {
+    const range = { runs: split, start: 1, end: 3 };
+    expect(rangeWeight(styleAtRange(split, 1, 3), {}, range)).toEqual({ fontWeight: 700, bold: true });
+  });
+});

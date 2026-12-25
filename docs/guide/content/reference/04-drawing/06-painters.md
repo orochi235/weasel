@@ -258,7 +258,7 @@ passes it as `ctx.rung`; the walk itself is [§4.12](12-large-scenes.md).
 | `fromPx` | required | Shown from this many device pixels up to the next rung's. |
 | `paint(node, pose, ctx?)` | the painter's `paint` | What this rung draws. |
 | `children` | `'walk'` | `'skip'` draws this rung in place of the node's children, which are not visited. |
-| `keeps(node, children, { get, selected })` | none | Under `'skip'`, the children drawn all the same, over this rung and as part of the node: a title, or a selected mark. |
+| `keeps(node, children, { get, selected, childrenVersion })` | none | Under `'skip'`, the children drawn all the same, over this rung and as part of the node: a title, or a selected mark. Asked every frame, so one that reads many children holds its answer while `childrenVersion` stands ([§3.14](../03-the-scene/14-the-change-feed.md#childrenversionparent)). |
 
 - **Every node also has `BUILT_IN_RUNGS`**: `'full'` (the painter's `paint`), `'box'`, and `'none'`; the last two
   skip children. `'box'` is `paintLodBox(node, pose, inherited?)`: one filled rect over the pose box, in a group's

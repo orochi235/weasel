@@ -43,6 +43,12 @@ export interface LayoutRunsOptions {
    * each code point is laid out as its own glyph and pairs are kerned, which
    * is wrong for scripts whose letters join or reorder, Arabic and Devanagari
    * among them.
+   *
+   * Small caps are settled before layout, by `resolveRuns`, which asks a
+   * shaper whether a face has its own `smcp`. A caller overriding the shaper
+   * here passes the same one to `resolveRuns`, or a face's small caps are
+   * synthesized where this shaper would draw them, or left lowercase where it
+   * cannot.
    */
   shaper?: TextShaper;
   /**

@@ -68,9 +68,9 @@ Rules every app's Vite config follows:
   tiers, the MSDF atlas and the TTF outlines, fetched on first use.
 - **One React root.** Each app's entry keeps its root on the container element (`__reactRoot`) and reuses it, so a hot
   reload does not call `createRoot` twice on one node.
-- **Stale chunks.** draw, the site, forge, the theme editor, and the UI lab call `reloadOnStaleChunks()`
-  (`@shared/chunkReload`), which reloads the page once when a dynamic import's chunk is gone after a deploy, and
-  refuses a second reload within `RELOAD_WINDOW_MS` (30 s).
+- **Stale chunks.** draw, the site, forge, the theme editor, the UI lab, and Stoat call `reloadOnStaleChunks()`
+  (`@shared/chunkReload`), which reloads the page once when a dynamic import's chunk is gone after a deploy. It
+  allows one reload per app and build, so a chunk still missing after it reaches the page's error screen.
 
 ## WeaselDraw (`apps/draw`) { .react }
 

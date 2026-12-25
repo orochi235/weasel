@@ -174,4 +174,31 @@ describe('defaultDrawOne', () => {
       dispose();
     }
   });
+  it('keeps a group\'s background and border under a rung of its own, and leaves the box and none rungs alone', () => {
+    const summary: DrawCommand[] = [{ kind: 'path', path: { kind: 'rect', x: 20, y: 30, width: 10, height: 10 }, fill: { paint: { color: '#123' } } }];
+    const dispose = registerNodeShape({
+      id: 'test:group-ladder', matches: (n) => n.kind === 'group', paint: () => [],
+      ladder: { rungs: [
+        { id: 'summary', fromPx: 0, children: 'skip', paint: () => summary, bounds: () => ({ x: 20, y: 30, width: 10, height: 10 }) },
+        { id: 'full', fromPx: 10 },
+      ] },
+    }, { priority: 'high' });
+    try {
+      const g = { ...node({ background: { paint: solid('#eee') }, border: solidStroke('#333', 4) }), kind: 'group' } as Node<unknown, 'default', typeof POSE>;
+      const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+      const full = defaultDrawOne(g, POSE, view, { rung: 'full' });
+      const rung = defaultDrawOne(g, POSE, view, { rung: 'summary' });
+      expect(full).toHaveLength(1);
+      expect(rung).toEqual([full[0], summary[0]]);
+      expect(summary).toHaveLength(1);
+      // Bounded by the box with its border as well as by what the rung paints.
+      expect(defaultPaintBounds(g, POSE, view, { rung: 'summary' })).toEqual(defaultPaintBounds(g, POSE, view, { rung: 'full' }));
+      expect(defaultDrawOne(g, POSE, view, { rung: 'none' })).toEqual([]);
+      // A group with no background or border draws the rung alone.
+      const bare = { ...node({}), kind: 'group' } as Node<unknown, 'default', typeof POSE>;
+      expect(defaultDrawOne(bare, POSE, view, { rung: 'summary' })).toBe(summary);
+    } finally {
+      dispose();
+    }
+  });
 });

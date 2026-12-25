@@ -172,7 +172,8 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  it sits under, which is also in the closure. */
   removalClosure(ids: readonly NodeId[]): readonly NodeId[];
   /** Replace `id`'s `data` with `patch.data`, as one undoable step. Throws
-   *  on a locked node; data equal to what the node holds records nothing. */
+   *  on a locked node, and on a patch with no `data` key (a pose is written
+   *  with `setPose`); data equal to what the node holds records nothing. */
   update(id: NodeId, patch: { data: TData }): void;
   /** Write `id`'s pose, as one undoable step. Throws on a locked node; the
    *  pose it already holds records nothing. A container with a layout

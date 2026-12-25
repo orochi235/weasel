@@ -100,6 +100,7 @@ function withPoses<TNode extends { id: string }, TPose>(
     ...(a.composePose ? { composePose: a.composePose.bind(a) } : {}),
     ...(a.childFrame ? { childFrame: a.childFrame.bind(a) } : {}),
     ...(a.pickIdOf ? { pickIdOf: a.pickIdOf.bind(a) } : {}),
+    ...(a.childrenVersion ? { childrenVersion: a.childrenVersion.bind(a) } : {}),
   };
 }
 

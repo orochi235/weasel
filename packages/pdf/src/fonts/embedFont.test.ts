@@ -262,6 +262,16 @@ describe('DocumentFonts', () => {
     expect(await render(objects, fonts)).toMatch(/\/BaseFont \/[A-Z]{6}\+MyFontx-700-normal\b/);
   });
 
+  it('keeps every character a PostScript name may hold, and drops only those it may not', async () => {
+    registerInter('pdf-inter-psname');
+    const objects = new PdfObjects();
+    const fonts = new DocumentFonts(objects, withEmbedding({ postScriptName: 'Brand+Text#1 (x)', subsettable: false }));
+    (await fonts.face('pdf-inter-psname', 400, 'normal'))!.use(0x41);
+    const s = await render(objects, fonts);
+    expect(s.match(/\/BaseFont \/Brand\+Text#231x\b/g)).toHaveLength(2);
+    expect(s).toMatch(/\/FontName \/Brand\+Text#231x\b/);
+  });
+
   it('leaves a face that was fetched and never used out of the file', async () => {
     registerInter('pdf-inter-idle');
     const objects = new PdfObjects();

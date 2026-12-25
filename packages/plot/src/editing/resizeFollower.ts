@@ -4,9 +4,9 @@
  * committed in the transform's own batch.
  */
 import { writtenBy, type AnyScene, type NodeId, type Op, type TransformFollower, type ProposedNode, type TransformPreviewNode } from '@weasel-js/core';
-import { textMeasure, type PlotMeasure } from '../measure';
+import type { PlotMeasure } from '../measure';
 import { compilePlot } from '../plotData';
-import { plotMarkOps, plotRootOf, plotSizeOf, redrawSpecs, type PlotRootTrait } from '../plotScene';
+import { plotMarkOps, plotMeasureOf, plotRootOf, plotSizeOf, redrawSpecs, type PlotRootTrait } from '../plotScene';
 import { redrawnMarks } from './redrawn';
 
 /** Root `id`'s trait and the size `pose` gives it, when it is a plot root whose size `pose` changes; else null. The
@@ -25,11 +25,11 @@ function resized(scene: AnyScene, id: string, pose: unknown, data: unknown): { t
  * The transform follower that compiles a resized plot's marks at its new size,
  * for the `transformFollowers` dep; `createPlotEditingContribution` installs
  * it. Its preview adds each mark only the new size draws, such as another tick
- * label.
+ * label. Each plot lays out with `measure` where given, else the one its root was compiled with.
  */
-export function plotResizeFollower(scene: AnyScene, measure: PlotMeasure = textMeasure): TransformFollower {
+export function plotResizeFollower(scene: AnyScene, measure?: PlotMeasure): TransformFollower {
   const marksAt = (trait: PlotRootTrait, size: { width: number; height: number }) =>
-    compilePlot(trait.data, size, trait.theme, measure);
+    compilePlot(trait.data, size, trait.theme, plotMeasureOf(trait, measure));
   return {
     preview(frame, data) {
       const out: (TransformPreviewNode | ProposedNode)[] = [];

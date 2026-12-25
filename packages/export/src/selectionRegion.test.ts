@@ -90,6 +90,13 @@ describe('selectionRegion at an export scale', () => {
     expect(selectionRegion(scene, ['r'], { scale: 0.5 })).toEqual({ x: 10, y: 10, width: 80, height: 60 });
     expect(selectionRegion(scene, ['r'], { scale: 2, name: 'S' })).toEqual({ x: 17.5, y: 17.5, width: 65, height: 45, name: 'S' });
   });
+
+  it('measures a screen-pixel stroke at the magnitude of a scale that flips the image', () => {
+    const { scene } = plainScene();
+    scene.update(asNodeId('r'), { data: { ...(scene.get(asNodeId('r'))!.data as object), stroke: { paint: solidFill('#000'), width: { px: 10 } } } });
+    expect(selectionRegion(scene, ['r'], { scale: -0.5 })).toEqual(selectionRegion(scene, ['r'], { scale: 0.5 }));
+    expect(selectionRegion(scene, ['r'], { scale: -2 })).toEqual({ x: 17.5, y: 17.5, width: 65, height: 45 });
+  });
 });
 
 describe('selectionRegionSource', () => {

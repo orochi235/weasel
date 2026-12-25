@@ -189,6 +189,34 @@ describe('layoutRuns with a shaper', () => {
     expect(out.lines[0].cells[1].advance).toBeCloseTo(40, 9);
   });
 
+  it('settles small caps with the shaper layout is given, not only the registered one', async () => {
+    registerFace('capsOwn');
+    await settle('capsOwn');
+    const style = resolveTextStyle({ fontFamily: 'capsOwn', fontSize: 100 }, { fill: DEFAULT_TEXT_FILL });
+    const features: string[][] = [];
+    const own = fakeShaper({ Ab: [glyph(1, 0, 0.5), glyph(2, 1, 0.4)] }, features);
+
+    // No shaper registered: the one passed draws the face's own small capitals.
+    const runs = resolveRuns([{ text: 'Ab', fontVariantCaps: 'small-caps' }], style, 1, own);
+    expect(runs[0].text).toBe('Ab');
+    expect(runs[0].fontFeatures).toEqual(['smcp']);
+    layoutAndPaint(runs, { ...OPTS, shaper: own });
+    expect(features.at(-1)).toEqual(['smcp']);
+  });
+
+  it('synthesizes small caps when the shaper layout is given lacks smcp, whatever is registered', async () => {
+    registerFace('capsNone');
+    await settle('capsNone');
+    unregister = registerShaper(fakeShaper({}));
+    const style = resolveTextStyle({ fontFamily: 'capsNone', fontSize: 100 }, { fill: DEFAULT_TEXT_FILL });
+    const plain: TextShaper = { ...fakeShaper({}), hasFeature: () => false };
+
+    const runs = resolveRuns([{ text: 'Ab', fontVariantCaps: 'small-caps' }], style, 1, plain);
+    expect(runs[0].text).toBe('AB');
+    expect(runs[0].fontFeatures).toBeUndefined();
+    expect(runs[0].sizeMap).toBeDefined();
+  });
+
   it('shapes each run in its language: its own, else the node\'s', async () => {
     registerFace('lang');
     await settle('lang');
