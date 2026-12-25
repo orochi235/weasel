@@ -8,6 +8,7 @@ import { DEFAULT_MIN_TILE_COUNT, TileCache, tileMeets, type HeldTile, type TileC
 import { levelUnderBytes, wantedOrNull } from './pyramidLevel';
 import { LevelFade } from './levelFade';
 import { pictureOf } from './pyramidPicture';
+import { reclaimableBytes } from './pyramidReclaim';
 import type { TileBox, TileScheme } from './scheme';
 
 export { subRect } from './pyramidPicture';
@@ -134,20 +135,28 @@ export class TilePyramid<K, V, P> {
     const ring = wanted.filter((w) => w.ring).map((w) => w.key);
     this.cache.pinFloor(floor.map((k) => scheme.idOf(k)));
 
+    const upTo = this.opts.standInLevels ?? 8, downTo = this.opts.finerLevels ?? 2;
+
     // Room the byte bound leaves past the screen, its stand-ins and the floor, and past what is held
     // and what the screen and floor still need: tiles baked past it would be evicted before they were
-    // used, and baked again. Without `bytesPerTile`, a held tile's mean size stands in for it.
+    // used, and baked again. Held tiles nothing uses now or used last frame count as room, since the
+    // trim ending this frame evicts them ahead of a prefetch. Without `bytesPerTile`, a held tile's
+    // mean size stands in for it.
     const max = this.cache.maxBytes;
     const reserved = per === undefined ? Infinity : Math.max(0, Math.floor(max / per) - (2 * n + floor.length));
     const size = per ?? (this.cache.count > 0 ? this.cache.bytes / this.cache.count : undefined);
+    const reclaim = !Number.isFinite(max) ? 0 : reclaimableBytes({
+      scheme: scheme as TileScheme<K, unknown>, tiles: this.cache.tiles(), isFloor: (id) => this.cache.isFloor(id),
+      onScreen, ring, frame, upTo, downTo,
+    });
     const room = (missing: number): number => (size === undefined || !Number.isFinite(max)
       ? reserved
-      : Math.min(reserved, Math.max(0, Math.floor((max - this.cache.bytes) / size) - missing)));
+      : Math.min(reserved, Math.max(0, Math.floor((max - this.cache.bytes + reclaim) / size) - missing)));
     const { order, must, waiting } = this.bakeOrder(floor, onScreen, ring, level, view, frame, room);
     // A cold cache has no size to price room by: a prefetch stops once the next tile would pass the bound.
     const full = () => {
       const c = this.cache.count;
-      return Number.isFinite(max) && c > 0 && this.cache.bytes + (per ?? this.cache.bytes / c) > max;
+      return Number.isFinite(max) && c > 0 && this.cache.bytes - reclaim + (per ?? this.cache.bytes / c) > max;
     };
     let baked = 0, unfinished = 0, skipped = 0;
     const start = budget.clock();
@@ -167,7 +176,6 @@ export class TilePyramid<K, V, P> {
     const pending = order.length - baked - skipped + unfinished + waiting;
 
     const fadeMs = this.opts.fadeMs ?? 160;
-    const upTo = this.opts.standInLevels ?? 8, downTo = this.opts.finerLevels ?? 2;
     const shows = this.levelFade.step({
       level, now, fadeMs, onScreen: fadeMs > 0 ? onScreen.map((k) => scheme.idOf(k)) : [],
       held: (id) => this.cache.get(id) !== undefined,
