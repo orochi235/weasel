@@ -66,7 +66,7 @@ tool's key separately. A tool declares its keys and the host does no wiring:
 - An offhand tool engages only between gestures. Swapping it in mid-drag would cancel the drag, and the key is
   left to the gesture's own tool: Space repositions a shape being drawn.
 - `useKeybindings` (core) wires both, plus Escape returning to the default tool (`defaultTool`; the tool active
-  when the hook first ran, or `null` for no Escape). Activation is gated on the active mode: a key is refused for
+  when the hook was first enabled for the `ToolsApi` it holds, or `null` for no Escape). Activation is gated on the active mode: a key is refused for
   a tool whose `eligibility.capabilities` the mode does not allow, the same test that greys it out in
   `ToolPalette`. `<SceneCanvas>` passes its `modes` prop.
 - `createToolOffhandAction(bindings)` (routing) builds the offhand action for a host assembling its own registry;
