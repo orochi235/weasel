@@ -96,3 +96,17 @@ describe('a slider readout settles once typing rests', () => {
   });
 });
 
+describe('a slider readout is as wide as what it shows', () => {
+  it('fits a value past an open track', () => {
+    const { readout } = slider(500000, { min: 200 });
+    expect(readout.style.getPropertyValue('--wzl-property-readout-fit')).toBe('6ch');
+  });
+
+  it('fits the text being typed', () => {
+    const { readout } = slider(250, { min: 200 });
+    fireEvent.focus(readout);
+    fireEvent.change(readout, { target: { value: '12345678' } });
+    expect(readout.style.getPropertyValue('--wzl-property-readout-fit')).toBe('8ch');
+  });
+});
+

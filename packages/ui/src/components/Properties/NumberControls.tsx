@@ -332,9 +332,9 @@ function EditableReadout({ named, value, values, keys, samples, stops = [], disp
     refuses: hold.refuses, onChange, onCancel, onClear, onOffset,
   });
   const { draft } = typing;
-  // The widest value the range can show, which the stylesheet widens the box to
-  // fit: each end of the track, and the stop inside it where the end is infinity's.
-  const widest = maxOf(samples, (at) => text(at).length);
+  // The widest value the box can show, which the stylesheet widens it to fit: each end of the track, the stop inside
+  // it where the end is infinity's, and the value or the text typed, which may lie past the track.
+  const widest = Math.max(maxOf([...samples, value], (at) => text(at).length), draft?.length ?? 0);
   const fit = { '--wzl-property-readout-fit': `${widest}ch` };
 
   return hold.wrap(
