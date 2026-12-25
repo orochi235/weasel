@@ -46,3 +46,13 @@ it('closes the menu on a press outside both', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
   expect(close).toHaveBeenCalled();
 });
+
+it('closes its picker when its row is pressed again with a real pointer', async () => {
+  const { row } = open();
+  await userEvent.click(row);
+  await screen.findByRole('dialog', { name: 'Fill color' });
+  expect(row.getAttribute('aria-expanded')).toBe('true');
+  await userEvent.click(row);
+  await expect.poll(() => screen.queryByRole('dialog', { name: 'Fill color' })).toBeNull();
+  expect(row.getAttribute('aria-expanded')).toBe('false');
+});

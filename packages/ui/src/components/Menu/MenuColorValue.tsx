@@ -36,6 +36,10 @@ export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, o
           open
           isNonModal
           onOpenChange={(open) => { if (!open) onPicked(); }}
+          // The menu closes the picker itself when a press in its panel moves on (its row pressed again, the highlight
+          // moving, a submenu opening); focus leaving for that panel must not close it first, or a press on its row
+          // would close it and reopen it. Focus leaving for the page still closes it.
+          shouldCloseOnInteractOutside={(el) => !row.current?.closest('[role="menu"]')?.contains(el)}
           placement="end top"
           {...overlayMark}
           {...{ [MENU_PART_OF]: rowId }}
