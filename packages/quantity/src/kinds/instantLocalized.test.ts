@@ -101,3 +101,53 @@ describe('an instant\'s own text', () => {
     }
   });
 });
+
+describe('an instant written in a calendar other than the Gregorian', () => {
+  /** The instant `text` reads as in `locale`, as ISO text, or NaN. */
+  const readIn = (locale: string, text: string, fields: Fields, origin = 0): string | number => {
+    const ms = parseAs(text, instant({ fields, timeZone: 'UTC', origin }), { locale, unit: 'ms' }) + origin;
+    return Number.isNaN(ms) ? ms : new Date(ms).toISOString().replace(':00.000Z', 'Z');
+  };
+
+  it('reads the Buddhist years th-TH writes by default, two-digit ones too', () => {
+    expect(readIn('th-TH', '26 พ.ย. 2569 14:32 น.', medium)).toBe('2026-11-26T14:32Z');
+    expect(readIn('th-TH', '26/11/69', { dateStyle: 'short' })).toBe('2026-11-26T00:00Z');
+  });
+
+  it('reads a Japanese era\'s first year, spelled 元, on the day it starts', () => {
+    const long: Fields = { dateStyle: 'long' };
+    const ja = 'ja-JP-u-ca-japanese';
+    expect(readIn(ja, '昭和64年1月7日', long)).toBe('1989-01-07T00:00Z');
+    expect(readIn(ja, '平成元年1月8日', long)).toBe('1989-01-08T00:00Z');
+    expect(readIn(ja, '昭和64年1月8日', long)).toBeNaN();
+    expect(readIn(ja, '平成40年1月8日', long)).toBeNaN();
+    expect(readIn(ja, 'R8/11/26', { dateStyle: 'short' })).toBe('2026-11-26T00:00Z');
+  });
+
+  it('reads a leap month only in a year that has it', () => {
+    const he = 'en-US-u-ca-hebrew';
+    expect(readIn(he, '5 Adar II 5784', { dateStyle: 'medium' })).toBe('2024-03-15T00:00Z');
+    expect(readIn(he, '5 Adar II 5785', { dateStyle: 'medium' })).toBeNaN();
+    expect(readIn('zh-CN-u-ca-chinese', '2025乙巳年闰六月初八', { dateStyle: 'long' })).toBe('2025-08-01T00:00Z');
+    expect(readIn('zh-CN-u-ca-chinese', '2024甲辰年闰六月初八', { dateStyle: 'long' })).toBeNaN();
+  });
+
+  it('reads a year written in letters, and a year named only by its place in a cycle', () => {
+    expect(readIn('he-IL-u-ca-hebrew', 'ט״ז בכסלו תשפ״ז', { dateStyle: 'long' })).toBe('2026-11-26T00:00Z');
+    expect(readIn('ko-KR-u-ca-dangi', '기해년 1월 3일', { dateStyle: 'long' })).toBe('2019-02-07T00:00Z');
+  });
+
+  it.each([
+    'th-TH', 'th-TH-u-nu-thai', 'fa-IR', 'ja-JP-u-ca-japanese', 'zh-CN-u-ca-chinese', 'he-IL-u-ca-hebrew',
+    'ar-SA-u-ca-islamic-umalqura', 'en-US-u-ca-ethiopic', 'zh-TW-u-ca-roc', 'ko-KR-u-ca-dangi',
+  ])('reads back as an instant that shows the same, in %s', (locale) => {
+    const displays: Fields[] = [medium, { dateStyle: 'full' }, { dateStyle: 'short' }, { year: 'numeric', month: 'long' }, { month: 'short', day: 'numeric' }];
+    const instants = [Date.UTC(1931, 6, 4, 3, 7), Date.UTC(1989, 0, 7, 23, 59), Date.UTC(2019, 4, 1), Date.UTC(2024, 2, 15, 9, 30), Date.UTC(2026, 10, 26, 14, 32)];
+    for (const fields of displays) for (const at of instants) {
+      const display = instant({ fields, timeZone: NY, origin: Date.UTC(2026, 0, 31) });
+      const shown = (ms: number) => present(tag(ms, display, 'ms'), undefined, { locale }).text;
+      const text = shown(at - display.origin!);
+      expect(shown(parseAs(text, display, { locale, unit: 'ms' })), `${JSON.stringify(fields)} ${text}`).toBe(text);
+    }
+  });
+});
