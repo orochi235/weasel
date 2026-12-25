@@ -2112,10 +2112,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Open (routing second property pass, 2026-11-11): where a host has no `elementFromPoint`, two overlapping carry surfaces neither of which
   holds the other are picked between by registration order (read from `surfaceAt`, not tested).
 
-- 2026-10-28: `useEffectRunner` takes `clock?: ClockHandle`, treated as seekable, and seeks the
-  runner (new `EffectRunner.seek(seconds)`) each clock frame. With a clock, `runner.play()`/`pause()`
-  set the clock's rate to `speed` or 0, and `runner.reset()` resets only the runner, which the next
-  clock frame moves back to the clock's time. A seek behind a running pass queues one more.
+- 2026-10-28: `useEffectRunner` takes `clock?: ClockHandle` and seeks the runner (new
+  `EffectRunner.seek(seconds)`) each clock frame that moved it. A seek behind a running pass queues one more. With a
+  clock, the clock owns play time and play state (2026-12-25, the ruling's direction, scour fix 1747):
+  `runner.play()`/`pause()` set its rate to `speed` or 0, `runner.seek()` moves it first and runs only at the time
+  it accepted, and `runner.reset()` sends it back to its start (`seek(0)` when seekable, else `clock.reset()`),
+  pauses it, and leaves the runner there with no run. Unmounting leaves the clock as it is.
 - 2026-10-28: In a `direction: 'down'` rack a branch symbol is its row form mirrored across the
   diagonal; `controlSide` takes `'left' | 'right'`, and a side on the axis the signal runs through
   counts as the default. Hexagon, demux, fork and comparator turn into path outlines with no content

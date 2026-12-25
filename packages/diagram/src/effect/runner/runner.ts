@@ -28,14 +28,16 @@ export interface EffectRunner {
   step(): Promise<void>;
   play(): void;
   pause(): void;
-  /** Pauses, drops the run, and sets the clock back to zero. */
+  /** Pauses, drops the run, and sets the play time back to zero: under `useEffectRunner` with a clock, to wherever
+   *  the clock rests once sent back to its start, with no run started. */
   reset(): void;
   /** Moves the play clock on by `seconds` while playing, and starts a run
    *  unless one is still going. A frame source calls it once a frame. */
   advance(seconds: number): void;
   /** Moves the play clock to `seconds`, playing or not, and starts a run at
-   *  it; while one is still going, one more follows it at the latest time. A
-   *  clock that can be scrubbed calls it on every frame it moves. */
+   *  it; while one is still going, one more follows it at the latest time. Under `useEffectRunner` with a clock,
+   *  the clock moves first and the run is at the time it accepted: clamped to its run, or, for a clock that is not
+   *  seekable and cannot go there, the time it holds. */
   seek(seconds: number): void;
   /** The next run, step, or played frame follows `pipeline`. A step run under
    *  way starts over. */
@@ -61,6 +63,35 @@ export interface EffectRunner {
 /** What `setOptions` sets. */
 /** What `setOptions` can change on a running effect runner: every option but its pipeline and sources. */
 export type EffectRunnerSettings = Omit<EffectRunnerOptions, 'pipeline' | 'sources'>;
+
+/** What owns play time and play state while it is attached to a runner: `useEffectRunner`'s clock. The runner
+ *  routes `play`, `pause`, `seek` and `reset` to it first, then takes back where it went. */
+export interface TimeOwner {
+  /** Whether it is playing now. */
+  readonly playing: boolean;
+  play(): void;
+  pause(): void;
+  /** Moves toward `seconds` and returns the seconds it holds afterwards. */
+  seek(seconds: number): number;
+  /** Goes back to its start, paused, without telling whoever follows it; returns the seconds it rests at. */
+  reset(): number;
+}
+
+/** The runner's side of an attached {@link TimeOwner}: not on {@link EffectRunner}, so only the hook reaches it. */
+export interface ClockSeam {
+  /** Routes play, pause, seek and reset to `owner` from now on; `null` takes them back. */
+  attach(owner: TimeOwner | null): void;
+  /** Sets the play state or the time without evaluating anything: the owner moved by itself. */
+  place(next: Partial<Pick<EffectRunnerState, 'playing' | 'time'>>): void;
+  /** Moves the time to `seconds` and evaluates there, as `seek` does, without routing to the owner, which is there. */
+  follow(seconds: number): void;
+}
+
+const SEAM = Symbol('clockSeam');
+
+/** The seam of a runner `createEffectRunner` made. */
+export const clockSeamOf = (runner: EffectRunner): ClockSeam =>
+  (runner as EffectRunner & { [SEAM]: ClockSeam })[SEAM];
 
 /** The pass a runner steps, if one is under way. */
 interface Stepping {
@@ -117,6 +148,7 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
   const ledger = createPreviewLedger();
   const published = publishedPreviews(ledger);
   const listeners = createEmitter();
+  let owner: TimeOwner | null = null;
 
   const set = (next: Partial<EffectRunnerState>) => {
     state = { ...state, ...next };
@@ -157,17 +189,38 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
     controller = new AbortController();
     dropStepping();
     behind = false;
-    set({ run: undefined, playing: false, time: 0 });
+    set({ run: undefined, playing: false, time: owner === null ? 0 : owner.reset() });
   };
+  const place: ClockSeam['place'] = (next) => {
+    if ((next.playing ?? state.playing) !== state.playing || (next.time ?? state.time) !== state.time) set(next);
+  };
+  const seekAt = (seconds: number) => {
+    state = { ...state, time: seconds };
+    if (pending === 0) void enqueue(wholeRun(seconds));
+    else if (!behind) {
+      behind = true;
+      void enqueue((signal) => {
+        behind = false;
+        return wholeRun(state.time)(signal);
+      });
+    }
+  };
+  const seam: ClockSeam = { attach: (next) => { owner = next; }, place, follow: seekAt };
 
-  return {
+  const runner: EffectRunner = {
     get state() { return state; },
     run: () => enqueue(wholeRun(state.time)),
     step() {
       return enqueue(stepOnce(state.time));
     },
-    play: () => { if (!state.playing) set({ playing: true }); },
-    pause: () => { if (state.playing) set({ playing: false }); },
+    play() {
+      owner?.play();
+      place({ playing: owner?.playing ?? true });
+    },
+    pause() {
+      owner?.pause();
+      place({ playing: owner?.playing ?? false });
+    },
     reset,
     advance(seconds) {
       if (!state.playing) return;
@@ -175,15 +228,13 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
       if (pending === 0) void enqueue(wholeRun(state.time));
     },
     seek(seconds) {
-      state = { ...state, time: seconds };
-      if (pending === 0) void enqueue(wholeRun(seconds));
-      else if (!behind) {
-        behind = true;
-        void enqueue((signal) => {
-          behind = false;
-          return wholeRun(state.time)(signal);
-        });
+      if (owner === null) {
+        seekAt(seconds);
+        return;
       }
+      const at = owner.seek(seconds);
+      place({ playing: owner.playing });
+      seekAt(at);
     },
     setPipeline(next) {
       if (next === pipeline) return;
@@ -212,4 +263,6 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
       published.release();
     },
   };
+  Object.defineProperty(runner, SEAM, { value: seam });
+  return runner;
 }
