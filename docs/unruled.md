@@ -9159,6 +9159,22 @@ Calls the lanes made without a ruling:
   `buildGraph` already pins a locked box. When a plan moves nothing, it plans again with the locked boxes free, and
   names the locks as the reason only if that would move something (apps.guide-stoat.src.steps.47-diagram_1 D3,
   apps.guide-stoat.src.steps.47-diagram_2 D7, D11).
+
+## Audit scour fix 1831 (2026-12-25): Chapter 36's connect drag, links, box insert, and box painter
+
+- 2026-12-25 (the ruling's direction): Chapter 36's `box` insert keeps a `minSize` its extras carry as the box's
+  `data.minSize`, as the kit's own kinds do, so a resize and the W/H fields hold to it. Narrowing the kind's declared
+  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56).
+- 2026-12-25 (the ruling's direction): a Stoat box drawn as a block below 12 device pixels (Chapters 36, 40, and 47)
+  is a rect in its fill when the fill shows, a rect outlined in its stroke when only the stroke shows, and nothing
+  when neither does; None, a width of 0, opacity 0, and a transparent color all show nothing. Filling the block with
+  the outline's color, on the reading that a small box shows little but its outline, was the alternative, and is false
+  for an outline in world units (apps.guide-stoat.src.steps.36-large D40).
+- 2026-12-25 (the ruling's direction): Chapter 36's color slider and Paint change a box's fill color and keep its
+  opacity, through `paintWithColor`, so a 30% `#9ecae1` sits on the first swatch, choosing that swatch changes
+  nothing, and the slider announces the opacity beside the swatch. Reading a faded fill as outside the palette was the
+  alternative, and would send the thumb to -1 for every swatch chosen on a faded box
+  (apps.guide-stoat.src.steps.36-large D49, D61).
 ## Audit scour fix 1815 (2026-12-25): menus
 
 - 2026-12-25 (the ruling's direction, scour fix 1815): a resize no longer closes an open menu while a field of it is
@@ -9179,3 +9195,46 @@ Calls the lanes made without a ruling:
   picker's rect each frame React Aria moves it, and a pointer over the picker counts as over its row, which cancels
   the held-back hover. The picker is not a stack level: keys, `carryStack` and the HUD's picker submenu are unchanged
   (ui.components.Menu D84).
+
+## Audit scour fix 1824 (2026-12-25): guides
+
+- 2026-12-25 (the ruling's direction, scour fix 1824): `measureGaps` counts a gap between two boxes when either is
+  the other's nearest on that side, so the gaps are the union of both sides' neighbor gaps and a layout's mirror image
+  has the same gaps mirrored. Walking only each box's nearest to the right (or below) was the old rule, which `equalGaps`
+  already disagreed with (guides.guides D40).
+- 2026-12-25 (the ruling's direction, scour fix 1824): equal spacing reads every box it is handed as the box it covers,
+  as `deriveAlignmentGuides` reads its targets: `measureGaps`, `matchSpacing` (its `bounds` and targets), the spacing
+  snap source's `getTargets` boxes and `deriveAlignmentGuides`' `page` go through core's `axisAlignedBounds`, so a turned
+  or transformed box counts as its axis-aligned extent and a flipped one as made positive. For a resize, `moving`'s
+  `'min'`/`'max'` then name the lower and upper side of the box `bounds` covers, and `dx`/`dy` move that side
+  (guides.guides D42, D37).
+- 2026-12-25 (scour fix 1824, the ruling's direction): a dispatcher sweep (`createSweepAction`) whose release the page missed commits
+  at its last held point, as `createSweepDrag` does, rather than entering the items across the gap to where the pointer came back.
+  The fact reaches the action as `InvocationCtx.unseenRelease`, set on the ending (and on that release where it is fed to the drag
+  as a move first), from a `pointerup` the pointer channel marks `unseen`. Every other dispatcher drag still ends at the returning
+  move (2026-11-24); the flag only lets an action tell the two apart (routing.interactions D79).
+- 2026-12-25 (the ruling's direction, scour fix 1824): where `matchSpacing`'s two axes' snaps together undo one's
+  equal gap or run the box into a target it stood clear of (overlapping it on both axes where it lands), one snap is
+  dropped and the other kept: the one that lost its gap when only one did, else the one with the smaller |delta|, x on
+  a tie. The spacing snap source's `holds` makes the same collision check from `q.box` (guides.guides D35, D36).
+
+## Audit scour fix 1827 (2026-12-25): ComboBox and ColorField
+
+- 2026-12-25 (the ruling's direction, scour fix 1827): `ComboBox` takes none of React Aria's `items`, `defaultItems`,
+  `value`, `defaultValue`, `onChange` or `selectionMode`, in its type or at run time, rather than supporting them:
+  `options` or `children` and `selectedKey`/`onSelectionChange` are the kit's names for those jobs, and `children` is
+  no row renderer for `items` (ui.components.part2_1 D54, D65).
+- 2026-12-25 (the ruling's direction, scour fix 1827): a `ComboBox`'s rows come from `options` or `children`, and the
+  type refuses both at once rather than merging them, since nothing says what order merged rows would take. `options`
+  still wins at run time. `Select` takes the same `RowSource` type (ui.components.part2_1 D67).
+- 2026-12-25 (the ruling's direction, scour fix 1827): a `ComboBox` option, and a `ComboBoxItem`, whose label is not a
+  string or number must give `textValue`, through the `ComboBoxOption` type and `ComboBoxItemProps`, since a combo
+  box's text is also its filter key and what its input shows. Text is never scraped out of elements, and the shared
+  `ListOption` stays as it was for `Select` and `MenuButton` (ui.components.part2_1 D69).
+- 2026-12-25 (the ruling's direction, scour fix 1827): a `ComboBox` shuts its list with React Aria's toggle when a hold
+  arrives, not its close, which would commit the selection or the typed text; a selection change React Aria reports
+  while held is dropped, and an uncontrolled key put back (ui.components.part2_1 D51).
+- 2026-12-25 (the ruling's direction, scour fix 1827): a `ColorField` whose `value` is omitted reads as `unset`, drawn
+  and locked that way, rather than as black, and `value` stays optional rather than a union with `mixed`/`unset`, which
+  could not take `value={color} mixed={color === undefined}`. A value it cannot read is a placeholder too, but a held
+  color: not `data-unset`, its clear button live (ui.components.part2_1 D57).

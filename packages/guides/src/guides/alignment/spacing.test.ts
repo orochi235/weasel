@@ -28,6 +28,16 @@ describe('measureGaps', () => {
     expect(gaps.map((g) => [g.min, g.max])).toEqual([[10, 20], [40, 60]]);
   });
 
+  it('measures a gap that only the box on its far side sees as its nearest, as in the mirror image', () => {
+    // A's nearest to its right is B, in rows 0..20; C's nearest to its left is A, in rows 60..80.
+    const a = bx(0, 10, 0, 100);
+    const b = bx(30, 10, 0, 20);
+    const c = bx(60, 10, 60, 20);
+    expect(measureGaps([a, b, c], 'x').map((g) => [g.min, g.max, g.at])).toEqual([[10, 30, 10], [10, 60, 70]]);
+    const flip = (r: Bounds): Bounds => ({ ...r, x: -(r.x + r.width) });
+    expect(measureGaps([a, b, c].map(flip), 'x').map((g) => [g.min, g.max, g.at])).toEqual([[-60, -10, 70], [-30, -10, 10]]);
+  });
+
   it('measures the y axis on columns', () => {
     const col = [{ x: 0, y: 0, width: 10, height: 10 }, { x: 0, y: 25, width: 10, height: 10 }];
     expect(measureGaps(col, 'y')).toEqual([{ axis: 'y', min: 10, max: 25, at: 5 }]);
@@ -183,8 +193,10 @@ describe('who a box is spaced from', () => {
     expect(measureGaps([bx(0, 10, 5, 0), bx(5, 20, 5, 0), bx(30, 10, 5, 0)], 'x')).toEqual([{ axis: 'x', min: 25, max: 30, at: 5 }]);
   });
 
-  it('a box touching another is its neighbor, and hides the gap past it', () => {
-    expect(measureGaps([bx(0, 10, 0, 20), bx(10, 10, 0, 8), bx(30, 10, 12, 8)], 'x')).toEqual([]);
+  it('a box touching another is its neighbor, and leaves it no gap, but a box past them whose nearest it is has one', () => {
+    // B touches A in rows 0..8; C, in rows 12..20, has A for its nearest on the left, with nothing between.
+    expect(measureGaps([bx(0, 10, 0, 20), bx(10, 10, 0, 8), bx(30, 10, 12, 8)], 'x')).toEqual([{ axis: 'x', min: 10, max: 30, at: 16 }]);
+    expect(measureGaps([bx(0, 10, 0, 20), bx(10, 10, 0, 20), bx(30, 10, 12, 8)], 'x')).toEqual([{ axis: 'x', min: 20, max: 30, at: 16 }]);
   });
 
   it('a gap several pairs mark is occupied by a box in the widest pair\'s rows, whatever their order', () => {
@@ -244,6 +256,17 @@ describe('neighbors tied within rounding', () => {
   });
 });
 
+describe('gaps in small units', () => {
+  it('counts a gap 8% longer than the one snapped to as a different size', () => {
+    // A 0.01 gap snapped to; 0.0108 is 8 px off at 10,000 px per unit.
+    const s = (x: number, width: number, y = 0): Bounds => ({ x, y, width, height: 0.01 });
+    const targets = [s(0, 0.01), s(0.02, 0.01), s(0, 0.01, 0.1), s(0.0208, 0.01, 0.1)];
+    const m = matchSpacing(s(0.0402, 0.01), targets, tol(0.001), { x: 'both', y: null });
+    expect(m.dx).toBeCloseTo(-0.0002, 12);
+    expect(m.gapsX.map((g) => +(g.max - g.min).toFixed(6))).toEqual([0.01, 0.01]);
+  });
+});
+
 describe('identical targets stacked in place', () => {
   const a = bx(0, 100);
   const b = bx(130, 50);
@@ -269,5 +292,68 @@ describe('a box sitting on a target', () => {
     const m = matchSpacing(bx(32, 10), targets, tol(5));
     expect(m.dx).toBe(0);
     expect(m.gapsX).toEqual([]);
+  });
+});
+
+describe('turned and flipped boxes count as the boxes they cover', () => {
+  it('measures a flipped target from its drawn edges', () => {
+    expect(measureGaps([{ x: 10, y: 0, width: -10, height: 10 }, bx(30, 10)], 'x')).toEqual([{ axis: 'x', min: 10, max: 30, at: 5 }]);
+  });
+
+  it('measures a turned target from its axis-aligned extent', () => {
+    // 100 × 10 turned a quarter turn about its center (5, 50): it covers x 0..10, y 0..100.
+    const [g, ...rest] = measureGaps([{ x: -45, y: 45, width: 100, height: 10, rotation: Math.PI / 2 }, bx(30, 10)], 'x');
+    expect(rest).toEqual([]);
+    expect(g!.min).toBeCloseTo(10, 9);
+    expect(g!.max).toBe(30);
+    expect(g!.at).toBeCloseTo(5, 9);
+  });
+
+  it('snaps a flipped moving box by the sides it covers', () => {
+    // Covers 58..68, as bx(58, 10) does.
+    const m = matchSpacing({ x: 68, y: 0, width: -10, height: 10 }, [bx(0, 10), bx(30, 10), bx(100, 10)], tol(5));
+    expect(m.dx).toBe(2);
+    expect(m.gapsX.map((g) => [g.min, g.max])).toEqual([[10, 30], [40, 60]]);
+  });
+
+  it('tells two turns of one target apart, though they share x, y, width and height', () => {
+    // Unturned, T covers rows -10..0, which the row at 0..10 only touches; turned, it covers x 30..40, rows -20..10.
+    const t = { x: 20, y: -10, width: 30, height: 10 };
+    const moved = bx(58, 10);
+    expect(matchSpacing(moved, [bx(0, 10), t], tol(5)).dx).toBe(0);
+    const turned = matchSpacing(moved, [bx(0, 10), { ...t, rotation: Math.PI / 2 }], tol(5));
+    expect(turned.dx).toBeCloseTo(2, 9);
+    expect(turned.gapsX).toHaveLength(2);
+  });
+});
+
+describe('snaps on both axes that do not stand together', () => {
+  const pairs = [bx(400, 10, 400), bx(430, 10, 400), bx(300, 10, 300), bx(300, 10, 330)];
+
+  it('drops one when the two together run the box into a target diagonal to it', () => {
+    // x offers +4 (20 from L), y +4 (20 from T); at (4, 4) the box overlaps D, which it started clear of.
+    const targets = [bx(-26, 10, 0), bx(0, 10, -26), bx(12, 10, 12), ...pairs];
+    const m = matchSpacing(bx(0, 10, 0), targets, tol(5));
+    expect([m.dx, m.dy]).toEqual([4, 0]);
+    expect(m.gapsX.map((g) => [g.min, g.max])).toEqual([[-16, 4], [410, 430]]);
+    expect(m.gapsY).toEqual([]);
+  });
+
+  it('keeps one when each undoes the other, though either alone holds', () => {
+    // At (4, 4) the box shares neither L's rows nor T's columns.
+    const targets = [bx(-26, 10, -8), bx(-8, 10, -26), ...pairs];
+    const m = matchSpacing(bx(0, 10, 0), targets, tol(5));
+    expect([m.dx, m.dy]).toEqual([4, 0]);
+    expect(m.gapsX).toHaveLength(2);
+    expect(m.gapsY).toEqual([]);
+  });
+
+  it('drops the one that lost its gap when only one did, though it is the nearer', () => {
+    // x offers +2 (20 from L, rows -8..2), lost once y moves +4; T is wide, so y +4 keeps its gap at any x here.
+    const targets = [bx(-28, 10, -8), bx(-20, 40, -26), ...pairs];
+    const m = matchSpacing(bx(0, 10, 0), targets, tol(5));
+    expect([m.dx, m.dy]).toEqual([0, 4]);
+    expect(m.gapsX).toEqual([]);
+    expect(m.gapsY).toHaveLength(2);
   });
 });

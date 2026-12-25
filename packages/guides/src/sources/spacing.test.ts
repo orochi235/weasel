@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Bounds, SnapMark } from '@weasel-js/core';
+import type { Bounds, SnapMark, SnapSource } from '@weasel-js/core';
 import { alignmentSnapSource } from './alignment';
 import { spacingSnapSource } from './spacing';
 import { drive, expectNear, moveBy, sceneOf } from './testing/session';
@@ -140,3 +140,39 @@ describe('spacingSnapSource', () => {
   });
 });
 
+
+describe('spacingSnapSource with snaps on both axes that do not stand together', () => {
+  const pairs: Bounds[] = [
+    { x: 400, y: 400, width: 10, height: 10 }, { x: 430, y: 400, width: 10, height: 10 },
+    { x: 300, y: 300, width: 10, height: 10 }, { x: 300, y: 330, width: 10, height: 10 },
+  ];
+  const at = (x: number, y: number): Bounds => ({ x, y, width: 10, height: 10 });
+  const BOX0 = at(0, 0);
+
+  it('keeps one when each undoes the other, though either alone holds', () => {
+    const targets = [at(-26, -8), at(-8, -26), ...pairs];
+    const out = moveBy({ sources: [spacingSnapSource({ getTargets: () => targets })], box: BOX0, reachPx: 6 }).by(0, 0);
+    expectNear(out.point, { x: 4, y: 0 });
+    expect(gaps(out.marks)).toHaveLength(2);
+  });
+
+  it('does not land the box on a target diagonal to it', () => {
+    const targets = [at(-26, 0), at(0, -26), at(12, 12), ...pairs];
+    const out = moveBy({ sources: [spacingSnapSource({ getTargets: () => targets })], box: BOX0, reachPx: 6 }).by(0, 0);
+    expectNear(out.point, { x: 4, y: 0 });
+  });
+});
+
+describe('spacingSnapSource with a flipped moving box', () => {
+  it('reads the box as the one it covers, as it reads the targets', () => {
+    const inner = row();
+    // Hands the source the subject's box with its width negative: the flip a resize past the opposite edge leaves.
+    const flipped: SnapSource = {
+      ...inner,
+      collect: (q) => inner.collect(q.box ? { ...q, box: { ...q.box, x: q.box.x + q.box.width, width: -q.box.width } } : q),
+    };
+    const out = moveBy({ sources: [flipped], box: BOX }).by(-18, 0);
+    expectNear(out.point, { x: -20, y: 0 });
+    expect(gaps(out.marks)).toEqual([[20, 40, 20], [60, 80, 20]]);
+  });
+});

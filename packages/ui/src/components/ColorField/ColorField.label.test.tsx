@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { ColorField } from './ColorField';
+import { Field } from '../Field';
 
 const field = (props: { id?: string; 'aria-label'?: string } = {}) => (
   <ColorField value="#ff0000" alpha onChange={() => {}} onClear={() => {}} {...props} />
@@ -42,5 +43,17 @@ describe('ColorField naming', () => {
     render(<><label htmlFor="fill">Fill</label>{field({ id: 'fill', 'aria-label': 'Paint' })}</>);
     expect(swatch()).toHaveAttribute('aria-label', 'Paint');
     expect(names()).toEqual(['Clear Paint', 'Paint opacity']);
+  });
+
+  it("takes a Field's label, description and error on its swatch, and leaves them off its opacity slider", async () => {
+    render(<Field label="Fill" description="Paint inside" error="Too light">{field()}</Field>);
+    await waitFor(() => expect(screen.getByLabelText('Fill', { selector: 'input[type="color"]' })).toBe(swatch()));
+    expect(swatch()).toHaveAccessibleDescription(/Paint inside.*Too light|Too light.*Paint inside/);
+    expect(swatch()).toHaveAttribute('aria-invalid', 'true');
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveAccessibleName('Fill opacity');
+    expect(slider).not.toHaveAttribute('aria-invalid');
+    expect(slider).not.toHaveAccessibleDescription(/Too light/);
+    expect(names()).toEqual(['Clear Fill', 'Fill opacity']);
   });
 });

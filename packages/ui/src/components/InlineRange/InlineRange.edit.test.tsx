@@ -429,7 +429,8 @@ describe('InlineRange edit protocol', () => {
     }
 
     it.each([
-      ['onValueCancel, from Escape', 'cancel', () => fireEvent.keyDown(range(), { key: 'Escape' })],
+      // The press is over at the key's release: until then a listener swallows its repeats.
+      ['onValueCancel, from Escape', 'cancel', () => { fireEvent.keyDown(range(), { key: 'Escape' }); fireEvent.keyUp(document.body, { key: 'Escape' }); }],
       ['onValueChange, at the release', 'change', release],
     ] as const)('from %s leaves no press, mark or document listener behind', (_, on, end) => {
       const watched = watchListeners();

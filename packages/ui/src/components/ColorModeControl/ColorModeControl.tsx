@@ -4,12 +4,13 @@ import { SegmentedBar, type SegmentedBarItem, type SegmentedVariant } from '../S
 import { useControlSize, type ControlSize } from '../ControlSize';
 import { COLOR_MODES } from './colorModes';
 import { Icon } from '../Icon/Icon';
+import { useFieldSemantics } from '../Field/fieldSemantics';
 
 /** Props for {@link ColorModeControl}. */
 export interface ColorModeControlProps {
   value: ColorModePreference;
   onChange: (next: ColorModePreference) => void;
-  /** Accessible name of the group. Defaults to `'Color mode'`. */
+  /** Accessible name of the group. Defaults to the label of a `Field` around it, else `'Color mode'`. */
   'aria-label'?: string;
   /** Default: the nearest `ControlSizeScope`'s, else `md`. */
   size?: ControlSize;
@@ -37,12 +38,14 @@ const ITEMS = { sm: items(12), md: items(14) };
 export function ColorModeControl({
   value,
   onChange,
-  'aria-label': ariaLabel = 'Color mode',
+  'aria-label': ariaLabel,
   size,
   variant,
   className,
 }: ColorModeControlProps): ReactElement {
   const resolved = useControlSize(size);
+  // A field's label names the group, as it names a bar given no name of its own.
+  const fieldNames = useFieldSemantics()?.labelId !== undefined;
   return (
     <SegmentedBar
       items={ITEMS[resolved]}
@@ -50,7 +53,7 @@ export function ColorModeControl({
       onChange={(next) => {
         if (next) onChange(next);
       }}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? (fieldNames ? undefined : 'Color mode')}
       size={resolved}
       variant={variant}
       className={className}

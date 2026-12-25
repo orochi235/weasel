@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import type { GradientPaint } from '@weasel-js/paint';
 import { GradientHandles } from './GradientHandles';
 
@@ -78,6 +78,19 @@ describe('GradientHandles conic arm', () => {
     render(<GradientHandles value={conic} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
     drag('Gradient angle', toScreen(conic.center));
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps the angle the drag reached when the arm is then dropped on the center', () => {
+    const onChange = vi.fn();
+    const conic: GradientPaint = { kind: 'conic-gradient', center: { x: 50, y: 50 }, angle: 0, stops: STOPS };
+    render(<GradientHandles value={conic} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+    const arm = press('Gradient angle', 1);
+    const center = toScreen(conic.center);
+    fireEvent.pointerMove(arm, { clientX: center.x, clientY: center.y + 60, pointerId: 1 });
+    fireEvent.pointerMove(arm, { clientX: center.x, clientY: center.y, pointerId: 1 });
+    fireEvent.pointerUp(arm, { clientX: center.x, clientY: center.y, pointerId: 1 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0].angle).toBeCloseTo(Math.PI / 2);
   });
 });
 
@@ -187,4 +200,34 @@ it.each([
   fireEvent.pointerMove(end, { clientX: 24, clientY: 20, pointerId: 1 });
   fireEvent.pointerUp(end, { clientX: 24, clientY: 20, pointerId: 1 });
   expect(onChange.mock.calls[0][0][chosen === 'start' ? 'from' : 'to'].x).toBe(7 + (chosen === 'end' ? offset : 0));
+});
+
+it('routes a press on overlapping endpoints to the focused one inside a shadow root', () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  const container = shadow.appendChild(document.createElement('div'));
+  const value = { ...LINEAR, to: { x: 0, y: 0 } };
+  const onChange = vi.fn();
+  render(<GradientHandles value={value} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />, { container });
+  const start = within(container).getByLabelText('Gradient start');
+  const end = within(container).getByLabelText('Gradient end');
+  start.focus();
+  fireEvent.pointerDown(end, { clientX: 10, clientY: 20, pointerId: 1 });
+  fireEvent.pointerMove(end, { clientX: 24, clientY: 20, pointerId: 1 });
+  fireEvent.pointerUp(end, { clientX: 24, clientY: 20, pointerId: 1 });
+  expect(onChange.mock.calls[0][0].from.x).toBe(7);
+  host.remove();
+});
+
+it('drags a radial center pressed where its radius handle covers it', () => {
+  const onChange = vi.fn();
+  // A radius of one overlay pixel at the 2x zoom: the radius handle is drawn over nearly all of the center's.
+  const value: GradientPaint = { kind: 'radial-gradient', center: { x: 50, y: 50 }, radius: 0.5, stops: STOPS };
+  render(<GradientHandles value={value} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+  const radius = screen.getByLabelText('Gradient radius');
+  fireEvent.pointerDown(radius, { clientX: 110, clientY: 120, pointerId: 1 });
+  expect(screen.getByLabelText('Gradient center')).toHaveFocus();
+  fireEvent.pointerMove(radius, { clientX: 130, clientY: 140, pointerId: 1 });
+  fireEvent.pointerUp(radius, { clientX: 130, clientY: 140, pointerId: 1 });
+  expect(onChange.mock.calls[0][0]).toMatchObject({ center: { x: 60, y: 60 }, radius: 0.5 });
 });

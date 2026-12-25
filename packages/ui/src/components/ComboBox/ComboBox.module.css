@@ -65,6 +65,17 @@
   outline: none;
 }
 
+/* The popover's one surface, holding a failed load's row above the list, so neither sits on the page behind it. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 280px;
+}
+
+.list {
+  min-height: 0;
+}
+
 .empty {
   padding: var(--wzl-space-3) var(--wzl-space-4);
   color: var(--wzl-fg-subtle);

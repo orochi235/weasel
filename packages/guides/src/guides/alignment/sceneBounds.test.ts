@@ -110,3 +110,19 @@ describe('siblingIds with a group and its child selected', () => {
     expect(siblingIds(scene, [g, inner]).sort()).toEqual([a, b].sort());
   });
 });
+
+describe('siblingIds with a moving group of very many children', () => {
+  it('returns the siblings, where spreading the children into one call would pass the argument limit', () => {
+    const { scene, a, b, g, inner, innerB } = fixture();
+    // Children the scene does not hold are kept out of the walk below them, so stand-in ids cost nothing more.
+    const many = [inner, innerB, ...Array.from({ length: 500_000 }, (_, i) => `cloud-${i}` as NodeId)];
+    const wide = new Proxy(scene, {
+      get(target, key) {
+        if (key === 'childrenOf') return (id: NodeId) => (id === g ? many : target.childrenOf(id));
+        const value: unknown = Reflect.get(target, key);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    expect(siblingIds(wide, [g])).toEqual([a, b]);
+  });
+});

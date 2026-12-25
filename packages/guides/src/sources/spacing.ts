@@ -1,8 +1,8 @@
 import { asNodeId, sceneMagnification, type Bounds, type SnapCollect, type SnapMark, type SnapSource } from '@weasel-js/core';
 import {
-  equalGaps, measureGapSpans, spacingOffers, type MeasuredGap,
+  equalGaps, measureGapSpans, runsIntoAt, spacingOffers, type MeasuredGap,
 } from '../guides/alignment/spacing';
-import { isFiniteBox } from '../guides/alignment/finite';
+import { coveredBox, coveredBoxes } from '../guides/alignment/finite';
 import type { SpacingEdge } from '../guides/alignment/types';
 import type { SpacingGap } from '../guides/types';
 import { landedBox, sideLine } from './lines';
@@ -38,8 +38,9 @@ export interface SpacingSnapSourceOptions {
 
 interface Measured { boxes: readonly Bounds[]; x: readonly MeasuredGap[]; y: readonly MeasuredGap[] }
 
+/** The boxes as they cover the canvas (`coveredBoxes`), and their gaps. */
 function measureAll(all: readonly Bounds[]): Measured {
-  const boxes = all.filter(isFiniteBox);
+  const boxes = coveredBoxes(all);
   return { boxes, x: measureGapSpans(boxes, 'x'), y: measureGapSpans(boxes, 'y') };
 }
 
@@ -57,7 +58,10 @@ function gapMark(g: SpacingGap, color: string | undefined, magnification: number
  * the sides it drags; on a turned or skewed box, the sides of its
  * axis-aligned extent the drag moves. When the result meets one, it marks
  * every gap of that size, the box's own included, where the box lands; a
- * placement whose gap the box does not have where it lands does not hold.
+ * placement whose gap the box does not have where it lands, or that lands it
+ * on a target it stood clear of, does not hold. The moving box and every
+ * target count as the box they cover: a turned or transformed one as its
+ * axis-aligned extent, a flipped one made positive.
  */
 export function spacingSnapSource(opts: SpacingSnapSourceOptions = {}): SnapSource {
   const fromScene = cachedPerScene(measureAll, opts.filter);
@@ -67,10 +71,16 @@ export function spacingSnapSource(opts: SpacingSnapSourceOptions = {}): SnapSour
     roles: ['box'],
     gestures: ['move', 'resize'],
     *collect(q) {
-      const box = q.box;
+      // The moving box is read as the targets are: the box it covers, a flipped one made positive.
+      const box = q.box ? coveredBox(q.box) : null;
       const probe = q.probes.find((p) => p.role === 'box');
       const measured = opts.getTargets ? measureAll(opts.getTargets()) : fromScene(q);
       if (!box || !probe || !measured) return;
+      const start = box;
+      const landedAt = (delta: Point): Bounds => {
+        const landed = landedBox(q, delta);
+        return (landed && coveredBox(landed)) ?? start;
+      };
       const { min, max } = q.reachBounds(probe);
       const half = { x: (max.x - min.x) / 2, y: (max.y - min.y) / 2 };
       const seen = new Set<string>();
@@ -87,11 +97,15 @@ export function spacingSnapSource(opts: SpacingSnapSourceOptions = {}): SnapSour
             probe: probe.id,
             locus: sideLine(probe.at, rate, o.delta),
             mark: (delta: Point) => {
-              const landed = landedBox(q, delta) ?? box;
+              const landed = landedAt(delta);
               return equalGaps(landed, axis, edge, o.size, measured.boxes, measured[axis]).map((g) => gapMark(g, opts.color, magnification));
             },
-            // Another axis's snap can carry the box to where its neighbors leave it no such gap.
-            holds: (delta: Point) => equalGaps(landedBox(q, delta) ?? box, axis, edge, o.size, measured.boxes, measured[axis]).length > 0,
+            // Another axis's snap can carry the box to where its neighbors leave it no such gap, or into a target
+            // diagonal to it that this axis's offer, checked with the other unmoved, did not meet.
+            holds: (delta: Point) => {
+              const landed = landedAt(delta);
+              return equalGaps(landed, axis, edge, o.size, measured.boxes, measured[axis]).length > 0 && !runsIntoAt(box, landed, measured.boxes);
+            },
           };
         }
       }

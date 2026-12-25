@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type RefObject } from 'react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import type { ControlDrag } from './controlDrag';
 import { createControlDragInput, type ControlDragPress } from './controlDragInput';
@@ -32,7 +32,23 @@ export function useControlDrags(root: RefObject<HTMLElement | null>, drags: read
   useLayoutEffect(() => { input.check(); });
   // Not a layout effect: a parent's ref is attached only after its children's have run.
   useEffect(() => { input.listenOn(root.current); });
-  useLayoutEffect(() => () => { input.listenOn(null); }, [input]);
+  // Set by the layout teardown, and cleared by the passive one: still set when the layout effect runs again, the
+  // passive effects were left standing, as a Suspense boundary that hid this and shows it again leaves them, so
+  // nothing would listen until this component rendered for its own reasons. A render of its own now has the passive
+  // effect attach, once refs are set. StrictMode's rehearsal tears both down, so a first mount renders no extra time.
+  const hidden = useRef(false);
+  const [, reveal] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => () => { hidden.current = false; }, [input]);
+  useLayoutEffect(() => {
+    if (hidden.current) {
+      hidden.current = false;
+      reveal();
+    }
+    return () => {
+      hidden.current = true;
+      input.listenOn(null);
+    };
+  }, [input]);
   const [start] = useState((): StartControlDrag => (press, own) => {
     // The root may have been attached, or replaced, by a render that was not this component's.
     input.listenOn(latest.current.root.current);

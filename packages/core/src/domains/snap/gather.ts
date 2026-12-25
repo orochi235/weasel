@@ -89,11 +89,15 @@ export function gatherSnapCandidates<P>(
 }
 
 /**
- * `resolve` over `candidates`, then again without each member whose `holds`
+ * `resolve` over `candidates`, then again without one member whose `holds`
  * the resolved move breaks, until every member holds: the result a host's
- * session takes. A candidate the result meets without being a member is left
- * out of `satisfied` when the move breaks its `holds`, so its mark is not
- * drawn. `toPoint` reads the resolver's move as the host's point.
+ * session takes. Where several break, the one dropped is the one that alone
+ * would move the gesture farthest from where the input holds it, the later
+ * offered on a tie: members can break only each other, as two axes' snaps
+ * that each stand alone, and dropping every one would lose both. A candidate
+ * the result meets without being a member is left out of `satisfied` when the
+ * move breaks its `holds`, so its mark is not drawn. `toPoint` reads the
+ * resolver's move as the host's point.
  */
 export function resolveHolding<P>(
   candidates: readonly GatheredCandidate<P>[],
@@ -102,17 +106,39 @@ export function resolveHolding<P>(
 ): SnapResolution<SnapCandidateMark<P>> {
   let kept = candidates;
   let res = resolve(kept);
-  // Each pass drops at least one candidate, so this ends.
+  // Each pass drops one candidate, so this ends.
   for (;;) {
     const delta = toPoint(res.delta);
     const breaks = (c: SnapCandidate<SnapCandidateMark<P>>) => (c as GatheredCandidate<P>).holds?.(delta) === false;
-    const broken = new Set(res.members.filter(breaks));
-    if (broken.size === 0) {
+    const broken = res.members.filter(breaks) as GatheredCandidate<P>[];
+    if (broken.length === 0) {
       return res.satisfied.some(breaks) ? { ...res, satisfied: res.satisfied.filter((c) => !breaks(c)) } : res;
     }
-    kept = kept.filter((c) => !broken.has(c));
+    const drop = broken.length === 1 ? broken[0]! : farthestAlone(broken, resolve);
+    kept = kept.filter((c) => c !== drop);
     res = resolve(kept);
   }
+}
+
+/** Of `broken`, the one that alone moves the gesture farthest from where the input holds it, one it cannot meet
+ *  alone first, the later offered on a tie. */
+function farthestAlone<P>(
+  broken: readonly GatheredCandidate<P>[],
+  resolve: (candidates: readonly GatheredCandidate<P>[]) => SnapResolution<SnapCandidateMark<P>>,
+): GatheredCandidate<P> {
+  const held = resolve([]).delta;
+  const away = (c: GatheredCandidate<P>): number => {
+    const alone = resolve([c]);
+    if (alone.members.length === 0) return Infinity;
+    return Math.hypot(...alone.delta.map((v, i) => v - held[i]!));
+  };
+  let worst = broken[0]!;
+  let worstAway = away(worst);
+  for (const c of broken.slice(1)) {
+    const d = away(c);
+    if (d > worstAway || (d === worstAway && c.order > worst.order)) { worst = c; worstAway = d; }
+  }
+  return worst;
 }
 
 function same(a: Vec, b: Vec): boolean {

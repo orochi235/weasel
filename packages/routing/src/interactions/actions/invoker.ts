@@ -180,6 +180,12 @@ export interface InvocationCtx<P = Record<string, unknown>> {
     };
   };
   key?: { key: string; repeat: boolean };
+  /**
+   * Set on the end of a pointer drag whose release the page never saw, read off a later move with no button held (and
+   * on that release where it is fed to the drag as a move first): where the button came up is unknown, and `world` is
+   * where the pointer came back, not where it was let go. Absent on every other event.
+   */
+  unseenRelease?: true;
   /** What a carry over the surface brings: its payload, as `startCarry` was
    *  handed it. Present for every event of a `carry` binding's gesture. */
   carry?: { type: string; value: unknown };

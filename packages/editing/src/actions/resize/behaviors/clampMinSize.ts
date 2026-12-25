@@ -79,20 +79,31 @@ function clampAxis(
   return { at: side === 'max' ? at + extent - next : at, extent: next };
 }
 
+/** The minimum a drag that started at `start` holds an axis to: `min`, or the
+ *  start's own extent where that is smaller, so a minimum stops a node
+ *  shrinking past it and never grows one that starts below it. An axis that
+ *  starts flat opens to `min`, as a flat box has no size of its own to keep. */
+function heldMinimum(min: number, start: number): number {
+  return start === 0 ? min : Math.min(min, Math.abs(start));
+}
+
 /** Resize constraint that stops a node shrinking past a minimum. The anchored
  *  edge stays put, so clamping pushes the dragged edge back rather than moving
  *  the node. While the drag holds the aspect, both axes grow together, as
- *  {@link clampToMinSizeKeepingAspect} does. */
+ *  {@link clampToMinSizeKeepingAspect} does. A node that starts smaller than
+ *  the minimum on an axis is held there to the size it started at, not grown
+ *  to the minimum. */
 export function clampMinSize(args: {
   minWidth: number;
   minHeight: number;
 }): BoundsConstraint<Bounds> {
-  const min = { width: args.minWidth, height: args.minHeight };
   return {
     onMove(ctx, { pose, anchor, aspect }) {
+      const start = ctx.startBox;
+      const min = { width: heldMinimum(args.minWidth, start.width), height: heldMinimum(args.minHeight, start.height) };
       const clamped = aspect
-        ? clampToMinSizeKeepingAspect(pose, anchor, min, ctx.startBox)
-        : clampToMinSize(pose, anchor, min, ctx.startBox);
+        ? clampToMinSizeKeepingAspect(pose, anchor, min, start)
+        : clampToMinSize(pose, anchor, min, start);
       return clamped ? { pose: clamped } : undefined;
     },
   };

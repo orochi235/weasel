@@ -62,8 +62,8 @@ function inStrip(t: Bounds, g: SpacingGap, across: [number, number]): boolean {
 
 interface Found { gap: SpacingGap; across: [number, number] }
 
-/** The documented gaps past `a`, from scratch: to every nearest box to its right that shares some of its cross
- *  range, one touching it included, kept where there is a gap and no third box stands in the strip between. */
+/** The gaps past `a`, from scratch: to every nearest box to its right that shares some of its cross range, one
+ *  touching it included, kept where there is a gap and no third box stands in the strip between. */
 function gapsAfter(a: Bounds, targets: readonly Bounds[], axis: Axis): Found[] {
   const right = targets.filter((t) => t !== a && lo(t, axis) >= hi(a, axis) && hi(t, axis) > lo(a, axis) && shared(a, t, cross(axis)));
   const nearest = Math.min(...right.map((t) => lo(t, axis)));
@@ -74,10 +74,11 @@ function gapsAfter(a: Bounds, targets: readonly Bounds[], axis: Axis): Found[] {
   });
 }
 
-/** `measureGaps` from scratch, each gap once however many boxes give it, over the widest rows any do. */
+/** `measureGaps` from scratch: every box's gaps on both sides, each gap once however many boxes give it, over the
+ *  widest rows any do. */
 function oracleSpans(targets: readonly Bounds[], axis: Axis): Found[] {
   const out = new Map<string, Found>();
-  for (const f of targets.flatMap((a) => gapsAfter(a, targets, axis))) {
+  for (const f of targets.flatMap((a) => [...gapsAfter(a, targets, axis), ...gapsBefore(a, targets, axis)])) {
     const held = out.get(key(f.gap));
     if (!held || held.across[1] - held.across[0] < f.across[1] - f.across[0]) out.set(key(f.gap), f);
   }
@@ -132,6 +133,37 @@ describe('equal spacing, property', () => {
     t.atLeast('several', 20);
   }, TIMEOUT);
 
+  it('a layout seen in a mirror has its gaps mirrored, on both axes', async () => {
+    const t = tally();
+    await fc.assert(fc.property(layout, fc.constantFrom<Axis>('x', 'y'), (boxes, flipped) => {
+      const flip = (b: Bounds): Bounds => (flipped === 'x' ? { ...b, x: -hi(b, 'x') } : { ...b, y: -hi(b, 'y') });
+      const mirrored = boxes.map(flip);
+      for (const axis of ['x', 'y'] as const) {
+        const back = measureGaps(mirrored, axis).map((g) => (g.axis === flipped
+          ? { ...g, min: -g.max, max: -g.min }
+          : { ...g, at: -g.at }));
+        expect(sortedKeys(back)).toEqual(sortedKeys(measureGaps(boxes, axis)));
+        if (back.length > 0) t.count(axis);
+      }
+    }), RUNS);
+    t.atLeast('x', 50);
+    t.atLeast('y', 50);
+  }, TIMEOUT);
+
+  it('a match never ends overlapping a target the box started clear of', async () => {
+    const t = tally();
+    const meets = (a: Bounds, r: Bounds) => (['x', 'y'] as const).every((axis) => lo(a, axis) < hi(r, axis) - EPS && hi(a, axis) > lo(r, axis) + EPS);
+    await fc.assert(fc.property(scene, ({ b, targets }) => {
+      const m = matchSpacing(b, targets, { x: 5, y: 5 });
+      const final = applyEdges(b, m.dx, m.dy, { x: 'both', y: 'both' });
+      for (const r of targets) if (!meets(b, r)) expect(meets(final, r), JSON.stringify({ b, final, r })).toBe(false);
+      if (m.dx !== 0 && m.dy !== 0) t.count('both axes');
+      if (m.dx !== 0 || m.dy !== 0) t.count('snapped');
+    }), RUNS);
+    t.atLeast('snapped', 30);
+    t.atLeast('both axes', 3);
+  }, TIMEOUT);
+
   it('a match moves the box no farther than the tolerance, and only the edges it may move', async () => {
     const t = tally();
     const edge = fc.constantFrom<SpacingEdge | null>('both', 'both', 'min', 'max', null);
@@ -158,7 +190,7 @@ describe('equal spacing, property', () => {
         if (other !== 0) t.count('both axes');
         t.count(`snapped ${axis}`);
         const size = gaps[0]!.max - gaps[0]!.min;
-        for (const g of gaps) expect(Math.abs(g.max - g.min - size)).toBeLessThan(1e-3);
+        for (const g of gaps) expect(Math.abs(g.max - g.min - size)).toBeLessThanOrEqual(4 * EPS);
         const touching = gaps.filter((g) => Math.abs(g.max - lo(final, axis)) < EPS || Math.abs(g.min - hi(final, axis)) < EPS);
         expect(touching.length, JSON.stringify({ final, gaps })).toBeGreaterThan(0);
       }

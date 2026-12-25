@@ -68,4 +68,31 @@ describe('PaintInput — switching kinds', () => {
     clickKind('Ramp');
     expect(onCommit.mock.calls.at(-1)?.[0]).toMatchObject({ kind: 'ramp-a', stops: LINEAR.stops });
   });
+
+  it('converts from the paint the owner applied, not the one picked, when a switch finishes a pick', () => {
+    const commits: (Paint | null)[] = [];
+    // An owner that snaps every color it is given to red, and says so.
+    function Snapping() {
+      const [value, setValue] = useState<Paint | null>({ kind: 'solid', color: '#112233ff' });
+      return (
+        <PaintInput
+          value={value}
+          onChange={(next) => {
+            const applied: Paint | null = next !== null && (next.kind ?? 'solid') === 'solid' ? { kind: 'solid', color: '#ff0000ff' } : next;
+            commits.push(applied);
+            setValue(applied);
+            return applied;
+          }}
+        />
+      );
+    }
+    const { container } = renderWithIcons(<Snapping />);
+    fireEvent.input(container.querySelector('input[type="color"]')!, { target: { value: '#445566' } });
+    clickKind('Linear');
+    const gradient = commits.at(-1) as GradientPaint;
+    expect(gradient.kind).toBe('linear-gradient');
+    expect(gradient.stops.map((stop) => stop.color.toLowerCase().slice(0, 7))).toContain('#ff0000');
+    expect(gradient.stops.map((stop) => stop.color.toLowerCase().slice(0, 7))).not.toContain('#445566');
+  });
 });
+

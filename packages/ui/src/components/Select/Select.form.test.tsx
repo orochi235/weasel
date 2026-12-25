@@ -72,3 +72,16 @@ describe('a required select in a form', () => {
     expect(document.querySelector('form')!.checkValidity()).toBe(false);
   });
 });
+
+describe('a disabled select in a form', () => {
+  it.each([
+    ['disabled', { disabled: true }],
+    ['disabled for a reason', { disabled: true, disabledReason: 'Locked' }],
+  ])('submits nothing when %s, and submits when read-only', (_, hold) => {
+    const { rerender } = render(inForm(<Select aria-label="Color" name="color" options={OPTIONS} defaultSelectedKey="r" {...hold} />));
+    const form = () => new FormData(document.querySelector('form')!);
+    expect(form().has('color')).toBe(false);
+    rerender(inForm(<Select aria-label="Color" name="color" options={OPTIONS} defaultSelectedKey="r" readOnly />));
+    expect(form().get('color')).toBe('r');
+  });
+});

@@ -1,0 +1,69 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { ColorField, type ColorFieldProps } from './ColorField';
+
+const close = (input: HTMLElement) => fireEvent(input, new Event('change', { bubbles: true }));
+const chip = () => screen.getByLabelText<HTMLInputElement>('Fill');
+
+// Every way a field holds no color it can show: black in the chip stands in for something else.
+const PLACEHOLDERS: Array<[string, Partial<ColorFieldProps>]> = [
+  ['an omitted value', {}],
+  ['a value it cannot read', { value: 'var(--accent)' }],
+  ['a mixed field', { mixed: true }],
+  ['an unset field', { unset: true }],
+];
+
+describe.each(PLACEHOLDERS)('a ColorField holding %s', (_, held) => {
+  const at = (props: Partial<ColorFieldProps> = {}) => (
+    <ColorField alpha onChange={() => {}} aria-label="Fill" {...held} {...props} />
+  );
+
+  it('locks its opacity until a color is picked', () => {
+    render(at());
+    expect(screen.getByLabelText('Fill opacity')).toBeDisabled();
+    fireEvent.input(chip(), { target: { value: '#ff0000' } });
+    expect(screen.getByLabelText('Fill opacity')).not.toBeDisabled();
+  });
+
+  it('commits a pick that ends on black', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(at({ onChange, onCancel }));
+    fireEvent.input(chip(), { target: { value: '#ff0000' } });
+    fireEvent.input(chip(), { target: { value: '#000000' } });
+    close(chip());
+    expect(onChange).toHaveBeenCalledWith('#000000');
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('drops its pick when the owner writes a real black mid-pick', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(at({ onChange }));
+    fireEvent.input(chip(), { target: { value: '#ff0000' } });
+    rerender(<ColorField alpha onChange={onChange} aria-label="Fill" value="#000000" />);
+    close(chip());
+    expect(onChange).not.toHaveBeenCalledWith('#ff0000');
+  });
+
+  it('cancels a pick on unmount, giving back only a start it was given', () => {
+    const calls: string[] = [];
+    const { unmount } = render(at({ onInput: (hex) => calls.push(hex), onCancel: () => calls.push('cancel') }));
+    fireEvent.input(chip(), { target: { value: '#445566' } });
+    unmount();
+    expect(calls).toEqual(held.value === undefined ? ['#445566', 'cancel'] : ['#445566', held.value, 'cancel']);
+  });
+});
+
+describe('a ColorField whose value is omitted', () => {
+  it('draws as unset, its clear button inert', () => {
+    const { container } = render(<ColorField alpha onChange={() => {}} onClear={() => {}} aria-label="Fill" />);
+    expect(container.firstElementChild).toHaveAttribute('data-unset');
+    expect(screen.getByRole('button', { name: 'Clear Fill' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('draws a value it cannot read as held, not unset, its clear button live', () => {
+    const { container } = render(<ColorField value="lab(50% 40 59)" alpha onChange={() => {}} onClear={() => {}} aria-label="Fill" />);
+    expect(container.firstElementChild).not.toHaveAttribute('data-unset');
+    expect(screen.getByRole('button', { name: 'Clear Fill' })).not.toHaveAttribute('aria-disabled');
+  });
+});

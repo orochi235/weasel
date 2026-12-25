@@ -143,15 +143,16 @@ describe('a drag along a run', () => {
 
   it('gives way to a second finger, from where the first has the run', () => {
     const { offset } = setup();
-    fireEvent.pointerDown(item(), at(50));
-    move(30);
-    fireEvent.pointerDown(item(), { ...at(60), pointerId: 2 });
-    move(0);
+    const finger = (pointerId: number, x: number, buttons = 1) => ({ ...at(x, buttons), pointerId, pointerType: 'touch' });
+    fireEvent.pointerDown(item(), finger(1, 50));
+    fireEvent.pointerMove(document, finger(1, 30));
+    fireEvent.pointerDown(item(), finger(2, 60));
+    fireEvent.pointerMove(document, finger(1, 0));
     expect(offset()).toBe(20);
-    fireEvent.pointerMove(document, { ...at(50), pointerId: 2 });
+    fireEvent.pointerMove(document, finger(2, 50));
     expect(offset()).toBe(30);
-    release(0);
-    fireEvent.pointerUp(document, { ...at(50, 0), pointerId: 2 });
+    fireEvent.pointerUp(document, finger(1, 0, 0));
+    fireEvent.pointerUp(document, finger(2, 50, 0));
     expect(offset()).toBe(30);
   });
 

@@ -11,7 +11,7 @@
  */
 
 import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
-import { measuredSegmentCommands, tickedSegment, viewWorldToScreen, type DrawCommand, type RenderLayer, type CommandStroke } from '@weasel-js/core';
+import { dashPattern, measuredSegmentCommands, tickedSegment, viewWorldToScreen, type DrawCommand, type RenderLayer, type CommandStroke } from '@weasel-js/core';
 import type { Guide, SpacingGap } from './types';
 
 /** Options for `createGuidesLayer`. */
@@ -71,6 +71,32 @@ function subscriptionOf(opts: GuidesLayerOptions): Pick<RenderLayer<unknown>, 's
   };
 }
 
+/**
+ * The part of a segment from `a` to `b` along one screen axis that can show on a canvas `size` long, with `margin` to
+ * spare past each edge, or null when none of it can. An end past the margin, an infinite one included, is moved to
+ * just outside it, so the tick drawn there is off the canvas. A clipped finite start moves by whole dash periods from
+ * the true one, so the dashes stand where the whole segment would put them however the view pans; an infinite start
+ * counts them from the finite end.
+ */
+export function visibleRun(a: number, b: number, size: number, margin: number, dash: readonly number[] | undefined): [number, number] | null {
+  if (Number.isNaN(a) || Number.isNaN(b)) return null;
+  const [lo, hi] = [-margin, size + margin];
+  if (Math.max(a, b) < lo || Math.min(a, b) > hi) return null;
+  if (a === b) return [a, b];
+  const dir = b > a ? 1 : -1;
+  // Where the run enters and leaves the canvas, in its own direction.
+  const [enter, leave] = dir > 0 ? [lo, hi] : [hi, lo];
+  const end = (b - leave) * dir > 0 ? leave : b;
+  if ((enter - a) * dir <= 0) return [a, end];
+  const pattern = dashPattern(dash);
+  const cycle = Array.isArray(pattern) ? pattern.reduce((p, q) => p + q, 0) * (pattern.length % 2 + 1) : 0;
+  if (!(cycle > 0) || (!Number.isFinite(a) && !Number.isFinite(b))) return [enter, end];
+  const start = Number.isFinite(a)
+    ? a + dir * Math.floor(((enter - a) * dir) / cycle) * cycle
+    : b - dir * Math.ceil(((b - enter) * dir) / cycle) * cycle;
+  return [start, end];
+}
+
 /** Build a `RenderLayer` that draws guide lines and spacing gaps in screen
  *  space, projected from world coordinates via the active view. */
 export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown> {
@@ -101,23 +127,21 @@ export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown
         const span = spanned ? g.span : undefined;
         // How far to each side of the line its drawing goes, with some to spare.
         const reach = lineWidth + (span ? Math.max(0, ticks) / 2 : 0);
-        if (g.axis === 'x') {
-          const lo = viewWorldToScreen(view, { x: g.offset, y: span?.min ?? 0 });
-          const x = lo.x;
-          if (x < -reach || x > dims.width + reach) continue;
-          const path = span
-            ? tickedSegment(x, lo.y, x, viewWorldToScreen(view, { x: g.offset, y: span.max }).y, ticks, 'y')
-            : tickedSegment(x, 0, x, dims.height, 0);
-          out.push({ kind: 'path', path, stroke });
-        } else {
-          const lo = viewWorldToScreen(view, { x: span?.min ?? 0, y: g.offset });
-          const y = lo.y;
-          if (y < -reach || y > dims.height + reach) continue;
-          const path = span
-            ? tickedSegment(lo.x, y, viewWorldToScreen(view, { x: span.max, y: g.offset }).x, y, ticks, 'x')
-            : tickedSegment(0, y, dims.width, y, 0);
-          out.push({ kind: 'path', path, stroke });
+        const across = g.axis === 'x' ? dims.width : dims.height;
+        const along = g.axis === 'x' ? dims.height : dims.width;
+        const at = viewWorldToScreen(view, { x: g.offset, y: g.offset });
+        const c = g.axis === 'x' ? at.x : at.y;
+        if (!(c >= -reach && c <= across + reach)) continue;
+        let run: [number, number] | null = [0, along];
+        if (span) {
+          const ends = [span.min, span.max].map((v) => viewWorldToScreen(view, { x: v, y: v })[g.axis === 'x' ? 'y' : 'x']);
+          run = visibleRun(ends[0]!, ends[1]!, along, reach, opts.dash);
         }
+        if (run === null) continue;
+        const path = g.axis === 'x'
+          ? tickedSegment(c, run[0], c, run[1], span ? ticks : 0, 'y')
+          : tickedSegment(run[0], c, run[1], c, span ? ticks : 0, 'x');
+        out.push({ kind: 'path', path, stroke });
       }
 
       for (const g of gaps) {

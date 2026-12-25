@@ -11,6 +11,12 @@ const meta: Meta<typeof ComboBox> = {
 };
 export default meta;
 
+/** A story's args less its rows, which each story gives one way or the other: a component takes `options` or
+ *  `children`, never both, and args typed for either would carry the other. */
+function shared<P extends { options?: unknown; children?: unknown }>({ options: _options, children: _children, ...rest }: P): Omit<P, 'options' | 'children'> {
+  return rest;
+}
+
 type Story = StoryObj<typeof ComboBox>;
 
 const COLORS = [
@@ -28,7 +34,7 @@ export const OptionsArray: Story = {
 export const ExplicitChildren: Story = {
   args: { label: 'Color', defaultSelectedKey: 'g' },
   render: (args) => (
-    <ComboBox {...args}>
+    <ComboBox {...shared(args)}>
       <ComboBoxItem id="r">Red</ComboBoxItem>
       <ComboBoxItem id="g">Green</ComboBoxItem>
       <ComboBoxItem id="b" disabled>Blue (unavailable)</ComboBoxItem>
@@ -41,7 +47,7 @@ export const Controlled: Story = {
     const [v, setV] = useState<string | null>('r');
     return (
       <ComboBox<string>
-        {...(args as ComboBoxProps<string>)}
+        {...shared(args as ComboBoxProps<string>)}
         label={`Color (= ${v ?? '∅'})`}
         options={COLORS}
         selectedKey={v}
@@ -59,7 +65,7 @@ export const FitWidth: Story = {
     <div className={s.rows}>
       <div className={s.row}>
         <Button variant="ghost">Add trial</Button>
-        <ComboBox {...args}
+        <ComboBox {...shared(args)}
           aria-label="Fits its options"
           width="fit"
           placeholder="Filter…"
@@ -69,7 +75,7 @@ export const FitWidth: Story = {
       </div>
       <div className={s.row}>
         <Button variant="ghost">Add trial</Button>
-        <ComboBox {...args}
+        <ComboBox {...shared(args)}
           aria-label="Fills the row"
           placeholder="Filter…"
           options={[...COLORS, { value: 'v', label: 'Vermilion' }]}
@@ -105,7 +111,7 @@ export const AsyncOptions: Story = {
     });
     return (
       <div className={s.stack}>
-        <ComboBox {...(args as ComboBoxProps<string>)}
+        <ComboBox {...shared(args as ComboBoxProps<string>)}
           label="Part"
           placeholder="Type a part number…"
           allowsCustomValue
@@ -132,7 +138,7 @@ export const LoadFailed: Story = {
       load: () => Promise.reject(new Error('offline')),
     });
     return (
-      <ComboBox {...args}
+      <ComboBox {...shared(args)}
         label="Part"
         placeholder="Type anything…"
         filter="none"

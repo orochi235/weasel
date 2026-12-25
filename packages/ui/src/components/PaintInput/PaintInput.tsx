@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactElement } from 'react';
-import { withPaintKind, type PaintKind, type PaintKindEntry } from '@weasel-js/paint-kinds';
+import { paintKindOf, withPaintKind, type PaintKind, type PaintKindEntry } from '@weasel-js/paint-kinds';
 import { usePaintKind, usePaintKinds } from '@weasel-js/paint-kinds/react';
 import { Icon } from '../Icon/Icon';
 import type { IconSpec } from '@weasel-js/icons';
@@ -201,7 +201,9 @@ export function PaintInput(props: PaintInputProps): ReactElement {
       onChange(converted);
       return;
     }
-    if (entry) onChange(entry.seed(currentColor()));
+    // Seeded from the paint the finished pick left, which the owner may have applied differently from the pick.
+    const color = inheriting || current == null ? currentColor() : paintKindOf(current)?.colorOf(current) ?? currentColor();
+    if (entry) onChange(entry.seed(color));
   };
 
   return (
@@ -315,7 +317,7 @@ function PaintBody(props: PaintBodyProps): ReactElement | null {
     }
     const Editor = paintKindEditor(valueKind);
     if (Editor) {
-      return withOpacity(value, <Editor value={value} onInput={onInput} onChange={onChange} onCancel={onCancel} />);
+      return withOpacity(value, <Editor value={value} owner={subject} onInput={onInput} onChange={onChange} onCancel={onCancel} />);
     }
     if (isPatternPaint(value)) {
       return withOpacity(

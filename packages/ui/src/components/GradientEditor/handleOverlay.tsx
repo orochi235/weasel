@@ -38,10 +38,12 @@ const OverlayContext = createContext<{ hold: ControlHold; offered: OfferedDrags 
  * The drags of an overlay's points, for {@link HandleOverlay}. They are the overlay's, and this is called below the
  * `useControlEdits` they drive, so a point that a render takes away mid-drag leaves its ending to the edit, which knows
  * what that render brought.
+ *
+ * A press drags the point whose center is nearest it, not whichever is drawn on top, so of two overlapping points
+ * (coincident endpoints, a radius a pixel from its center) each is reachable where it shows; a tie goes to the focused one.
  */
-export function useOverlayDrags(nearest = false): OverlayDrags {
+export function useOverlayDrags(): OverlayDrags {
   const ref = useRef<SVGSVGElement | null>(null);
-  const chooseNearest = useLatest(nearest);
   const [{ offered, drags }] = useState(() => {
     const offered: OfferedDrags = new Map();
     const drags: ControlDrag[] = [{
@@ -49,7 +51,7 @@ export function useOverlayDrags(nearest = false): OverlayDrags {
       begin: (press, ctx) => {
         if (!offered.has(press.element)) return null;
         const svg = ref.current;
-        const at = chooseNearest.current && svg ? boxPoint(svg, press.at.x, press.at.y) : null;
+        const at = svg ? boxPoint(svg, press.at.x, press.at.y) : null;
         const element = at ? nearestHandle(offered, at) : press.element;
         return element ? offered.get(element)?.begin({ ...press, element }, ctx) ?? null : null;
       },
@@ -66,7 +68,8 @@ function nearestHandle(offered: OfferedDrags, p: OverlayPoint): Element | undefi
   let best = Infinity;
   for (const [element, { at }] of offered) {
     const distance = Math.hypot(p.x - at.x, p.y - at.y);
-    const focused = element.ownerDocument.activeElement;
+    // Read from the point's own root: inside a shadow root the document's active element is the host.
+    const focused = (element.getRootNode() as Document | ShadowRoot).activeElement;
     if (distance < best || (distance === best && chosen !== focused)) {
       chosen = element;
       best = distance;
@@ -135,8 +138,8 @@ export function DragPoint<V, P>({
   axis?: OverlayPoint;
   edits: ControlEdits<V>;
   part: EditPart<V, P>;
-  /** `from` is the part as the edit found it. */
-  place: (p: OverlayPoint, from: P) => P;
+  /** `from` is the part as the edit found it, `last` as this edit last placed it (`from` before it has placed any). */
+  place: (p: OverlayPoint, from: P, last: P) => P;
   /** A drag of this point began. */
   onStart?: () => void;
   onEnd?: () => void;
@@ -160,10 +163,12 @@ export function DragPoint<V, P>({
     // Where the pointer last was over the overlay, which a scroll moves under a still one. A point that
     // maps nowhere, as while a transform flattens the overlay, leaves it be.
     let last = start;
+    let lastPlaced = edit.from;
     const local = (p: OverlayPoint): OverlayPoint => boxPoint(svg, p.x, p.y) ?? last;
     const placed = (p: { x: number; y: number }): P => {
       last = local(p);
-      return live.current.place({ x: at.x + (last.x - start.x), y: at.y + (last.y - start.y) }, edit.from);
+      lastPlaced = live.current.place({ x: at.x + (last.x - start.x), y: at.y + (last.y - start.y) }, edit.from, lastPlaced);
+      return lastPlaced;
     };
     const letGo = holdPointer(element, event.pointerId);
     return editRun(edit, placed, {
@@ -182,15 +187,24 @@ export function DragPoint<V, P>({
     return () => { overlay.offered.delete(element); };
   });
   const onKeyDown = (e: ReactKeyboardEvent<SVGCircleElement>): void => {
+    // A chord with Alt, Control or Meta is the page's shortcut, as it is to a slider's thumb.
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const move = arrowMove(e.key, e.shiftKey);
     if (move === null) return;
+    // Mid-drag the key steps nothing, and must not scroll the page under the pointer either.
+    if (edits.active) {
+      e.preventDefault();
+      return;
+    }
+    // A held point refuses the step and leaves the key to the page.
+    const edit = edits.begin(part);
+    if (!edit) return;
     e.preventDefault();
     const along = (move.dx - move.dy) * KEY_STEP;
     const next = axis
       ? { x: at.x + axis.x * along, y: at.y + axis.y * along }
       : { x: at.x + move.dx * KEY_STEP, y: at.y + move.dy * KEY_STEP };
-    const edit = edits.begin(part);
-    edit?.commit(place(next, edit.from));
+    edit.commit(place(next, edit.from, edit.from));
   };
   return (
     <circle

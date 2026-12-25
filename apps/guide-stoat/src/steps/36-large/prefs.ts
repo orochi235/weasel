@@ -13,6 +13,11 @@ import { SHELL_PREFS } from '../32-editor/shell';
  *  adds, so at the least the overview still fits. */
 export const SIDE = { min: OVERVIEW.width, max: 480 };
 
+// --8<-- [start:collapse-below-px]
+/** A group whose longest side is under this many device pixels is drawn as its box, with nothing in it. */
+export const COLLAPSE_BELOW_PX = 96;
+// --8<-- [end:collapse-below-px]
+
 /** Stoat's preferences: how this person likes to work, kept across reloads. What the document holds, such as the
  *  grid's spacing, stays in the document. The root's name titles the dialog that draws them. */
 export const STOAT_PREFS = pref.group('Preferences', {
@@ -55,7 +60,7 @@ export const STOAT_PREFS = pref.group('Preferences', {
       description: 'Paint only the nodes whose bounds meet the view, found through the visibility index.',
     }),
     collapse: pref.boolean('Collapse small groups', true, {
-      description: 'Draw a group a few pixels across as one filled box, without what is in it.',
+      description: `Draw a group under ${COLLAPSE_BELOW_PX} device pixels across as one filled box, without what is in it.`,
     }),
     readout: pref.boolean('Count what each frame paints', false, {
       description: 'Show how many nodes the last frame painted, mark each one, and time each layer.',

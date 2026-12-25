@@ -120,6 +120,8 @@ function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
   const pointer = pointerInput(core, {
     longPress: () => undefined, kitSettings: src.kitSettings, onClick: () => undefined, onDoubleClick: () => undefined,
     clicks: { last: null }, hover: NO_HOVER, controls: () => 'take', presses: () => 'all', secondaryDrags: false, onlyOpened: true,
+    // A control has no pinch: a second finger's press is offered to its drags as any second pointer's is.
+    multitouch: false,
     firm: (pointerId) => firm.has(pointerId),
     endsBy: (pointerId, by) => { ending = by === 'missed' || by === 'escape' ? { pointerId, by } : null; },
   });

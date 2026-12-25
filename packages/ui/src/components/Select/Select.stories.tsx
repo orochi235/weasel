@@ -10,6 +10,12 @@ const meta: Meta<typeof Select> = {
 };
 export default meta;
 
+/** A story's args less its rows, which each story gives one way or the other: a component takes `options` or
+ *  `children`, never both, and args typed for either would carry the other. */
+function shared<P extends { options?: unknown; children?: unknown }>({ options: _options, children: _children, ...rest }: P): Omit<P, 'options' | 'children'> {
+  return rest;
+}
+
 type Story = StoryObj<typeof Select>;
 
 const COLORS = [
@@ -25,7 +31,7 @@ export const OptionsArray: Story = {
 export const ExplicitChildren: Story = {
   args: { label: 'Color', defaultSelectedKey: 'g' },
   render: (args) => (
-    <Select {...args}>
+    <Select {...shared(args)}>
       <SelectItem id="r">Red</SelectItem>
       <SelectItem id="g">Green</SelectItem>
       <SelectItem id="b" disabled>Blue (unavailable)</SelectItem>
@@ -50,7 +56,7 @@ export const FitWidth: Story = {
     <div className={st.stackWide}>
       <div className={st.row}>
         <button type="button">Add trial</button>
-        <Select {...args}
+        <Select {...shared(args)}
           aria-label="Fits its options"
           width="fit"
           placeholder="Pick one"
@@ -60,7 +66,7 @@ export const FitWidth: Story = {
       </div>
       <div className={st.row}>
         <button type="button">Add trial</button>
-        <Select {...args}
+        <Select {...shared(args)}
           aria-label="Fills the row"
           placeholder="Pick one"
           options={[...COLORS, { value: 'v', label: 'Vermilion' }]}
@@ -79,9 +85,9 @@ export const FitWidth: Story = {
 export const LabelBeside: Story = {
   render: (args) => (
     <div className={st.column320}>
-      <Select {...args} label="Bundle" orientation="row" defaultSelectedKey="g" options={COLORS} />
-      <Select {...args} label="Bundle" orientation="row" width="fit" defaultSelectedKey="g" options={COLORS} />
-      <Select {...args}
+      <Select {...shared(args)} label="Bundle" orientation="row" defaultSelectedKey="g" options={COLORS} />
+      <Select {...shared(args)} label="Bundle" orientation="row" width="fit" defaultSelectedKey="g" options={COLORS} />
+      <Select {...shared(args)}
         label="Bundle"
         orientation="row"
         description="Filters the tree to one bundle's members."
@@ -97,7 +103,7 @@ export const LabelBeside: Story = {
 export const Sections: Story = {
   render: (args) => (
     <div className={st.column240}>
-      <Select {...args}
+      <Select {...shared(args)}
         label="Font"
         defaultSelectedKey="inter"
         options={[
@@ -106,7 +112,7 @@ export const Sections: Story = {
           { title: 'Serif', options: [{ value: 'garamond', label: 'Garamond' }, { value: 'charter', label: 'Charter' }] },
         ]}
       />
-      <Select {...args} label="Blend" defaultSelectedKey="multiply">
+      <Select {...shared(args)} label="Blend" defaultSelectedKey="multiply">
         <SelectSection title="Darken">
           <SelectItem id="darken">Darken</SelectItem>
           <SelectItem id="multiply">Multiply</SelectItem>
@@ -129,7 +135,7 @@ export const Controlled: Story = {
     const [v, setV] = useState<string>('r');
     return (
       <Select<string>
-        {...(args as SelectProps<string>)}
+        {...shared(args as SelectProps<string>)}
         label={`Color (= ${v})`}
         options={COLORS}
         selectedKey={v}
@@ -150,13 +156,13 @@ export const InARow: Story = {
     <div className={st.stackNarrow}>
       <div className={st.row}>
         <span>Wave</span>
-        <Select {...args} aria-label="Wave" variant="bare" defaultSelectedKey="g" options={COLORS} />
+        <Select {...shared(args)} aria-label="Wave" variant="bare" defaultSelectedKey="g" options={COLORS} />
       </div>
       <div
         className={st.rowEnd}
       >
         <span>Wave</span>
-        <Select {...args} aria-label="Wave, right-aligned" variant="bare" defaultSelectedKey="g" options={COLORS} />
+        <Select {...shared(args)} aria-label="Wave, right-aligned" variant="bare" defaultSelectedKey="g" options={COLORS} />
       </div>
     </div>
   ),
@@ -170,8 +176,8 @@ export const InARow: Story = {
 export const PopupPlacement: Story = {
   render: (args) => (
     <div className={st.pair}>
-      <Select {...args} label="Over (default)" options={COLORS} defaultSelectedKey="g" />
-      <Select {...args} label="Below" popup="below" options={COLORS} defaultSelectedKey="g" />
+      <Select {...shared(args)} label="Over (default)" options={COLORS} defaultSelectedKey="g" />
+      <Select {...shared(args)} label="Below" popup="below" options={COLORS} defaultSelectedKey="g" />
     </div>
   ),
 };
@@ -181,8 +187,8 @@ export const PopupPlacement: Story = {
 export const Tooltips: Story = {
   render: (args) => (
     <div className={st.pair}>
-      <Select {...args} aria-label="Color" shortcut="⌘K" width="fit" options={COLORS} defaultSelectedKey="g" />
-      <Select {...args}
+      <Select {...shared(args)} aria-label="Color" shortcut="⌘K" width="fit" options={COLORS} defaultSelectedKey="g" />
+      <Select {...shared(args)}
         aria-label="Color"
         tooltip="Channel the curve edits"
         width="fit"
@@ -206,7 +212,7 @@ export const AtTheTopEdge: Story = {
   parameters: { forge: { isolate: 'asserts placement against the window edge' } },
   render: (args) => (
     <div className={st.topEdge}>
-      <Select {...args} aria-label="Month" width="fit" options={MONTHS} defaultSelectedKey="Nov" />
+      <Select {...shared(args)} aria-label="Month" width="fit" options={MONTHS} defaultSelectedKey="Nov" />
     </div>
   ),
   play: async ({ canvasElement }) => {

@@ -14,14 +14,22 @@ const boxAt = (x: number, y = 0, rotation = 0, width = 120, height = 80) => (
   { pose: { x: x - width / 2, y: y - height / 2, width, height, rotation } } as unknown as DerivedDep<RectPose>
 );
 
-describe.each(LINKS)('%s', (_step, { linkPath, linkPose }) => {
+/** Steps whose link, with no gap to draw in, takes a zero-size pose midway between its boxes' centers, so its
+ *  selection frame stays where its boxes are. The rest answer `null` there, which leaves the link at the pose it
+ *  stores. */
+const HELD_IN_PLACE = new Set(['36-large']);
+
+describe.each(LINKS)('%s', (step, { linkPath, linkPose }) => {
+  /** What the step's link answers for its pose between boxes `apart` from each other on one level, with no gap. */
+  const noGap = (apart: number) => (HELD_IN_PLACE.has(step) ? { x: apart / 2, y: 0, width: 0, height: 0 } : null);
+
   it.each([
     ['overlapping, each center outside the other', 90],
     ['touching', 120],
     ['on one spot', 0],
   ])('draws no link between boxes %s', (_, apart) => {
     expect(linkPath(null, [boxAt(0), boxAt(apart)])).toBeNull();
-    expect(linkPose(null, [boxAt(0), boxAt(apart)])).toBeNull();
+    expect(linkPose(null, [boxAt(0), boxAt(apart)])).toEqual(noGap(apart));
   });
 
   it("runs a level link across the gap between two boxes, to a turned box's own edge", () => {
@@ -31,7 +39,8 @@ describe.each(LINKS)('%s', (_step, { linkPath, linkPose }) => {
     const turned = linkPose(null, [boxAt(0), boxAt(110, 0, Math.PI / 2)])!;
     expect(turned.x).toBeCloseTo(60);
     expect(turned.width).toBeCloseTo(10);
-    expect(linkPose(null, [boxAt(0), boxAt(95, 0, Math.PI / 2)])).toBeNull();
+    expect(linkPath(null, [boxAt(0), boxAt(95, 0, Math.PI / 2)])).toBeNull();
+    expect(linkPose(null, [boxAt(0), boxAt(95, 0, Math.PI / 2)])).toEqual(noGap(95));
   });
 
   it('ends a corner-to-corner link on the rounded corners, not on the square ones outside them', () => {

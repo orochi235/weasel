@@ -145,6 +145,35 @@ describe('GradientEditor stops', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('compares a blur with the text the field showed, not a rounding of its own', () => {
+    const onChange = vi.fn();
+    // 0.5025 shows as 50.3%, where 502.5 rounds down in floating point.
+    const mid: GradientPaint = { ...TWO, stops: [{ offset: 0.5025, color: '#ff0000ff' }, TWO.stops[1]] };
+    renderWithIcons(<GradientEditor value={mid} onChange={onChange} />);
+    const position = screen.getByLabelText('Stop 1 position');
+    expect(position).toHaveValue('50.3%');
+    fireEvent.focus(position);
+    fireEvent.blur(position);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(position, { target: { value: '50.2' } });
+    fireEvent.blur(position);
+    expect(stopsOf(onChange)[0].offset).toBeCloseTo(0.502);
+  });
+
+  it('leaves a stop stored past the end where it is when its field is tabbed through', () => {
+    const onChange = vi.fn();
+    const past: GradientPaint = { ...TWO, stops: [TWO.stops[0], { offset: 1.2, color: '#0000ffff' }] };
+    renderWithIcons(<GradientEditor value={past} selectedStop={1} onChange={onChange} />);
+    const position = screen.getByLabelText('Stop 2 position');
+    expect(position).toHaveValue('120%');
+    fireEvent.focus(position);
+    fireEvent.blur(position);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(position, { target: { value: '100' } });
+    fireEvent.blur(position);
+    expect(stopsOf(onChange)[1].offset).toBe(1);
+  });
+
   it('moves a focused handle with the arrow keys', () => {
     const onChange = vi.fn();
     renderWithIcons(<GradientEditor value={THREE} onChange={onChange} />);
@@ -152,6 +181,20 @@ describe('GradientEditor stops', () => {
     expect(stopsOf(onChange)[1].offset).toBeCloseTo(0.505);
     fireEvent.keyDown(handle(2), { key: 'ArrowLeft', shiftKey: true });
     expect(stopsOf(onChange)[1].offset).toBeCloseTo(0.45);
+  });
+
+  it.each([
+    { stored: NaN, index: 0, placed: '0%' },
+    { stored: -Infinity, index: 0, placed: '0%' },
+    { stored: Infinity, index: 2, placed: '100%' },
+  ])('steps the stop pressed, not one stored at $stored, which sits where the gradient draws it', ({ stored, index, placed }) => {
+    const onChange = vi.fn();
+    const stops = THREE.stops.map((stop, i) => (i === index ? { ...stop, offset: stored } : stop));
+    renderWithIcons(<GradientEditor value={{ ...THREE, stops }} onChange={onChange} />);
+    expect(handle(index === 0 ? 1 : 3)).toHaveAttribute('aria-valuetext', placed);
+    fireEvent.keyDown(handle(2), { key: 'ArrowRight' });
+    expect(stopsOf(onChange)[1].offset).toBeCloseTo(0.505);
+    expect(stopsOf(onChange)[index].offset).toBe(stored);
   });
 
   it('keeps the selection on a stop that is moved past its neighbor', () => {
@@ -162,6 +205,17 @@ describe('GradientEditor stops', () => {
     // Red was first and is second now; it is still the stop being edited.
     expect(screen.getByLabelText('Stop 2')).toHaveValue('#ff0000');
     expect(screen.getByLabelText('Stop 2 position')).toHaveValue('75%');
+  });
+
+  it.each(['var(--accent)', 'currentColor', 'lab(50% 40 20)'])('draws and adds to a gradient with a stop of %s, which it cannot blend', (color) => {
+    const commits = vi.fn();
+    const odd: GradientPaint = { ...THREE, stops: [THREE.stops[0], { offset: 0.5, color }, THREE.stops[2]] };
+    renderWithIcons(<Live initial={odd} commits={commits} />);
+    expect(handles()).toHaveLength(3);
+    fireEvent.focus(handle(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Add stop' }));
+    // The stop nearest the new one lends its color as written, so a var() stays one.
+    expect(stopsOf(commits)).toEqual([...odd.stops, { offset: 0.75, color }]);
   });
 
   describe('removing', () => {
@@ -181,6 +235,18 @@ describe('GradientEditor stops', () => {
       renderWithIcons(<Live initial={THREE} commits={commits} />);
       fireEvent.keyDown(handle(3), { key: 'Backspace' });
       expect(stopsOf(commits)).toEqual([THREE.stops[0], THREE.stops[1]]);
+    });
+
+    it('leaves Delete and Backspace chords with Alt, Control or Meta to the page', () => {
+      const commits = vi.fn();
+      renderWithIcons(<Live initial={THREE} commits={commits} />);
+      for (const mod of ['altKey', 'ctrlKey', 'metaKey']) {
+        for (const key of ['Delete', 'Backspace']) {
+          expect(fireEvent.keyDown(handle(2), { key, [mod]: true })).toBe(true);
+        }
+      }
+      expect(commits).not.toHaveBeenCalled();
+      expect(handles()).toHaveLength(3);
     });
 
     it('removes the selected stop from the editor', () => {
@@ -325,6 +391,13 @@ describe('GradientEditor stops', () => {
       fireEvent.click(screen.getByRole('button', { name: /^Remove stop/ }));
       fireEvent.contextMenu(handle(1));
       expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('disables Add stop, as it does Remove', () => {
+      renderWithIcons(<ReadOnly reason="Locked"><GradientEditor value={THREE} onChange={() => {}} /></ReadOnly>);
+      expect(screen.getByRole('button', { name: 'Add stop' })).toBeDisabled();
+      renderWithIcons(<GradientEditor value={THREE} readOnly onChange={() => {}} />);
+      expect(screen.getAllByRole('button', { name: 'Add stop' })[1]).toBeDisabled();
     });
 
     it('switches neither the kind nor the blend space', () => {
