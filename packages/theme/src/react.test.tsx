@@ -36,6 +36,20 @@ describe('ThemeProvider', () => {
     warn.mockRestore();
   });
 
+  it('warns of an ignored axis or a value the theme lacks that arrives after mount', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const theme = defineTheme({ name: 'provider-warns-late' });
+    const { rerender } = render(<ThemeProvider theme={theme}><span /></ThemeProvider>);
+    rerender(<ThemeProvider theme={theme} selection={{ contrast: 'high' }}><span /></ThemeProvider>);
+    rerender(<ThemeProvider theme={theme} selection={{ mode: 'sepia' }}><span /></ThemeProvider>);
+    const messages = warn.mock.calls.map(([m]) => String(m)).filter((m) => m.includes('"provider-warns-late"'));
+    expect(messages).toEqual([
+      expect.stringMatching(/declares no axis "contrast"/),
+      expect.stringMatching(/has no mode "sepia"/),
+    ]);
+    warn.mockRestore();
+  });
+
   it('applies to its own wrapper element', () => {
     const { container } = render(
       <ThemeProvider selection={{ mode: 'light' }}>

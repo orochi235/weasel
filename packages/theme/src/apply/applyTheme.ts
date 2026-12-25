@@ -3,7 +3,7 @@ import { blendTheme, heaviestAxisChoice, type AxisWeights } from '../values/blen
 import { resolveTheme, themeAxes } from '../model/resolveTheme';
 import type { Theme } from '../model/theme';
 import { stylesScrollbars } from './scrollbars';
-import { holdRule, styleRootOf } from './themeSheet';
+import { holdRule, styleRootOf, type StyleRoot } from './themeSheet';
 import { warnThemeOnce } from './warnOnce';
 import { getOwn } from '@weasel-js/registry';
 
@@ -76,6 +76,31 @@ export interface ApplyThemeOptions {
   ignoreUnknownAxes?: boolean;
 }
 
+/** The axis pairs, rule body and scrollbar flag `applyTheme` holds for `theme` at `selection`. */
+function themeRule(theme: Theme, selection: AxisChoice, options: ApplyThemeOptions) {
+  const axes = themeAxes(theme);
+  const sel = fullAxisChoice(axes, selection);
+  const picked = Object.entries(sel);
+  const leaning = options.weights ? heaviestAxisChoice(theme, options.weights, sel) : sel;
+  const scheme = Object.entries(leaning).map(([a, v]) => axisScheme(axes, a, v)).find((s) => s !== undefined);
+  const tokens = options.weights ? blendTheme(theme, options.weights, sel) : resolveTheme(theme, sel);
+  const body = [...(scheme ? [`color-scheme: ${scheme};`] : []), ...declarations(theme, tokens)].join(' ');
+  const scrollbars = stylesScrollbars(Object.keys(tokens).map((k) => k.slice('--wzl-'.length)));
+  return { picked, body, scrollbars };
+}
+
+/**
+ * Holds the rule `applyTheme` would hold for `theme` at `selection` in `root`, stamping no element and warning of
+ * no selection it sets aside, and returns its variant id and the release. For a provider that needs its rule in the sheet before
+ * its element can be reached, and that hands over to `applyTheme` once it can.
+ *
+ * @internal
+ */
+export function holdThemeRule(root: StyleRoot, theme: Theme, selection: AxisChoice = {}, options: ApplyThemeOptions = {}): { variant: number; release: () => void } {
+  const { picked, body, scrollbars } = themeRule(theme, selection, options);
+  return holdRule(root, [['theme', theme.name], ...picked], body, scrollbars);
+}
+
 /**
  * Apply `theme` at `selection` to `el`'s subtree, and return the release.
  *
@@ -110,16 +135,9 @@ export interface ApplyThemeOptions {
 export function applyTheme(el: HTMLElement, theme: Theme, selection: AxisChoice = {}, options: ApplyThemeOptions = {}): () => void {
   if (typeof document === 'undefined') return () => {};
 
-  const axes = themeAxes(theme);
-  warnUnknownAxisChoice(theme, axes, selection, options.ignoreUnknownAxes ?? false);
-  const sel = fullAxisChoice(axes, selection);
-  const picked = Object.entries(sel);
+  warnUnknownAxisChoice(theme, themeAxes(theme), selection, options.ignoreUnknownAxes ?? false);
+  const { picked, body, scrollbars } = themeRule(theme, selection, options);
   const names = picked.map(([a]) => a);
-  const leaning = options.weights ? heaviestAxisChoice(theme, options.weights, sel) : sel;
-  const scheme = Object.entries(leaning).map(([a, v]) => axisScheme(axes, a, v)).find((s) => s !== undefined);
-  const tokens = options.weights ? blendTheme(theme, options.weights, sel) : resolveTheme(theme, sel);
-  const body = [...(scheme ? [`color-scheme: ${scheme};`] : []), ...declarations(theme, tokens)].join(' ');
-  const scrollbars = stylesScrollbars(Object.keys(tokens).map((k) => k.slice('--wzl-'.length)));
   // Held before the last one is let go, so re-applying the same rule rewrites nothing.
   const { variant, release: releaseRule } = holdRule(styleRootOf(el), [['theme', theme.name], ...picked], body, scrollbars);
   const prior = holds.get(el);
