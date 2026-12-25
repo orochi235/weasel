@@ -127,6 +127,69 @@ describe('sourceBoxIn', () => {
   });
 });
 
+describe('sourceBoxIn for a canvas the page does not draw', () => {
+  function laidOut(parent: ParentNode = document.body): HTMLCanvasElement {
+    const c = (parent as Node).ownerDocument?.createElement('canvas') ?? canvas();
+    c.width = 200;
+    c.height = 100;
+    parent.append(c);
+    c.getBoundingClientRect = () => ({ left: 120, top: 60, width: 100, height: 50 }) as DOMRect;
+    return c;
+  }
+
+  it('gives a visibility: hidden or collapse canvas no area, though it keeps its box', () => {
+    const c = laidOut();
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(true);
+    c.style.visibility = 'hidden';
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(false);
+    c.style.visibility = 'collapse';
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(false);
+    c.remove();
+  });
+
+  it('gives a canvas inside a content-visibility: hidden element no area', () => {
+    const wrap = document.createElement('div');
+    wrap.style.setProperty('content-visibility', 'hidden');
+    document.body.append(wrap);
+    const c = laidOut(wrap);
+    const real = window.getComputedStyle.bind(window);
+    // jsdom does not parse content-visibility.
+    const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element) => {
+      const style = real(el);
+      if (el !== wrap) return style;
+      return new Proxy(style, {
+        get: (t, k) =>
+          k === 'getPropertyValue'
+            ? (name: string) => (name === 'content-visibility' ? 'hidden' : t.getPropertyValue(name))
+            : Reflect.get(t, k, t),
+      });
+    });
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(false);
+    spy.mockRestore();
+    wrap.remove();
+  });
+
+  it('gives a canvas in a hidden iframe no area', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const c = laidOut((frame.contentDocument as Document).body);
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(true);
+    frame.style.visibility = 'hidden';
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(false);
+    frame.remove();
+  });
+
+  it('still reads a transparent canvas, and a source declaring its own box', () => {
+    const c = laidOut();
+    c.style.opacity = '0';
+    expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(true);
+    c.style.visibility = 'hidden';
+    const box = { x: 4, y: 5, width: 6, height: 7 };
+    expect(sourceBoxIn(createCanvasSource(c, { box: () => box }), null)).toBe(box);
+    c.remove();
+  });
+});
+
 describe('sourceBoxIn under a flattened host', () => {
   /** A 300×150 host a transform flattens on one axis. */
   function flattened(axis: 'x' | 'y'): HTMLElement {

@@ -1,6 +1,7 @@
 import type { Rect } from '@weasel-js/geom';
 import { contentBoxOf } from '@weasel-js/routing';
 import {
+  composedParent,
   contentOf,
   elementMapOf,
   framesTo,
@@ -165,14 +166,34 @@ function boundsThrough(m: Affine, r: Rect): Rect {
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
+const CHECK: CheckVisibilityOptions = { visibilityProperty: true, checkVisibilityCSS: true };
+
+/** Whether the page draws `el`, as `checkVisibility` answers, or its computed style where that is missing (jsdom):
+ *  not `display: none` on it or above it, not `visibility` hidden or collapsed, and not inside a
+ *  `content-visibility: hidden` element. Opacity does not hide it. */
+export function isDrawn(el: Element): boolean {
+  if (typeof el.checkVisibility === 'function') return el.checkVisibility(CHECK);
+  const view = el.ownerDocument.defaultView;
+  if (!view) return true;
+  const own = view.getComputedStyle(el);
+  if (own.display === 'none' || own.visibility === 'hidden' || own.visibility === 'collapse') return false;
+  for (let up = composedParent(el); up; up = composedParent(up)) {
+    const style = view.getComputedStyle(up);
+    if (style.display === 'none' || style.getPropertyValue('content-visibility') === 'hidden') return false;
+  }
+  return true;
+}
+
 /** `el`'s document's client px to the client px of `outer`, through every frame between
  *  them. The identity where `el` is in `outer`, or in a document `outer` does not hold; null where a frame between
- *  them is flattened. */
+ *  them is not drawn or is flattened. */
 function outOfFrames(el: Element, outer: Document): Affine | null {
   let m: Affine = shift(0, 0);
   const holder = el.ownerDocument === outer ? null : el.ownerDocument.defaultView?.frameElement;
   if (!holder || !isFrame(holder)) return m;
   for (const frame of framesTo(holder, outer)) {
+    // A hidden frame hides all it holds.
+    if (!isDrawn(frame)) return null;
     const map = elementMapOf(frame);
     if (!map) return null;
     const off = contentOf(frame);
@@ -194,11 +215,13 @@ const isUpright = (m: Affine) => m.b === 0 && m.c === 0 && m.a > 0 && m.d > 0;
  * is shown, so a letterbox reads nothing and a bitmap `cover` or `none` lets overflow is read only where it shows.
  *
  * An upright canvas in the host's document is measured from its content box as before, so it gives the same numbers.
- * Answers {@link NOWHERE} while the canvas, or a frame it lies in, is flattened, when there is no map to undo.
+ * Answers {@link NOWHERE} while the page does not draw the canvas (`visibility: hidden`, `display: none`, inside a
+ * `content-visibility: hidden` element or a hidden frame; opacity does not count), and while the canvas, or a frame
+ * it lies in, is flattened, when there is no map to undo.
  */
 export function placementOf(canvas: HTMLCanvasElement, host: HTMLElement | null): SourcePlacement {
   const natural = { width: canvas.width, height: canvas.height };
-  if (!(natural.width > 0 && natural.height > 0)) return NOWHERE;
+  if (!(natural.width > 0 && natural.height > 0) || !isDrawn(canvas)) return NOWHERE;
   const hb = host ? contentBoxOf(host) : null;
   const hs = hb?.scale ?? { x: 1, y: 1 };
   const outer = host?.ownerDocument ?? outermostOf(canvas.ownerDocument);
