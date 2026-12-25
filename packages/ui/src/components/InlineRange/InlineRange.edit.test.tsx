@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { Disabled } from '../Disabled';
 import { pressedRangeIn } from './pressedRanges';
@@ -354,6 +355,56 @@ describe('InlineRange edit protocol', () => {
     end();
     expect(onChange).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a callback that unmounts the range', () => {
+    // Every listener added to the document or the window and not taken off again.
+    const watchListeners = () => {
+      const live = new Set<string>();
+      const ids = new WeakMap<object, number>();
+      let next = 0;
+      const key = (target: string, type: string, fn: unknown, opts: unknown) => {
+        if (!ids.has(fn as object)) ids.set(fn as object, next++);
+        const capture = typeof opts === 'boolean' ? opts : !!(opts as { capture?: boolean } | undefined)?.capture;
+        return `${target} ${type} ${ids.get(fn as object)} ${capture}`;
+      };
+      const spies = ([['document', document], ['window', window]] as const).flatMap(([name, target]) => {
+        const add = target.addEventListener.bind(target);
+        const remove = target.removeEventListener.bind(target);
+        return [
+          vi.spyOn(target, 'addEventListener').mockImplementation((type, fn, opts) => { live.add(key(name, type, fn, opts)); add(type, fn, opts); }),
+          vi.spyOn(target, 'removeEventListener').mockImplementation((type, fn, opts) => { live.delete(key(name, type, fn, opts)); remove(type, fn, opts); }),
+        ];
+      });
+      return { live, restore: () => spies.forEach((s) => s.mockRestore()) };
+    };
+    function Closing(props: { on: 'cancel' | 'change' }) {
+      const [open, setOpen] = useState(true);
+      const close = () => flushSync(() => setOpen(false));
+      return open
+        ? <InlineRange aria-label="Width" min={0} max={20} value={5} onValueInput={() => {}} onValueChange={props.on === 'change' ? close : () => {}} onValueCancel={props.on === 'cancel' ? close : () => {}} />
+        : null;
+    }
+
+    it.each([
+      ['onValueCancel, from Escape', 'cancel', () => fireEvent.keyDown(range(), { key: 'Escape' })],
+      ['onValueChange, at the release', 'change', release],
+    ] as const)('from %s leaves no press, mark or document listener behind', (_, on, end) => {
+      const watched = watchListeners();
+      try {
+        render(<Closing on={on} />);
+        press();
+        slide(9);
+        const input = range();
+        end();
+        expect(screen.queryByLabelText('Width')).toBeNull();
+        expect(pressedRangeIn(document.body)).toBeNull();
+        expect(pressedRangeIn(input)).toBeNull();
+        expect([...watched.live].filter((k) => /pointer|keydown|blur/.test(k))).toEqual([]);
+      } finally {
+        watched.restore();
+      }
+    });
   });
 
   describe('a press', () => {

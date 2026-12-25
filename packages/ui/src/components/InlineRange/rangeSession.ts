@@ -59,9 +59,17 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     return { drawn, mixed };
   };
 
+  // The edit is let go of before the caller hears of it, so a caller that unmounts the range from its callback finds
+  // nothing left to end.
   const commit = (): void => {
-    edit?.commit();
+    const open = edit;
     edit = null;
+    open?.commit();
+  };
+  const cancel = (): void => {
+    const open = edit;
+    edit = null;
+    open?.cancel();
   };
   const onInput = (ev: Event): void => {
     echo = null;
@@ -95,8 +103,20 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     else echo = edit !== null || was.kind === 'dead' ? (kept && live ? 'kept' : 'canceled') : null;
     if (kept && live && edit === null) inPlace.armClick();
     if (kept) commit();
-    else edit?.cancel();
+    else cancel();
+  };
+  /** The press, which could edit, is dead from now to its release: Escape, a window blur, or a hold. It moves to its
+   *  next state, session and mark, before the edit is canceled, so an unmount from `onValueCancel` tears that down. */
+  const deaden = (known: boolean): void => {
+    const was = press;
+    if (was === null) return;
+    press = null;
+    was.session.cancel();
+    echo = null;
+    const open = edit;
     edit = null;
+    track(was.down, 'dead', known);
+    open?.cancel();
   };
   /** Follows the press `down` to its release, as `kind`. Uncaptured, as the browser runs the drag and holds the pointer. */
   const track = (down: PointerEvent, kind: Press['kind'], known: boolean): void => {
@@ -105,10 +125,10 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     self.session = openPointerSession(el, down, {
       onEnd: mine(() => letGo(kind === 'live')),
       onCancel: (reason) => mine(() => {
-        letGo(false);
         // Its release is what makes the range live again; after a blur the button may already be up.
-        if (reason === 'escape' && kind === 'live') track(down, 'dead', true);
-        else if (reason === 'blur' && kind !== 'plain') track(down, 'dead', false);
+        if (reason === 'escape' && kind === 'live') deaden(true);
+        else if (reason === 'blur' && kind !== 'plain') deaden(false);
+        else letGo(false);
       })(),
     }, { capture: false, escape: kind === 'live', blur: known });
     press = self;
@@ -154,16 +174,11 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   };
   const end = (): void => {
     letGo(false);
-    edit?.cancel();
-    edit = null;
+    cancel();
     inPlace.disarm();
   };
   const hold = (held: boolean): void => {
-    if (held && press !== null && press.kind !== 'dead') {
-      const { down, known } = press;
-      letGo(false);
-      track(down, 'dead', known);
-    }
+    if (held && press !== null && press.kind !== 'dead') deaden(press.known);
     mark(held);
   };
   const mutes = (ev: Event) => swallowed.has(ev) || swallows(ev.type);
