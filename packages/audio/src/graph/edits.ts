@@ -31,7 +31,7 @@ function target(live: (id: string) => NodeWrapper, to: GraphTarget): [NodeWrappe
 }
 
 function viewOf(
-  ctx: BaseAudioContext, nodes: ReadonlyMap<string, NodeWrapper>, edges: readonly Edge[], instant: boolean,
+  ctx: BaseAudioContext, nodes: ReadonlyMap<string, NodeWrapper>, edges: readonly Edge[], fadeMs: number,
 ): GraphView {
   const closing = new Set<string>();
   for (const e of edges) {
@@ -43,7 +43,7 @@ function viewOf(
     held,
     nodes: new Map([...nodes].map(([id, w]) => [id, viewNode(w.run.def, [...w.outgoing].map((o) => o.run.def))])),
     edges: edges.filter(logical).map((e) => ({ from: e.from.id, to: e.to?.id ?? null, port: e.port })),
-    instant,
+    fade: fadeMs,
     closing,
   };
 }
@@ -117,7 +117,7 @@ export function createEdits(deps: EditsDeps) {
     /** Live and leaving: every wrapper whose def has not been released. */
     allNodes: () => [...nodes.values(), ...leaving],
     /** The live nodes and the edges a caller can see, by id, for `validatePatches`. */
-    view: (): GraphView => viewOf(ctx, nodes, edges, fade() === 0),
+    view: (): GraphView => viewOf(ctx, nodes, edges, fade()),
     /** An edge is fading in or out or waiting to be wired, or a replaced def is fading out. */
     busy: () =>
       edges.some((e) => e.state !== 'open' || e.fader!.opening()) ||

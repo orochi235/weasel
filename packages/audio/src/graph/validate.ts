@@ -29,8 +29,9 @@ export interface GraphView {
   /** Whether some graph holds `def`: live, leaving or fading out from a replace, in this graph or another. */
   held(def: GraphNodeDef): boolean;
   readonly edges: readonly ViewEdge[];
-  /** Edits made now land at once: the fade is 0, so an edge closes and a replaced def leaves synchronously. */
-  readonly instant: boolean;
+  /** The fade an edit made now takes, ms, and a `set`'s ramp when it gives none. At 0 edits land at once: an edge
+   *  closes and a replaced def leaves synchronously. */
+  readonly fade: number;
   /** The live nodes an edge already closing on a timer still touches, which keeps one removed from leaving at once. */
   readonly closing: ReadonlySet<string>;
 }
@@ -53,6 +54,7 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
   const nodes = new Map(view.nodes);
   let edges = [...view.edges];
   const closing = new Set(view.closing);
+  const instant = view.fade === 0;
   // Defs this batch takes, and held defs it releases synchronously, as the methods called one by one would.
   const taken = new Set<GraphNodeDef>();
   const freed = new Set<GraphNodeDef>();
@@ -69,7 +71,7 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
   const close = (drop: (e: ViewEdge) => boolean): void => {
     const gone = edges.filter(drop);
     edges = edges.filter((e) => !drop(e));
-    if (view.instant) return;
+    if (instant) return;
     for (const e of gone) {
       closing.add(e.from);
       if (e.to !== null) closing.add(e.to);
@@ -96,7 +98,7 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
         nodes.delete(p.id);
         const touched = (e: ViewEdge): boolean => e.from === p.id || e.to === p.id;
         // A removed node leaves at once when no edge closing on a timer touches it, and none of its own will.
-        const leavesNow = !closing.has(p.id) && (view.instant || !edges.some(touched));
+        const leavesNow = !closing.has(p.id) && (instant || !edges.some(touched));
         close(touched);
         closing.delete(p.id);
         if (leavesNow) for (const def of [n.def, ...n.outgoing]) free(def);
@@ -105,8 +107,8 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
       case 'replace': {
         const was = live(p.id);
         take(p.id, p.def);
-        if (view.instant) free(was.def);
-        const n = viewNode(p.def, view.instant ? was.outgoing : [...was.outgoing, was.def]);
+        if (instant) free(was.def);
+        const n = viewNode(p.def, instant ? was.outgoing : [...was.outgoing, was.def]);
         nodes.set(p.id, n);
         close((e) => e.to === p.id && !n.ports.has(e.port));
         break;
@@ -123,10 +125,13 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
       case 'disconnect':
         close((e) => same(e, p.from, p.to));
         break;
-      case 'set':
-        if (!hasOwnKey(live(p.id).params, p.param)) throw noParam(p.id, p.param);
+      case 'set': {
+        const n = live(p.id);
+        if (!hasOwnKey(n.params, p.param)) throw noParam(p.id, p.param);
         checkParam(p.value, p.rampMs);
+        n.def.checkParam?.(p.param, p.value, p.rampMs ?? view.fade);
         break;
+      }
     }
   }
 }
