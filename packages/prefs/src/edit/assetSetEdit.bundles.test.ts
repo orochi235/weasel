@@ -49,7 +49,10 @@ describe('the shape a Bundles asset keeps', () => {
   const start = setOf(presets);
 
   it('refuses a bundle moved to the root, where the export would read it as a package and lose it', () => {
-    expect(moveInAsset(start, 'bundles', ['p/inner'], { parentPath: null, index: 0 }).assetSet).toBe(start);
+    const refused = moveInAsset(start, 'bundles', ['p/inner'], { parentPath: null, index: 0 });
+    expect(refused.assetSet).toBe(start);
+    expect(refused.from).toEqual(['p/inner']);
+    expect(refused.paths).toEqual(['p/inner']);
     const moved = moveInAsset(start, 'bundles', ['p/inner'], { parentPath: 'q', index: 0 }).assetSet;
     expect(readBundles(rootOf(moved)).map((b) => b.id)).toContain('inner');
   });

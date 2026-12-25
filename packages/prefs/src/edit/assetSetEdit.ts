@@ -71,7 +71,7 @@ export function renameInAsset(assetSet: AssetSet, id: string, path: string, next
 
 /**
  * `assetSet` with the nodes at `paths` in the asset `id` moved to `target`, and `from` and `paths` as `moveNodes`
- * gives them. A read-only asset reads as a move that put nothing anywhere new.
+ * gives them. A read-only asset, or a move {@link editAsset} refuses, reads as a move that put nothing anywhere new.
  */
 export function moveInAsset(
   assetSet: AssetSet, id: string, paths: readonly string[], target: SchemaTarget,
@@ -81,7 +81,10 @@ export function moveInAsset(
   const isLayout = asset.kind === 'layout';
   const moved = isLayout ? moveLayoutNodes(asset.root, paths, target) : moveNodes(asset.root, paths, target);
   const moves = isLayout ? NO_MOVES : moved.from.flatMap((from, i) => valueMoves(asset.root, from, moved.root, moved.paths[i]!));
-  return { assetSet: editAsset(assetSet, id, moved.root, moves), from: moved.from, paths: moved.paths };
+  const next = editAsset(assetSet, id, moved.root, moves);
+  // A move editAsset refused put nothing anywhere new, and its paths must name rows in what comes back.
+  if (next === assetSet) return { assetSet, from: outermost(paths), paths: outermost(paths) };
+  return { assetSet: next, from: moved.from, paths: moved.paths };
 }
 
 /** `assetSet` without the nodes at `paths` in the asset `id`; `assetSet` itself for a read-only asset. */
