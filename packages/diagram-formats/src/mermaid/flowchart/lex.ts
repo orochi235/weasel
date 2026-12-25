@@ -27,6 +27,8 @@ export interface MermaidLex {
   frontConfig?: string;
   /** How many `%%{…}%%` directives there were. */
   directives: number;
+  /** The line the text ends on, counting every line break the lexer reads as one. */
+  lastLine: number;
 }
 
 /** Keywords whose line runs to its end as one `rest` token. */
@@ -118,6 +120,7 @@ class MermaidLexer {
       ...(this.title !== undefined ? { title: this.title } : {}),
       ...(this.frontConfig !== undefined ? { frontConfig: this.frontConfig } : {}),
       directives: this.directives,
+      lastLine: this.line,
     };
   }
 

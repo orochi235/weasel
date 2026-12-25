@@ -69,6 +69,12 @@ describe('parseFlowchart', () => {
     expect(() => parseFlowchart('flowchart TD\nA\nend')).toThrow(/line 3/);
   });
 
+  it('names the same last line at the end of the file whatever line breaks the text uses', () => {
+    for (const br of ['\n', '\r\n', '\r']) {
+      expect(() => parseFlowchart(`flowchart TD${br}A -->`)).toThrow(/^Mermaid, line 2: expected a node, found the end of the file/);
+    }
+  });
+
   it('refuses a linkStyle list with an empty or a non-integer entry', () => {
     for (const list of ['1,,1', '1,', ',1', '1.5', '-1']) {
       expect(() => parseFlowchart(`flowchart TD\nA-->B\nB-->C\nlinkStyle ${list} stroke:#ff0000`)).toThrow(`"${list}" is not a list of link numbers`);

@@ -82,10 +82,9 @@ function statementOf(keyword: string, rest: string, line: number): MermaidStmt {
 
 /** Parses a Mermaid flowchart. Throws, naming the line, on text that is not one. */
 export function parseFlowchart(text: string): MermaidFlowchart {
-  const { tokens, title, frontConfig, directives } = lexFlowchart(text);
+  const { tokens, title, frontConfig, directives, lastLine } = lexFlowchart(text);
   let i = 0;
   const peek = () => tokens[i];
-  const lastLine = text.split('\n').length;
   const where = () => peek()?.line ?? lastLine;
   const word = (t: MermaidToken | undefined, value?: string) => t?.kind === 'word' && (value === undefined || t.value === value);
   const describe = (t: MermaidToken | undefined) =>
