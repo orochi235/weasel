@@ -28,16 +28,18 @@ The advisory `check:size` flags three files 1745 grew: core's `pathEditState.ts`
 (155, and 377 lines long before), and routing's `invoker.ts` (404 lines). Not split.
 
 **The runs**, detached at 2026-12-25 01:20, logs and `.exit` files in S = `/private/tmp/claude-501/s/928290618151/scratchpad/`: `hand4-full` and `hand4-postbuild`.
-Post-build passed. The full run was still going at ~01:30 with 5 failures in two files, neither fixed yet; grep its log for `onto: fail` for any more:
+Post-build passed. The full run was still going at ~01:40 with 6 failures in three files, none fixed yet; grep its log for `onto: fail` for any more:
 
 - `scripts/core-inventory.test.ts` (4): 1745's new core exports are not in `packages/core/exports.inventory.json`. Run
   `npm run inventory:core -- --update` and read the diff against what 1745 means to add (`edgeAspect`, `TransformPreviewRemoval`, and the rest).
 - `scripts/lib/fleet-triggers.test.ts` (1): `typedoc/sourceLinks.mjs` is loaded by `vitest.config.ts` and no trigger covers it. 1744's site-docs change
   probably brought it in (it touched `scripts/vite-package-docs.ts`); not traced. Triggers live in `scripts/lib/fleet-triggers.*`.
+- `scripts/ci-checks.gate.ts` (1): `check:engine-boundary` says `packages/core/src/import-shims/engine.ts` is out of date. Run `npm run gen:engine-entry`, on
+  the fleet and not in the worktree (see the traps below). Do this before the inventory, which lists `./engine`'s exports.
 
 **Next:**
 
-1. Fix those two (and any later failure), confirm as below, and when that is green land from the main checkout with `git merge --no-ff batch/2026-12-25-hand4`.
+1. Fix those three (and any later failure), confirm as below, and when that is green land from the main checkout with `git merge --no-ff batch/2026-12-25-hand4`.
    To confirm: commit on the batch, and run `npm run test:fleet -- HEAD --since 415d483cf3` from the batch worktree. Say `HEAD`: given a sha, the
    runner sees no branch and selects every test. `$S/half4.sh <name> <command...>` runs a command there with its log and exit code in S.
 2. Ledgers, from the main checkout: `node $S/record.mjs $S/ledger-bak 1744 1745 --write` (previewed, nothing saved: 23 and 23 defects, all fixed), then
