@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import {
-  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, zoomAt, type Action,
-  type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
+  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pageRunOf, pagesOf, useActionsRegistry, zoomAt,
+  type Action, type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';
@@ -45,6 +45,12 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     if (scene.get(group)?.kind !== 'group') return 'The group is gone';
     return !scene.isLocked(group) || 'The group is locked';
   };
+  // A new page is a child of the page run, so a lock on the run or on its layer refuses it. With no run yet, the
+  // edit makes one.
+  const canAddPage = () => {
+    const run = pageRunOf(scene);
+    return run === null || !scene.isLocked(run) || 'The pages are locked';
+  };
   const poseGroup = (label: string, change: (pose: NonNullable<ReturnType<typeof scene.get>>['pose']) => object) => {
     if (canPoseGroup() !== true) return;
     const pose = scene.get(group)!.pose;
@@ -86,8 +92,11 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
       id: 'stoat.addPage', label: 'Add page', icon: icon('ui:page'),
       invoker: {
         timing: 'immediate',
-        run: () => void addPage(scene, { id: nextPageId(pagesOf(scene)?.pages ?? []), ...PAGE_SIZE }),
+        run: () => {
+          if (canAddPage() === true) addPage(scene, { id: nextPageId(pagesOf(scene)?.pages ?? []), ...PAGE_SIZE });
+        },
       },
+      enabled: canAddPage,
     }),
     defineAction({
       id: 'stoat.recolor', label: 'Recolor',
