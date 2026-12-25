@@ -195,7 +195,7 @@ function drawnMarkerFrom(
   const { sx, sy, viewport } = fitMarker(el, width, height, vb);
 
   // With no viewBox the marker's viewport is its own coordinate system, so the keywords resolve against it.
-  const givenY = markerRef(el.getAttribute('refY'), vb?.y ?? 0, vb?.height ?? height);
+  const givenY = markerRef(el, 'refY', vb?.y ?? 0, vb?.height ?? height);
   // Marker units are stroke widths already, unless the marker is sized in
   // user space; then this reference's width converts it, its user unit `userScale` long.
   const k = el.getAttribute('markerUnits') === 'userSpaceOnUse' && strokeWidth > 0
@@ -204,7 +204,7 @@ function drawnMarkerFrom(
   // A seated def's reference point sits on the head's back, `inset` behind the tip the kit anchors at, along
   // the shaft: off the marker's +x for a fixed-angle head.
   const seatedBy = weaselAttr(el, 'seated') === 'true' ? markerInsetAttr(el) / (sx * k) : 0;
-  const givenX = markerRef(el.getAttribute('refX'), vb?.x ?? 0, vb?.width ?? width);
+  const givenX = markerRef(el, 'refX', vb?.x ?? 0, vb?.width ?? width);
   const back = Math.hypot(givenX, givenY);
   const [refX, refY] = seatedBy === 0 ? [givenX, givenY]
     : back > 0 ? [givenX - (givenX / back) * seatedBy, givenY - (givenY / back) * seatedBy] : [seatedBy, givenY];

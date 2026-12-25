@@ -8,16 +8,21 @@ import { styleValue, type StyleContext } from './cascade';
 import { readProperty } from './properties';
 import { readPaint } from './readPaint';
 import { fadeFill } from './fadePaint';
+import { resolveLength } from './lengths';
 
-/** SVG 2's keyword forms of `refX` / `refY`, a percentage of `span` from `lo`, else a number. */
-export function markerRef(raw: string | null, lo: number, span: number): number {
-  const v = raw?.trim();
+/** `marker`'s `refX` or `refY`: SVG 2's keyword forms, a percentage of `span` from `lo`, else a length in the
+ *  marker's user units, its absolute and font-relative units converted as any geometry length's are. */
+export function markerRef(marker: Element, name: 'refX' | 'refY', lo: number, span: number): number {
+  const v = marker.getAttribute(name)?.trim();
+  if (!v) return 0;
   if (v === 'left' || v === 'top') return lo;
   if (v === 'center') return lo + span / 2;
   if (v === 'right' || v === 'bottom') return lo + span;
-  const n = v ? parseFloat(v) : 0;
-  if (!Number.isFinite(n)) return 0;
-  return v?.endsWith('%') ? lo + (n / 100) * span : n;
+  if (v.endsWith('%')) {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? lo + (n / 100) * span : 0;
+  }
+  return resolveLength(v, marker, name, name === 'refX' ? 'x' : 'y', 0, () => {});
 }
 
 const ANGLE = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(deg|rad|grad|turn)?$/i;
