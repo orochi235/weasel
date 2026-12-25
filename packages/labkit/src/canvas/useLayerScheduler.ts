@@ -56,31 +56,40 @@ function resetContext(ctx: CanvasRenderingContext2D): void {
   }
 }
 
-/** Paints one layer on a cleared canvas. What its `render` throws is logged, and its context reset, so one failing
- *  layer costs the others neither their frame nor a clean context, and costs its own canvas no later frame. */
+/** Logs what a layer's `render` threw. */
+export function reportLayerError(layer: CanvasLayerDescriptor, err: unknown): void {
+  console.error(`[labkit] canvas layer ${JSON.stringify(layer.id)} threw`, err);
+}
+
+/** Paints one layer on a cleared canvas, at `size.dpr` backing px per layout px (per axis where the two differ). What
+ *  its `render` throws goes to `onError` (logged by default), and its context is reset, so one failing layer costs the
+ *  others neither their frame nor a clean context, and costs its own canvas no later frame. False when it threw. */
 export function paintLayer(
   ctx: CanvasRenderingContext2D,
   layer: CanvasLayerDescriptor,
   view: ViewTransform2D,
   frame: WorldFrame,
-  size: SchedulerOptions['size'],
-): void {
+  size: { width: number; height: number; dpr: number | { x: number; y: number } },
+  onError: (layer: CanvasLayerDescriptor, err: unknown) => void = reportLayerError,
+): boolean {
+  const k = typeof size.dpr === 'number' ? { x: size.dpr, y: size.dpr } : size.dpr;
   ctx.save();
   try {
     // The whole backing store, in its own pixels: it is rounded up from the layout size times the density, so a clear
     // in layout px under the density would leave its last row and column.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
+    ctx.setTransform(k.x, 0, 0, k.y, 0, 0);
     // Neither clearRect nor restore drops the current path, which a stroke would draw again.
     ctx.beginPath();
     layer.render(ctx, view, frame);
   } catch (err) {
-    console.error(`[labkit] canvas layer ${JSON.stringify(layer.id)} threw`, err);
+    onError(layer, err);
     resetContext(ctx);
-    return;
+    return false;
   }
   ctx.restore();
+  return true;
 }
 
 export function useLayerScheduler({

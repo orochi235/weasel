@@ -1,5 +1,6 @@
 export { assignRef, attachRef, relayRef } from './assignRef';
 export { claimAttribute } from './claimAttribute';
+export { inertOutside } from './inertOutside';
 export { adoptCss, adoptCssOnce, styleRootOf } from './adoptCss';
 export type { AdoptedCss, StyleRoot } from './adoptCss';
 export { isDev } from '@weasel-js/registry';

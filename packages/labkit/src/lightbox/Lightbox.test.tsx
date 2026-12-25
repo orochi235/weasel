@@ -1,6 +1,7 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { SurfaceContext } from '../surface/SurfaceContext';
 import type { SurfaceHandle } from '../surface/useTiledSurface';
@@ -287,6 +288,27 @@ describe('Lightbox', () => {
     expect(expanded()).toBe(false);
   });
 
+  it('ignores an open from a handler its content kept from before it was disabled', () => {
+    const heard: boolean[] = [];
+    let kept: (() => void) | undefined;
+    function Content() {
+      const api = useLightboxControl();
+      if (api) kept = api.open;
+      return <div />;
+    }
+    const view = (disabled: boolean) => (
+      <Lightbox disabled={disabled} onExpandedChange={(e) => heard.push(e)}>
+        <Content />
+      </Lightbox>
+    );
+    const { rerender } = renderWithIcons(view(false));
+    act(() => rerender(view(true)));
+    act(() => kept?.());
+    expect(heard).toEqual([]);
+    act(() => rerender(view(false)));
+    expect(expanded()).toBe(false);
+  });
+
   it('tells a controlled parent an open one closed when disabled', () => {
     const onExpandedChange = vi.fn();
     const { rerender } = renderWithIcons(
@@ -353,6 +375,201 @@ describe('Lightbox', () => {
     expect([open(outer), open(inner)]).toEqual([true, false]);
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect([open(outer), open(inner)]).toEqual([false, false]);
+  });
+
+  it('leaves a double-click in a control portaled out of it to that control', () => {
+    renderWithIcons(
+      <Lightbox expandOnDoubleClick>
+        <div>output</div>
+        {createPortal(
+          <>
+            <button type="button">portaled</button>
+            <span data-testid="portaled-text">text</span>
+          </>,
+          document.body,
+        )}
+      </Lightbox>,
+    );
+    fireEvent.doubleClick(screen.getByRole('button', { name: 'portaled' }));
+    fireEvent.doubleClick(screen.getByTestId('portaled-text'));
+    expect(expanded()).toBe(false);
+  });
+
+  it('makes inert what mounts outside it after it opens', async () => {
+    renderWithIcons(
+      <Lightbox>
+        <div>output</div>
+      </Lightbox>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
+    const late = document.body.appendChild(document.createElement('button'));
+    try {
+      await waitFor(() => expect(late.hasAttribute('inert')).toBe(true));
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(late.hasAttribute('inert')).toBe(false);
+    } finally {
+      late.remove();
+    }
+  });
+
+  it('keeps its own content live when a layer it lifts sits inside it', () => {
+    function View() {
+      const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+      const above = useMemo(() => [layer], [layer]);
+      return (
+        <LightboxLayers above={above}>
+          <Lightbox>
+            <canvas data-testid="canvas" />
+            <div ref={setLayer} />
+          </Lightbox>
+        </LightboxLayers>
+      );
+    }
+    renderWithIcons(<View />);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
+    const close = root().querySelector('.lk-lightbox__close') as HTMLElement;
+    expect(screen.getByTestId('canvas').hasAttribute('inert')).toBe(false);
+    expect(close.hasAttribute('inert')).toBe(false);
+  });
+
+  it('keeps live what sits beside it inside a layer that holds it', () => {
+    function View() {
+      const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+      const below = useMemo(() => [layer], [layer]);
+      return (
+        <>
+          <nav data-testid="page" />
+          <div ref={setLayer}>
+            <menu data-testid="toolbar" />
+            <LightboxLayers below={below}>
+              <Lightbox>
+                <div>output</div>
+              </Lightbox>
+            </LightboxLayers>
+          </div>
+        </>
+      );
+    }
+    renderWithIcons(<View />);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
+    expect(screen.getByTestId('toolbar').hasAttribute('inert')).toBe(false);
+    expect(screen.getByTestId('page').hasAttribute('inert')).toBe(true);
+  });
+
+  it('keeps an outer lightbox whole when a layer it shares sits in it beside an inner one', () => {
+    function View() {
+      const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+      const above = useMemo(() => [layer], [layer]);
+      return (
+        <LightboxLayers above={above}>
+          <Lightbox label="outer">
+            <Lightbox label="inner">
+              <div />
+            </Lightbox>
+            <div ref={setLayer} />
+          </Lightbox>
+        </LightboxLayers>
+      );
+    }
+    renderWithIcons(<View />);
+    const [outer, inner] = [...document.querySelectorAll('.lk-lightbox')] as [
+      HTMLElement,
+      HTMLElement,
+    ];
+    const buttonOf = (el: HTMLElement) =>
+      el.querySelector(':scope > .lk-lightbox__button') as HTMLElement;
+    fireEvent.click(buttonOf(outer));
+    expect(inner.hasAttribute('inert')).toBe(false);
+    expect(buttonOf(outer).hasAttribute('inert')).toBe(false);
+    fireEvent.click(buttonOf(inner));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect([inner, buttonOf(outer)].map((el) => el.hasAttribute('inert'))).toEqual([false, false]);
+  });
+
+  it('puts the inner of two lightboxes mounted open on top, and closes it into the outer one', () => {
+    function View({ outerOpen }: { outerOpen: boolean }) {
+      const [inner, setInner] = useState(true);
+      const [outer, setOuter] = useState(outerOpen);
+      return (
+        <>
+          <button type="button">page</button>
+          <Lightbox label="outer" expanded={outer} onExpandedChange={setOuter}>
+            <Lightbox label="inner" expanded={inner} onExpandedChange={setInner}>
+              <div />
+            </Lightbox>
+          </Lightbox>
+        </>
+      );
+    }
+    renderWithIcons(<View outerOpen />);
+    const [outer, inner] = [...document.querySelectorAll('.lk-lightbox')] as [
+      HTMLElement,
+      HTMLElement,
+    ];
+    const open = (el: HTMLElement): boolean => el.classList.contains('lk-lightbox--expanded');
+    const closeOf = (el: HTMLElement) =>
+      el.querySelector(':scope > .lk-lightbox__close') as HTMLElement;
+    const page = screen.getByRole('button', { name: 'page' });
+    expect(document.activeElement).toBe(closeOf(inner));
+    expect(page.hasAttribute('inert')).toBe(true);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect([open(outer), open(inner)]).toEqual([true, false]);
+    expect(document.activeElement).toBe(closeOf(outer));
+    expect(page.hasAttribute('inert')).toBe(true);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect([open(outer), open(inner)]).toEqual([false, false]);
+    expect(page.hasAttribute('inert')).toBe(false);
+  });
+
+  it('keeps the page inert behind an inner lightbox when the outer one closes first', () => {
+    const view = (outer: boolean, inner: boolean) => (
+      <>
+        <button type="button">page</button>
+        <Lightbox label="outer" expanded={outer} onExpandedChange={() => {}}>
+          <Lightbox label="inner" expanded={inner} onExpandedChange={() => {}}>
+            <div />
+          </Lightbox>
+        </Lightbox>
+      </>
+    );
+    const { rerender } = renderWithIcons(view(true, true));
+    const page = screen.getByRole('button', { name: 'page' });
+    rerender(view(false, true));
+    expect(page.hasAttribute('inert')).toBe(true);
+    rerender(view(false, false));
+    expect(page.hasAttribute('inert')).toBe(false);
+  });
+
+  it('lets the second of two sibling lightboxes take over, whichever closes first', () => {
+    const view = (a: boolean, b: boolean) => (
+      <>
+        <button type="button">page</button>
+        <Lightbox label="a" expanded={a} onExpandedChange={() => {}}>
+          <div />
+        </Lightbox>
+        <Lightbox label="b" expanded={b} onExpandedChange={() => {}}>
+          <div />
+        </Lightbox>
+      </>
+    );
+    const { rerender } = renderWithIcons(view(true, false));
+    const [a, b] = [...document.querySelectorAll('.lk-lightbox')] as [HTMLElement, HTMLElement];
+    const page = screen.getByRole('button', { name: 'page' });
+    const inert = () => [page, a, b].map((el) => el.hasAttribute('inert'));
+    const closeOf = (el: HTMLElement) =>
+      el.querySelector(':scope > .lk-lightbox__close') as HTMLElement;
+    expect(inert()).toEqual([true, false, true]);
+    rerender(view(true, true));
+    expect(inert()).toEqual([true, true, false]);
+    expect(document.activeElement).toBe(closeOf(b));
+    rerender(view(true, false));
+    expect(inert()).toEqual([true, false, true]);
+    expect(document.activeElement).toBe(closeOf(a));
+    rerender(view(true, true));
+    rerender(view(false, true));
+    expect(inert()).toEqual([true, true, false]);
+    rerender(view(false, false));
+    expect(inert()).toEqual([false, false, false]);
   });
 
   it("gives a surface back the outer lightbox's scope when the inner one closes", () => {

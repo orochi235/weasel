@@ -6,7 +6,7 @@
 import { clientScaleOf, type View } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
 import { serializeSvg } from '@weasel-js/svg';
-import { type CSSProperties, type RefObject, useEffect, useReducer } from 'react';
+import { type CSSProperties, type RefObject, useEffect, useReducer, useRef } from 'react';
 import { useAnnotationsOptional } from '../annotations/AnnotationsContext';
 import { markSvgNodes } from '../annotations/svgNodes';
 import type { AnnotationsApi, AnnotationTarget, AnnotationTargetInfo } from '../annotations/types';
@@ -14,6 +14,7 @@ import { fitView } from '../annotations/view';
 import type { CameraContextValue } from '../canvas/CameraInput';
 import { hostBox } from '../canvas/hostBox';
 import { useLabCommandsOptional } from '../lab/LabContext';
+import { useElementWatch } from '../surface/useElementWatch';
 
 /** A target's box, in the camera's frame-local units. */
 type LocalRect = Rect;
@@ -90,15 +91,44 @@ export interface OverviewMarksProps {
 }
 
 /**
+ * Redraws when a target's element, or the camera's, resizes or moves, which can happen with no annotation, camera or
+ * parent update: a sibling collapsing on the stage, say. The watched set follows the targets after each render.
+ */
+function useTargetGeometry(
+  targets: readonly AnnotationTargetInfo[],
+  camera: Pick<CameraContextValue, 'element'>,
+  redraw: () => void,
+): void {
+  const { watch } = useElementWatch(redraw);
+  const keys = useRef(new Set<string>());
+  useEffect(() => {
+    const next = new Map<string, HTMLElement>();
+    for (const t of targets) {
+      const el = elementOf(t);
+      if (el) next.set(`target:${t.id}`, el);
+    }
+    const host = camera.element();
+    if (host && next.size > 0) next.set('camera', host);
+    for (const key of keys.current) if (!next.has(key)) watch(key, null);
+    for (const [key, el] of next) watch(key, el, { moves: true });
+    keys.current = new Set(next.keys());
+  });
+}
+
+const NO_TARGETS: readonly AnnotationTargetInfo[] = [];
+
+/**
  * The marks of every target in the annotations store in scope, placed where
- * each target's content sits on the stage. Draws nothing outside an annotating
- * trial or while the lab hides marks, and takes no input.
+ * each target's content sits on the stage, following each target as it moves.
+ * Draws nothing outside an annotating trial or while the lab hides marks, and
+ * takes no input.
  */
 export function OverviewMarks({ fit, camera }: OverviewMarksProps) {
   const api = useAnnotationsOptional();
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   useEffect(() => api?.subscribe(redraw), [api]);
   const shown = useLabCommandsOptional()?.marks !== false;
+  useTargetGeometry(api && shown ? api.targets() : NO_TARGETS, camera, redraw);
   if (!api || !shown) return null;
   const s = fit.scale.x;
   return (
