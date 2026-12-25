@@ -63,14 +63,25 @@
   margin-block-end: calc(-1 * var(--wzl-space-sm));
 }
 
+// The menus and the actions each shrink to the header's width and wrap their own items when even a row of their
+// own is too narrow, so the header's clip never hides a control.
 .lk-shell-menubar {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.lk-shell-menubar > *,
+.lk-shell-menubar [role='menubar'] {
+  flex-wrap: wrap;
 }
 
 .lk-shell-header-actions {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   // Every control here runs at the one control height and shares a middle.
   // The row still hands the header its first item's baseline, which is what
   // lines the controls' labels up with the title.

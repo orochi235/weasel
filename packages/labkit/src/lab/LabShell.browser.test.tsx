@@ -3,10 +3,13 @@ import 'windease/styles.css';
 import '../styles.less';
 import './LabShell.browser.test.less';
 import { cleanup, screen } from '@testing-library/react';
+import { ActionsProvider } from '@weasel-js/core';
 import { Lab, LabShell } from '@weasel-js/labkit';
+import { pref } from '@weasel-js/prefs';
 import { ActionButton } from '@weasel-js/ui/components/ActionButton';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Button } from '@weasel-js/ui/components/Button';
+import { MenuBar } from '@weasel-js/ui/components/MenuBar';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { Select } from '@weasel-js/ui/components/Select';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
@@ -109,4 +112,48 @@ test("the header's controls share one height and one middle", () => {
   const middles = boxes.map((box) => Math.round((box.top + box.height / 2) * 2) / 2);
   expect(heights).toEqual(heights.map(() => heights[0]));
   expect(middles).toEqual(middles.map(() => middles[0]));
+});
+
+const MENUS = pref.group(
+  '',
+  Object.fromEntries(
+    ['Lab', 'Edit', 'View', 'Trial', 'Window', 'Arrange', 'Help'].map((name) => [
+      name.toLowerCase(),
+      pref.group(name, { on: pref.boolean('On', false) }, { as: 'menu' }),
+    ]),
+  ),
+);
+
+test('every action and menu stays inside the header at phone width', async () => {
+  const { container } = renderWithIcons(
+    <div className="lk-shell-frame lk-shell-frame--phone">
+      <ActionsProvider>
+        <LabShell
+          title="A lab with a long title"
+          menuBar={<MenuBar schema={MENUS} label="Menus" />}
+          header={['Add trial', 'Reset all', 'Snapshot', 'Export', 'Share', 'Settings'].map(
+            (label) => (
+              <Button key={label}>{label}</Button>
+            ),
+          )}
+        >
+          body
+        </LabShell>
+      </ActionsProvider>
+    </div>,
+  );
+  await frame();
+  const header = (container.querySelector('.lk-shell-header') as HTMLElement).getBoundingClientRect();
+  const controls = [
+    ...screen.getAllByRole('button').filter((b) => b.closest('.lk-shell-header-actions')),
+    ...screen.getAllByRole('menuitem'),
+  ];
+  expect(controls.length).toBeGreaterThan(10);
+  for (const control of controls) {
+    const box = control.getBoundingClientRect();
+    expect(box.left, control.textContent ?? '').toBeGreaterThanOrEqual(header.left - 0.5);
+    expect(box.right, control.textContent ?? '').toBeLessThanOrEqual(header.right + 0.5);
+    expect(box.top, control.textContent ?? '').toBeGreaterThanOrEqual(header.top - 0.5);
+    expect(box.bottom, control.textContent ?? '').toBeLessThanOrEqual(header.bottom + 0.5);
+  }
 });
