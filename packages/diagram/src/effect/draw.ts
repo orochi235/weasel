@@ -261,15 +261,23 @@ export function boxNode(
   };
 }
 
-/** One edge of a look's data, from port to port. */
+/** The scene id of the edge drawing `d`: the wire's own id, or for a wire
+ *  without one an id from its place in the pipeline, in the `~` namespace kept
+ *  for the ids looks make. So every drawn wire is its own edge, two wires with
+ *  the same ends and label included, rather than taking an id built from its
+ *  ends that another wire, or an edge a look made, could share. */
+export const wireEdgeId = (d: DrawableWire): string => d.wire.id ?? `${RESERVED_ID_PREFIX}wire:${d.index}`;
+
+/** One edge of a look's data, from port to port, with scene id `id`: a
+ *  wire's `wireEdgeId`, or a `~` id for an edge a look makes. */
 export function wireEdge(
   from: EffectWire['from'],
   to: EffectWire['to'],
   label: string | undefined,
-  id?: string,
+  id: string,
 ): DataEdge {
   return {
-    ...(id !== undefined ? { id } : {}),
+    id,
     from: from.stage, fromPort: from.port, to: to.stage, toPort: to.port,
     ...(label !== undefined ? { label } : {}),
   };
@@ -279,7 +287,7 @@ export function wireEdge(
  *  styled by `wireStyle` in its type's color. */
 export function wireEdges(pipeline: EffectPipeline, color: TypeColor): { edge: DataEdge; style: EdgeStyle }[] {
   return drawableWires(pipeline).map((d) => ({
-    edge: wireEdge(d.wire.from, d.wire.to, exitLabel(d), d.wire.id),
+    edge: wireEdge(d.wire.from, d.wire.to, exitLabel(d), wireEdgeId(d)),
     style: wireStyle(color(d.type), isControl(pipeline, d.type), d.problem),
   }));
 }

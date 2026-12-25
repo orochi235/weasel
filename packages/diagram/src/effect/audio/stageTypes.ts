@@ -1,5 +1,5 @@
 import { formatParam, type EffectStageType } from '../stageTypes';
-import type { EffectParam, EffectParamControl, EffectPort } from '../types';
+import type { EffectInputPort, EffectParam, EffectParamControl, EffectPort } from '../types';
 
 const param = (id: string, control: EffectParamControl): EffectParam => ({ id, label: id, value: formatParam(control), control });
 
@@ -11,7 +11,7 @@ const choice = (value: string, ...options: string[]): EffectParamControl =>
 
 const port = (id: string): EffectPort => ({ id, type: 'audio' });
 /** Every audio input sums whatever is wired into it. */
-const input = (id: string): EffectPort => ({ ...port(id), many: true });
+const input = (id: string): EffectInputPort => ({ ...port(id), many: true });
 const IN = [input('in')];
 const OUT = [port('out')];
 

@@ -55,3 +55,13 @@ describe('readEffectDoc labels', () => {
       .toThrow(expect.objectContaining({ path: 'doc.labels.w1.draggedFrom.at' }));
   });
 });
+
+describe('readEffectDoc and many', () => {
+  it('checks many on an input and still loads an output that carries it', () => {
+    const doc = (port: Record<string, unknown>, side: 'inputs' | 'outputs') =>
+      ({ pipeline: { stages: [{ id: 'a', title: 'A', [side]: [port] }], wires: [] }, places: {} });
+    expect(() => readEffectDoc(doc({ id: 'in', type: 'image', many: 'yes' }, 'inputs')))
+      .toThrow(expect.objectContaining({ path: 'doc.pipeline.stages[0].inputs[0].many' }));
+    expect(() => readEffectDoc(doc({ id: 'out', type: 'image', many: true }, 'outputs'))).not.toThrow();
+  });
+});

@@ -126,4 +126,87 @@ describe('useEffectRunner', () => {
     expect(seen).toEqual([1, undefined]);
     expect(result.current.run?.stages.t?.values).toEqual({ out: '0' });
   });
+
+  it('seeks its clock first and runs only at the time the clock accepted', async () => {
+    const handle = createClock({ duration: 1000 });
+    const times: number[] = [];
+    const evaluators: EffectEvaluators = { clock: ({ time }) => { times.push(time); return { outputs: { out: time } }; } };
+    const { result } = renderHook(() => useEffectRunner({ pipeline: PIPELINE, evaluators, clock: handle }));
+    await act(async () => { result.current.runner.seek(2); await result.current.runner.idle(); });
+    expect(handle.clock.elapsed).toBe(1000);
+    expect(result.current.time).toBe(1);
+    expect(times).toEqual([1]);
+    expect(result.current.run?.stages.t?.values).toEqual({ out: '1' });
+  });
+
+  it('keeps a seek made during a slow run while the clock plays on', async () => {
+    const handle = createClock({});
+    const { clock } = handle;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const evaluators: EffectEvaluators = {
+      clock: async ({ time }) => { if (time === 1) await gate; return { outputs: { out: time } }; },
+    };
+    const { result } = renderHook(() => useEffectRunner({ pipeline: PIPELINE, evaluators, clock: handle }));
+    const sync = async (t: number) => {
+      await act(async () => { clock.sync(t); await new Promise((r) => setTimeout(r, 0)); });
+    };
+    act(() => result.current.runner.play());
+    await sync(1000);
+    await sync(2000);
+    act(() => result.current.runner.seek(0.5));
+    expect(clock.elapsed).toBe(500);
+    await sync(2100);
+    await act(async () => { release(); await result.current.runner.idle(); });
+    expect(clock.elapsed).toBeCloseTo(600);
+    expect(result.current.time).toBeCloseTo(0.6);
+    expect(result.current.run?.stages.t?.values).toEqual({ out: '0.6' });
+  });
+
+  for (const [what, spec] of [
+    ['playing at its opening rate', { seekable: false, rate: 1 }],
+    ['opening past zero', { seekable: false, start: 500 }],
+    ['opening past zero at its opening rate', { seekable: false, start: 500, rate: 1 }],
+  ] as const) {
+    it(`resets to rest, paused with no run, at the start of a clock that is not seekable, ${what}`, async () => {
+      const handle = createClock(spec);
+      const { clock } = handle;
+      const times: number[] = [];
+      const evaluators: EffectEvaluators = { clock: ({ time }) => { times.push(time); return { outputs: { out: time } }; } };
+      const { result } = renderHook(() => useEffectRunner({ pipeline: PIPELINE, evaluators, clock: handle }));
+      const sync = async (t: number) => {
+        await act(async () => { clock.sync(t); await new Promise((r) => setTimeout(r, 0)); });
+      };
+      const start = clock.elapsed;
+      act(() => result.current.runner.play());
+      await sync(0);
+      await sync(1000);
+      await act(() => result.current.runner.idle());
+      const before = times.length;
+      act(() => result.current.runner.reset());
+      await act(() => result.current.runner.idle());
+      expect(result.current.playing).toBe(false);
+      expect(clock.rate).toBe(0);
+      expect(clock.elapsed).toBe(start);
+      expect(result.current.time).toBe(start / 1000);
+      expect(result.current.run).toBeUndefined();
+      await sync(1500);
+      await act(() => result.current.runner.idle());
+      expect(result.current.playing).toBe(false);
+      expect(result.current.run).toBeUndefined();
+      expect(times).toHaveLength(before);
+    });
+  }
+
+  it('leaves its clock as it is when it unmounts', async () => {
+    const handle = createClock({});
+    const { clock } = handle;
+    const { result, unmount } = renderHook(() => useEffectRunner({ pipeline: PIPELINE, evaluators: EVAL, clock: handle }));
+    act(() => result.current.runner.play());
+    act(() => clock.seek(2000));
+    unmount();
+    expect(clock.rate).toBe(1);
+    expect(clock.elapsed).toBe(2000);
+  });
 });
+

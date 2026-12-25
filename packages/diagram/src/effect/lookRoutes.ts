@@ -1,12 +1,15 @@
 /** Routes a person drew under `rack` and `lanes`, which place every stage
  *  themselves: each holds only while its wire's ends are where they were
  *  drawn from. */
-import { RIGID_POSE_COMPOSITION, worldPosesOf } from '@weasel-js/core';
+import { pointAlongPath, RIGID_POSE_COMPOSITION, worldPosesOf } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { getOwn } from '@weasel-js/registry';
 import { diagramScene, edgeIdOf } from '../fromData';
 import { type DiagramSpec } from '../dataTypes';
-import { portOf } from '../ports';
+import { diagramEdgeOf } from '../edgeTrait';
+import type { Rect } from '@weasel-js/geom';
+import { placeLaneLabels } from './lanesRoutes';
+import { specPath } from './specPath';
 import type { EditorLook, EditorScene } from './editorMapping';
 import type { EffectDoc, LookRoute, LookRoutes } from './types';
 
@@ -46,28 +49,29 @@ export function pruneLookRoutes(doc: EffectDoc, rewired: Iterable<string> = []):
   return withLookRoutes(doc, { rack: keep(doc.lookRoutes.rack), lanes: keep(doc.lookRoutes.lanes) });
 }
 
-type EdgeTrait = { from?: { port?: string }; to?: { port?: string } };
-
-/** The points of the ports edge `edge` joins as `specs` draw it, from end
- *  first, or `undefined` when either end names no port. */
+/** Where edge `edge` starts and ends as `specs` draw it, its from end first:
+ *  the first and last points of the path its own `derivePath` gives it, so
+ *  each end is at whichever of its port's sites the route leaves or arrives
+ *  at, not the port's first. `undefined` when `specs` hold no such edge, or
+ *  either end names no port. Asked of the look's own drawing, before any
+ *  route a person drew, both when a route is drawn and when it is checked. */
 export function wireEnds(specs: readonly DiagramSpec[], edge: string): [Vec2, Vec2] | undefined {
   const spec = specs.find((s) => s.id === edge);
-  const trait = (spec?.data as { diagram?: EdgeTrait } | undefined)?.diagram;
-  const [from, to] = (spec?.dependsOn ?? []) as readonly string[];
+  const trait = spec === undefined ? null : diagramEdgeOf(spec);
+  if (spec === undefined || trait === null || trait.from.port === undefined || trait.to.port === undefined) return undefined;
   const world = worldPosesOf(specs, RIGID_POSE_COMPOSITION);
-  const point = (node: string | undefined, port: string | undefined) => {
-    const n = node === undefined || port === undefined ? undefined : specs.find((s) => s.id === node);
-    return n === undefined ? undefined : portOf({ id: node!, kind: n.kind ?? 'mark', data: n.data }, world.get(node!)!, port!)?.point;
-  };
-  const a = point(from, trait?.from?.port);
-  const b = point(to, trait?.to?.port);
-  return a === undefined || b === undefined ? undefined : [a, b];
+  const path = specPath(new Map(specs.map((s) => [s.id as string, s])), spec, (id) => world.get(id) as Rect | undefined);
+  const start = path === null ? undefined : pointAlongPath(path, 0)?.point;
+  const end = path === null ? undefined : pointAlongPath(path, 1)?.point;
+  return start === undefined || end === undefined ? undefined : [copy(start), copy(end)];
 }
 
 /** `specs`, drawn from `built`, with each wire `doc` routed under `look`
- *  drawn through its waypoints where its ends are still where they were. An
+ *  drawn through its waypoints where its ends (`wireEnds`, read from `specs`)
+ *  are still where they were. An
  *  edge's own waypoints win over the route a look worked out (`routed`), as
- *  for any `DataEdge`. `specs` itself when no route holds. */
+ *  for any `DataEdge`; under `lanes`, every label the look placed is placed
+ *  again for the routes now drawn. `specs` itself when no route holds. */
 export function applyLookRoutes(
   specs: readonly DiagramSpec[], doc: EffectDoc, look: EditorLook, built: EditorScene,
 ): readonly DiagramSpec[] {
@@ -83,5 +87,10 @@ export function applyLookRoutes(
     held = true;
     return { ...e, waypoints: route.waypoints };
   });
-  return held ? diagramScene({ ...built.data, edges }, built.scene) : specs;
+  if (!held) return specs;
+  // Lanes placed its labels for the routes it worked out; a wire that now runs
+  // elsewhere keeps none of those places, so they are found again on the
+  // scene as it is drawn now.
+  const data = { ...built.data, edges };
+  return diagramScene(look === 'lanes' ? { ...data, edges: placeLaneLabels(data, built.scene).edges } : data, built.scene);
 }

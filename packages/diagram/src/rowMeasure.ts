@@ -18,6 +18,12 @@ export function estimatedWidth(text: string, style: RowTextStyle | undefined): n
   return Array.from(text).length * (style?.fontSize ?? FALLBACK_LINE) * GLYPH + trackingWidth(text, style);
 }
 
+/** The line box of one line of text where nothing measures it, as {@link filledMeasure} estimates it. `style.fontSize`
+ *  unset counts as {@link FALLBACK_LINE}. */
+export function estimatedLineHeight(style: RowTextStyle | undefined): number {
+  return Math.ceil((style?.fontSize ?? FALLBACK_LINE) * TEXT_LINE_HEIGHT);
+}
+
 /** Measure a text block with the same callback used for each line. */
 export function measureRowText(text: string, style: RowTextStyle, measure: MeasureRowText): ReturnType<MeasureRowText> {
   const [first, ...rest] = textLines(text);
@@ -99,6 +105,6 @@ export function filledMeasure(font: { fontFamily: string; fontSize: number }, me
     const face = { ...s, fontFamily: s.fontFamily ?? font.fontFamily, fontSize: s.fontSize ?? font.fontSize };
     return measure !== undefined
       ? measure(text, face)
-      : { width: estimatedWidth(text, face), height: Math.ceil(face.fontSize * TEXT_LINE_HEIGHT) };
+      : { width: estimatedWidth(text, face), height: estimatedLineHeight(face) };
   };
 }

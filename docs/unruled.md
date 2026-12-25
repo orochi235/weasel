@@ -9,6 +9,21 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1747 (2026-12-25): effect symbols and the runner
+
+- 2026-12-25 (the ruling's direction, scour fix 1747): `many` moved off `EffectPort` onto a new `EffectInputPort`,
+  the type of `EffectStage.inputs` and `EffectStageType.inputs`, so an output declaring it no longer types. A saved
+  document whose output carries it still loads, the key unread. Rejecting it at load was the alternative; it would
+  refuse documents over a setting that never did anything.
+- 2026-12-25 (the ruling's direction, scour fix 1747): an effect pass owns its evaluators' `signal`, following the
+  runner's and aborted when the pass is disposed with stages left, so a step dropped by `setPipeline`, `setSources` or
+  `setOptions` is abandoned and its `step()` rejects; the runner starts the step over on a new pass. A pass whose last
+  stage has been evaluated counts as finished, and disposing it aborts nothing.
+- 2026-12-25 (the fixer's call, scour fix 1747): a decision diamond with control from below centers its signal
+  inlets on the left vertex, `1 / n` of an edge apart, and spreads its controls along the left half between the
+  lowest signal and the bottom vertex. A banded symbol's cut labels are measured by estimate at the 16 px fallback
+  size (20 px line box; text width when turned), and a box with no clear arrangement grows by 1/8 a try.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
@@ -2101,10 +2116,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Open (routing second property pass, 2026-11-11): where a host has no `elementFromPoint`, two overlapping carry surfaces neither of which
   holds the other are picked between by registration order (read from `surfaceAt`, not tested).
 
-- 2026-10-28: `useEffectRunner` takes `clock?: ClockHandle`, treated as seekable, and seeks the
-  runner (new `EffectRunner.seek(seconds)`) each clock frame. With a clock, `runner.play()`/`pause()`
-  set the clock's rate to `speed` or 0, and `runner.reset()` resets only the runner, which the next
-  clock frame moves back to the clock's time. A seek behind a running pass queues one more.
+- 2026-10-28: `useEffectRunner` takes `clock?: ClockHandle` and seeks the runner (new
+  `EffectRunner.seek(seconds)`) each clock frame that moved it. A seek behind a running pass queues one more. With a
+  clock, the clock owns play time and play state (2026-12-25, the ruling's direction, scour fix 1747):
+  `runner.play()`/`pause()` set its rate to `speed` or 0, `runner.seek()` moves it first and runs only at the time
+  it accepted, and `runner.reset()` sends it back to its start (`seek(0)` when seekable, else `clock.reset()`),
+  pauses it, and leaves the runner there with no run. Unmounting leaves the clock as it is.
 - 2026-10-28: In a `direction: 'down'` rack a branch symbol is its row form mirrored across the
   diagonal; `controlSide` takes `'left' | 'right'`, and a side on the axis the signal runs through
   counts as the default. Hexagon, demux, fork and comparator turn into path outlines with no content

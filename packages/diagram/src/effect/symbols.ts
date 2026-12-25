@@ -9,7 +9,7 @@ import type { PortSpec } from '../types';
 import { comparator, crossover, fork, hexagon, step } from './glyphs';
 import { flowing, transposeD } from './symbolFlow';
 import {
-  bandExits, canBand, cutLabels, diamond, dot, inputs, spread, styleOf, tintsOf, title, twoExits,
+  bandExits, bandLayout, canBand, diamond, dot, inputs, isTurned, spread, styleOf, tintsOf, title, twoExits,
   type BranchNode, type BranchOptions, type BranchSymbol,
 } from './symbolParts';
 import type { EffectPipeline, EffectStage } from './types';
@@ -35,9 +35,9 @@ const bar: BranchSymbol = (stage, pipeline, options) => {
     marks.push({ d: `M0 ${top} H1 V${1 - i / n} H0 Z`, fill: tints[i % tints.length]!, opacity: 0.3 });
   });
   cuts.forEach((_, k) => marks.push({ d: `M-0.25 ${1 - (k + 1) / n} H1.25`, stroke: ink }));
-  const height = Math.max(72, 30 * n);
   const ins = inputs(stage, pipeline, options, stage.split.input);
-  marks.push(...cutLabels(cuts, n, height, ins), title(stage, options));
+  const { length: height, labels } = bandLayout(cuts, n, Math.max(72, 30 * n), ins, isTurned(options));
+  marks.push(...labels, title(stage, options));
   return {
     outline: 'rect',
     lines: [],

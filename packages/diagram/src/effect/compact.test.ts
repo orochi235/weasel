@@ -100,9 +100,12 @@ describe('compact', () => {
     const { drawn, specs } = boxes(P);
     const run = { stages: { src: {}, q: { taken: 'no' }, blur: {}, mix: {}, out: {}, osc: {} } };
     const painted = paintRun(P, specs, run, drawn.exits);
-    const opacity = (id: string) => strokeOpacity(painted.find((s) => s.id === id)!);
-    expect(opacity('edge:q.yes->blur.in:yes')).toBeLessThan(1);
-    expect(opacity('edge:q.no->mix.base:no')).toBeUndefined();
+    const opacity = (port: string) => {
+      const id = drawn.data.edges.find((e) => e.from === 'q' && e.fromPort === port)!.id;
+      return strokeOpacity(painted.find((s) => s.id === id)!);
+    };
+    expect(opacity('yes')).toBeLessThan(1);
+    expect(opacity('no')).toBeUndefined();
   });
 
   it('overlaps no two stages', () => {

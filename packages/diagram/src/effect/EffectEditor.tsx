@@ -115,15 +115,16 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
   ref,
 ) {
   const built = useMemo(() => editorScene(doc, look, options), [doc, look, options]);
-  const specs = useMemo(() => applyLookRoutes(diagramScene(built.data, built.scene), doc, look, built)
+  const drawn = useMemo(() => diagramScene(built.data, built.scene), [built]);
+  const specs = useMemo(() => applyLookRoutes(drawn, doc, look, built)
     // Only stages and clusters pick, so a lane or a row is never lit while `onSelect` says none; DiagramView makes edges pickable again.
-    .map((s) => (s.pickable === false || isPart(built, s.id as string) ? s : { ...s, pickable: false })), [built, doc, look]);
+    .map((s) => (s.pickable === false || isPart(built, s.id as string) ? s : { ...s, pickable: false })), [drawn, built, doc, look]);
   const painted = useMemo(() => paintRun(doc.pipeline, specs, run, built.exits), [doc.pipeline, specs, run, built]);
   useReleaseReplaced(run);
   const portOptions = useRunPortOptions(built.color, doc.pipeline, run);
 
   const picks = useEditorPicks(built, { selected, selectedCluster, onSelect, onSelectCluster });
-  const now = useLatest({ doc, built, specs, look, options, onChange });
+  const now = useLatest({ doc, built, specs, drawn, look, options, onChange });
   const view = useRef<DiagramViewApi | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   // The field unmounts with its cluster without blurring, so it never closes itself.

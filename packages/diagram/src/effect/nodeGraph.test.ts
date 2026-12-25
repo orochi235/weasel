@@ -54,9 +54,9 @@ describe('nodeGraph', () => {
 
   it('runs each wire port to port, labels a decision exit, and dashes a control wire', () => {
     expect(data.edges).toEqual([
-      { from: 'src', fromPort: 'out', to: 'q', toPort: 'in' },
-      { from: 'q', fromPort: 'yes', to: 'blur', toPort: 'image', label: 'yes' },
-      { from: 'flag', fromPort: 'out', to: 'blur', toPort: 'on' },
+      { id: '~wire:0', from: 'src', fromPort: 'out', to: 'q', toPort: 'in' },
+      { id: '~wire:1', from: 'q', fromPort: 'yes', to: 'blur', toPort: 'image', label: 'yes' },
+      { id: '~wire:2', from: 'flag', fromPort: 'out', to: 'blur', toPort: 'on' },
     ]);
     expect(scene.edgeStyle!(data.edges[0]!)!.stroke).toBe(color('image'));
     expect(scene.edgeStyle!(data.edges[0]!)!.dash).toBeUndefined();
@@ -142,5 +142,21 @@ describe('nodeGraph wire ids', () => {
       wires: [{ id: 'w1', ...w(['a', 'out'], ['b', 'in']) }],
     };
     expect(nodeGraph(pipeline).data.edges[0]!.id).toBe('w1');
+  });
+
+  it('draws two id-less wires with the same ends as two edges, each styled', () => {
+    const pipeline: EffectPipeline = {
+      stages: [
+        { id: 'a', title: 'A', outputs: [{ id: 'out', type: 'image' }] },
+        { id: 'b', title: 'B', inputs: [{ id: 'in', type: 'image' }] },
+      ],
+      wires: [w(['a', 'out'], ['b', 'in']), w(['a', 'out'], ['b', 'in'])],
+    };
+    const { data, scene } = nodeGraph(pipeline);
+    expect(data.edges.map((e) => e.id)).toEqual(['~wire:0', '~wire:1']);
+    const specs = diagramScene(data, scene);
+    expect(specs.filter((s) => s.id === '~wire:0' || s.id === '~wire:1')).toHaveLength(2);
+    // The second repeats the first, so it is flagged and styled apart from it.
+    expect(data.edges.map((e) => scene.edgeStyle!(e)!.stroke === PROBLEM_COLOR)).toEqual([false, true]);
   });
 });

@@ -90,7 +90,8 @@ describe('rack side wires', () => {
     const box = (id: string) => specs.find((s) => s.id === id)!.pose as { y: number; height: number };
     const tracks = [...new Set(specs.flatMap((s) => {
       const via = (s.data?.diagram as { waypoints?: { y: number }[] } | undefined)?.waypoints;
-      return via === undefined || !String(s.id).includes('layer-') ? [] : via.map((p) => p.y);
+      const fromLayer = (s.dependsOn as readonly string[] | undefined)?.some((id) => String(id).startsWith('layer-'));
+      return via === undefined || !fromLayer ? [] : via.map((p) => p.y);
     }))];
     expect(tracks.length).toBeGreaterThan(1);
     const levels = [box('mix').y + box('mix').height, ...tracks, box('layer-l1').y].sort((a, b) => a - b);

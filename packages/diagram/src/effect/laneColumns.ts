@@ -111,7 +111,7 @@ function place(items: readonly Item[], wires: readonly DrawableWire[], spans: Re
  * each block flush there, as a layered layout's ranks do. A block whose box
  * would fall short of its `minWidth` widens the room either side of it
  * evenly. `extent` is where a stage's box starts and ends from its column's
- * left edge.
+ * left edge. `extra` is more room before each column, and after the last.
  */
 export function columnLefts(
   widths: readonly (number | undefined)[],
@@ -120,9 +120,10 @@ export function columnLefts(
   gap: number,
   start: number,
   extent: (id: string) => { lo: number; hi: number },
+  extra: readonly number[] = [],
 ): { lefts: number[]; end: number } {
   const count = widths.length;
-  const room = blockRoom(widths.length, column, blocks, gap);
+  const room = blockRoom(widths.length, column, blocks, gap).map((r, c) => r + (extra[c] ?? 0));
   const leftsNow = (now: readonly number[]) => {
     let x = start;
     return Array.from(widths, (wd, c) => {
