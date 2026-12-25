@@ -269,3 +269,94 @@ describe('closing while a late read folds the old storage', () => {
     expect(backing).toEqual(after);
   });
 });
+
+describe('records stored without their meta, beside an old key they share', () => {
+  it('opens the trial a first write left without meta when its layout sits at the old layout key', async () => {
+    const backing = new Map<string, unknown>();
+    backing.set(P + trialRecord('w1'), { ...trial('w1', { state: { n: 4 } }), order: 0 });
+    backing.set(labStorageKey('test', 'layout'), { tiles: 1 });
+    expect(labStorageKey('test', 'layout')).toBe(`${P}layout`);
+    const opened = await open(backing);
+    expect(ids(opened)).toEqual(['w1']);
+    expect(opened.store.getState().layout).toEqual({ tiles: 1 });
+    await opened.close();
+    expect(backing.get(P + META_RECORD)).toMatchObject({ version: CURRENT_DOCUMENT_VERSION });
+  });
+
+  it('still folds the old buckets, taking the layout from the shared key, when another one is there', async () => {
+    const backing = new Map<string, unknown>();
+    backing.set(labStorageKey('test', 'workspaces'), JSON.stringify([trial('old')]));
+    backing.set(labStorageKey('test', 'layout'), JSON.stringify({ tiles: 2 }));
+    const opened = await open(backing);
+    expect(ids(opened)).toEqual(['old']);
+    expect(opened.store.getState().layout).toEqual({ tiles: 2 });
+    await opened.close();
+  });
+});
+
+describe('quarantining an old document beside records a fold left without meta', () => {
+  it('opens those records, writes their meta, and opens them again the same way', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    backing.set(P + trialRecord('w1'), { ...trial('w1'), order: 0 });
+    backing.set(labDocumentKey('test'), '{{{not json');
+    const first = await open(backing);
+    expect(ids(first)).toEqual(['w1']);
+    await first.close();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('quarantined it'), undefined);
+    expect(backing.has(labDocumentKey('test'))).toBe(false);
+    expect(backing.get(P + META_RECORD)).toMatchObject({ version: CURRENT_DOCUMENT_VERSION });
+    const again = await open(backing);
+    expect(ids(again)).toEqual(['w1']);
+    await again.close();
+  });
+});
+
+describe('folding old storage — two opens at once, under Web Locks', () => {
+  /** An exclusive lock manager: each request on a name runs once the one before it has settled. */
+  function stubLocks() {
+    const tails = new Map<string, Promise<unknown>>();
+    const request = vi.fn((name: string, ...rest: unknown[]) => {
+      const run = rest[rest.length - 1] as () => unknown;
+      const ran = (tails.get(name) ?? Promise.resolve()).then(() => run());
+      tails.set(
+        name,
+        ran.catch(() => {}),
+      );
+      return ran;
+    });
+    Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true });
+    return request;
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'locks');
+  });
+
+  it('folds once: the second open waits, then takes what the first wrote', async () => {
+    const request = stubLocks();
+    const backing = new Map<string, unknown>();
+    storeV3(backing, { trials: [trial('w1', { state: { n: 1 } })], mode: 'auto' });
+    const memory = createMemoryAdapter(backing);
+    let docReads = 0;
+    const counting = (): StorageAdapter => ({
+      ...memory,
+      get: async (key) => {
+        if (key === labDocumentKey('test')) docReads += 1;
+        return memory.get(key);
+      },
+    });
+    const [a, b] = await Promise.all([
+      openLabStore({ storageKey: 'test', storage: counting() }),
+      openLabStore({ storageKey: 'test', storage: counting() }),
+    ]);
+    expect(request).toHaveBeenCalledWith(`labkit:fold:${P}`, { mode: 'exclusive' }, expect.any(Function));
+    expect(docReads).toBe(1);
+    expect(ids(a)).toEqual(['w1']);
+    expect(ids(b)).toEqual(['w1']);
+    a.store.getState().updateTrialState('w1', { n: 7 });
+    await a.close();
+    await b.close();
+    expect(backing.get(P + trialRecord('w1'))).toMatchObject({ state: { n: 7 } });
+  });
+});
