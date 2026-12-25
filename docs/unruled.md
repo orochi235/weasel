@@ -6681,6 +6681,7 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): WebGL custom shader arrays report the linked active length, which can be shorter than the declaration when the shader leaves its tail unused. WebGPU reports the declared length.
 - 2026-12-22 (the fixer's call): Whole-array uploads drop extra elements with a development warning. A declared-length upload can include elements WebGL optimized away. Partial elements still throw in development, and short values zero-fill the remainder.
+- 2026-12-24 (scour fix 1735, D23): An array of WGSL records is written member by member through GL's active-uniform paths (`lights[1].pos`, `a[i].b[j]`, `s.b`), which WebGPU now resolves by walking the reflected struct, rather than as a flat run of mixed members under the bare name. One `uniforms` map then means the same on both backends, and each value keeps its member's type (f32 beside i32 or u32); a flat mixed run has no WebGL equivalent. The bare name of a plain array or a one-member wrapper struct still fills it whole.
 
 ## Marker draw commands (2026-12-22)
 

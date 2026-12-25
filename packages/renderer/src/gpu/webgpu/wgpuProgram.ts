@@ -200,14 +200,15 @@ export class WgpuProgram implements GpuProgram {
     return named?.find((m) => m.slot.group === 1) ?? named?.[0];
   }
 
-  /** The block member `name` writes: a member, an alias of one, or one slot of an array member (`u_ripples[2]`). */
+  /** The block member `name` writes: a member, an alias of one, or a path into one through its root name
+   *  (`u_ripples[2]`, `lights[1].pos`, `u_alias.b`), as GL names an active uniform. */
   private resolve(name: string): { slot: BlockSlot; member: string } | undefined {
     const hit = this.member(name);
-    if (hit || !name.endsWith(']')) return hit;
-    const m = /^(\w+)\[(\d+)\]$/.exec(name);
-    const base = m ? this.resolve(m[1]) : undefined;
+    if (hit) return hit;
+    const root = pathRoot(name);
+    const base = root === undefined ? undefined : this.member(root);
     if (!base) return undefined;
-    const member = `${base.member}[${m![2]}]`;
+    const member = base.member + name.slice(root!.length);
     return base.slot.block.has(member) ? { slot: base.slot, member } : undefined;
   }
 
@@ -248,8 +249,8 @@ export class WgpuProgram implements GpuProgram {
   private lookedUpName(name: string): boolean {
     if (this.lookedUp.has(name)) return true;
     if (this.writesIds && (name === ID_UNIFORM || name === ID_MAP_UNIFORM)) return true;
-    const slot = /^(\w+)\[\d+\]$/.exec(name);
-    return slot !== null && this.lookedUp.has(slot[1]);
+    const root = pathRoot(name);
+    return root !== undefined && this.lookedUp.has(root);
   }
 
   has(name: string): boolean {
@@ -267,6 +268,8 @@ export class WgpuProgram implements GpuProgram {
   private reflectedArray(name: string): GpuUniformArray | undefined {
     const member = this.member(name);
     if (member) return member.array;
+    const path = pathRoot(name) === undefined ? undefined : this.resolve(name);
+    if (path) return path.slot.block.array(path.member);
     if (declaredTextureName(this.textures, name)) return undefined;
     const array = this.textureArrayName(name);
     return array === undefined ? undefined : this.textureArrays.get(array);
@@ -398,6 +401,11 @@ function layoutEntry(b: Binding): GPUBindGroupLayoutEntry {
   }
   if (b.kind === 'texture') return { binding: b.binding, visibility: VISIBILITY, texture: { sampleType: 'float' } };
   return { binding: b.binding, visibility: VISIBILITY, sampler: { type: 'filtering' } };
+}
+
+/** The root member of a uniform path (`lights` of `lights[1].pos`), or undefined for a name that is no path. */
+function pathRoot(name: string): string | undefined {
+  return /^(\w+)[[.]/.exec(name)?.[1];
 }
 
 /** Whether `b` is the viewport fold as `NDC_WGSL` declares it: its name, its binding, and a lone `vec4f` uniform. */
