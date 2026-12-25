@@ -8986,3 +8986,8 @@ Calls the lanes made without a ruling:
   carrying the matrix; with no hook it keeps the folded image and is reported. The renderer samples first and maps
   after (`PATTERN_PAINT_GLSL`), and this picks its order. Deciding on the matrix alone, whatever the texels, was the
   alternative, and rasterized images the matrix never clamps (pdf.fonts D28).
+- 2026-12-25 (departs from the ruling, scour fix 1795): a composite's backdrop keeps leaving out what the stream
+  does not hold through the record of what was dropped, keyed by each command's place (`replay.ts`), rather than
+  a record of what each level wrote. The ruling described an older writer whose drops were a page-wide set keyed by
+  object identity and filled at two sites; 06e7e09232 (2026-12-24) had already keyed them by place and recorded every
+  skip that leaves a command or part of one out, so each symptom is met, and tests pin each (pdf.fonts D21, D23, D26).
