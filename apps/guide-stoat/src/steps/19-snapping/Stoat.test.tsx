@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Guides from '@weasel-js/guides';
 import { Stoat as Stoat19 } from './Stoat';
+import { Stoat as Stoat20 } from '../20-schemas/Stoat';
 import { Stoat as Stoat21 } from '../21-surfaces/Stoat';
 import { Stoat as Stoat22 } from '../22-editing/Stoat';
 
@@ -35,7 +36,7 @@ afterEach(() => {
   held.guides = null;
 });
 
-describe.each([['19', Stoat19], ['21', Stoat21], ['22', Stoat22]])('step %s', (_step, Stoat) => {
+describe.each([['19', Stoat19], ['20', Stoat20], ['21', Stoat21], ['22', Stoat22]])('step %s', (_step, Stoat) => {
   function open() {
     const view = render(<Stoat />);
     const press = (name: string) => fireEvent.click(view.getByRole('button', { name }));

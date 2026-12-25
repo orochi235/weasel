@@ -1,5 +1,5 @@
 import {
-  ANY_MODS, ActionDisabledReason, SNAP_ROLES, SNAP_ROLE_MODS, defineAction, gesturing, not, snapMods, worldPoseOf,
+  ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, gesturing, not, snapMods, worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { BOX_CENTERS } from './centers';
@@ -119,11 +119,10 @@ function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): Su
     actions: [connectAction, grabHandleAction],
     bindings: [
       // --8<-- [start:drag-binding]
-      // The snap modifiers may be held from the press. A spec naming no mods matches only an unmodified press.
-      { spec: { kind: 'drag', target, mods: SNAP_ROLE_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
+      // The handle claims a press with any modifiers held, and a spec naming no mods matches only an unmodified one.
+      // `snapMods` still reads Shift and Ctrl from each move.
+      { spec: { kind: 'drag', target, mods: ANY_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
       // --8<-- [end:drag-binding]
-      // A click takes any modifiers: the handle claims the press whatever is held, and a click no binding takes would
-      // be dropped.
       { spec: { kind: 'click', target, mods: ANY_MODS }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
     ],
   };

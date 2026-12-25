@@ -1,4 +1,0 @@
-/* Step 19 lays Stoat out as step 16 does: the canvas narrows with the frame up to 560 by 320, the sidebar is held
-   between the overview it holds and the room the canvas leaves, and the panels go under the canvas when the frame is
-   too narrow for both. The rulers draw over the canvas's stage, so they follow it as it narrows. */
-@import '../16-tools/Stoat.css';

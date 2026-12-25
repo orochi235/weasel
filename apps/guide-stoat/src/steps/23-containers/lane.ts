@@ -4,11 +4,16 @@ import { rowSlots, slots } from '@weasel-js/guides';
 // --8<-- [start:lane-layout-key]
 /** The key the lane's layout is registered under: what a saved file holds in place of the function. */
 export const LANE_LAYOUT_KEY = 'stoat:lane';
-/** A lane's layout: its children in one row of slots, spaced evenly across the lane however many there are. */
-export const LANE_LAYOUT = slots<RectPose>({ arrangement: rowSlots() });
-// --8<-- [end:lane-layout-key]
 /** How many boxes a lane holds. */
 export const LANE_SLOTS = 4;
+const row = rowSlots();
+/** A lane's layout: its children in one row of slots, spaced evenly across the lane, up to `LANE_SLOTS`. Past that
+ *  the row is short of slots, so the scene takes back whatever edit put one more box in, a duplicate as much as a
+ *  drop. */
+export const LANE_LAYOUT = slots<RectPose>({
+  arrangement: (bounds, count) => row(bounds, count).slice(0, LANE_SLOTS),
+});
+// --8<-- [end:lane-layout-key]
 /** What a full lane tells a drag held over it, and the button that adds to it. */
 export const LANE_FULL = 'The lane is full';
 

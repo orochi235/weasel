@@ -28,7 +28,7 @@ import { useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
-import { GridField } from '../21-surfaces/GridField';
+import { GridField } from '../20-schemas/GridField';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from '../23-containers/menus';

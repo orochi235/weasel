@@ -56,7 +56,9 @@ its children's poses in world coordinates. Between them they answer three questi
 
 `slots` takes its positions from an **arrangement**, a function from the container's bounds and a child count to
 that many slots. `rowSlots()` answers a line across the container, `gridSlots({ cols })` cell centers, and
-`ringSlots()` points around an ellipse. A lane is a row:
+`ringSlots()` points around an ellipse. An arrangement that answers fewer slots than the count caps the
+container: the scene takes back whatever edit would put a child past the last slot, a duplicate as much as a drop.
+A lane is a row of at most four:
 
 ```ts
 --8<-- "stoat/src/steps/23-containers/lane.ts:lane-layout-key"
@@ -69,8 +71,8 @@ group. Under a mark each box is pressed on its own.
 A file cannot hold the function in `layout`. The scene's `registry` lists it under a key, `toJSON` writes the
 node's `layoutKey: 'stoat:lane'` by finding the function in that table, and a load reads the key back to the
 function. `toJSON` throws on a layout the registry does not hold. Stoat's `file.ts` saves and loads through the
-scene, so it is unchanged. The end of `document.ts` has the lane, a box for the second page, and the options `useScene` makes the scene
-from:
+scene, so it is unchanged. The end of `document.ts` has everything the pages hold when Stoat opens, the lane and a box
+for the second page among it, and the options `useScene` makes the scene from:
 
 ```ts
 --8<-- "stoat/src/steps/23-containers/document.ts:create-stoat-scene"
@@ -251,6 +253,7 @@ The first test pins that the lane places a box added past its edge, that a secon
 one undo reverses both, because the reflow is inside the entry. The second pins a drag into the lane: Start takes
 the first slot, the box already there takes the second, and the history gains one entry. The third reads the
 inspector: Later, on page 2, shows the X Start has on page 1, and a box in the lane shows its X in the lane's
-millimeters. The fourth pins "Add page" as one entry that undo removes. The last saves, undoes, and reopens,
-then adds a box to show the lane's layout came back by its key. They run in a real browser because the canvas
-needs WebGL.
+millimeters. The fourth pins "Add page" as one entry that undo removes. The fifth saves, undoes, and reopens,
+then adds a box to show the lane's layout came back by its key. The last hides a page, then the page run, then the
+layer, and checks that each takes the page's caption with it and that undo brings it back. They run in a real
+browser because the canvas needs WebGL, in a viewport wide enough for the whole canvas beside the panels.

@@ -1,5 +1,5 @@
 import {
-  ActionDisabledReason, SNAP_ROLES, SNAP_ROLE_MODS, defineAction, gesturing, not, snapMods, worldPoseOf,
+  ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, gesturing, not, snapMods, worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { BOX_CENTERS } from '../19-snapping/centers';
@@ -48,10 +48,16 @@ export const connectAction = defineAction({
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
       const start = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || !start) return {};
-      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there.
+      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. It passes
+      // through anything that is not a box, so a link over a box does not hide it from the drop.
       const boxAt = (at: At): NodeId | null => {
-        const id = nodeAtPoint(at, [from]);
-        return id && scene.get(id)?.data?.role === 'box' ? id : null;
+        const passed = [from];
+        let id = nodeAtPoint(at, passed);
+        while (id && scene.get(id)?.data?.role !== 'box') {
+          passed.push(id);
+          id = nodeAtPoint(at, passed);
+        }
+        return id;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
       // and the box centers, but not the grid.
@@ -65,17 +71,23 @@ export const connectAction = defineAction({
         const p = move.drag?.current ?? move.world;
         at = snap ? snap.at(p, snapMods(move)).point : p;
       };
+      // The source's center now: it may have moved, or gone, since the press. Gone, or no longer a box, it links nothing.
+      const source = () => (scene.get(from)?.data?.role === 'box' ? centerOf(scene, from) : null);
       return {
         kind: 'connect',
         onMove: follow,
-        overlay: () => ({ kind: 'polyline', points: [start, at], role: 'connector' }),
+        overlay: () => {
+          const a = source();
+          return a ? { kind: 'polyline', points: [a, at], role: 'connector' } : null;
+        },
         onEnd(end, reason) {
           try {
             if (reason === 'cancel') return;
             follow(end);
-            const to = boxAt(at);
+            const a = source();
+            const to = a ? boxAt(at) : null;
             const toCenter = to ? centerOf(scene, to) : null;
-            if (to && toCenter) addLink(scene, from, to, start, toCenter);
+            if (a && to && toCenter) addLink(scene, from, to, a, toCenter);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();
@@ -105,9 +117,9 @@ function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): Su
     layers: [createConnectLayer(sceneOf)],
     actions: [connectAction, grabHandleAction],
     bindings: [
-      // The snap modifiers may be held from the press. A spec naming no mods matches only an unmodified press.
-      { spec: { kind: 'drag', target, mods: SNAP_ROLE_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
-      { spec: { kind: 'click', target }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
+      // The handle claims a press whatever is held with it, and a spec naming no mods matches only an unmodified one.
+      { spec: { kind: 'drag', target, mods: ANY_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
+      { spec: { kind: 'click', target, mods: ANY_MODS }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
     ],
   };
 }

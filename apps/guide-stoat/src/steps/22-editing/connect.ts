@@ -117,6 +117,7 @@ function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): Su
     actions: [connectAction, grabHandleAction],
     bindings: [
       // The handle claims a press with any modifiers held, and a spec naming no mods matches only an unmodified one.
+      // `snapMods` still reads Shift and Ctrl from each move.
       { spec: { kind: 'drag', target, mods: ANY_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
       { spec: { kind: 'click', target, mods: ANY_MODS }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
     ],

@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
@@ -57,6 +58,8 @@ function inSlot(index: number, count: number): At {
 /** Stoat at 100%, where a world unit is a CSS pixel on the first page, with ways to drag on the canvas, press
  *  keys, and read the history, the list of boxes, and the pages' captions. */
 async function atHome() {
+  // Wide enough for the canvas at its full 560 by 320 beside the sidebar, so its CSS pixels are the points above.
+  await page.viewport(1280, 800);
   const view = render(<Stoat />);
   const canvas = view.container.querySelector('canvas')!;
   const button = (name: string) => view.getByRole('button', { name });
@@ -190,4 +193,17 @@ it('reopens a saved file with its pages, and with a lane that still lays out', a
   tap('b');
   await expect.poll(() => color(inSlot(1, 2))).toBe(BOX_2);
   expect(color(inSlot(0, 2))).toBe(BOX_1);
+});
+
+it("hides a page's name with the page, the run of pages, or the layer, and undo brings it back", async () => {
+  const { view, button, captions } = await atHome();
+  expect(captions()).toEqual(['Page 1', 'Page 2']);
+  for (const [name, left] of [
+    [/^Show .* \(page\)$/, ['Page 2']], [/^Show .* \(page run\)$/, []], ['Show boxes layer', []],
+  ] as const) {
+    fireEvent.click((await view.findAllByRole('checkbox', { name }))[0]);
+    await expect.poll(captions).toEqual(left);
+    fireEvent.click(button('Undo'));
+    await expect.poll(captions).toEqual(['Page 1', 'Page 2']);
+  }
 });
