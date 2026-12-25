@@ -12,7 +12,10 @@ const VARIANTS: BadgeVariant[] = ['outline', 'solid', 'subtle'];
 /** The `argTypes` hiding the controls a story's render sets for itself or leaves unread. */
 const fixed = (...names: string[]) => Object.fromEntries(names.map((name) => [name, { table: { disable: true } }]));
 /** Every control the stories share, for a render that reads none of them. */
-const ALL = ['children', 'shape', 'grade', 'emphasis', 'variant', 'size', 'bloat', 'padding', 'crawl', 'shapeParams'];
+const ALL = ['children', 'shape', 'grade', 'emphasis', 'variant', 'size', 'padding'];
+/** Shown again for a story whose badges read it: `bloat` and `crawl` act only on composed outlines, which a CSS pill
+ *  has none of, so the shared table hides them. */
+const shown = (...names: string[]) => Object.fromEntries(names.map((name) => [name, { table: { disable: false } }]));
 
 const meta: Meta<typeof Badge> = {
   title: 'ui/Badge',
@@ -34,6 +37,7 @@ const meta: Meta<typeof Badge> = {
     bloat: {
       control: { type: 'range', min: -10, max: 20, step: 0.25 },
       description: 'Edge bloat: offsets every base perimeter sample outward by N CSS px before compose effects. Negative shrinks. Compose mode only.',
+      table: { disable: true },
     },
     padding: {
       control: 'text',
@@ -42,10 +46,12 @@ const meta: Meta<typeof Badge> = {
     crawl: {
       control: { type: 'range', min: 0, max: 2, step: 0.05 },
       description: 'Continuously shifts perimeter-pattern shapes (beavis, cloud). 0 = off; value = cycles per second.',
+      table: { disable: true },
     },
     shapeParams: {
       control: 'object',
       description: "Shape-specific params, e.g. { erosion: 0.5 } for square/notched, { left: 'outward', right: 'inward' } for ribbon.",
+      table: { disable: true },
     },
     onClick: { table: { disable: true } },
     onRemove: { table: { disable: true } },
@@ -69,10 +75,7 @@ export const AllShapes: Story = {
     emphasis: 'low',
     variant: 'outline',
   },
-  argTypes: {
-    shape: { table: { disable: true } },
-    shapeParams: { table: { disable: true } },
-  },
+  argTypes: { ...fixed('shape'), ...shown('bloat', 'crawl') },
   render: (args) => (
     <div className={`${st.row} ${st.wrappingRow}`}>
       {BADGE_SHAPES.map((shape) => <Badge key={shape} {...({ ...args, shape } as BadgeProps)}>{args.children}</Badge>)}
@@ -279,13 +282,14 @@ export const RemovableWrapping: Story = {
 export const ComposeShowcase: Story = {
   tags: ['gallery'],
   name: 'Compose: base + effects',
-  args: { children: 'COMPOSE', grade: 'danger', variant: 'solid' },
-  // Each sample names its own label and base, which replaces the shape.
-  argTypes: fixed('children', 'shape', 'shapeParams'),
+  // Each sample names its own label, look, and base, which replaces the shape.
+  argTypes: { ...fixed('children', 'shape', 'grade', 'emphasis', 'variant'), ...shown('bloat', 'crawl') },
   render: (args) => (
     <div className={st.showcase}>
       <Badge
         {...args}
+        grade="danger"
+        variant="solid"
         base="chamfered-rect"
         baseParams={{ chamfer: 8 }}
         effects={[{ type: 'spikes', params: { count: 48, length: 10, baseWidth: 3, vertScale: 1.4, diagonalScale: 0.55 } }]}
