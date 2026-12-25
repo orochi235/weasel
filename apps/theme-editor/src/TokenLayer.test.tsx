@@ -217,6 +217,40 @@ describe('<TokenLayer>', () => {
     }
   });
 
+  it('opens a folded section to reach the token a jump names, again after it is folded again, and not on an edit', () => {
+    const scrollIntoView = vi.fn();
+    const proto = Element.prototype as unknown as { scrollIntoView?: () => void };
+    const had = proto.scrollIntoView;
+    proto.scrollIntoView = scrollIntoView;
+    try {
+      const layer = (highlight: readonly string[], def: ThemeDefinition = tiny) => (
+        <TokenLayer layer="pins" draft={def} result={derive(def, { mode: 'dark' }, lookupOf(def))} merged={mergeChain(def, lookupOf(def))} selection={{ mode: 'dark' }} highlight={highlight} onChange={vi.fn()} />
+      );
+      const none: readonly string[] = [];
+      const { rerender } = renderWithIcons(layer(none));
+      const fold = () => fireEvent.click(screen.getByRole('button', { name: 'Color' }));
+      const row = () => screen.queryByRole('textbox', { name: 'brand-ink value' });
+      fold();
+      expect(row()).toBeNull();
+      const jump = ['brand-ink'];
+      rerender(layer(jump));
+      expect(row()).toBeInTheDocument();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      fold();
+      expect(row()).toBeNull();
+      // An edit, the jump unchanged, leaves the section folded.
+      const edited = { ...tiny, pins: { 'brand-ink': { value: '#654321', type: 'color' } } } as ThemeDefinition;
+      rerender(layer(jump, edited));
+      rerender(layer(jump, tiny));
+      expect(row()).toBeNull();
+      rerender(layer(['brand-ink']));
+      expect(row()).toBeInTheDocument();
+      expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    } finally {
+      proto.scrollIntoView = had;
+    }
+  });
+
   it('looks for a highlighted token whose name holds a quote or a backslash without throwing', () => {
     expect(() => renderLayer('pins', tiny, ['a"b\\c'])).not.toThrow();
   });

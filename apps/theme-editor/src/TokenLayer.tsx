@@ -1,8 +1,8 @@
 import { getOwn } from '@weasel-js/registry';
 import type { AxisChoice, PinObject, ThemeDefinition, Varying } from '@weasel-js/theme';
 import type { DeriveResult } from '@weasel-js/theme/engine';
-import { type OnTokenChange, type TokenChange, TokenPanel } from '@weasel-js/ui/components/TokenPanel';
-import { useEffect, useRef } from 'react';
+import { type OnTokenChange, type TokenCategory, type TokenChange, TokenPanel, tokenCategory } from '@weasel-js/ui/components/TokenPanel';
+import { useEffect, useRef, useState } from 'react';
 import styles from './ThemeEditor.module.css';
 import { layerEntries } from './theme/entries';
 import { LAYERS, clearPinAt, keepNumberness, leafAt, reachableAt, tokenValueFromText, setPin, writeAlong, writeAt, type LayerId } from './theme/model';
@@ -60,14 +60,32 @@ export function TokenLayer({ layer, draft, result, merged, selection, highlight,
   const entries = layerEntries(layer, draft, result, selection, merged);
   const label = LAYERS.find((l) => l.id === layer)!.label;
 
+  // Sections the user folded. A jump opens the one holding its token, since a folded section renders no rows to scroll to;
+  // each jump is a new `highlight`, so the same link reopens a section closed since, and an edit opens nothing.
+  const [collapsed, setCollapsed] = useState<Partial<Record<TokenCategory, boolean>>>({});
+  const latest = useRef(entries);
+  latest.current = entries;
+  const pending = useRef<string | null>(null);
   useEffect(() => {
     const first = highlight[0];
-    if (first === undefined) return;
+    const entry = first === undefined ? undefined : latest.current.find((e) => e.name === first);
+    pending.current = entry ? entry.name : null;
+    if (!entry) return;
+    const category = tokenCategory(entry);
+    setCollapsed((c) => (c[category] ? { ...c, [category]: false } : c));
+  }, [highlight]);
+  // After the commit that opened the section, so its row exists to scroll to.
+  useEffect(() => {
+    const first = pending.current;
+    if (first === null) return;
     // A token is a row's group label, and a swatch's in a color family. Compared as text: a token name is the user's, and
     // a quote or backslash in it would break a selector.
     const labeled = ref.current?.querySelectorAll('[aria-label]') ?? [];
-    Array.from(labeled).find((el) => el.getAttribute('aria-label') === first)?.scrollIntoView?.({ block: 'nearest' });
-  }, [highlight]);
+    const found = Array.from(labeled).find((el) => el.getAttribute('aria-label') === first);
+    if (!found) return;
+    pending.current = null;
+    found.scrollIntoView?.({ block: 'nearest' });
+  });
 
   const write: OnTokenChange = (changes) => {
     const next = changes.reduce((def, change) => withChange(def, change, { layer, result, merged, selection }), draft);
@@ -86,7 +104,14 @@ export function TokenLayer({ layer, draft, result, merged, selection, highlight,
   }
   return (
     <div ref={ref} className={styles.tableScroll}>
-      <TokenPanel tokens={entries} onInput={write} onChange={write} namePrefix={layer === 'seeds' ? 'seeds.' : ''} />
+      <TokenPanel
+        tokens={entries}
+        onInput={write}
+        onChange={write}
+        collapsed={collapsed}
+        onCollapsedChange={(category, closed) => setCollapsed((c) => ({ ...c, [category]: closed }))}
+        namePrefix={layer === 'seeds' ? 'seeds.' : ''}
+      />
     </div>
   );
 }
