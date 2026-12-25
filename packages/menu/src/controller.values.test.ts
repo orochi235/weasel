@@ -3,6 +3,7 @@ import { createMenuController } from './controller';
 import type { MenuColorEntry, MenuEntry, MenuNumberEntry, MenuTextEntry } from './entries';
 import { keyStep } from './keys';
 import { menuNumberText } from './numberText';
+import { menuNumberCanStep } from './numberValues';
 
 function setup(value: number | undefined | null = 8, extra: Partial<MenuNumberEntry> = {}) {
   const set = vi.fn();
@@ -18,6 +19,14 @@ function setup(value: number | undefined | null = 8, extra: Partial<MenuNumberEn
 }
 
 describe('a number row', () => {
+  it('reports no step for a disabled row, as spin takes none', () => {
+    const { c, zoom } = setup(5, { disabled: true, min: 0, max: 10 });
+    expect(menuNumberCanStep(zoom, 5, 1)).toBe(false);
+    expect(menuNumberCanStep(zoom, 5, -1)).toBe(false);
+    expect(c.spin(zoom, 'ArrowUp')).toBe(false);
+    expect(menuNumberCanStep({ ...zoom, disabled: false }, 5, 1)).toBe(true);
+  });
+
   it('is a row the highlight lands on, and so is a color row', () => {
     const { c } = setup();
     c.key('ArrowDown');
