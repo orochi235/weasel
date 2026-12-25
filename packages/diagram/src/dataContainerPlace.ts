@@ -25,18 +25,14 @@ export interface PlacedNodeSize {
   margin?: ClusterInset;
 }
 
-/** Fill `out` with where the nodes no `at` places sit: in rows across `seat`'s body, in order, each clear of
- *  `occupied`, the footprints of what already sits there. */
-function seedRows(
-  out: Map<string, Rect>, ids: readonly string[], body: Rect, sizes: ReadonlyMap<string, PlacedNodeSize>, pad: number,
-  occupied: readonly Rect[],
-): void {
+/** Where each item lands, by its footprint: in rows across `body`, in order, wrapping at its width, each clear of
+ *  `occupied`, the footprints of what already sits there. Answers each footprint's top-left. */
+function seedRows(body: Rect, items: readonly { width: number; height: number }[], pad: number, occupied: readonly Rect[]): Vec2[] {
   const left = body.x + pad;
   let x = left;
   let y = body.y + pad;
   let bottom = y;
-  for (const id of ids) {
-    const { width, height } = sizes.get(id)!;
+  return items.map(({ width, height }) => {
     for (;;) {
       if (x > left && x + width > body.x + body.width - pad) {
         x = left;
@@ -49,21 +45,44 @@ function seedRows(
       x = hit.x + hit.width + pad;
       bottom = Math.max(bottom, hit.y + hit.height);
     }
-    out.set(id, { x, y, width, height });
+    const at = { x, y };
     x += width + pad;
     bottom = Math.max(bottom, y + height);
-  }
+    return at;
+  });
 }
+
+/** Something seeded as one: a node's footprint, or a fitted container with all it holds. `place` puts its footprint's
+ *  top-left at a point; `rank` is its first id's place in the data, which seeding follows. */
+interface Seedable {
+  width: number;
+  height: number;
+  rank: number;
+  place(at: Vec2): void;
+}
+
+const unionOf = (rs: readonly Rect[]): Rect => {
+  const x = minOf(rs, (b) => b.x), y = minOf(rs, (b) => b.y);
+  return { x, y, width: maxOf(rs, (b) => b.x + b.width) - x, height: maxOf(rs, (b) => b.y + b.height) - y };
+};
+
+const insetBy = (r: Rect, i: ClusterInset): Rect =>
+  ({ x: r.x - i.left, y: r.y - i.top, width: r.width + i.left + i.right, height: r.height + i.top + i.bottom });
 
 /**
  * Every region's box, and where each node inside a boxed region sits. A node
- * with an `at` moves by as much as layout moved its outermost boxed region;
- * one without is seeded in its nearest boxed region's body, clear of what sits there. A fitted
- * container's box is the union of what it holds, grown by its inset.
- * `placed` is where layout put everything it saw.
+ * with an `at` moves by as much as layout moved its outermost boxed region.
+ * The rest are seeded in their nearest boxed region's body, clear of what sits
+ * there, by footprint, innermost first: a node by its box grown by its margin,
+ * and a fitted container as one item the size of its fitted box, its members
+ * seeded inside it first and carried along. A fitted container already holding
+ * something placed stays where that puts it, its other members seeded clear of
+ * that, and its whole box counts as occupied for its siblings. A fitted
+ * container's box is the union of what it holds, grown by its inset. `placed`
+ * is where layout put everything it saw.
  */
 export function placeContainers(
-  { regions, parentOf }: DataRegions,
+  { regions }: DataRegions,
   layout: ContainerLayout,
   placed: ReadonlyMap<string, Rect>,
   sizes: ReadonlyMap<string, PlacedNodeSize>,
@@ -79,14 +98,12 @@ export function placeContainers(
   };
   const out = new Map<string, Rect>();
   const seated = new Map(sizes);
-  const empty: string[] = [];
   for (const r of regions) {
     if (r.fitted || r.role === 'lane') continue;
     const own = placed.get(r.id);
     const d = delta(r.id);
     const box = own ?? (r.box !== undefined ? { ...r.box, x: r.box.x + d.x, y: r.box.y + d.y } : null);
     if (box === null) {
-      empty.push(r.id);
       seated.set(r.id, EMPTY_CONTAINER);
       continue;
     }
@@ -100,42 +117,88 @@ export function placeContainers(
     const stacked = stackedLanes(r.axis, pool.box, containerShape('pool', r.axis).header, lanes.map((l, i) => ({ id: l.id, size: pool.sizes[i]! })));
     for (const [id, pose] of stacked) out.set(id, pose);
   }
-  const seatOf = (id: string): DataRegion | undefined => {
-    let at = byId.get(parentOf.get(id) ?? '');
-    while (at !== undefined && at.fitted) at = byId.get(at.parent ?? '');
-    return at;
-  };
-  const unseated = new Map<DataRegion, string[]>();
   for (const [id, size] of seated) {
-    if (!layout.hidden.has(id) || (byId.has(id) && !empty.includes(id))) continue;
-    if (size.at !== undefined) {
-      const d = delta(id);
-      out.set(id, { x: size.at.x + d.x, y: size.at.y + d.y, width: size.width, height: size.height });
-      continue;
-    }
-    const seat = seatOf(id)!;
-    unseated.set(seat, [...(unseated.get(seat) ?? []), id]);
+    if (!layout.hidden.has(id) || size.at === undefined || out.has(id)) continue;
+    const d = delta(id);
+    out.set(id, { x: size.at.x + d.x, y: size.at.y + d.y, width: size.width, height: size.height });
   }
   const footprint = (id: string): Rect | undefined => {
     if (byId.has(id)) return out.get(id);
     const at = out.get(id) ?? placed.get(id);
     return at === undefined ? undefined : grownBy(at, sizes.get(id)?.margin);
   };
-  for (const [seat, ids] of unseated) {
-    const occupied = [...out.keys()].filter((id) => seatOf(id) === seat).map(footprint).filter((b): b is Rect => b !== undefined);
-    seedRows(out, ids, bodyBox(out.get(seat.id)!, containerShape(seat.role, seat.axis).header), seated, pad, occupied);
+  const order = new Map([...seated.keys()].map((id, i) => [id, i]));
+  const inset = fittedInset(pad);
+
+  /** What `holder` holds directly that is already placed, as footprints, and what is left to seed. */
+  const contentsOf = (holder: DataRegion, wrap: number): { fixed: Rect[]; free: Seedable[] } => {
+    const fixed: Rect[] = [];
+    const free: Seedable[] = [];
+    for (const id of holder.direct) {
+      const r = byId.get(id);
+      if (r?.role === 'lane') continue;
+      if (r?.fitted === true) {
+        const block = fittedBlock(r, wrap - 2 * pad - inset.left - inset.right);
+        if (block === null) continue;
+        if ('box' in block) fixed.push(block.box);
+        else free.push(block);
+        continue;
+      }
+      const at = out.has(id) ? footprint(id) : undefined;
+      if (at !== undefined) {
+        fixed.push(at);
+        continue;
+      }
+      const size = seated.get(id);
+      if (size === undefined || !layout.hidden.has(id)) continue;
+      const m = byId.has(id) ? undefined : size.margin;
+      const [left, top] = [m?.left ?? 0, m?.top ?? 0];
+      free.push({
+        width: size.width + left + (m?.right ?? 0),
+        height: size.height + top + (m?.bottom ?? 0),
+        rank: order.get(id) ?? Infinity,
+        place: (p) => out.set(id, { x: p.x + left, y: p.y + top, width: size.width, height: size.height }),
+      });
+    }
+    free.sort((a, b) => a.rank - b.rank);
+    return { fixed, free };
+  };
+
+  /** A hidden fitted container seeded innermost first: its box, where something it holds is placed already, else one
+   *  item the size of its fitted box that carries its members along. `null` where it holds nothing to place. */
+  function fittedBlock(r: DataRegion, wrap: number): { box: Rect } | Seedable | null {
+    const { fixed, free } = contentsOf(r, wrap);
+    if (fixed.length > 0) {
+      const there = unionOf(fixed);
+      const body = { x: there.x - pad, y: there.y - pad, width: Math.max(there.width + 2 * pad, wrap), height: Infinity };
+      const at = seedRows(body, free, pad, fixed);
+      free.forEach((item, i) => item.place(at[i]!));
+      return { box: insetBy(unionOf([...fixed, ...free.map((item, i) => ({ ...at[i]!, width: item.width, height: item.height }))]), inset) };
+    }
+    if (free.length === 0) return null;
+    const local = seedRows({ x: 0, y: 0, width: wrap, height: Infinity }, free, pad, []);
+    const box = insetBy(unionOf(free.map((item, i) => ({ ...local[i]!, width: item.width, height: item.height }))), inset);
+    return {
+      width: box.width,
+      height: box.height,
+      rank: Math.min(...free.map((item) => item.rank)),
+      place: (p) => free.forEach((item, i) => item.place({ x: p.x - box.x + local[i]!.x, y: p.y - box.y + local[i]!.y })),
+    };
+  }
+
+  for (const seat of regions) {
+    if (seat.fitted || seat.role === 'pool') continue;
+    const box = out.get(seat.id);
+    if (box === undefined) continue;
+    const body = bodyBox(box, containerShape(seat.role, seat.axis).header);
+    const { fixed, free } = contentsOf(seat, body.width);
+    const at = seedRows(body, free, pad, fixed);
+    free.forEach((item, i) => item.place(at[i]!));
   }
   for (const r of [...regions].reverse()) {
     if (!r.fitted) continue;
     const rs = r.direct.map(footprint).filter((b): b is Rect => b !== undefined);
-    const inset = fittedInset(pad);
-    const x = minOf(rs, (b) => b.x) - inset.left;
-    const y = minOf(rs, (b) => b.y) - inset.top;
-    out.set(r.id, {
-      x, y,
-      width: maxOf(rs, (b) => b.x + b.width) + inset.right - x,
-      height: maxOf(rs, (b) => b.y + b.height) + inset.bottom - y,
-    });
+    if (rs.length > 0) out.set(r.id, insetBy(unionOf(rs), inset));
   }
   return out;
 }
