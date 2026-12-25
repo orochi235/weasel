@@ -143,6 +143,11 @@ export function createViewportZoomAction(
       run(deps, params) {
         const view = deps.view;
         if (!view) return;
+        // A trigger naming no kind zooms in one step, params or none. One carrying a wheel or pinch sample without
+        // its kind is a binding that forgot it: zooming in on every tick of it, scrolling out included, is wrong, so
+        // it passes, as an unknown kind does.
+        const kind = params?.kind ?? (params?.deltaY === undefined && params?.scale === undefined ? 'in' : undefined);
+        if (kind === undefined) return 'pass';
         // A camera input catches the view, as a drag-pan press does.
         view.stopDecay?.();
         const debug = deps.debug;
@@ -153,8 +158,6 @@ export function createViewportZoomAction(
           const [wx, wy] = screenToWorld(anchor.x, anchor.y, viewToTransform(from));
           debug.recordViewport('zoom', from, to, { x: wx, y: wy });
         };
-        // A trigger with no params at all zooms in one step.
-        const kind = params === undefined ? 'in' : params.kind;
 
         const canAnimate = tweenOpts !== null && typeof view.animate === 'function';
         const stepTo = (target: View, ms?: number) => {
@@ -227,7 +230,7 @@ export function createViewportZoomAction(
             break;
           }
           default:
-            break;
+            return 'pass';
         }
       },
     },
