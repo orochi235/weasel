@@ -187,6 +187,17 @@ describe('Set Path', () => {
     expect(hidden(scene, 'q')).toBe(false);
   });
 
+  it('is disabled for a path with no length to lay along', () => {
+    const { scene, deps, select, fx } = textAlong();
+    scene.add({
+      ...line('dot', 0),
+      pose: { x: 10, y: 10, width: 0, height: 0 },
+      data: { path: { kind: 'polygon', commands: new Uint8Array([0, 1]), coords: new Float32Array([0, 0, 0, 0]), fillRule: 'nonzero' } },
+    } as never);
+    select([fx, 'dot']);
+    expect(setEffectPathAction.enabled!(deps)).toBe(ActionDisabledReason.NotApplicable);
+  });
+
   it('is disabled where the path derives from the effect, or is already its source', () => {
     const { deps, select, selected, fx } = textAlong();
     select([fx, 'r']);
