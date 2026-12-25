@@ -116,7 +116,7 @@ function placedSpecs<TLayer extends string>(
   // A plot root's scene data is the plot package's, which a diagram scene carries as it carries any node's.
   const plots = pages.flatMap(({ page, at }) => (page.kind === 'plot' ? plotPageSpecs(page, at, { layer, ...draw }) as unknown as DiagramSpec<TLayer>[] : []));
   // An embed's group is minted last, free of every id the rest of the document draws.
-  const taken = new Set([...drawn, ...sequences, ...plots].map((s) => s.id as string));
+  const taken = new Set([...drawn, ...sequences, ...plots].flatMap((s) => (s.id !== undefined ? [s.id as string] : [])));
   const embeds = embedSpecs(graphs, drawn, draw, taken);
   return [...[...drawn, ...embeds, ...sequences].map((s) => ({ ...s, layer })) as DiagramSpec<TLayer>[], ...plots];
 }

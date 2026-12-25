@@ -62,7 +62,7 @@ describe('documentFromScene', () => {
     const turned = () => {
       const scene = createScene<unknown, string, RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
       for (const spec of diagramScene({ nodes: [{ id: 'a', at: { x: 500, y: 400 }, width: 200, height: 20 }], edges: [] }, { layout: 'none' })) scene.add(spec as never);
-      scene.update('a' as never, { pose: { ...(scene.get('a' as never)!.pose as RectPose), rotation: Math.PI / 2 } });
+      scene.setPose('a' as never, { ...(scene.get('a' as never)!.pose as RectPose), rotation: Math.PI / 2 });
       return scene;
     };
     const page = asGraph(documentFromScene(turned()).pages[0]!);
@@ -134,7 +134,8 @@ describe('documentFromScene', () => {
     expect(read({ id: 'broken' }, paper)).toBe('paper');
     const custom = { ...paper, id: 'mine' };
     expect(read('from-a-newer-build', custom)).toBe(custom);
-    expect(read(custom, paper)).toBe(custom);
+    // The scene's doc holds its own copy of a whole theme, written back as it holds it.
+    expect(read(custom, paper)).toEqual(custom);
     expect(read('paper', DIAGRAM_THEMES.night)).toBe('paper');
   });
 

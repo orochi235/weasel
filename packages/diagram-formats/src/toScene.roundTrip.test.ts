@@ -170,7 +170,7 @@ describe('a turned or mirrored embed through Diagram JSON', () => {
     const read = back.embeds![0]!;
     close(read as never, { ...(embed.rotation !== undefined ? { rotation: embed.rotation } : {}), ...(embed.transform ? { transform: embed.transform } : {}) });
     close(read.box as never, embed.kind === 'plot' ? embed.box as never : { x: embed.box.x, y: embed.box.y });
-    expect(documentFromScene(reopened(back))).toEqual(back);
+    expect(documentFromScene(reopened({ pages: [back] })).pages[0]).toEqual(back);
   });
 
   it('turns one in a container on its own root, the container upright', () => {
@@ -185,7 +185,7 @@ describe('a turned or mirrored embed through Diagram JSON', () => {
   it('records the turn of a group it was drawn in, turned in the scene', () => {
     const scene = reopened(docOf([pie]));
     const group = scene.get('pie' as NodeId)!.parent!;
-    scene.update(group as never, { pose: { ...(scene.get(group as never)!.pose as RectPose), rotation: 1 } });
+    scene.setPose(group as never, { ...(scene.get(group as never)!.pose as RectPose), rotation: 1 });
     const read = (documentFromScene(scene).pages[0] as GraphPage).embeds![0]!;
     close(read as never, { rotation: 1 });
     close(read.box as never, pie.box as never);

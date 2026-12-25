@@ -63,7 +63,7 @@ export function embedSpecs(
           id: embed.id, box: local, theme: plotThemeOf(draw.theme), ...(draw.measure ? { measure: plotMeasureOf(draw.measure) } : {}),
         }) as unknown as DiagramSpec[]
         : sequenceSpecs(embed.data, { id: embed.id, at: { x: local.x, y: local.y }, theme: draw.theme, ...(draw.measure ? { measure: draw.measure } : {}) });
-      for (const s of specs) taken.add(s.id);
+      for (const s of specs) if (s.id !== undefined) taken.add(s.id);
       drawn.push({ embed, box, ...(holder !== undefined ? { parent: embed.container! } : {}), specs });
     }
   }
