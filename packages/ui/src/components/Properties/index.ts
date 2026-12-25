@@ -45,6 +45,8 @@ export { PropertyPanel } from './PropertyPanel';
 export { PropertyRow } from './PropertyRow';
 export type { PropertyRowScope, RowScopeProps, RowState } from './rowScope';
 export { RowScope, usePropertyRow } from './rowScope';
+export type { BareRowProps } from './rowError';
+export { BareRow } from './rowError';
 export type { ResetControlProps } from './ResetControl';
 export { ResetControl } from './ResetControl';
 export type { SubpanelProps } from './Subpanel';

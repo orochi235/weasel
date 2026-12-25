@@ -4,7 +4,7 @@
  * stop or cut them.
  */
 import type { ActionDeps } from '@weasel-js/routing';
-import { type Path, pxReach } from '@weasel-js/geom';
+import type { Path } from '@weasel-js/geom';
 import { type NodeId, nodeOutline, type PathNode, pathNodesOf, shownNodeOf, type AnyNode, type AnyScene } from '@weasel-js/core';
 import type { ImmediateParams } from '@weasel-js/routing';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
@@ -24,22 +24,21 @@ export type StrokePressParams = {
   radiusPx?: number;
 } & Pick<ImmediateParams, 'press' | 'world'>;
 
-/** A world point, and how far from it a stroke may be in world units. */
+/** A world point, how far from it on screen a stroke may be, and the view's per-axis scale that measures it. */
 export interface StrokePress {
   at: { x: number; y: number };
-  radius: number;
   radiusPx: number;
   scale: { x: number; y: number };
 }
 
-/** The press in `params` — a click's, or else a hover's pointer — and its
- *  reach, `radiusPx` at the view's scale; null with neither point. */
+/** The press in `params` — a click's, or else a hover's pointer — its reach
+ *  in screen px, and the view's scale; null with neither point. */
 export function pressOf(deps: ActionDeps, p: Readonly<StrokePressParams> | undefined): StrokePress | null {
   const at = p?.press ?? p?.world;
   if (!at) return null;
   const scale = deps.view?.get().scale ?? { x: 1, y: 1 };
   const radiusPx = p?.radiusPx ?? DEFAULT_STROKE_REACH_PX;
-  return { at, radius: pxReach(radiusPx, scale), radiusPx, scale };
+  return { at, radiusPx, scale };
 }
 
 type OrderedScene = AnyScene;

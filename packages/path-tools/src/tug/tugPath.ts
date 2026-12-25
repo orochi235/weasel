@@ -117,17 +117,24 @@ export const tugPathAction = inPlane(defineAction({
         dep.applyEdit(id, done.path, distance < 0 ? 'Shorten path' : LABEL, done.origins, undefined, index !== -1 ? [index] : undefined);
       };
 
+      // One sample of the drag, a move's or the release's: recorded for `replay`, then previewed.
+      const sample = (ctx: InvocationCtx): void => {
+        const toward = {
+          x: frame.point.x + ctx.world.x - press.x,
+          y: frame.point.y + ctx.world.y - press.y,
+        };
+        const flip = ctx.modifiers.shift;
+        const last = moves.at(-1);
+        if (!last || last.flip !== flip || last.toward.x !== toward.x || last.toward.y !== toward.y) moves.push({ toward, flip });
+        current = holds() ? step(resolveParams(opts?.params), toward, flip) : null;
+      };
+
       return {
         kind: 'tug',
-        onMove(moveCtx): void {
-          const toward = {
-            x: frame.point.x + moveCtx.world.x - press.x,
-            y: frame.point.y + moveCtx.world.y - press.y,
-          };
-          moves.push({ toward, flip: moveCtx.modifiers.shift });
-          current = holds() ? step(resolveParams(opts?.params), toward, moveCtx.modifiers.shift) : null;
-        },
-        onEnd(_endCtx, reason): void {
+        onMove: sample,
+        onEnd(endCtx, reason): void {
+          const releasedAtPress = endCtx.world.x === press.x && endCtx.world.y === press.y;
+          if (reason === 'commit' && !(moves.length === 0 && releasedAtPress)) sample(endCtx);
           const done = current;
           current = null;
           if (reason === 'cancel' || !done || !holds()) return;

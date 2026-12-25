@@ -5,18 +5,19 @@
  * `pathTools.warp`.
  */
 import {
-  type Action, type ActionDeps, ActionDisabledReason, defineAction, type ImmediateInvoker, type ImmediateParams, type OngoingHandle,
-  resolveParams,
+  type Action, type ActionDeps, ActionDisabledReason, defineAction, type ImmediateInvoker, type InvocationCtx,
+  type OngoingHandle, resolveParams,
 } from '@weasel-js/routing';
 import { createEmitter } from '@weasel-js/registry';
 import { transformPoint, invert, type Point } from '@weasel-js/geom';
-import { moveWarpControl, pathWarpMap, unwarpPoint, warpControls } from '@weasel-js/geom/warp';
+import { moveWarpControl, warpControls } from '@weasel-js/geom/warp';
 import {
   commitOps, type Op, quantizedShape, reshapeTo, pathOperationTags, type AnyScene,
 } from '@weasel-js/core';
 import { heldPathWarpOf, resolvePathWarp, withoutPathWarp } from './pathWarp';
 import {
-  freshWarp, freshWarpBox, storeWarp, WARP_LABELS, warpTargets, withWarpSettings, type WarpKind, type WarpSettings, type WarpTarget,
+  freshWarp, freshWarpBox, storeWarp, WARP_LABELS, warpTargets, withWarpSettings, type WarpKind, type WarpSettings,
+  type WarpTarget,
 } from './warpTargets';
 import { selectedWarpLeaves, selectedWarpPaths } from './warpSelection';
 import { outlineSession, type OutlineSession } from '../shared/outlineSession';
@@ -63,16 +64,16 @@ export function warpHandleScratchOf(hit: unknown): WarpHandleScratch | null {
     : null;
 }
 
-const REQUIRES: ('operands' | 'scene' | 'applyOps')[] = ['operands', 'scene', 'applyOps'];
+export const REQUIRES: ('operands' | 'scene' | 'applyOps')[] = ['operands', 'scene', 'applyOps'];
 /** What an action that begins a warp reads besides: text it converts first goes through these. */
-const BEGINS = [...REQUIRES, 'history', 'createOutlinesAdapter', 'notices'] as const;
+export const BEGINS = [...REQUIRES, 'history', 'createOutlinesAdapter', 'notices'] as const;
 
 /**
  * Convert the selected text to outlines for a warp beginning on it, in a
  * journal under `label`, and answer the box a fresh warp goes over: the one its
  * controls were shown on, around the text as it was.
  */
-function beginOnText(deps: ActionDeps, kind: WarpKind, label: string): { session: OutlineSession; box: ReturnType<typeof freshWarpBox> } {
+export function beginOnText(deps: ActionDeps, kind: WarpKind, label: string): { session: OutlineSession; box: ReturnType<typeof freshWarpBox> } {
   const leaves = selectedWarpLeaves(deps);
   const scene = deps.scene as AnyScene | undefined;
   const box = scene ? freshWarpBox(scene, leaves, kind) : null;
@@ -81,7 +82,8 @@ function beginOnText(deps: ActionDeps, kind: WarpKind, label: string): { session
   return { session, box };
 }
 
-function commitTargets(deps: ActionDeps, next: ReadonlyMap<string, { target: WarpTarget; shape: { pose: unknown; data: unknown } }>, label: string): void {
+/** Commit each target's new shape as one undo step under `label`. */
+export function commitTargets(deps: ActionDeps, next: ReadonlyMap<string, { target: WarpTarget; shape: { pose: unknown; data: unknown } }>, label: string): void {
   const ops: Op[] = [];
   for (const { target, shape } of next.values()) ops.push(...reshapeTo(target.node.node, shape, label));
   commitOps(deps, ops, label);
@@ -97,7 +99,9 @@ function grabControl(deps: ActionDeps, kind: WarpKind, label: string, scratch: W
   const { session, box } = fresh
     ? beginOnText(deps, kind, label)
     : { session: outlineSession(deps, [], label), box: undefined };
-  const targetsNow = () => warpTargets(deps, kind, settings, box)
+  /** The targets as the scene has them now. A drag passes the nodes it is `previewing`: they are shown at its own
+   *  preview pose, which their stored data does not match. */
+  const targetsNow = (previewing?: ReadonlySet<string>) => warpTargets(deps, kind, settings, box, previewing)
     .filter((t) => (fresh ? t.fresh : t.held.id === scratch.warpId));
   const targets = targetsNow();
   const first = targets[0];
@@ -110,8 +114,9 @@ function grabControl(deps: ActionDeps, kind: WarpKind, label: string, scratch: W
   }
   const [x, y] = first ? transformPoint(first.toWorld, control.x, control.y) : [control.x, control.y];
   /** The targets again once text still waiting has converted, or null while none has. */
-  const retarget = (): WarpTarget[] | null => (session.waiting() && session.convert().length > 0 ? targetsNow() : null);
-  return { session, targets, control: { x, y }, retarget };
+  const retarget = (previewing: ReadonlySet<string>): WarpTarget[] | null =>
+    (session.waiting() && session.convert().length > 0 ? targetsNow(previewing) : null);
+  return { session, targets, control: { x, y }, retarget, targetsNow };
 }
 
 /** Each target with its warp's control `index` moved to `world`, then remade under `tuned` when given, as `scene`'s
@@ -160,29 +165,51 @@ export function createWarpDragAction(kind: WarpKind, live?: WarpLive): Action {
         const settings = resolveParams(opts?.params) ?? {};
         const grabbed = grabControl(deps, kind, label, scratch, settings);
         if (!grabbed) return {};
-        const { session, control, retarget } = grabbed;
+        const { session, control, retarget, targetsNow } = grabbed;
         let { targets } = grabbed;
         const press = ctx.drag?.start ?? ctx.world;
         let current: Shapes = new Map();
         const publish = () => live?.set(new Map([...current].map(([id, e]) => [id, e.shape])));
-        // Where the last move put the control: a move that leaves it there keeps the previews it made.
+        // Where the control was last put: a move that leaves it there keeps the previews it made, unless text that
+        // was waiting has converted since. The release sets it too, so `replay` starts from where the drag ended.
         let last: Point | null = null;
+        const placed = (c: InvocationCtx): Point => {
+          const at = c.drag?.current ?? c.world;
+          return { x: control.x + at.x - press.x, y: control.y + at.y - press.y };
+        };
         return {
           kind: `${kind}.drag`,
           onMove(m): void {
-            const at = m.drag?.current ?? m.world;
-            const world = { x: control.x + at.x - press.x, y: control.y + at.y - press.y };
-            if (last !== null && last.x === world.x && last.y === world.y) return;
-            last = world;
-            targets = retarget() ?? targets;
+            const world = placed(m);
+            if (last !== null && last.x === world.x && last.y === world.y) {
+              const converted = retarget(new Set(current.keys()));
+              if (!converted) return;
+              targets = converted;
+            } else {
+              last = world;
+              targets = retarget(new Set(current.keys())) ?? targets;
+            }
             current = shapesWith(deps.scene as QuantizedScene, targets, scratch.index, world);
             publish();
           },
-          onEnd(_end, reason): void {
-            const done = current;
+          onEnd(end, reason): void {
+            const previewed = new Set(current.keys());
             current = new Map();
             live?.set(null);
-            if (reason === 'cancel' || done.size === 0) session.cancel();
+            const world = placed(end);
+            // A release at the press with no move in between edits nothing, and leaves text as it was.
+            const unmoved = last === null && world.x === control.x && world.y === control.y;
+            if (reason === 'cancel' || unmoved) {
+              session.cancel();
+              return;
+            }
+            last = world;
+            // What the release commits is built from the scene as it is now, with text that was waiting given one
+            // more try: a target edited, removed or locked mid-drag answers as it now stands.
+            if (session.waiting()) session.convert();
+            targets = targetsNow(previewed);
+            const done = shapesWith(deps.scene as QuantizedScene, targets, scratch.index, world);
+            if (done.size === 0) session.cancel();
             else session.commit(() => commitTargets(deps, done, label), label);
           },
           params: () => (targets[0] ? settingsOfWarp(targets[0].held) : settings),
@@ -201,85 +228,6 @@ export function createWarpDragAction(kind: WarpKind, live?: WarpLive): Action {
       },
     },
   });
-}
-
-/** A click's world point: where the press landed. */
-function clickPoint(p: Readonly<Pick<ImmediateParams, 'press' | 'world'>> | undefined): Point | null {
-  return p?.press ?? p?.world ?? null;
-}
-
-/**
- * Place a pin where the click landed on the selected paths, giving them a
- * pin warp if they hold none. The pin goes where the shape is now: its
- * unwarped point is found by inverting the warp, so the shape keeps its
- * place until the pin is dragged.
- */
-export function createAddPinAction(): Action {
-  return defineAction<'pin.addPin'>({
-    id: 'pin.addPin',
-    label: `${WARP_LABELS.pin} — add pin`,
-    tags: pathOperationTags('brush'),
-    requires: [...BEGINS, 'actionParams'],
-    invoker: {
-      timing: 'immediate',
-      run: (deps, params) => {
-        const at = clickPoint(params);
-        if (!at) return;
-        const { session, box } = beginOnText(deps, 'pin', 'Add Pin');
-        // A click cannot wait for a face to load, and a pin laid over the text's box would miss it.
-        if (session.drop()) {
-          session.cancel();
-          return;
-        }
-        // Every pin warp begins here, so it is made with the settings `pin.drag` is tuned to, as plane and cloth warps are.
-        const settings = deps.actionParams?.('pin.drag', params ?? {}) ?? params ?? {};
-        const next = new Map<string, { target: WarpTarget; shape: { pose: unknown; data: unknown } }>();
-        for (const target of warpTargets(deps, 'pin', settings, box)) {
-          const { warp } = target.held;
-          const back = invert(target.toWorld);
-          if (warp.kind !== 'pin' || !back) continue;
-          const [lx, ly] = transformPoint(back, at.x, at.y);
-          const to = { x: lx, y: ly };
-          const from = unwarpPoint(pathWarpMap(warp, target.held.source), to);
-          const held = { ...target.held, warp: { ...warp, pins: [...warp.pins, { from, to }] } };
-          const shape = storeWarp(target.node, held, target.toWorld);
-          if (shape) next.set(target.node.id, { target, shape });
-        }
-        if (next.size === 0) session.cancel();
-        else session.commit(() => commitTargets(deps, next, 'Add Pin'), 'Add Pin');
-      },
-    },
-    enabled: (deps) => {
-      const { paths, texts } = selectedWarpLeaves(deps);
-      return paths.length > 0 || texts.length > 0 ? true : ActionDisabledReason.SelectionRequired;
-    },
-  });
-}
-
-/** Take out the pin the click landed on, from every path sharing its warp. */
-export function createRemovePinAction(): Action {
-  return {
-    id: 'pin.removePin',
-    label: `${WARP_LABELS.pin} — remove pin`,
-    tags: pathOperationTags('brush'),
-    requires: REQUIRES,
-    invoker: {
-      timing: 'immediate',
-      run: (deps, params) => {
-        const scratch = warpHandleScratchOf(params?.affordance);
-        if (!scratch || scratch.warpId === null) return;
-        const next = new Map<string, { target: WarpTarget; shape: { pose: unknown; data: unknown } }>();
-        for (const target of warpTargets(deps, 'pin', {})) {
-          const { warp } = target.held;
-          if (target.held.id !== scratch.warpId || warp.kind !== 'pin') continue;
-          const held = { ...target.held, warp: { ...warp, pins: warp.pins.filter((_, i) => i !== scratch.index) } };
-          const shape = storeWarp(target.node, held, target.toWorld);
-          if (shape) next.set(target.node.id, { target, shape });
-        }
-        commitTargets(deps, next, 'Remove Pin');
-      },
-    } satisfies ImmediateInvoker,
-  };
 }
 
 /** Absorbs a press on a warp control, so the drag it grows into is the

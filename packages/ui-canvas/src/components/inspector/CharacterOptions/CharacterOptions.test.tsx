@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
+import { createPortal } from 'react-dom';
+import { OverlayOwner, useOverlayMark } from '@weasel-js/ui/portal-host';
 import { MIXED } from '@weasel-js/registry';
 import { CharacterOptions, isCharacterChrome } from './CharacterOptions';
 import { renderWithIcons } from '../../../testing/withIcons';
@@ -135,6 +137,38 @@ describe('CharacterOptions — script primitives', () => {
     fireEvent.change(input, { target: { value: '-33.3%' } });
     fireEvent.blur(input);
     expect(onChange).toHaveBeenCalledWith({ baselineShift: -0.333 });
+  });
+});
+
+describe('CharacterOptions — a script preset over mixed faces', () => {
+  const field = (name: string) => screen.getByRole('spinbutton', { name });
+
+  for (const [what, face] of [
+    ['weights', { fontFamily: 'Inter', fontWeight: MIXED }],
+    ['slants', { fontFamily: 'Inter', fontWeight: 400, italic: MIXED }],
+    ['families', { fontFamily: MIXED, fontWeight: 400 }],
+    ['bold flags', { fontFamily: 'Inter', bold: MIXED }],
+  ] as const) {
+    it(`shows the unstated shift and scale as mixed across ${what}`, () => {
+      renderWithIcons(<CharacterOptions value={{ script: 'super', ...face }} onChange={vi.fn()} />);
+      for (const name of ['Baseline shift', 'Scale']) {
+        expect(field(name)).toHaveValue('');
+        expect(field(name)).toHaveAttribute('placeholder', 'Mixed');
+      }
+    });
+  }
+
+  it('still shows a shift and scale the range states', () => {
+    renderWithIcons(
+      <CharacterOptions value={{ script: 'super', fontFamily: 'Inter', fontWeight: MIXED, baselineShift: 0.25, fontScale: 0.5 }} onChange={vi.fn()} />,
+    );
+    expect(Number((field('Baseline shift') as HTMLInputElement).value)).toBe(25);
+    expect(Number((field('Scale') as HTMLInputElement).value)).toBe(50);
+  });
+
+  it('shows the kit preset for one face with no family named', () => {
+    renderWithIcons(<CharacterOptions value={{ script: 'super', fontWeight: 400 }} onChange={vi.fn()} />);
+    expect(field('Baseline shift')).toHaveValue('33.3');
   });
 });
 
@@ -296,16 +330,35 @@ describe('CharacterOptions — idle', () => {
 });
 
 describe('isCharacterChrome', () => {
-  it('claims a control in the bar and a kit popover, and nothing else', () => {
+  /** A kit overlay, portaled to the body as every kit popover is. */
+  function Overlay({ id }: { id: string }) {
+    return createPortal(<div {...useOverlayMark()}><span data-testid={id} /></div>, document.body);
+  }
+
+  it('claims a control in the bar and an overlay opened from it, and no unrelated kit overlay', () => {
     renderWithIcons(
       <>
-        <CharacterOptions value={{ bold: false }} onChange={vi.fn()} />
-        <div data-weasel-overlay=""><span data-testid="option" /></div>
+        <CharacterOptions value={{ bold: false }} onChange={vi.fn()}><Overlay id="owned" /></CharacterOptions>
+        <Overlay id="unrelated" />
         <span data-testid="elsewhere" />
       </>,
     );
     expect(isCharacterChrome(toggle('Bold'))).toBe(true);
-    expect(isCharacterChrome(screen.getByTestId('option'))).toBe(true);
+    expect(isCharacterChrome(screen.getByTestId('owned'))).toBe(true);
+    expect(isCharacterChrome(screen.getByTestId('unrelated'))).toBe(false);
     expect(isCharacterChrome(screen.getByTestId('elsewhere'))).toBe(false);
+  });
+
+  it('claims an overlay nested inside one the bar opened, and none under another owner alone', () => {
+    renderWithIcons(
+      <>
+        <CharacterOptions value={{ bold: false }} onChange={vi.fn()}>
+          <OverlayOwner owner="inner"><Overlay id="nested" /></OverlayOwner>
+        </CharacterOptions>
+        <OverlayOwner owner="other"><Overlay id="other" /></OverlayOwner>
+      </>,
+    );
+    expect(isCharacterChrome(screen.getByTestId('nested'))).toBe(true);
+    expect(isCharacterChrome(screen.getByTestId('other'))).toBe(false);
   });
 });

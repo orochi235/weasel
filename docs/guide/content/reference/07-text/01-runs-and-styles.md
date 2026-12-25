@@ -213,7 +213,8 @@ range styling runs on ([§6.10](../06-editing/10-text-on-a-canvas.md#range-styli
   one between a letter and its combining mark does not.
 - **One canonical form per styling.** A flag (`bold`, `underline`, `strikethrough`, `overline`) is stored only
   when true; absent and `false` read alike. `italic: false` is stored. A run keeps at most one of `bold` and
-  `fontWeight`: writing either drops the other (`supersededKey`), unless the patch names both.
+  `fontWeight`, and one of `fontSize` and `fontScale`: writing either of a pair drops the other
+  (`supersededKeys`), unless the patch names both.
 - **Copies are shallow.** A `fill` object is shared by reference between the input runs, the patch, the runs
   written, and what `styleAtRange` reports. Treat fills as immutable.
 
@@ -223,7 +224,7 @@ range styling runs on ([§6.10](../06-editing/10-text-on-a-canvas.md#range-styli
 | `applyStyleToRange(runs, start, end, patch)` | New runs with `patch` written over the range: runs split at its ends, then neighbors styled alike merged and empty runs dropped across the whole array, on every call, an empty range included. A patch value of `undefined` deletes the key, as `false` does for a flag. |
 | `patchRangeStyle(range, patch)` | `range` with `patch` laid over it as a write would leave the runs: for showing styling armed at a caret. |
 | `hasStyledRun(runs)` | Whether any run carries styling of its own. A flag stored `false` does not count; `italic: false` does. |
-| `supersededKey(patch)` | The key a patch clears without naming it: `'fontWeight'` for a patch naming `bold` alone, `'bold'` for one naming a `fontWeight` alone, else `undefined`. |
+| `supersededKeys(patch)` | The keys a patch clears without naming them: `'fontWeight'` for a patch naming `bold` alone, `'bold'` for one naming a `fontWeight` alone, `'fontScale'` for one setting a `fontSize` alone, `'fontSize'` for one setting a `fontScale` alone. |
 | `effectiveRangeStyle(range, style, paint?, runs?)` | What renders across a range: `range` (or `null` for the node alone) resolved over the node's `style` and `paint`. A node's `underline`, `strikethrough`, or `overline` makes that flag `true` across the range. `italic` is the range's where it sets one. Bold is read off the weight that renders (`rangeWeight`), since a run's own `fontWeight` can take a bold node's text back to regular. Other keys are the range's, else the node's; the result has a value for every key but the run-only ones, `fill` when the node is filled, and `stroke` when either has one. |
 | `rangeWeight(range, style, runs?)` | `{ fontWeight, bold }` as resolution reads them, either possibly `MIXED`. Given the `RangeRuns` (`{ runs, start, end }`) the range came from, differing weights read bold when every one renders bold. |
 | `rangeRendersBold(rangeRuns, style)` | Whether every run in the range renders at a bold weight. `false` for an empty range. |

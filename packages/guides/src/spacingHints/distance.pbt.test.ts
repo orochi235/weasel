@@ -68,6 +68,40 @@ describe('measureDistances, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
+  it('measures a line inside a box to the box\'s two edges along it, on either axis and from either side', async () => {
+    const box = fc.record({
+      x: fc.integer({ min: 0, max: 10 }).map((n) => n * 10),
+      y: fc.integer({ min: 0, max: 10 }).map((n) => n * 10),
+      width: fc.integer({ min: 3, max: 8 }).map((n) => n * 10),
+      height: fc.integer({ min: 3, max: 8 }).map((n) => n * 10),
+    });
+    // Where the line starts and ends along the box, in tenths of it, and where it crosses it, edges included.
+    const cut = fc.tuple(fc.integer({ min: 1, max: 4 }), fc.integer({ min: 6, max: 9 }), fc.integer({ min: 0, max: 10 }));
+    await fc.assert(fc.property(box, cut, fc.constantFrom<Axis>('x', 'y'), fc.boolean(), (b, [from, to, across], axis, swap) => {
+      const c: Axis = axis === 'x' ? 'y' : 'x';
+      const size = (a: Axis) => hi(b, a) - lo(b, a);
+      const start = lo(b, axis) + (size(axis) * from) / 10;
+      const end = lo(b, axis) + (size(axis) * to) / 10;
+      const at = lo(b, c) + (size(c) * across) / 10;
+      const line: Bounds = axis === 'x' ? { x: start, y: at, width: end - start, height: 0 } : { x: at, y: start, width: 0, height: end - start };
+      const out = swap ? measureDistances(b, line) : measureDistances(line, b);
+      const along = out.gaps.filter((g) => g.axis === axis);
+      expect(spans(along)).toEqual(spans([{ axis, min: lo(b, axis), max: start }, { axis, min: end, max: hi(b, axis) }]));
+      for (const g of along) expect(g.at).toBe(at);
+    }), RUNS);
+  }, TIMEOUT);
+
+  it('measures no containment between boxes with extent that only touch along an edge', () => {
+    // b sits on a's top edge, inside it along x.
+    const out = measureDistances({ x: 0, y: 0, width: 100, height: 40 }, { x: 30, y: -10, width: 20, height: 10 });
+    expect(out.gaps.filter((g) => g.axis === 'x')).toEqual([]);
+  });
+
+  it('measures a horizontal line inside a rectangle to both its sides', () => {
+    const out = measureDistances({ x: 30, y: 20, width: 20, height: 0 }, { x: 0, y: 0, width: 100, height: 40 });
+    expect(out.gaps.filter((g) => g.axis === 'x')).toEqual([{ axis: 'x', min: 0, max: 30, at: 20 }, { axis: 'x', min: 50, max: 100, at: 20 }]);
+  });
+
   it('draws no leader from a box with no height whose gap already meets the other box (shrunk counterexample)', () => {
     // It drew one running backward, from y 10 to y 0.
     expect(measureDistances({ x: 0, y: 0, width: 0, height: 0 }, { x: 10, y: 0, width: 0, height: 10 }).leaders).toEqual([]);

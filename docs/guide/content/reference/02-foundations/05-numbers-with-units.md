@@ -262,7 +262,8 @@ A chain of scopes runs outermost first.
 | `scopesOf(id, root, tree)` | The scopes enclosing a node of any tree, read through a `ScopeTree` (`parentOf`, `scopeOf`, `inclusive?`). A node's own scope covers its children and not itself, unless `inclusive`. |
 
 `scaleBar(opts)` picks the longest round length that fits a width on screen, in the frame a chain of
-scopes names, and answers a `ScaleBar`: `length`, `px`, `label`, `unit`, and `magnification`. Its options
+scopes names, and answers a `ScaleBar`: `length`, `px`, `label`, `unit`, `places` (the most decimal places the
+label takes: 3, or as many as a length the caller gives is written with), and `magnification`. Its options
 are `pxPerUnit`, `scopes`, `maxPx` (140), `lengths` (default 1, 2, and 5 of every decade of every unit the
 innermost system carries), and `locale`.
 

@@ -26,4 +26,21 @@ describe('createPiecePreview', () => {
     p.show(null);
     expect(p.current()).toBeNull();
   });
+
+  it('shows the same path again after the scene changed under it', () => {
+    let version = 1;
+    const scene = { getVersion: () => version };
+    const path = pathFromD('M0 0 H1') as PolygonPath;
+    const p = createPiecePreview();
+    const heard = vi.fn();
+    p.layer.subscribe!(heard);
+    p.show({ path, scene });
+    version = 2;
+    expect(p.current()).toBeNull();
+    p.show({ path, scene });
+    expect(p.current()?.path).toBe(path);
+    expect(heard).toHaveBeenCalledTimes(2);
+    p.show({ path, scene });
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
 });

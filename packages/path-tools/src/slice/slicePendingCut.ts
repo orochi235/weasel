@@ -49,10 +49,16 @@ export function createPendingCutActions(
   const pending = () => (points().length > 0 ? true : ActionDisabledReason.NotApplicable);
   const reset = () => resetPendingCut(scratch, live);
 
+  // Fewer than two points cut nothing: the start stays placed, to be followed
+  // by the next point or discarded with Escape or Backspace.
   const commit = (deps: ActionDeps): void => {
     const cut = points().slice();
+    if (cut.length < 2) {
+      live.notify();
+      return;
+    }
     reset();
-    if (cut.length >= 2) commitCut(cut, deps);
+    commitCut(cut, deps);
   };
   const place = (deps: ActionDeps, x: number, y: number): void => {
     const pts = points();

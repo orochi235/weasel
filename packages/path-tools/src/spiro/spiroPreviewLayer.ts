@@ -13,7 +13,7 @@ import { spiroMarker } from './spiroMarkers';
 /** What the spiro tool has placed, as the preview reads it each frame. */
 export interface SpiroPreviewState {
   points: readonly SpiroPoint[];
-  /** Where the next point would go, or null while the pointer is away. */
+  /** Where the next point would go, of the kind a click now would place, or null while the pointer is away. */
   cursor: SpiroPoint | null;
   /** True while a click would close the curve on its first point. */
   closeHint: boolean;

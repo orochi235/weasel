@@ -172,8 +172,10 @@ is armed for the next character typed is the caller's.
 
 Wire it to `useTextEdit`: `value` takes `effectiveStyle`, `onChange` takes `applyStyleToSelection`, and
 `isCharacterChrome` goes in as `isEditorChrome`, so using the bar does not end the edit it styles.
-`isCharacterChrome(el)` is true for an element inside a `wzl-character-options` bar or inside a kit popover
-(`[data-weasel-overlay]`), which renders in a portal outside the bar.
+`isCharacterChrome(el)` is true for an element inside a `wzl-character-options` bar or inside a kit popover one
+of its controls or its `children` opened, which renders in a portal outside the bar and carries the bar's
+`OverlayOwner` mark. An unrelated menu or dialog is not the bar's; a host that keeps the edit open through one adds
+its own condition to `isEditorChrome`.
 
 `CHARACTER_OPTIONS` is a `PrefGroup` named `Text`, keyed by `StyledRun` field so a host maps nothing:
 
@@ -251,7 +253,7 @@ Each handler is one history entry, through `adapter` or the scene.
 
 | Handler | Ops | Entry label |
 |---|---|---|
-| `onReorder` | `reparent` for each node coming from another container, back to front, then `moveToIndex` | `label` |
+| `onReorder` | `reparent` for each node coming from another container, back to front, then `setChildOrder`, landing the dragged rows as one block in list order | `label` |
 | `onVisibilityChange` | `setHidden` per node | `Show`, `Hide`, or `Show Only` for an Alt-click that went both ways |
 | `onLockChange` | `setLocked` per node | `Lock`, `Unlock`, or `Lock Only` |
 | `onRename` | `setData` to what `rename` answers | `Rename` |
@@ -262,7 +264,10 @@ Each handler is one history entry, through `adapter` or the scene.
 - **A drop index** counts among the rows the drag left behind, front first; the page run's children count by their
   own rows beside the other roots.
 - **An annotation layer's row** toggles the layer itself (`scene.setLayerVisible`, `scene.setLayerLocked`), which
-  is no node and has no op. A toggle of layer rows alone commits no ops.
+  is no node and has no op. The layer setters and the node ops run in one `scene.batch`, so a toggle, layer rows
+  included, is one entry.
+- **A drop is refused** (`canMove`) when it would put a node under a parent on a higher layer than its own, which
+  the scene refuses. A group or a page row holds `children` even when empty, so it still takes a drop.
 
 ### Annotation layers
 
@@ -293,8 +298,9 @@ On-canvas handles for the gradient or mesh in one node's `fill` or `stroke`. Its
 | `className` | `string` | Passed to the handles. |
 
 It renders nothing unless the slot holds a linear, radial, or conic gradient (`GradientHandles`) or a mesh
-(`MeshHandles`). The node stores the paint in `units: 'bounds'`; the handles get it resolved onto the node's box
-and every edit is converted back with `paintToBoundsUnits`.
+(`MeshHandles`). A drag keeps the paint in the units it is stored in: `'bounds'` is resolved onto the node's box
+and every edit converted back with `paintToBoundsUnits`; `'local'` turns with the node; `'world'` goes through the
+view alone; `'screen'`, as absent `units` is, is the surface's own pixels.
 
 ## `Rulers` { .react }
 

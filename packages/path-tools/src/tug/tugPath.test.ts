@@ -125,6 +125,31 @@ describe('tugPathAction', () => {
     expect(pathToAnchors(commits[1].path).anchors[0].at(-1)!.x).toBeLessThan(99);
   });
 
+  it('commits at the release, past the last move, and replays to the same place', () => {
+    const { deps, commits } = setup();
+    const handle = ongoing.start(at(deps, 100, 50, 2), {});
+    handle.onMove!(at(deps, 100, 70, 2));
+    handle.onEnd!(at(deps, 100, 90, 2), 'commit');
+    expect(pathToAnchors(commits[0].path).anchors[0].at(-1)).toEqual({ x: 100, y: 90 });
+    handle.replay!({});
+    expect(pathToAnchors(commits[1].path).anchors[0].at(-1)).toEqual({ x: 100, y: 90 });
+  });
+
+  it('commits with the Shift state held at release', () => {
+    const { deps, commits } = setup(curl());
+    const handle = ongoing.start(at(deps, 100, 100, 1), {});
+    handle.onMove!(at(deps, 100, 140, 1));
+    handle.onEnd!(at(deps, 100, 140, 1, true), 'commit');
+    expect(pathToAnchors(commits[0].path).anchors[0].at(-1)!.x).toBeLessThan(99);
+  });
+
+  it('commits nothing for a release at the press with no move', () => {
+    const { deps, commits } = setup();
+    const handle = ongoing.start(at(deps, 100, 50, 2), {});
+    handle.onEnd!(at(deps, 100, 50, 2), 'commit');
+    expect(commits).toHaveLength(0);
+  });
+
   it('commits nothing on cancel', () => {
     const { deps, commits } = setup();
     const handle = ongoing.start(at(deps, 100, 50, 2), {});

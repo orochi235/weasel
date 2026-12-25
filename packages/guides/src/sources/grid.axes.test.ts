@@ -74,6 +74,20 @@ describe('gridSnapSource — a container\'s own grid', () => {
     expectNear(moveBy({ sources: [grid], scene, ids: [inside] }).by(6, 6).point, { x: 7, y: 7 });
   });
 
+  it('snaps nodes in two containers on the axis their grids share, and not on the one they differ on', () => {
+    const scene = createScene<object, 'default', Bounds>({ systemLayers: [{ id: 'default', visible: true, locked: false }] });
+    const ids = [{ x: 10, y: 10 }, { x: 10, y: 20 }].map((spacing, i) => {
+      const g = scene.add({ kind: 'group', layer: 'default', pose: { x: i * 200, y: 0, width: 100, height: 100 }, data: {} });
+      return [g as string, spacing, scene.add({ kind: 'mark', layer: 'default', parent: g, pose: { x: 1, y: 1, width: 4, height: 4 }, data: {} }) as string] as const;
+    });
+    const grid = gridSnapSource({ spacing: 10, gridOf: (id) => ids.find(([g]) => g === id)?.[1] });
+    const s = scene as unknown as AnyScene;
+    // Each box's right edge, at 8.3 from its corner, is nearest a line 10 on: x snaps, y stays.
+    const out = moveBy({ sources: [grid], scene: s, ids: ids.map(([, , c]) => c) }).by(3.3, 4.4).point;
+    expect(out.x).toBeCloseTo(5, 9);
+    expect(out.y).toBe(4.4);
+  });
+
   it('snaps nodes in two containers with different grids on neither', () => {
     const scene = createScene<object, 'default', Bounds>({ systemLayers: [{ id: 'default', visible: true, locked: false }] });
     const ids = [10, 20].map((pitch, i) => {

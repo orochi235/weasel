@@ -392,6 +392,23 @@ describe('fontWeight and bold', () => {
   });
 });
 
+describe('fontSize and fontScale', () => {
+  it('a scale write drops the absolute size that would hide it, and a size write drops the scale', () => {
+    expect(applyStyleToRange([{ text: 'a', fontSize: 18 }], 0, 1, { fontScale: 0.5 }))
+      .toEqual([{ text: 'a', fontScale: 0.5 }]);
+    expect(applyStyleToRange([{ text: 'a', fontScale: 0.5 }], 0, 1, { fontSize: 18 }))
+      .toEqual([{ text: 'a', fontSize: 18 }]);
+  });
+
+  it('taking one off leaves the other, and naming both writes both', () => {
+    expect(applyStyleToRange([{ text: 'a', fontSize: 18, fontScale: 0.5 }], 0, 1, { fontScale: undefined }))
+      .toEqual([{ text: 'a', fontSize: 18 }]);
+    expect(applyStyleToRange([{ text: 'a' }], 0, 1, { fontSize: 18, fontScale: 0.5 }))
+      .toEqual([{ text: 'a', fontSize: 18, fontScale: 0.5 }]);
+    expect(patchRangeStyle({ fontSize: MIXED, italic: true }, { fontScale: 2 })).toEqual({ fontScale: 2, italic: true });
+  });
+});
+
 describe('fontVariantCaps over a range', () => {
   it('splits the run, keeps runs that differ only in variant apart, and reports MIXED across them', () => {
     const out = applyStyleToRange([{ text: 'abc' }], 1, 2, { fontVariantCaps: 'small-caps' });

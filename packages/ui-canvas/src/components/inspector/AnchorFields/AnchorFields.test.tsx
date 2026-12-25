@@ -38,4 +38,30 @@ describe('AnchorFields', () => {
     type('Out angle', '+=15');
     expect(write).toHaveBeenLastCalledWith('outAngle', { by: 15 });
   });
+
+  it('offers the handle toggle for any handle field a host supplies, and reaches each through it', () => {
+    setup({ x: 0, y: 0, outAngle: 90, outLength: 10 });
+    expect(screen.queryByRole('spinbutton', { name: 'Out X' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Angle / length' }));
+    expect(screen.getByRole('spinbutton', { name: 'Out length' })).toHaveValue('10');
+  });
+
+  it('offers the handle toggle for a host that supplies only points', () => {
+    setup({ x: 0, y: 0, inX: -5, inY: 0 });
+    expect(screen.getByRole('radio', { name: 'X / Y' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'In X' })).toHaveValue('−5');
+  });
+
+  it('offers the handle toggle with one handle as points and the other polar', () => {
+    setup({ x: 0, y: 0, inX: -5, inY: 0, outAngle: 0, outLength: 8 });
+    expect(screen.getByRole('spinbutton', { name: 'In X' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Angle / length' }));
+    expect(screen.getByRole('spinbutton', { name: 'Out length' })).toHaveValue('8');
+    expect(screen.queryByRole('spinbutton', { name: 'In X' })).toBeNull();
+  });
+
+  it('offers no handle toggle for an anchor with no handle', () => {
+    setup({ x: 0, y: 0 });
+    expect(screen.queryByRole('radio', { name: 'Angle / length' })).toBeNull();
+  });
 });

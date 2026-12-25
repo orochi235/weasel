@@ -6,6 +6,7 @@ import { Swatch } from '../Properties/PropertyReadout';
 import { useOverlayPortal } from '../../overlays/portalHost';
 import { MENU_PART_OF, useMenuPart } from './menuParts';
 import s from './Menu.module.css';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /** True for a color row the menu can edit: one with a `set`, not disabled. */
 export const editsColor = (e: MenuColorEntry): boolean => e.set !== undefined && !e.disabled;
@@ -20,6 +21,7 @@ export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, o
   picking: boolean;
   onPicked(): void;
 }) {
+  const overlayMark = useOverlayMark();
   const value = useSyncExternalStore(c.subscribe, () => c.colorValue(e), () => c.colorValue(e));
   const register = useMenuPart();
   const { anchor, provide, ready } = useOverlayPortal();
@@ -35,7 +37,7 @@ export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, o
           isNonModal
           onOpenChange={(open) => { if (!open) onPicked(); }}
           placement="end top"
-          data-weasel-overlay=""
+          {...overlayMark}
           {...{ [MENU_PART_OF]: rowId }}
         >
           <PopoverDialog className={s.picker} aria-label={`${e.label} color`}>

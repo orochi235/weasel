@@ -131,14 +131,14 @@ function samePlacement(a: WarpTarget, b: WarpTarget): boolean {
   const m = a.toWorld, n = b.toWorld;
   const scale = Math.max(1, Math.abs(m[0]) + Math.abs(m[1]) + Math.abs(m[2]) + Math.abs(m[3]));
   for (let i = 0; i < 4; i++) if (Math.abs(m[i] - n[i]) > 1e-4 * scale) return false;
+  const placed = ca.map((p, i) => [transformPoint(m, p.x, p.y), transformPoint(n, cb[i].x, cb[i].y)] as const);
+  // Slack relative to the path's size, not its distance from the origin, which would hide a real move far out;
+  // plus the float32 rounding of a stored coordinate at the controls' magnitude (about 1e-3 at 10000).
   const box = worldBoxOf([a.node]);
-  const tol = 1e-3 * Math.max(1, box ? Math.abs(box.x) + box.width + Math.abs(box.y) + box.height : 1);
-  if (Math.hypot(m[4] - n[4], m[5] - n[5]) > tol * scale) return false;
-  return ca.every((p, i) => {
-    const [ax, ay] = transformPoint(m, p.x, p.y);
-    const [bx, by] = transformPoint(n, cb[i].x, cb[i].y);
-    return Math.hypot(ax - bx, ay - by) <= tol;
-  });
+  let magnitude = 0;
+  for (const [[ax, ay], [bx, by]] of placed) magnitude = Math.max(magnitude, Math.abs(ax), Math.abs(ay), Math.abs(bx), Math.abs(by));
+  const tol = 1e-3 * Math.max(1, box ? box.width + box.height : 1) + magnitude * 2 ** -22;
+  return placed.every(([[ax, ay], [bx, by]]) => Math.hypot(ax - bx, ay - by) <= tol);
 }
 
 /**
@@ -193,11 +193,13 @@ export function freshWarpBox(
  * path holding one that still matches its geometry keeps it; the rest get one
  * fresh warp shared between them, laid over the box around them all — or over
  * `box` when given — so dragging one of its controls warps them together.
+ * `asStored` lists the nodes to read as the document holds them, as
+ * `selectedWarpPaths` takes it.
  */
 export function warpTargets(
-  deps: ActionDeps | undefined, kind: WarpKind, settings: WarpSettings, over?: WarpRect | null,
+  deps: ActionDeps | undefined, kind: WarpKind, settings: WarpSettings, over?: WarpRect | null, asStored?: ReadonlySet<string>,
 ): WarpTarget[] {
-  const { held: out, bare, box: around } = splitByWarp(selectedWarpPaths(deps), kind);
+  const { held: out, bare, box: around } = splitByWarp(selectedWarpPaths(deps, asStored), kind);
   const box = bare.length > 0 ? (over ?? around) : null;
   if (!box) return out;
   const id = freshWarpId();

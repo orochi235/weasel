@@ -13,9 +13,11 @@ import { BAR_LANE } from './barMarks';
 import { RunScope } from '../Run';
 import s from './Bar.module.css';
 import { icon } from '../../icons.gen';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /** The button at the end of a bar that opens the cells its line had no room for, one under another. A curved bar gives it the `side` its popover opens on. */
 export function BarOverflow({ label, open, onOpenChange, children, side }: { label: string; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode; side?: BarSide }) {
+  const overlayMark = useOverlayMark();
   const { anchor, provide, ready } = useOverlayPortal();
   const { disabled } = useDisabled();
   return (
@@ -25,7 +27,7 @@ export function BarOverflow({ label, open, onOpenChange, children, side }: { lab
         <Icon name={icon('more')} size={16} />
       </RACButton>
       {ready && provide(
-        <Popover className={s.popover} {...(side ? { placement: side } : {})} data-weasel-overlay="">
+        <Popover className={s.popover} {...(side ? { placement: side } : {})} {...overlayMark}>
           <PopoverDialog className={s.menu} aria-label={label}>
             <RunScope fresh><BarMarkContext.Provider value={false}><FormScope form="menu">{children}</FormScope></BarMarkContext.Provider></RunScope>
           </PopoverDialog>

@@ -39,6 +39,7 @@ const sectionChoices = (d: GanttData): string[] => d.sections.map((s, i) => `${i
 /** The section a task sits in; choosing another moves the task to its end. */
 const sectionColumn = (d: GanttData): PlotColumn<GanttData> => ({
   key: 'section', label: 'Section', type: { kind: 'enum', options: sectionChoices(d) },
+  takesRowOut: true,
   get: (data, s) => sectionChoices(data)[s[0]!],
   set: (data, s, r, v) => {
     const to = typeof v === 'string' ? sectionChoices(data).indexOf(v) : -1;

@@ -1,6 +1,7 @@
 import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { Popover } from '@weasel-js/ui/components/Popover';
+import { useOverlayMark } from '@weasel-js/ui/portal-host';
 import {
   createContext,
   type ReactNode,
@@ -38,6 +39,7 @@ export const floatToggle: TrialContribution = {
  * while the dialog is open; Escape or a press outside closes it, and focus goes back to the button.
  */
 function FloatSidebar() {
+  const overlayMark = useOverlayMark();
   const value = useContext(FloatSidebarContext);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -74,7 +76,7 @@ function FloatSidebar() {
         placement="bottom"
         offset={4}
         className="lk-float-sidebar"
-        data-weasel-overlay=""
+        {...overlayMark}
       >
         <RACDialog
           ref={body}

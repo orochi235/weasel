@@ -55,6 +55,29 @@ describe('PlotDataPanel', () => {
     expect(onChange.mock.lastCall![0].sections.map((s: { tasks: unknown[] }) => s.tasks.length)).toEqual([0, 1]);
   });
 
+  it('keeps the next task on its own row when a task moves to another section, and on it when the host declines', () => {
+    const task = (name: string) => ({ name, start: { kind: 'previous' as const }, end: { kind: 'duration' as const, amount: 1, unit: 'd' as const } });
+    const gantt: GanttData = { kind: 'gantt', sections: [{ name: 'A', tasks: [task('one'), task('two')] }, { name: 'B', tasks: [task('three')] }] };
+    const openBoth = () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Show details' })[0]!);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Show details' })[0]!);
+    };
+    const accepted = render(<Host initial={gantt} />);
+    openBoth();
+    const two = screen.getByRole('textbox', { name: 'Task of two' });
+    pick('Section of one', '2. B');
+    expect(screen.getByRole('textbox', { name: 'Task of two' })).toBe(two);
+    expect(screen.getAllByRole('textbox', { name: /^Task of / }).map((t) => (t as HTMLInputElement).value)).toEqual(['two', 'three', 'one']);
+    accepted.unmount();
+
+    render(<PlotDataPanel data={gantt} onChange={() => {}} />);
+    openBoth();
+    const declined = screen.getByRole('textbox', { name: 'Task of two' });
+    pick('Section of one', '2. B');
+    expect(screen.getByRole('textbox', { name: 'Task of two' })).toBe(declined);
+    expect(screen.getAllByRole('textbox', { name: /^Task of / })).toHaveLength(3);
+  });
+
   it('opens a row onto the tables it holds', () => {
     const onChange = vi.fn();
     const timeline: TimelineData = { kind: 'timeline', sections: [{ name: 'Early', periods: [{ label: '2001', events: [] }] }] };
@@ -86,6 +109,33 @@ describe('PlotDataPanel', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('shows a cell edit\'s error on its cell, and a row action\'s at its table', () => {
+    const table = plotSchemaOf(PIE).tables[0]!;
+    const original = table.columns;
+    const columns = vi.spyOn(table, 'columns').mockImplementation((d, scope) => original(d, scope).map((c) => (
+      c.key === 'label' ? { ...c, set: () => { throw new Error('label taken'); } } : c
+    )));
+    // Spied before the render: the view reads `remove` off the table as it renders its buttons.
+    const remove = vi.spyOn(table, 'remove').mockImplementation(() => { throw new Error('cannot remove'); });
+    const onChange = vi.fn();
+    render(<Host initial={PIE} onChange={onChange} />);
+    const cats = screen.getByRole('textbox', { name: 'Label of Cats' });
+    fireEvent.change(cats, { target: { value: 'Dogs' } });
+    fireEvent.blur(cats);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('label taken');
+    expect(cats).toHaveAttribute('aria-invalid', 'true');
+    expect(cats.getAttribute('aria-describedby')?.split(' ')).toContain(alert.id);
+    expect(screen.getByRole('textbox', { name: 'Label of Dogs' })).not.toHaveAttribute('aria-invalid');
+    columns.mockRestore();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Dogs' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('cannot remove');
+    expect(screen.getByRole('textbox', { name: 'Label of Cats' })).not.toHaveAttribute('aria-invalid');
+    expect(onChange).not.toHaveBeenCalled();
+    remove.mockRestore();
+  });
+
   it('drops a failed edit\'s error once a different chart is passed in, and lets the host\'s own error through', () => {
     const field = plotSchemaOf(PIE).fields.find((f) => f.key === 'showData')!;
     const set = vi.spyOn(field, 'set').mockImplementationOnce(() => { throw new Error('no such value'); });
@@ -93,6 +143,9 @@ describe('PlotDataPanel', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Show values' }));
     expect(screen.getByText('no such value')).toBeInTheDocument();
     rerender(<PlotDataPanel data={{ ...PIE, slices: PIE.slices.slice(1) }} onChange={vi.fn()} />);
+    expect(screen.queryByText('no such value')).toBeNull();
+    // Back to the chart it failed on, unchanged: the error stays dropped.
+    rerender(<PlotDataPanel data={PIE} onChange={vi.fn()} />);
     expect(screen.queryByText('no such value')).toBeNull();
     set.mockRestore();
     const host = () => { throw new Error('host failed'); };

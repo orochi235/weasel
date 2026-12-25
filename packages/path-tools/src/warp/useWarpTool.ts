@@ -9,8 +9,9 @@ import {
   type CanvasExtensionApi, type ContributionDepReader, defineTool, type SurfaceContribution, type Tool,
 } from '@weasel-js/core';
 import {
-  createAddPinAction, createRemovePinAction, createWarpDragAction, createWarpGrabAction, createWarpLive,
+  createWarpDragAction, createWarpGrabAction, createWarpLive,
 } from './warpActions';
+import { createAddPinAction, createRemovePinAction } from './warpPinActions';
 import { WARP_LABELS, type WarpKind, type WarpSettings } from './warpTargets';
 import { createWarpHandleLayer, warpLayerId } from './warpHandles';
 import { icon } from '../icons.gen';

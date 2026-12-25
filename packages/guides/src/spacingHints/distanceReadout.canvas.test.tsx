@@ -2,7 +2,7 @@
  *  builds each action's deps from its `requires` and throws on any other read. */
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { asNodeId, createScene, SceneCanvas, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, SceneCanvas, type FeaturePreset, type RectPose } from '@weasel-js/core';
 import { createSpacingHintsPreset } from './preset';
 import type { DistanceReadoutContribution } from './distanceReadout';
 import * as presets from '@weasel-js/editing/presets';
@@ -30,8 +30,17 @@ describe('distanceReadout on a SceneCanvas', () => {
     const scene = createScene<object, 'default', RectPose>({
       systemLayers: [{ id: 'default' }], initial: [rect('a', 20), rect('b', 120)],
     });
-    const preset = createSpacingHintsPreset();
-    const readout = preset.contributions!.find((c) => c.id === 'distanceReadout') as DistanceReadoutContribution;
+    const base = createSpacingHintsPreset();
+    // The canvas builds the readout; keep the one it built.
+    let readout: DistanceReadoutContribution | undefined;
+    const preset: FeaturePreset = {
+      ...base,
+      build: (ctx) => {
+        const built = base.build!(ctx);
+        readout = built.contributions!.find((c) => c.id === 'distanceReadout') as DistanceReadoutContribution;
+        return built;
+      },
+    };
     const { container } = render(
       <SceneCanvas features={[presets.pick, preset]} width={300} height={200} scene={scene}
         selection={{ mode: 'multiple', initial: ['a'] }} />,
@@ -42,6 +51,6 @@ describe('distanceReadout on a SceneCanvas', () => {
       canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 140, clientY: 40, altKey: true, pointerId: 1 }));
     });
     expect(warn.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('did not declare'))).toEqual([]);
-    expect(readout.read().gaps.length).toBeGreaterThan(0);
+    expect(readout!.read().gaps.length).toBeGreaterThan(0);
   });
 });

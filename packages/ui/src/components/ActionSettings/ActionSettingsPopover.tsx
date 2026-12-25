@@ -8,6 +8,7 @@ import { PrefsForm } from '../Prefs/PrefsForm';
 import type { ActionSettingsForm } from './useActionSettings';
 import bar from '../Bar/Bar.module.css';
 import s from './ActionSettings.module.css';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /** Props for {@link ActionSettingsPopover}: the action's button, less what opening the form decides. */
 export interface ActionSettingsPopoverProps extends Omit<ActionButtonProps, 'onPress' | 'popup'> {
@@ -21,6 +22,7 @@ export interface ActionSettingsPopoverProps extends Omit<ActionButtonProps, 'onP
  * with nothing to edit never opens.
  */
 export function ActionSettingsPopover({ settings, ...button }: ActionSettingsPopoverProps) {
+  const overlayMark = useOverlayMark();
   const trigger = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const { anchor, provide, ready } = useOverlayPortal();
@@ -43,7 +45,7 @@ export function ActionSettingsPopover({ settings, ...button }: ActionSettingsPop
           onOpenChange={setOpen}
           placement="bottom start"
           className={bar.popover}
-          data-weasel-overlay=""
+          {...overlayMark}
         >
           <PopoverDialog className={`${bar.popBody} ${s.body}`} aria-label={settings.schema.name || button.label}>
             {settings.schema.name && <p className={s.title}>{settings.schema.name}</p>}

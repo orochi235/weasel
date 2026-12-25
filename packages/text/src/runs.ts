@@ -68,7 +68,9 @@ export interface StyledRun {
   /**
    * Multiplier on the inherited font size. The relative counterpart to
    * `fontSize`, which pins an absolute size and wins over this when both are
-   * present.
+   * present. A range style write keeps one of the two: naming either drops the
+   * other unless the patch names both (`supersededKeys`), as `bold` and
+   * `fontWeight` do.
    */
   fontScale?: number;
   /**

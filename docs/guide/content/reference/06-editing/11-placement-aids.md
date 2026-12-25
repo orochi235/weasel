@@ -230,7 +230,7 @@ the labels go back to the document's frame.
 | `rulerTicks(opts)` | One ruler's `RulerTicks`, below. |
 | `documentRulerFrame(root, origin?)` | `RulerFrame` for the document: `{ id: null, scopes: [root], origin }`. |
 | `createRulerFrameLookup(scene, root, origin?)` | `(p) => RulerFrame`, built over the scene as it stands: the topmost node declaring a unit scope whose drawn box holds `p`, with its scope chain and its box's own origin. The rulers' action rebuilds it when the scene's version changes. |
-| `rulerPartAt(x, y, size)` | `'top'`, `'left'`, `'corner'`, or `null`, for a canvas point in CSS px. |
+| `rulerPartAt(x, y, size, canvas?)` | `'top'`, `'left'`, `'corner'`, or `null`, for a canvas point in CSS px. Given the canvas's `{ width, height }`, a point past its right or bottom edge is on no ruler; without it, or while it has no width or height, the strips run on. |
 | `guideAxisOf(part)` | The axis a drag off `'top'` or `'left'` places: `'y'` and `'x'`. |
 
 | `RulerTicksOptions` field | Default | Meaning |
@@ -245,8 +245,8 @@ the labels go back to the document's frame.
 The labeled step is the one `scaleBar` picks for `majorPx`, so a ruler and a scale bar at one zoom agree, and
 inside a frame drawn at a declared magnification the labels read its true lengths. Each step is cut into the first
 of 10, 5, or 2 parts whose ticks stay `minorPx` apart, else none. `RulerTicks` is `{ ticks, step, unit,
-subdivisions, magnification }`; each `RulerTick` is `{ at, major, label? }`, labels formatted to 3 places with no
-suffix. A ruler gives no ticks when labeled ones would sit under a pixel apart or when ticks a step apart would be
+subdivisions, magnification }`; each `RulerTick` is `{ at, major, label? }`, labels formatted to the scale bar's
+`places` with no suffix: 3, or as many as a caller-given length is written with. A ruler gives no ticks when labeled ones would sit under a pixel apart or when ticks a step apart would be
 one number.
 
 `rulersSchema` is the rulers' setting as a prefs group, `'Rulers'`, holding `visible` (`'Show rulers'`, default
@@ -366,7 +366,8 @@ Rules of `matchSpacing`:
 ## Spacing hints
 
 `createSpacingHintsPreset(opts?)` is spacing hints as one `<SceneCanvas features>` preset: a `spacingSnapSource`,
-an `alignmentSnapSource` if asked, and the Alt-hover distance readout. The canvas's snap readout draws the marks.
+an `alignmentSnapSource` if asked, and the Alt-hover distance readout, which its `build` makes once for each canvas
+it runs on. The canvas's snap readout draws the marks.
 
 | `SpacingHintsOptions` field | Default | Meaning |
 |---|---|---|
@@ -383,7 +384,8 @@ modifier is held over a shape, the distances from the selection's box to that sh
 separate. It runs on `hover` bindings, so it claims no input; a press hides it, and so does leaving the canvas with
 the key still held. It measures through the canvas's `drawnBoxes` dep, the boxes its spacing snap measures, and
 writes `distance` marks (each value divided by the magnification its ends are drawn at, `sceneMagnification`) and
-`line` marks for leaders to the canvas's `snapReadout` store.
+`line` marks for leaders to the canvas's `snapReadout` store. One instance serves one canvas: attaching it to a
+second while the first holds it throws.
 
 | `DistanceReadoutOptions` field | Default | Meaning |
 |---|---|---|

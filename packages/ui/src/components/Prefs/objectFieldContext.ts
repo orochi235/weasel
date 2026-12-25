@@ -64,6 +64,7 @@ export function objectFieldContext(
     each: marked ? [] : each,
     siblings: held,
     eachSiblings: marked ? undefined : eachObject,
+    ...(!marked && ctx.eachEditable ? { eachEditable: ctx.eachEditable } : {}),
     update,
     setValue: atOwnPath ? (v) => atOwnPath(path, v) : set(ctx.update),
     ...(draft && ctx.drafts ? { drafts: { update: draft, setValue: set(ctx.drafts.update), cancel: ctx.drafts?.cancel } } : {}),

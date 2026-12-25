@@ -11,6 +11,7 @@ import { revealInBox } from '../../revealInBox';
 import { MENU_FIELD } from './menuParts';
 import { byIdNear, menuTriggerName } from './menuDom';
 import s from './Menu.module.css';
+import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /** One level of the open menu, positioned in the viewport. */
 export function MenuPanel(props: {
@@ -28,6 +29,7 @@ export function MenuPanel(props: {
   /** Where the panel files its answer to the controller's `onEdit` for its level. */
   editors: Map<number, (index: number) => void>;
 }) {
+  const overlayMark = useOverlayMark();
   const { controller: c, level, entries, highlight, idBase, editors } = props;
   const ref = useRef<HTMLDivElement>(null);
   // The key of the color row whose picker is open.
@@ -93,7 +95,7 @@ export function MenuPanel(props: {
       id={`${idBase}-panel-${level}`}
       role="menu"
       dir={props.dir}
-      data-weasel-overlay=""
+      {...overlayMark}
       tabIndex={-1}
       className={s.panel}
       aria-activedescendant={highlight == null ? undefined : `${idBase}-${level}-${highlight}`}

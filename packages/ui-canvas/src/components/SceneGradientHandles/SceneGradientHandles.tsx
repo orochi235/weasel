@@ -1,11 +1,15 @@
-import { useLayoutEffect, useRef, type ReactElement, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import { paintToLocalUnits, paintToBoundsUnits } from '@weasel-js/renderer';
-import { isGradientPaint, resolveFill, resolveStroke, type Paint, type GradientPaint, type Stroke, type Fill, type Inherit } from '@weasel-js/paint';
-import { useOngoingAction } from '@weasel-js/routing/react';
-import type { View } from '@weasel-js/geom';
+import {
+  isGradientPaint, resolveFill, resolveStroke, type Paint, type PaintUnits, type GradientPaint, type Stroke, type Fill, type Inherit,
+} from '@weasel-js/paint';
+import { useActionsRegistry, useOngoingAction } from '@weasel-js/routing/react';
+import { viewScreenToWorld, viewWorldToScreen, type View } from '@weasel-js/geom';
 import { isMeshGradientPaint, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import {
   useNodeOverlayFrame,
+  type NodeOverlayFrame,
+  type OverlayPoint,
   type RectPose,
   type Scene,
 } from '@weasel-js/core';
@@ -48,17 +52,29 @@ export interface SceneGradientHandlesProps<
  * actions, on `nodeId` alone, as a single undo entry per drag. A canceled drag cancels the action,
  * and so does unmounting the overlay while a handle is held.
  *
- * Renders nothing unless the targeted slot holds a gradient or a mesh. The
- * node stores its gradient in `units: 'bounds'`, fractions of its own box; the
- * handles get it resolved onto the box and every edit is normalized back on
- * the way out.
+ * Renders nothing unless the targeted slot holds a gradient or a mesh. A drag
+ * keeps the paint in the units it is stored in, and the handles project it
+ * through that space's own frame: `'bounds'` is resolved onto the node's box
+ * and every edit normalized back to fractions of it; `'local'` is the box's
+ * frame the renderer draws the node in, turned with the node; `'world'` goes
+ * through the view alone; and `'screen'`, as absent `units` is, is the
+ * surface's own pixels.
  */
 export function SceneGradientHandles<
   TData extends PaintedNodeData,
   TLayer extends string,
   TPose extends RectPose,
 >(props: SceneGradientHandlesProps<TData, TLayer, TPose>): ReactElement | null {
-  return <TargetGradientHandles key={JSON.stringify([props.nodeId, props.slot])} {...props} />;
+  // The target is the node and slot in this scene, edited through this actions registry: a new scene or registry
+  // is another target even under the same id, so it remounts the handles and a held drag is canceled.
+  const registry = useActionsRegistry();
+  const [owner, setOwner] = useState({ scene: props.scene as object, registry, generation: 0 });
+  let generation = owner.generation;
+  if (owner.scene !== props.scene || owner.registry !== registry) {
+    generation += 1;
+    setOwner({ scene: props.scene, registry, generation });
+  }
+  return <TargetGradientHandles key={JSON.stringify([generation, props.nodeId, props.slot])} {...props} />;
 }
 
 function TargetGradientHandles<
@@ -83,16 +99,17 @@ function TargetGradientHandles<
 
   const paint = frame ? paintOf(scene, nodeId, slot) : null;
   if (!frame || !paint) return null;
+  const space = paintSpace(paint, frame, view);
 
   const dispatch = (next: Paint, phase: 'input' | 'commit'): void => {
     if (gone.current) return;
-    const params = { paint: paintToBoundsUnits(next, frame.box), ids: [nodeId!] };
+    const params = { paint: space.write(next), ids: [nodeId!] };
     if (phase === 'commit') edit.commit(params);
     else edit.input(params);
   };
   const common = {
-    toScreen: frame.toScreen,
-    toLocal: frame.toLocal,
+    toScreen: space.toScreen,
+    toLocal: space.toLocal,
     width: frame.width,
     height: frame.height,
     className,
@@ -102,16 +119,63 @@ function TargetGradientHandles<
   };
 
   if (isGradientPaint(paint)) {
-    return <GradientHandles value={paintToLocalUnits(paint, frame.box) as GradientPaint} {...common} />;
+    return <GradientHandles value={space.read(paint) as GradientPaint} {...common} />;
   }
   if (isMeshGradientPaint(paint)) {
-    const resolved = paintToLocalUnits(paint, frame.box) as unknown as MeshGradientPaint;
+    const resolved = space.read(paint) as unknown as MeshGradientPaint;
     // Still in the bounds frame means the mesh kind has not loaded, and
     // handles drawn now would sit in fractions of the box.
     if (resolved.units === 'bounds') return null;
     return <MeshHandles value={resolved} {...common} />;
   }
   return null;
+}
+
+/** How the handles see a paint stored in `units`: what they are handed (`read`), what an edit writes back in the
+ *  stored units (`write`), and the projection between that geometry and overlay pixels. */
+interface PaintSpace {
+  read: (paint: Paint) => Paint;
+  write: (next: Paint) => Paint;
+  toScreen: (p: OverlayPoint) => OverlayPoint;
+  toLocal: (p: OverlayPoint) => OverlayPoint;
+}
+
+function paintSpace(stored: Paint, frame: NodeOverlayFrame, view: View | (() => View) | undefined): PaintSpace {
+  const raw = unitsOf(stored);
+  // Absent `units` is `'screen'`, as the renderer reads it.
+  const units: PaintUnits = raw ?? 'screen';
+  if (units === 'bounds') {
+    return {
+      read: (paint) => paintToLocalUnits(paint, frame.box),
+      write: (next) => paintToBoundsUnits(next, frame.box),
+      toScreen: frame.toScreen,
+      toLocal: frame.toLocal,
+    };
+  }
+  const keep = { read: (paint: Paint) => paint, write: (next: Paint) => inUnits(next, raw) };
+  // The renderer draws a node in its unrotated box's frame, wrapped in the pose's turn: the frame's own projection.
+  if (units === 'local') return { ...keep, toScreen: frame.toScreen, toLocal: frame.toLocal };
+  if (units === 'world') {
+    const now = (): View => (typeof view === 'function' ? view() : view) ?? IDENTITY_VIEW;
+    return { ...keep, toScreen: (p) => viewWorldToScreen(now(), p), toLocal: (p) => viewScreenToWorld(now(), p) };
+  }
+  // The overlay is the canvas's own box, so its pixels are the surface's.
+  return { ...keep, toScreen: (p) => p, toLocal: (p) => p };
+}
+
+const IDENTITY_VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
+/** The `units` a paint states, if any. */
+function unitsOf(paint: Paint): PaintUnits | undefined {
+  return 'units' in paint ? paint.units : undefined;
+}
+
+/** `next` with the `units` the stored paint had, absent staying absent: an edit never moves a paint to another space. */
+function inUnits(next: Paint, units: PaintUnits | undefined): Paint {
+  if (unitsOf(next) === units) return next;
+  if (units !== undefined) return { ...next, units } as Paint;
+  const { units: _dropped, ...rest } = next as Paint & { units?: PaintUnits };
+  return rest as Paint;
 }
 
 function paintOf<TData extends PaintedNodeData, TLayer extends string, TPose extends RectPose>(

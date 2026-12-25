@@ -37,7 +37,8 @@ export function useRowIds(data: PlotData, count: number): {
     ids: s.ids,
     track: (change, shift) => (d) => {
       const made = change(d);
-      s.pending.set(made, shift);
+      // An edit that changed nothing shifts nothing, even should the host later pass this data back.
+      if (made !== d) s.pending.set(made, shift);
       return made;
     },
   };

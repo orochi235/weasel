@@ -79,6 +79,10 @@ function drawnBoundsOf(deps: ActionDeps, scene: AnyScene, ids: readonly NodeId[]
  * input, and it reads the canvas's `selection`, `scene`, `nodeAtPoint`,
  * `poseDescriptor`, `drawnBoxes`, `boundsIncludeStroke`, `view` and
  * `snapReadout` deps, so it measures the boxes its spacing snap does. A press hides it.
+ *
+ * One instance serves one canvas: what it shows is that canvas's. Build one
+ * per canvas; attaching an instance to a second canvas while the first is
+ * mounted throws.
  */
 export function createDistanceReadoutContribution(opts: DistanceReadoutOptions = {}): DistanceReadoutContribution {
   const id = opts.id ?? 'distanceReadout';
@@ -86,6 +90,7 @@ export function createDistanceReadoutContribution(opts: DistanceReadoutOptions =
   let shown: DistanceReadout = EMPTY;
   let store: SnapOutcomeStore | null = null;
   let writer: SnapOutcomeWriter | null = null;
+  let attached = false;
   const show = (next: DistanceReadout, magnification = 1): void => {
     if (next === shown || (next.gaps.length === 0 && shown.gaps.length === 0)) return;
     shown = next;
@@ -143,6 +148,8 @@ export function createDistanceReadoutContribution(opts: DistanceReadoutOptions =
     actions: [action],
     bindings,
     attach: (api) => {
+      if (attached) throw new Error(`[guides] distance readout '${id}' is attached to a canvas already; createDistanceReadoutContribution serves one canvas, so build one per canvas`);
+      attached = true;
       const el = api.element;
       const hide = (): void => show(EMPTY);
       el?.addEventListener('pointerdown', hide, true);
@@ -150,6 +157,7 @@ export function createDistanceReadoutContribution(opts: DistanceReadoutOptions =
         el?.removeEventListener('pointerdown', hide, true);
         show(EMPTY);
         store = null;
+        attached = false;
       };
     },
     read: () => shown,

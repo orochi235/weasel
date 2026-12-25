@@ -1,5 +1,6 @@
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { Popover } from '@weasel-js/ui/components/Popover';
+import { useOverlayMark } from '@weasel-js/ui/portal-host';
 import { useRef, useState } from 'react';
 import { Dialog as RACDialog } from 'react-aria-components';
 import { icon } from '../icons.gen';
@@ -117,6 +118,7 @@ function Reasons({
   title: string;
   reasons: readonly string[];
 }) {
+  const overlayMark = useOverlayMark();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
   return (
@@ -141,7 +143,7 @@ function Reasons({
         placement="top"
         offset={4}
         className="lk-job-reasons"
-        data-weasel-overlay=""
+        {...overlayMark}
       >
         <RACDialog className="lk-job-reasons__body" aria-label={title}>
           <ul>

@@ -12,9 +12,14 @@ export type RulerHit = { part: RulerPart } | { part: 'guide'; guide: Guide };
 export const GUIDE_HIT_PX = 4;
 
 /** The part of the rulers at canvas point (`x`, `y`) in CSS px, for rulers
- *  `size` px thick along the top and left edges; `null` off them. */
-export function rulerPartAt(x: number, y: number, size: number): RulerPart | null {
+ *  `size` px thick along the top and left edges of a canvas `canvas` CSS px
+ *  in size; `null` off them, past the canvas's right or bottom edge included.
+ *  Without `canvas`, or with one of no width or height, as a canvas not yet
+ *  measured has, the strips run on past any edge. */
+export function rulerPartAt(x: number, y: number, size: number, canvas?: { width: number; height: number }): RulerPart | null {
   if (x < 0 || y < 0) return null;
+  const measured = canvas !== undefined && canvas.width > 0 && canvas.height > 0;
+  if (measured && (x >= canvas.width || y >= canvas.height)) return null;
   if (x < size && y < size) return 'corner';
   if (y < size) return 'top';
   if (x < size) return 'left';
@@ -63,9 +68,9 @@ export function createRulersHitLayer(id: string, size: number, getGuides: () => 
     label: 'Rulers',
     space: 'screen',
     draw: () => [],
-    hitTest: (wx, wy, _data, view): LayerHit<RulerHit> | null => {
+    hitTest: (wx, wy, _data, view, dims): LayerHit<RulerHit> | null => {
       const s = viewWorldToScreen(view, { x: wx, y: wy });
-      const part = rulerPartAt(s.x, s.y, size);
+      const part = rulerPartAt(s.x, s.y, size, dims);
       if (part !== null) return { initialScratch: { part }, strength: 'exclusive', claimedKinds: ['pointer'], cursor: CURSOR[part] };
       const guide = guideAt(getGuides(), view, s);
       if (guide === null) return null;

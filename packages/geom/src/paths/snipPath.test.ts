@@ -18,6 +18,14 @@ describe('snipPathAt', () => {
     expect(coords(r.removed)).toEqual([10, 0, 20, 0]);
   });
 
+  it('measures the radius after a per-axis scale, and cuts at the same place', () => {
+    // 2 units above the line: 2 at scale 1, 8 at a y scale of 4.
+    expect(snipPathAt(line, walls, { x: 15, y: 2 }, { radius: 3 })).not.toBeNull();
+    expect(snipPathAt(line, walls, { x: 15, y: 2 }, { radius: 3, scale: { x: 1, y: 4 } })).toBeNull();
+    const r = snipPathAt(line, walls, { x: 15, y: 2 }, { radius: 3, scale: { x: 4, y: 1 } })!;
+    expect(coords(r.path)).toEqual([0, 0, 10, 0, 20, 0, 30, 0]);
+  });
+
   it('removes from an end to the first crossing', () => {
     expect(coords(snipPathAt(line, walls, { x: 4, y: 0 })!.path)).toEqual([10, 0, 30, 0]);
   });
