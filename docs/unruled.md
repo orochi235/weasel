@@ -15,6 +15,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   name with no `icons` source on its target, or one the source has no glyph for, draws nothing in its part, as a HUD
   menu row's icon does.
 
+## Audit scour fix 1792 (2026-12-25): devtools
+
+- 2026-12-25 (the ruling's direction, scour fix 1792, devtools.toolkit D31): `ResolutionView` given `resolve` reads it
+  again every `REREAD_MS` (500 ms) while the page is visible, beside the read on a prop change, since the answer also
+  turns on the selection, the mode, a gesture in flight, an open keymap and whatever `enabled` reads, none of which
+  tells it. Adding a subscription to `SceneCanvasApi` that fires on each was the alternative.
+
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
 - 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base

@@ -25,6 +25,7 @@ import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import { isApplePlatform, type InputEvent } from '@weasel-js/gestures';
 import { type ReactElement, useLayoutEffect, useMemo, useState } from 'react';
+import { REREAD_MS, usePoll } from '../hooks';
 import { panelClassFor, SPECIFICITY_HEADER, withUniqueIds } from './gridCells';
 import { ResolutionControls, type ResolutionPicks } from './ResolutionControls';
 import { AFFORDANCE_PREFIX, chromeOption, fingerCountsOf, ingestTypesOf, isPredicateTarget, keyOptionsOf, synthesizeInput, targetOptionsFor } from './resolutionInput';
@@ -122,10 +123,19 @@ export function ResolutionView({
     ...(type !== undefined ? { type } : {}),
   }), [gesture, target, mods, direction, pinch, motion, held, button, keyOption, fingers, type]);
   const [liveCandidates, setLiveCandidates] = useState<ResolvedCandidate[]>([]);
+  // The live answer also turns on what the canvas changes with no notice (the selection, the mode, a gesture in
+  // flight, an open keymap, whatever `enabled` reads), so it is read again on a poll as well as when a prop changes.
+  // Each read returns new objects: the state changes only when what the table shows does.
+  const readLive = (): void => {
+    if (!resolve) return;
+    const next = resolve(input);
+    setLiveCandidates((prev) => (candidatesKey(prev) === candidatesKey(next) ? prev : next));
+  };
   useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- The canvas publishes its context at commit.
-    if (resolve) setLiveCandidates(resolve(input));
+    readLive();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- readLive reads these; the canvas publishes its context at commit.
   }, [resolve, input, actions, activeToolId, hotkeyStack, tools, bindingOverrides]);
+  usePoll(readLive, REREAD_MS, resolve !== undefined);
 
   const catalogCandidates = useMemo(() => {
     if (resolve) return [];
@@ -176,6 +186,13 @@ export function ResolutionView({
       </div>
     </PropertyPanel>
   );
+}
+
+/** What the table shows of each candidate, so two reads that would draw the same rows compare equal. */
+function candidatesKey(candidates: readonly ResolvedCandidate[]): string {
+  return JSON.stringify(candidates.map((c) => [
+    c.scope, c.ownerId ?? null, c.actionId, c.binding.spec, c.verdict.kind, 'reason' in c.verdict ? c.verdict.reason : null,
+  ]));
 }
 
 /** The picked value while the bindings still offer it, else the first they offer. */

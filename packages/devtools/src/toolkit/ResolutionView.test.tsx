@@ -1,5 +1,6 @@
-import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { createDispatcher, hitPredicate, type Action, type ResolvedBindingOverrides, type Tool } from '@weasel-js/core';
+import type { InputEvent } from '@weasel-js/gestures';
 import { ResolutionView } from './ResolutionView';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -115,6 +116,30 @@ describe('ResolutionView', () => {
     );
     expect(screen.getByRole('row', { name: /viewport\.dragPan/ }).textContent).toContain('fires');
     expect(screen.queryByRole('row', { name: /move/ })).toBeNull();
+  });
+
+  it('follows a canvas whose answer changes while no prop does', async () => {
+    const liveTool = TOOLS.find((tool) => tool.id === 'viewport')!;
+    let enabled = true;
+    const moveAction = { ...ACTIONS.find((a) => a.id === 'viewport.dragPan')!, enabled: () => (enabled ? true : 'selection-required') };
+    const actions = [moveAction];
+    let reads = 0;
+    const resolve = (input: InputEvent) => {
+      reads++;
+      return createDispatcher().resolveAll(input, {
+        actions: { list: () => actions },
+        depRegistry: { register: () => () => {}, get: () => undefined },
+        entriesById: new Map([['viewport', liveTool]]),
+        activeToolId: 'select',
+        hotkeyStack: [],
+        apple: false,
+      });
+    };
+    render(<ResolutionView tools={[liveTool]} actions={actions} activeToolId="select" resolve={resolve} />);
+    expect(screen.getByRole('row', { name: /viewport\.dragPan/ }).textContent).toContain('fires');
+    enabled = false;
+    await waitFor(() => expect(screen.getByRole('row', { name: /viewport\.dragPan/ }).textContent).toContain('disabled'), { timeout: 3000 });
+    expect(reads).toBeGreaterThan(1);
   });
 
   it('marks exactly one candidate as firing and the rest as shadowed', () => {
