@@ -90,9 +90,12 @@ export function fieldName(label: string, other: RegExp, kind: string, warn: (mes
 }
 
 /** Text a kind that splits its lines on `:` and ends its text at `#` or `;` writes, as a gantt and a timeline do: on one
- *  line, with each of those and a no-break space, which the reader trims, spelled `#n;`, which {@link numberedText} reads back. */
-export const spelledLine = (text: string, kind: string, warn: (message: string) => void): string =>
-  oneLine(text, kind, warn).replace(/[#:;\u00a0]/g, (c) => `#${c.codePointAt(0)};`);
+ *  line, with each of those, a no-break space, and the whitespace at its two ends spelled `#n;`. {@link numberedText}
+ *  trims before it reads those back, so the spelled whitespace survives. */
+export function spelledLine(text: string, kind: string, warn: (message: string) => void): string {
+  const line = oneLine(text, kind, warn).replace(/[#:;\u00a0]/g, (c) => `#${c.codePointAt(0)};`);
+  return line.replace(/^\s+|\s+$/g, (run) => Array.from(run, (c) => `#${c.codePointAt(0)};`).join(''));
+}
 
 /** Text {@link spelledLine} wrote, trimmed, its numbered references `#n;` read back as their characters. */
 export const numberedText = (s: string): string =>
