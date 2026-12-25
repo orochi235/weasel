@@ -71,7 +71,10 @@ export const Trial = memo(function Trial({ id, ...options }: TrialProps) {
       </TrialStandIn>
     );
   return (
+    // A new id is another trial: nothing of the last one's runtime carries over, its pending
+    // mark save least of all.
     <TrialRuntime
+      key={record.id}
       keptMarks={kept.value}
       record={record}
       instrument={instrument}
