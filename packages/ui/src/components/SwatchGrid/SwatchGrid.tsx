@@ -4,7 +4,8 @@ import { useRun } from '../Run';
 import type { HoldProps } from '../Disabled';
 import { ownHold, useControlHold } from '../Disabled/controlHold';
 import {
-  PALETTE_ROOT, SwatchButton, swatchesIn, swatchKeyDown, swatchKeys, swatchMarks, useSwatchApply, useSwatchStop, type SwatchSelect, type SwatchValue,
+  PALETTE_ROOT, SwatchButton, swatchesIn, swatchKeyDown, swatchKeys, swatchMarks, useSwatchApply, useSwatchStop,
+  type SwatchColumn, type SwatchSelect, type SwatchValue,
 } from './SwatchButton';
 import { tiling } from '../../tiling';
 import { SwatchRings } from './SwatchRings';
@@ -98,6 +99,8 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
   const lastRow = props.align ?? 'start';
   const tiles = tiling(options.length, { columns, lastRow });
   const rootRef = useRef<HTMLDivElement | null>(null);
+  // The column a run of Up and Down presses keeps, let go as focus arrives any other way.
+  const column = useRef<SwatchColumn | null>(null);
 
   const marks = swatchMarks(options, value);
   const keys = swatchKeys(options);
@@ -115,6 +118,7 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
       data-held={hold.held}
       {...{ [PALETTE_ROOT]: '' }}
       onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) column.current = null;
         tab.onBlur(e);
         readout.blur(e);
       }}
@@ -129,8 +133,9 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
           toggle={marks.toggles}
           apply={apply}
           {...hold.focus}
-          onKeyDown={hold.unreachable ? undefined : swatchKeyDown(i, options, columns, apply, swatches, lastRow)}
+          onKeyDown={hold.unreachable ? undefined : swatchKeyDown(i, options, columns, apply, swatches, lastRow, column)}
           onFocus={(e) => {
+            if (column.current && column.current.at !== keys[i]) column.current = null;
             tab.focused(i);
             readout.focus(o, e.currentTarget);
           }}

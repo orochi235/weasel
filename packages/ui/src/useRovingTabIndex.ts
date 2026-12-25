@@ -1,5 +1,5 @@
 import { ownMatches } from '@weasel-js/gestures';
-import { gridLayout, rovingGridTarget, rovingKey, wholeColumns, type LastRow } from '@weasel-js/ui-input';
+import { gridColumn, gridLayout, rovingGridTarget, rovingKey, wholeColumns, type ColumnSpan, type LastRow } from '@weasel-js/ui-input';
 import {
   useCallback,
   useEffect,
@@ -143,13 +143,32 @@ function gridRows(items: readonly HTMLElement[], across: number, groupSelector?:
   return rows;
 }
 
-/** Keeps `root`'s tab stop on the focused item, and placed again as its children change; returns the teardown. */
+/** The column a run of Up and Down presses in a grid started from, and what it holds for: the item the last of them
+ *  landed on, and the items and layout it was read in. */
+interface HeldColumn {
+  span: ColumnSpan;
+  at: HTMLElement;
+  items: readonly HTMLElement[];
+  columns: number;
+  lastRow: LastRow | undefined;
+  groupSelector: string | undefined;
+}
+
+/** Whether `held` still answers for a press on `at` among `items`, laid out as given. */
+function holds(held: HeldColumn | null, at: HTMLElement, items: readonly HTMLElement[], columns: number, lastRow: LastRow | undefined, groupSelector: string | undefined): held is HeldColumn {
+  return held !== null && held.at === at && held.columns === columns && held.lastRow === lastRow && held.groupSelector === groupSelector
+    && held.items.length === items.length && held.items.every((el, i) => el === items[i]);
+}
+
+/** Keeps `root`'s tab stop on the focused item, and placed again as its children change; returns the teardown.
+ *  `arrived` hears each item focus lands on, and null as it leaves the container. */
 function listen(
   root: HTMLElement,
   items: () => HTMLElement[],
   place: (focused: HTMLElement | null) => void,
   focusedItem: () => HTMLElement | null,
   last: { current: HTMLElement | null },
+  arrived: (item: HTMLElement | null) => void,
 ): () => void {
   // Children can change without this component rendering — arbitrary
   // children re-render on their own, and `disabled` moves an item out of the
@@ -164,11 +183,13 @@ function listen(
     const target = e.target as HTMLElement;
     if (!items().includes(target)) return;
     last.current = target;
+    arrived(target);
     place(target);
   };
   const onFocusOut = (e: FocusEvent) => {
     const next = e.relatedTarget as Node | null;
     if (next && root.contains(next)) return;
+    arrived(null);
     place(null);
   };
   root.addEventListener('focusin', onFocusIn);
@@ -214,6 +235,12 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLDivElement>(
   const rootRef = useRef<T | null>(null);
   const last = useRef<HTMLElement | null>(null);
   const latest = useRef(options);
+  // Kept across consecutive Up and Down presses, so Down then Up comes back to the item it left; let go as focus
+  // arrives any other way.
+  const column = useRef<HeldColumn | null>(null);
+  const arrived = useCallback((item: HTMLElement | null) => {
+    if (column.current && column.current.at !== item) column.current = null;
+  }, []);
 
   const itemsOf = useCallback((root: HTMLElement | null): HTMLElement[] => {
     if (!root) return [];
@@ -269,8 +296,8 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLDivElement>(
   });
 
   useEffect(
-    () => (listened ? listen(listened, items, place, focusedItem, last) : undefined),
-    [listened, items, place, focusedItem],
+    () => (listened ? listen(listened, items, place, focusedItem, last, arrived) : undefined),
+    [listened, items, place, focusedItem, arrived],
   );
 
   const onKeyDown = useCallback(
@@ -289,13 +316,24 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLDivElement>(
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const enabled = found.map((el) => canStop(el, disabled, rootRef.current));
       const dir = across ?? latest.current.dir ?? inlineDirection(e.currentTarget);
-      const rows = columns ? gridRows(found, columns, groupSelector) : [];
-      // A row short of `columns` is the last of its group, and sits where `lastRow` puts it.
-      const next = columns
-        ? rovingGridTarget(current, e.key, enabled, rows, { dir, ...gridLayout(rows, columns, latest.current.lastRow) })
-        : rovingTarget(current, e.key, enabled, orientation, dir);
+      const { lastRow } = latest.current;
+      let next: number | null;
+      let held: HeldColumn | null = null;
+      if (columns) {
+        const rows = gridRows(found, columns, groupSelector);
+        // A row short of `columns` is the last of its group, and sits where `lastRow` puts it.
+        const layout = { dir, ...gridLayout(rows, columns, lastRow) };
+        const vertical = e.key === 'ArrowUp' || e.key === 'ArrowDown';
+        const kept = column.current;
+        const span = !vertical ? undefined
+          : holds(kept, found[current], found, columns, lastRow, groupSelector) ? kept.span : gridColumn(current, rows, layout) ?? undefined;
+        next = rovingGridTarget(current, e.key, enabled, rows, layout, span);
+        if (span && next !== null) held = { span, at: found[next], items: found, columns, lastRow, groupSelector };
+      } else next = rovingTarget(current, e.key, enabled, orientation, dir);
       if (next === null || next === current) return;
       e.preventDefault();
+      // Any other move lets go of the column: Left, Right, Home, and End start the next run of Up and Down afresh.
+      column.current = held;
       onNavigate?.(next);
       const el = found[next];
       last.current = el;

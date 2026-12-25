@@ -398,6 +398,33 @@ describe('useRovingTabIndex — columns', () => {
     expect(document.activeElement).toBe(byName('c'));
   });
 
+  it('brings Down then Up back to the item it left over a stretched last row', () => {
+    // a b c d
+    // e  f  g   <- stretched: f sits under b and c equally
+    render(<Grid columns={4} lastRow="fill" groups={[['a', 'b', 'c', 'd', 'e', 'f', 'g']]} />);
+    act(() => byName('c').focus());
+    fireEvent.keyDown(byName('c'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(byName('f'));
+    fireEvent.keyDown(byName('f'), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(byName('c'));
+  });
+
+  it('lets go of the column when focus arrives another way or the walk turns', () => {
+    render(<Grid columns={4} lastRow="fill" groups={[['a', 'b', 'c', 'd', 'e', 'f', 'g']]} />);
+    act(() => byName('c').focus());
+    fireEvent.keyDown(byName('c'), { key: 'ArrowDown' });
+    act(() => byName('b').focus());
+    act(() => byName('f').focus());
+    fireEvent.keyDown(byName('f'), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(byName('b'));
+    act(() => byName('c').focus());
+    fireEvent.keyDown(byName('c'), { key: 'ArrowDown' });
+    fireEvent.keyDown(byName('f'), { key: 'ArrowRight' });
+    fireEvent.keyDown(byName('g'), { key: 'ArrowLeft' });
+    fireEvent.keyDown(byName('f'), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(byName('b'));
+  });
+
   it('leaves Up and Down to the page at the edges', () => {
     render(<Grid columns={2} groups={[['a', 'b', 'c']]} />);
     expect(press(byName('a'), 'ArrowUp').defaultPrevented).toBe(false);

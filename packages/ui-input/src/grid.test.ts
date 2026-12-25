@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gridLayout, rovingGridTarget, tileGrid, tileKey, tileRows, type Tiling } from './grid';
+import { gridColumn, gridLayout, rovingGridTarget, tileColumn, tileGrid, tileKey, tileRows, type LastRow, type Tiling } from './grid';
 
 describe('tileGrid', () => {
   it('puts the spare columns of a short last row before it, in half-column tracks', () => {
@@ -189,5 +189,40 @@ describe('tileKey', () => {
   it('does not move from the top row up or the bottom row down', () => {
     expect(tileKey(3, 'ArrowUp', 13, { columns: 10, lastRow: 'start' })).toBeNull();
     expect(tileKey(11, 'ArrowDown', 13, { columns: 10, lastRow: 'start' })).toBeNull();
+  });
+});
+
+describe('a remembered column', () => {
+  it('brings Down then Up back to the item it left over a stretched row', () => {
+    const spec: Tiling = { columns: 4, lastRow: 'fill' };
+    expect(tileKey(2, 'ArrowDown', 7, spec)).toBe(5);
+    // Item 5 sits under 1 and 2 equally, so its own span cannot say which it came from.
+    expect(tileKey(5, 'ArrowUp', 7, spec)).toBe(1);
+    const column = tileColumn(2, 7, spec)!;
+    expect(tileKey(5, 'ArrowUp', 7, spec, { column })).toBe(2);
+  });
+
+  it('round-trips every item of every last row, over a disabled row as well', () => {
+    for (const lastRow of ['fill', 'center', 'end', 'start'] as LastRow[]) {
+      for (const count of [5, 6, 7, 9, 10, 11]) {
+        const spec: Tiling = { columns: 4, lastRow };
+        // Every item of the middle row disabled, where there is one.
+        const enabled = Array.from({ length: count }, (_, i) => count <= 8 || i < 4 || i >= 8);
+        for (let i = 0; i < count; i++) {
+          if (!enabled[i]) continue;
+          const column = tileColumn(i, count, spec)!;
+          const down = tileKey(i, 'ArrowDown', count, spec, { enabled, column });
+          if (down === null) continue;
+          expect(tileKey(down, 'ArrowUp', count, spec, { enabled, column }), `${lastRow} ${count} from ${i}`).toBe(i);
+        }
+      }
+    }
+  });
+
+  it('reads the span from the layout it is given', () => {
+    const rows = [[0, 1, 2, 3], [4, 5]];
+    expect(gridColumn(5, rows, { offsets: [0, 1] })).toEqual({ lo: 2, hi: 3 });
+    expect(gridColumn(5, rows, { widths: [1, 2] })).toEqual({ lo: 2, hi: 4 });
+    expect(gridColumn(9, rows)).toBeNull();
   });
 });
