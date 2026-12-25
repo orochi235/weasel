@@ -103,7 +103,7 @@ describe('dissolve', () => {
     edit: group('Edit', { editUndo: actionLeaf(UNDO), gone: actionLeaf({ key: 'old.gone', label: 'Gone' }) }),
     viewSnap: actionLeaf(SNAP),
   });
-  const live = new Set(['edit.undo', 'view.snap']);
+  const live = [UNDO, SNAP];
 
   it('sets what a group holds where the group was', () => {
     const next = dissolve(catalog, ['edit'], live);
@@ -115,14 +115,19 @@ describe('dissolve', () => {
     expect(dissolve(catalog, ['edit/editUndo', 'viewSnap'], live)).toBe(catalog);
   });
 
-  it('leaves a pref firing a bare id that holds a colon, from a variant key of it', () => {
+  it('leaves a pref firing a bare id that holds a colon, from a variant of it', () => {
     const catalog = group('Actions', { align: actionLeaf({ key: 'doc:align', label: 'Align' }) });
-    expect(dissolve(catalog, ['align'], new Set(['doc:align:left']))).toBe(catalog);
+    expect(dissolve(catalog, ['align'], [{ key: 'doc:align:left', id: 'doc:align' }])).toBe(catalog);
   });
 
   it('leaves a pref firing a bare id whose variants are registered, as deadActionPaths keeps it live', () => {
     const align = group('Actions', { align: actionLeaf({ key: 'align', label: 'Align' }) });
-    expect(dissolve(align, ['align'], new Set(['align:left', 'align:right']))).toBe(align);
+    expect(dissolve(align, ['align'], [{ key: 'align:left', id: 'align' }, { key: 'align:right', id: 'align' }])).toBe(align);
+  });
+
+  it('removes a pref firing the part before a colon in a plain action\'s id, which no action has', () => {
+    const stale = group('Actions', { editor: actionLeaf({ key: 'editor', label: 'Editor' }) });
+    expect(Object.keys(dissolve(stale, ['editor'], [{ key: 'editor:save', label: 'Save' }]).children)).toEqual([]);
   });
 
   it('keeps a lifted pref’s key off the ones already there', () => {

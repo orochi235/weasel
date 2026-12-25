@@ -86,6 +86,6 @@ export function useActionCatalog({ assetSet, current, actions, write, onPick }: 
       selection.set([joinPath(parent, key)]);
       onPick();
     },
-    remove: () => commit(dissolve(root, selection.paths, new Set(actions.map((a) => a.key)))),
+    remove: () => commit(dissolve(root, selection.paths, actions)),
   };
 }
