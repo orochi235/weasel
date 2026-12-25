@@ -70,7 +70,7 @@ describe('createTestHook', () => {
       initial: [{ id: A, kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { bytes: new Float32Array([1, 2]) } }],
     });
     const hook = createTestHook(refs({ getScene: () => scene as never }));
-    const snap = hook.getScene() as { nodes: { data: { bytes: Float32Array } }[] };
+    const snap = hook.getScene() as unknown as { nodes: { data: { bytes: Float32Array } }[] };
     snap.nodes[0].data.bytes[0] = 9;
     expect(scene.get(A)!.data.bytes[0]).toBe(1);
   });
