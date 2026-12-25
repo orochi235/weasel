@@ -19,7 +19,7 @@ The engine a player or viewer reaches is `@weasel-js/core` and the renderer unde
 | `@weasel-js/core/presets` | Core's two presets, `view` and `viewTools` | Through core's root |
 | `@weasel-js/core/json` | `stableStringify` and the snapshot codec (`decodeSnapshot`, `parseSnapshot`, `encodeSnapshot`, `stringifySnapshot`, `snapshotReplacer`) | None, and no DOM |
 | `@weasel-js/core/math` | The geometry primitives | None, and no DOM |
-| `@weasel-js/core/render-worker` | `hostSceneRender` and `serveSceneRender`, what a render worker's module imports | Not on the React-free list; kept off the main entry so a worker reaches no component and no stylesheet |
+| `@weasel-js/core/render-worker` | `hostSceneRender` and `serveSceneRender`, what a render worker's module imports, with `registerNodeShape`, `refreshNodeShapes`, the painter types and `defaultDrawOne` to paint as the page does | Not on the React-free list; kept off the main entry so a worker reaches no component and no stylesheet |
 | `@weasel-js/renderer` | `WeaselRenderer`: draw commands to pixels | None; needs a browser and WebGL2 |
 
 core's other peers are `@weasel-js/font` (exact version) and `@msb235/blits`; the renderer's one peer is

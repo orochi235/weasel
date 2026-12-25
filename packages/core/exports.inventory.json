@@ -3513,12 +3513,21 @@
     "viewTools": "const"
   },
   "./render-worker": {
+    "NodeInk": "type",
+    "NodeInkCtx": "type",
+    "NodePaintCtx": "type",
+    "NodeShapeEntry": "type",
+    "NodeSilhouetteCtx": "type",
+    "RegisterNodeShapeOptions": "type",
     "RenderPort": "type",
     "SceneMirrorOptions": "type",
     "SceneRenderServeOptions": "type",
     "WorkerAnimation": "type",
     "WorkerAnimationContext": "type",
+    "defaultDrawOne": "function",
     "hostSceneRender": "function",
+    "refreshNodeShapes": "function",
+    "registerNodeShape": "function",
     "serveSceneRender": "function"
   },
   "./renderer": {
