@@ -33,6 +33,13 @@ describe('semanticRows', () => {
     expect(row.ownPin).toBe(true);
   });
 
+  it('owns a pin only where one of its branches applies at a shown selection', () => {
+    // The workbench shows the default density, so a compact-only pin applies in no cell.
+    const def = setPin(weasel, 'fg', { by: 'density', compact: { value: '#ffffff', type: 'color' } } as never);
+    const row = rowsOf(def).find((r) => r.name === 'fg')!;
+    expect(row.ownPin).toBe(false);
+  });
+
   it('marks a pin over a mode the rule leaves out as the pin, with nothing produced', () => {
     const def = setPin(setSemantic(weasel, 'probe', { by: 'mode', light: { value: '#eeeeee', type: 'color' } }), 'probe', {
       by: 'mode',

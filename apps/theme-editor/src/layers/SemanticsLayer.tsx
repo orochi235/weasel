@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { deriveDraft, draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
 import { issuesAt, ratioText } from '../theme/issues';
-import { removePin, setSemantic } from '../theme/model';
+import { clearPinAt, setSemantic } from '../theme/model';
 import { NO_TARGETS, rampStepsFor, ruleTargets, semanticRows, type RuleTargets, type SemanticRowView } from '../theme/semantics';
 import { SemanticDrawer } from './SemanticDrawer';
 
@@ -61,7 +61,13 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
   if (rows.length === 0) return <p className={styles.empty}>{draft.name} has no semantics.</p>;
 
   const modes = derived.views.map((v) => v.mode);
-  const revert = (name: string) => onChange(removePin(draft, name), `unpin:${name}`, `revert ${name}`);
+  // Revert clears the draft's own pin at the selections shown, every branch of the others kept, as Ramps and Pins do.
+  const revert = (name: string) =>
+    onChange(
+      derived.views.reduce((d, v) => clearPinAt(d, name, v.selection), draft),
+      `unpin:${name}`,
+      `revert ${name}`,
+    );
   const open = rows.find((r) => r.name === selected);
   const allIssues = derived.views.flatMap((v) => v.result.issues);
   const issuesOf = (name: string) => issuesAt(allIssues, 'semantics', name);
