@@ -4,6 +4,7 @@ import {
   type ModifierState, type ParallaxOptions, type PlaneMap, type SnapBegin, type SnapDep, type View,
 } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
+import { createPart } from '@weasel-js/registry';
 import { nearestPathAnchor, pxExtent, transformPath, withinPxRadius, type PathAnchorHit, type Point, type PolygonPath } from '@weasel-js/geom';
 import type { PenScratch } from './usePenTool';
 
@@ -55,23 +56,17 @@ export function intoDraft(frame: DraftFrame, p: Point): Point {
   return frame.map ? toPlane(frame.map, p) : { x: p.x, y: p.y };
 }
 
-const planeSnaps = new WeakMap<SnapDep, WeakMap<object, WeakMap<PenPlane, SnapDep>>>();
+/** Each dep's, then each view's, then each plane's snap dep in that plane. */
+const planeSnaps = createPart((dep: SnapDep) => createPart((view: { get(): View }) => createPart((plane: PenPlane): SnapDep => ({
+  begin: (req: SnapBegin) => dep.begin({ ...req, plane: () => planeMapIn(view.get(), plane) }),
+}))));
 
 /** `dep` with every session it begins run in `plane`'s world, the map read
  *  from `view` on every frame. The same object for the same three, so a
  *  trailing session that keys on its dep keeps running. */
 export function snapInPlane(dep: SnapDep | undefined, view: { get(): View } | undefined, plane: PenPlane | null): SnapDep | undefined {
   if (!dep || !view || !plane) return dep;
-  let byView = planeSnaps.get(dep);
-  if (!byView) planeSnaps.set(dep, byView = new WeakMap());
-  let byPlane = byView.get(view);
-  if (!byPlane) byView.set(view, byPlane = new WeakMap());
-  let out = byPlane.get(plane);
-  if (!out) {
-    out = { begin: (req: SnapBegin) => dep.begin({ ...req, plane: () => planeMapIn(view.get(), plane) }) };
-    byPlane.set(plane, out);
-  }
-  return out;
+  return planeSnaps(dep)(view)(plane);
 }
 
 /** No modifier held. */
