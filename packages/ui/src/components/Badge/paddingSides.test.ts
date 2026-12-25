@@ -114,6 +114,29 @@ describe('liftPadding', () => {
   });
 });
 
+describe('a CSS-wide keyword as padding', () => {
+  it('pads 0 for initial and unset, which reset a property that does not inherit', () => {
+    for (const word of ['initial', 'unset', ' UNSET ']) {
+      expect(sides(word), word).toEqual(['0px', '0px', '0px', '0px']);
+      expect(liftPadding({ padding: word }), word).toEqual({
+        '--badge-pad-top': '0px', '--badge-pad-right': '0px', '--badge-pad-bottom': '0px', '--badge-pad-left': '0px',
+      });
+      expect(liftPadding({ paddingInline: word }), word).toEqual({ '--badge-pad-left': '0px', '--badge-pad-right': '0px' });
+      expect(liftPadding({ paddingBlock: word }), word).toEqual({ '--badge-pad-top': '0px', '--badge-pad-bottom': '0px' });
+      expect(liftPadding({ paddingTop: word }), word).toEqual({ '--badge-pad-top': '0px' });
+    }
+  });
+
+  it('leaves inherit, revert and revert-layer as native padding, its sides plain', () => {
+    for (const word of ['inherit', 'revert', 'revert-layer']) {
+      expect(paddingStyle(word), word).toEqual({ padding: word });
+      expect(liftPadding({ padding: word, paddingLeft: '3px' }), word).toEqual({ padding: word, paddingLeft: '3px' });
+      expect(liftPadding({ paddingInline: word, paddingLeft: '3px' }), word).toEqual({ paddingInline: word, paddingLeft: '3px' });
+      expect(liftPadding({ paddingTop: word }), word).toEqual({ paddingTop: word });
+    }
+  });
+});
+
 describe('varReference', () => {
   it('reads the property and fallback of a padding that is one var()', () => {
     expect(varReference('var(--chip-padding)')).toEqual({ name: '--chip-padding', fallback: '' });
