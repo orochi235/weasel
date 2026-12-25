@@ -340,6 +340,21 @@ describe('the end of a connection', () => {
     expect(client.state().status).toBe('connecting');
     expect(seen).toEqual(['yo']);
   });
+  it('stays ended after an error the page sent, or a replacement, whatever greeting comes after', () => {
+    const t = manual();
+    const refused = connectDevtools(t.transport);
+    const session = sessionOf(t.sent);
+    t.deliver({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: null, message: 'protocol mismatch', session });
+    t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [], session });
+    expect(refused.state()).toMatchObject({ status: 'error', error: 'protocol mismatch' });
+
+    const u = manual();
+    const replaced = connectDevtools(u.transport);
+    u.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [], session: sessionOf(u.sent) });
+    u.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [] });
+    u.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [], session: sessionOf(u.sent) });
+    expect(replaced.state()).toMatchObject({ status: 'error', error: /another devtools panel/ });
+  });
   it('hears an untagged sup after its own tagged one as another panel replacing it', () => {
     const t = manual();
     const client = connectDevtools(t.transport);
@@ -347,7 +362,7 @@ describe('the end of a connection', () => {
     t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [] });
     expect(client.state()).toMatchObject({ status: 'error', error: /another devtools panel/ });
   });
-  it('ends a connection no page answers, rejecting what waits on it, and can be opened again', async () => {
+  it('gives up on a page that does not answer in time, rejecting what waits on it, and connects on its late sup', async () => {
     vi.useFakeTimers();
     try {
       const t = manual();
@@ -356,8 +371,11 @@ describe('the end of a connection', () => {
       vi.advanceTimersByTime(5000);
       expect(client.state()).toMatchObject({ status: 'error', error: /no devtools hook/ });
       await expect(waiting).rejects.toThrow(/no devtools hook/);
+      // Nothing but the greeting means anything before it.
+      t.deliver({ type: 'root-added', protocol: DEVTOOLS_PROTOCOL, root: { id: 'b', label: 'b', dimension: '2d' }, session: sessionOf(t.sent) });
+      expect(client.state()).toMatchObject({ status: 'error', roots: [] });
       t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [], session: sessionOf(t.sent) });
-      expect(client.state().status).toBe('error');
+      expect(client.state()).toMatchObject({ status: 'connected', error: null });
       client.close();
       client.open();
       t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [], session: (t.sent.at(-1) as { session?: string }).session });

@@ -6206,8 +6206,7 @@ Calls the lanes made without a ruling:
 ## Audit scour fix 598 (2026-12-09): devtools' handshake
 
 - 2026-12-09 (the fixer's call): devtools' client gives up a handshake after a fixed 5 seconds with no `sup`, kept
-  private rather than an option on a published type, and a late `sup` still moves the client to `connected`
-  (devtools D23, 7febcde7ad).
+  private rather than an option on a published type (devtools D23, 7febcde7ad).
 ## Audit scour fix 587 (2026-12-09): soft-mode discard on a capped history
 
 - 2026-12-09 (the fixer's call): discarding a soft mode with `journalSoftModes` off, after a `historyLimit` history
