@@ -193,7 +193,10 @@
 .lk-float-sidebar__body {
   display: flex;
   flex-direction: column;
-  inline-size: 300px;
+  box-sizing: border-box;
+  // The viewport's width less React Aria's 12px edge padding each side, in `cqi` because a popover in a scaled lab
+  // sits in an overlay frame whose px are not client px; outside one, `cqi` falls back to the viewport.
+  inline-size: min(300px, calc(100cqi - 24px));
   max-block-size: inherit;
   overflow-y: auto;
   background: var(--wzl-surface-popover);

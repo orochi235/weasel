@@ -1,7 +1,9 @@
 /* Laid over the viewport by `targetInFrame`; it takes no pointer of its own, and its overlays take theirs. Absolute
-   or fixed, it takes the popover rung for the overlays it holds, which have none of their own. */
+   or fixed, it takes the popover rung for the overlays it holds, which have none of their own. Its width is the
+   viewport's in its own px, which an overlay in it reads as `100cqi` where `100vw` would be client px. */
 .frame {
   position: absolute;
+  container-type: inline-size;
   z-index: var(--wzl-z-popover);
   margin: 0;
   border: 0;
