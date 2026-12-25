@@ -16,16 +16,28 @@ export interface ExportRegionPngOptions extends Pick<ExportOptions, 'onDiagnosti
   background?: ExportBackground;
 }
 
+/** `opts` as read when an export starts: a caller reusing the object for its next export reaches none in flight. */
+function pngOptionsOf(opts: ExportRegionPngOptions): ExportRegionPngOptions {
+  const { scale, background, onDiagnostic, strict } = opts;
+  return {
+    scale,
+    ...(background !== undefined ? { background } : {}),
+    ...(onDiagnostic !== undefined ? { onDiagnostic } : {}),
+    ...(strict !== undefined ? { strict } : {}),
+  };
+}
+
 /** The plan a PNG of `region` draws, read through `captureExport` from one revision of the document, its faces,
- *  kinds and pictures loaded, and what it draws without told to `report`. */
+ *  kinds and pictures loaded, and what it draws without told to `report`. `opts` is read when it is called. */
 export function capturePngRegion(
   scene: ExportScene, region: ExportRegionSource, opts: ExportRegionPngOptions, report?: RenderDiagnosticSink,
 ): Promise<PixelRenderPlan> {
+  const given = pngOptionsOf(opts);
   return captureExport(scene, regionsOfOne(region), {
-    warm: (doc, [r], hear) => warmRender({ render: regionRenderArgs(doc, r!, opts), report: hear }),
+    warm: (doc, [r], hear) => warmRender({ render: regionRenderArgs(doc, r!, given), report: hear }),
     read: (doc, [r], hear) => {
       // What the plan written draws without, which a registration made since warming may have changed.
-      const { value: plan, srcs } = imageReadsDuring(() => planPixelRender(regionRenderArgs(doc, r!, opts)));
+      const { value: plan, srcs } = imageReadsDuring(() => planPixelRender(regionRenderArgs(doc, r!, given)));
       reportCommandLosses(plan.commands, srcs, hear);
       return plan;
     },
@@ -43,14 +55,16 @@ export function capturePngRegion(
  * Paint kinds and faces that load on demand are waited for, and the image is
  * of one revision of the document: see `captureExport`. What it draws
  * without goes to `onDiagnostic`, and a `strict` export rejects with
- * `ExportIncompleteError` rather than write it. Needs WebGL2.
+ * `ExportIncompleteError` rather than write it. `opts` is read when it is
+ * called. Needs WebGL2.
  */
 export async function exportRegionPng(scene: ExportScene, region: ExportRegionSource, opts: ExportRegionPngOptions): Promise<Blob> {
-  const reporter = exportReporter(opts);
+  const given = pngOptionsOf(opts);
+  const reporter = exportReporter(given);
   // The plan's pictures stay open until it is drawn.
   const release = holdImageBitmaps();
   try {
-    const plan = await capturePngRegion(scene, region, opts, reporter.report);
+    const plan = await capturePngRegion(scene, region, given, reporter.report);
     reporter.settle();
     const session = createRasterSession();
     try {
