@@ -10,6 +10,7 @@
 import type { BmFontChar } from '../FontAtlas';
 import { onSharpPagesEmptied, requestBake, retryStarved } from './bakeQueue';
 import { BAKE_SIZE, type RasterizedColorGlyph } from './glyphRasterizer';
+import { PAGE_SIZE } from './dynamicPages';
 
 /** The largest level baked: `BAKE_SIZE × 2^3`, 384px. */
 export const MAX_SHARP_LEVEL = 3;
@@ -30,8 +31,9 @@ interface Source {
   raster(size: number): RasterizedColorGlyph | null;
   /** The face's baseline, which the base record's `yoffset` is measured from. */
   base: number;
-  /** By level; null where the platform drew nothing. Read only while
-   *  `generation` is current. */
+  /** By level; null where that level can never bake: the platform drew
+   *  nothing, or drew more than a page holds. Read only while `generation` is
+   *  current. */
   levels: (SharperColorGlyph | null)[];
   generation: number;
 }
@@ -65,6 +67,7 @@ export function sharpBakesOf(char: BmFontChar): BmFontChar[] {
   return levelsOf(source).flatMap((sharp) => (sharp ? [sharp.glyph] : []));
 }
 
+/** The bake of `source` at `level`, asked for if it has not been; null where it can never bake. */
 function requestLevel(source: Source, level: number): SharperColorGlyph | null {
   const levels = levelsOf(source);
   const known = levels[level];
@@ -73,7 +76,8 @@ function requestLevel(source: Source, level: number): SharperColorGlyph | null {
     return known;
   }
   const k = 2 ** level;
-  const raster = source.raster(BAKE_SIZE * k);
+  const drawn = source.raster(BAKE_SIZE * k);
+  const raster = drawn && drawn.width <= PAGE_SIZE && drawn.height <= PAGE_SIZE ? drawn : null;
   const sharp: SharperColorGlyph | null = raster && {
     level,
     glyph: {
@@ -90,22 +94,25 @@ function requestLevel(source: Source, level: number): SharperColorGlyph | null {
   return sharp;
 }
 
+const ready = (sharp: SharperColorGlyph | null | undefined): sharp is SharperColorGlyph =>
+  !!sharp && sharp.glyph.page >= 0;
+
 /**
  * A bake of `char`, a base color bake, sharper than it for drawing at `scale`
  * device pixels to one of its texels: the power of two at or above `scale`,
- * up to {@link MAX_SHARP_LEVEL}. Asks for that bake if it has not been, and
- * until it lands serves the sharpest level that has. Null when the base bake
- * is the sharpest there is.
+ * up to {@link MAX_SHARP_LEVEL}. Asks for that bake if it has not been, or for
+ * the next level down where that one can never bake, and until it lands serves
+ * the closest level that has: the lowest at or above the one wanted, else the
+ * highest below it. Null when the base bake is the sharpest there is.
  */
 export function sharperColorGlyph(char: BmFontChar, scale: number): SharperColorGlyph | null {
   const source = sources.get(char);
   if (!source || !(scale > 1)) return null;
   const wanted = Math.min(MAX_SHARP_LEVEL, Math.ceil(Math.log2(scale)));
-  requestLevel(source, wanted);
+  let asked = wanted;
+  while (asked > 0 && requestLevel(source, asked) === null) asked--;
   const levels = levelsOf(source);
-  for (let level = wanted; level > 0; level--) {
-    const sharp = levels[level];
-    if (sharp && sharp.glyph.page >= 0) return sharp;
-  }
+  for (let level = wanted; level <= MAX_SHARP_LEVEL; level++) if (ready(levels[level])) return levels[level]!;
+  for (let level = wanted - 1; level > 0; level--) if (ready(levels[level])) return levels[level]!;
   return null;
 }

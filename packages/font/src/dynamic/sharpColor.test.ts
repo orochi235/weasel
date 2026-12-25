@@ -79,6 +79,36 @@ describe('sharperColorGlyph', () => {
     expect(sharperColorGlyph(char, 8)!.level).toBe(3);
   });
 
+  it('keeps serving a sharper level already baked while the one wanted on zooming out waits', async () => {
+    vi.useFakeTimers();
+    const char = thumb();
+    const three = sharperColorGlyph(char, 8)!;
+    expect(three.level).toBe(3);
+    resetBakeBudget(0);
+    expect(sharperColorGlyph(char, 3)).toBe(three);
+    await vi.runAllTimersAsync();
+    expect(sharperColorGlyph(char, 3)!.level).toBe(2);
+  });
+
+  it('asks for the next level down when the one wanted is larger than a page', () => {
+    const sizes: number[] = [];
+    __setGlyphRasterizerForTests({
+      ...fakeRasterizer(),
+      rasterizeColor: (_family, _weight, _style, _text, size = BAKE_SIZE) => {
+        sizes.push(size);
+        const width = size * 3, height = size;
+        return { width, height, rgba: new Uint8ClampedArray(width * height * 4).fill(200), left: 0, top: size * 0.6, advance: size };
+      },
+    });
+    const char = thumb();
+    expect(BAKE_SIZE * 8 * 3).toBeGreaterThan(PAGE_SIZE);
+    const sharp = sharperColorGlyph(char, 8)!;
+    expect(sizes).toEqual([BAKE_SIZE, BAKE_SIZE * 8, BAKE_SIZE * 4]);
+    expect(sharp.level).toBe(2);
+    expect(sharperColorGlyph(char, 8)).toBe(sharp);
+    expect(sizes).toHaveLength(3);
+  });
+
   it('serves nothing sharper until any level has baked', () => {
     resetBakeBudget(1);
     const char = thumb();
