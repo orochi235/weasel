@@ -36,7 +36,14 @@ export function secondsPer(unit: Unit | undefined): number {
  * the value is tagged with, counted from `origin`. An instant plus a duration
  * is an instant, and two instants apart are a duration, by plain arithmetic.
  * Text reads back in the display's own locale form or as ISO 8601, a wall time
- * with no offset in the display's `timeZone`.
+ * with no offset in the display's `timeZone`. The locale form reads in whatever
+ * calendar the display writes (`th-TH`'s Buddhist years, a Japanese era, a
+ * Hebrew or Chinese leap month), Intl being the only calendar model. A year
+ * named only by its place in a cycle, as the Chinese and Korean calendars'
+ * `dateStyle: 'long'` write it, reads as the nearest such year after the
+ * origin, then before it, within the years a text with no year is looked for
+ * in (1900, or the origin's year if earlier, to forty years past now); outside
+ * them it is NaN, so that form does not read back far from the origin.
  */
 export type InstantDisplay = {
   kind: 'instant';

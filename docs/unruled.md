@@ -5511,7 +5511,13 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): an `instant` display reading text with no year, month or day (a time-only `14:32`)
   takes the missing fields from its `origin` in its `timeZone`, so its own text reads back; a two-digit year reads as
   the year ending in those digits nearest the current one. A locale whose calendar is not the Gregorian (`th-TH`'s
-  Buddhist) reads only ISO text, and its own form is NaN.
+  Buddhist) reads only ISO text, and its own form is NaN. (Replaced by the 2026-12-25 entry below.)
+- 2026-12-25 (the fixer's call, scour fix 1741): localized `instant` text reads in the calendar its display writes.
+  A field it does not show comes from the origin's date in that calendar, as in the Gregorian: the origin's year, its
+  month's place in the year, its day of the month (clamped to the month). A two-digit year is the year ending in those
+  digits nearest the calendar's current one. A year shown only by its place in a 60-year cycle (Chinese, Korean) is
+  taken from the origin forward, then back, within the years a yearless text is looked for in, and is NaN outside
+  them. Reading every year as far as Intl counts was the alternative, at a cost of one search per cycle.
 - 2026-12-23 (the fixer's call, scour fix 1376): localized `instant` text reads as an instant its display writes with
   every field the text shows, and is NaN where none is: a time the zone skips, a weekday or zone name the date does not
   have, hour 25. A date field the display never shows comes from the origin, a missing day clamped to the shown month
