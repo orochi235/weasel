@@ -150,6 +150,20 @@ describe('TiledSurface', () => {
     expect(frames).toHaveLength(0);
   });
 
+  it('tells container listeners only when the container really changes', () => {
+    const surface = new TiledSurface();
+    const heard = vi.fn();
+    surface.subscribeContainer(heard);
+    const a = div();
+    surface.setContainer(a);
+    surface.setContainer(a);
+    expect(heard).toHaveBeenCalledTimes(1);
+    surface.setContainer(div());
+    surface.setContainer(null);
+    surface.setContainer(null);
+    expect(heard).toHaveBeenCalledTimes(3);
+  });
+
   it('tells scope listeners when a tile is placed or dropped under a scope', () => {
     const surface = new TiledSurface();
     const scope = div();

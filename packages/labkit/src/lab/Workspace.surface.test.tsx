@@ -17,6 +17,7 @@ function fakeHandle(): SurfaceHandle {
     registerPainter: vi.fn(() => () => {}),
     containerRef: vi.fn(),
     getContainer: vi.fn(() => null),
+    subscribeContainer: vi.fn(() => () => {}),
     scope: vi.fn(),
     inScope: vi.fn(() => true),
     subscribeScope: vi.fn(() => () => {}),

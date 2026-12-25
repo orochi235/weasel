@@ -77,6 +77,7 @@ function surfaceFor(clears: SurfaceClear[]): SurfaceHandle {
     },
     containerRef: () => {},
     getContainer: () => container,
+    subscribeContainer: () => () => {},
     scope: () => {},
     inScope: () => true,
     subscribeScope: () => () => {},

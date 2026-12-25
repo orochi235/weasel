@@ -7,6 +7,7 @@ export { SurfaceCanvasContext, SurfaceContext } from './SurfaceContext';
 export {
   useSurface,
   useSurfaceCanvas,
+  useSurfaceContainer,
   useSurfaceOptional,
   useSurfaceTile,
   useTileId,

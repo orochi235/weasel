@@ -26,7 +26,11 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useSurfaceCanvas, useSurfaceOptional } from '../../surface/useSurfaceTile';
+import {
+  useSurfaceCanvas,
+  useSurfaceContainer,
+  useSurfaceOptional,
+} from '../../surface/useSurfaceTile';
 import type { LensDescribeContext, LensSources } from '../sources/lensSource';
 import { createSeamPreview, seamAction, seamLayer } from './compare';
 import { LensInterior, type LensReadoutProps } from './LensInterior';
@@ -144,8 +148,9 @@ function useLensTile(layer: HTMLElement | null, redraw: () => void, own: HTMLEle
       }),
     [surface, redraw, tile],
   );
+  const container = useSurfaceContainer(surface);
   if (!surface) return { container: own, size: ownSize };
-  return { container: surface.getContainer(), size };
+  return { container, size };
 }
 
 /** Resizes each reticle with its body, in the same undo entry, for the lens canvas below it. */
