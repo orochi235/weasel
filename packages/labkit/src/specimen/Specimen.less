@@ -28,7 +28,8 @@
 
 .lk-specimen__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  // 260px is the track a cell wants; a host narrower than that gets one track as wide as it has.
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: var(--wzl-space-md);
   align-items: start;
 }

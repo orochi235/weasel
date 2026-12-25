@@ -35,6 +35,7 @@ import { useCameraWheel } from './CameraWheelContext';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { useCameraPointerDemand } from './cameraPointerDemand';
+import { useRangeChanges } from './cameraRange';
 import { usePublishCamera } from './cameraRegistry';
 import { useTouchClaims } from './cameraTouchClaims';
 import { clientSize } from './hostBox';
@@ -249,7 +250,7 @@ function OrbitDispatch({
       home: () => live.current.home?.() ?? null,
     };
   }, []);
-  const zoomView = useMemo(
+  const orbitZoom = useMemo(
     () =>
       orbitZoomView({
         get: camera3d.get,
@@ -263,6 +264,12 @@ function OrbitDispatch({
         hostSize: () => clientSize(live.current.hostRef.current),
       }),
     [camera3d],
+  );
+  // Its range follows the distance limits and the home, both props.
+  const rangeChanges = useRangeChanges(orbitZoom.zoomRange);
+  const zoomView = useMemo(
+    () => ({ ...orbitZoom, subscribe: rangeChanges.subscribe }),
+    [orbitZoom, rangeChanges],
   );
 
   const kitSettings = useLatest(useKitSettings());

@@ -88,3 +88,15 @@ export function useTileInScope(tileId: string): boolean {
     () => true,
   );
 }
+
+/** `surface`'s container, rendering again when it is attached, replaced or detached: what a tenant portals into.
+ *  Null with no surface, before the owner attaches one, and on a server. */
+export function useSurfaceContainer(surface: SurfaceHandle | null | undefined): HTMLElement | null {
+  return useSyncExternalStore(
+    surface?.subscribeContainer ?? noSubscribe,
+    () => surface?.getContainer() ?? null,
+    noContainer,
+  );
+}
+
+const noContainer = (): null => null;

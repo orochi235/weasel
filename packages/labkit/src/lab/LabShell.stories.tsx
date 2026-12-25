@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { expect, within } from '@weasel-js/forge/play';
 import { LabShell } from '@weasel-js/labkit';
 import { ActionButton } from '@weasel-js/ui/components/ActionButton';
 import { Bar } from '@weasel-js/ui/components/Bar';
@@ -44,7 +43,7 @@ export const WithFooter: Story = {
   },
 };
 
-// jsdom has no layout, so this runs in the browser story projects.
+// LabShell.browser.test checks that these line up.
 export const HeaderControlsLineUp: Story = {
   args: {
     title: 'My Lab',
@@ -74,19 +73,6 @@ export const HeaderControlsLineUp: Story = {
       </>
     ),
     children: <p>Body content.</p>,
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const boxes = [
-      canvas.getByRole('button', { name: 'Add' }),
-      canvas.getByRole('radiogroup', { name: 'Mode' }),
-      canvas.getByRole('button', { name: /Font/ }),
-      canvas.getByRole('button', { name: 'Undo' }),
-    ].map((el) => el.getBoundingClientRect());
-    const heights = boxes.map((box) => Math.round(box.height * 2) / 2);
-    const middles = boxes.map((box) => Math.round((box.top + box.height / 2) * 2) / 2);
-    await expect(heights).toEqual(heights.map(() => heights[0]));
-    await expect(middles).toEqual(middles.map(() => middles[0]));
   },
 };
 

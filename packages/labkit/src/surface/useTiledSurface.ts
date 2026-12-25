@@ -46,6 +46,9 @@ export interface SurfaceHandle {
   /** The element tile rects are measured against, and so the one a tile's own
    *  chrome positions itself inside. Null before the owner attaches it. */
   getContainer: () => HTMLElement | null;
+  /** Called whenever the container changes: attached, replaced or detached. Returns the unsubscribe. Read the
+   *  container through `useSurfaceContainer`, which follows it. */
+  subscribeContainer: (listener: () => void) => () => void;
   /** Narrow the surface to the tiles inside `el` (or inside any of a list),
    *  or widen it back with `null`. A tile outside drops out of the frame's
    *  `rects` and is not painted, and the frame is retiled so the buffer is
@@ -136,6 +139,7 @@ function createSurfaceHandle(
       schedule();
     },
     getContainer: () => surface.getContainer(),
+    subscribeContainer: (listener) => surface.subscribeContainer(listener),
     scope: (el) => {
       if (surface.setScope(el)) schedule();
     },

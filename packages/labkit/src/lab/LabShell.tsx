@@ -26,10 +26,13 @@ export interface LabShellProps {
    *  to reach them; given none, it stays a plain heading. */
   pages?: readonly LabPage[];
   /** The path the switcher reads to mark the open page. Defaults to the
-   *  current location. */
+   *  current location; a relative one resolves against the document's base,
+   *  as a link to it would. */
   path?: string;
-  /** Set as `document.title` while the shell is mounted. With several titled shells or labs mounted, the newest
-   *  shows; the document's own title comes back once the last goes. Omitted, the document's title is left alone. */
+  /** Set as `document.title` while the shell is mounted. Of several titled shells or labs mounted, the newest holds
+   *  the title; unmounting it hands the title to the next still mounted, and the last one out restores the title
+   *  from before the first. Changing it on a shell another covers changes what that shell will show, not the title.
+   *  Omitted, the document's title is left alone. */
   documentTitle?: string;
 }
 

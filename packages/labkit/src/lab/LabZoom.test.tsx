@@ -250,4 +250,109 @@ describe("the lab header's zoom controls", () => {
     });
     expect(screen.queryByRole('toolbar', { name: 'Zoom' })).toBeNull();
   });
+
+  it("follow the focused camera's limits when they change and its view does not", async () => {
+    let max = 1.5;
+    const moving = defineInstrument<{ n: number }, Record<string, never>>({
+      name: 'Moving',
+      initialState: () => ({ n: 0 }),
+      render: ({ state, setState }) => (
+        <button type="button" onClick={() => setState((s) => ({ n: s.n + 1 }))}>
+          Bump {state.n}
+        </button>
+      ),
+      stage: {
+        size: { width: 240, height: 160 },
+        initialView: { zoom: 1, pan: { x: 0, y: 0 } },
+        get maxZoom() {
+          return max;
+        },
+      },
+    });
+    const { container } = await renderSettled(<Lab instruments={[moving]} />, {
+      wrapper: withIcons,
+    });
+    await press('Zoom in');
+    await press('Zoom in');
+    expect(stageZoom(container)).toBe(1.5);
+    expect(zoomBar().getByRole('button', { name: 'Zoom in' })).toBeDisabled();
+    max = 4;
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^Bump/ }));
+    });
+    expect(stageZoom(container)).toBe(1.5);
+    expect(zoomBar().getByRole('button', { name: 'Zoom in' })).toBeEnabled();
+    expect(await key('=')).toBe(true);
+    expect(stageZoom(container)).toBeGreaterThan(1.5);
+  });
+
+  it('offer no reset to actual size on a camera that cannot reach it', async () => {
+    for (const [minZoom, maxZoom] of [
+      [2, 2],
+      [2, 4],
+    ] as const) {
+      const fixed = defineInstrument<Record<string, never>, Record<string, never>>({
+        name: `Fixed ${minZoom}-${maxZoom}`,
+        initialState: () => ({}),
+        render: () => <div data-testid="art" />,
+        stage: {
+          size: { width: 240, height: 160 },
+          initialView: { zoom: 2, pan: { x: 0, y: 0 } },
+          minZoom,
+          maxZoom,
+        },
+      });
+      const { container, unmount } = await renderSettled(<Lab instruments={[fixed]} />, {
+        wrapper: withIcons,
+      });
+      const shown = zoomBar().getByRole('button', { name: /^Zoom 200%/ });
+      expect(shown).toHaveTextContent('200%');
+      expect(shown).toBeDisabled();
+      expect(shown).toHaveAccessibleName('Zoom 200%');
+      expect(await key('0')).toBe(false);
+      expect(stageZoom(container)).toBe(2);
+      unmount();
+    }
+  });
+
+  it('keep the reset at 100% on an ordinary camera', async () => {
+    await renderSettled(<Lab instruments={[staged]} />, { wrapper: withIcons });
+    expect(readout()).toBeEnabled();
+    expect(readout()).toHaveAccessibleName('Zoom 100% — reset to actual size');
+  });
+
+  it('answer a trigger with no params as the zoom in it runs', async () => {
+    const grabbed: { registry?: ActionsRegistry } = {};
+    function Grab() {
+      grabbed.registry = useActionsRegistry() as ActionsRegistry;
+      return null;
+    }
+    const { container } = await renderSettled(
+      <Lab instruments={[staged]}>
+        <Grab />
+      </Lab>,
+      { wrapper: withIcons },
+    );
+    const registry = grabbed.registry as ActionsRegistry;
+    let ran = false;
+    const trigger = (params?: object) =>
+      act(async () => {
+        ran = params
+          ? registry.trigger('lab.zoom', params as { kind: 'in' })
+          : registry.trigger('lab.zoom');
+      });
+    await trigger();
+    expect(ran).toBe(true);
+    expect(stageZoom(container)).toBeCloseTo(1.25);
+    // A kind core's zoom has and this one does not offer, as a caller outside the schema could send.
+    await trigger({ kind: 'fit' });
+    expect(ran).toBe(false);
+    expect(stageZoom(container)).toBeCloseTo(1.25);
+    // Params naming no kind zoom in, as core runs them.
+    await trigger({});
+    expect(stageZoom(container)).toBe(1.5);
+    await trigger();
+    expect(ran).toBe(false);
+    expect(stageZoom(container)).toBe(1.5);
+  });
 });
