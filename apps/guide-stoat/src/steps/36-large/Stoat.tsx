@@ -36,7 +36,7 @@ import { paintAction } from './paint';
 import { OVERVIEW, useOverviewFit } from './overview';
 import { useShownPages } from '../23-containers/paper';
 import { Panels } from './Panels';
-import { useStoatPrefs, useShellPrefs } from './prefs';
+import { COLLAPSE_BELOW_PX, useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
 import { useRulers } from '../35-forge/rulers';
 import { listedOf } from './SelectionList';
@@ -83,10 +83,6 @@ const LARGE_SESSION_OPTIONS = {
   }),
 };
 // --8<-- [end:large-session-options]
-// --8<-- [start:collapse-below-px]
-/** A group narrower than this many device pixels is drawn as its box, with nothing in it. */
-const COLLAPSE_BELOW_PX = 96;
-// --8<-- [end:collapse-below-px]
 /** Snapping to the other boxes, lanes, and groups: lines through their edges and centers, and the gaps already
  *  between them. Holding Alt over one measures its distance from the selection. The backdrop, links, and the pages
  *  offer nothing. */

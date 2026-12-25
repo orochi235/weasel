@@ -110,7 +110,7 @@ collapsed group of 100 boxes costs one node. It fills with the group's `backgrou
 and the panel under its boxes and the collapsed group are the same color:
 
 ```ts
---8<-- "stoat/src/steps/36-large/Stoat.tsx:collapse-below-px"
+--8<-- "stoat/src/steps/36-large/prefs.ts:collapse-below-px"
 ```
 
 ```ts
