@@ -42,7 +42,7 @@ export interface CutDrag {
 export const sameCuts = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((c, i) => c === b[i]);
 
 /** Whether `host` lets `cut` move now: the list is not held and the cut has somewhere to go. */
-export function canDragCut(host: CutDragHost, cut: string): boolean {
+export function canDragCut(host: Pick<CutDragHost, 'movable' | 'ids' | 'cuts' | 'rules'>, cut: string): boolean {
   return host.movable && cutRangeIn(host.ids, host.cuts, cut, host.rules) !== null;
 }
 
