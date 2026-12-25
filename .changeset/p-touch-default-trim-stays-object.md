@@ -1,5 +1,5 @@
 ---
-'@weasel-js/p-touch': patch
+'@weasel-js/p-touch': major
 ---
 
 An `.lbx` label keeps a shape editable when its stroke's trim leaves an end at its default, such as `trim: { start: 0 }`.
