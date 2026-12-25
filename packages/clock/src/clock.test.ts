@@ -822,7 +822,9 @@ describe('restart and the opening rate', () => {
     expect(h.clock.elapsed).toBe(0);
     h.restart();
     expect([h.clock.elapsed, h.clock.rate]).toEqual([1000, -1]);
+    // The sync after a stop only records the time.
     h.clock.sync(1300);
+    h.clock.sync(1400);
     expect(h.clock.elapsed).toBe(900);
   });
 

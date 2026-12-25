@@ -122,6 +122,7 @@ describe('the history a clock with a mix keeps', () => {
 
   it('pauses at once though a host read its mix as inert', () => {
     const { clock, m } = trial();
+    clock.sync(16);
     clock.sync(100);
     expect(m.inert).toBe(true);
     clock.rate = 0;
@@ -131,6 +132,7 @@ describe('the history a clock with a mix keeps', () => {
 
   it('changes speed at once though a host read its mix as inert', () => {
     const { clock, m } = trial();
+    clock.sync(16);
     clock.sync(100);
     expect(m.inert).toBe(true);
     clock.rate = 2;
