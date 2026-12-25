@@ -35,8 +35,10 @@ const MAX_CODE = 0xffff;
 /** U+2060 WORD JOINER: format character, no width, no break. */
 const NOTHING = '\u2060';
 
+/** A font name with only the characters a PostScript name may hold: printable ASCII but `[](){}<>/%`
+ *  (OpenType `name` ID 6). The PDF name writer escapes the rest of them, such as `#`, and reads them back. */
 function baseFontName(e: FaceEmbedding, family: string, weight: number, style: FontStyle): string {
-  const safe = (s: string) => s.replace(/[^A-Za-z0-9._-]/g, '');
+  const safe = (s: string) => s.replace(/[^\x21-\x7e]|[[\](){}<>/%]/g, '');
   return safe(e.postScriptName) || safe(`${family}-${weight}-${style}`);
 }
 
