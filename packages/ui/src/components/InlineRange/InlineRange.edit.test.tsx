@@ -620,6 +620,8 @@ describe('InlineRange edit protocol', () => {
     const unset = (onChange: (n: number) => void, more: { unset?: boolean; value?: number } = {}) => render(
       <InlineRange aria-label="Width" min={0} max={20} value={more.value ?? 10} unset={more.unset ?? true} onValueChange={onChange} />,
     );
+    // A click as a pointer's release makes it: `detail` counts it, where `click()` from script sends 0.
+    const click = (on: Element = range()) => fireEvent.click(on, { detail: 1 });
 
     it('commits the drawn value at the click of a press that left the thumb where it was', () => {
       const onChange = vi.fn();
@@ -627,7 +629,7 @@ describe('InlineRange edit protocol', () => {
       press();
       release();
       expect(onChange).not.toHaveBeenCalled();
-      fireEvent.click(range());
+      click();
       expect(onChange.mock.calls).toEqual([[10]]);
     });
 
@@ -638,20 +640,20 @@ describe('InlineRange edit protocol', () => {
       release();
       slide(12);
       settle();
-      fireEvent.click(range());
+      click();
       expect(onChange.mock.calls).toEqual([[12]]);
     });
 
     it('commits nothing for a click with no press, or a range that is not unset', () => {
       const onChange = vi.fn();
       unset(onChange);
-      fireEvent.click(range());
+      click();
       expect(onChange).not.toHaveBeenCalled();
       cleanup();
       unset(onChange, { unset: false });
       press();
       release();
-      fireEvent.click(range());
+      click();
       expect(onChange).not.toHaveBeenCalled();
     });
 
@@ -671,6 +673,78 @@ describe('InlineRange edit protocol', () => {
       fireEvent.keyDown(range(), { key: 'Home' });
       fireEvent.keyUp(range(), { key: 'Home' });
       expect(onChange.mock.calls).toEqual([[0]]);
+    });
+
+    it('commits nothing at the click of a press its caller vetoed', () => {
+      const onChange = vi.fn();
+      render(<InlineRange aria-label="Width" min={0} max={20} value={10} unset onMouseDown={(e) => e.preventDefault()} onValueChange={onChange} />);
+      press();
+      fireEvent.mouseDown(range());
+      release();
+      click();
+      cleanup();
+      render(<InlineRange aria-label="Width" min={0} max={20} value={10} unset onPointerDown={(e) => e.preventDefault()} onValueChange={onChange} />);
+      press();
+      release();
+      click();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('commits nothing for a click that is not its release\'s', () => {
+      const onChange = vi.fn();
+      render(<><InlineRange aria-label="Width" min={0} max={20} value={10} unset onValueChange={onChange} /><button type="button">Other</button></>);
+      press();
+      release();
+      // The release's click went to another element, so a later activation of the range is not its confirmation.
+      click(screen.getByRole('button'));
+      range().click();
+      click();
+      expect(onChange).not.toHaveBeenCalled();
+      press();
+      release();
+      range().click();
+      click();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('commits nothing when the release\'s click lands on a label around the range', () => {
+      const onChange = vi.fn();
+      render(<label><span>Width label</span><InlineRange aria-label="Width" min={0} max={20} value={10} unset onValueChange={onChange} /></label>);
+      press();
+      release();
+      click(screen.getByText('Width label'));
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('commits nothing at the click of a press a later key took over', () => {
+      const onChange = vi.fn();
+      unset(onChange);
+      press();
+      release();
+      fireEvent.keyDown(range(), { key: 'Shift', code: 'ShiftLeft' });
+      click();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('waits for the keyup of the key that could not move the thumb', () => {
+      const onChange = vi.fn();
+      unset(onChange, { value: 0 });
+      fireEvent.keyDown(range(), { key: 'Home', code: 'Home' });
+      fireEvent.keyDown(range(), { key: 'Shift', code: 'ShiftLeft' });
+      fireEvent.keyUp(range(), { key: 'Shift', code: 'ShiftLeft' });
+      expect(onChange).not.toHaveBeenCalled();
+      fireEvent.keyUp(range(), { key: 'Home', code: 'Home' });
+      expect(onChange.mock.calls).toEqual([[0]]);
+    });
+
+    it('drops a key step whose key comes up after focus left', () => {
+      const onChange = vi.fn();
+      unset(onChange, { value: 0 });
+      fireEvent.keyDown(range(), { key: 'Home', code: 'Home' });
+      fireEvent.blur(range());
+      fireEvent.keyUp(range(), { key: 'Shift', code: 'ShiftLeft' });
+      fireEvent.keyUp(range(), { key: 'Home', code: 'Home' });
+      expect(onChange).not.toHaveBeenCalled();
     });
   });
 });

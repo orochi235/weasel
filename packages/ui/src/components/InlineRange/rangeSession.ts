@@ -40,6 +40,8 @@ interface Press {
   kind: 'live' | 'plain' | 'dead';
   known: boolean;
   down: PointerEvent;
+  /** The press's compatibility `mousedown`, if one came. */
+  mouse: MouseEvent | null;
   session: PointerSession;
 }
 
@@ -101,7 +103,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     const live = was.kind === 'live';
     if (was.kind === 'plain') echo = 'plain';
     else echo = edit !== null || was.kind === 'dead' ? (kept && live ? 'kept' : 'canceled') : null;
-    if (kept && live && edit === null) inPlace.armClick();
+    if (kept && live && edit === null) inPlace.armClick(was.down, was.mouse);
     if (kept) commit();
     else cancel();
   };
@@ -120,7 +122,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   };
   /** Follows the press `down` to its release, as `kind`. Uncaptured, as the browser runs the drag and holds the pointer. */
   const track = (down: PointerEvent, kind: Press['kind'], known: boolean): void => {
-    const self = { kind, known, down } as Press;
+    const self = { kind, known, down, mouse: null } as Press;
     const mine = (fn: () => void) => () => { if (press === self) fn(); };
     self.session = openPointerSession(el, down, {
       onEnd: mine(() => letGo(kind === 'live')),
@@ -162,17 +164,27 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     if (press?.session.pointerId === ev.pointerId && !ev.composedPath().includes(el)) letGo(false);
   };
   const onKey = (ev: KeyboardEvent): void => {
+    // A key after a release is not that release's click.
+    inPlace.dropClick();
     if (!VALUE_KEYS.has(ev.key)) return;
     recover();
     if (press === null) inPlace.keyDown(ev);
     // The browser would step the value under the drag.
     else ev.preventDefault();
   };
-  // A blur through a pointer drag (focus moved by a script) leaves the drag to end at its release.
+  const onMouseDown = (ev: MouseEvent): void => {
+    if (press !== null && press.mouse === null) press.mouse = ev;
+  };
+  // A blur through a pointer drag (focus moved by a script) leaves the drag to end at its release; a key step
+  // waiting on its keyup is left unfinished.
   const onBlur = (): void => {
+    inPlace.dropKey();
     if (press === null) commit();
   };
-  const listeners = { input: onInput, change: onChange, pointerdown: onPress, click: inPlace.onClick, keydown: onKey, keyup: inPlace.onKeyUp, blur: onBlur } as const;
+  const listeners = {
+    input: onInput, change: onChange, pointerdown: onPress, mousedown: onMouseDown, click: inPlace.onClick, keydown: onKey,
+    keyup: inPlace.onKeyUp, blur: onBlur,
+  } as const;
   const listen = () => {
     const doc = el.ownerDocument;
     for (const [type, fn] of Object.entries(listeners)) el.addEventListener(type, fn as EventListener);
@@ -197,31 +209,69 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
 
 /**
  * The edits an unset range makes where the thumb already sits, which the browser sends no value event for: the `click`
- * of a press released with none, and a value key that cannot move the thumb (Home at `min`), at its keyup. `idle`
- * answers whether no edit is open.
+ * of a press released with none, and a value key that cannot move the thumb (Home at `min`), at its keyup. Each is
+ * pending on the input sequence that armed it, and only that sequence's own completion commits it: the click of that
+ * release, unless the press was vetoed, and the keyup of that key. `idle` answers whether no edit is open.
  */
 function createInPlace(el: HTMLInputElement, edits: ControlEdits<number>, now: () => RangeNow, idle: () => boolean) {
-  let clickCommits = false;
+  let clicked: { down: PointerEvent; mouse: MouseEvent | null; stop: () => void } | null = null;
   let keyed: KeyboardEvent | null = null;
   const commit = (): void => {
     const { drawn, mixed, held } = now();
     if (idle() && mixed && !held) edits.begin(undefined, { drawn, mixed })?.commit(Number(el.value));
   };
+  const dropClick = (): void => {
+    clicked?.stop();
+    clicked = null;
+  };
   return {
-    /** The press just released sent no value event, so its click commits. */
-    armClick: () => { clickCommits = true; },
+    /** The press `down` just released sent no value event, so the click of that release commits. */
+    armClick: (down: PointerEvent, mouse: MouseEvent | null): void => {
+      dropClick();
+      // The release's click, wherever it lands, is seen first at the range's root, in capture and before a label
+      // around the range forwards it as a click of its own: aimed anywhere else, it drops the arm.
+      const root = el.getRootNode() as Document | ShadowRoot;
+      const arm = {
+        down, mouse,
+        stop: () => root.removeEventListener('click', onAny, true),
+      };
+      function onAny(ev: Event): void {
+        arm.stop();
+        if (ev.target !== el && clicked === arm) clicked = null;
+      }
+      root.addEventListener('click', onAny, true);
+      clicked = arm;
+    },
     /** A value event came, or a new press: nothing is pending. */
-    disarm: () => { clickCommits = false; keyed = null; },
-    keyDown: (ev: KeyboardEvent) => { keyed = ev; },
-    onClick: (): void => {
-      if (!clickCommits) return;
-      clickCommits = false;
+    disarm: (): void => {
+      dropClick();
+      keyed = null;
+    },
+    dropClick,
+    /** The range lost focus: a key step waiting on its keyup is dropped. */
+    dropKey: (): void => { keyed = null; },
+    keyDown: (ev: KeyboardEvent): void => {
+      dropClick();
+      keyed = ev;
+    },
+    onClick: (ev: MouseEvent): void => {
+      const arm = clicked;
+      if (arm === null) return;
+      dropClick();
+      // A click() from script, or one a label forwards, says nothing of a pointer.
+      if (ev.detail === 0) return;
+      if ('pointerId' in ev && typeof ev.pointerId === 'number' && ev.pointerId !== arm.down.pointerId) return;
+      // Read now: the caller's handlers run at the root, after this element's own listener heard the press.
+      if (arm.down.defaultPrevented || arm.mouse?.defaultPrevented === true) return;
       commit();
     },
-    onKeyUp: (): void => {
+    onKeyUp: (ev: KeyboardEvent): void => {
       const was = keyed;
+      if (was === null) return;
+      // Another key's keyup leaves this one pending.
+      if (was.code !== '' ? ev.code !== was.code : ev.key !== was.key) return;
       keyed = null;
-      if (was !== null && !was.defaultPrevented) commit();
+      if (!was.defaultPrevented) commit();
     },
   };
 }
