@@ -4,6 +4,16 @@ import { instant, nextChangeFor, present, relative, tag, type RelativeDisplay } 
 const en = { locale: 'en-US' };
 
 describe('instant', () => {
+  it('takes a style or single fields, never both', () => {
+    instant({ fields: { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' } });
+    instant({ fields: { year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false } });
+    // @ts-expect-error Intl throws on a style beside a single field.
+    instant({ fields: { dateStyle: 'short', hour: '2-digit', minute: '2-digit' } });
+    // @ts-expect-error The same for a time style beside a zone name.
+    instant({ fields: { timeStyle: 'short', timeZoneName: 'short' } });
+    expect(() => new Intl.DateTimeFormat('en-US', { dateStyle: 'short', hour: '2-digit' })).toThrow(TypeError);
+  });
+
   it('shows the millisecond a ms-tagged value names', () => {
     const fields = { hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hourCycle: 'h23' } as const;
     const q = tag(1073741824001, instant({ fields, timeZone: 'UTC' }), 'ms');

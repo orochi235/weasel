@@ -49,7 +49,7 @@ export type InstantDisplay = {
   kind: 'instant';
   /** Which fields show, as `Intl.DateTimeFormat` takes them: `{ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }`.
    *  Default `{ dateStyle: 'medium', timeStyle: 'short' }`. Ignored with `iso`. */
-  fields?: Omit<Intl.DateTimeFormatOptions, 'timeZone'>;
+  fields?: InstantFields;
   /** Written as ISO 8601 with a space, to the date, the minute or the second: `2026-11-26 14:32`. */
   iso?: 'date' | 'minute' | 'second';
   /** IANA time zone. Default the viewer's. */
@@ -57,6 +57,30 @@ export type InstantDisplay = {
   /** Where the value counts from, in Unix epoch milliseconds. Default 0, the epoch itself. */
   origin?: number;
 };
+
+/** The `Intl.DateTimeFormat` options that name a single field of a date or time. */
+type ComponentField =
+  | 'weekday' | 'era' | 'year' | 'month' | 'day' | 'dayPeriod'
+  | 'hour' | 'minute' | 'second' | 'fractionalSecondDigits' | 'timeZoneName';
+
+/** Options that go with either a style or single fields: the clock, calendar, digits and matching. */
+type SharedFields = Omit<Intl.DateTimeFormatOptions, 'timeZone' | 'dateStyle' | 'timeStyle' | ComponentField>;
+
+/** An instant shown by `dateStyle` and `timeStyle`, which `Intl` refuses beside any single field. */
+export type InstantStyleFields = SharedFields
+  & Pick<Intl.DateTimeFormatOptions, 'dateStyle' | 'timeStyle'>
+  & { [K in ComponentField]?: never };
+
+/** An instant shown field by field (`year`, `hour`, `timeZoneName`, …), which `Intl` refuses beside a style. */
+export type InstantComponentFields = SharedFields
+  & Pick<Intl.DateTimeFormatOptions, ComponentField>
+  & { dateStyle?: never; timeStyle?: never };
+
+/**
+ * The fields an {@link InstantDisplay} shows: a style, or single fields, never both, since `Intl.DateTimeFormat`
+ * throws on `{ dateStyle: 'short', hour: '2-digit' }`.
+ */
+export type InstantFields = InstantStyleFields | InstantComponentFields;
 
 /** An {@link InstantDisplay}. */
 export function instant(options: Omit<InstantDisplay, 'kind'> = {}): InstantDisplay {

@@ -108,7 +108,10 @@ export {
   relative,
   relativeKind,
   secondsPer,
+  type InstantComponentFields,
   type InstantDisplay,
+  type InstantFields,
+  type InstantStyleFields,
   type RelativeDisplay,
   type RelativeUnit,
 } from './kinds/time';
