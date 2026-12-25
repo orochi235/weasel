@@ -10,12 +10,21 @@ export interface CameraGestures {
   drag?: boolean;
   /** The wheel zooms, or dollies an orbit: `'plain'` a bare wheel, `'mod'` only
    *  with Cmd/Ctrl held, `false` never, leaving the wheel to scroll the page.
-   *  Default `'plain'`. */
+   *  Default `'plain'`. Where `mod` is Ctrl (Windows, Linux) a trackpad pinch
+   *  arrives as a Ctrl+wheel, so `'mod'` takes trackpad pinches there whatever
+   *  `pinch` says: see `pinch`. */
   wheel?: 'plain' | 'mod' | false;
   /** A pinch zooms, or dollies an orbit: `true` both kinds, `'trackpad'` only
    *  a trackpad's, `'touch'` only two fingers on a touch screen, `false`
    *  neither. Two fingers are pointers, so a camera leaving every press to the
-   *  content beneath it keeps the trackpad's alone. Default `true`. */
+   *  content beneath it keeps the trackpad's alone. Default `true`.
+   *
+   *  A trackpad pinch is told apart from the wheel only where the browser sends
+   *  WebKit gesture events. Elsewhere (Windows, Linux) it arrives as a Ctrl+wheel,
+   *  the same input as a mouse's Ctrl+wheel, so leaving out the trackpad's pinch
+   *  there leaves it to the page only while `wheel` is not `'mod'`: with
+   *  `wheel: 'mod'` the camera takes it as a modified wheel. The engine cannot
+   *  split one input in two, and says so here rather than promise it. */
   pinch?: boolean | 'trackpad' | 'touch';
   /** A press released without dragging reports where it landed. 2D only: an
    *  orbit has no world point under the pointer to report. Default `true`. */

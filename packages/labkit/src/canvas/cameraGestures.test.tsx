@@ -4,6 +4,7 @@
  */
 
 import { act, render } from '@testing-library/react';
+import { isApplePlatform } from '@weasel-js/gestures';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ViewTransform2D } from '../instrument/types';
@@ -129,6 +130,14 @@ describe('camera gestures', () => {
     const claimed = [wheel(host, { metaKey: true }), wheel(host, { ctrlKey: true })];
     expect(claimed.filter(Boolean)).toHaveLength(1);
     expect(seen.length).toBe(1);
+  });
+
+  it("keeps Ctrl+wheel, a trackpad's pinch where `mod` is Ctrl, with `wheel: 'mod'` and the trackpad pinch left out", () => {
+    const { host, seen } = mountStage({ wheel: 'mod', pinch: 'touch' });
+    // Where mod is Ctrl the two are one input, and the modified wheel takes it; on an Apple platform it is no wheel of
+    // the camera's, and the pinch comes as gesture events the camera does not take.
+    expect(wheel(host, { ctrlKey: true })).toBe(!isApplePlatform());
+    expect(seen.length).toBe(isApplePlatform() ? 0 : 1);
   });
 
   it('zooms on a two-finger pinch', () => {
