@@ -369,6 +369,32 @@ describe('ComboBox async surface', () => {
     expect(screen.getByRole('alert').textContent).toBe("Couldn't load parts");
   });
 
+  it('keeps the selected option\'s text on a blur once the options no longer hold it', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    function Server() {
+      const [text, setText] = useState('');
+      // Searches by code: a label put back as the query finds nothing.
+      const options = /^\d*$/.test(text) ? [{ value: '3001', label: '3001 — Brick 2 x 4' }] : [];
+      return (
+        <>
+          <ComboBox label="Part" filter="none" options={options} inputValue={text} onInputChange={setText} onSelectionChange={onSelectionChange} />
+          <button type="button">next</button>
+        </>
+      );
+    }
+    render(<Server />);
+    const input = screen.getByRole('combobox') as HTMLInputElement;
+    await user.click(screen.getByRole('button', { name: /Show options/ }));
+    await user.click(await screen.findByRole('option', { name: '3001 — Brick 2 x 4' }));
+    expect(onSelectionChange).toHaveBeenLastCalledWith('3001');
+    expect(input.value).toBe('3001 — Brick 2 x 4');
+    await user.click(input);
+    await user.click(screen.getByRole('button', { name: 'next' }));
+    expect(input.value).toBe('3001 — Brick 2 x 4');
+    expect(onSelectionChange).toHaveBeenLastCalledWith('3001');
+  });
+
   it('opens on a load that fails after the user stops typing, under the default filter', async () => {
     const user = userEvent.setup();
     const at = (loadError: unknown) => (

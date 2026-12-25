@@ -291,6 +291,22 @@ function ComboBoxFrame({
   useLayoutEffect(() => {
     if (held && state?.isOpen) state.toggle(null, 'manual');
   });
+  // React Aria puts the selected row's text back into the input on a blur, or as the rows change, and finds none once
+  // a replaced `options` drops that row, emptying the field while the key stays selected. The text last seen for the
+  // selected key goes back instead.
+  const known = useRef<{ key: Key; text: string } | null>(null);
+  useLayoutEffect(() => {
+    if (!state) return;
+    const key = state.selectedKey;
+    if (key != null && state.selectedItem) {
+      known.current = { key, text: state.selectedItem.textValue };
+      return;
+    }
+    const kept = known.current;
+    if (key != null && kept?.key === key && kept.text !== '' && !state.isFocused && state.inputValue === '') {
+      state.setInputValue(kept.text);
+    }
+  });
   // React Aria opens the list only as the text changes or a non-empty collection lands, so a load failing after the
   // user stops typing would show its error at the next keystroke. Its arrival opens the list instead.
   const wasFailed = useRef(failed);
