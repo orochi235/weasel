@@ -73,6 +73,54 @@ describe('childrenVersion', () => {
     expect(s.childrenVersion(a)).not.toBe(shown);
   });
 
+  it('moves when what a child derives from changes, wherever that is', () => {
+    const { s, a, b, b1 } = twoGroups();
+    const far = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'far' } });
+    s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'edge' }, parent: a, dependsOn: [far] });
+    let [va, vb] = [s.childrenVersion(a), s.childrenVersion(b)];
+    s.setPose(far, { ...POSE, x: 30 });
+    expect(s.childrenVersion(a)).not.toBe(va);
+    expect(s.childrenVersion(b)).toBe(vb);
+
+    // The other end moves with the container it is in.
+    s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'edge 2' }, parent: a, dependsOn: [b1] });
+    [va, vb] = [s.childrenVersion(a), s.childrenVersion(b)];
+    s.setPose(b, { ...POSE, x: 30 });
+    expect(s.childrenVersion(a)).not.toBe(va);
+    expect(s.childrenVersion(b)).toBe(vb);
+
+    va = s.childrenVersion(a);
+    s.setPose(a, { ...POSE, x: 7 });
+    // An edge's own pose is read in its container's frame, which moved under it.
+    expect(s.childrenVersion(a)).not.toBe(va);
+  });
+
+  it('moves when a child hugs children of its own and one of them changes', () => {
+    const { s, a, b, b1 } = twoGroups();
+    const hug = s.add({ kind: 'group', layer: 'structures', pose: POSE, data: { label: 'hug' }, parent: a, dependsOn: 'children' });
+    const inner = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'inner' }, parent: hug });
+    let [va, vb] = [s.childrenVersion(a), s.childrenVersion(b)];
+    s.setPose(inner, { ...POSE, x: 30 });
+    expect(s.childrenVersion(a)).not.toBe(va);
+    expect(s.childrenVersion(b)).toBe(vb);
+    [va, vb] = [s.childrenVersion(a), s.childrenVersion(b)];
+    s.remove(inner);
+    expect(s.childrenVersion(a)).not.toBe(va);
+    expect(s.childrenVersion(b)).toBe(vb);
+    s.setPose(b1, { ...POSE, x: 2 });
+    expect(s.childrenVersion(b)).not.toBe(vb);
+  });
+
+  it('stands for a container that is itself moved, whose plain children read as they did', () => {
+    const { s, a, b, b1 } = twoGroups();
+    s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'edge' }, dependsOn: [b1] });
+    const [va, vb] = [s.childrenVersion(a), s.childrenVersion(b)];
+    s.setPose(a, { ...POSE, x: 30 });
+    s.setPose(b, { ...POSE, x: 30 });
+    expect(s.childrenVersion(a)).toBe(va);
+    expect(s.childrenVersion(b)).toBe(vb);
+  });
+
   it('moves for every container when the scene cannot say what a change reached', () => {
     const { s, a, b } = twoGroups();
     const [va, vb] = [s.childrenVersion(a), s.childrenVersion(b)];

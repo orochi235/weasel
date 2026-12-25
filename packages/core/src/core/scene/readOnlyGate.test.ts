@@ -21,7 +21,7 @@ function makeScene() {
 const SCENE_OPEN = [
   'get', 'incarnation', 'childrenOf', 'ancestorsOf', 'renderOrder', 'renderOrderNodes', 'nodesOnLayer', 'mintId',
   'removalClosure', 'isHidden', 'layoutOf', 'historyEntries', 'historyIndex', 'toJSON', 'serializeHistory',
-  'getVersion', 'getContentVersion', 'subscribe', 'getSelection', 'setSelection', 'selectable', 'onReflow', 'onPoseWrite', 'changesSince',
+  'getVersion', 'getContentVersion', 'subscribe', 'getSelection', 'setSelection', 'selectable', 'onReflow', 'onPoseWrite', 'changesSince', 'childrenVersion',
   // These run the caller's function, whose own writes are what is refused.
   'batch', 'untracked', 'unlocked',
   // Teaches the scene to read an op; applying one is `recordOp`.

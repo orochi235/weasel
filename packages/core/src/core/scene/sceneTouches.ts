@@ -2,7 +2,7 @@
  * The scene's touched-ids feed: which nodes its changes reached since a
  * reader's last look, so an index over the scene updates those alone.
  */
-import type { DependentsIndex } from './dependents';
+import { sourcesOf, type DependentsIndex } from './dependents';
 import { nodeMemoGeneration } from './nodeMemo';
 import { outsideGeneration } from './outsideReads';
 import { TOUCH_CHILDREN, TOUCH_CONTENT, TOUCH_ORDER, type TouchJournal } from './touchJournal';
@@ -38,11 +38,11 @@ export interface SceneTouchesMembers {
   changesSince(token?: number): SceneTouches;
   /**
    * A count that moves whenever a child of `parent` (`null` for the roots) can have changed, or the list of them: a
-   * child added, removed, moved in or out or reordered, or a child's own pose, data, flag or field written, or shown
-   * otherwise by a preview or a scroll. Two equal answers mean every child reads as it did, so a reader of many
-   * children can hold what it made of them between the two. It can move with nothing changed (a change the scene
-   * cannot place moves every parent's), never the other way. Costs nothing on a write; a read catches up with the
-   * changes since the last one.
+   * child added, removed, moved in or out or reordered, a child's own pose, data, flag or field written, or shown
+   * otherwise by a preview or a scroll, or what a child derives from changed. Two equal answers mean every child
+   * reads as it did, so a reader of many children can hold what it made of them between the two. It can move with
+   * nothing changed (a change the scene cannot place moves every parent's), never the other way. Costs nothing on a
+   * write; a read catches up with the changes since the last one.
    */
   childrenVersion(parent: NodeId | null): number;
 }
@@ -55,7 +55,7 @@ interface ShownSource {
 
 export interface SceneTouchesEnv {
   journal: TouchJournal;
-  nodes: ReadonlyMap<NodeId, { parent: NodeId | null; children?: readonly NodeId[] }>;
+  nodes: ReadonlyMap<NodeId, { parent: NodeId | null; children?: readonly NodeId[]; dependsOn?: unknown }>;
   dependents: Pick<DependentsIndex, 'dependentsOf' | 'isEmpty'>;
   childDerived: ReadonlySet<NodeId>;
   /** Call `fn` with each session's previews and scroll. */
@@ -141,7 +141,7 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
         versions.clear();
         everyParent = clock;
       } else {
-        for (const id of span.content) {
+        for (const id of rereadBy(span)) {
           const node = nodes.get(id);
           // An id the scene no longer holds left its parent's list, which the journal names as a parent.
           if (node !== undefined) versions.set(node.parent, clock);
@@ -182,11 +182,20 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
     });
   }
 
-  /** `content` with everything a change to it reaches. */
-  function reached(content: ReadonlySet<NodeId>, parents: ReadonlySet<NodeId | null>): Set<NodeId> {
+  /** The ids a change reaches that may themselves read otherwise: not those only carried by a container that moved. */
+  function rereadBy({ content, parents }: { content: ReadonlySet<NodeId>; parents: ReadonlySet<NodeId | null> }): ReadonlySet<NodeId> {
+    if (env.dependents.isEmpty() && env.childDerived.size === 0) return content;
+    const reread = new Set<NodeId>();
+    reached(content, parents, reread);
+    return reread;
+  }
+
+  /** `content` with everything a change to it reaches. `reread`, given, collects the {@link rereadBy} ids among them. */
+  function reached(content: ReadonlySet<NodeId>, parents: ReadonlySet<NodeId | null>, reread?: Set<NodeId>): Set<NodeId> {
     const out = new Set<NodeId>();
     const queue: NodeId[] = [];
-    const add = (id: NodeId): void => {
+    const add = (id: NodeId, carried = false): void => {
+      if (!carried) reread?.add(id);
       if (out.has(id)) return;
       out.add(id);
       queue.push(id);
@@ -209,7 +218,8 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
       if (deriving) for (const d of env.dependents.dependentsOf(id)) add(d);
       const node = nodes.get(id);
       if (node === undefined) continue;
-      for (const c of node.children ?? []) add(c);
+      // A node that derives reads its sources in its container's frame, so one carried reads otherwise.
+      for (const c of node.children ?? []) add(c, reread !== undefined && sourcesOf(nodes.get(c)).length === 0);
       if (env.childDerived.size > 0) hugging(node.parent);
     }
     return out;

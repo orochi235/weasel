@@ -1,6 +1,7 @@
 /**
  * A dense plot's summary rung: the cost of naming the children it keeps (`Rung.keeps`) on a repeat frame, on the first
- * frame, and after one mark's data is written, and the cost of that write, at 1k, 10k and 40k marks. Run on the fleet:
+ * frame, and after one mark's data is written, the cost of that write, and the cost after the plot is moved with and
+ * without a node elsewhere that derives from a mark, at 1k, 10k and 40k marks. Run on the fleet:
  * `onto do --kind bench --node <node> -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts
  * tests/perf/scene/plot-summary.bench.ts`. Prints one JSON line per case after `plot-summary:`; with `BENCH_OUT` set it
  * also writes them there. Reads `scene.childrenVersion` where the tree has it, as the render walk does, so the same file
@@ -61,6 +62,8 @@ it('plot summary keeps', () => {
     const repeat: number[] = [];
     const write: number[] = [];
     const afterWrite: number[] = [];
+    const moved: number[] = [];
+    const movedDerived: number[] = [];
     const firstFrame: number[] = [];
     const repeatFrame: number[] = [];
     for (let b = 0; b < builds; b++) {
@@ -77,6 +80,14 @@ it('plot summary keeps', () => {
         write.push(performance.now() - t0);
         afterWrite.push(keepOnce(scene));
       }
+      for (const into of [moved, movedDerived]) {
+        if (into === movedDerived) scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {}, dependsOn: [marks[0]!] } as never);
+        keepOnce(scene);
+        for (let k = 1; k <= 20; k++) {
+          scene.setPose(asNodeId('plot'), { x: k, y: 0, ...SIZE });
+          into.push(keepOnce(scene));
+        }
+      }
       const fresh = build(n);
       const state = createLodState();
       firstFrame.push(frame(fresh, state));
@@ -85,8 +96,9 @@ it('plot summary keeps', () => {
     const row = {
       sha, n, builds, children: build(n).childrenOf(asNodeId('plot')).length,
       keepsFirstMs: median(first), keepsRepeatMs: median(repeat), writeMs: median(write), keepsAfterWriteMs: median(afterWrite),
+      keepsAfterMoveMs: median(moved), keepsAfterMoveDerivedMs: median(movedDerived),
       frameFirstMs: median(firstFrame), frameRepeatMs: median(repeatFrame),
-      raw: { first, repeat: repeat.slice(0, 50), write, afterWrite, firstFrame, repeatFrame: repeatFrame.slice(0, 50) },
+      raw: { first, repeat: repeat.slice(0, 50), write, afterWrite, moved, movedDerived, firstFrame, repeatFrame: repeatFrame.slice(0, 50) },
     };
     rows.push(row);
     const { raw: _raw, ...shown } = row;
