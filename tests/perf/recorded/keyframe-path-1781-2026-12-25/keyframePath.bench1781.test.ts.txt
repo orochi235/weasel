@@ -1,0 +1,82 @@
+// Bench for scour 1781's pixel-split keyframe path: before (merge-base 6dc686be5e's keyframeCurve.ts, copied beside
+// as keyframeCurve.before1781.ts) against after (the tree's keyframeCurve.ts). Interleaved rounds, ABBA order; prints
+// one JSON line per sample, prefixed BENCH1781. Not part of the repo: copied in by the bench job and removed after.
+import { it } from 'vitest';
+import type { Keyframe } from '@weasel-js/animator';
+import * as after from './keyframeCurve';
+import * as before from './keyframeCurve.before1781';
+import { keyframeLayerState } from './keyframeEdits';
+import { pathThrough } from './layerMarks';
+
+const EASINGS = [
+  { bezier: [0.42, 0, 0.58, 1] as const },
+  { bezier: [0.25, 0.1, 0.25, 1] as const },
+  { bezier: [0.42, 0, 1, 1] as const },
+  { bezier: [0, 0, 0.58, 1] as const },
+  { bezier: [0.68, -0.55, 0.27, 1.55] as const },
+];
+
+// 20 keys over t 0..1900, values swinging over 0..10, each segment a smooth bezier easing.
+const KEYS: Keyframe<number>[] = Array.from({ length: 20 }, (_, i) => ({
+  t: i * 100,
+  value: 5 + 4.5 * Math.sin(i * 1.3),
+  ...(i > 0 ? { easing: EASINGS[i % EASINGS.length] } : {}),
+}));
+const STATE = keyframeLayerState(KEYS);
+
+function ctxFor(width: number, height: number) {
+  const tMax = 1900;
+  return {
+    toPlot: (p: { x: number; y: number }) => ({ x: (p.x / tMax) * width, y: height - (p.y / 10) * height }),
+    toModel: (p: { x: number; y: number }) => ({ x: (p.x / width) * tMax, y: ((height - p.y) / height) * 10 }),
+    modelRange: { xMin: 0, xMax: tMax, yMin: 0, yMax: 10 },
+    plotSize: { width, height },
+    kitSettings: undefined,
+    modifiers: { shift: false, alt: false, meta: false, ctrl: false },
+  };
+}
+
+type Impl = typeof after;
+const IMPLS: Record<'before' | 'after', Impl> = { before: before as unknown as Impl, after };
+
+/** Pointer positions across the plot, off every key: a hover sweep, so each one scans every segment. */
+function pointers(width: number, height: number) {
+  return Array.from({ length: 64 }, (_, i) => ({ x: ((i + 0.5) / 64) * width, y: height * (0.15 + 0.7 * ((i * 37) % 64) / 64) }));
+}
+
+let sink = 0;
+function timeIt(iterations: number, fn: () => void): number {
+  const t0 = performance.now();
+  for (let i = 0; i < iterations; i++) fn();
+  return ((performance.now() - t0) * 1000) / iterations; // µs per call
+}
+
+it('bench 1781 keyframe path', () => {
+  const sizes = [[800, 100], [800, 400]] as const;
+  const ROUNDS = 25;
+  for (const [w, h] of sizes) {
+    const ctx = ctxFor(w, h);
+    const pts = pointers(w, h);
+    for (const name of ['before', 'after'] as const) {
+      const segs = IMPLS[name].keyframeSegments(null, KEYS, ctx);
+      const points = segs.reduce((n, s) => n + s.length, 0);
+      console.log(`BENCH1781 ${JSON.stringify({ kind: 'points', size: `${w}x${h}`, impl: name, points })}`);
+    }
+    // Warm-up.
+    for (const name of ['before', 'after'] as const) {
+      timeIt(200, () => { sink += pathThrough(IMPLS[name].keyframeSegments(null, KEYS, ctx).flat()).length; });
+      timeIt(2000, () => { for (const p of pts.slice(0, 4)) sink += IMPLS[name].keyframeHitAt(STATE, p, ctx) ? 1 : 0; });
+    }
+    for (let r = 0; r < ROUNDS; r++) {
+      const order: ('before' | 'after')[] = r % 2 === 0 ? ['before', 'after', 'after', 'before'] : ['after', 'before', 'before', 'after'];
+      for (const name of order) {
+        const impl = IMPLS[name];
+        const path = timeIt(100, () => { sink += pathThrough(impl.keyframeSegments(null, KEYS, ctx).flat()).length; });
+        let k = 0;
+        const hit = timeIt(256, () => { sink += impl.keyframeHitAt(STATE, pts[k++ % pts.length], ctx) ? 1 : 0; });
+        console.log(`BENCH1781 ${JSON.stringify({ kind: 'sample', size: `${w}x${h}`, impl: name, round: r, pathUs: path, hitUs: hit })}`);
+      }
+    }
+  }
+  console.log(`BENCH1781 ${JSON.stringify({ kind: 'sink', sink })}`);
+}, 600_000);

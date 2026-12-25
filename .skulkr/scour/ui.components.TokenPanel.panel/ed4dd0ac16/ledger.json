@@ -5,10 +5,14 @@
   "packages/ui/src/components/TokenPanel/TokenPanel.stories.module.css",
   "packages/ui/src/components/TokenPanel/TokenPanel.stories.tsx",
   "packages/ui/src/components/TokenPanel/TokenPanel.tsx",
+  "packages/ui/src/components/TokenPanel/amountGrid.ts",
   "packages/ui/src/components/TokenPanel/color.ts",
   "packages/ui/src/components/TokenPanel/index.ts",
+  "packages/ui/src/components/TokenPanel/items.ts",
   "packages/ui/src/components/TokenPanel/parts.tsx",
-  "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+  "packages/ui/src/components/TokenPanel/tokenTypes.ts",
+  "packages/ui/src/components/TokenPanel/useScaleEdits.ts",
+  "packages/ui/src/components/TokenPanel/useStillSections.ts"
  ],
  "occasions": [
   {
@@ -65,6 +69,61 @@
    "at": "2026-12-06T03:37:49.822Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3666917,
+   "minutes": 1.8874499999999999,
+   "at": "2026-12-23T21:58:22.473Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3420629,
+   "minutes": 1.3369666666666666,
+   "at": "2026-12-23T21:59:45.419Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3737156,
+   "minutes": 1.7322833333333332,
+   "at": "2026-12-23T22:01:32.119Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.38285199999999997,
+   "minutes": 2.0306333333333333,
+   "at": "2026-12-23T22:03:37.780Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.33949699999999994,
+   "minutes": 1.2293666666666665,
+   "at": "2026-12-23T22:04:52.583Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -145,13 +204,15 @@
    "sightings": [
     2,
     3,
-    5
+    5,
+    10
    ],
    "sources": {
     "codex": [
      2,
      3,
-     5
+     5,
+     10
     ]
    }
   },
@@ -575,10 +636,464 @@
      5
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "The Editable story reports slider previews as committed edits.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.stories.tsx:66 (Editable)",
+   "severity": "medium",
+   "scenario": "Drag the Story's spacing slider with an onChange observer. Each intermediate value reaches the observer, and cancelling can report restoration as another edit. The observer should receive one committed edit on release and none on cancellation.",
+   "size": "function",
+   "cause": "preview and commit share the callback that forwards reports",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A group's generator appears in sections that contain only ordinary steps.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.tsx:242 (Section)",
+   "severity": "medium",
+   "scenario": "Give one group a generator for its font-size steps in Type and three unlisted dimensions categorized into Size. Size forms an ordinary scale by count, then receives the generator anyway and offers base and rule controls that change the other section's tokens. The ordinary scale should only edit its own steps.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/items.ts"
+   ],
+   "size": "function",
+   "cause": "generator attachment checks group name alone",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Focus in a scale does not keep its category or arrangement.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.tsx:236 (Section)",
+   "severity": "medium",
+   "scenario": "Categorize a generated dimension into Size below 16px and Type at 16px or above. Focus its scale field and commit a change from 15px to 16px with Enter. Unlike a row or swatch family, the scale has no group mark, so the token moves sections and the focused field can unmount. The arrangement should stay until focus leaves.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/Scale.tsx"
+   ],
+   "size": "line",
+   "cause": "scale root omitted from group focus tracking",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Swatch selections accumulate after their groups disappear.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.tsx:207 (Section)",
+   "severity": "low",
+   "scenario": "Keep a palette panel mounted with a persistent accent family and switch between palettes that supply uniquely named additional families. Pick a swatch from each palette. The Color section's map retains an entry for every removed family and can reopen a removed swatch if its names are reused. It should retain selections for current families across folds.",
+   "size": "function",
+   "cause": "picked entries are removed only by clicking a selected swatch",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Factor rounding can discard a slider move.",
+   "where": "packages/ui/src/components/TokenPanel/useScaleEdits.ts:115 (placed)",
+   "severity": "medium",
+   "scenario": "A generated pixel scale has base 100 and a 0.005 factor for its 0.5px step. With another step at 0.725px the grid writes thousandths. Dragging the first thumb to 0.504px rounds its factor to 0.005, so the edit produces no change despite reaching a writable grid stop. The factor should preserve the chosen amount at the displayed precision.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+   ],
+   "size": "function",
+   "cause": "factor precision is rounded independently of the amount it regenerates",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A rule preview can leave token overrides behind after cancellation.",
+   "where": "packages/ui/src/components/TokenPanel/useScaleEdits.ts:154 (preview)",
+   "severity": "medium",
+   "scenario": "Supply onScaleInput to regenerate a factors scale's tokens as overrides and omit the independently optional onInput. Drag a generated step and press Escape. The original rule is sent back, but regenerating it also writes overrides for tokens that started inherited. The reset indicators remain after cancellation, even though the original values are visible again.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/TokenPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "restoration of rule previews relies on an independently optional callback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Shadow inference accepts negative blur radii.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:212 (isShadow)",
+   "severity": "low",
+   "scenario": "The theme editor infers the type of a CSS custom property containing `0 1px -2px black` from a mistyped blur. The length-count test labels it a shadow even though CSS rejects a negative third length. The inference should fall back to string, as it does for other invalid shadow forms.",
+   "size": "function",
+   "cause": "shadow lengths lose their positions and signs before validation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A faint wide-gamut color becomes opaque when its hue is edited.",
+   "where": "packages/ui/src/components/TokenPanel/color.ts:64 (keepAlpha)",
+   "severity": "low",
+   "scenario": "In a browser supporting display-p3 canvas colors, edit the native picker for `color(display-p3 1 0 0 / 0.001)`. The fallback's 8-bit alpha reads as zero, so the picker emits opaque hex as though the original alpha were exactly zero. The pick should preserve the nonzero alpha, as it does for an equally faint directly parsed RGB color.",
+   "size": "function",
+   "cause": "alpha preservation uses quantized canvas readback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A generated bare zero blocks factor edits in another section.",
+   "where": "packages/ui/src/components/TokenPanel/useScaleEdits.ts:105 (isGenerated)",
+   "severity": "medium",
+   "scenario": "A generated spacing scale has base 8, factors [0, 1, 2], and values 0, 8px and 16px. Categorize zero into Other, leaving the positive steps with a slider in Size. Dragging 8px writes a token override because the zero's empty unit fails the generation check. The same zero written as 0px yields a factor edit. Bare zero should count as generated in either spelling, as it does in standingAmounts.",
+   "size": "line",
+   "cause": "strict unit equality for a unit-independent zero",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Switching to an equal-step rule can collapse a scale that is already equally spaced.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:117 (refitScale)",
+   "severity": "low",
+   "scenario": "Switch a factors scale of 0.02em, 0.02004em, 0.02008em and 0.02012em to Step. Rounding its constant 0.00004em increment to four places gives zero and regenerates all four tokens at 0.02em, although the last two were visibly 0.0201em. Refitting an already equal-step scale should retain the increment when rounding changes the displayed amounts.",
+   "size": "function",
+   "cause": "step rounding ignores accumulated error on generated amounts",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Focused swatch families can turn back into rows during a prop update.",
+   "where": "packages/ui/src/components/TokenPanel/items.ts:42 (itemsOf)",
+   "severity": "medium",
+   "scenario": "Focus a swatch in a three-color family, then remove a different swatch through a tokens prop update. The two surviving tokens are recorded as family members, but the threshold check turns them into rows and unmounts the focused swatch. The recorded family should stay mounted while its surviving swatch has focus.",
+   "size": "function",
+   "cause": "family threshold overrides the kept arrangement",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Unpreviewed factor drags apply a different rounding rule from the commit.",
+   "where": "packages/ui/src/components/TokenPanel/useScaleEdits.ts:203 (useScaleEdits)",
+   "severity": "low",
+   "scenario": "In a generated scale with base 14px and integer steps of 7px and 14px, drag the 7px thumb to 8px with onScaleChange and without onScaleInput. The draft rounds 14 × 0.5714 back to 8px on the slider grid. The committed rule generates 7.9996px and the slider readout jumps to that value when the consumer echoes it.",
+   "size": "line",
+   "cause": "draft rendering rounds regenerated amounts a second time",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Refitting to factors collapses a nonpositive scale to its old base.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:108 (refitScale)",
+   "severity": "medium",
+   "scenario": "A letter-spacing scale with base -0.03em and step 0.01em generates -0.03em, -0.02em and -0.01em. Pick the factors rule. With no positive step, the refit retains the old base and assigns every factor 1, so all three become -0.03em. A positive fitting base with signed factors can represent all three amounts.",
+   "size": "function",
+   "cause": "no fitting base for all-nonpositive input",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Slider rounding and numeric field rounding disagree at decimal ties.",
+   "where": "packages/ui/src/components/TokenPanel/amountGrid.ts:29 (amountGrid)",
+   "severity": "low",
+   "scenario": "A scale of small CSS lengths whose grid uses four places can receive a slider amount of 0.00015. The grid rounds that to 0.0001 with toFixed, while the panel's numeric format rounds the same decimal to 0.0002. Slider snapping and field formatting should agree at the tie.",
+   "size": "line",
+   "cause": "binary rounding used for a decimal grid",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A gesture keeps editing through replacement of its scale's unit.",
+   "where": "packages/ui/src/components/TokenPanel/useScaleEdits.ts:222 (useScaleEdits)",
+   "severity": "medium",
+   "scenario": "Start dragging a thumb on a 4px, 8px, 16px scale, then switch the panel's controlled values to 0.25rem, 0.5rem, 1rem for the same names before releasing. The slider remains mounted. The edit retains the old grid and applies it to the old track position, then appends the new unit, so releasing can write several rem over the freshly supplied value. Replacing the scale's units needs to end the old gesture or rebase it coherently.",
+   "size": "function",
+   "cause": "gesture mixes captured amounts and grid with the current unit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Changing to a ratio rule rounds away an exact geometric fit, so steps that already fit the ratio change value.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:114 (refitScale)",
+   "severity": "low",
+   "scenario": "Refit a rem scale with amounts 1, 1.11111 and 1.2345654321 to a ratio. The exact ratio reproduces the scale to display precision, but 1.1111 regenerates the final amount as 1.23454321, which displays as 1.2345 instead of 1.2346.",
+   "size": "function",
+   "cause": "unconditional rounding of fitted ratio",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A factor preview can be erased by the preceding literal step preview.",
+   "where": "packages/ui/src/components/TokenPanel/useScaleEdits.ts:147 (useScaleEdits preview)",
+   "severity": "medium",
+   "scenario": "Use the coarse factor scale from Scale.test.tsx (base 100000, steps 4px, 20px and 40px), with both callbacks writing into an override map as the Forge host in that file does. Drag 20px to 3px, which previews a literal override because the factor rounds to zero, then to 11px, which fits a positive factor and regenerates 10px. The rule preview writes 10px, then the token preview clears that same override with null to undo the old 3px preview, taking the thumb back to its stock 20px until release. The regenerated 10px should survive the preview transition.",
+   "size": "function",
+   "cause": "literal rollback sent after rule regeneration",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Shadow inference misses lengths written with calc.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:204 (shadowPartOf)",
+   "severity": "low",
+   "scenario": "Infer the type of `0 2px calc(2px + 2px) black`. This valid shadow falls back to string because the parenthesized blur length survives tokenization but is never recognized as a length.",
+   "size": "function",
+   "cause": "shadow length recognition only handles literals",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Rounding a dragged factor can send a thumb past the track end.",
+   "where": "packages/ui/src/components/TokenPanel/useScaleEdits.ts:115 (placed)",
+   "severity": "medium",
+   "scenario": "Give a generated scale base 1000 and factors [0.0001, 0.0001, 0.0001], with all three tokens at 0.1px. The track ends at 0.15px. Drag an end thumb to that endpoint. The rounded factor is 0.0002, which regenerates 0.2px. With an echoed preview the range expands during the drag, and releasing at the old endpoint can commit a value beyond it. The factor should preserve the reachable amount represented by the pointer.",
+   "size": "function",
+   "cause": "factor rounding can move the generated amount outside the amount grid",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "ui.components.TokenPanel",
  "lines": 682,
- "firstArea": "ui.components.TokenPanel_2"
+ "firstArea": "ui.components.TokenPanel_2",
+ "reviewAt": "671439bfce08f9c586bd0f67b3ff926ca9720f74",
+ "fixMoves": [
+  {
+   "run": 335,
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "7c3757434788b41b618d8208fd2ca668d04b94cd",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "7c3757434788b41b618d8208fd2ca668d04b94cd",
+   "to": "671439bfce08f9c586bd0f67b3ff926ca9720f74",
+   "kept": 0.646,
+   "gained": 4
+  }
+ ]
 }

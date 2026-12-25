@@ -1,0 +1,560 @@
+{
+ "run": 1780,
+ "areas": [
+  {
+   "area": "ui.components.Badge.geometry",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 22,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1da0b2436fcd10d1b63d65e0800699f016e15a7e",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/badgeRoles.ts",
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx",
+        "packages/ui/src/components/Badge/BadgeLabel.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/BadgeLabel.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/badgeRoles.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/composeSpec.ts",
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx",
+        "packages/ui/src/components/Badge/useSvgBox.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx",
+        "packages/ui/src/components/Badge/useSvgBox.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/useInsets.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/useSvgBox.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/useInsets.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/catalog.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Powerline/slot.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/paddingSides.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.module.css",
+        "packages/ui/src/components/Badge/useResolvedPadding.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/paddingSides.ts",
+        "packages/ui/src/components/Badge/useResolvedPadding.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/paddingSides.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/paddingSides.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/useResolvedPadding.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed c7fde63198 (guided)",
+       "sha": "c7fde63198"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed c7fde63198 (guided)",
+       "sha": "c7fde63198"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed c7fde63198 (guided)",
+       "sha": "c7fde63198"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 7e173cbeba (guided)",
+       "sha": "7e173cbeba"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 11912df70a (guided)",
+       "sha": "11912df70a"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 7fc3869417 (guided)",
+       "sha": "7fc3869417"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed fbc1d39fb0 (guided)",
+       "sha": "fbc1d39fb0"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed fbc1d39fb0 (guided)",
+       "sha": "fbc1d39fb0"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed e8ce180a3c (guided)",
+       "sha": "e8ce180a3c"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 028428f99e (guided)",
+       "sha": "028428f99e"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 028428f99e (guided)",
+       "sha": "028428f99e"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed d00e4b9a19 (guided)",
+       "sha": "d00e4b9a19"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed d00e4b9a19 (guided)",
+       "sha": "d00e4b9a19"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 7518955e60 (guided)",
+       "sha": "7518955e60"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 3d67810252 (guided)",
+       "sha": "3d67810252"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 166d753bf4 (guided)",
+       "sha": "166d753bf4"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 0856341140 (guided)",
+       "sha": "0856341140"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed e89f83840e (guided)",
+       "sha": "e89f83840e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed e89f83840e (guided)",
+       "sha": "e89f83840e"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed e89f83840e (guided)",
+       "sha": "e89f83840e"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 99343ae9dd (guided)",
+       "sha": "99343ae9dd"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed e3e938bb69 (guided)",
+       "sha": "e3e938bb69"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour1780-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 62.1466,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Button",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1da0b2436fcd10d1b63d65e0800699f016e15a7e",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Button/Button.tsx",
+        "packages/ui/src/nodeText.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/nodeText.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.module.css"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.module.css"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.module.css"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.stories.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.stories.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.close.stories.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Button/Button.native.stories.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui-logic/src/button.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 67fa812e5d (guided)",
+       "sha": "67fa812e5d"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed b541ee24bc (guided)",
+       "sha": "b541ee24bc"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed b541ee24bc (guided)",
+       "sha": "b541ee24bc"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 720f736d37 (guided)",
+       "sha": "720f736d37"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 720f736d37 (guided)",
+       "sha": "720f736d37"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 2c1cd06af5 (guided)",
+       "sha": "2c1cd06af5"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 6b9f99839f (guided)",
+       "sha": "6b9f99839f"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed fb59c06ce6 (guided)",
+       "sha": "fb59c06ce6"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 8abddd8d60 (guided)",
+       "sha": "8abddd8d60"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 055ce20a2d (guided)",
+       "sha": "055ce20a2d"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 1ac5a19805 (guided)",
+       "sha": "1ac5a19805"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed b63a97df5f (guided)",
+       "sha": "b63a97df5f"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed b63a97df5f (guided)",
+       "sha": "b63a97df5f"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed f03c4e4755 (guided)",
+       "sha": "f03c4e4755"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 48fe7dd145 (guided)",
+       "sha": "48fe7dd145"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 034e8660fe (guided)",
+       "sha": "034e8660fe"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour1780-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 62.146766666666664,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "1da0b2436fcd10d1b63d65e0800699f016e15a7e",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T11:44:51.987Z",
+ "landing": "main merged 771575e37c by hand",
+ "landedAt": "2026-12-25T12:09:21.000Z"
+}

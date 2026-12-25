@@ -12,10 +12,6 @@
   "packages/ui/src/components/Button/Button.tsx",
   "packages/ui/src/components/Button/closeButtonProps.tsx",
   "packages/ui/src/components/Button/index.ts",
-  "packages/ui/src/components/Button/lab/ButtonLab.stories.module.css",
-  "packages/ui/src/components/Button/lab/ButtonLab.stories.tsx",
-  "packages/ui/src/components/Button/lab/ButtonLabView.tsx",
-  "packages/ui/src/components/Button/lab/buttonLabConfig.ts",
   "packages/ui/src/components/Button/variantIcons.ts"
  ],
  "occasions": [
@@ -85,6 +81,72 @@
    "at": "2026-12-05T18:42:59.149Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2942192,
+   "minutes": 0.9405666666666667,
+   "at": "2026-12-23T21:24:16.526Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3109638,
+   "minutes": 1.26595,
+   "at": "2026-12-23T21:25:40.140Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.30805849999999996,
+   "minutes": 1.1979499999999998,
+   "at": "2026-12-23T21:26:56.285Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3091504,
+   "minutes": 1.0571666666666666,
+   "at": "2026-12-23T21:28:01.392Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2897963,
+   "minutes": 0.8715333333333333,
+   "at": "2026-12-23T21:28:55.014Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2802542,
+   "minutes": 0.8805333333333334,
+   "at": "2026-12-23T21:29:50.953Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -277,6 +339,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src",
+    "id": "D3"
    }
   },
   {
@@ -304,6 +370,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src",
+    "id": "D4"
    }
   },
   {
@@ -357,6 +427,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src",
+    "id": "D5"
    }
   },
   {
@@ -405,6 +479,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src",
+    "id": "D6"
    }
   },
   {
@@ -616,6 +694,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src",
+    "id": "D7"
    }
   },
   {
@@ -639,6 +721,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src",
+    "id": "D8"
    }
   },
   {
@@ -680,6 +766,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src",
+    "id": "D9"
    }
   },
   {
@@ -700,7 +790,412 @@
      6
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "Measuring a button whose label is a generator consumes the label, so the later draw has no label to render",
+   "where": "packages/ui/src/components/Button/Button.tsx:224 (domButton.measure)",
+   "severity": "medium",
+   "scenario": "Set children to a generator yielding \"Save\", then measure and draw the same state. Measure gets the text and advances the generator to completion. Draw normalizes the exhausted generator to an empty array, so the measured label is missing from the button and its accessible name.",
+   "fix": [
+    "packages/ui/src/components/Button/Button.tsx",
+    "packages/ui/src/nodeText.ts"
+   ],
+   "size": "design",
+   "cause": "normalized children are local to measure",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An empty iterable label is treated as content and reserves a label gap",
+   "where": "packages/ui/src/components/Button/Button.tsx:181 (buttonFaceOf)",
+   "severity": "low",
+   "scenario": "Call buttonFaceOf with a leading icon and children supplied as an empty Set after filtering available label fragments. It produces a label of '' and buttonParts reserves a gap beside the icon. With an empty array of the same fragments there is no label or gap. Button and domButton already normalize the Set to an array, so the public face helper disagrees with them.",
+   "fix": [
+    "packages/ui/src/components/Button/Button.tsx"
+   ],
+   "size": "function",
+   "cause": "visibility check handles arrays but not other iterables",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Text icons can spill out of the fixed-size icon slot",
+   "where": "packages/ui/src/components/Button/Button.module.css:322 (.iconSlot)",
+   "severity": "low",
+   "scenario": "Use an ordinary text glyph such as \"⌘K\" as leadingIcon on a medium button. React renders the text as an anonymous flex item, so the direct-element size limits miss it. Its width can exceed the 14px slot and encroach into the gap and label while measurement still reserves exactly 14px.",
+   "fix": [
+    "packages/ui/src/components/Button/Button.module.css"
+   ],
+   "size": "line",
+   "cause": "child size limits exclude anonymous flex items",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Full width has no effect on a link button",
+   "where": "packages/ui/src/components/Button/Button.module.css:305 (.fullWidth)",
+   "severity": "low",
+   "scenario": "Select link and fullWidth together in the Button controls, or pass both props in JSX. The link stays display:inline, so width:100% cannot fill the row. The Button API exposes fullWidth for this variant without an exception, although the link treatment explicitly requires inline sizing.",
+   "fix": [
+    "packages/ui/src/components/Button/Button.tsx",
+    "packages/ui/src/components/Button/Button.stories.tsx"
+   ],
+   "size": "design",
+   "cause": "inline variant accepts a boxed sizing option",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The icon-only story control turns full labels into clipped square content",
+   "where": "packages/ui/src/components/Button/Button.stories.tsx:33 (meta.render)",
+   "severity": "low",
+   "scenario": "Enable iconOnly on Solid with the default \"Save\" label. The renderer supplies an accessible name but also leaves \"Save\" as the icon content. The fixed icon slot and square button cannot fit the word, so the story shows clipped text instead of an icon.",
+   "fix": [
+    "packages/ui/src/components/Button/Button.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "story reuses label text as the icon",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "domButton.measure drops inline sizing overrides, so a button sized by inline style measures differently from how it draws",
+   "where": "packages/ui/src/components/Button/Button.tsx:229 (domButton.measure)",
+   "severity": "medium",
+   "scenario": "Measure state with children “Save” and style={{ width: 160, height: 40 }} against an ordinary themed-root environment and unbounded constraints → the returned box is the intrinsic label width plus padding by the theme control height, while draw forwards the style and produces a 160×40 button. The adapter should account for these overrides or exclude them from its supported state.",
+   "size": "design",
+   "cause": "drawing honors native geometry styles while measurement only reads theme metrics",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Icon-only props accept leading and trailing icons that are then silently discarded",
+   "where": "packages/ui/src/components/Button/Button.tsx:63 (ButtonIconOnly)",
+   "severity": "medium",
+   "scenario": "A toolbar switches a regular button with leadingIcon={<Icon … />} to iconOnly and supplies aria-label while omitting the old text children → the accepted props render a blank square because the icon-only branch only reads children. The props should either use the supplied icon or reject incompatible icon slots.",
+   "size": "design",
+   "cause": "icon-only and regular variants share decoration fields",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The roving toolbar example's arrow keys move focus opposite to the visual direction in right-to-left layouts",
+   "where": "packages/ui/src/components/Button/Button.native.stories.tsx:41 (rove)",
+   "severity": "low",
+   "scenario": "Render the toolbar under dir=\"rtl\", focus Center, and press ArrowRight → the flex row places the previous DOM sibling on the right, but the handler focuses the next sibling on the left. The arrow should move to the button on the indicated side.",
+   "size": "function",
+   "cause": "physical arrow keys are mapped directly to DOM order",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Deleting a row by keyboard in the close-button example loses focus",
+   "where": "packages/ui/src/components/Button/Button.close.stories.tsx:52 (CloseRemovingRows)",
+   "severity": "low",
+   "scenario": "Tab to Remove Drop shadow and press Space → React removes the focused button along with its list item and the browser drops focus to the document. The example should leave focus on a remaining remove button or a stable fallback when the list empties.",
+   "size": "function",
+   "cause": "row deletion removes the active element without a focus handoff",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Multiword link buttons cannot wrap across lines in prose",
+   "where": "packages/ui/src/components/Button/Button.module.css:268 (.variant_link)",
+   "severity": "low",
+   "scenario": "Put a link button labeled “Show more details” near the end of a line, with room for “Show more” but not the full phrase. A native button participates as an atomic inline box even with display: inline. The whole control moves to the next line, whereas the documented running-text treatment should let the label continue across the line break like a hyperlink.",
+   "fix": [
+    "packages/ui/src/components/Button/Button.tsx"
+   ],
+   "size": "design",
+   "cause": "native button formatting is atomic",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The icon-only story control creates unnamed buttons in stories with custom renders",
+   "where": "packages/ui/src/components/Button/Button.stories.tsx:140 (WithIcons)",
+   "severity": "low",
+   "scenario": "Enable the exposed iconOnly control in WithIcons, then enable loading. The story's own render bypasses the meta render that supplies an aria-label. Each button gets iconOnly and loading, so it renders only a spinner and drops its text children from the accessible name. The buttons should retain names such as “Add layer” and “Next.” Sizes, Disabled, and other custom renders also bypass the fallback.",
+   "size": "function",
+   "cause": "per-story renders bypass name normalization",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A bold label is measured at the button's base font weight, so its measured width differs from its drawn width",
+   "where": "packages/ui/src/components/Button/Button.tsx:229 (domButton.measure)",
+   "severity": "medium",
+   "scenario": "Use the intrinsic markup label supported by the measure contract, such as children={<b>Save changes</b>}. The face contains plain “Save changes,” so measureButton measures the entire label at the button's base font weight. The DOM draws bold text, which can need more width and be clipped when the caller allocates the measured width. Supplying labelText still leaves the measurement at the base weight.",
+   "fix": [
+    "packages/ui-logic/src/button.ts"
+   ],
+   "size": "design",
+   "cause": "rich labels are flattened to a single text run",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A named decorative icon changes the accessible name of a button with a visible label",
+   "where": "packages/ui/src/components/Button/Button.tsx:204 (ButtonPartSlot)",
+   "severity": "low",
+   "scenario": "Render “Add layer” with a leading SVG from an icon set that supplies a title of “Plus.” The icon slot is exposed to assistive technology, so accessible-name computation can yield “Plus Add layer.” The regular button's visible label should name it, with decorative icons excluded from the name. The trailing slot has the same issue.",
+   "size": "line",
+   "cause": "decorative slots are exposed in name computation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A label containing hidden text is measured as if that text were visible, so the measured width differs from the drawn width",
+   "where": "packages/ui/src/components/Button/Button.tsx:181 (buttonFaceOf)",
+   "severity": "low",
+   "scenario": "Measure a button whose children are a fragment containing “Save” and a native span with hidden set containing “ as draft”. The span passes the opaque-element check and nodeText includes its text. The default measurement reserves width for “Save as draft” while draw shows only “Save”.",
+   "fix": [
+    "packages/ui/src/nodeText.ts"
+   ],
+   "size": "function",
+   "cause": "text extraction ignores native visibility",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Hovering a graded ghost toggle replaces its held bevel",
+   "where": "packages/ui/src/components/Button/Button.module.css:257 (graded ghost hover rule)",
+   "severity": "low",
+   "scenario": "Hover a ghost toolbar button with grade=\"danger\" and pressed={true} → its pressed fill remains but its inset pressed bevel changes to the grade outline because the hover rule outranks the held rule. The button should retain its held treatment, as the adjacent ghost background rule already ensures.",
+   "size": "line",
+   "cause": "held exclusion applies only to the hover background",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Link buttons run their icons directly into their labels, with no gap between them",
+   "where": "packages/ui/src/components/Button/Button.module.css:267 (link variant)",
+   "severity": "low",
+   "scenario": "Render an inline link Button labeled \"Next\" with a trailing chevron, or set the WithIcons story's variant control to link. The link switches away from flex layout, so the inherited gap stops applying. The adjacent icon and label slots have no inline spacing, whereas a Button with an icon normally keeps the icon clear of its text.",
+   "size": "line",
+   "cause": "inline variant relies on a flex gap",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Icon-only buttons accept width options that are then silently ignored",
+   "where": "packages/ui/src/components/Button/Button.tsx:64 (ButtonIconOnly)",
+   "severity": "low",
+   "scenario": "Convert a button with leadingIcon and fullWidth to iconOnly, supply aria-label, and remove its text children. The props type still accepts both options. The icon-only face takes its icon solely from children, and the boxed icon-only width rule wins over fullWidth, leaving an empty square.",
+   "size": "design",
+   "cause": "the icon-only variant inherits options that only apply to labeled buttons",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
- "lines": 1396
+ "lines": 1396,
+ "reviewAt": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+ "fixMoves": [
+  {
+   "run": 522,
+   "after": 6,
+   "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "to": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "to": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "kept": 0.985,
+   "lost": 4
+  }
+ ]
 }
