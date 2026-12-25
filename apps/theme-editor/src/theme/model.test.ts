@@ -91,6 +91,11 @@ describe('tokenValueFromText', () => {
     expect(tokenValueFromText(undefined, '0, 0, 1, 1', [0.4, 0, 0.2, 1])).toEqual([0, 0, 1, 1]);
     expect(tokenValueFromText(undefined, 'Inter', 'Arial')).toBe('Inter');
   });
+
+  it('stores a whole reference typed into a font token as the alias, not a one-family stack', () => {
+    expect(tokenValueFromText('fontFamily', '{font-mono}', '{font-display}')).toBe('{font-mono}');
+    expect(tokenValueFromText('fontFamily', '{font-mono}', ['Inter', 'serif'])).toBe('{font-mono}');
+  });
 });
 
 describe('runtimeTheme', () => {

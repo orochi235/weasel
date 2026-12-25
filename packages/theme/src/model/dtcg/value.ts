@@ -1,5 +1,6 @@
 import { cssColorNotation, rgbaToHex } from '@weasel-js/paint';
 import type { TokenValue } from './types.ts';
+import { refPath } from './ref.ts';
 import { isPlainObject, isFiniteNumber } from '@weasel-js/registry';
 
 /** A family CSS reads bare: one identifier. Generic keywords (`sans-serif`) and `-apple-system` break if quoted, and all are one. */
@@ -81,10 +82,12 @@ const BEZIER = /^cubic-bezier\(\s*([^)]*)\)$/i;
 /**
  * The inverse of {@link serializeTokenValue}: text a person edited, back in the
  * shape a definition stores. Text that does not parse for its type is kept as
- * text rather than thrown away, so a half-typed value stays editable.
+ * text rather than thrown away, so a half-typed value stays editable. A whole
+ * `{token}` reference is an alias, which DTCG spells as a string for every type.
  */
 export function parseTokenValue(type: string, text: string): TokenValue {
   const raw = text.trim();
+  if (refPath(raw) !== null) return raw;
   if (type === 'cubicBezier') {
     const inner = BEZIER.exec(raw)?.[1] ?? raw;
     const parts = inner.split(',').map((p) => (p.trim() === '' ? Number.NaN : Number(p)));
