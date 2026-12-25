@@ -18,10 +18,10 @@ import { createMippedTexture } from './createMippedTexture';
 
 /**
  * MIN_FILTER strategy for uploaded textures: `'linear'` never mipmaps,
- * `'mipmap'` does at upload, and `'auto'` builds a texture's mipmaps the
- * first time a frame draws the whole of it at half size or smaller. Only a
- * draw of the whole bitmap samples them: a sub-rect draw would blend in the
- * cells around its rect.
+ * `'mipmap'` builds them at upload and samples them in every whole draw, and
+ * `'auto'` samples them in a whole draw at half size or smaller, building them
+ * the first time one asks, and in no other. Only a draw of the whole bitmap
+ * samples them: a sub-rect draw would blend in the cells around its rect.
  */
 export type ImageMinification = 'linear' | 'mipmap' | 'auto';
 
@@ -237,14 +237,17 @@ export class GLImageCache {
     return tex;
   }
 
-  /** Whether `key` would gain from {@link buildMipmaps}: only under `'auto'`,
-   *  and only until they are built. */
-  lacksMipmaps(key: object): boolean {
-    return this.minification === 'auto' && !this.mipped.has(key);
-  }
-
-  /** Whether `key`'s mipmaps are built. */
-  hasMipmaps(key: object): boolean {
+  /** Whether a draw of the whole of `key` samples its mipmaps. Every one does under `'mipmap'` and none under
+   *  `'linear'`; under `'auto'` one does when `minified` says the draw shows it at half size or smaller, building
+   *  them first if they are missing. The answer depends on the draw alone and never on which draws of `key` came
+   *  before, so a retained surface holds the pixels the same commands give drawn in place. `minified` is only
+   *  called under `'auto'`. */
+  samplesMipmaps(key: object, minified: () => boolean): boolean {
+    if (this.minification === 'linear') return false;
+    if (this.minification === 'auto') {
+      if (!minified()) return false;
+      this.buildMipmaps(key);
+    }
     return this.mipped.has(key);
   }
 

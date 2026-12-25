@@ -115,6 +115,37 @@ describe("imageMinification: 'auto'", () => {
     expect(mins).toContain(gl.LINEAR_MIPMAP_LINEAR);
   });
 
+  // A bitmap of 96 drawn at 64 is minified 1.5x: past one texel a pixel, short of where mipmaps help.
+  const minFilters = (recorder: ReturnType<typeof createGLRecorder>, from = 0): number[] => recorder.calls.slice(from)
+    .filter((c) => c.name === 'texParameteri' && c.args[1] === recorder.gl.TEXTURE_MIN_FILTER)
+    .map((c) => c.args[2] as number);
+
+  it('samples a whole draw at 1.5x through one tap after another draw has built its mipmaps', () => {
+    const { recorder, renderer } = setup();
+    const img = bitmap(96);
+    renderer.render([image(img, 12)]);
+    expect(minFilters(recorder).at(-1)).toBe(recorder.gl.LINEAR_MIPMAP_LINEAR);
+    const from = recorder.calls.length;
+    renderer.render([image(img, 64)]);
+    expect(minFilters(recorder, from)).toEqual([recorder.gl.LINEAR]);
+  });
+
+  it.each([
+    ['the small draw first', 'small'],
+    ['the 1.5x draw first', 'large'],
+  ] as const)('samples the 1.5x draw through one tap in a frame that also draws it small, %s', (_name, first) => {
+    const { recorder, renderer } = setup();
+    const img = bitmap(96);
+    const frame = first === 'small' ? [image(img, 12), image(img, 64)] : [image(img, 64), image(img, 12)];
+    const gl = recorder.gl;
+    const expected = first === 'small' ? [gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR] : [gl.LINEAR, gl.LINEAR_MIPMAP_LINEAR];
+    renderer.render(frame);
+    // The second frame meets the mipmaps already built.
+    const from = recorder.calls.length;
+    renderer.render(frame);
+    expect(minFilters(recorder, from)).toEqual(expected);
+  });
+
   it('is the default', () => {
     const recorder = createGLRecorder();
     const renderer = new WeaselRenderer({ gl: recorder.gl, width: 200, height: 200, dpr: 1 });
@@ -129,6 +160,18 @@ describe("imageMinification: 'linear'", () => {
     const renderer = new WeaselRenderer({ gl: recorder.gl, width: 200, height: 200, dpr: 1, imageMinification: 'linear' });
     renderer.render([image(bitmap(64), 8)]);
     expect(recorder.calls.map((c) => c.name)).not.toContain('generateMipmap');
+  });
+});
+
+describe("imageMinification: 'mipmap'", () => {
+  it('samples mipmaps in a whole draw at 1.5x', () => {
+    const recorder = createGLRecorder();
+    const renderer = new WeaselRenderer({ gl: recorder.gl, width: 200, height: 200, dpr: 1, imageMinification: 'mipmap' });
+    renderer.render([image(bitmap(96), 64)]);
+    const mins = recorder.calls
+      .filter((c) => c.name === 'texParameteri' && c.args[1] === recorder.gl.TEXTURE_MIN_FILTER)
+      .map((c) => c.args[2]);
+    expect(mins.at(-1)).toBe(recorder.gl.LINEAR_MIPMAP_LINEAR);
   });
 });
 
