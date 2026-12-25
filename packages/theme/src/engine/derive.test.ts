@@ -217,6 +217,18 @@ describe('derive', () => {
     expect(issues).toEqual([{ kind: 'invalid', path: 'semantics.fg', message: 'no such step on ramp "gray"' }]);
   });
 
+  it('types an untyped pin by the token it replaces before its own reference, however that token got its type', () => {
+    const def = (type?: string): ThemeDefinition => ({
+      name: 'x',
+      semantics: { edge: { ref: 'chip', ...(type ? { type } : {}) } },
+      components: { chip: { value: '#ff0000', type: 'color' } },
+      pins: { gap: { value: '4px', type: 'dimension' }, edge: '{gap}' },
+    });
+    expect(derive(def()).tokens.edge.type).toBe('color');
+    expect(derive(def('color')).tokens.edge.type).toBe('color');
+    expect(derive(def()).provenance.edge.generated?.type).toBe('color');
+  });
+
   it('types through a rule that loops back through pins', () => {
     const { tokens, issues } = derive({ name: 'x', semantics: { B: { ref: 'C' } }, pins: { A: '{B}', B: { value: '1px', type: 'dimension' }, C: '{A}' } });
     expect(issues).toEqual([]);
