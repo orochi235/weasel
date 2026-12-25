@@ -121,10 +121,15 @@ describe('the voice limit of a bus, over every voice\'s interval', () => {
         expect(Math.max(...counts)).toBeLessThanOrEqual(voiceLimit);
 
         // Where each voice sounded, widened by a quantum each way for the sampling.
-        const spans = samples.map((s) => (s.length === 0 ? null : { from: s[0] - Q, to: s[s.length - 1] + Q }));
+        // One shorter than a quantum may sound between two samples: where it had a length, it counts about its start.
+        const spans = samples.map((s, i) => {
+          if (s.length > 0) return { from: s[0] - Q, to: s[s.length - 1] + Q };
+          const start = Math.max(specs[i].when, played[i]);
+          return ownEnd(specs[i], specs[i].node, played[i], performed[i]) > start ? { from: start - Q, to: start + Q } : null;
+        });
         specs.forEach((v, i) => {
           const end = ownEnd(v, v.node, played[i], performed[i]);
-          const span = spans[i];
+          const span = samples[i].length > 0 ? spans[i] : null;
           if (span) expect(span.to - Q).toBeLessThan(end + Q + 1e-6);
           // Ended well before its own end, or never sounded although it had room to: the bus was full then.
           const cutAt = span ? span.to - Q / 2 : Math.max(v.when, played[i]) + Q / 2;
