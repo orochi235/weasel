@@ -315,7 +315,7 @@ function PaintBody(props: PaintBodyProps): ReactElement | null {
     }
     const Editor = paintKindEditor(valueKind);
     if (Editor) {
-      return withOpacity(value, <Editor value={value} onInput={onInput} onChange={onChange} onCancel={onCancel} />);
+      return withOpacity(value, <Editor value={value} owner={subject} onInput={onInput} onChange={onChange} onCancel={onCancel} />);
     }
     if (isPatternPaint(value)) {
       return withOpacity(

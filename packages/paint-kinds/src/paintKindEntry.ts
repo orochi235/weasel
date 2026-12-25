@@ -30,6 +30,9 @@ export interface PaintKindFamily {
  *  beneath it. */
 export interface PaintKindEditorProps {
   value: Paint;
+  /** Identity of the paint being edited. When it changes, an edit begun on the previous owner's paint ends there,
+   *  canceled, rather than carrying on into the next one's. */
+  owner?: unknown;
   onInput?(next: Paint): void;
   onChange(next: Paint): void;
   /** An edit was abandoned, after `onInput` got its starting paint back. */

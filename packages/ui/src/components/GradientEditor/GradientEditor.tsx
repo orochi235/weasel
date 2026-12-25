@@ -149,7 +149,7 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
     );
     const Editor = paintKindEditor(entry);
     if (Editor) {
-      return <><Editor value={value} onInput={onInput} onChange={picks.onChange} onCancel={onCancel} />{spaceBar}</>;
+      return <><Editor value={value} owner={props.owner} onInput={onInput} onChange={picks.onChange} onCancel={onCancel} />{spaceBar}</>;
     }
     if (isGradientPaint(value)) {
       return (

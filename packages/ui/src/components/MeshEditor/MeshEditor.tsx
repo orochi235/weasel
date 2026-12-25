@@ -74,6 +74,8 @@ function CornerField({ part, left, edit, color, label }: {
  *  `onChange` once at its end. Disabled or read-only, every corner field and the space switch are held. */
 export interface MeshEditorProps extends HoldProps {
   value: MeshGradientPaint;
+  /** Identity of the mesh being edited. Changing it ends the previous owner's corner edit. */
+  owner?: unknown;
   /** Emitted as a `Paint`, which is what every paint control passes
    *  around — `Paint`'s discriminant stays closed over the built-in
    *  members, so a registered kind's own shape only travels through it. */
@@ -107,7 +109,7 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
     onInput: onInput && ((next) => onInput(asPaint(next))),
     onChange: (next) => onChange(asPaint(next)),
     onCancel,
-  }, { refuses: access.state !== 'enabled' });
+  }, { refuses: access.state !== 'enabled', owner: props.owner });
   const { space } = rampBlend(value);
   const root = useRef<HTMLDivElement>(null);
   const left = useRef<string[]>([]);
