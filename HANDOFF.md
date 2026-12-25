@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the fifth batch is running, start here
+## Merging weasel by hand (2026-12-25, msb account): the fifth batch landed, the sixth is being assembled, start here
 
 Mike, word for word:
 
@@ -13,51 +13,35 @@ Mike, word for word:
 - 2026-12-25 ~00:06 "y", to pushing `main` once the second batch landed. That is pushed; the yes does not cover the third or later.
 - ~00:35 "keep things flowing"
 
-**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 8 after the third batch, 27 after the
-fourth, because the guided session finished 20-odd more meanwhile. Two of them are 1705's old `-b1` and `-b2`, which never merge.
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 9 after. Two of the
+9 are 1705's old `-b1` and `-b2`, which never merge.
 
-**On `main`, not pushed:** the third batch (5cbec00955) and the fourth (1744, 1745, `reorder-edge-scroll`; efb3dfa199), ledgers recorded, worktrees
-gone. The fourth's confirming run had 63,234 passes and 2 failures, both file-watcher tests in `packages/icons-plugin` (`plugin.build.test.ts`,
-`watch.build.test.ts`), which the batch does not touch; each passed three times alone at the tip, so it landed on that. If either fails again in a full
-run, it is a flake worth fixing: look at how they wait on the watcher.
+**On `main`, not pushed:** the third batch (5cbec00955), the fourth (efb3dfa199), and the fifth (31f27442fa: 1742, 1746 to 1762, 1765, and `ramps`), all with
+ledgers recorded. The fifth's full run had 64,343 passes and 2 failures, both tests that had not followed 1746's and 1750's fixes; fixed, and the
+confirming run passed. The fourth's file-watcher flakes in `packages/icons-plugin` did not come back.
 
-**Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), and the departures from rulings that `docs/unruled.md` on
-the fifth batch lists: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright), 1759 D4 and D20, and 1762's two. 1748's D15 departure is gone: the ruled
-"already shown" guard is back, and its tests pass.
+**Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), and the departures from rulings in `docs/unruled.md`:
+1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright), 1759 D4 and D20, and 1762's two.
 
-**Fifth batch**: `batch/2026-12-25-hand5`, worktree `.worktrees/batch-2026-12-25-hand5`, tip 738701e90a, with `main` merged in. It holds 1742, 1746 to 1762, 1765,
-and `ramps`. S = `/private/tmp/claude-501/s/377878179151/scratchpad/`; S0 = `/private/tmp/claude-501/s/928290618151/scratchpad/`.
+**Sixth batch**: `batch/2026-12-25-hand6`, worktree `.worktrees/batch-2026-12-25-hand6`. In it: 1767 (9e1b5a8a6f), `scour1750-pbt-repair` (f4648e8b77), and 1766
+(92a8a0241d), whose conflicts with 1765 in `packages/diagram-formats` are resolved as its fixer advised; that package's tests, lint, and the root typecheck pass on
+the merge. Still to come: 1763 and 1764, once "Weasel skulkr guided fix rounds [00f45b]" calls them green and names their tips. 1768 and 1769 are for the seventh.
+S6 = `/private/tmp/claude-501/s/573614024991/scratchpad/`; S0 = `/private/tmp/claude-501/s/928290618151/scratchpad/`.
+`$S6/mergeall.sh <branch>@<sha>...`, run in the batch worktree, merges pinned tips; `$S6/half6.sh <name> <command...>` runs a command there with `$S6/<name>.log` and `.exit`;
+`$S6/r6.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures.
 
-**Its runs**, detached: `hand5-full` and `hand5-postbuild`, each with a `.log` and, when done, an `.exit` in S. The full run takes every test, since
-the lockfile changed. Everything the preflight found is fixed and was seen passing on the fleet except 1750's own property test, below.
-`$S/half5.sh <name> <command...>` runs a command in the batch worktree that way; `$S/r5.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures.
+**Next, for each batch:**
 
-**Next:**
-
-1. Read both verdicts: the `.exit` file, `^fleet-fail`, the passed and failed counts, and no "this run is void". Fix any failure, see it pass, commit on the batch, and
-   confirm with `npm run test:fleet -- HEAD --since 738701e90a`. Say `HEAD`: given a sha, the runner sees no branch and selects every test. A change to a fleet
-   trigger file, or to `package-lock.json`, selects everything too.
-2. Green: from the main checkout, on `main`, `git merge --no-ff batch/2026-12-25-hand5`. Do not push.
-3. Ledgers, from the main checkout: `node $S0/record.mjs $S0/ledger-bak 1742 1746 1747 1748 1749 1750 1751 1752 1753 1754 1755 1756 1757 1758 1759 1760 1761 1762 1765`, which
-   previews (add `--write` to save), then `skulkr scour land --hand --dry --tenant weasel`, which should list those, then without `--dry` in the
-   background. 1755 is a solo run (`scour1755-ui.components.ToolbarDock-b2`), which `record.mjs` has not been tried on. If a ledger needs something it cannot read, each branch's fixer
-   notes are in `/private/tmp/claude-501/s/356324482158/scratchpad/green-ledger.md`.
-4. Remove the batch worktree and branch, and do the `ramps` cleanup its own section below lists.
-5. Message "Weasel skulkr guided fix rounds [00f45b]" (the live one of the two so named) and "Weasel shared color ramp (Tasks 5-6)" that it landed.
-
-**The batch after:** `scour1750-pbt-repair` (a2174fd0e0 when last seen; wait for the guided session's word that it is done). 1750's property test
-`packages/labkit/src/config/fromPrefsConditions.pbt.test.ts` fails at 1750's own tip, seed 24301; ordinary runs skip that suite, so it does not hold up the fifth.
-Then 1763, 1764, 1766, 1767, and whatever else the guided session calls green; ask it for tips. It commits nothing more to a branch once it is in a batch.
-
-**Decided on the fifth batch, not obvious from its diff:**
-
-- 1746 typed the insert preview's shape as `string`, so nothing in core's engine files reached `core/shapeKinds.ts` and `@weasel-js/core/engine` lost 11 shape-kind
-  exports that editing's tools import from it. I kept them, by seeding that file in `scripts/check-engine-boundary.mjs`, rather than break the entry.
-- 1748 and 1749 both reworked forge's history. 1749's recorded swaps replay first, and 1748's trial stamp on the history entry is the fallback where there is no record.
-- 1761 and 1762 both built a document title for labkit; 1761's `lab/useDocumentTitle.ts` stayed.
+1. Merge `main` in, regenerate the core inventory and engine entry on the fleet if core's exports moved, and see every changed test pass there.
+2. Run the halves apart and detached: `npm run test:fleet` and `npm run test:fleet:postbuild`. Read the `.exit` file, `^fleet-fail`, the counts, and that no line says
+   "this run is void". Fix a failure, commit, and confirm with `npm run test:fleet -- HEAD --since <the tip that ran>`. Say `HEAD`: given a sha, the runner sees no
+   branch and selects every test. A change to a fleet trigger file, or to `package-lock.json`, selects everything too.
+3. Green: from the main checkout, on `main`, `git merge --no-ff` the batch. Do not push.
+4. Ledgers, from the main checkout: `node $S0/record.mjs $S0/ledger-bak <runs>` previews, `--write` saves; then `skulkr scour land --hand --dry --tenant weasel`, which should
+   list those runs, then without `--dry`.
+5. Remove the batch's worktree and branch, and tell the guided session.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
-fleet job other than vitest can resolve `@weasel-js/*` to the node's own `~/src/weasel`, giving hundreds of false type errors or a missing export: count
 `/src/weasel/packages` in `node_modules/@msb235/alpo/dist/tsconfig.json` first; a vitest start under `CI=1` earlier in the same job clears that one. On 2026-12-25 teitou
 failed `check:engine-boundary`, `check:token-reads`, `check:proto-index`, and `typecheck:packages` that way, and the first three passed on keiei after a vitest start (`$S/gen5b.sh`); the
 batch's own gate is the first trustworthy run of `typecheck:packages`. A package's `.d.ts` build can do it too with that count at 0 (`check:unnameable -- --build` on teitou read an old `history`), so
@@ -97,35 +81,6 @@ task and a fresh reviewer after each.
 **Also open on this account:** `fix/stroke-tiny-dash` is ready but unmerged. 1689 has landed, so what's left is to reapply the stroke half of
 1917df7704 (the dash merge, taken out in f830f5d50e) on a new branch, then batch both. Not started, and Mike hasn't been asked to
 rank it.
-
-## One ramp under gradients, color ramps, and data scales (2026-12-24, msb account, from ~14:55 EST)
-
-Mike, word for word, in order:
-
-- "are color ramps a first-class entity somewhere in the kit?"
-- "and are they related to gradient stops? they probably should be the same thing underneath, right?"
-- "or do we want a base Ramp class that lets you ramp anything along an arbitrary scale and then make Ramp<Color>?"
-- "looks good" (to a blits primitive, `ColorRamp` and gradients on it in paint, then `rampScale`, with blits as a peer of paint)
-- "also see if this changes how skulkr should store its ramps (e.g. do a ramp by kloc "weight class" that happens to be
-  associated with color instead of directly to color) and add a todo if so"
-- "blits can release but it's going to be a minor. fresh agent per task. also let's hand off first" (his go on the plan)
-
-**All built and reviewed; ready to land.** Branch `ramps` at 7547de4ca1, worktree `.worktrees/ramps`. The session landing batches by hand (first
-section) lands it, in its fifth batch if it can, and nobody runs a batch for it separately. The plan is deleted; the ledger, with every
-ruling (A to AB), is `.worktrees/ramps/.superpowers/sdd/2026-12-24-ramps/progress.md` until the worktree goes.
-
-- **What it is:** `Ramp` in blits 3.1.0 (released), `ColorRamp` and one color blend in paint, the renderer, SVG, PDF, CSS, and the gradient
-  editor carrying `hue` and `ease`, `rampScale` in scale, `themeColorRamp` in theme, and a site demo.
-- **Ran green on the branch, on blits 3.1.0:** build, both typechecks, the site, draw, forge, and labkit projects (at 9eca9ecd82), 7,786 tests of the
-  packages it touches and 605 browser tests (at ea9e254fd4), and the core inventory, engine entry, fleet triggers, and changesets (at 2e5521a240).
-  **Not run:** the post-build half, and the whole core and weasel-ui projects since the last commits; the batch run covers both.
-- **Merges clean** in a trial onto the fourth batch, 1746, 1747, 1748, and 1750. 1742 conflicts only in `packages/react/src/index.ts`, with or without it.
-  Once the fourth is on `main`, merge `main` in and rerun `npm run inventory:core -- --update`, since the fourth adds core exports.
-- **Accepted, and in the report to Mike:** a tween between two gradients that blend differently can be off mid-way, by up to 34 of 255 levels in narrow bands (91 before
-  the branch), and more between wild ones of 12 to 40 stops; its two ends are exact. The first frame of such a pair costs about 1 ms (`docs/PERF.md`).
-- **The published 2.1.0 packages have a fault with blits 3.1.0,** whose `last()` copies a plain object, so `scene.overrides.read` answers
-  a new pose each time. Fixed on the branch (6e2bdf2400), and out with weasel's next release.
-- **When it lands:** remove the worktree and branch, settle kouhai t-1450, and delete this section. skulkr's TODO already names what to use.
 
 ## Shared source for Stoat's guide steps, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
 
