@@ -40,6 +40,14 @@ When work merges, retire its entry here in the same change.
 
 ---
 
+## Diagrams
+
+- **(P3) [agent] A `lanes` effect layout builds the chart's scene again to place its labels, in every round.** Since
+  2026-12-25 `draw` in `packages/diagram/src/effect/lanes.ts` routes the wires and then calls `placeLaneLabels`, which
+  builds the drawn scene's specs (`worldSpecs`) to place each label on it, up to five times while the corridors settle.
+  By reading, not measured, that is about twice the scene builds of before. Closes when a benchmark at 20 and 200 stages
+  says what a layout costs before and after, and the second build is shared with the routing's or the cost is argued here.
+
 ## Quantity
 
 - **(P3) [agent] The first read of a localized date in a non-Gregorian calendar can take a second or more.** `calendarOf`

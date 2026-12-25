@@ -77,9 +77,9 @@ const UNOPENED_CHROME: LabChrome = { mode: 'auto' };
  * Shows the story the route names when no trial shows it, once per route, so closing that trial sticks. A history step
  * across in-place swaps this session recorded undoes or redoes each one, in order, in the trial that made it, if that
  * trial is still open. A step across one with no record, as after a reload, goes into the trial the entry it left
- * names, even while another trial shows the routed story; failing that, into the trial the previous route was in, so
- * Back returns that trial to its previous story; otherwise the story goes into the focused trial, as a click in the
- * tree does. Only a lab with no trial at all gets a new one: another trial is what Shift-click is for.
+ * names, or failing that the trial the previous route was in, so Back returns that trial to its previous story;
+ * otherwise the story goes into the focused trial, as a click in the tree does. Only a lab with no trial at all gets
+ * a new one: another trial is what Shift-click is for.
  */
 function RouteOpener() {
   const lab = useLabContext();
@@ -135,10 +135,9 @@ function RouteOpener() {
     }
     if (handled.current === route || !lab.instruments.some((i) => i.name === route)) return;
     handled.current = route;
+    if (shown.some((trial) => trial.story === route)) return;
     const crosses = crossesInPlace(from.entry, last.current.entry);
-    // The entry left names its trial exactly, so another trial showing the routed story does not stop it.
     const named = crosses ? lab.trials.find((trial) => trial.id === from.entry?.trial && trial.instrumentName === from.route) : undefined;
-    if (!named && shown.some((trial) => trial.story === route)) return;
     const previous = lab.trials.find((trial) => trial.instrumentName === from.route);
     const target =
       named ??
