@@ -13,6 +13,14 @@ describe('solid', () => {
     expect(solid('#f00')).toEqual({ color: '#f00' });
   });
 
+  it('keeps a malformed hex color as written, and reads a padded one as its trimmed self', () => {
+    expect(solid('#ff0000zz')).toEqual({ color: '#ff0000zz' });
+    expect(solid('#f00z')).toEqual({ color: '#f00z' });
+    expect(solid(' #ff000080 ')).toEqual({ color: '#ff0000', opacity: 0x80 / 255 });
+    expect(solid(' #f008 ')).toEqual({ color: '#ff0000', opacity: 0x88 / 255 });
+    expect(solid(' #ff0000ff ')).toEqual({ color: '#ff0000' });
+  });
+
   it('moves the alpha of a functional or named color to opacity', () => {
     expect(solid('rgba(255, 0, 0, 0.5)')).toEqual({ color: '#ff0000', opacity: 0.5 });
     expect(solid('hsl(0 100% 50% / 25%)')).toEqual({ color: '#ff0000', opacity: 0.25 });
@@ -25,6 +33,15 @@ describe('solid', () => {
 describe('paintWithColor', () => {
   it("lets a short hex alpha channel win over the paint's opacity", () => {
     expect(paintWithColor({ color: '#000', opacity: 0.5 }, '#f008')).toEqual({ color: '#ff0000', opacity: 0x88 / 255 });
+  });
+
+  it("keeps the paint's opacity for a malformed hex color, and lets a padded hex alpha win as an unpadded one does", () => {
+    const half = { color: '#000', opacity: 0.5 };
+    expect(paintWithColor(half, '#ff0000zz')).toEqual({ color: '#ff0000zz', opacity: 0.5 });
+    expect(paintWithColor(half, '#f00z')).toEqual({ color: '#f00z', opacity: 0.5 });
+    expect(paintWithColor(half, ' #ff0000ff ')).toEqual(paintWithColor(half, '#ff0000ff'));
+    expect(paintWithColor(half, ' #ff0000ff ')).toEqual({ color: '#ff0000' });
+    expect(paintWithColor(half, ' #f00f ')).toEqual({ color: '#ff0000' });
   });
 
   it("lets a functional color's alpha win over the paint's opacity", () => {

@@ -64,12 +64,14 @@ export function solid(color: string): SolidPaint {
     const rgb = hex8.slice(0, 7);
     return a === 1 ? { color: rgb } : { color: rgb, opacity: a };
   }
-  const rgba = color.startsWith('#') ? null : tryParseColor(color);
+  // A hex color with no alpha of its own reads opaque here, and a malformed one not at all: both stay as written.
+  const rgba = tryParseColor(color);
   if (rgba === null || rgba[3] >= 1) return { color };
   return { color: rgbaToHex([rgba[0], rgba[1], rgba[2]]), opacity: rgba[3] };
 }
 
-/** Whether `color` is a hex color with an alpha channel: `#rgba` or `#rrggbbaa`. */
+/** Whether `color` is a hex color with an alpha channel, `#rgba` or `#rrggbbaa`, whitespace around it ignored as
+ *  `parseColor` ignores it. A malformed `#` value has none. */
 function hasHexAlpha(color: string): boolean {
   return readHex(color)?.namesAlpha ?? false;
 }
@@ -77,7 +79,7 @@ function hasHexAlpha(color: string): boolean {
 /** Whether `color` carries an alpha of its own: a hex alpha channel, or any other color below full opacity. */
 function hasOwnAlpha(color: string): boolean {
   if (hasHexAlpha(color)) return true;
-  const rgba = color.startsWith('#') ? null : tryParseColor(color);
+  const rgba = tryParseColor(color);
   return rgba !== null && rgba[3] < 1;
 }
 
