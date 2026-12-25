@@ -80,137 +80,165 @@ function statementOf(keyword: string, rest: string, line: number): MermaidStmt {
   return { kind: 'other', keyword, line };
 }
 
-/** Parses a Mermaid flowchart. Throws, naming the line, on text that is not one. */
-export function parseFlowchart(text: string): MermaidFlowchart {
-  const { tokens, title, frontConfig, directives, lastLine } = lexFlowchart(text);
-  let i = 0;
-  const peek = () => tokens[i];
-  const where = () => peek()?.line ?? lastLine;
-  const word = (t: MermaidToken | undefined, value?: string) => t?.kind === 'word' && (value === undefined || t.value === value);
-  const describe = (t: MermaidToken | undefined) =>
-    t === undefined ? 'the end of the file' : t.kind === 'sep' ? 'the end of the line' : `"${'value' in t ? t.value : t.kind}"`;
-  const fail = (wanted: string) => lineError('Mermaid', where(), `expected ${wanted}, found ${describe(peek())}`);
-  const restOf = () => (peek()?.kind === 'rest' ? (tokens[i++] as { value: string }).value : '');
+class FlowParser {
+  i = 0;
 
-  while (peek()?.kind === 'sep') i++;
-  const head = peek();
-  if (!word(head, 'flowchart') && !word(head, 'graph') && !word(head, 'flowchart-elk')) throw fail('a flowchart header');
-  i++;
-  const headRest = restOf();
-  if (/\s/.test(headRest)) throw lineError('Mermaid', head!.line, `expected at most one direction after "${(head as { value: string }).value}", found "${headRest}"`);
-  const direction = headRest.toUpperCase() || 'TB';
-  const stmts = block(null);
-  return {
-    ...(title !== undefined ? { title } : {}),
-    ...(frontConfig !== undefined ? { frontConfig } : {}),
-    direction, directives, stmts,
-  };
+  constructor(readonly tokens: readonly MermaidToken[], readonly lastLine: number) {}
 
-  function block(opened: number | null): MermaidStmt[] {
+  peek(): MermaidToken | undefined {
+    return this.tokens[this.i];
+  }
+
+  where(): number {
+    return this.peek()?.line ?? this.lastLine;
+  }
+
+  word(t: MermaidToken | undefined, value?: string): boolean {
+    return t?.kind === 'word' && (value === undefined || t.value === value);
+  }
+
+  fail(wanted: string): Error {
+    const t = this.peek();
+    const found = t === undefined ? 'the end of the file' : t.kind === 'sep' ? 'the end of the line' : `"${'value' in t ? t.value : t.kind}"`;
+    return lineError('Mermaid', this.where(), `expected ${wanted}, found ${found}`);
+  }
+
+  restOf(): string {
+    const t = this.peek();
+    if (t?.kind !== 'rest') return '';
+    this.i++;
+    return t.value;
+  }
+
+  /** The header's direction, as written: at most one word after its keyword. */
+  header(): string {
+    while (this.peek()?.kind === 'sep') this.i++;
+    const head = this.peek();
+    if (head?.kind !== 'word' || !['flowchart', 'graph', 'flowchart-elk'].includes(head.value)) throw this.fail('a flowchart header');
+    this.i++;
+    const rest = this.restOf();
+    if (/\s/.test(rest)) throw lineError('Mermaid', head.line, `expected at most one direction after "${head.value}", found "${rest}"`);
+    return rest.toUpperCase() || 'TB';
+  }
+
+  block(opened: number | null): MermaidStmt[] {
     const out: MermaidStmt[] = [];
     for (;;) {
-      while (peek()?.kind === 'sep') i++;
-      const t = peek();
+      while (this.peek()?.kind === 'sep') this.i++;
+      const t = this.peek();
       if (t === undefined) {
         if (opened !== null) throw lineError('Mermaid', opened, 'a subgraph opened here has no "end"');
         return out;
       }
-      if (word(t, 'end')) {
+      if (this.word(t, 'end')) {
         if (opened === null) throw lineError('Mermaid', t.line, '"end" closes no subgraph');
-        i++;
+        this.i++;
         return out;
       }
-      out.push(stmt());
-      if (peek() !== undefined && peek()!.kind !== 'sep') throw fail('the end of the statement');
+      out.push(this.stmt());
+      if (this.peek() !== undefined && this.peek()!.kind !== 'sep') throw this.fail('the end of the statement');
     }
   }
 
-  function stmt(): MermaidStmt {
-    const t = peek()!;
+  stmt(): MermaidStmt {
+    const t = this.peek()!;
     const line = t.line;
-    const next = tokens[i + 1];
+    const next = this.tokens[this.i + 1];
     if (t.kind === 'word' && t.value === 'subgraph' && (next === undefined || next.kind === 'word' || next.kind === 'rest' || next.kind === 'sep')) {
-      i++;
-      return subgraph(line);
+      this.i++;
+      return this.subgraph(line);
     }
     if (t.kind === 'word' && KEYWORDS.has(t.value) && (next === undefined || next.kind === 'rest' || next.kind === 'sep')) {
-      i++;
-      return statementOf(t.value, restOf(), line);
+      this.i++;
+      return statementOf(t.value, this.restOf(), line);
     }
-    return chain();
+    return this.chain();
   }
 
   /** A subgraph from its declaration's tokens: an id, an id and a bracketed title, or a title alone. */
-  function subgraph(line: number): MermaidStmt {
-    const t = peek();
+  subgraph(line: number): MermaidStmt {
+    const t = this.peek();
     let id: string;
     let title: string | undefined;
     let anonymous = false;
     if (t?.kind === 'word') {
-      i++;
+      this.i++;
       id = t.value;
-      const s = peek();
+      const s = this.peek();
       if (s?.kind === 'shape') {
-        i++;
+        this.i++;
         title = s.text;
       }
     } else if (t?.kind === 'rest') {
-      i++;
+      this.i++;
       id = title = /^"([^"]*)"$/.exec(t.value)?.[1] ?? t.value;
       anonymous = /\s/.test(id);
     } else {
       throw lineError('Mermaid', line, 'a subgraph needs a name');
     }
-    return { kind: 'subgraph', id, ...(title !== undefined ? { title } : {}), ...(anonymous ? { anonymous: true as const } : {}), stmts: block(line), line };
+    return { kind: 'subgraph', id, ...(title !== undefined ? { title } : {}), ...(anonymous ? { anonymous: true as const } : {}), stmts: this.block(line), line };
   }
 
-  function nodeRef(): MermaidNodeRef {
-    const t = peek();
-    if (t?.kind !== 'word') throw fail('a node');
-    i++;
+  nodeRef(): MermaidNodeRef {
+    const t = this.peek();
+    if (t?.kind !== 'word') throw this.fail('a node');
+    this.i++;
     const ref: MermaidNodeRef = { id: t.value, classes: [], line: t.line };
-    const s = peek();
+    const s = this.peek();
     if (s?.kind === 'shape') {
-      i++;
+      this.i++;
       ref.shape = s.shape;
       ref.text = s.text;
     }
-    for (let m = peek(); m?.kind === 'meta' || m?.kind === 'class'; m = peek()) {
-      i++;
+    for (let m = this.peek(); m?.kind === 'meta' || m?.kind === 'class'; m = this.peek()) {
+      this.i++;
       if (m.kind === 'meta') ref.meta = metaRecord(m.value, m.line, ref.meta);
       else ref.classes.push(m.value);
     }
     return ref;
   }
 
-  function group(): MermaidNodeRef[] {
-    const refs = [nodeRef()];
-    while (peek()?.kind === 'amp') {
-      i++;
-      refs.push(nodeRef());
+  group(): MermaidNodeRef[] {
+    const refs = [this.nodeRef()];
+    while (this.peek()?.kind === 'amp') {
+      this.i++;
+      refs.push(this.nodeRef());
     }
     return refs;
   }
 
-  function chain(): MermaidStmt {
-    const line = where();
-    const groups = [group()];
+  chain(): MermaidStmt {
+    const line = this.where();
+    const groups = [this.group()];
     const links: MermaidLink[] = [];
-    for (let t = peek(); t?.kind === 'link' || t?.kind === 'edge-id'; t = peek()) {
-      i++;
+    for (let t = this.peek(); t?.kind === 'link' || t?.kind === 'edge-id'; t = this.peek()) {
+      this.i++;
       const id = t.kind === 'edge-id' ? t.value : undefined;
-      if (id !== undefined) t = tokens[i++]!;
-      if (t.kind !== 'link') throw fail('a link');
+      if (id !== undefined) t = this.tokens[this.i++]!;
+      if (t.kind !== 'link') throw this.fail('a link');
       const { kind: _k, line: _l, ...rest } = t;
       const link: MermaidLink = { ...(id !== undefined ? { id } : {}), ...rest };
-      const pipe = peek();
+      const pipe = this.peek();
       if (pipe?.kind === 'pipe') {
-        i++;
+        this.i++;
         link.text = pipe.value;
       }
       links.push(link);
-      groups.push(group());
+      groups.push(this.group());
     }
     return { kind: 'chain', groups, links, line };
   }
+}
+
+/** Parses a Mermaid flowchart. Throws, naming the line, on text that is not one. */
+export function parseFlowchart(text: string): MermaidFlowchart {
+  const { tokens, title, frontConfig, directives, lastLine } = lexFlowchart(text);
+  const parser = new FlowParser(tokens, lastLine);
+  const direction = parser.header();
+  const stmts = parser.block(null);
+  return {
+    ...(title !== undefined ? { title } : {}),
+    ...(frontConfig !== undefined ? { frontConfig } : {}),
+    direction, directives, stmts,
+  };
 }
