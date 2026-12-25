@@ -1,5 +1,6 @@
 import { icon } from '../icons.gen';
 import type { Row, RowTextStyle } from '../body';
+import type { ContainerStencil } from '../containers/containerStencils';
 import type { StencilGroup } from '../diagramTypes/types';
 import type { DiagramStencil } from '../stencil';
 
@@ -11,7 +12,7 @@ const card = (name: RowTextStyle, title: RowTextStyle): readonly Row[] => [
 ];
 
 /** People and the departments they sit in. */
-export const ORG_STENCILS: readonly DiagramStencil[] = [
+export const ORG_STENCILS: readonly (DiagramStencil | ContainerStencil)[] = [
   {
     id: 'person', label: 'Person', outline: 'roundRect', size: { width: 160, height: 64 },
     rows: card({ bold: true }, { fontSize: 11 }), icon: icon('person'),
@@ -29,10 +30,8 @@ export const ORG_STENCILS: readonly DiagramStencil[] = [
     rows: [{ kind: 'label', text: 'Vacant', style: { bold: true }, id: 'name' }, { kind: 'label', text: 'Title', style: { fontSize: 11 }, id: 'title' }],
     style: { dash: [6, 4] }, icon: icon('vacancy'),
   },
-  {
-    id: 'department', label: 'Department', outline: 'rect', size: { width: 200, height: 56 },
-    rows: [{ kind: 'label', text: 'Department', style: { bold: true, fontSize: 13 } }], icon: icon('department'),
-  },
+  // A container, so a card dropped on it goes in it and moves with it.
+  { id: 'department', label: 'Department', title: 'Department', role: 'container', size: { width: 360, height: 220 }, icon: icon('department') },
 ];
 
 /** The org chart cards as a stencil group. */

@@ -147,9 +147,16 @@ describe('reading Mermaid', () => {
     expect(read.warnings).toContain('Mermaid style lengths that are not numbers were dropped: stroke-width:thick, stroke-dasharray:5 abc.');
   });
 
-  it('warns that a lean-left or inverted-trapezoid shape reads as its mirror image', () => {
+  it('warns that a lean-left shape reads as its mirror image', () => {
     const read = readFlowchart('flowchart LR\n  A[\\x\\] --> B[\\y/]\n  C@{ shape: trap-t }');
-    expect(read.warnings).toContain('Mermaid shapes read as their mirror images: lean-left, inv-trapezoid, trap-t.');
+    expect(read.warnings).toContain('Mermaid shapes read as their mirror images: lean-left.');
+  });
+
+  it('reads an inverted trapezoid, trap-t, and manual as a manual operation', () => {
+    const read = readFlowchart('flowchart LR\n  A[\\x/] --> B@{ shape: trap-t }\n  C@{ shape: manual }');
+    expect(page('flowchart LR\n  A[\\x/] --> B@{ shape: trap-t }\n  C@{ shape: manual }').data.nodes.map((n) => n.outline))
+      .toEqual(['manualOperation', 'manualOperation', 'manualOperation']);
+    expect(read.warnings.some((w) => w.startsWith('Mermaid shapes read as their mirror images'))).toBe(false);
   });
 
   it('reads a `v` direction as down, and warns of one it does not know', () => {

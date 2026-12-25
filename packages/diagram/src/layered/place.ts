@@ -110,8 +110,10 @@ function mark(conflicts: Conflicts, a: string, b: string): void {
 }
 
 /** Type-1 conflicts: a hop that is not between two placeholders, crossing one
- *  that is. The outer hop is marked, so alignment never takes it. */
-function markConflicts(rows: string[][], up: Neighbors): Conflicts {
+ *  that is. The outer hop is marked, so alignment never takes it. Type-2: an
+ *  inner hop crossing an earlier one, which seeded rows can hold; the later is
+ *  marked, so alignment never takes both. `up` is every node's upper neighbors. */
+export function markConflicts(rows: string[][], up: Neighbors): Conflicts {
   const conflicts: Conflicts = new Map();
   for (let r = 1; r < rows.length; r++) {
     const upperPos = new Map(rows[r - 1]!.map((id, i) => [id, i]));
@@ -123,6 +125,7 @@ function markConflicts(rows: string[][], up: Neighbors): Conflicts {
       const inner = isPlaceholder(v) ? up.get(v)!.find(isPlaceholder) : undefined;
       if (inner === undefined && l1 !== lower.length - 1) continue;
       const k1 = inner !== undefined ? upperPos.get(inner)! : rows[r - 1]!.length - 1;
+      if (inner !== undefined && k1 < k0) mark(conflicts, inner, v);
       for (; scan <= l1; scan++) {
         const w = lower[scan]!;
         for (const u of up.get(w)!) {
@@ -130,7 +133,8 @@ function markConflicts(rows: string[][], up: Neighbors): Conflicts {
           if ((k < k0 || k > k1) && !(isPlaceholder(u) && isPlaceholder(w))) mark(conflicts, u, w);
         }
       }
-      k0 = k1;
+      // The furthest any inner hop so far reaches: a later hop starting before it crosses it.
+      k0 = Math.max(k0, k1);
     }
   }
   return conflicts;

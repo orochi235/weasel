@@ -122,7 +122,7 @@ export function dotColor(value: string, colorscheme = ''): string | undefined {
 const OUTLINES: Readonly<Record<string, Outline>> = {
   box: 'rect', rect: 'rect', rectangle: 'rect', square: 'rect',
   ellipse: 'ellipse', oval: 'ellipse', circle: 'ellipse', doublecircle: 'doubleEllipse', point: 'ellipse',
-  diamond: 'diamond', hexagon: 'hexagon', parallelogram: 'parallelogram', trapezium: 'trapezoid',
+  diamond: 'diamond', hexagon: 'hexagon', parallelogram: 'parallelogram', trapezium: 'trapezoid', invtrapezium: 'manualOperation',
   cylinder: 'cylinder', note: 'note', folder: 'folder', tab: 'folder', octagon: 'octagon', triangle: 'triangle', box3d: 'cube',
   record: 'rect', mrecord: 'roundRect',
 };
@@ -137,7 +137,7 @@ export interface ShapeName { shape: string; rounded?: boolean; peripheries?: num
 /** Outlines DOT names differently, or draws as a rounded box. A stadium shares the rounded box with
  *  `roundRect`, so it is `marked` to come back as itself. */
 const SHAPE_NAMES: Readonly<Record<string, ShapeName>> = {
-  stadium: { shape: 'box', rounded: true, marked: true }, roundRect: { shape: 'box', rounded: true }, trapezoid: { shape: 'trapezium' },
+  stadium: { shape: 'box', rounded: true, marked: true }, roundRect: { shape: 'box', rounded: true }, trapezoid: { shape: 'trapezium' }, manualOperation: { shape: 'invtrapezium' },
   cube: { shape: 'box3d' }, doubleEllipse: { shape: 'ellipse', peripheries: 2 },
 };
 

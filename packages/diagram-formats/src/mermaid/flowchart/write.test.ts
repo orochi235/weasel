@@ -23,6 +23,7 @@ const FLOW: DiagramData = {
     { id: 'e', lines: ['Lean'], outline: 'parallelogram' },
     { id: 'f', lines: ['Trap'], outline: 'trapezoid' },
     { id: 'g', lines: ['Plain'] },
+    { id: 'h', lines: ['By hand'], outline: 'manualOperation' },
   ],
   edges: [
     { from: 'a', to: 'b', label: 'go | "now"' },

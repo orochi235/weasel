@@ -21,6 +21,11 @@ describe('the org group', () => {
     expect('rows' in vacancy && vacancy.rows?.map((r) => ('id' in r ? r.id : undefined))).toEqual(['name', 'title']);
   });
 
+  it('makes a department a container, so a card dropped on it goes in it', () => {
+    const department = ORG_GROUP.stencils.find((s) => s.id === 'department')!;
+    expect(department).toMatchObject({ role: 'container', title: 'Department' });
+  });
+
   it('is registered, and the org chart type opens with it and the containers, laid out top-down as a tree', () => {
     expect(STENCIL_GROUPS.org).toBe(ORG_GROUP);
     const type = DIAGRAM_TYPES.orgChart!;
