@@ -150,6 +150,11 @@ describe('writing a mind map\'s ids', () => {
     expect(writeMindmap(doc([{ id: 'n1', outline: 'rect', lines: ['A'] }, { id: 'n2', outline: 'rect', lines: ['B'] }], [['n1', 'n2']])).text)
       .toBe('mindmap\n  [A]\n    [B]\n');
   });
+
+  it('warns that a shaped node\'s id it cannot write as given was rewritten', () => {
+    const out = writeMindmap(doc([{ id: 'café', outline: 'ellipse', lines: ['Café'] }]));
+    expect(out.warnings).toEqual(['Mermaid mind map ids are letters, digits, "-" or "_"; others were rewritten.']);
+  });
 });
 
 describe('writing a mind map\'s cloud', () => {

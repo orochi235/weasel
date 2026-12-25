@@ -95,8 +95,12 @@ export function writeMindmap(doc: DiagramDocument, opts?: WriteOptions): ExportR
     if (node.outline !== undefined && brackets === undefined) warnings.add('Mermaid mind maps have five shapes; others were written plain.');
     return brackets;
   });
+  const shaped = new Set(order.filter((_, k) => bracketsOf[k] !== undefined).map(({ node }) => node.id));
   const ids = mermaidIds(order.map(({ node }) => node.id), {
     id: /^[\w-]+$/, keywords: [], reserved: ACC_WORDS, anyCase: false,
+    renamed: (id) => {
+      if (shaped.has(id)) warnings.add('Mermaid mind map ids are letters, digits, "-" or "_"; others were rewritten.');
+    },
   });
   const own = order.map(({ node }) => ids.get(node.id)!);
   const written = writtenIds(own, bracketsOf.map((b) => b !== undefined));

@@ -77,11 +77,15 @@ const UNICODE = { id: /^[\p{L}_][\p{L}\p{N}_]*$/u, other: /[^\p{L}\p{N}_]+/gu };
  *  says the kind reads letters and digits of any script in an id, as a flowchart does; else only ASCII ones. `keywords`
  *  are the words a kind reads as keywords, a flowchart's unless given, and `reserved` names more; `id`, where a kind
  *  reads more than those, matches every id it reads. `anyCase: false` says the kind reads its keywords in their own case
- *  only, as a flowchart does, so `End` is no keyword there. */
+ *  only, as a flowchart does, so `End` is no keyword there. `renamed` hears each id given another spelling, and that
+ *  spelling, so a writer can warn of it. */
 export function mermaidIds(
   ids: readonly string[],
-  { unicode = false, keywords = RESERVED, reserved = [] as readonly string[], id: own, anyCase = true }:
-    { unicode?: boolean; keywords?: Iterable<string>; reserved?: readonly string[]; id?: RegExp; anyCase?: boolean } = {},
+  { unicode = false, keywords = RESERVED, reserved = [] as readonly string[], id: own, anyCase = true, renamed }:
+    {
+      unicode?: boolean; keywords?: Iterable<string>; reserved?: readonly string[]; id?: RegExp; anyCase?: boolean;
+      renamed?: (id: string, to: string) => void;
+    } = {},
 ): Map<string, string> {
   const chars = unicode ? UNICODE : ASCII;
   const fold = (w: string) => (anyCase ? w.toLowerCase() : w);
@@ -98,6 +102,7 @@ export function mermaidIds(
     const pick = freshId(base, { has: (c) => taken.has(c) || words.has(fold(c)) }, { from: 2, sep: '_', bare: true });
     taken.add(pick);
     out.set(id, pick);
+    renamed?.(id, pick);
   }
   return out;
 }
