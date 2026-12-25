@@ -1,6 +1,7 @@
 import { useRef } from 'react';
-import { hexAlpha, toHex8, withAlpha01 } from '@weasel-js/paint';
+import { hexAlpha, withAlpha01 } from '@weasel-js/paint';
 import { ColorField } from '../ColorField';
+import { readHex8 } from '../ColorField/readHex8';
 import { PaintField } from '../PaintField';
 import { PaintInput } from '../PaintInput';
 import type { PropertyColorFieldProps, PropertyPaintFieldProps } from './fieldTypes';
@@ -10,12 +11,12 @@ import { useNameText } from './nameOf';
 import { useHoldReason } from '../Disabled/HoldReason';
 import { inertWhen } from '../../inertWhen';
 
-/** A hex color as the `#rrggbb` it paints and the 0..1 alpha beside it.
+/** A color, read as `ColorField` reads it, as the `#rrggbb` it paints and the 0..1 alpha beside it.
  *  Anything unreadable is opaque black, which is what a swatch would show for
  *  it anyway. */
 function splitAlpha(value: string | undefined): { rgb: string; alpha: number } {
-  const eight = toHex8(value?.trim() ?? '');
-  if (!/^#[0-9a-f]{8}$/i.test(eight)) return { rgb: '#000000', alpha: 1 };
+  const eight = readHex8(value?.trim() ?? '');
+  if (eight === null) return { rgb: '#000000', alpha: 1 };
   return { rgb: eight.slice(0, 7).toLowerCase(), alpha: hexAlpha(eight) };
 }
 
@@ -59,7 +60,9 @@ export function ColorControl(p: PropertyColorFieldProps) {
     <ColorField
       id={id}
       className={p.className ? `${s.colorField} ${p.className}` : s.colorField}
-      value={p.mixed || p.unset ? undefined : withAlpha ? withAlpha01(split.rgb, alpha) : (p.value ?? '#000000')}
+      // Only an alpha of its own is composed in: an alpha kept in the value goes through as the caller wrote it,
+      // which the field reads and gives back on a cancel.
+      value={p.mixed || p.unset ? undefined : apart ? withAlpha01(split.rgb, alpha) : (p.value ?? '#000000')}
       mixed={p.mixed}
       unset={p.unset}
       alpha={withAlpha}
