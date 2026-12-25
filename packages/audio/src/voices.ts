@@ -68,6 +68,8 @@ function teardownVoice(voice: LiveVoice, reason: VoiceDropReason, live: Map<numb
   // A start booked far ahead would otherwise sit in the queue, holding the voice, until its time.
   voice.unqueue?.();
   voice.unqueue = null;
+  // Its start, which holds the starter and its options: nothing may run it now.
+  voice.catchUp = null;
   if (!voice.playing && voice.source === null) return;
   voice.playing = false;
   if (voice.source === null) {
