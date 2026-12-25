@@ -76,8 +76,6 @@ export function TreeRow(p: TreeRowProps) {
     </>
   );
   const pointer = {
-    // A row the tree drags keeps a touch from scrolling, or the browser takes a vertical drag and cancels the reorder.
-    'data-drags': p.drags ? '' : undefined,
     onPointerEnter: p.onPointerEnter,
     onPointerLeave: p.onPointerLeave,
     onPointerDown: p.onPointerDown,

@@ -86,11 +86,6 @@
   overflow: hidden;
 }
 
-/* Only a row the tree drags keeps a touch from scrolling the tree: the drag owns the gesture. */
-.row[data-drags] {
-  touch-action: none;
-}
-
 .row:hover:not(:where([data-held='disabled'] *)) {
   background: var(--wzl-surface-hover);
 }
