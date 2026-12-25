@@ -25,6 +25,8 @@ const NEAREST: Readonly<Record<string, string>> = {
 };
 
 const px = (n: number) => `${n}px`;
+/** A dash as `stroke-dasharray` writes it, `none` for a solid line. */
+const dashText = (dash: readonly number[] | undefined): string => (dashed(dash) ? dash.join(' ') : 'none');
 
 /** An id the lexer reads as one word: hyphens and dots kept between word characters, a leading digit allowed. */
 export const FLOW_ID = /^[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[-.](?=[\p{L}\p{N}_]))*$/u;
@@ -145,14 +147,20 @@ class MermaidWriter {
     out.clusters.forEach(visit);
     if (out.edges.length === 0) return;
     const edge = edgeStyleIn(out);
-    lines.push(`  linkStyle default stroke:${hexColor(edge.stroke)},color:${hexColor(edge.label)}`);
+    // The reader lays `linkStyle default` over each link's own line, so a default dash would hide a dotted link's.
+    const defaultDash = dashed(edge.dash);
+    lines.push(`  linkStyle default ${[
+      `stroke:${hexColor(edge.stroke)}`, `color:${hexColor(edge.label)}`,
+      edge.width !== undefined ? `stroke-width:${px(edge.width)}` : null,
+      defaultDash ? `stroke-dasharray:${dashText(edge.dash)}` : null,
+    ].filter((p) => p !== null).join(',')}`);
     out.edges.forEach((e, i) => {
       const own = changed(edgeStyleIn(out, e), edge);
       const props = [
         own.stroke !== undefined ? `stroke:${hexColor(own.stroke)}` : null,
         own.label !== undefined ? `color:${hexColor(own.label)}` : null,
         own.width !== undefined ? `stroke-width:${px(own.width)}` : null,
-        own.dash !== undefined && !deepEqual(own.dash, DOTTED_DASH) ? `stroke-dasharray:${own.dash.join(' ')}` : null,
+        own.dash !== undefined && (defaultDash || !deepEqual(own.dash, DOTTED_DASH)) ? `stroke-dasharray:${dashText(own.dash)}` : null,
       ].filter((p) => p !== null);
       if (props.length > 0) lines.push(`  linkStyle ${i} ${props.join(',')}`);
     });
