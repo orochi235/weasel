@@ -2,7 +2,9 @@
 '@weasel-js/animator': major
 ---
 
-`createTargetTable` types `shown` as the array it really makes: asking for `TargetTable<Float32Array>` without passing `shown: Float32Array` no longer compiles.
+`createTargetTable` types `shown` as the array it really makes.
+
+Asking for `TargetTable<Float32Array>` without passing `shown: Float32Array` no longer compiles.
 
 `TargetTableOptions<S>` requires `shown` for any `S` but the default `Float64Array`, and shares the rest as the new `TargetTableBase`:
 

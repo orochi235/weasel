@@ -2,6 +2,8 @@
 '@weasel-js/animator': patch
 ---
 
-A color override a registry subscriber installs while `colorOverrides.clear`, `clearAll` or a target of a new length is notifying is kept, and the target asked for is returned live.
+What a color registry subscriber paints in reply to `clear`, `clearAll` or a resized target is kept.
+
+A target asked for at a new length is returned live, whatever a subscriber does as the old one goes.
 
 <!-- entry: fix -->
