@@ -1,10 +1,11 @@
 import { LabContext, type LabContextValue, type RenderContext, TrialIdContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, render } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { describeSchema } from '../protocol/schema';
 import type { IndexEntry } from '../story/types';
 import { createAnswerBook } from './answers';
+import { createFrameActions, type FrameActions } from './frameActions';
 import { FrameView } from './FrameView';
 import { connectFrame, flush } from './labHarness';
 import { type FrameReady, readyKey } from './readyKey';
@@ -23,12 +24,13 @@ const closers: (() => void)[] = [];
 afterEach(() => {
   for (const close of closers.splice(0)) close();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const lab = { instruments: [{ name: entry.id }], swapTrial: () => {} } as unknown as LabContextValue;
 const ctx = { config: { label: 'A' }, state: null, setConfig: () => {}, setState: () => {} } as unknown as RenderContext<unknown, unknown>;
 
-function tree(generation: number) {
+function tree(generation: number, actions?: FrameActions) {
   return (
     <LabContext.Provider value={lab}>
       <TrialFramesContext.Provider value={frames}>
@@ -42,6 +44,7 @@ function tree(generation: number) {
               descriptionKey={readyKey(ready)}
               ctx={ctx}
               generation={generation}
+              {...(actions ? { actions } : {})}
             />
           </StoryGlobalsContext.Provider>
         </TrialIdContext.Provider>
@@ -88,4 +91,87 @@ it('keeps a reloaded story’s new frame hidden from the moment it mounts until 
   expect(next.hasAttribute('data-pending')).toBe(false);
   watch.disconnect();
   view.unmount();
+});
+
+describe('a story action pressed before its frame can take it', () => {
+  const press = (actions: FrameActions) => actions.run('fire', { setConfig: ctx.setConfig } as never);
+  const types = (received: { type: string }[]) => received.map((m) => m.type);
+
+  it('is sent right after the frame’s init, while it starts up', async () => {
+    const actions = createFrameActions();
+    const view = render(tree(0, actions));
+    press(actions);
+    const { frame, received } = connectFrame(iframeOf(view.container));
+    closers.push(() => frame.close());
+    press(actions);
+    frame.send(ready);
+    await flush();
+    expect(received).toEqual([expect.objectContaining({ type: 'init' }), { type: 'action', path: 'fire' }, { type: 'action', path: 'fire' }]);
+    press(actions);
+    await flush();
+    expect(types(received)).toEqual(['init', 'action', 'action', 'action']);
+    view.unmount();
+  });
+
+  it('is sent to the new frame once a reload has it started', async () => {
+    const actions = createFrameActions();
+    const view = render(tree(0, actions));
+    const first = connectFrame(iframeOf(view.container));
+    closers.push(() => first.frame.close());
+    first.frame.send(ready);
+    await flush();
+    act(() => view.rerender(tree(1, actions)));
+    press(actions);
+    const second = connectFrame(iframeOf(view.container));
+    closers.push(() => second.frame.close());
+    second.frame.send(ready);
+    await flush();
+    expect(types(first.received)).toEqual(['init']);
+    expect(second.received.at(-1)).toEqual({ type: 'action', path: 'fire' });
+    expect(types(second.received)).toEqual(['init', 'action']);
+    view.unmount();
+  });
+
+  it('is sent to the frame its trial brings up on coming back into view', async () => {
+    const observers: { cb: IntersectionObserverCallback; targets: Element[] }[] = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        cb: IntersectionObserverCallback;
+        targets: Element[] = [];
+        constructor(cb: IntersectionObserverCallback) {
+          this.cb = cb;
+          observers.push(this);
+        }
+        observe(target: Element) {
+          this.targets.push(target);
+        }
+        unobserve() {}
+        disconnect() {
+          this.targets = [];
+        }
+      },
+    );
+    const setInView = (isIntersecting: boolean) =>
+      act(() => {
+        for (const o of observers) o.cb(o.targets.map((target) => ({ target, isIntersecting }) as IntersectionObserverEntry), o as never);
+      });
+    const actions = createFrameActions();
+    const view = render(tree(0, actions));
+    const first = connectFrame(iframeOf(view.container));
+    closers.push(() => first.frame.close());
+    first.frame.send(ready);
+    await flush();
+    setInView(false);
+    expect(view.container.querySelector('iframe')).toBeNull();
+    press(actions);
+    setInView(true);
+    const back = connectFrame(iframeOf(view.container));
+    closers.push(() => back.frame.close());
+    back.frame.send(ready);
+    await flush();
+    expect(types(first.received)).toEqual(['init']);
+    expect(types(back.received)).toEqual(['init', 'action']);
+    view.unmount();
+  });
 });

@@ -139,6 +139,12 @@ export function FrameView(props: FrameViewProps) {
   const setPending = useCallback((pending: boolean) => setRenderedFrame(pending ? null : iframeRef.current), []);
   const pending = renderedFrame === null;
 
+  // Presses of the story's action buttons made before its frame can take them: held, as the document path never drops
+  // one, and sent once the frame has its `init`.
+  const presses = useRef<string[]>([]);
+  // ...for this story only: another story's frame has no such action.
+  useEffect(() => () => void presses.current.splice(0), [src]);
+
   const { connect, adopt, link } = useFrameLink({
     latest: latestRef,
     src,
@@ -148,6 +154,7 @@ export function FrameView(props: FrameViewProps) {
     setFault,
     setPending,
     copy: copy !== undefined,
+    presses,
     config: ctx.config,
     state: ctx.state,
     globals,
@@ -189,7 +196,14 @@ export function FrameView(props: FrameViewProps) {
 
   const actions = props.actions;
   useEffect(
-    () => (copy || !actions ? undefined : actions.attach(trialCtx.setConfig, (path) => link.current?.channel.send({ type: 'action', path }))),
+    () => {
+      if (copy || !actions) return undefined;
+      return actions.attach(trialCtx.setConfig, (path) => {
+        const current = link.current;
+        if (current?.sent) current.channel.send({ type: 'action', path });
+        else presses.current.push(path);
+      });
+    },
     [actions, copy, trialCtx.setConfig, link],
   );
 

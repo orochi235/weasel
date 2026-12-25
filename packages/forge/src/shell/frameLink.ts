@@ -67,7 +67,7 @@ export interface Link {
 }
 
 function setStatus(
-  { trialId, frames, copy }: Pick<LinkDeps, 'trialId' | 'frames' | 'copy'>,
+  { trialId, frames, copy, presses }: Pick<LinkDeps, 'trialId' | 'frames' | 'copy'> & Partial<Pick<LinkDeps, 'presses'>>,
   current: Link,
   status: LinkStatus,
 ): void {
@@ -78,6 +78,8 @@ function setStatus(
   if (failure) {
     const outcome: A11yOutcome = { ok: false, message: failure.message };
     current.queued.length = 0;
+    // A press held for a story that faulted before rendering has no story to reach.
+    if (status.kind === 'faulted' && !status.rendered) presses?.current.splice(0);
     if (trialId && !copy) frames?.reportA11y(trialId, outcome);
     for (const settle of current.pending.values()) settle(outcome);
     current.pending.clear();
@@ -157,6 +159,9 @@ export interface FrameLinkOptions {
   setPending: (pending: boolean) => void;
   /** A lens's copy of the trial's frame: it sends `init` on the first `ready`, and neither reports it nor records answers. */
   copy: boolean;
+  /** Action presses made while no frame had been sent `init`, in order: sent right after the next `init`, and dropped
+   *  when the story faults before it renders. */
+  presses: { readonly current: string[] };
   /** The inputs sent to the frame whenever one changes. */
   config: unknown;
   state: unknown;
@@ -167,7 +172,7 @@ export interface FrameLinkOptions {
 
 /** What `receive` and `openLink` read of the view: the hook's options at its last render, and its `init`. */
 interface LinkDeps
-  extends Pick<FrameLinkOptions, 'latest' | 'src' | 'trialId' | 'frames' | 'host' | 'setFault' | 'setPending' | 'copy'> {
+  extends Pick<FrameLinkOptions, 'latest' | 'src' | 'trialId' | 'frames' | 'host' | 'setFault' | 'setPending' | 'copy' | 'presses'> {
   init: (current: Link) => void;
 }
 
@@ -317,7 +322,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
   adopt(adopted: Link): void;
   link: RefObject<Link | null>;
 } {
-  const { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, config, state, globals, overrides, descriptionKey } = opts;
+  const { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, presses, config, state, globals, overrides, descriptionKey } = opts;
   const link = useRef<Link | null>(null);
 
   const init = useCallback((current: Link): void => {
@@ -326,9 +331,10 @@ export function useFrameLink(opts: FrameLinkOptions): {
     current.sent = { config: storyConfig(live.config), state: live.state, globals: liveGlobals };
     current.inputs += 1;
     current.channel.send({ type: 'init', ...current.sent });
-  }, [latestRef]);
+    for (const path of presses.current.splice(0)) current.channel.send({ type: 'action', path });
+  }, [latestRef, presses]);
 
-  const deps: LinkDeps = { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, init };
+  const deps: LinkDeps = { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, presses, init };
   const connect = (frame: HTMLIFrameElement): void => openLink(deps, link, frame);
 
   const adopt = (adopted: Link): void => {
