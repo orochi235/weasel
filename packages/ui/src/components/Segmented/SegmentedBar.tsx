@@ -12,10 +12,10 @@ import {
   type SingleSelection,
   type Sweep,
 } from '@weasel-js/ui-input';
-import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepGuard, type SegmentSweep, type SegmentSweepEdit } from './segmentSweep';
+import { SWEEP_INDEX_ATTR, useSegmentSweepDrags, useSweepGuard, type SegmentSweep, type SegmentSweepEdit } from './segmentSweep';
 import s from './segmentedControl.module.css';
 import { SegmentCell, SLOT_ATTR } from './segmentCell';
-import { SegmentedRow, segmentClassName, segmentPlaceProps, useCurvedRun, useSegmentedTiling, type SegmentedGridProps, type SegmentState } from './segmentedRow';
+import { SegmentedRow, segmentClassName, segmentPlaceProps, useSegmentedTiling, type SegmentedGridProps, type SegmentState } from './segmentedRow';
 import type { SegmentedVariant } from './segmentedVariant';
 import { tilingRoving } from '../../tiling';
 import { selectionRoving } from '../../selectionRoving';
@@ -198,8 +198,6 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   const usable = (i: number): boolean => !held && items[i] !== undefined && !items[i].disabled;
   const behavior = behaviorOf(props, items, usable);
   const tiles = useSegmentedTiling(props);
-  // The sweep's dispatcher attaches to the row's root once, and a row turning curved or straight draws a new one.
-  const curved = useCurvedRun() !== undefined;
   const resolved = useControlSize(size);
   // One cell in a row makes every segment a cell, so the row's first and last stay the same kind of element.
   const cells = items.some((item) => 'after' in item);
@@ -209,12 +207,16 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
 
   const sweep = props.mode === 'multiple' || props.mode === 'each' ? props.sweep : undefined;
   const guard = useSweepGuard(roving.rootRef);
-  const sweeps = sweep !== undefined && sweep !== false;
-  // A curved row too long for its run scrolls from a drag, except one a slot's control or a sweep owns.
+  // The sweep's drag is offered a press ahead of a curved row's scroll, so a press it declines scrolls the row. Only a
+  // bar some segment of which a sweep can change now keeps touches from panning what it sits in.
+  const sweepDrags = useSegmentSweepDrags(roving.rootRef, sweep && behavior.model
+    ? { rootRef: roving.rootRef, values: items.map((it) => it.value), sweepable: usable, model: behavior.model, sweep, refill: 'refill' in props && props.refill, edit: 'sweepEdit' in props ? props.sweepEdit : undefined, swept: guard.swept }
+    : null);
+  const sweeps = sweepDrags.length > 0 && items.some((_, i) => usable(i));
+  // A curved row too long for its run scrolls from a drag, except one a slot's control owns.
   const ownsPress = (target: Element): boolean => {
     const slot = target.closest(`[${SLOT_ATTR}]`);
-    if (slot !== null && roving.rootRef.current?.contains(slot)) return true;
-    return sweeps && target.closest(`[${SWEEP_INDEX_ATTR}]`) !== null;
+    return slot !== null && roving.rootRef.current?.contains(slot) === true;
   };
   const press = (i: number, click: { altKey: boolean; detail: number }): void => {
     if (!usable(i) || guard.sweeping(click)) return;
@@ -234,6 +236,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
       variant={variant}
       orientation={orientation}
       sweeps={sweeps}
+      drags={sweepDrags}
       ownsPress={ownsPress}
       wrap={(segments) => <FitScope value={fit}>{segments}</FitScope>}
       segments={items.map((item, i) => {
@@ -265,11 +268,6 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
       })}
     />
   );
-  // One tree whether or not the bar sweeps, so turning `sweep` on or off keeps the row and its focus.
-  return (
-    <>
-      {holdScope(props, row)}
-      {sweep && behavior.model && <SegmentSweeper key={curved ? 'curved' : 'straight'} rootRef={roving.rootRef} values={items.map((it) => it.value)} sweepable={usable} model={behavior.model} sweep={sweep} refill={'refill' in props && props.refill} edit={'sweepEdit' in props ? props.sweepEdit : undefined} swept={guard.swept} />}
-    </>
-  );
+  // The same tree whether or not the bar sweeps, so turning `sweep` on or off keeps the row and its focus.
+  return holdScope(props, row);
 }

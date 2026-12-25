@@ -8720,3 +8720,10 @@ Calls the lanes made without a ruling:
   not mixed drops the draft and shows Mixed; the typing's edit ends under a new owner, so it reports to the callbacks
   it began with, and its pending idle settle stops. Typing begun mixed goes on through any later change to `mixed`,
   since its own preview can clear mixed and a clamp can set it again (NumberField_1 D37).
+
+## Audit scour fix 1779 (2026-12-25): SegmentedBar sweeps
+
+- 2026-12-25 (the ruling's direction, scour fix 1779): a curved `SegmentedBar` offers a press to its sweep and then
+  to the row's scroll, in one list on the row's root, so a press the sweep declines (its `sweep` function says no,
+  the segment is disabled, the bar is held) scrolls the row; and a bar marks itself `data-sweeps` (touch-action none)
+  only while some segment can be swept now. `useRunRow` and `useRunScroll` take `drags` for this (Segmented D24, D31).

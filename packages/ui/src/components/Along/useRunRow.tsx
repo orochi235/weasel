@@ -3,6 +3,7 @@ import { placeAlongRun, runLength, runPlaceAt, trackShapeD, type RunAlign, type 
 import { icon } from '../../icons.gen';
 import { Icon } from '../Icon/Icon';
 import { placeStyle } from './placeOnRun';
+import type { ControlDrag } from '@weasel-js/routing';
 import type { RunItemsOf, RunKeyOf } from './useItemLengths';
 import { RUN_ROW, SCROLLS, useRunScroll, type RunPlacement } from './useRunScroll';
 import { useRunText } from './runText';
@@ -34,6 +35,9 @@ export interface RunRowArgs {
   modReorders?: boolean;
   /** Whether a press on `target` is its own to drag, so the row does not scroll from it. Default: none is. */
   ownsPress?: (target: Element) => boolean;
+  /** Drags on the row's root offered a press ahead of its scroll, which has the press only once each of them leaves
+   *  it. Default: none. */
+  drags?: readonly ControlDrag[];
 }
 
 /** Where one item of a run row goes: the class and style that put it there, and its center as a share of the run.
@@ -72,7 +76,7 @@ export interface RunRow {
  * along it, its items fading as they slide off either end and kept focusable past it, or with `overflow: 'center'`
  * sits centered on it, overflowing it straight along its end tangents as a straight row overflows its box. Every item is a child of `root` that `keyOf` reads a key off, drawn in run order.
  */
-export function useRunRow({ root, keyOf, keys, itemsOf, run, lengths, gap, align, overflow = 'scroll', modReorders, ownsPress }: RunRowArgs): RunRow {
+export function useRunRow({ root, keyOf, keys, itemsOf, run, lengths, gap, align, overflow = 'scroll', modReorders, ownsPress, drags }: RunRowArgs): RunRow {
   const band = useRef<SVGSVGElement>(null);
   const full = runLength(lengths, gap);
   // A zero-length run has no direction to carry items along: they all sit at its one point, and scrolling moves none.
@@ -80,7 +84,7 @@ export function useRunRow({ root, keyOf, keys, itemsOf, run, lengths, gap, align
   const scrolling = overflow === 'scroll' && !flat && full - run.length > RUN_SLACK;
   const total = scrolling ? full : 0;
   const placements = new Map<string, RunPlacement>();
-  const scroll = useRunScroll({ root, keyOf, itemsOf, frame: band, run, total, placements, modReorders, ownsPress });
+  const scroll = useRunScroll({ root, keyOf, itemsOf, frame: band, run, total, placements, modReorders, ownsPress, drags });
 
   const past = scrolling ? 'hold' : 'extend';
   const spots = placeAlongRun(run, lengths, { gap, align, offset: scrolling ? scroll.offset : Math.max(0, (full - run.length) / 2), past });

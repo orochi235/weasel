@@ -8,8 +8,8 @@
  * segment's slot is never swept, nor is a bar nested in it.
  */
 import { useControlDrags } from '@weasel-js/routing/react';
-import { createSweepDrag, type ModifierState } from '@weasel-js/routing';
-import { useLatest } from '@weasel-js/react';
+import { createSweepDrag, type ControlDrag, type ModifierState } from '@weasel-js/routing';
+import { useLatest, useListenOn } from '@weasel-js/react';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { SLOT_ATTR } from './segmentCell';
@@ -153,11 +153,10 @@ function noting(model: SelectionModel, note: (index: number, on: boolean) => voi
 /** The pointers now down, and the one that last pressed in `root`, which is the one a sweep starting there runs on.
  *  Releases are heard from mount on, ahead of the pointer session a press opens, so a cancel that session reports for a
  *  lifted pointer finds it already gone, and another finger's press or release never stands for the sweep's own. */
-function usePressingPointers(root: RefObject<HTMLElement | null>): RefObject<{ last?: number; down: Set<number> }> {
+function usePressingPointers(root: RefObject<HTMLElement | null>, active: boolean): RefObject<{ last?: number; down: Set<number> }> {
   const pointers = useRef<{ last?: number; down: Set<number> }>({ down: new Set() });
-  useEffect(() => {
-    const el = root.current;
-    if (el === null) return;
+  // A row turning curved or straight draws a new root, which the listeners follow.
+  useListenOn(root, active ? (el) => {
     const doc = el.ownerDocument;
     const pressed = (event: PointerEvent): void => {
       pointers.current.last = event.pointerId;
@@ -172,14 +171,26 @@ function usePressingPointers(root: RefObject<HTMLElement | null>): RefObject<{ l
       doc.removeEventListener('pointerup', lifted, true);
       doc.removeEventListener('pointercancel', lifted, true);
     };
-  }, [root]);
+  } : null);
   return pointers;
 }
 
-/** Runs the sweep on a segmented bar's row. Renders nothing. */
+const NO_DRAGS: readonly ControlDrag[] = [];
+
+/** Runs the sweep on a row that takes its drags itself (`useControlDrags`). Renders nothing. */
 export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
-  const latest = useLatest(props);
-  const pointer = usePressingPointers(props.rootRef);
+  useControlDrags(props.rootRef, useSegmentSweepDrags(props.rootRef, props));
+  return null;
+}
+
+/**
+ * The sweep's drag on the row `rootRef` holds, for a row that offers it a press in one list with drags of its own:
+ * ahead of a curved row's scroll, so a press the sweep declines (its `sweep` function says no, its segment or the bar is
+ * held) scrolls the row. None while `props` is null.
+ */
+export function useSegmentSweepDrags<V>(rootRef: RefObject<HTMLElement | null>, props: SegmentSweeperProps<V> | null): readonly ControlDrag[] {
+  const latest = useLatest(props!);
+  const pointer = usePressingPointers(rootRef, props !== null);
   const drags = useMemo(() => [createSweepDrag<number>({
     surface: () => latest.current.rootRef.current,
     keyOf: (el) => {
@@ -244,6 +255,5 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
       };
     },
   })], [latest, pointer]);
-  useControlDrags(props.rootRef, drags);
-  return null;
+  return props === null ? NO_DRAGS : drags;
 }

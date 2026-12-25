@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { SegmentedBar } from './SegmentedBar';
 
 afterEach(() => { delete (document as { elementFromPoint?: unknown }).elementFromPoint; });
@@ -57,5 +57,15 @@ describe('SegmentedBar sweep over a segment held after the press', () => {
     fire('pointermove', 15);
     fire('pointermove', 25);
     expect(seen).toEqual([]);
+  });
+});
+
+describe('SegmentedBar touch-action marker', () => {
+  it('marks a straight bar as sweeping only while some segment can be swept', () => {
+    const seen: string[][] = [];
+    const { rerender } = render(<Bar value={[]} seen={seen} />);
+    expect(screen.getByRole('group')).toHaveAttribute('data-sweeps');
+    rerender(<Bar value={[]} held seen={seen} />);
+    expect(screen.getByRole('group')).not.toHaveAttribute('data-sweeps');
   });
 });

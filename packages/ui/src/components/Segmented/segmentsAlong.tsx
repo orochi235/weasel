@@ -46,7 +46,7 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
   const gap = useRunGap(root);
   const { pad, cap } = useWellEnds(root, segments[0]?.key);
   const sizes = segments.map((segment) => lengths.get(segment.key) ?? 0);
-  const row = useRunRow({ root, keyOf: segmentKeyOf, keys, run, lengths: sizes, gap, align, ownsPress: props.ownsPress });
+  const row = useRunRow({ root, keyOf: segmentKeyOf, keys, run, lengths: sizes, gap, align, ownsPress: props.ownsPress, drags: props.drags });
   const well = variant === 'default';
 
   const stretches: SegmentStretch[] = segments.map(({ key, state }, i) => {

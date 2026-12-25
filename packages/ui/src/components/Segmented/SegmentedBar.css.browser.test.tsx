@@ -13,6 +13,8 @@ test.each([
   ['single', <SegmentedBar key="s" aria-label="Bar" items={ABC} value="a" onChange={() => {}} />, 'auto'],
   ['momentary', <SegmentedBar key="m" mode="momentary" aria-label="Bar" items={ABC} />, 'auto'],
   ['sweeping multiple', <SegmentedBar key="w" mode="multiple" sweep aria-label="Bar" items={ABC} value={[]} onChange={() => {}} />, 'none'],
+  ['disabled sweeping multiple', <SegmentedBar key="d" mode="multiple" sweep disabled aria-label="Bar" items={ABC} value={[]} onChange={() => {}} />, 'auto'],
+  ['read-only sweeping multiple', <SegmentedBar key="r" mode="multiple" sweep readOnly aria-label="Bar" items={ABC} value={[]} onChange={() => {}} />, 'auto'],
 ])('a straight %s bar leaves touch panning to the page unless it sweeps', (_, bar, action) => {
   render(bar);
   expect(getComputedStyle(screen.getByLabelText('Bar')).touchAction).toBe(action);

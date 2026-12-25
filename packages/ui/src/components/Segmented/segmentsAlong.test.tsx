@@ -203,6 +203,19 @@ describe('segmented controls along a curve', () => {
       expect(scrolled(screen.getByRole('button', { name: 'C' }))).toBe(false);
     });
 
+    test('scrolls from a drag the sweep declines: a sweep function saying no, a disabled segment, a held bar', () => {
+      const declined = render(<Along shape={shape}><SegmentedBar mode="multiple" sweep={() => false} aria-label="Pick" items={SIX} value={[]} onChange={() => {}} /></Along>);
+      expect(scrolled(screen.getByRole('button', { name: 'C' }))).toBe(true);
+      declined.unmount();
+      const items = SIX.map((item, i) => (i === 2 ? { ...item, disabled: true } : item));
+      const disabled = render(<Along shape={shape}><SegmentedBar mode="multiple" sweep aria-label="Pick" items={items} value={[]} onChange={() => {}} /></Along>);
+      expect(scrolled(screen.getByRole('button', { name: 'C' }))).toBe(true);
+      disabled.unmount();
+      render(<Along shape={shape}><SegmentedBar mode="multiple" sweep disabled aria-label="Pick" items={SIX} value={[]} onChange={() => {}} /></Along>);
+      expect(screen.getByRole('group')).not.toHaveAttribute('data-sweeps');
+      expect(scrolled(screen.getByRole('button', { name: 'C' }))).toBe(true);
+    });
+
     test("leaves a drag inside a segment's slot to the slot", () => {
       const items = SIX.map((item, i) => (i === 2 ? { ...item, after: <span data-testid="knob">knob</span> } : item));
       render(<Along shape={shape}><SegmentedBar mode="momentary" aria-label="Do" items={items} /></Along>);

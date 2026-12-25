@@ -9,6 +9,10 @@ import type { LastRow, SelectState, Tiling } from '@weasel-js/ui-input';
 import { tiling } from '../../tiling';
 import type { RunAlign, TrackShape } from '@weasel-js/geom';
 import type { FieldControlAttrs } from '../Field/fieldSemantics';
+import type { ControlDrag } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
+
+const NO_DRAGS: readonly ControlDrag[] = [];
 
 /** Whether a segment is on, off, or mixed: its sources disagree. */
 export type SegmentState = SelectState;
@@ -56,6 +60,8 @@ export interface SegmentedRowProps {
   sweeps?: boolean;
   /** Whether a press on `target` is its own to drag, so a curved row too long for its run does not scroll from it. */
   ownsPress?: (target: Element) => boolean;
+  /** Drags on the row's root, offered a press ahead of a curved row's scroll. */
+  drags?: readonly ControlDrag[];
 }
 
 /** What a segmented bar takes to wrap its segments into a grid in one well. */
@@ -101,6 +107,8 @@ export function SegmentedRow(props: SegmentedRowProps): ReactElement {
   const enclosing = useRun();
   const curved = useCurvedRun();
   const size = useControlSize(props.size);
+  // A curved row offers its drags in one list with its scroll.
+  useControlDrags(props.roving.rootRef, curved ? NO_DRAGS : props.drags ?? NO_DRAGS);
   if (curved) return <SegmentsAlong {...props} size={size} shape={curved.shape} align={curved.align} />;
   const { roving, role, naming, className, height, variant, segments, wrap } = props;
   const tiles = props.tiling ? tiling(segments.length, props.tiling) : null;
