@@ -11,6 +11,8 @@ export interface Typing {
   edit: Edit<number> | null;
   /** The text a pause has just committed as `at`, until the render that answers with the value the caller kept. */
   asked: string | null;
+  /** The text a pause committed and the caller has answered, while nothing has been typed since. */
+  kept?: string | null;
 }
 
 const sameNumber = (a: number, b: number): boolean => a === b || (Number.isNaN(a) && Number.isNaN(b));
@@ -29,6 +31,10 @@ export function useTypedDraft({ value, reads, disabled, callbacks }: {
   const [draft, setDraft] = useState<string | null>(null);
   const typing = useRef<Typing | null>(null);
   const [, answer] = useReducer((n: number) => n + 1, 0);
+  // The value the last render reconciled the typing with, and whether a preview has gone out since: a change of
+  // `value` in the render after one is the caller answering it, echoed or rounded, not another writer.
+  const seen = useRef(value);
+  const previewed = useRef(false);
   const { edits } = useControlEdits<number>(value, callbacks, { refuses: disabled });
 
   // A field that comes to refuse input drops the text being typed, as its edit is canceled.
@@ -52,6 +58,7 @@ export function useTypedDraft({ value, reads, disabled, callbacks }: {
     if (Number.isNaN(n)) return;
     typed.edit ??= begin();
     typed.edit?.input(n);
+    previewed.current = true;
   };
   /** Commits `n` as what `from`, now over, came to: nothing where it began there. */
   const commit = (from: Pick<Typing, 'edit' | 'at' | 'asked'>, n: number, ahead = false): void => {
@@ -59,15 +66,27 @@ export function useTypedDraft({ value, reads, disabled, callbacks }: {
     else if (!sameNumber(n, from.at)) begin(ahead || from.asked !== null)?.commit(n);
   };
 
-  // The render after a pause's commit brings the value the caller kept: typing goes on from that one, and text that
-  // committed another gives way to it.
+  // Every change of `value` is reconciled with the typing. The render after a pause's commit brings the value the
+  // caller kept: typing goes on from that one, and text that committed another gives way to it. Any other change is
+  // another writer's (an undo, another control) unless it answers this typing's own open preview: the typing goes on
+  // from it, so an offset applies to it, and text a pause committed, untouched since, gives way to it.
   useLayoutEffect(() => {
     const typed = typing.current;
-    if (typed === null || typed.asked === null) return;
-    const { text, asked, at } = typed;
-    typing.current = { text, at: value, edit: null, asked: null };
-    if (text !== asked) preview(typing.current);
-    else if (!sameNumber(at, value)) take();
+    const changed = !sameNumber(seen.current, value);
+    const answering = previewed.current;
+    seen.current = value;
+    previewed.current = false;
+    if (typed === null) return;
+    if (typed.asked !== null) {
+      const { text, asked, at } = typed;
+      typing.current = { text, at: value, edit: null, asked: null, kept: text === asked ? text : null };
+      if (text !== asked) preview(typing.current);
+      else if (!sameNumber(at, value)) take();
+      return;
+    }
+    if (!changed || (typed.edit?.open && answering)) return;
+    if (!typed.edit?.open && typed.kept === typed.text) take();
+    else typing.current = { ...typed, at: value };
   });
 
   return {
