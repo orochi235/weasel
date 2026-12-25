@@ -29,7 +29,7 @@ function adapterPickEvery<TNode extends { id: string }, TPose>(
       ...(options.layerIsPainted ? { layerIsPainted: options.layerIsPainted } : {}),
       ...(options.layerRanks ? { layerRanks: options.layerRanks } : {}),
       ...(planeOf ? { planeOf } : {}),
-    }), query(world.x, world.y, tolerance));
+    }), camera ? query(world.x, world.y, tolerance, camera.scale) : query(world.x, world.y, tolerance));
   };
 }
 
