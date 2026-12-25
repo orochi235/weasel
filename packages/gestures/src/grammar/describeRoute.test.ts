@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { parseRoute } from './routeGrammar';
-import { describeRoute } from './describeRoute';
+import { describeRoute, ROUTE_FIELD_DEFINITIONS } from './describeRoute';
+import { routeToSpec } from './routeToSpec';
+import { matchSpec } from '../ui/match';
 
 describe('describeRoute — keyHeld', () => {
   it('phrases keyHeld as "holds {key}"', () => {
@@ -182,5 +184,13 @@ describe('describeRoute — phases', () => {
     expect(describeRoute(parseRoute('[initial,rect:*] click'))).toBe('Fires when the user clicks anywhere.');
     expect(describeRoute(parseRoute('[*:*] keyDown(z?shift)'))).toBe('Fires when the user presses z (Shift optional).');
     expect(describeRoute(parseRoute('[*] click'))).toBe('Fires when the user clicks anywhere, while the tool is in any phase.');
+  });
+});
+
+describe('ROUTE_FIELD_DEFINITIONS.modifiers', () => {
+  it('names the exception the matcher makes for a key route\'s own modifier', () => {
+    expect(ROUTE_FIELD_DEFINITIONS.modifiers).toContain('keyHeld(Shift)');
+    const shift = { kind: 'keyHeld' as const, key: 'Shift', phase: 'down' as const, altKey: false, ctrlKey: false, metaKey: false, shiftKey: true };
+    expect(matchSpec(shift, routeToSpec(parseRoute('[*:*] keyHeld(Shift)')), false)).toBe(true);
   });
 });
