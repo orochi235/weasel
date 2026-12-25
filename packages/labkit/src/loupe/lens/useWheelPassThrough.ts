@@ -11,7 +11,7 @@ export function useWheelPassThrough(input: HTMLElement | null, layer: HTMLElemen
     if (!input || !layer) return;
     const onWheel = (e: WheelEvent): void => {
       const at = { x: e.clientX, y: e.clientY };
-      const [hit] = elementsBeneath(layer, layer.ownerDocument, at);
+      const [hit] = elementsBeneath(layer.ownerDocument, at);
       if (!hit) return;
       const beneath = intoFrames(hit, e.clientX, e.clientY);
       e.stopPropagation();

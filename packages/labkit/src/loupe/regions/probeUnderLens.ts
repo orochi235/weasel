@@ -40,15 +40,10 @@ export function probeUnderLens<T>(el: Element, kind: LensProbe, fn: () => T): T 
 }
 
 /**
- * The elements of `doc` under `client`, topmost first, beneath the lens layer holding `el`: nothing in that layer, nor
- * any lens's copy. A shadow root in a lens can stand its content up again, which no style of the layer reaches.
+ * The elements of `doc` under `client`, topmost first, with every lens layer's content and every lens's copy left out:
+ * whichever lens or lab they belong to, so another lab's parked lens over a region never stands in for it.
  */
-export function elementsBeneath(el: Element, doc: Document, client: LoupePoint): Element[] {
-  const layer = layerOf(el);
-  const stack = probeUnderLens(
-    el,
-    'beneath',
-    () => doc.elementsFromPoint?.(client.x, client.y) ?? [],
-  );
-  return stack.filter((hit) => !layer?.contains(hit) && !hit.closest(`[${LENS_COPY_ATTR}]`));
+export function elementsBeneath(doc: Document, client: LoupePoint): Element[] {
+  const stack = doc.elementsFromPoint?.(client.x, client.y) ?? [];
+  return stack.filter((hit) => !hit.closest(`.lk-lens-layer, [${LENS_COPY_ATTR}]`));
 }

@@ -128,6 +128,35 @@ describe('createRoutedSource', () => {
     expect(told).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['a slot', true],
+    ['no slot', false],
+  ])(
+    "routes past another lab's lens hit box over a region, with %s",
+    (_, slotted) => {
+      const { left, slot } = page();
+      // A second lab's layer, ahead of this one's in the document, whose parked lens takes the pointer over `left`.
+      const otherLayer = document.createElement('div');
+      otherLayer.className = 'lk-lens-layer';
+      const hitBox = document.createElement('div');
+      otherLayer.append(hitBox);
+      document.body.prepend(otherLayer);
+      vi.mocked(document.elementsFromPoint).mockImplementation(() => [
+        hitBox,
+        left,
+        document.body,
+      ]);
+      const regions = createLensRegions<null>();
+      const stack = fakeSource('aaaaaa');
+      regions.register(left, { live: stack });
+      const routed = createRoutedSource(regions, 'live', fakeSource('bbbbbb'));
+      if (slotted) {
+        routed.attach(slot, request(10, 10));
+        expect(stack.attached).toEqual([slot]);
+      } else expect(routed.sample?.({ x: 10, y: 10 })).toBe('#aaaaaa');
+    },
+  );
+
   it('uses the fallback over no region', () => {
     const { slot } = page();
     const regions = createLensRegions<null>();

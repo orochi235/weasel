@@ -16,14 +16,9 @@ import { elementsBeneath } from './probeUnderLens';
 /** Why a routed source has nothing to show: no region offers its kind, and it has no fallback. */
 export const noRegionOffers = (kind: LensSourceKind): string => `nothing here offers ${kind}`;
 
-/** The element whose hit test a probe marks: the slot's lens layer, else the document's first. */
-function anchorOf(doc: Document, slot: HTMLElement | null): Element {
-  return slot ?? doc.querySelector('.lk-lens-layer') ?? doc.documentElement;
-}
-
 /**
  * The source of `kind` that the region under `client` offers: the innermost region holding the topmost element
- * there that is not a lens's own copy, with the lens layer stood down, walking out past regions that do not offer
+ * there that is in no lens layer and no lens's copy, walking out past regions that do not offer
  * `kind`. A region holding the slot itself is skipped, since a lens would show its own interior.
  */
 function chooseAt<C>(
@@ -33,7 +28,7 @@ function chooseAt<C>(
   slot: HTMLElement | null,
   client: LoupePoint,
 ): LensSource<C> | null {
-  const top = elementsBeneath(anchorOf(doc, slot), doc, client)[0] ?? null;
+  const top = elementsBeneath(doc, client)[0] ?? null;
   for (let r = regions.regionOf(top); r; r = regions.regionOf(r.element.parentElement)) {
     const source = r.sources[kind];
     if (source && !(slot && r.element.contains(slot))) return source;

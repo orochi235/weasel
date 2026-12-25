@@ -44,13 +44,13 @@ function matchOver(el: Element, selector: string): Element | null {
 }
 
 /** The root under `client`, skipping every lens's copy and any root holding the lens itself, which would copy its own
- *  copy on every frame; found with the lens layer stood down. A frame on top hands over its whole document. */
+ *  copy on every frame; found beneath every lens layer. A frame on top hands over its whole document. */
 function rootAt(
   slot: HTMLElement,
   client: LoupePoint,
   selector: string | undefined,
 ): Placement | null {
-  for (const el of elementsBeneath(slot, slot.ownerDocument, client)) {
+  for (const el of elementsBeneath(slot.ownerDocument, client)) {
     const framed = framedRootAt(el, client);
     if (framed) {
       if (selector === undefined) return { root: framed.root, framed };
