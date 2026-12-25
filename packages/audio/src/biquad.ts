@@ -33,14 +33,30 @@ function edgeGain(type: BiquadFilterType, top: boolean, A: number): number {
   }
 }
 
+const finite = (c: BiquadCoefficients): boolean =>
+  Number.isFinite(c.b0) && Number.isFinite(c.b1) && Number.isFinite(c.b2) && Number.isFinite(c.a1) && Number.isFinite(c.a2);
+
+/** The types that read `Q` as a plain quality factor rather than dB. */
+const PLAIN_Q: ReadonlySet<BiquadFilterType> = new Set(['bandpass', 'notch', 'allpass', 'peaking']);
+
+/** The flat gain a node of a plain-Q `type` runs at Q 0 or below, the limit of its formula as Q falls to 0. */
+function zeroQGain(type: BiquadFilterType, A: number): number {
+  switch (type) {
+    case 'bandpass': return 1;
+    case 'notch': return 0;
+    case 'allpass': return -1;
+    default: return A * A;
+  }
+}
+
 /**
  * The coefficients a `BiquadFilterNode` of `type` runs at `frequency`, by the
  * formulas in the Web Audio specification. `Q` is in dB for a lowpass or a
  * highpass and a plain quality factor for the rest, as it is on the node, and
  * `gain` is dB, read by the shelves and the peaking filter only. Pass `into`
  * to have them written to an object you keep, which allocates nothing. At a
- * `frequency` of 0 or less, or at Nyquist or past it, they are the flat gain a
- * node runs there. Throws a `RangeError` on a `type` the node does not have,
+ * `frequency` of 0 or less, or at Nyquist or past it, and at a plain `Q` of 0
+ * or less, they are the flat gain a node runs there. Throws a `RangeError` on a `type` the node does not have,
  * or a `frequency`, `Q` or `gain` that is NaN.
  */
 export function biquadCoefficients(
@@ -61,12 +77,11 @@ export function biquadCoefficients(
     into.b1 = into.b2 = into.a1 = into.a2 = 0;
     return into;
   }
-  // Strictly inside (0, Nyquist), where every formula below is finite.
-  const f = Math.min(Math.max(frequency, 1e-3), sampleRate * 0.4999);
-  const w0 = (2 * Math.PI * f) / sampleRate;
+  // Strictly inside (0, Nyquist), where every formula below is finite, so the cutoff is used as given.
+  const w0 = (2 * Math.PI * frequency) / sampleRate;
   const cos = Math.cos(w0);
   const sin = Math.sin(w0);
-  const alphaQ = sin / (2 * Math.max(Q, 1e-4));
+  const alphaQ = sin / (2 * Q);
   // Floored where 10^(Q/20) would underflow to 0, and alpha with it to Infinity.
   const alphaDb = sin / (2 * Math.max(10 ** (Q / 20), 1e-300));
   const shelf = sin * Math.SQRT2 * Math.sqrt(A);
@@ -114,6 +129,16 @@ export function biquadCoefficients(
   into.b2 = b2 / a0;
   into.a1 = a1 / a0;
   into.a2 = a2 / a0;
+  // A plain Q at 0 or below has no formula, and one so small that a pole rounds onto the unit circle (or alpha
+  // overflows) has only its limit left: the flat gain a node runs there.
+  if (PLAIN_Q.has(type) && !(Q > 0 && finite(into) && Math.abs(into.a1) < 1 + into.a2 && into.a2 < 1)) {
+    into.b0 = zeroQGain(type, A);
+    into.b1 = into.b2 = into.a1 = into.a2 = 0;
+  } else if (!finite(into)) {
+    // A cutoff so near an end that the terms round away to 0 / 0: the end's flat gain, the formula's limit there.
+    into.b0 = edgeGain(type, frequency > sampleRate / 4, A);
+    into.b1 = into.b2 = into.a1 = into.a2 = 0;
+  }
   return into;
 }
 

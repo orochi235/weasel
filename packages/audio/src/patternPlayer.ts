@@ -1,4 +1,3 @@
-import { createLatest } from '@weasel-js/registry';
 import type { AudioEngine } from './createAudioEngine';
 import { checkFinite } from './param';
 import type { SoundHandle } from './soundCache';
@@ -213,11 +212,9 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
 
   const stepMs = (): number => 60_000 / bpm / stepsPerBeat;
 
-  // A step a later booking replaced plays nothing: `cancelKey` cannot reach one the scheduler's running pass has taken.
-  const bookings = createLatest();
+  // A `stop` cancels the step booked under `key`, even one a scheduler pass has already taken to fire.
   const book = (): void => {
-    const mine = bookings.take();
-    engine.schedule(nextAt, (scheduled) => { if (mine()) fire(scheduled); }, key);
+    engine.schedule(nextAt, fire, key);
   };
 
   const fire = (scheduled: number): void => {

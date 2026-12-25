@@ -57,6 +57,13 @@ describe('envelope', () => {
     expect(envelopePoints(held)).toEqual([{ at: 0, value: envelopeLevel(held, 0) }]);
   });
 
+  it('is at zero at the gate with no release, where the scheduled curve ends', () => {
+    const e = resolveEnvelope({ attack: 0, sustain: 1, release: 0 });
+    expect(envelopeLevel(e, 100, 100)).toBe(0);
+    expect(envelopePoints(e, 100).at(-1)).toEqual({ at: 100, value: 0 });
+    expect(envelopeLevel(e, 99.9, 100)).toBe(1);
+  });
+
   it('refuses a value no clamp puts in range', () => {
     expect(() => resolveEnvelope({ sustain: Number.NaN })).toThrow(RangeError);
     expect(() => resolveEnvelope({ attack: Number.POSITIVE_INFINITY })).toThrow(RangeError);

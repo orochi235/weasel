@@ -29,9 +29,14 @@ export function tally(): { count(what: string): void; atLeast(what: string, n: n
   };
 }
 
-/** Whether `a` and `b` agree to within float error at the size of `scale`. */
-export const near = (a: number, b: number, scale = 1): boolean =>
-  a === b || Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(scale), Math.abs(a), Math.abs(b));
+/** Whether `a` and `b` agree to within float error at the size of `scale`. Values that are not finite agree only
+ *  when equal, and an infinite `scale`, an endless run's span, leaves the tolerance to the size of `a` and `b`. */
+export function near(a: number, b: number, scale = 1): boolean {
+  if (a === b) return true;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+  const size = Number.isFinite(scale) ? Math.abs(scale) : 0;
+  return Math.abs(a - b) <= 1e-9 * Math.max(1, size, Math.abs(a), Math.abs(b));
+}
 
 export const duration = fc.oneof(
   { weight: 4, arbitrary: fc.constantFrom(100, 1000, 250, 16.5, 3) },

@@ -2,7 +2,7 @@ import {
   createInsertChain, type InsertChain, type InsertChainOptions, type OwnedInsertChain,
 } from './inserts';
 import { runEach } from './graph/wrapper';
-import { checkGain, writeParam } from './param';
+import { checkGain, checkSpan, writeParam } from './param';
 
 /** Controls for one named bus. `rampMs` slews a gain change over that many
  *  ms instead of stepping it. */
@@ -51,6 +51,8 @@ interface BusState {
   soloed: boolean;
   /** The value last written to the fader. */
   written: number;
+  /** Whether the bus was audible at that write: a fade to 0 and a mute write the same value, but only one is silent. */
+  heard: boolean;
   /** When the bus's own `setGain` ramp ends, in context time; 0 for none. */
   rampEnd: number;
 }
@@ -83,6 +85,8 @@ export function createBusGraph(
   opts: BusGraphOptions = {},
 ): BusGraph {
   checkBusNames(names);
+  // Before anything is wired: a refused option must not leave a master connected to the destination.
+  checkSpan('insert fade', opts.fadeMs);
   const master = ctx.createGain();
   master.connect(ctx.destination);
 
@@ -92,7 +96,9 @@ export function createBusGraph(
     const node = ctx.createGain();
     node.connect(master);
     const inserts = createInsertChain(ctx, input, node, opts);
-    states.set(name, { input, node, inserts, gain: 1, muted: false, soloed: false, written: node.gain.value, rampEnd: 0 });
+    states.set(name, {
+      input, node, inserts, gain: 1, muted: false, soloed: false, written: node.gain.value, heard: true, rampEnd: 0,
+    });
   }
 
   const anySoloed = (): boolean => {
@@ -105,8 +111,10 @@ export function createBusGraph(
 
   // `own` names the one bus whose own value was set, so a solo does not slew
   // every other bus at whatever rate that bus was last set with. Any other bus
-  // whose value did not change is not written, since a write cancels its ramp in
-  // flight; one that is heard again resumes its own ramp to the same end.
+  // whose value and audibility did not change is not written, since a write
+  // cancels its ramp in flight. The value alone is not enough: a bus fading to 0
+  // has 0 written already, and silencing it must still cut the fade. One that is
+  // heard again resumes its own ramp to the same end.
   const apply = (own?: { bus: BusState; ms?: number }): void => {
     const soloing = anySoloed();
     const now = ctx.currentTime;
@@ -117,13 +125,14 @@ export function createBusGraph(
       if (own?.bus === s) {
         ms = own.ms && own.ms > 0 ? own.ms : undefined;
         s.rampEnd = ms ? now + ms / 1000 : 0;
-      } else if (value === s.written) {
+      } else if (value === s.written && audible === s.heard) {
         continue;
       } else if (audible) {
         const left = (s.rampEnd - now) * 1000;
         if (left > 0) ms = left;
       }
       s.written = value;
+      s.heard = audible;
       writeParam(ctx, s.node.gain, value, ms);
     }
   };

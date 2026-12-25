@@ -3,7 +3,9 @@
  *  it covers exactly the surface `createAudioEngine` touches, and throws where
  *  the specification says a real implementation throws. */
 
-import { createFakeAnalyser, type FakeAnalyser, type FakeAnalyserBytes } from './fakeAnalyser';
+import {
+  createFakeAnalyser, type FakeAnalyser, type FakeAnalyserBytes, type FakeAnalyserFloats,
+} from './fakeAnalyser';
 import type { FakeMediaElement, FakeMediaSource } from './fakeMediaElement';
 import {
   node, param,
@@ -74,6 +76,8 @@ export interface FakeAudioContext {
   _buffers: FakeBuffer[];
   /** Test hook: canned analyser output. */
   _analyserBytes: FakeAnalyserBytes;
+  /** Test hook: canned float time-domain samples; null reads `_analyserBytes` back as samples. */
+  _analyserFloats: FakeAnalyserFloats | null;
   /** Test hook: live `statechange` subscriptions. */
   _listenerCount(): number;
 }
@@ -135,7 +139,7 @@ export function createFakeAudioContext(): FakeAudioContext {
     removeEventListener(_type, fn) { listeners.delete(fn); },
     createGain: () => own(node('gain', { gain: param(1) })),
     createStereoPanner: () => own(node('panner', { pan: param(0) })),
-    createAnalyser: () => own(createFakeAnalyser(() => ctx._analyserBytes)),
+    createAnalyser: () => own(createFakeAnalyser(() => ctx._analyserBytes, () => ctx._analyserFloats)),
     createBufferSource() {
       const s = own(createFakeBufferSource(now));
       sources.push(s);
@@ -154,7 +158,22 @@ export function createFakeAudioContext(): FakeAudioContext {
       filters.push(f);
       return f;
     },
-    createConvolver: () => own(node('convolver', { buffer: null as unknown, normalize: true })),
+    createConvolver() {
+      const c = own(node('convolver', { normalize: true } as { buffer: unknown; normalize: boolean }));
+      // A real convolver refuses a buffer at another sample rate than its context's.
+      let buffer: unknown = null;
+      Object.defineProperty(c, 'buffer', {
+        enumerable: true,
+        get: () => buffer,
+        set(b: { sampleRate?: number } | null) {
+          if (b && b.sampleRate !== ctx.sampleRate) {
+            throw new Error(`NotSupportedError: a ${b.sampleRate} Hz buffer on a ${ctx.sampleRate} Hz convolver`);
+          }
+          buffer = b;
+        },
+      });
+      return c;
+    },
     createDelay: (maxDelayTime = 1) => own(node('delay', { delayTime: param(0), maxDelayTime })),
     createDynamicsCompressor: () => own(node('compressor', {
       threshold: param(-24), knee: param(30), ratio: param(12),
@@ -199,6 +218,7 @@ export function createFakeAudioContext(): FakeAudioContext {
     _buffers: buffers,
     _listenerCount: () => listeners.size,
     _analyserBytes: (i, length) => Math.round((255 * i) / length),
+    _analyserFloats: null,
   };
   ctx.destination = own(node('destination', { numberOfOutputs: 0 }));
   return ctx;

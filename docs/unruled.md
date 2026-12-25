@@ -9,6 +9,32 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1787 (2026-12-25): audio engine
+
+- 2026-12-25 (the ruling's direction, scour fix 1787): when several insert moves are in flight at once, the plan takes
+  out every moved slot that does not fit and keeps every slot nobody moved, even where taking out one unmoved slot
+  would need fewer fades. Keeping the longest run in order, whichever slots it held, was the alternative.
+
+- 2026-12-25 (the ruling's direction, scour fix 1787): a reverb's impulse at another sample rate than the context's is
+  resampled to it (windowed sinc, cutoff at the lower Nyquist, scaled by source rate / context rate so `normalize:
+  false` keeps its loudness) rather than refused with the package's own error.
+
+- 2026-12-25 (the ruling's direction, scour fix 1787): the audio scheduler's `cancelKey`, and the cancel `schedule`
+  returns, reach an event a pass has already taken into the batch it is firing, so a callback can cancel a sibling
+  that came due alongside it, and `onLate` can cancel the event it reports. A batch beyond every cancel's reach once a
+  pass took it, as the old `cancelKey` note described, was the alternative.
+
+## Audit scour fix 1787 (2026-12-25): clock
+
+- 2026-12-25 (the ruling's direction, scour fix 1787): `ClockHandle.step` is read-only, a getter over the opening
+  declaration's step that `runTo` defaults from too, since `declare` does not take a step up and labkit treats a
+  changed step as a new clock. A live writable setting that `runTo` read was the alternative (clock D21).
+
+- 2026-12-25 (the ruling's direction, scour fix 1787): a new `duration`, `loop`, declaration or override that ends a
+  clock's run before the earliest time its mix's history keeps makes the mix again on a fresh transport, placed inside
+  the new run with the rate and any ramp carried over, as `reset` already did; what was cued on the old mix is lost.
+  Landing on the earliest time kept, past the new run's end, was what it did (clock D24).
+
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
 - 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base

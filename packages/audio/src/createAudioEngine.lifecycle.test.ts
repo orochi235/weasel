@@ -98,6 +98,30 @@ describe('createAudioEngine disposal', () => {
     expect(ctx.destination.connectedFrom).toEqual([]);
   });
 
+  it("lets go of a stopped graph whose def's dispose hook throws", async () => {
+    const { ctx, engine } = engineHarness();
+    const bad = testNode(ctx, [], true);
+    bad.dispose.mockImplementation(() => { throw new Error('hook'); });
+    const g = engine.graph();
+    g.add('bad', bad.def);
+    expect(() => g.dispose()).toThrow('hook');
+    await flush();
+    expect(() => engine.dispose()).not.toThrow();
+    expect(bad.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('fires nothing more of a batch once a callback in it disposes the engine or cancels a key', () => {
+    for (const end of ['dispose', 'cancelKey'] as const) {
+      const { engine, tick } = engineHarness();
+      const second = vi.fn();
+      engine.schedule(0, () => { if (end === 'dispose') engine.dispose(); else engine.cancelKey('k'); });
+      engine.schedule(1, second, 'k');
+      tick();
+      expect(second).not.toHaveBeenCalled();
+      engine.dispose();
+    }
+  });
+
   it('disposes the analyser taps it handed out', () => {
     const { engine } = engineHarness();
     const tap = engine.analyser('music');
@@ -198,6 +222,31 @@ describe('createAudioEngine re-suspension', () => {
     const engine = createAudioEngine({ context: ctx as never, setTimer: () => 1, clearTimer: () => {} });
     expect(add.mock.calls.map(([type]) => type)).not.toContain('pointerdown');
     add.mockRestore();
+    engine.dispose();
+  });
+
+  it('arms no scheduler pass on a context that is already closed', () => {
+    const ctx = createFakeAudioContext();
+    ctx.state = 'closed';
+    const setTimer = vi.fn(() => 1);
+    const engine = createAudioEngine({ context: ctx as never, setTimer, clearTimer: () => {} });
+    expect(setTimer).not.toHaveBeenCalled();
+    engine.dispose();
+  });
+
+  it('stops its scheduler passes once the context closes', () => {
+    const ctx = createFakeAudioContext();
+    ctx.state = 'running';
+    const live = new Set<number>();
+    let next = 0;
+    const engine = createAudioEngine({
+      context: ctx as never,
+      setTimer: () => { next += 1; live.add(next); return next; },
+      clearTimer: (h) => { live.delete(h as number); },
+    });
+    expect(live.size).toBe(1);
+    ctx._setState('closed');
+    expect(live.size).toBe(0);
     engine.dispose();
   });
 

@@ -15,9 +15,10 @@ export const defaultTimers: Timers = {
 /**
  * Run `cb` once the audio clock reaches `at` (seconds), or at once when the
  * context is not running — a stopped clock never arrives, and nothing is heard
- * meanwhile. The timer alone is not enough: it runs on wall time, and a ramp
- * cut short by an early timer is the click it was scheduled to avoid.
- * Returns a cancel function.
+ * meanwhile. That includes a context that stops while the wait is armed: its
+ * `statechange` ends the wait then, not the wall-time timer. The timer alone is
+ * not enough either: it runs on wall time, and a ramp cut short by an early timer
+ * is the click it was scheduled to avoid. Returns a cancel function.
  */
 export function atAudioTime(
   ctx: BaseAudioContext,
@@ -25,24 +26,37 @@ export function atAudioTime(
   at: number,
   cb: () => void,
 ): () => void {
-  let handle: unknown = null;
+  // `armed` beside the handle, not a sentinel in it: `setTimer` is the caller's and may return any value, null too.
+  let armed = false;
+  let handle: unknown;
   let live = true;
-  const check = (): void => {
-    handle = null;
+  const disarm = (): void => {
+    if (armed) timers.clearTimer(handle);
+    armed = false;
+    handle = undefined;
+    ctx.removeEventListener('statechange', check);
+  };
+  const onTimer = (): void => {
+    armed = false;
+    check();
+  };
+  function check(): void {
+    disarm();
     if (!live) return;
     const left = at - ctx.currentTime;
     if (ctx.state === 'running' && left > 1e-6) {
-      handle = timers.setTimer(check, Math.min(LONGEST_TIMER_MS, Math.max(1, left * 1000)));
+      handle = timers.setTimer(onTimer, Math.min(LONGEST_TIMER_MS, Math.max(1, left * 1000)));
+      armed = true;
+      ctx.addEventListener('statechange', check);
       return;
     }
     live = false;
     cb();
-  };
+  }
   check();
   return () => {
     live = false;
-    if (handle !== null) timers.clearTimer(handle);
-    handle = null;
+    disarm();
   };
 }
 

@@ -195,8 +195,12 @@ function patchGraphs(ctx: BaseAudioContext, busInput: (bus: string) => AudioNode
       return {
         ...g,
         dispose() {
-          g.dispose();
-          void g.settled().then(() => live.delete(g));
+          // A def's dispose hook is the caller's code: the graph settles past one that throws, and must still leave `live`.
+          try {
+            g.dispose();
+          } finally {
+            void g.settled().then(() => live.delete(g));
+          }
         },
       };
     },
@@ -229,7 +233,8 @@ function engineClock(ctx: BaseAudioContext, opts: AudioEngineOptions) {
     lookahead: opts.lookahead,
     interval: opts.tickInterval, onLate: opts.onLate,
   });
-  scheduler.start();
+  // A closed context's clock never moves again, so passes would re-arm until dispose with nothing to reach.
+  if (ctx.state !== 'closed') scheduler.start();
   return { now, tickTimer, timers, scheduler };
 }
 
@@ -243,7 +248,8 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   // Before anything is made: the tick timer's worker and a context of the engine's own would leak.
   checkSchedulerTiming({ lookahead: opts.lookahead, interval: opts.tickInterval });
   checkSpan('insert fade', opts.insertFadeMs);
-  const busNames = opts.buses ?? ['sfx', 'music', 'ui'];
+  // A copy: the caller's array is theirs to sort or clear, and every default here is read from it after construction.
+  const busNames = [...(opts.buses ?? ['sfx', 'music', 'ui'])];
   checkBusNames(busNames);
   checkVoiceLimit(opts.voiceLimit ?? 32);
   checkSteal(opts.steal);
@@ -274,6 +280,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     now,
     unlock: () => engine.unlock(),
     onSuspend: () => warn.rearmLocked(),
+    onClose: () => scheduler.stop(),
   });
   const voices = createVoices({
     ctx, scheduler, chains, requireSlots, warn,

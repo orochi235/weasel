@@ -1,3 +1,4 @@
+import { kit, mix as makeMix, type Transport } from '@msb235/blits';
 import { act } from '@testing-library/react';
 import type { ClockHandle } from '@weasel-js/clock';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
@@ -69,11 +70,11 @@ async function reopenAt(at: ClockPosition): Promise<void> {
   });
 }
 
-const fakeMix = () => vi.fn(() => ({ sync() {}, seek() {}, now: 0 }));
+const emptyMix = () => vi.fn((transport: Transport) => makeMix(kit({}), { transport }));
 
 describe('a trial clock reopened for a change of what it opens with', () => {
   it('takes up a mix declared after it opened without one', async () => {
-    const mix = fakeMix();
+    const mix = emptyMix();
     await mount((n) => ({ duration: 1000, ...(n > 0 ? { mix } : {}) }));
     expect(mixed).toBeNull();
     await config(1);
@@ -81,7 +82,7 @@ describe('a trial clock reopened for a change of what it opens with', () => {
   });
 
   it('opens again for a new `keep`, where it stood', async () => {
-    const mix = fakeMix();
+    const mix = emptyMix();
     await mount((n) => ({ duration: 10_000, mix, keep: n > 0 ? 5000 : 1000 }));
     act(() => clockOf().seek(1500));
     const was = handle;

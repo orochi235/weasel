@@ -58,11 +58,13 @@ describe('envelopeLevel', () => {
         expect(v).toBeLessThanOrEqual(1);
       }
       const peak = gate === undefined ? e.attack : Math.min(e.attack, gate);
+      // With no release the level is 0 from the gate on, a step down even where the gate cuts the attack short.
+      const cut = gate !== undefined && e.release === 0 ? gate : Infinity;
       for (let i = 1; i < ts.length; i += 1) {
-        if (ts[i]! <= peak) expect(levels[i]!).toBeGreaterThanOrEqual(levels[i - 1]! - 1e-12);
+        if (ts[i]! <= peak && ts[i]! < cut) expect(levels[i]!).toBeGreaterThanOrEqual(levels[i - 1]! - 1e-12);
         else if (ts[i - 1]! >= peak) { expect(levels[i]!).toBeLessThanOrEqual(levels[i - 1]! + 1e-12); seen.count('falling'); }
       }
-      if (gate !== undefined && gate + e.release > gate) {
+      if (gate !== undefined) {
         expect(envelopeLevel(e, gate + e.release, gate)).toBe(0);
         seen.count('gated');
       }

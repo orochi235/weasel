@@ -25,6 +25,10 @@ export interface Run {
   wakeFired: boolean;
   /** `ClockSpec.seekable`: when false, nothing but running moves `elapsed`, so a new span keeps it. */
   seekable: boolean;
+  /** Called by a span change once it has set `span` and read where it stands, before it places `elapsed`: where the
+   *  transport's history keeps nothing inside the new run, the mix is made again on a fresh transport, the rate and
+   *  any ramp carried over, so the place inside the run is reached rather than stopped at the earliest time kept. */
+  refit(): void;
 }
 
 export interface Hub {
@@ -77,13 +81,16 @@ export function setDuration(run: Run, hub: Hub, next: number): void {
     const phase = phaseAt(run);
     run.duration = next;
     run.span = run.duration * passesOf(run.loop);
+    run.refit();
     // Not `(pass + phase) * next`: far out, the sum rounds a phase near 1 up into the next pass.
     if (ended) run.elapsed = run.span;
     else placeIn(run, pass, phase * next);
   } else {
     run.duration = next;
     run.span = run.duration * passesOf(run.loop);
-    run.elapsed = clamp(run, run.elapsed);
+    const to = clamp(run, run.elapsed);
+    run.refit();
+    run.elapsed = to;
     run.edge = false;
   }
   change(run, hub);
@@ -111,8 +118,9 @@ export function declaredOf(spec: ClockSpec): Declared {
 }
 
 /** Takes up `declared` with `override` laid over it, keeping the pass and the
- *  shown time within it, clamped. */
-export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanOverride): void {
+ *  shown time within it, clamped. Checks before it writes, then `commit` stores what the caller keeps of the change,
+ *  before anyone hears of it: a wake or a subscriber that declares, overrides or resets again sees it whole. */
+export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanOverride, commit: () => void): void {
   const duration = override?.duration ?? declared.duration;
   const origin = override?.origin ?? declared.origin;
   checkDuration(duration);
@@ -129,11 +137,16 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
   run.origin = origin;
   run.speed = declared.speed;
   // An endless run has no pass to keep, so a run made or left endless keeps its time, as a duration write does.
-  if (finite && run.seekable) placeIn(run, pass, within);
-  else {
-    run.elapsed = clamp(run, run.seekable ? within : run.elapsed);
+  if (finite && run.seekable) {
+    run.refit();
+    placeIn(run, pass, within);
+  } else {
+    const to = clamp(run, run.seekable ? within : run.elapsed);
+    run.refit();
+    run.elapsed = to;
     run.edge = false;
   }
+  commit();
   change(run, hub);
   hub.subs.emit();
 }

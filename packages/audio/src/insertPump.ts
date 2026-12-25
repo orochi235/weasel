@@ -11,10 +11,9 @@ export interface InsertPump {
   /** Keep `settled()` waiting until the audio clock reaches `at` (context seconds): a ramp the chain wrote
    *  outside a step, as a bypass is. */
   hold(at: number): void;
-  /** Cancel the fade in flight and stop for good: `settled()` resolves at once from here. */
+  /** Cancel the fade in flight and stop for good, resolving every `settled()` waiting: `settled()` resolves at once
+   *  from here. */
   stop(): void;
-  /** Resolve every `settled()` waiting. */
-  release(): void;
 }
 
 /** A pump taking each step from `next` and starting it with `begin`, fading over `fade()` ms. */
@@ -110,9 +109,8 @@ export function createInsertPump(
       busy = false;
       cancel?.();
       cancel = null;
-      cancelHold?.();
-      cancelHold = null;
+      // Before anything else can throw: what the chain's teardown runs next is the caller's code.
+      release();
     },
-    release,
   };
 }
