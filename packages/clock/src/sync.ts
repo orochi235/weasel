@@ -89,7 +89,8 @@ export function runForward(run: Run, hub: Hub, clock: Clock, target: number, opt
   const { step, speed, line } = options;
   checkStep(step);
   checkSpeed(speed);
-  const at = Math.min(target, run.span);
+  // Clamped to the run at both ends, as `seek` clamps; NaN stays NaN and throws.
+  const at = Math.min(Math.max(target, 0), run.span);
   if (!Number.isFinite(at)) throw new RangeError(`a clock runs to a time in its run, not ${target}`);
   const settle = (): void => {
     // The steps' sum can round to either side of it.
@@ -113,6 +114,9 @@ export function runForward(run: Run, hub: Hub, clock: Clock, target: number, opt
     clock.rebase();
     return;
   }
+  // Rebased before anyone hears the pause, so the next real sync counts from nothing on every way out, even for a
+  // subscriber that resumes the clock.
+  clock.rebase();
   clock.rate = 0;
   if (at < run.elapsed) return;
   const was = { pass: passAt(run), phase: phaseAt(run) };

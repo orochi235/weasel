@@ -59,6 +59,64 @@ describe('ClockHandle.runTo', () => {
     expect(h.clock.rate).toBe(0);
   });
 
+  it('takes a time before the run as its start, as seek does', () => {
+    const passed = createClock({ ...LOOP, rate: 1, start: 500 });
+    passed.runTo(Number.NEGATIVE_INFINITY);
+    expect(passed.clock.elapsed).toBe(500);
+    expect(passed.clock.rate).toBe(0);
+    const fresh = createClock({ ...LOOP });
+    let heard = 0;
+    fresh.clock.subscribe(() => { heard++; });
+    fresh.runTo(-20);
+    expect(place(fresh)).toEqual({ elapsed: 0, pass: 0, phase: 0 });
+    expect(heard).toBe(0);
+  });
+
+  describe('counts the next real sync from nothing on every way out', () => {
+    /** A playing clock synced through 100 ms, run to `to` (which it has reached), resumed, and synced 50 ms on. */
+    function resumedAfter(to: (elapsed: number) => number, line?: 'end', inListener = false) {
+      const h = createClock({ ...LOOP, rate: 1, loop: 3 });
+      h.clock.sync(0);
+      h.clock.sync(100);
+      const at = h.clock.elapsed;
+      if (inListener) {
+        const off = h.clock.subscribe(() => { off(); h.clock.rate = 1; });
+        h.runTo(to(at), line ? { line } : {});
+      } else {
+        h.runTo(to(at), line ? { line } : {});
+        h.clock.rate = 1;
+      }
+      h.clock.sync(150);
+      return { at, h };
+    }
+
+    it('at the time it stands at', () => {
+      const { at, h } = resumedAfter((e) => e);
+      expect(h.clock.elapsed).toBe(at);
+    });
+
+    it('at a time already passed', () => {
+      const { at, h } = resumedAfter((e) => e - 50);
+      expect(h.clock.elapsed).toBe(at);
+    });
+
+    it('for a subscriber that resumes the clock when it hears the pause', () => {
+      const { at, h } = resumedAfter((e) => e, undefined, true);
+      expect(h.clock.elapsed).toBe(at);
+    });
+
+    it('moving it across a pass line it stands on', () => {
+      const h = createClock({ ...LOOP, rate: 1, loop: 3 });
+      h.clock.sync(0);
+      h.clock.sync(400);
+      expect(place(h)).toEqual({ elapsed: 400, pass: 1, phase: 0 });
+      const off = h.clock.subscribe(() => { off(); h.clock.rate = 1; });
+      h.runTo(400, { line: 'end' });
+      h.clock.sync(450);
+      expect(h.clock.elapsed).toBe(400);
+    });
+  });
+
   it('stops at the end of a run that ends', () => {
     const h = createClock({ ...LOOP, loop: 2 });
     h.runTo(Number.POSITIVE_INFINITY);
