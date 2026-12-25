@@ -1,4 +1,4 @@
-import { createEmitter, getOwn } from '@weasel-js/registry';
+import { createEmitter } from '@weasel-js/registry';
 import type { KitSettings } from './index';
 
 /** A value a settings leaf can hold. */
@@ -35,15 +35,6 @@ export interface KitSettingsStore<T = KitSettings> {
 export interface WritableKitSettingsStore<T = KitSettings> extends KitSettingsStore<T> {
   /** Replace this store's own overrides, notifying only when some leaf's value changed. */
   set(overrides: KitSettingsOverrides<T>): void;
-}
-
-function leafAt(tree: unknown, path: string): unknown {
-  let at = tree;
-  for (const key of path.split('.')) {
-    if (at === null || typeof at !== 'object') return undefined;
-    at = getOwn(at as Record<string, unknown>, key);
-  }
-  return at;
 }
 
 function flatten(tree: unknown, prefix: string, out: Map<string, unknown>): Map<string, unknown> {
@@ -95,8 +86,9 @@ export function createStagedKitSettingsStore<T = KitSettings>(
   overrides: KitSettingsOverrides<T> = {},
   parent: KitSettingsStore<T> | null = null,
 ): StagedKitSettingsStore<T> {
-  let own: unknown = overrides;
-  let leaves = flatten(own, '', new Map());
+  // The overrides as they were installed, flattened: the only reading, so `get` and every notice agree, and a caller
+  // mutating the object it passed changes nothing until it passes it again.
+  let leaves = flatten(overrides, '', new Map());
   let pending = false;
   const listeners = createEmitter();
   const notify = (): void => listeners.emit();
@@ -104,7 +96,6 @@ export function createStagedKitSettingsStore<T = KitSettings>(
 
   const stage = (next: KitSettingsOverrides<T>): void => {
     const nextLeaves = flatten(next, '', new Map());
-    own = next;
     if (sameLeaves(leaves, nextLeaves)) return;
     leaves = nextLeaves;
     pending = true;
@@ -117,7 +108,7 @@ export function createStagedKitSettingsStore<T = KitSettings>(
 
   return {
     get(path) {
-      const value = leafAt(own, path);
+      const value = leaves.get(path);
       return (value !== undefined ? value : parent?.get(path)) as never;
     },
     subscribe(listener) {

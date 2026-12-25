@@ -31,6 +31,26 @@ describe('createKitSettingsStore', () => {
     expect(calls).toBe(2);
   });
 
+  it('reads the overrides as installed: mutating the object passed changes nothing until it is set again', () => {
+    const overrides = { tree: { typeaheadMs: 100 } };
+    const store = createKitSettingsStore<Demo>(overrides);
+    let calls = 0;
+    store.subscribe(() => calls++);
+    overrides.tree.typeaheadMs = 200;
+    expect(store.get('tree.typeaheadMs')).toBe(100);
+    store.set(overrides);
+    expect(store.get('tree.typeaheadMs')).toBe(200);
+    expect(calls).toBe(1);
+  });
+
+  it('reads a non-enumerable field nowhere, as no notice would tell of it', () => {
+    const tree = {};
+    Object.defineProperty(tree, 'typeaheadMs', { value: 300, enumerable: false });
+    const parent = createKitSettingsStore<Demo>({ tree: { typeaheadMs: 500 } });
+    const store = createKitSettingsStore<Demo>({ tree } as never, parent);
+    expect(store.get('tree.typeaheadMs')).toBe(500);
+  });
+
   it('passes a parent\'s change on to its own listeners, and lets go once it has none', () => {
     const parent = createKitSettingsStore<Demo>({});
     const child = createKitSettingsStore<Demo>({}, parent);
