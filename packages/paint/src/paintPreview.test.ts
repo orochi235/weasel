@@ -212,6 +212,25 @@ describe('a gradient preview\'s hard transitions', () => {
     });
     expect(css).toMatch(/#ff0000\w* 50%, #0000ff\w* 50%/);
   });
+
+  it('keeps a hard stop at either end of the ramp hard', () => {
+    const at = (stops: GradStop[]) => paintPreviewCss({ kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds', stops })!;
+    const [r, b] = ['#ff0000ff', '#0000ffff'];
+    expect(at([{ offset: 0, color: r }, { offset: 1, color: r }, { offset: 1, color: b }])).toMatch(/#ff0000 100%, #0000ff 100%\)$/);
+    expect(at([{ offset: 0, color: b }, { offset: 0, color: r }, { offset: 1, color: r }])).toMatch(/\(90\.0deg, #0000ff 0%, #ff0000 0%/);
+  });
+
+  it('keeps a stripe narrower than a tenth of a percent apart at its two edges', () => {
+    const css = paintPreviewCss({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds',
+      stops: [
+        { offset: 0, color: '#000000ff' }, { offset: 0.5001, color: '#000000ff' }, { offset: 0.5001, color: '#ffffffff' },
+        { offset: 0.5004, color: '#ffffffff' }, { offset: 0.5004, color: '#000000ff' }, { offset: 1, color: '#000000ff' },
+      ],
+    })!;
+    expect(css).toContain('#000000 50.01%, #ffffff 50.01%');
+    expect(css).toContain('#ffffff 50.04%, #000000 50.04%');
+  });
 });
 
 describe('sampledCssStops', () => {
