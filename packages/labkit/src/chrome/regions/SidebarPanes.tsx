@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { type RefCallback, useCallback, useMemo, useState } from 'react';
+import { type ReactNode, type RefCallback, useCallback, useMemo, useState } from 'react';
 import { asNodeId, stripStrategy } from 'windease';
 import { Panel, Provider, StrategyRegistryProvider, Zone } from 'windease/react';
 import type {
@@ -9,7 +9,7 @@ import type {
   TrialChromeContext,
 } from '../types';
 import { isDocked } from './docked';
-import { inLayoutOrder, inRegion } from './groupsOf';
+import { drawnGroups, groupsOf, inRegion } from './groupsOf';
 import { Section, type SidebarRegionProps, sectionProps, undockButton } from './SidebarRegion';
 
 const STRATEGIES = { strip: stripStrategy as never };
@@ -55,6 +55,7 @@ function useBarHeight(): [number, RefCallback<HTMLDivElement>] {
 /** One contribution as a pane of the stack. */
 function Pane<TCtx extends SidebarSlotContext>({
   contribution: c,
+  body,
   ctx,
   order,
   bar,
@@ -66,6 +67,8 @@ function Pane<TCtx extends SidebarSlotContext>({
   openNext,
 }: {
   contribution: RegionContribution<TCtx>;
+  /** What its `render` drew, for a contribution that draws itself. */
+  body: ReactNode;
   ctx: TCtx;
   order: number;
   bar: number;
@@ -99,7 +102,7 @@ function Pane<TCtx extends SidebarSlotContext>({
   if (c.render || !item) {
     return (
       <Panel id={id} order={order} placement={FREE} hints={hints}>
-        <div className="lk-sidebar-panes__free">{c.render?.(ctx)}</div>
+        <div className="lk-sidebar-panes__free">{body}</div>
       </Panel>
     );
   }
@@ -168,9 +171,10 @@ export function SidebarPanes<TCtx extends SidebarSlotContext = TrialChromeContex
   // Measured as it changes: a density switch resizes the bars without rendering this.
   const [bar, barRef] = useBarHeight();
 
-  const shown = inLayoutOrder(inRegion(contributions, region)).filter(
-    (c: RegionContribution<TCtx>) => isDocked(c, ctx.undockedPanels),
-  );
+  const drawn = drawnGroups(groupsOf(inRegion(contributions, region)), ctx)
+    .flatMap((g) => g.entries)
+    .filter((e) => isDocked(e.contribution, ctx.undockedPanels));
+  const shown = drawn.map((e) => e.contribution);
   if (shown.length === 0) return null;
   const folded = (c: RegionContribution<TCtx>) =>
     getOwn(ctx.collapsedSections, c.id) ?? (c.item as SidebarSection).defaultCollapsed ?? false;
@@ -199,6 +203,7 @@ export function SidebarPanes<TCtx extends SidebarSlotContext = TrialChromeContex
               <Pane
                 key={c.id}
                 contribution={c}
+                body={drawn[order]?.body}
                 ctx={ctx}
                 order={order}
                 bar={bar}

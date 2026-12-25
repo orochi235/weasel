@@ -10,7 +10,7 @@ import type {
   ToolbarMenuItem,
   TrialChromeContext,
 } from '../types';
-import { groupsOf, inRegion } from './groupsOf';
+import { type DrawnEntry, drawnGroups, groupsOf, inRegion } from './groupsOf';
 
 /** Props for `<ToolbarRegion>`. */
 export interface ToolbarRegionProps<TCtx = TrialChromeContext> {
@@ -54,14 +54,16 @@ function renderMenu<TCtx>(id: string, item: ToolbarMenuItem<TCtx>, ctx: TCtx): R
   );
 }
 
-function renderEntry<TCtx>(c: RegionContribution<TCtx>, ctx: TCtx): ReactNode {
-  if (c.render)
+function renderEntry<TCtx>(
+  { contribution: c, rendered, body }: DrawnEntry<RegionContribution<TCtx>>,
+  ctx: TCtx,
+): ReactNode {
+  if (rendered)
     return (
       <span key={c.id} {...{ [RENDERED]: '' }}>
-        {c.render(ctx)}
+        {body}
       </span>
     );
-  if (!c.item) return null;
   const item = c.item as ToolbarEntry<TCtx>;
   if (item.kind === 'menu') return renderMenu(c.id, item, ctx);
   const {
@@ -98,9 +100,9 @@ export function ToolbarRegion<TCtx = TrialChromeContext>({
   region = 'toolbar',
   label = 'Trial actions',
 }: ToolbarRegionProps<TCtx>) {
-  const mine = inRegion(contributions, region);
-  if (mine.length === 0) return null;
-  const groups = groupsOf(mine);
+  // Only what draws takes a cell, so a group or end spacer needs a member that does, and so does the bar.
+  const groups = drawnGroups(groupsOf(inRegion(contributions, region)), ctx);
+  if (groups.length === 0) return null;
   // One spacer before the end groups, so they sit together at the far end rather than spread across the bar.
   const firstEnd = groups.find((g) => g.end);
   // A trial's bar is a compact strip of its own; the lab's sits in the shell header, which draws the strip.
@@ -115,7 +117,7 @@ export function ToolbarRegion<TCtx = TrialChromeContext>({
     >
       {groups.map((g) => (
         <Bar.Group key={g.id} end={g === firstEnd} aria-label={g.named ? g.key : undefined}>
-          {g.entries.map((c) => renderEntry(c, ctx))}
+          {g.entries.map((e) => renderEntry(e, ctx))}
         </Bar.Group>
       ))}
     </Bar>

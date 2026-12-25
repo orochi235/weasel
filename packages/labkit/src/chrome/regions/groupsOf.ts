@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ContributionBase } from '../types';
 
 /** One run of a region's contributions: a group, or one ungrouped contribution. */
@@ -72,4 +73,47 @@ export function inRegion<T extends { region: string }, R extends string>(
   region: R,
 ): (T & { region: R })[] {
   return contributions.filter((c): c is T & { region: R } => c.region === region);
+}
+
+/** Whether React draws nothing for `node`: null, undefined, either boolean, the empty string, or an array of only those. */
+export function drawsNothing(node: ReactNode): boolean {
+  if (node == null || typeof node === 'boolean' || node === '') return true;
+  return Array.isArray(node) && node.every((n: ReactNode) => drawsNothing(n));
+}
+
+/** One entry of a region that draws something. */
+export interface DrawnEntry<T> {
+  contribution: T;
+  /** Whether it draws through its `render`, rather than as the region draws its `item`. */
+  rendered: boolean;
+  /** What its `render` returned; undefined for an entry drawn from its `item`. */
+  body: ReactNode;
+}
+
+/** A laid-out group of a region, holding only the entries that draw. */
+export interface DrawnGroup<T extends ContributionBase> extends Omit<ContributionGroup<T>, 'entries'> {
+  entries: DrawnEntry<T>[];
+}
+
+/**
+ * The entries of a region's laid-out groups that draw something, each `render` called once here: an entry with
+ * neither `render` nor `item` is dropped, and so is one whose `render` returns what React draws nothing for, and a
+ * group left with no entries. Lay out every declared contribution with `groupsOf` first, so a group keeps its place
+ * while one member hides. A `render` returning an element whose own component draws nothing still counts as drawing:
+ * nothing here can see inside it.
+ */
+export function drawnGroups<
+  C,
+  T extends ContributionBase & { item?: unknown; render?: (ctx: C) => ReactNode },
+>(groups: readonly ContributionGroup<T>[], ctx: C): DrawnGroup<T>[] {
+  return groups.flatMap((g) => {
+    const entries = g.entries.flatMap((c): DrawnEntry<T>[] => {
+      if (c.render) {
+        const body = c.render(ctx);
+        return drawsNothing(body) ? [] : [{ contribution: c, rendered: true, body }];
+      }
+      return c.item == null ? [] : [{ contribution: c, rendered: false, body: undefined }];
+    });
+    return entries.length === 0 ? [] : [{ ...g, entries }];
+  });
 }

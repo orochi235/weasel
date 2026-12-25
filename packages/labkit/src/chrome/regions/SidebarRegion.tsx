@@ -9,7 +9,7 @@ import type {
   TrialChromeContext,
 } from '../types';
 import { isDocked } from './docked';
-import { inLayoutOrder, inRegion } from './groupsOf';
+import { drawnGroups, groupsOf, inRegion } from './groupsOf';
 
 /** Props for `<SidebarRegion>`. */
 export interface SidebarRegionProps<TCtx extends SidebarSlotContext = TrialChromeContext> {
@@ -121,14 +121,14 @@ export function SidebarRegion<TCtx extends SidebarSlotContext = TrialChromeConte
   ctx,
   region = 'sidebar',
 }: SidebarRegionProps<TCtx>) {
-  const mine = inLayoutOrder(inRegion(contributions, region)).filter((c) =>
-    isDocked(c, ctx.undockedPanels),
-  );
+  const mine = drawnGroups(groupsOf(inRegion(contributions, region)), ctx)
+    .flatMap((g) => g.entries)
+    .filter((e) => isDocked(e.contribution, ctx.undockedPanels));
   if (mine.length === 0) return null;
   return (
     <>
-      {mine.map((c) => {
-        if (c.render) return <div key={c.id}>{c.render(ctx)}</div>;
+      {mine.map(({ contribution: c, rendered, body }) => {
+        if (rendered) return <div key={c.id}>{body}</div>;
         const item = c.item as SidebarSection;
         return (
           <Section
