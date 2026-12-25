@@ -205,23 +205,28 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
-**State at 2026-12-25 ~11:20 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
-drives" (ccm, successor of [94df59]), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (copy forward:
-`fixer-brief.md`, `green-ledger.md`, `next-pools.md`, `held-areas.txt`, `repair-*.md`, `ctl/`, `found/`). [94df59] stays
-open until 1800 reports and forwards it; the controller checks levels and calls.
+**State at 2026-12-25 ~15:00 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
+drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (copy forward: `fixer-brief.md`,
+`green-ledger.md` (read its tail), `next-pools.md` (its end), `held-areas.txt`, `repair-*.md`, `ctl/`, `found/`).
 - **Mike, 2026-12-25 ~10:10: "you can batch areas into one fix round"** (cross-family pools are fine). **~10:15: "12? i
   thought the number was either 16 or 32 lol"**: pools are 16 open defects, or 32; 16 is the floor. Never open under 16.
-- **Merger now "Weasel hand batches 19 and 20"** (uds:/tmp/cc-socks/76740.sock). Wants per call: branch, 10-digit tip,
-  what was fixed, what was asked. Nineteenth on main dfefe74bdf. Twentieth closed at 5cb36d0de8 (1797, 1801, 1799
-  5aecb3c2a2), frozen until it says landed; then `git worktree remove` clean worktrees, keep branches. 1800 opens the
-  twenty-first.
-- **In flight:** 1800 prefs-schema.status+ui.components.Prefs.leaves+prefs.edit.assets (50 defects), under [94df59].
-- **Queue is down to asks.** There were no stale holders: 1735, 1747, 1758, and 1779 are `stage: landed`, and
-  renderer.paints, diagram.effect.looks, ui.components.Segmented (and devtools-extension, viewHooks, pages,
-  editing.actions.edit, serialization, routing matching, camera, plot.part1_1, stroke.markers, drawXml) have only asks
-  left, so a drive refuses them. `skulkr scour fix <area> --dry` shows which. Fixable non-guide defects left: diagram.body
-  D24, core.canvas.nodeShapes.painters D20, pdf.text D41 D42, text-dom.overlay D14 (asked of Mike): 5, no pool of 16.
-  Slots 2-4 stay empty. The bulk left is guide-stoat chapters, open since guide-shared-2 landed; prefs-editor (21) skipped, transport parked.
+  Four drives at once, never five (count every running fixer, repairs included, before launching).
+- **Mike, ~12:40: "let's also start the delve drain for weasel using this account".** The weasel delve drain (pid 43031)
+  runs on MSB with weasel's own agents row `delve claude opus medium` (codex's week ran out), 3 lanes. Cut lives in
+  `~/.local/state/weasel-skulkr/scour/delve-run.json` (reread each check); it holds "Land guide-shared-2" session's
+  twelve (kouhai t-1492, priority x saturation) plus 36-large. **60% weekly cap stands** (t-1492): `ctl/delve-cap60.sh`
+  (background, log `delve-cap60.log`) pauses delve when MSB week >= 60%; relaunch it after a baton pass. Delves feed the
+  fix queue: pool what they file once each area's delve ends (a drive can't open an area under a live delve).
+- **Merger "Weasel hand batches 19 and 20"** (uds:/tmp/cc-socks/76740.sock) unless a newer one messages. Per call: branch,
+  10-digit tip, fixed/asked, what ran at which sha, majors, departures, moved files, **packages whose behavior changed**.
+  Batches 20-23 landed (main 5729139e1c, not pushed). Twenty-fourth: 1815 (1905b45780), 1813 (7df8820d37), 1817
+  (1e4d978784), 1821 (f8f14d72d3) all called; first three merged and frozen; it was holding its run for 1821. When it
+  says landed: `git worktree remove` clean worktrees, keep branches.
+- **In flight (this session's background subagents):** GradientEditor+guides.guides+routing.interactions (33),
+  clock+ui.components.part2_1 (28). Two slots free. Next pools: icons-plugin 19 (+ diagram-elk 9) and guide-stoat
+  36-large 31 once their delves end. Guide drives merge current main before final runs and never move step files.
+- **Asked of Mike (new today):** quantity.units D79 (U+2212 in plain-text unit formatters, as one breaking change);
+  animator.rig D67 (solveIk breadth-first restarts from every reached stall); text-dom.overlay D14; ui.components.Tree D33.
 - **Levels standard used this session:** a changeset is major when an exported function returns something different for
   input callers already pass (including behavior/visual output and newly refused input), or a required member is added to
   an exported interface; new features are minor. Raised: 1791 x2, 1794 x7, 1792 x2, 1790 x1, 1796 x8, 1795 x9, 1797 (5 major,
