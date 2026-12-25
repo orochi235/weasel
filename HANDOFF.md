@@ -32,7 +32,7 @@ change anything.
 **Waiting on Mike:** 1786's stroke.markers D7, 1797's labkit.canvas.camera D38, 1801's ui.components.Tree D33, and 1758's diagram.body D24, one question each; the ruling departures and breaking changes the next section lists. Triage has since ruled two that were on this list to fix:
 text-dom.overlay D14 (33a4f29a83) and 1770's drawXml D13, now diagram-formats.drawXml_1 D7 (d6e14e3e05).
 
-## Merging weasel by hand (2026-12-25, msb account): the twenty-first batch landed and none is open
+## Merging weasel by hand (2026-12-25, msb account): the twenty-second batch landed and none is open
 
 Mike, word for word:
 
@@ -45,12 +45,12 @@ Mike, word for word:
 
 **The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -cE ' scour1[78]'` (the pattern was ` scour17` until the 1800s began): 27 before the fifth batch, 7 after the tenth,
 7 after the eleventh,
-8 after the twelfth, 7 after the thirteenth, 7 after the fourteenth, 11 after the fifteenth, 8 after the sixteenth, 7 after the seventeenth, 10 after the eighteenth, 7 after the nineteenth, 3 after the twentieth, and 2 after the twenty-first, both of them 1705's, replaced by its repair and deleted in the tidy below.
+8 after the twelfth, 7 after the thirteenth, 7 after the fourteenth, 11 after the fifteenth, 8 after the sixteenth, 7 after the seventeenth, 10 after the eighteenth, 7 after the nineteenth, 3 after the twentieth, 2 after the twenty-first, both of them 1705's, replaced by its repair and deleted in the tidy below, and 5 after the twenty-second, all opened since and still being fixed (1810, 1811, 1813, 1815, and 1817).
 
 **Tidied 2026-12-25 ~12:30 (Mike: "tidy"):** 43 merged worktrees, 77 merged branches, and 15 replaced ones (1316, 1331, 1411, 1696, 1705, and seven old batches) are deleted; names and shas are in `~/.local/state/weasel-skulkr/deleted-branches-2026-12-25.txt`.
 
 **On `main`, pushed through the twenty-first:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
-1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), the fourteenth (3ae3ec4fde: 1782 and 1783), the fifteenth (1dcc9039da: 1784 and 1785), the sixteenth (e2e249087c: 1786, 1763, 1789, and 1787), the seventeenth (1aa903fff8: 1791), the eighteenth (d1af4b5903: 1793, 1794, and 1792), the nineteenth (dfefe74bdf: 1790, 1796, 1795, and 1798), the twentieth (96b0e25c81: 1797, 1801, and 1799), and the twenty-first (5f8114256c: 1800), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
+1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), the fourteenth (3ae3ec4fde: 1782 and 1783), the fifteenth (1dcc9039da: 1784 and 1785), the sixteenth (e2e249087c: 1786, 1763, 1789, and 1787), the seventeenth (1aa903fff8: 1791), the eighteenth (d1af4b5903: 1793, 1794, and 1792), the nineteenth (dfefe74bdf: 1790, 1796, 1795, and 1798), the twentieth (96b0e25c81: 1797, 1801, and 1799), the twenty-first (5f8114256c: 1800), and, not pushed, the twenty-second (71fe24c812: 1804, 1805, 1806, and 1807), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
 
 **Waiting on Mike:** 1786's stroke.markers D7, 1797's labkit.canvas.camera D38, and 1801's ui.components.Tree D33 (each asks one question), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
 1759 D4 and D20, 1762's two, 1773's D43 and F32, 1783's (react.testing D20 paints in the same frame, ui-input D12 has `at(1)` return the end as given, and ui-input D15), 1786's (D10 and D3), and 1789's D17 and D10 (unstyled sequence fragments stay solid, 1 unit wide, since the theme's container style is dashed and the ruling taken literally would dash every fragment). 1786 also asks one question, stroke.markers D7: where a fixed-orient head with an inset should sit. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
@@ -66,7 +66,11 @@ A full half never runs the property suites: `vitest.config.ts` leaves `*.pbt.tes
 
 **Twenty-first batch:** landed at 5f8114256c with 1800 (prefs-schema.status, ui.components.Prefs.leaves, and prefs.edit.assets, 50 fixed), ledger in 8bba1db10a. Its halves passed the first time: 21,922 tests on msb-uai, and the post-build half on studio in six minutes. Its browser preflight sat unplaced on teitou, whose job list was past onto's 8 MiB limit again ("did not list its jobs"), and passed once moved to msb-uai.
 
-**Next:** no batch is open. The next green call opens the twenty-second: a worktree from `main`, the scripts copied with `22` in the name, then the steps below. The calls come from the "Weasel skulkr guided fix drives" session (`uds:/tmp/cc-socks/63148.sock` since its ninth baton pass; older sessions share the name, so answer the address its messages come from).
+**Twenty-second batch:** landed at 71fe24c812 with 1804, 1805, 1806, and 1807 (guide-stoat steps 23 to 31, 48 fixed and 49 already ruled fixed), ledgers merged at 509087b743, no changesets. All four had deleted copies of the same step files and fixed several of the same defects,
+so the batch keeps one version of each: `23-containers/canAddPage.ts`, step 27's `commands.ts` for steps 30 and 31, and `21-surfaces/sideFit.ts` and `25-followers/pages.ts` for step 26. Its preflight ran every guide-stoat test, and its halves passed the first time: 1,352 tests on msb-uai, and post-build on teitou in four minutes.
+`skulkr scour land --hand` names each branch's tip as the commit that landed it, not the merge, and takes `landedAt` from the tip, so it reads early. 1797, 1799, and 1800 are recorded the same way; `handLandedRunsOf` in skulkr's `src/scourHandLanded.mjs` is where to look. Not fixed.
+
+**Next:** no batch is open. The next green call opens the twenty-third: a worktree from `main`, the scripts copied with `23` in the name, then the steps below. 1810 (guide-stoat steps 18 to 22) was green before the twenty-second landed and conflicts with it, so its fixer is merging `main` in and rerunning its checks: step 21's Open must still clear the guides and rekey the panels. The calls come from the "Weasel skulkr guided fix drives" session (`uds:/tmp/cc-socks/63148.sock` since its ninth baton pass; older sessions share the name, so answer the address its messages come from).
 
 **The preflight and full-run scripts:** `$S/pre21.sh` runs one preflight job and `$S/startpre21.sh` all four detached: give it `BASE`, and `EXTRA` with
 the tests in other packages that use what the branch changed, since all of 1784's failures were in files its fixer never ran. Keep `EXTRA` to direct users of what changed: a loose search for 1792 matched 1,206 files. To rerun a full half alone, copy `$S/start-full18.sh`; `FULL_NODE` and `POST_NODE` choose the nodes.
@@ -77,7 +81,7 @@ the tests in other packages that use what the branch changed, since all of 1784'
 - 1781's keyframe path costs 2.7 to 3.7 times what it did, at worst 0.13 ms per pointer move (runs in `tests/perf/recorded/keyframe-path-1781-2026-12-25/`). Most of the hit test's share is probably
   `keyframeHitAt` rebuilding its segments on every call; the guided session has caching them pinned for the next CurveEditor pool.
 
-S = `/private/tmp/claude-501/s/454743705953/scratchpad/`, which holds each batch's scripts, the newest ending in 21.
+S = `/private/tmp/claude-501/s/454743705953/scratchpad/`, which holds each batch's scripts, the newest ending in 22.
 `$S/mergeall21.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S/half21.sh <name> <command...>` runs a command there with `$S/<name>.log` and `.exit`;
 `$S/pre21.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `NODE="--node studio" $S/r21.sh <name> <expect> <dir> <command>` runs one fleet job, on a named node if given, and prints its failures;
 `$S/start-halves21.sh` starts both halves detached; `$S/watch.sh $S half21.sh hand21-full hand21-postbuild`, under a Monitor, prints each new failure and then the exits. Read a job's `.exit` file, never the exit code of a script or a `grep` that ran after it. For the

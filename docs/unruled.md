@@ -9098,3 +9098,10 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, scour fix 1800): a map entry that the item's own condition disables keeps its
   remove button enabled while its key field is disabled, as a list's disabled entry can still be removed
   (ui.components.Prefs.leaves D58).
+
+## Audit scour fixes 1804 and 1805 (2026-12-25): Stoat's Add page
+
+- 2026-12-25 (departs from the ruling, scour fixes 1804 and 1805): Stoat's Add page is disabled, with "The pages are
+  locked", while the page run is locked, and stays enabled while only the boxes layer is. The rulings asked for both to
+  disable it, but the scene's lock guard passes over pages and the page run when a layer is locked, so the edit goes
+  through (apps.guide-stoat.src.steps.26-text D6, apps.guide-stoat.src.steps.28-menus D13).
