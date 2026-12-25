@@ -72,13 +72,16 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
     .sort((a, b) => a.factor - b.factor);
   // Measured on screen, as the bar is drawn: 2000mm at 0.07px is 140px, where 140 / 0.07 rounds below 2000.
   const fits = (length: number): boolean => length * pxPerBase <= maxPx;
-  const length = opts.lengths
-    ? longestFitting(opts.lengths.map((v) => spanOf(v, system)), fits)
+  const given = opts.lengths?.map((v) => writtenOf(v, system));
+  const length = given
+    ? longestFitting(given.map((g) => g.factor * g.value), fits)
     : longestNice(units.map((u) => u.factor), maxPx / pxPerBase, fits);
   const fills = [...units].reverse().filter((u) => length / u.factor >= 1 - 1e-9);
   // Relative, as the length was written to twelve significant digits: 500cm of 72/25.4 pt misses by 1.5e-9.
   const whole = fills.find((u) => Math.abs(length / u.factor - Math.round(length / u.factor)) < 1e-9 * Math.max(1, length / u.factor));
-  const chosen = whole ?? fills[0] ?? units[0];
+  // A length the caller gave that is a whole number of no unit keeps the unit it was written in: 14.5in, not 1.2083ft.
+  const written = given?.find((g) => g.factor * g.value === length);
+  const chosen = whole ?? written ?? fills[0] ?? units[0];
   const unit = chosen?.unit ?? system.base;
   const count = length / (chosen?.factor ?? 1);
   const places = labelPlaces(count, opts.lengths !== undefined);
@@ -86,11 +89,12 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
   return { length, px: length * pxPerBase, label, unit, places, magnification };
 }
 
-/** `v` as a span in base units: its unit's factor alone, so ten degrees Celsius is ten kelvins wherever zero sits. */
-function spanOf(v: UnitValue, system: UnitSystem): number {
-  if (typeof v === 'number') return v;
+/** `v` as written, its unit's factor alone counting toward its span in base units, so ten degrees Celsius is ten
+ *  kelvins wherever zero sits. A bare number is written in the base unit. */
+function writtenOf(v: UnitValue, system: UnitSystem): { value: number; unit: Unit; factor: number } {
+  if (typeof v === 'number') return { value: v, unit: system.base, factor: 1 };
   try {
-    return v.value * Math.abs(unitScale(system, v.unit).factor);
+    return { value: v.value, unit: v.unit, factor: Math.abs(unitScale(system, v.unit).factor) };
   } catch (e) {
     throw new Error(`scaleBar: ${e instanceof Error ? e.message : String(e)}`);
   }

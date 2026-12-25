@@ -107,3 +107,14 @@ describe('scaleBar on a round length that fills the limit exactly', () => {
     expect(scaleBar({ pxPerUnit: 0.07, scopes: [MILLIMETERS], lengths: [1000, 2000] })).toMatchObject({ length: 2000, px: 140 });
   });
 });
+
+describe('scaleBar on a given length that is a whole number of no unit', () => {
+  it('labels it in the unit it was written in', () => {
+    expect(scaleBar({ pxPerUnit: 5, scopes: [INCHES], lengths: [{ value: 14.5, unit: 'in' }] }))
+      .toMatchObject({ label: '14.5in', unit: 'in', places: 3 });
+    expect(scaleBar({ pxPerUnit: 5, scopes: [INCHES], lengths: [{ value: 30.25, unit: 'in' }] }))
+      .toMatchObject({ label: '30.25in', unit: 'in' });
+    expect(scaleBar({ pxPerUnit: 5, scopes: [INCHES], lengths: [{ value: 1.5, unit: 'ft' }] }))
+      .toMatchObject({ label: '18in', unit: 'in' });
+  });
+});
