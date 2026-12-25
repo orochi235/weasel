@@ -165,4 +165,15 @@ describe('naming a Mermaid sequence page', () => {
     expect(declared('A as B as C')).toEqual({ id: 'A', label: 'B as C' });
     expect(() => dataOf('sequenceDiagram\nparticipant A@{ "type": "queue" junk')).toThrow('Mermaid, line 2: the metadata of "A" is never closed with }');
   });
+
+  it('reads a message from a participant named for a statement word, which takes its own separator', () => {
+    for (const word of ['title', 'link', 'links', 'properties', 'details', 'accTitle', 'accDescr']) {
+      for (const declared of ['', `participant ${word} as Service\n`]) {
+        const { steps } = dataOf(`sequenceDiagram\n${declared}${word}->>API: Update`);
+        expect(steps.map((s) => s.kind === 'message' && [s.from, s.to, s.text])).toEqual([[word, 'API', 'Update']]);
+      }
+    }
+    expect(pageOf('sequenceDiagram\ntitle ->>API\nA->>B: x').name).toBe('->>API');
+    expect(pageOf('sequenceDiagram\ntitle: Pay\nA->>B: x').name).toBe('Pay');
+  });
 });
