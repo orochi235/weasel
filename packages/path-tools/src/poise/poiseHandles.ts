@@ -76,7 +76,7 @@ export const poiseHandlesAction: Action & { requires: string[] } = inPlane({
   cursor: 'grab',
   eligible: { capability: 'anchors.edit' },
   modifierRoles: HANDLE_LOCK_ROLES,
-  requires: ['editAnchors', 'pathSymmetry'],
+  requires: ['editAnchors', 'pathSymmetry', 'view'],
   invoker: {
     timing: 'ongoing',
     start(ctx: InvocationCtx): OngoingHandle {
@@ -110,10 +110,12 @@ export const poiseHandlesAction: Action & { requires: string[] } = inPlane({
             current = null;
             return;
           }
+          // Projected as the view shows it, read each time, so the grip stays nearest the pointer on screen.
+          const scale = moveCtx.deps.view?.get().scale;
           const factor = poiseFactorToward(origin, sub, segIdx, {
             x: line.grip.x + (moveCtx.world.x - press.x),
             y: line.grip.y + (moveCtx.world.y - press.y),
-          });
+          }, scale);
           current = editAnchorSetTracked(originPath, (set) => scaleSegmentHandles(set, sub, segIdx, factor, symmetries));
         },
         onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
