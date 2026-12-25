@@ -96,6 +96,47 @@ describe('labGlobals over globals whose `shows` depend on each other', () => {
   });
 });
 
+describe('labGlobals where `shows` never settle', () => {
+  /** Whether every value is one its lab control offers at the final values. */
+  const offeredAtEnd = (decls: GlobalDeclarations, values: Record<string, unknown>, chrome?: { mode: 'light' | 'dark' | 'auto' }) => {
+    const asked = chrome ? followApp(decls, values, chrome) : values;
+    return Object.entries(decls).every(([key, declaration]) =>
+      labOptions(declaration, asked).some((option) => option.value === values[key] && !option.disabled),
+    );
+  };
+
+  it('keeps the enabled fallback when the value it fell back from shows only under the fallback', () => {
+    const selfish: GlobalDeclarations = {
+      mode: {
+        label: 'Mode',
+        default: 'light',
+        options: [
+          { value: 'light', label: 'Light' },
+          { value: 'dark', label: 'Dark' },
+        ],
+        shows: (value, globals) => value === 'dark' || globals.mode === 'dark',
+      },
+    };
+    const values = labGlobals(selfish, undefined);
+    expect(values).toEqual({ mode: 'dark' });
+    expect(offeredAtEnd(selfish, values)).toBe(true);
+  });
+
+  it('settles a cycle between two globals on values both controls offer', () => {
+    const ab = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }];
+    // x shows `a` only while y is `b`; y shows `b` only while x is `b`.
+    const cycle: GlobalDeclarations = {
+      x: { label: 'X', default: 'a', options: ab, shows: (value, globals) => value === 'b' || globals.y === 'b' },
+      y: { label: 'Y', default: 'b', options: ab, shows: (value, globals) => value === 'a' || globals.x === 'b' },
+    };
+    for (const stored of [undefined, { x: 'a', y: 'b' }, { x: 'b', y: 'a' }, { x: 'a', y: 'a' }, { x: 'b', y: 'b' }]) {
+      const values = labGlobals(cycle, stored);
+      expect(offeredAtEnd(cycle, values), JSON.stringify(stored)).toBe(true);
+      expect(labGlobals(cycle, values), JSON.stringify(stored)).toEqual(values);
+    }
+  });
+});
+
 describe('effectiveGlobals', () => {
   const lab = { mode: 'auto', font: 'oswald' };
 

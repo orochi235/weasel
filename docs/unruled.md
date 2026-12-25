@@ -5422,8 +5422,10 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): a global that follows the app falls back to App only when no explicit option is
   shown and enabled. While one is, its stored choice falls back to the nearest one, as before; App is never a
   candidate for "nearest".
-- 2026-12-05 (the fixer's call): a resolution of the lab's globals whose `shows` never settles stops after one pass
-  per declaration more than there are declarations, keeping the values that pass left.
+- 2026-12-25 (the ruling's direction, scour fix 1748, replacing this round's call to keep what the last pass left): a
+  resolution of the lab's globals whose `shows` never settles from the offered values goes on from the values held
+  then, moving one only while it is itself hidden or disabled at the rest, under a cap of its own, so an applied value
+  is one the toolbar and menu offer whenever that search finds one (forge.shell.info D28).
 - 2026-12-05 (the fixer's call): moving focus to another trial of the same story resets an open issue draft rather
   than carrying it along; the Issues list is kept. The report form asks for a screenshot alone, "Take a screenshot of
   the trial to paste.", on a trial that takes no marks.

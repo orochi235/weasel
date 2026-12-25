@@ -99,8 +99,9 @@ export function followApp(declarations: GlobalDeclarations, values: StoryGlobals
  * one its declaration's `shows` hides or its option disables falls back to the shown, enabled option nearest it in
  * `options`, the earlier on a tie; with none, to `App` where the declaration follows the app. Declarations resolve in
  * order, each `shows` asked with the values resolved so far, and again until none moves, so a value that falls back is
- * what every later `shows` sees, as the toolbar and menu do. `shows` is asked with each `App` resolved against
- * `chrome`; without `chrome` it sees `App` itself.
+ * what every later `shows` sees, as the toolbar and menu do. Where the `shows` never settle that way, the values go on
+ * from where they stand, each moved only while its own option is hidden or disabled. `shows` is asked with each `App`
+ * resolved against `chrome`; without `chrome` it sees `App` itself.
  */
 export function labGlobals(declarations: GlobalDeclarations, stored: unknown, chrome?: LabChrome): StoryGlobals {
   const from = isRecord(stored) ? stored : {};
@@ -114,19 +115,25 @@ export function labGlobals(declarations: GlobalDeclarations, stored: unknown, ch
     }),
   );
   const values: Record<string, unknown> = { ...offered };
-  // Each pass can only move a value toward one its `shows` admits; the cap ends a cycle of `shows` that never settles.
-  for (let pass = 0; pass <= entries.length; pass++) {
+  // Each pass settles from the offered values, which brings a stored choice back once it shows again; the cap ends a
+  // cycle of `shows` that never settles.
+  const pass = (from: (key: string) => unknown): boolean => {
     let moved = false;
     for (const [key, declaration] of entries) {
       const asked = chrome ? followApp(declarations, values, chrome) : values;
-      const next = settledValue(declaration, getOwn(offered, key), asked);
+      const next = settledValue(declaration, from(key), asked);
       if (next !== getOwn(values, key)) {
         setOwn(values, key, next);
         moved = true;
       }
     }
-    if (!moved) break;
-  }
+    return moved;
+  };
+  let settled = false;
+  for (let n = 0; n <= entries.length && !settled; n++) settled = !pass((key) => getOwn(offered, key));
+  // A cycle: go on from the values held now, moving one only while it is itself hidden or disabled at the rest, so the
+  // result is one the toolbar and menu offer wherever this finds one.
+  for (let n = 0; n <= entries.length && !settled; n++) settled = !pass((key) => getOwn(values, key));
   return values;
 }
 
