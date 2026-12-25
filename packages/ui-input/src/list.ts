@@ -121,7 +121,13 @@ export function rowKey<T>(
   const step = rovingKey(items, at, key, shape);
   if (step.handled) return { kind: 'move', at: step.at, extend: !!press.shiftKey };
   if (shape.tree && (key === 'ArrowRight' || key === 'ArrowLeft')) {
-    const t = treeKey(items, at, key, shape.dir && !shape.tree.dir ? { ...shape.tree, dir: shape.dir } : shape.tree);
+    const tree = {
+      ...shape.tree,
+      ...(shape.dir && !shape.tree.dir ? { dir: shape.dir } : {}),
+      // The arrows move only onto a row the highlight can land on, the list's rule unless the tree names its own.
+      ...(shape.canStop && !shape.tree.canStop ? { canStop: shape.canStop } : {}),
+    };
+    const t = treeKey(items, at, key, tree);
     if (!t.handled) return null;
     return 'toggle' in t ? { kind: 'toggle', at: t.toggle } : { kind: 'move', at: t.at, extend: false };
   }

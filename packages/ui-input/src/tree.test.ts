@@ -54,6 +54,39 @@ describe('treeKey', () => {
   });
 });
 
+describe('treeKey under canStop', () => {
+  type Stop = Row & { skip?: boolean };
+  // r (open) > h (skipped, open) > g ; k ; s (skipped) > t
+  const tree: Stop[] = [
+    { id: 'r', branch: true, open: true },
+    { id: 'h', parent: 'r', branch: true, open: true, skip: true },
+    { id: 'g', parent: 'h' },
+    { id: 'k', parent: 'r' },
+    { id: 's', branch: true, open: true, skip: true },
+    { id: 't', parent: 's' },
+  ];
+  const stops: TreeShape<Stop> = { ...shape, canStop: (r) => !r.skip };
+
+  it('opens onto the first own child the highlight can land on, past an excluded one and its rows', () => {
+    expect(treeKey(tree, 0, 'ArrowRight', stops)).toEqual({ handled: true, at: 3 });
+  });
+
+  it('takes the key without moving where no own child can stop, never reaching past the branch', () => {
+    const only: Stop[] = [tree[0]!, tree[1]!, tree[2]!, { id: 'z' }];
+    expect(treeKey(only, 0, 'ArrowRight', stops)).toEqual({ handled: true, at: null });
+  });
+
+  it('closes onto the nearest ancestor that can stop, and leaves the key alone with none', () => {
+    expect(treeKey(tree, 2, 'ArrowLeft', stops)).toEqual({ handled: true, at: 0 });
+    expect(treeKey(tree, 5, 'ArrowLeft', stops)).toEqual({ handled: false });
+  });
+
+  it("takes the list's own canStop through rowKey", () => {
+    expect(rowKey(tree, 0, { key: 'ArrowRight' }, { tree: shape, canStop: (r) => !r.skip })).toEqual({ kind: 'move', at: 3, extend: false });
+    expect(rowKey(tree, 2, { key: 'ArrowLeft' }, { tree: shape, canStop: (r) => !r.skip })).toEqual({ kind: 'move', at: 0, extend: false });
+  });
+});
+
 describe('rowKey', () => {
   const all = { wrap: false, tree: shape, selectAll: true, activate: true, typeahead: true };
   it('selects all on Mod+A only: Cmd on Apple, Ctrl elsewhere', () => {
