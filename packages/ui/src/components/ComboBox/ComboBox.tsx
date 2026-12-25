@@ -51,7 +51,7 @@ const admitEverything = () => true;
  * `onSelectionChange` cover and which would override them; and its hold and validity flags, which `disabled`,
  * `readOnly`, `invalid` and `required` cover.
  */
-type RACComboBoxOwned =
+export type ComboBoxRACOwned =
   | 'children' | 'className' | 'items' | 'defaultItems' | 'selectedKey' | 'defaultSelectedKey' | 'onSelectionChange'
   | 'value' | 'defaultValue' | 'onChange' | 'selectionMode' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired';
 
@@ -59,7 +59,7 @@ type RACComboBoxOwned =
  * Props for {@link ComboBox}, on top of React Aria's `ComboBox` props, with
  * the selection key narrowed to the option value type.
  */
-export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<object>, RACComboBoxOwned> & FieldSlotProps & FieldStateProps & HoldProps & {
+export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<object>, ComboBoxRACOwned> & FieldSlotProps & FieldStateProps & HoldProps & {
   placeholder?: string;
   selectedKey?: T | null;
   defaultSelectedKey?: T;
@@ -145,7 +145,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
   const {
     items: _items, defaultItems: _defaultItems, value: _value, defaultValue: _defaultValue, onChange: _onChange,
     selectionMode: _mode, isDisabled: _disabled, isReadOnly: _readOnly, isInvalid: _invalid, isRequired: _required, ...rest
-  } = given as typeof given & Partial<Pick<RACComboBoxProps<object>, RACComboBoxOwned>>;
+  } = given as typeof given & Partial<Pick<RACComboBoxProps<object>, ComboBoxRACOwned>>;
 
   const rows = useOptionRows(options);
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
@@ -267,7 +267,7 @@ export type ComboBoxItemProps = Omit<RACListBoxItemProps, 'className' | 'isDisab
 };
 
 /** A {@link ComboBoxItem}'s label and the text it reads as. */
-type ComboBoxItemText =
+export type ComboBoxItemText =
   | {
     children?: string | number;
     /** What the input shows for the row, and what typing matches, in place of `children`. */

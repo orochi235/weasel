@@ -5,4 +5,6 @@ export type {
   ComboBoxItemProps,
   ComboBoxCommit,
   ComboBoxFilter,
+  ComboBoxItemText,
+  ComboBoxRACOwned,
 } from './ComboBox';
