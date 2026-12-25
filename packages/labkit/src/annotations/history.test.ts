@@ -196,7 +196,12 @@ describe('the ordering over scenes whose history moves more than one step at a t
       t === 'a' || t === 'b' ? asHistoryScene(scenes[t]) : undefined;
     let n = 0;
     const add = (t: 'a' | 'b') =>
-      scenes[t].add({ kind: 'mark', layer: 'marks', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { n: n++ } });
+      scenes[t].add({
+        kind: 'mark',
+        layer: 'marks',
+        pose: { x: 0, y: 0, width: 1, height: 1 },
+        data: { n: n++ },
+      });
     const count = (t: 'a' | 'b') => scenes[t].renderOrderNodes().length;
     return { history, scenes, at, add, count };
   }

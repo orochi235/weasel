@@ -128,7 +128,9 @@ describe('the annotation store', () => {
   });
 
   it('resolves a mark on a target whose id is empty from the id add returned', () => {
-    const store = createMarkStore({ targets: () => [{ id: '', content: { width: 100, height: 100 } }] });
+    const store = createMarkStore({
+      targets: () => [{ id: '', content: { width: 100, height: 100 } }],
+    });
     const id = store.add({ ...RING, target: '' });
     expect(store.get(id)).toMatchObject({ id, target: '' });
     store.update(id, { title: 'renamed' });

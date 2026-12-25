@@ -16,7 +16,9 @@ function touch(
   on: readonly Element[] = Array.from({ length: count }, () => el),
 ): boolean {
   const e = new Event(type, { bubbles: true, cancelable: true });
-  Object.defineProperty(e, 'touches', { value: on.map((target) => ({ target, clientX, clientY: 5 })) });
+  Object.defineProperty(e, 'touches', {
+    value: on.map((target) => ({ target, clientX, clientY: 5 })),
+  });
   Object.defineProperty(e, 'changedTouches', { value: [{ target: el, clientX, clientY: 5 }] });
   el.dispatchEvent(e);
   return e.defaultPrevented;
@@ -69,21 +71,42 @@ describe('a camera that lets one finger scroll the page', () => {
     expect(touch(underlayOf(host), 'touchmove', 2, 5, [underlayOf(host), overlay])).toBe(false);
     expect(touch(underlayOf(host), 'touchmove', 2, 5, [underlayOf(host), elsewhere])).toBe(false);
     expect(touch(overlay, 'touchmove', 2, 5, [overlay, overlay])).toBe(false);
-    expect(touch(underlayOf(host), 'touchmove', 2, 5, [underlayOf(host), contentOf(host)])).toBe(true);
+    expect(touch(underlayOf(host), 'touchmove', 2, 5, [underlayOf(host), contentOf(host)])).toBe(
+      true,
+    );
   });
 
   it("keeps a nested camera's fingers and the outer camera's apart", () => {
     const { container } = render(
-      <Stage size={{ width: 200, height: 200 }} view={VIEW} onViewChange={() => {}} gestures={{ drag: false, pinch: 'touch' }}>
-        <Stage size={{ width: 100, height: 100 }} view={VIEW} onViewChange={() => {}} gestures={{ drag: false, pinch: 'touch' }} />
+      <Stage
+        size={{ width: 200, height: 200 }}
+        view={VIEW}
+        onViewChange={() => {}}
+        gestures={{ drag: false, pinch: 'touch' }}
+      >
+        <Stage
+          size={{ width: 100, height: 100 }}
+          view={VIEW}
+          onViewChange={() => {}}
+          gestures={{ drag: false, pinch: 'touch' }}
+        />
       </Stage>,
     );
-    const [outer, inner] = [...container.querySelectorAll<HTMLElement>('.lk-stage')] as [HTMLElement, HTMLElement];
+    const [outer, inner] = [...container.querySelectorAll<HTMLElement>('.lk-stage')] as [
+      HTMLElement,
+      HTMLElement,
+    ];
     // One finger on each: neither camera has two.
-    expect(touch(underlayOf(inner), 'touchmove', 2, 5, [underlayOf(inner), underlayOf(outer)])).toBe(false);
+    expect(
+      touch(underlayOf(inner), 'touchmove', 2, 5, [underlayOf(inner), underlayOf(outer)]),
+    ).toBe(false);
     // Both on one camera: that camera's pinch.
-    expect(touch(underlayOf(inner), 'touchmove', 2, 5, [underlayOf(inner), contentOf(inner)])).toBe(true);
-    expect(touch(underlayOf(outer), 'touchmove', 2, 5, [underlayOf(outer), contentOf(outer)])).toBe(true);
+    expect(touch(underlayOf(inner), 'touchmove', 2, 5, [underlayOf(inner), contentOf(inner)])).toBe(
+      true,
+    );
+    expect(touch(underlayOf(outer), 'touchmove', 2, 5, [underlayOf(outer), contentOf(outer)])).toBe(
+      true,
+    );
   });
 
   it("keeps a press on a contribution's affordance from the browser, and leaves bare stage to it", () => {

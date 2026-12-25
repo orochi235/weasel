@@ -204,7 +204,7 @@ describe('<Orbit>', () => {
     expect(camera.zoomRange()).toEqual({ min: 10 / 500, max: 10 / 0.5 });
   });
 
-  it("zooms without tilting a controlled view whose pitch its narrowed limits no longer allow", () => {
+  it('zooms without tilting a controlled view whose pitch its narrowed limits no longer allow', () => {
     const { published, last } = mount(undefined, { limits: { maxPitch: 0.1 } });
     const camera = published.at(-1) as CameraView;
     act(() => camera.set({ x: 0, y: 0, scale: { x: 2, y: 2 } }));

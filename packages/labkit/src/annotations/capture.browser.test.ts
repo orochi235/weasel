@@ -8,9 +8,9 @@ import { registerFont } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { createMarkStore } from '@weasel-js/labkit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { CaptureSource } from './types';
 import metricsUrl from '../../../../assets/fonts/inter/inter.json?url';
 import atlasUrl from '../../../../assets/fonts/inter/inter.png?url';
+import type { CaptureSource } from './types';
 
 /** Where the mark's red ink landed on the transparent export: how many pixels, and the middle of them. */
 async function ink(blob: Blob): Promise<{ n: number; x: number; y: number; width: number }> {
@@ -62,7 +62,11 @@ describe('a raster capture whose base is pending', () => {
     const base = () =>
       new Promise<CaptureSource>((r) => {
         resolve = () =>
-          r({ kind: 'canvas', canvas: document.createElement('canvas'), content: { width: 240, height: 160 } });
+          r({
+            kind: 'canvas',
+            canvas: document.createElement('canvas'),
+            content: { width: 240, height: 160 },
+          });
       });
     const store = createMarkStore({
       targets: () => [{ id: 'slow', content: { width: 120, height: 80 }, base }],

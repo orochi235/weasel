@@ -186,7 +186,11 @@ describe('<Stage>', () => {
     );
     try {
       const { container } = await renderSettled(
-        <Stage size={{ width: 100, height: 100 }} view={{ zoom: 1, pan: { x: 0, y: 0 } }} onViewChange={() => {}}>
+        <Stage
+          size={{ width: 100, height: 100 }}
+          view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+          onViewChange={() => {}}
+        >
           <div />
         </Stage>,
         { wrapper: withIcons },

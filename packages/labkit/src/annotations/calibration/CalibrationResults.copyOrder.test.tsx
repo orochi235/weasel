@@ -28,7 +28,11 @@ it('shows the newest copy, when an earlier copy of another run settles after it'
   const button = screen.getByRole('button', { name: 'Copy report' });
   fireEvent.click(button);
   act(() => {
-    store.add({ target: PICTURE_TARGET, kind: 'rect', frac: { x: 0.1, y: 0.1, width: 0.1, height: 0.1 } });
+    store.add({
+      target: PICTURE_TARGET,
+      kind: 'rect',
+      frac: { x: 0.1, y: 0.1, width: 0.1, height: 0.1 },
+    });
   });
   fireEvent.click(button);
   expect(pending).toHaveLength(2);

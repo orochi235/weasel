@@ -65,7 +65,12 @@ describe('useCameraContributions', () => {
         views: [{ id: 'side' }],
       }) as unknown as SurfaceContribution;
     renderHook(() =>
-      useCameraContributions([withMarker('a', 'one'), withMarker('b', 'two')], registry, camera, host),
+      useCameraContributions(
+        [withMarker('a', 'one'), withMarker('b', 'two')],
+        registry,
+        camera,
+        host,
+      ),
     );
     expect(registered).toEqual(['one', 'two']);
   });

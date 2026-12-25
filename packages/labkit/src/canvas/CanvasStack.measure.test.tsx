@@ -31,7 +31,11 @@ function layoutSizes(dims: Record<string, number>, proto: object = HTMLElement.p
 }
 
 /** Computed style values, by their CSS names, for elements matching `selector`. */
-function computedStyle(selector: string, values: Record<string, string>, win: Window = window): void {
+function computedStyle(
+  selector: string,
+  values: Record<string, string>,
+  win: Window = window,
+): void {
   const real = win.getComputedStyle.bind(win);
   vi.spyOn(win, 'getComputedStyle').mockImplementation((el, pseudo) => {
     const style = real(el, pseudo);
@@ -221,7 +225,7 @@ describe('<CanvasStack> measurement', () => {
     expect(canvas?.width).toBe(600);
   });
 
-  it('maps a vertical writing mode\'s inline and block sizes onto the page\'s axes', () => {
+  it("maps a vertical writing mode's inline and block sizes onto the page's axes", () => {
     clientRect(600, 400);
     layoutSizes({ offsetWidth: 600, offsetHeight: 400 });
     computedStyle('.lk-canvas-stack', { 'writing-mode': 'vertical-rl' });
@@ -285,7 +289,11 @@ describe('<CanvasStack> measurement', () => {
     const host = win.document.createElement('div');
     win.document.body.appendChild(host);
     const { container, unmount } = render(
-      <CanvasStack layers={LAYERS} view={{ zoom: 1, pan: { x: 0, y: 0 } }} onViewChange={() => {}} />,
+      <CanvasStack
+        layers={LAYERS}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={() => {}}
+      />,
       { container: host },
     );
     const canvas = container.querySelector('canvas');

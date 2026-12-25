@@ -155,7 +155,8 @@ function stackedContext(width: number, height: number) {
     clip: () => {
       state = { ...state, clipped: true };
     },
-    clearRect: (...rect: number[]) => clears.push({ rect, transform: state.transform, clipped: state.clipped }),
+    clearRect: (...rect: number[]) =>
+      clears.push({ rect, transform: state.transform, clipped: state.clipped }),
     beginPath: () => {},
   };
   return { ctx: ctx as unknown as CanvasRenderingContext2D, clears, depth: () => saved.length };
@@ -169,7 +170,9 @@ describe('paintLayer', () => {
       height: 101,
       dpr: 1.5,
     });
-    expect(clears).toEqual([{ rect: [0, 0, 152, 152], transform: [1, 0, 0, 1, 0, 0], clipped: false }]);
+    expect(clears).toEqual([
+      { rect: [0, 0, 152, 152], transform: [1, 0, 0, 1, 0, 0], clipped: false },
+    ]);
   });
 
   it('leaves no saved state or clip behind a layer that saves, clips and throws', () => {

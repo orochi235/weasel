@@ -33,7 +33,10 @@ function isVertical(el: Element): boolean {
 
 /** An observer's border-box size on the page's axes: its inline and block sizes are along the element's writing
  *  mode, which a vertical one turns. */
-function physicalBorderBox(el: Element, size: ResizeObserverSize): { width: number; height: number } {
+function physicalBorderBox(
+  el: Element,
+  size: ResizeObserverSize,
+): { width: number; height: number } {
   return isVertical(el)
     ? { width: size.blockSize, height: size.inlineSize }
     : { width: size.inlineSize, height: size.blockSize };

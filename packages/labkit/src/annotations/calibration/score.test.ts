@@ -309,7 +309,12 @@ describe('freehand', () => {
 
   test('a sparse trace whose points all sit on the guide passes', () => {
     const ex = exercise('freehand-sine');
-    const s = scoreExercise(ex, [strokeOver(curveOf(ex).filter((_, i) => i % 32 === 0))], CONTENT, 1);
+    const s = scoreExercise(
+      ex,
+      [strokeOver(curveOf(ex).filter((_, i) => i % 32 === 0))],
+      CONTENT,
+      1,
+    );
     expect(s.status).toBe('pass');
     expect(s.maxPx).toBeLessThan(6);
   });

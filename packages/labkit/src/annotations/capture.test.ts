@@ -207,7 +207,10 @@ describe('capturing through the store', () => {
     store.add(label('centre', 0.5, 0.5));
     const scene = store.openScene('slow');
     const draw = { content: { width: 300, height: 200 }, config: {} };
-    const exported = captureTarget({ target: 'slow', scene, draw, base: pending.base }, { format: 'svg', scale: 1 });
+    const exported = captureTarget(
+      { target: 'slow', scene, draw, base: pending.base },
+      { format: 'svg', scale: 1 },
+    );
     fitMarksToContent(scene, { width: 900, height: 600 });
     pending.resolve();
     const svg = await (await exported).blob.text();

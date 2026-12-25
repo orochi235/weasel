@@ -18,7 +18,13 @@ describe('useCameraPointerDemand', () => {
 
   it('counts a contribution binding a context menu', () => {
     const entries = new Map([
-      ['menus', { id: 'menus', bindings: [{ spec: { kind: 'contextMenu' }, actionId: 'm' }] } as unknown as SurfaceContribution],
+      [
+        'menus',
+        {
+          id: 'menus',
+          bindings: [{ spec: { kind: 'contextMenu' }, actionId: 'm' }],
+        } as unknown as SurfaceContribution,
+      ],
     ]);
     const { result } = renderHook(() => useCameraPointerDemand(registryOf([]), entries));
     expect(result.current).toBe(true);

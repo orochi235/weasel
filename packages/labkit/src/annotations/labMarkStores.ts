@@ -49,10 +49,13 @@ export function createLabMarkStores(): LabMarkStores {
   /** Every live registration, oldest first. A vocabulary belongs to the registration that brought it, so a store
    *  registered again, or twice at once, reads the one its live registration passed. */
   let live: readonly Registration[] = [];
-  const meaningOf = (trialId: string, store: AnnotationsApi): (() => AnnotationMeaning | undefined) => {
+  const meaningOf = (
+    trialId: string,
+    store: AnnotationsApi,
+  ): (() => AnnotationMeaning | undefined) => {
     for (let i = live.length - 1; i >= 0; i--) {
-      const r = live[i]!;
-      if (r.trialId === trialId && r.store === store) return r.meaning;
+      const r = live[i];
+      if (r?.trialId === trialId && r.store === store) return r.meaning;
     }
     return NO_MEANING;
   };
