@@ -149,4 +149,12 @@ describe('the octant-bspline curve, swept round the badge', () => {
       expect((radius(1) - radius(1 - e)) / e).toBeCloseTo((radius(e) - radius(0)) / e, 1);
     }
   });
+
+  it('repeats with period 1 in quadrant mode, past its first period and before it', () => {
+    const radius = octantBSplineRadius(extractAnchorPairs({ mode: 'quadrant' }, OCTANT_BSPLINE_MIN_WEIGHT), 'quadrant');
+    for (const s of [0.1, 0.5, 0.83]) {
+      expect(radius(s + 1)).toBeCloseTo(radius(s), 9);
+      expect(radius(s - 1)).toBeCloseTo(radius(s), 9);
+    }
+  });
 });

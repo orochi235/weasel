@@ -1,6 +1,7 @@
 import type { BaseModule } from './types';
 import { withDefaults } from '../shapes/params';
 import { polygonSampler } from './polygonSampler';
+import { wrapPositive } from '@weasel-js/geom';
 import {
   type BadgeSplineAnchor as Anchor, extractAnchorPairs, OCTANT_SPLINE_DEFAULTS, splineVertices,
 } from './OctantSpline';
@@ -142,6 +143,7 @@ function evalNurbsAtS(s: number, nurbs: CompiledNurbs): number {
  */
 export function octantBSplineRadius(anchors: readonly Anchor[], mode: 'octant' | 'quadrant' = 'octant'): (s: number) => number {
   const nurbs = compileNurbs(anchors.map((a) => ({ ...a, w: Math.max(OCTANT_BSPLINE_MIN_WEIGHT, a.w) })), mode);
+  if (mode === 'quadrant') return (s) => evalNurbsAtS(wrapPositive(s, 1), nurbs);
   return (s) => evalNurbsAtS(s, nurbs);
 }
 
