@@ -1,0 +1,76 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createHostedAnimator } from './createHostedAnimator';
+import { createTarget } from './target';
+import type { AnimationHandle } from './types';
+
+function setup() {
+  let now = 0;
+  const hosted = createHostedAnimator({ now: () => now, requestFrame: () => {} });
+  const at = (t: number): void => { now = t; hosted.tick(t); };
+  return { animator: hosted.animator, at };
+}
+
+describe("a loop pass's next", () => {
+  it('does nothing once the loop has moved past its pass', () => {
+    const { animator, at } = setup();
+    const ticks = new Map<number, number>();
+    const skips: (() => void)[] = [];
+    const loop = animator.loop((i, next) => {
+      skips[i] = next;
+      const ms = i === 0 ? 100 : 1000;
+      return animator.tween({ from: 0, to: 1, ms, onTick: () => { ticks.set(i, (ticks.get(i) ?? 0) + 1); }, onDone: next });
+    });
+    at(0);
+    skips[0]!();
+    at(16);
+    // Pass 0 completes and calls its next again: the loop is on pass 1 and stays there.
+    for (const t of [32, 64, 96, 116]) at(t);
+    expect(ticks.has(2)).toBe(false);
+    loop.cancel();
+    const seen = new Map(ticks);
+    at(200);
+    at(300);
+    expect(ticks).toEqual(seen);
+    expect(animator.isActive()).toBe(false);
+  });
+
+  it('acts only once from the latest pass', () => {
+    const { animator, at } = setup();
+    const passes: number[] = [];
+    let twice: (() => void) | null = null;
+    const loop = animator.loop((i, next) => {
+      passes.push(i);
+      if (i === 0) twice = next;
+      return animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+    });
+    at(0);
+    twice!();
+    twice!();
+    expect(passes).toEqual([0, 1]);
+    loop.cancel();
+  });
+});
+
+describe('a loop canceled while a pass is starting', () => {
+  it.each([0, 1])('cancels pass %i, which the factory then returns, with the cancel\'s options', (cancelAt) => {
+    const { animator, at } = setup();
+    let committed = 0;
+    const target = createTarget<number>({ get: () => committed, set: (v) => { committed = v; } });
+    let loop: AnimationHandle | null = null;
+    const stop = animator.watch((e) => {
+      if (e.type === 'start' && e.animation.kind === 'tween' && e.animation.label === `pass ${cancelAt}`) {
+        loop!.cancel({ commit: false });
+      }
+    });
+    loop = animator.loop((i, next) => animator.tween({
+      target, to: 10, ms: 100, label: `pass ${i}`, onDone: next, ...(cancelAt === 1 && i === 0 ? { ms: 10 } : {}),
+    }), { count: 3 });
+    for (const t of [0, 16, 32, 48]) at(t);
+    stop();
+    expect(animator.isActive()).toBe(false);
+    const shown = target.read();
+    at(64);
+    at(200);
+    expect(target.read()).toBe(shown);
+  });
+});

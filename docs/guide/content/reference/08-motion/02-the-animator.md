@@ -217,6 +217,10 @@ and must wire the child's `onDone` to call `next`, or the loop stalls after one 
 
 - **The handle reaches the child.** Pause, resume, and time scale go to the pass in flight and every later one;
   cancel stops the pass in flight and every later one.
+- **Each pass's `next` acts once**, and only while that pass is the latest started: a second call, or one from a
+  pass the loop has already moved past, does nothing.
+- **A cancel while a pass is starting**, from a `start` listener say, cancels what that pass's factory returns,
+  with the cancel's options.
 - **A pass that leaves without calling `next`**, canceled or retired for a throw, cancels the loop on the next
   frame.
 - **A factory that throws** cancels the loop and whatever that pass had started, and the throw goes on: to the
