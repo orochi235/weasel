@@ -116,15 +116,18 @@ export function Stage({
       surface?.invalidateRects();
     };
     measure();
-    return watchResize(el, measure);
+    // The border box: `layoutSize` measures the padding box, and a padding or border change alone resizes that and
+    // not the content box a default observer watches.
+    return watchResize(el, measure, { box: 'border-box' });
   }, [onResizeRef, surface]);
 
   // A transform moves every tile inside the content without resizing anything,
-  // and a ResizeObserver reports only resizes.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the camera is the trigger, not an input — the effect re-measures whenever it moves.
+  // and a ResizeObserver reports only resizes. So does a new content size: a tile placed against the content's right
+  // or bottom edge moves with it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the camera and the content size are the trigger, not inputs — the effect re-measures whenever they change.
   useEffect(() => {
     surface?.invalidateRects();
-  }, [surface, view.zoom, view.pan.x, view.pan.y]);
+  }, [surface, view.zoom, view.pan.x, view.pan.y, size.width, size.height]);
 
   // A zoom rescales everything inside without resizing it: a canvas stack in the content measures its density again.
   const transform = useTransformSource();
