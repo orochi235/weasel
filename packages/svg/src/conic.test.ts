@@ -108,9 +108,24 @@ describe('a conic gradient in user space', () => {
   });
 });
 
-it('keeps the alpha of a conic gradient fallback', () => {
-  const svg = serializeSvg(conicSquare({
-    ...CONIC, stops: [{ offset: 0, color: '#0000ff00' }, CONIC.stops[1]],
-  }));
-  expect(svg).toContain('fill="url(#grad0) #0000ff00"');
+describe('a conic gradient fallback', () => {
+  const fallbackOf = (stops: { offset: number; color: string }[]) =>
+    /fill="url\(#grad0\) ([^"]+)"/.exec(serializeSvg(conicSquare({ ...CONIC, stops })))?.[1];
+
+  it('passes a fully transparent first stop for the first that is not', () => {
+    expect(fallbackOf([{ offset: 0, color: '#0000ff00' }, { offset: 1, color: '#00ff00' }])).toBe('#00ff00');
+  });
+
+  it('takes stops in drawn order, not written order', () => {
+    expect(fallbackOf([{ offset: 1, color: '#00ff00' }, { offset: 0, color: 'transparent' }, { offset: 0.5, color: '#ff0000' }])).toBe('#ff0000');
+  });
+
+  it('writes a translucent stop opaque, in six digits', () => {
+    expect(fallbackOf([{ offset: 0, color: '#0000ff40' }, { offset: 1, color: '#00ff00' }])).toBe('#0000ff');
+    expect(fallbackOf([{ offset: 0, color: 'rgba(255, 0, 0, 0.5)' }, { offset: 1, color: '#00ff00' }])).toBe('#ff0000');
+  });
+
+  it('is none when every stop is fully transparent', () => {
+    expect(fallbackOf([{ offset: 0, color: '#0000ff00' }, { offset: 1, color: 'rgba(0, 0, 0, 0)' }])).toBe('none');
+  });
 });
