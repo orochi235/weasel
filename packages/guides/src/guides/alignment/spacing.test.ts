@@ -193,8 +193,10 @@ describe('who a box is spaced from', () => {
     expect(measureGaps([bx(0, 10, 5, 0), bx(5, 20, 5, 0), bx(30, 10, 5, 0)], 'x')).toEqual([{ axis: 'x', min: 25, max: 30, at: 5 }]);
   });
 
-  it('a box touching another is its neighbor, and hides the gap past it', () => {
-    expect(measureGaps([bx(0, 10, 0, 20), bx(10, 10, 0, 8), bx(30, 10, 12, 8)], 'x')).toEqual([]);
+  it('a box touching another is its neighbor, and leaves it no gap, but a box past them whose nearest it is has one', () => {
+    // B touches A in rows 0..8; C, in rows 12..20, has A for its nearest on the left, with nothing between.
+    expect(measureGaps([bx(0, 10, 0, 20), bx(10, 10, 0, 8), bx(30, 10, 12, 8)], 'x')).toEqual([{ axis: 'x', min: 10, max: 30, at: 16 }]);
+    expect(measureGaps([bx(0, 10, 0, 20), bx(10, 10, 0, 20), bx(30, 10, 12, 8)], 'x')).toEqual([{ axis: 'x', min: 20, max: 30, at: 16 }]);
   });
 
   it('a gap several pairs mark is occupied by a box in the widest pair\'s rows, whatever their order', () => {
