@@ -165,6 +165,11 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   }
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };
+  // A batch is one entry on one stack: it cannot straddle a journal opening or closing, or collect over writes an
+  // undo or a cancel takes away beneath it.
+  const refuseInBatch = (verb: string): void => {
+    if (recorder.collecting()) throw new Error(`Scene: cannot ${verb} inside scene.batch — the batch's entry is still collecting`);
+  };
 
   const { history, methods, openJournal, targetJournal, namesNode, clear } = createSceneHistory({
     engine,
@@ -176,6 +181,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     restoring: lineage.adopting,
     notify,
     refuseUntracked,
+    refuseInBatch,
     runArrivalEdit: runEdit,
     labeled: (label, fn) => poseWrites.labeled(label, 'ops', fn),
     activeJournal: outer.activeJournal,

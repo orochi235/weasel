@@ -53,10 +53,12 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
       notify();
     },
     undo() {
+      env.refuseInBatch('journal.undo');
       replay(() => raw.undo());
       notify();
     },
     redo() {
+      env.refuseInBatch('journal.redo');
       replay(() => raw.redo());
       notify();
     },
@@ -70,11 +72,13 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     seal: () => raw.seal(),
     observe: (listener) => raw.observe(listener),
     beginJournal(opts) {
+      env.refuseInBatch('journal.beginJournal');
       const begun = open.wrap(raw.beginJournal(opts), wrapped);
       notify();
       return begun;
     },
     resumeJournal(journal) {
+      env.refuseInBatch('journal.resumeJournal');
       raw.resumeJournal(engineJournal(journal));
       notify();
     },
@@ -83,17 +87,20 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     commit(label) {
       // Flushes the session's net ops to the parent stack — no apply, but
       // the parent's undo depth changes and listeners read that.
+      env.refuseInBatch('journal.commit');
       raw.commit(label);
       open.close(wrapped);
       notify();
     },
     cancel() {
+      env.refuseInBatch('journal.cancel');
       replay(() => raw.cancel());
       open.close(wrapped);
       notify();
     },
     // Opening, suspending and resuming move what the scene's `canUndo` answers from, so each notifies.
     suspend() {
+      env.refuseInBatch('journal.suspend');
       open.suspending(wrapped, true);
       try {
         raw.suspend();
@@ -162,12 +169,14 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
   };
   return {
     begin(opts) {
+      env.refuseInBatch('history.beginJournal');
       const parent = env.activeJournal();
       const begun = open.wrap(parent ? engineJournal(parent).beginJournal(opts) : env.engine.beginJournal(opts), parent ?? undefined);
       env.notify();
       return begun;
     },
     resume(journal) {
+      env.refuseInBatch('history.resumeJournal');
       const raw = engineJournal(journal);
       // Through the journal it was opened inside, which may belong to another history than the engine.
       const parent = parents.get(opened.find((j) => engineJournal(j) === raw) ?? raw);
