@@ -2,7 +2,7 @@
  *  against the canvas, and the rect path every box is drawn with. */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { textCommandFromRuns, type TextDrawCommand } from '@weasel-js/renderer';
-import { isCanvasFont, registerCanvasFont } from '@weasel-js/font';
+import { registerCanvasFont } from '@weasel-js/font';
 import type { Dims } from 'core/layers/render';
 import type { DebugSnapshot, DebugTheme, FrameStats } from './types';
 
@@ -20,9 +20,17 @@ const PAD_Y = 4;
 /** Space between a panel and the canvas's edge, and between two panels. */
 const MARGIN = 8;
 
-/** One line of overlay text, in a face enrolled here so that it draws in an app that registered no fonts. */
+/**
+ * Hold {@link DEBUG_FONT} in the canvas font registry, so overlay text draws in an app that registered no fonts.
+ * Returns the release. The registry counts holds: the face leaves when the last is released, unless the app holds it
+ * too. Whatever shows the overlay holds it while it does; building commands holds nothing.
+ */
+export function holdDebugFont(): () => void {
+  return registerCanvasFont(DEBUG_FONT);
+}
+
+/** One line of overlay text, in {@link DEBUG_FONT}, which whatever shows the overlay holds. */
 export function debugText(text: string, x: number, y: number, color: string, fontSize: number): TextDrawCommand {
-  if (!isCanvasFont(DEBUG_FONT)) registerCanvasFont(DEBUG_FONT);
   return textCommandFromRuns(x, y, [{ text, fill: { paint: { kind: 'solid', color } } }], { fontFamily: DEBUG_FONT, fontSize });
 }
 

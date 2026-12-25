@@ -15,7 +15,7 @@ import type {
 } from './types';
 import { DEFAULT_DEBUG_STROKES, DEFAULT_DEBUG_THEME, withDebugDefaults } from './defaultTheme';
 import { stampPaint } from './frameStats';
-import { debugText, emitPanels, framePanelLines, layersPanelLines, panelChars, rectPath, type OverlayPanels } from './overlayPanels';
+import { debugText, emitPanels, holdDebugFont, framePanelLines, layersPanelLines, panelChars, rectPath, type OverlayPanels } from './overlayPanels';
 
 /** What `createDebugOverlayLayer` paints from: a sink to snapshot and the features to draw. */
 export interface CreateDebugOverlayLayerOptions {
@@ -33,6 +33,8 @@ export const DEBUG_OVERLAY_ID = 'debug-overlay';
  *
  * The frame panel's rate comes from the snapshot's `paints`, the paints its
  * sink saw open. A snapshot without them has the layer count its own draws.
+ * While a stack is subscribed to it, the layer holds the overlay's face in the
+ * canvas font registry.
  */
 export function createDebugOverlayLayer({
   sink,
@@ -45,6 +47,8 @@ export function createDebugOverlayLayer({
     label: 'Debug overlay',
     space: 'screen',
     alwaysOn: true,
+    // Mounted is subscribed: the overlay's face is held for as long as a stack shows the layer. It never notifies.
+    subscribe: () => holdDebugFont(),
     draw: (_data, view, dims) => {
       const snapshot = sink.snapshot();
       if (snapshot.paints) return buildDebugOverlayCommands(snapshot, config, view, dims, snapshot.paints);

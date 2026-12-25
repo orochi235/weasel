@@ -143,7 +143,10 @@ interface CreateDebugOverlayLayerOptions {
 
 The layer's id is `'debug-overlay'`, its space is `'screen'`, and it is `alwaysOn`. The snapshot holds world
 coordinates; the layer projects them through the view it is drawn with. A canvas makes this layer itself, so
-calling the function is for a host that composes its own stack. The frame panel's rate comes from the
+calling the function is for a host that composes its own stack. Overlay text is set in a monospace face (`ui-monospace, Menlo, monospace`),
+which the canvas font registry counts holds on: a canvas holds it while debugging is on, the layer while a
+stack is subscribed to it, and a still while it is drawn. It leaves the registry with the last hold, unless the
+app registered it itself. Building commands holds nothing. The frame panel's rate comes from the
 snapshot's `paints`; a snapshot without them has the layer count its own draws.
 
 ```ts
@@ -190,7 +193,8 @@ camera, and overlay:
 | `annotations` | `true` | Draw the scene's annotation layers. |
 
 It is synchronous, so first `await warmRender({ render: debugSnapshotArgs(args) })`; `debugSnapshotArgs`
-answers the `RenderSceneToPixelsArgs` this function hands on. The frame panel in a still shows the recorded paint cost and
+answers the `RenderSceneToPixelsArgs` this function hands on, and holds the overlay's face until the next
+`renderDebugSnapshot` has drawn. The frame panel in a still shows the recorded paint cost and
 no rate.
 
 ## Theming

@@ -263,20 +263,31 @@ describe('the ids feature', () => {
 });
 
 describe('the overlay text face', () => {
-  it('is served in an app that registered no fonts, for id labels and panels alike', () => {
+  it('is served in an app that registered no fonts while a stack shows it, for id labels and panels alike', () => {
     const sink = createDebugSink({ ids: true, layers: true });
     sink.recordBounds('a', { x: 0, y: 0, width: 10, height: 10 });
     sink.recordLayer('scene', 'Scene', 'world', 0);
-    const snapshot = sink.snapshot();
     const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     for (const config of [{ ids: true }, { layers: true }]) {
       unregisterCanvasFont(DEBUG_FONT);
-      const families = buildDebugOverlayCommands(snapshot, config, view, { width: 100, height: 100 })
+      const layer = createDebugOverlayLayer({ sink, config });
+      const unsubscribe = layer.subscribe!(() => {});
+      const families = layer.draw(null, view, { width: 100, height: 100, dpr: 1 })
         .filter((c): c is TextDrawCommand => c.kind === 'text')
         .flatMap((c) => c.runs.map((r) => r.fontFamily));
       expect(families.length).toBeGreaterThan(0);
       for (const family of families) expect(isCanvasFont(family)).toBe(true);
+      unsubscribe();
+      expect(isCanvasFont(DEBUG_FONT)).toBe(false);
     }
+  });
+
+  it('registers no font by building commands', () => {
+    unregisterCanvasFont(DEBUG_FONT);
+    const sink = createDebugSink({ layers: true });
+    sink.recordLayer('scene', 'Scene', 'world', 0);
+    buildDebugOverlayCommands(sink.snapshot(), { layers: true }, VIEW, DIMS);
+    expect(isCanvasFont(DEBUG_FONT)).toBe(false);
   });
 });
 

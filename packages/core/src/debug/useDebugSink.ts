@@ -1,4 +1,4 @@
-import { useCallback, useInsertionEffect, useMemo } from 'react';
+import { useCallback, useInsertionEffect, useLayoutEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { paintedLayers, type LayerDrawSpan, type RenderLayer } from 'core/layers/render';
 import type { CanvasDebugSink, DebugFlags } from './types';
@@ -6,6 +6,7 @@ import { resolveDebugFlags } from './parseDebugFlags';
 import { createDebugSink } from './createDebugSink';
 import { createDebugOverlayLayer, DEBUG_OVERLAY_ID } from './createDebugOverlayLayer';
 import { frameStatsOf, type TimedRun } from './frameStats';
+import { holdDebugFont } from './overlayPanels';
 
 /** A surface's debug state for one resolved config. */
 export interface SurfaceDebug {
@@ -47,6 +48,8 @@ export function useDebugSink(debug: DebugFlags | false | undefined): SurfaceDebu
     const sink = createDebugSink(live);
     return { live, sink, overlay: createDebugOverlayLayer({ sink, config: live }) };
   }, [on]);
+  // The overlay's face, held while debugging is on rather than by each overlay object, which a hover replaces.
+  useLayoutEffect(() => (on ? holdDebugFont() : undefined), [on]);
   // In commit, not render: `live` is shared, and a render React throws away must not leave its config there.
   useInsertionEffect(() => {
     if (base && key !== null) publish(base.live, JSON.parse(key) as DebugFlags);

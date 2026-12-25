@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
+import { isCanvasFont, registerCanvasFont, unregisterCanvasFont } from '@weasel-js/font';
+import { DEBUG_FONT } from './overlayPanels';
 import { Suspense, createElement, startTransition, useLayoutEffect, type ReactNode } from 'react';
 import { act, render, renderHook } from '@testing-library/react';
 import type { RenderLayer } from 'core/layers/render';
@@ -118,6 +120,40 @@ describe('useDebugSink across a change of flags', () => {
     const { rerender } = render(createElement(Host, { id: 'a' }));
     rerender(createElement(Host, { id: 'b' }));
     expect(seen).toEqual([['a'], ['b']]);
+  });
+});
+
+describe("useDebugSink and the overlay's face", () => {
+  afterEach(() => { unregisterCanvasFont(DEBUG_FONT); });
+
+  it('shares one hold between two canvases, gone after the last leaves', () => {
+    unregisterCanvasFont(DEBUG_FONT);
+    const a = renderHook(() => useDebugSink({ layers: true }));
+    const b = renderHook(() => useDebugSink({ fps: true }));
+    expect(isCanvasFont(DEBUG_FONT)).toBe(true);
+    a.unmount();
+    expect(isCanvasFont(DEBUG_FONT)).toBe(true);
+    b.unmount();
+    expect(isCanvasFont(DEBUG_FONT)).toBe(false);
+  });
+
+  it('lets go of it when debugging turns off, and keeps it across a change of highlight', () => {
+    unregisterCanvasFont(DEBUG_FONT);
+    const { rerender } = renderHook(({ debug }: { debug: DebugFlags | false }) => useDebugSink(debug), {
+      initialProps: { debug: { highlight: ['a'] } as DebugFlags | false },
+    });
+    rerender({ debug: { highlight: ['b'] } });
+    expect(isCanvasFont(DEBUG_FONT)).toBe(true);
+    rerender({ debug: false });
+    expect(isCanvasFont(DEBUG_FONT)).toBe(false);
+  });
+
+  it('leaves a face the app registered itself', () => {
+    unregisterCanvasFont(DEBUG_FONT);
+    const release = registerCanvasFont(DEBUG_FONT);
+    renderHook(() => useDebugSink({ layers: true })).unmount();
+    expect(isCanvasFont(DEBUG_FONT)).toBe(true);
+    release();
   });
 });
 
