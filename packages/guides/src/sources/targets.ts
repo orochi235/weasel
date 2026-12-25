@@ -44,45 +44,65 @@ function excludedOf(scene: AnyScene, exclude: readonly string[]): Set<NodeId> {
 /** The nodes a gesture's subject lines up with ({@link scopeOf}), less the
  *  excluded ({@link excludedOf}) and the hidden. Excluding a node only removes
  *  targets: it never moves the scope. */
-function targetIds(scene: AnyScene, q: TargetQuery, filter?: TargetFilter): readonly NodeId[] {
+function targetIds(scene: AnyScene, q: TargetQuery): readonly NodeId[] {
   const excluded = excludedOf(scene, q.exclude);
   const gates = nodeGates(scene);
-  return scopeOf(scene, q).filter((id) => {
-    if (excluded.has(id) || gates.hidden(id)) return false;
-    if (!filter) return true;
+  return scopeOf(scene, q).filter((id) => !excluded.has(id) && !gates.hidden(id));
+}
+
+/** `ids` less those `filter` refuses. */
+function passing(scene: AnyScene, ids: readonly NodeId[], filter: TargetFilter): NodeId[] {
+  return ids.filter((id) => {
     const node = scene.get(id);
     return node !== undefined && filter(node);
   });
 }
 
+/** `ids`' boxes, measured as the session measures its subject; none from a
+ *  host that measures no boxes, and none for a node the view does not draw. */
+function boxesOf(q: SnapCollect, ids: readonly NodeId[]): Bounds[] {
+  const drawn = q.drawnBox;
+  return drawn ? ids.flatMap((id) => (q.drawnAs?.(id) === null ? [] : drawn(id) ?? [])) : [];
+}
+
 /** The target nodes' boxes, measured as the session measures its subject;
  *  none from a host that measures no boxes. */
 export function targetBoxes(q: SnapCollect, scene: AnyScene, filter?: TargetFilter): Bounds[] {
-  const drawn = q.drawnBox;
-  return drawn ? targetIds(scene, q, filter).flatMap((id) => (q.drawnAs?.(id) === null ? [] : drawn(id) ?? [])) : [];
+  const ids = targetIds(scene, q);
+  return boxesOf(q, filter ? passing(scene, ids, filter) : ids);
 }
 
 /**
- * `derive` over the query's target boxes, kept while the scene's version, the
- * subject, the container, the excluded ids, what the view draws and the session's `drawnBox` stand still: a drag asks every
- * frame, and nothing it reads changes until it commits. Each session measures
+ * `derive` over the query's target boxes. Which nodes are targets is kept
+ * while the scene's version, the subject, the container and the excluded ids
+ * stand still; the boxes and what `derive` makes of them are kept while those
+ * targets, what the view draws and the session's `drawnBox` stand still too.
+ * A `filter` may read state of the caller's that changes mid-drag, so it is
+ * asked again on every query and the boxes kept only while the same targets
+ * pass it; with no filter nothing more runs per frame. Each session measures
  * its boxes through a `drawnBox` of its own, at the zoom and stroke setting it
  * began with, so a later gesture never reuses boxes an earlier one measured.
  */
 export function cachedPerScene<T>(
   derive: (boxes: readonly Bounds[]) => T, filter?: TargetFilter,
 ): (q: SnapCollect) => T | null {
-  let key: { scene: AnyScene; version: number; scope: string; drawnBox: SnapCollect['drawnBox']; drawn: number | undefined } | null = null;
+  let targets: { scene: AnyScene; version: number; scope: string; ids: readonly NodeId[] } | null = null;
+  let key: { ids: readonly NodeId[]; passed: string; drawnBox: SnapCollect['drawnBox']; drawn: number | undefined } | null = null;
   let value: T | null = null;
   return (q) => {
     const scene = q.scene;
     if (!scene) return null;
     const version = scene.getVersion();
     const scope = `${q.exclude.join('\n')}\0${(q.ids ?? []).join('\n')}\0${q.parent ?? ''}`;
-    if (key === null || key.scene !== scene || key.version !== version || key.scope !== scope
+    if (targets === null || targets.scene !== scene || targets.version !== version || targets.scope !== scope) {
+      targets = { scene, version, scope, ids: targetIds(scene, q) };
+    }
+    const ids = filter ? passing(scene, targets.ids, filter) : targets.ids;
+    const passed = filter ? ids.join('\n') : '';
+    if (key === null || key.ids !== targets.ids || key.passed !== passed
       || key.drawnBox !== q.drawnBox || key.drawn !== q.drawnGeneration) {
-      value = derive(targetBoxes(q, scene, filter));
-      key = { scene, version, scope, drawnBox: q.drawnBox, drawn: q.drawnGeneration };
+      value = derive(boxesOf(q, ids));
+      key = { ids: targets.ids, passed, drawnBox: q.drawnBox, drawn: q.drawnGeneration };
     }
     return value;
   };

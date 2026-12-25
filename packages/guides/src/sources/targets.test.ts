@@ -23,6 +23,22 @@ describe('cachedPerScene', () => {
     expect(cached(query(50))).toEqual([-50]);
   });
 
+  it('asks a filter again each query, and measures again when what passes changes', () => {
+    const two = sceneOf([{ x: 0, y: 0, width: 10, height: 10 }, { x: 20, y: 0, width: 10, height: 10 }]);
+    let only: string | null = null;
+    let derived = 0;
+    const cached = cachedPerScene((boxes) => { derived++; return boxes.map((b) => b.x); }, (node) => only === null || node.id === only);
+    const q = { exclude: [], scene: two.scene, drawnBox: (id: string) => two.scene.get(id as never)!.pose as Bounds } as unknown as SnapCollect;
+    expect(cached(q)).toEqual([0, 20]);
+    expect(cached(q)).toEqual([0, 20]);
+    expect(derived).toBe(1);
+    // The caller's setting changes mid-drag, with the scene and the view unchanged.
+    only = two.ids[1]!;
+    expect(cached(q)).toEqual([20]);
+    expect(cached(q)).toEqual([20]);
+    expect(derived).toBe(2);
+  });
+
   it('measures again each frame when what the view draws keeps no generation', () => {
     let drawn = true;
     const cached = cachedPerScene((boxes) => boxes.length);
