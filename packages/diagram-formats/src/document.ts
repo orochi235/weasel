@@ -25,7 +25,8 @@ export interface GraphPage extends PageBase {
   /** The layout that runs when the page is laid out on import. Unset, `layered`. */
   layout?: PageLayout;
   /** What the graph models, such as `'class'` or `'state'`: a format with a notation of that name writes it in
-   *  that notation. Unset, a plain flowchart. */
+   *  that notation. Unset, a plain flowchart; a scene reading it back takes that as following its own diagram type,
+   *  so a page that keeps a flowchart among pages of another type says `'flowchart'`. */
   notation?: string;
   /** The diagram type the page was drawn as, by id (`'network'`), where its `notation` cannot tell it: set only when
    *  the type that claims the notation is another. Unset, the type the notation names. */

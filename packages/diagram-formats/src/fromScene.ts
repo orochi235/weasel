@@ -173,7 +173,8 @@ export function documentFromScene<TData, TLayer extends string>(
         kind: 'graph',
         ...base,
         ...settings,
-        ...(notation !== FLOWCHART_NOTATION ? { notation } : {}),
+        // A page's own notation is information even when it is a flowchart: unset, the page follows the scene's type.
+        ...(own !== undefined || notation !== FLOWCHART_NOTATION ? { notation } : {}),
         ...(type !== undefined && type !== diagramTypeOfNotation(notation)?.id ? { type } : {}),
         data: { nodes, edges: pageEdges, ...(clusters.length > 0 ? { clusters } : {}), ...(containers.length > 0 ? { containers } : {}) },
         ...(embeds.length > 0 ? { embeds } : {}),
