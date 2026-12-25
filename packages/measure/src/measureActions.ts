@@ -5,12 +5,12 @@ import {
   createSpanSnap, createUnitFrameLookup,
 } from '@weasel-js/core';
 import {
-  measureBetween, measureEndsOf, samePoint, withMeasureEnd,
+  measureBetween, measureEndsOf, samePoint,
   type MeasureEnd, type MeasureFrameAt, type MeasurePoint,
 } from './measurement';
 import type { Measurements } from './measurements';
 import { measureHitAt, type MeasureHit } from './measureHit';
-import { addMeasureOp, measureEditAllowed, moveEndOps, moveMeasureOps, translatedMeasure } from './measureEdits';
+import { addMeasureOp, endMovedMeasure, measureEditAllowed, moveEndOps, moveMeasureOps, translatedMeasure } from './measureEdits';
 import { MEASURE_ACTION_IDS } from './actionIds';
 import type {} from './actionParamSchema';
 import { pxReach } from '@weasel-js/geom';
@@ -172,8 +172,9 @@ export function measureDragAction(ms: Measurements): Action {
         const frameAt = framesOf(scene);
         let at = from;
         let landed = grabbed;
+        // An end move the release would refuse previews the measurement as release leaves it.
         const next = () => (end
-          ? withMeasureEnd(node, end, landed, frameAt(landed))
+          ? endMovedMeasure(node, end, landed, frameAt(landed)) ?? { data: node.data, pose: node.pose }
           : translatedMeasure(node, at.x - from.x, at.y - from.y, frameAt));
         const follow = (c: InvocationCtx) => {
           at = pointOf(c);
