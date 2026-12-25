@@ -1,6 +1,6 @@
 import type { ResizeAnchor } from '@weasel-js/routing';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { fixedCornerOf, movedEdges, movingPoint } from 'interactions/gestures/resizeHandles';
+import { edgeAspect, fixedCornerOf, movedEdges, movingPoint } from 'interactions/gestures/resizeHandles';
 import type { SnapResizeBox } from 'interactions/actions/snapDep';
 import type { SnapProbeAt, SnapSide } from './types';
 import type { Point } from '@weasel-js/geom';
@@ -41,6 +41,15 @@ export function resizeProbes(s: ResizeSubject): SnapProbeAt[] {
   return out;
 }
 
+/** `probes` as an aspect-locked edge drag offers them: the ends of the dragged edge spread sideways as it moves, so
+ *  the edge's midpoint, which moves by δ, stands in for them as the `box` probe. Others come back unchanged. */
+export function lockedResizeProbes(probes: readonly SnapProbeAt[], s: ResizeSubject): readonly SnapProbeAt[] {
+  if (!isEdge(s.handle) || !probes.some((q) => q.role === 'box')) return probes;
+  return [...probes.filter((q) => q.role !== 'box'), { id: 'box.0', at: s.at(movingPoint(s.bounds, s.handle)), role: 'box' }];
+}
+
+const isEdge = ({ x, y }: ResizeAnchor): boolean => (x === 'free') !== (y === 'free');
+
 /** The direction an edge handle's edge moves along; null for a corner. */
 export function edgeAxis(s: ResizeSubject): Point | null {
   const { x, y } = s.handle;
@@ -55,8 +64,8 @@ export function diagonal(s: ResizeSubject): Point {
   return { x: m.x - f.x, y: m.y - f.y };
 }
 
-/** The box in its own frame once the handle has moved by `delta`. */
-function movedBox(s: ResizeSubject, delta: Point): Bounds {
+/** The box in its own frame once the handle has moved by `delta`, before an aspect lock reshapes it. */
+function draggedBox(s: ResizeSubject, delta: Point): Bounds {
   const det = s.ex.x * s.ey.y - s.ey.x * s.ex.y;
   const local = Math.abs(det) < EPS
     ? { x: 0, y: 0 }
@@ -64,18 +73,25 @@ function movedBox(s: ResizeSubject, delta: Point): Bounds {
   return movedEdges(s.bounds, s.handle, local.x, local.y);
 }
 
+/** The box in its own frame once the handle has moved by `delta`. With `aspect`, an edge drag also scales the
+ *  free axis about the start box's center, as the resize it snaps does (`edgeAspect`). */
+function movedBox(s: ResizeSubject, delta: Point, aspect: boolean): Bounds {
+  const b = draggedBox(s, delta);
+  return aspect ? edgeAspect(b, s.bounds, s.handle) : b;
+}
+
 /** The box's corners in ctx coordinates once the handle has moved by `delta`. */
-function cornersAt(s: ResizeSubject, delta: Point): Point[] {
-  const b = movedBox(s, delta);
+function cornersAt(s: ResizeSubject, delta: Point, aspect = false): Point[] {
+  const b = movedBox(s, delta, aspect);
   return [
     s.at({ x: b.x, y: b.y }), s.at({ x: b.x + b.width, y: b.y }),
     s.at({ x: b.x, y: b.y + b.height }), s.at({ x: b.x + b.width, y: b.y + b.height }),
   ];
 }
 
-/** The box's axis-aligned extent once the handle has moved by `delta`. */
-export function resizedBox(s: ResizeSubject, delta: Point): Bounds {
-  const corners = cornersAt(s, delta);
+/** The box's axis-aligned extent once the handle has moved by `delta`, aspect-locked with `aspect`. */
+export function resizedBox(s: ResizeSubject, delta: Point, aspect = false): Bounds {
+  const corners = cornersAt(s, delta, aspect);
   const xs = corners.map((c) => c.x);
   const ys = corners.map((c) => c.y);
   const x = minOf(xs);
@@ -85,14 +101,13 @@ export function resizedBox(s: ResizeSubject, delta: Point): Bounds {
 
 const near = (a: number, b: number, scale: number): boolean => Math.abs(a - b) <= 1e-9 * Math.max(1, scale);
 
-/** The sides of {@link resizedBox} a drag at `delta` moves, and how fast. A
+/** The sides of {@link resizedBox} a drag at `delta` moves, and how fast, aspect-locked with `aspect`. A
  *  side moves with the corners at its extreme; where two of them tie and move
  *  apart, as a turned box's do at a kink of its extent, it is left out. */
-export function resizeSides(s: ResizeSubject, delta: Point): SnapSide[] {
-  const now = cornersAt(s, delta);
-  // The corners are affine in the drag, so a unit step reads their rate exactly.
-  const stepX = cornersAt(s, { x: delta.x + 1, y: delta.y });
-  const stepY = cornersAt(s, { x: delta.x, y: delta.y + 1 });
+export function resizeSides(s: ResizeSubject, delta: Point, aspect = false): SnapSide[] {
+  const now = cornersAt(s, delta, aspect);
+  const stepX = rateStep(s, delta, { x: 1, y: 0 }, aspect);
+  const stepY = rateStep(s, delta, { x: 0, y: 1 }, aspect);
   const out: SnapSide[] = [];
   for (const axis of ['x', 'y'] as const) {
     const vs = now.map((c) => c[axis]);
@@ -100,7 +115,7 @@ export function resizeSides(s: ResizeSubject, delta: Point): SnapSide[] {
     for (const side of ['min', 'max'] as const) {
       const edge = side === 'min' ? minOf(vs) : maxOf(vs);
       const rates = now.flatMap((c, i) => (near(c[axis], edge, span)
-        ? [{ x: stepX[i]![axis] - c[axis], y: stepY[i]![axis] - c[axis] }]
+        ? [{ x: (stepX.corners[i]![axis] - c[axis]) / stepX.t, y: (stepY.corners[i]![axis] - c[axis]) / stepY.t }]
         : []));
       const rate = rates[0];
       // No corner reads as on the edge only when the box is no longer finite.
@@ -111,4 +126,19 @@ export function resizeSides(s: ResizeSubject, delta: Point): SnapSide[] {
     }
   }
   return out;
+}
+
+/** The corners a step of `t` along `dir` from `delta` puts the box's at, for reading their rate. They are affine in
+ *  the drag, so a unit step reads it exactly; under an aspect lock they kink where the dragged extent passes zero, so
+ *  the step goes whichever way stays on `delta`'s side of the flip. */
+function rateStep(s: ResizeSubject, delta: Point, dir: Point, aspect: boolean): { corners: Point[]; t: number } {
+  const at = (t: number) => ({ x: delta.x + dir.x * t, y: delta.y + dir.y * t });
+  if (!aspect || !isEdge(s.handle)) return { corners: cornersAt(s, at(1), aspect), t: 1 };
+  const extent = (d: Point) => {
+    const b = draggedBox(s, d);
+    return s.handle.x === 'free' ? b.height : b.width;
+  };
+  const side = Math.sign(extent(delta));
+  const t = [1, -1, 1e-6, -1e-6].find((k) => Math.sign(extent(at(k))) === side) ?? 1;
+  return { corners: cornersAt(s, at(t), aspect), t };
 }

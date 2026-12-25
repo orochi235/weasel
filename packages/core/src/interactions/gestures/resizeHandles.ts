@@ -197,3 +197,18 @@ export function movedEdges(bounds: Bounds, anchor: ResizeAnchor, dx: number, dy:
   else if (anchor.y === 'max') { y += dy; height -= dy; }
   return { x, y, width, height };
 }
+
+/** `b` with the axis an edge handle leaves free scaled to keep `origin`'s aspect, centered on `origin`: what an
+ *  aspect-locked edge drag does to the box {@link movedEdges} gives, and what its snapping offers. A corner comes back
+ *  unchanged, its pointer already held to the diagonal, as does a box with no area. */
+export function edgeAspect(b: Bounds, origin: Bounds, anchor: ResizeAnchor): Bounds {
+  if ((anchor.x === 'free') === (anchor.y === 'free') || origin.width === 0 || origin.height === 0) return b;
+  const ratio = origin.width / origin.height;
+  // A box stored flipped stays flipped on the axis the drag leaves free.
+  if (anchor.x === 'free') {
+    const width = Math.sign(origin.width) * Math.abs(b.height * ratio);
+    return { ...b, x: origin.x + origin.width / 2 - width / 2, width };
+  }
+  const height = Math.sign(origin.height) * Math.abs(b.width / ratio);
+  return { ...b, y: origin.y + origin.height / 2 - height / 2, height };
+}

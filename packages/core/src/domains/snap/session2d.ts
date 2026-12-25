@@ -12,7 +12,7 @@ import { recordSnapCandidates } from './debugCandidates';
 import { markFromPlane } from './marks';
 import { createSnapReach2d } from './reach';
 import { createSnapOutcomeStore, type SnapOutcomeStore } from './outcomeStore';
-import { resizedBox, resizeSides, resizeSubject, type ResizeSubject } from './resizeBox';
+import { lockedResizeProbes, resizedBox, resizeSides, resizeSubject, type ResizeSubject } from './resizeBox';
 import { pxPerUnit, screenOf } from './screen';
 import { snapDetail } from './detail';
 import type { DrawnRungs } from 'core/scene/nodeLod';
@@ -61,13 +61,17 @@ export function createSession2d(given: Session2dInputs): SnapSession {
   const sources = snapSourcesFor(inputs.sources, req.gesture);
   const fixed = collectAtPress(inputs);
   const out = store.writer();
+  // An aspect-locked resize's probes, offered while the lock is held.
+  const locked = inputs.resize ? lockedResizeProbes(inputs.probes, inputs.resize) : inputs.probes;
   return {
     at(p, mods) {
       const delta0 = { x: p.x - req.press.x, y: p.y - req.press.y };
       const input = inputFlat(req, mods, delta0, inputs.resize);
       const view = inputs.view();
       const plane = req.plane?.() ?? null;
-      const probes = inputs.probes.map((q) => ({ id: q.id, at: [q.at.x, q.at.y], role: q.role }));
+      const aspect = mods.constrain && req.constrain === 'aspect';
+      const probesAt = aspect ? locked : inputs.probes;
+      const probes = probesAt.map((q) => ({ id: q.id, at: [q.at.x, q.at.y], role: q.role }));
       const toScreen = screenOf(view, plane);
       const resolve = (kept: readonly GatheredCandidate<Point>[]) =>
         resolveSnap({ probes, input, delta0: [delta0.x, delta0.y], candidates: kept, toScreen });
@@ -79,10 +83,10 @@ export function createSession2d(given: Session2dInputs): SnapSession {
         return outcome(req.press, h, false, []);
       }
       const heldTo = { x: h[0]!, y: h[1]! };
-      const subject = subjectAt(inputs, heldTo);
-      const candidates = collectAll(sources, inputs.probes, { ...fixed, ...subject, ...snapDetail(inputs) }, { delta0: heldTo, pointer: { x: p.x, y: p.y }, view, plane }, inputs.reachPx);
+      const subject = subjectAt(inputs, heldTo, aspect);
+      const candidates = collectAll(sources, probesAt, { ...fixed, ...subject, ...snapDetail(inputs) }, { delta0: heldTo, pointer: { x: p.x, y: p.y }, view, plane }, inputs.reachPx);
       const res = resolveHolding(candidates, resolve, (d) => ({ x: d[0]!, y: d[1]! }));
-      if (inputs.debug) recordSnapCandidates(inputs.debug, candidates, res.satisfied, inputs.probes, heldTo, plane);
+      if (inputs.debug) recordSnapCandidates(inputs.debug, candidates, res.satisfied, probesAt, heldTo, plane);
       const delta = { x: res.delta[0], y: res.delta[1] };
       const marks = resolvedSnapMarks(res.satisfied, delta);
       const taken = res.members.length > 0;
@@ -141,12 +145,14 @@ function collectAll(
 }
 
 /** The subject's box where `delta0` puts it, the sides that move, and where
- *  any other move would put it. */
+ *  any other move would put it; a resize's aspect-locked with `aspect`. */
 function subjectAt(
-  { box, resize }: Pick<Session2dInputs, 'box' | 'resize'>, delta0: Point,
+  { box, resize }: Pick<Session2dInputs, 'box' | 'resize'>, delta0: Point, aspect: boolean,
 ): Pick<SnapCollect, 'box' | 'sides' | 'boxAt'> {
   if (resize) {
-    return { box: resizedBox(resize, delta0), sides: resizeSides(resize, delta0), boxAt: (d) => resizedBox(resize, d) };
+    return {
+      box: resizedBox(resize, delta0, aspect), sides: resizeSides(resize, delta0, aspect), boxAt: (d) => resizedBox(resize, d, aspect),
+    };
   }
   if (!box) return {};
   const boxAt = (d: Point): Bounds => ({ ...box, x: box.x + d.x, y: box.y + d.y });

@@ -1,7 +1,7 @@
 import { lerp, poseFrameOf, poseLinearOf } from '@weasel-js/geom';
 import { settle } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
-import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, outsetBox, quantizedPreview, framedBounds } from '@weasel-js/core';
+import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, outsetBox, quantizedPreview, framedBounds, edgeAspect } from '@weasel-js/core';
 import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, RotatedPose, MinSize } from '@weasel-js/core';
 import { boxFrame, isTurned } from './boxFrame';
 import { grownBox, landedBox, landedWorld, sizedAtAnchor } from './landed';
@@ -9,7 +9,7 @@ import { shortfall, turnedLimit, type ResizeMinimum, type TurnedFloor } from './
 import type { PoseFrame } from '@weasel-js/core/engine';
 import type { ResizeBox, ResizeFrame, ResizePlace, ResizeSession } from './session';
 import { clampToMinSize, clampToMinSizeKeepingAspect } from './behaviors/clampMinSize';
-import { edgeAspect, onDiagonal } from './aspect';
+import { onDiagonal } from './aspect';
 import { poseInInk } from './poseInInk';
 import { snapMods } from '@weasel-js/core/engine';
 

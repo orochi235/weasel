@@ -299,6 +299,10 @@ Calls made in the design, kept so they are not re-argued by accident:
   stroke included, as it measures siblings; the extent's sides the drag moves snap, each through
   the resize along the handle's own axis. Alignment and spacing marks span the box where it lands
   (ruled 2026-10-29).
+- Under Shift an edge resize scales the free axis about the start box's center (`edgeAspect`), so
+  the sides of that axis move too and are offered, each through the resize along the handle's
+  axis, which stays `H`. The ends of the dragged edge spread sideways, so the edge's midpoint is the
+  box probe while the lock is held (2026-12-25).
 - Handle snapping stays angular: a one-dimensional angle about the anchor, keeping the length (2026-10-17).
 - A move gains Shift axis lock, and a rotate gains quarter-turn and sibling-angle targets without
   Shift (2026-10-17).
