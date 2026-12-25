@@ -1793,6 +1793,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   keyboard: each arrow moves the visible rect a tenth of its extent that way, and Home centers it on what the overview
   frames. A modifier held passes the key on, and the keys it takes never reach the stage's own keyboard.
 
+- 2026-12-24 (the ruling's direction, scour fix 1726): a bypassed live audio stage sends out of each output the
+  first of its inputs of that output's type that a planned node sounds into, and an output with no such input carries
+  nothing; it no longer falls back to an input of another type. Inputs fed only through bypassed sources count as
+  unfed, and a bypassed Mix carrying several sources into a single-wire input fails that input (diagram.effect.audio
+  D38, D44, D50, D51).
 - 2026-12-09 (my call, scour fix 491): a live audio stage with more than one sounding wire into an input not marked
   `many` is left out of the plan with an error naming the input, rather than summing them. Why: `EffectPort` makes
   one wire the default capacity, and the shipped audio stage types mark every input `many`.
