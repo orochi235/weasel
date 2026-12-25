@@ -45,7 +45,8 @@ export function useLayerGesture(host: LayerGestureHost) {
     entry: LayerEntry, press: ControlPress, gesture: LayerGesture<unknown>, edit: Edit<unknown>,
   ): ControlDragRun => {
     const events = pointerEvents(press);
-    const restore = (): unknown => gesture.onCancel?.(edit.now(), hostRef.current.ctxFor(NO_MODIFIERS));
+    // Null, as editRun reads it, where the gesture has nothing of its own to put back.
+    const restore = (): unknown => (gesture.onCancel ? gesture.onCancel(edit.now(), hostRef.current.ctxFor(NO_MODIFIERS)) : null);
     /** The state the gesture answers for a point, or undefined where there is none or it changed nothing. */
     const place = (at: { x: number; y: number }, modifiers: ModifierState): unknown => {
       const model = hostRef.current.toModel({ clientX: at.x, clientY: at.y });
@@ -54,7 +55,14 @@ export function useLayerGesture(host: LayerGestureHost) {
       const next = gesture.onMove(current, model, events.now(), hostRef.current.ctxFor(modifiers));
       return next === current ? undefined : next;
     };
-    const own = { entry, cancel: () => edit.cancel(restore()) };
+    const own = {
+      entry,
+      cancel: () => {
+        const back = restore();
+        if (back === null) edit.cancel();
+        else edit.cancel(back);
+      },
+    };
     const over = (): void => {
       events.stop();
       if (running.current !== own) return;
