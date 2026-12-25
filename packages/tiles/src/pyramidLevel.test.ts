@@ -25,6 +25,16 @@ describe('TilePyramid level under a byte bound', () => {
     expect(frame.level).toBe(-21);
   });
 
+  it('goes back to the level the scale chose once a pan at the same scale lets it fit the bound', () => {
+    const scheme = createPlaneScheme(256);
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, bytesPerTile: 1, maxBytes: 3, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
+    });
+    // Level 1's tiles are 128 units: this view straddles four of them, and one of level 0's.
+    expect(pyramid.run({ box: [100, 100, 200, 200], pxPerUnit: 1.02, ring: 0 }, 0, () => 1, all).level).toBe(0);
+    expect(pyramid.run({ box: [10, 10, 110, 110], pxPerUnit: 1.02, ring: 0 }, 1, () => 1, all).level).toBe(1);
+  });
+
   it('lists no level finer than the one it settles on, however many tiles the view would want there', () => {
     const plane = createPlaneScheme(512);
     const listed: number[] = [];

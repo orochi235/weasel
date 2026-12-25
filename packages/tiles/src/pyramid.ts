@@ -79,6 +79,8 @@ export interface TilePyramidOptions<K, V, P> extends TileCacheOptions<P> {
 export class TilePyramid<K, V, P> {
   readonly cache: TileCache<K, P>;
   private frameNo = 0;
+  /** The level the view's scale chose last frame, before any byte bound coarsened it: the scheme's
+   *  hysteresis reads this, so a level the bound forced is never held as the scale's own. */
   private level: number | undefined;
   private readonly levelFade = new LevelFade();
   private readonly bakes = new BakeLedger<K>();
@@ -123,10 +125,10 @@ export class TilePyramid<K, V, P> {
     }
     const floor = this.opts.floor();
     const per = this.opts.bytesPerTile;
+    this.level = level;
     const chosen = levelUnderBytes(scheme, view, level, floor.length, per, this.cache.maxBytes);
     const wanted = chosen.wanted;
     level = chosen.level;
-    this.level = level;
     const onScreen = wanted.filter((w) => !w.ring).map((w) => w.key);
     const n = onScreen.length;
     const ring = wanted.filter((w) => w.ring).map((w) => w.key);
