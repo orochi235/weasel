@@ -137,6 +137,7 @@ export function expectLabelUnder(stencil: DiagramStencil): void {
 export function expectFigureAtClick(stencil: DiagramStencil, at: { x: number; y: number }): void {
   const [body] = builtNodes(stencil, at);
   const drawn = boundsOfPath(outlinePath(stencil.outline, body!.pose));
-  expect(drawn.x + drawn.width / 2, `${stencil.id}'s figure, across`).toBeCloseTo(at.x, 6);
-  expect(drawn.y + drawn.height / 2, `${stencil.id}'s figure, down`).toBeCloseTo(at.y, 6);
+  // A path holds 32-bit coordinates.
+  expect(drawn.x + drawn.width / 2, `${stencil.id}'s figure, across`).toBeCloseTo(at.x, 4);
+  expect(drawn.y + drawn.height / 2, `${stencil.id}'s figure, down`).toBeCloseTo(at.y, 4);
 }
