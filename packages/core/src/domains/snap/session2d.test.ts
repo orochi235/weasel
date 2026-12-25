@@ -228,6 +228,22 @@ describe('createSession2d', () => {
     expect(session({ sources: [grid, steady] }).s.at({ x: 52, y: 46 }, FREE).point).toEqual(TARGET);
   });
 
+  it('drops one of two members that break only each other, the farther, and keeps the other', () => {
+    // A line on each axis, each holding only while the move along the other stays short, as two axes' equal gaps do.
+    const line = (id: string, at: Point, dir: Point, holds: (d: Point) => boolean): SnapSource => ({
+      id, roles: ['pointer'],
+      *collect(q) { for (const p of q.probes) yield { probe: p.id, locus: { at, dirs: [dir] }, holds }; },
+    });
+    const sources = [
+      line('x', { x: 4, y: 0 }, { x: 0, y: 1 }, (d) => d.y < 3.5),
+      line('y', { x: 0, y: 4 }, { x: 1, y: 0 }, (d) => d.x < 3.8),
+    ];
+    // Both together land at (4, 4), where neither holds. Alone, x moves the pointer 0.5 and y 1.
+    near(session({ sources }).s.at({ x: 3.5, y: 3 }, FREE).point, { x: 4, y: 3 });
+    // On a tie, the later offered is dropped.
+    near(session({ sources }).s.at({ x: 3.4, y: 3.4 }, FREE).point, { x: 4, y: 3.4 });
+  });
+
   it('lands a constrained point where it does with nothing to snap to while suspended, in a view that scales its axes apart', () => {
     const view: View = { x: 0, y: 0, scale: { x: 1, y: 4 } };
     for (const constrain of ['axis', { step: Math.PI / 6 }] as const) {
