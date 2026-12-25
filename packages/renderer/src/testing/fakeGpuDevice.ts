@@ -126,10 +126,9 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
       return { broken: state.failModules, getCompilationInfo: () => Promise.resolve({ messages }) };
     },
     createRenderPipeline: (desc: GPURenderPipelineDescriptor) => {
-      if ((desc.vertex.module as { broken?: boolean }).broken) raise('validation', { message: 'invalid pipeline' });
-      else if (state.failPipelines) {
+      if (state.failPipelines) {
         raise(state.failPipelines === true ? 'validation' : state.failPipelines, { message: 'invalid pipeline' } as GPUError);
-      }
+      } else if ((desc.vertex.module as { broken?: boolean }).broken) raise('validation', { message: 'invalid pipeline' });
       return { getBindGroupLayout: () => ({}) };
     },
     ...errors,
