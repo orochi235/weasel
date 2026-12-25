@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useId, useLayoutEffect, useMemo, useState } from 'react';
+import { type ReactNode, useId, useLayoutEffect, useMemo, useState } from 'react';
 import { FieldScope } from '../Field/fieldSemantics';
 import { targetOf, useLabelTarget } from '../Field/labelTarget';
 import { type PropertyMetricProps, propertyMetricClass } from './metrics';
@@ -214,23 +214,27 @@ function useRowLabelTarget(
   row: HTMLElement | null,
   htmlFor: string | undefined,
 ): { target: string | null | undefined; claim?: (id: string | null) => () => void; arrived?: () => void } {
-  const label = useLabelTarget(htmlFor ?? '');
-  const [held, setHeld] = useState(false);
-  const recheck = useCallback(() => {
-    const el = row && htmlFor ? targetOf(row, htmlFor) : null;
-    setHeld(!!el && row!.contains(el));
+  const { target, claim, arrived, labelRef } = useLabelTarget(htmlFor ?? '');
+  const holds = (): boolean => {
+    if (!row || htmlFor === undefined || !row.isConnected) return false;
+    const el = targetOf(row, htmlFor);
+    return !!el && row.contains(el);
+  };
+  // Read from the tree as last committed, which a claim re-renders the row after. A control taking or dropping the row's
+  // id with no claim to tell of it re-renders the row through the watch.
+  const [, setSeen] = useState(false);
+  useLayoutEffect(() => {
+    if (!row || htmlFor === undefined) return undefined;
+    const watch = new MutationObserver(() => {
+      const el = targetOf(row, htmlFor);
+      setSeen(!!el && row.contains(el));
+    });
+    watch.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
+    return () => watch.disconnect();
   }, [row, htmlFor]);
-  // Each render: the control carrying the row's id may have come or gone with it.
-  useLayoutEffect(recheck);
-  const { arrived: read, claim } = label;
-  const arrived = useCallback(() => {
-    read();
-    recheck();
-  }, [read, recheck]);
-  const labelRef = label.labelRef;
   useLayoutEffect(() => labelRef(row), [labelRef, row]);
   if (htmlFor === undefined) return { target: undefined };
-  return { target: held ? htmlFor : label.target, claim, arrived };
+  return { target: holds() ? htmlFor : target, claim, arrived };
 }
 
 /**
