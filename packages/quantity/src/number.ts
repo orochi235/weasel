@@ -1,4 +1,4 @@
-import { addDecimals, entryScale, withSpellings, type UnitEntry, type UnitTable } from './units';
+import { addDecimals, entryScale, scaledBy, withSpellings, type UnitEntry, type UnitTable } from './units';
 import { roundToPlaces } from './places';
 import { remembered } from './memo';
 
@@ -128,7 +128,7 @@ function readNumber(text: string, units: Readonly<UnitTable> | undefined, shape:
       if (terms !== undefined && terms.length > 1) return finiteOrNaN(compoundValue(terms, trimmed));
       const [name, entry] = unit;
       const { factor, offset } = entryScale(entry);
-      return finiteOrNaN(addDecimals(scaled(numberIn(trimmed.slice(0, -name.length), shape), factor), offset));
+      return finiteOrNaN(addDecimals(scaledBy(numberIn(trimmed.slice(0, -name.length), shape), factor), offset));
     }
   }
   return numberIn(text, shape);
@@ -237,11 +237,6 @@ export const decimalOf = (locale: string): string => shapeOf(locale).decimal;
 export type { UnitTable };
 
 
-/** Divided by the reciprocal below 1, where it is finite: 12 * 0.1 is 1.2000000000000002, 12 / 10 is 1.2. */
-function scaled(n: number, factor: number): number {
-  const reciprocal = 1 / factor;
-  return factor < 1 && Number.isFinite(reciprocal) ? n / reciprocal : n * factor;
-}
 
 /** One `<number><unit>` term of a compound value: its unsigned number, and its unit. */
 interface Term {
@@ -352,7 +347,7 @@ function compoundValue(terms: readonly Term[], text: string): number {
   for (const { value, unit: [, entry] } of terms) {
     const { factor, offset } = entryScale(entry);
     if (offset !== 0) return Number.NaN;
-    total = addDecimals(total, scaled(value, factor));
+    total = addDecimals(total, scaledBy(value, factor));
   }
   return sign * total;
 }
