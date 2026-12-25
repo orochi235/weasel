@@ -9,6 +9,15 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1754 (2026-12-25): TokenField
+
+- 2026-12-25 (the ruling's direction, scour fix 1754): a `TokenField`'s open editor holds its token by the entry ids
+  `ListEditor` uses (`useEntryIds`, now `packages/ui/src/entryIds.ts`), so a host's change around it, such as removing
+  an earlier token or remaking equal records, leaves it open on the same token, and its setter writes into the list
+  as it is when called. It closes when its token is gone, or when the change leaves it known only by place while
+  another entry is too. Closing on any change elsewhere (9a877be975, 2026-12-07) was the alternative; it lost the
+  edit on every refresh.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the

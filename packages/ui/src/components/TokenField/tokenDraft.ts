@@ -3,7 +3,8 @@ import { useRef, useState, type ClipboardEvent } from 'react';
 /** What {@link useTokenDraft} reads. */
 export interface TokenDraftArgs<T> {
   value: readonly T[];
-  onChange: (next: T[]) => void;
+  /** Adds `made` after the tokens of `value`. */
+  append: (made: T[]) => void;
   create: (text: string) => T | undefined;
   maxItems: number;
   /** The most characters a token takes. Default: any number. */
@@ -14,7 +15,7 @@ export interface TokenDraftArgs<T> {
 }
 
 /** The text typed into a {@link TokenField}, and the adds that turn it into tokens. */
-export function useTokenDraft<T>({ value, onChange, create, maxItems, maxLength = Infinity, focusChip, held }: TokenDraftArgs<T>) {
+export function useTokenDraft<T>({ value, append, create, maxItems, maxLength = Infinity, focusChip, held }: TokenDraftArgs<T>) {
   const [draft, setDraft] = useState('');
   const composing = useRef(false);
   const full = value.length >= maxItems;
@@ -32,7 +33,7 @@ export function useTokenDraft<T>({ value, onChange, create, maxItems, maxLength 
       else made.push(token);
     }
     if (made.length === 0) return left;
-    onChange([...value, ...made]);
+    append(made);
     if (focused && value.length + made.length >= maxItems) focusChip(value.length + made.length - 1);
     return left;
   };
