@@ -1,75 +1,11 @@
 import { vi } from 'vitest';
 import type { ColorScheme } from '../colorScheme';
+import { mediaList, type MediaSubscription } from './mediaList';
 
-/** One `change` listener on one stubbed list. */
-export interface MediaSubscription {
-  readonly media: string;
-  readonly listener: (event: MediaQueryListEvent) => void;
-}
+export type { MediaSubscription } from './mediaList';
 
 /** Changes the media answers and fires `change` on lists whose answer changed. `listeners` holds the open subscriptions. */
 export type MediaSetter<T> = ((next: T) => void) & { listeners: Set<MediaSubscription> };
-
-type Listener = MediaSubscription['listener'] | EventListenerObject;
-
-function mediaList(
-  media: string,
-  read: () => boolean,
-  subscriptionChanged: (subscription: MediaSubscription, added: boolean) => void,
-) {
-  const target = new EventTarget();
-  const byPhase = [new Map<Listener, () => void>(), new Map<Listener, () => void>()] as const;
-  const phase = (options?: boolean | EventListenerOptions) =>
-    (typeof options === 'boolean' ? options : options?.capture) ? byPhase[1] : byPhase[0];
-
-  const list = Object.assign(target, {
-    media,
-    addEventListener(type: string, original: Listener | null, options?: boolean | AddEventListenerOptions) {
-      if (type !== 'change' || !original) return;
-      const own = phase(options);
-      const { once, signal } = typeof options === 'object' ? options : {};
-      if (own.has(original) || signal?.aborted) return;
-      const capture = own === byPhase[1];
-      const listener = typeof original === 'function' ? original :
-        (event: MediaQueryListEvent) => original.handleEvent(event);
-      const subscription = { media, listener };
-      const wrapped = (event: Event) => {
-        if (once) remove();
-        listener.call(target, event as MediaQueryListEvent);
-      };
-      const remove = () => {
-        own.delete(original);
-        EventTarget.prototype.removeEventListener.call(target, type, wrapped, capture);
-        signal?.removeEventListener('abort', remove);
-        subscriptionChanged(subscription, false);
-      };
-      own.set(original, remove);
-      EventTarget.prototype.addEventListener.call(target, type, wrapped, options);
-      signal?.addEventListener('abort', remove, { once: true });
-      subscriptionChanged(subscription, true);
-    },
-    removeEventListener(type: string, listener: Listener | null, options?: boolean | EventListenerOptions) {
-      if (type === 'change' && listener) phase(options).get(listener)?.();
-    },
-    addListener(listener: Listener | null) { list.addEventListener('change', listener); },
-    removeListener(listener: Listener | null) { list.removeEventListener('change', listener); },
-  });
-  let onchange: Listener | null = null;
-  const relay = (event: MediaQueryListEvent) => {
-    if (typeof onchange === 'function') onchange.call(target, event);
-  };
-  return Object.defineProperties(list, {
-    matches: { get: read },
-    onchange: {
-      get: () => onchange,
-      set: (next: Listener | null) => {
-        onchange = typeof next === 'function' ? next : null;
-        if (onchange) list.addEventListener('change', relay);
-        else list.removeEventListener('change', relay);
-      },
-    },
-  });
-}
 
 /**
  * Stub the global `matchMedia` so a query matches when `matches(query, value)` says so, starting from `initial`.

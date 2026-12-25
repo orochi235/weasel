@@ -7,6 +7,7 @@
  * element the unmount took out of the document goes with that element, so it is not one.
  */
 import { act } from '@testing-library/react';
+import { mediaList, type MediaSubscription } from './mediaList';
 
 export type LeakKind = 'listener' | 'timeout' | 'interval' | 'frame' | 'resize' | 'intersection' | 'mutation' | 'media';
 
@@ -347,32 +348,25 @@ function watchObservers({ scope, records, replace }: Patch): void {
   }
 }
 
-/** jsdom has no matchMedia; this one never matches and never changes. */
+/**
+ * jsdom has no matchMedia; this one never matches and never changes. Its lists are `mediaList`'s, so a subscription
+ * counts as a browser keeps one: by type, capture phase, `once`, `signal` and a set `onchange`.
+ */
 function watchMedia({ scope, records, replace }: Patch): void {
   replace(scope, 'matchMedia', (query: string) => {
-    const listeners = new Map<unknown, Live>();
-    const on = (cb: unknown) => {
-      if (!cb || listeners.has(cb)) return;
-      const rec: Live = { kind: 'media', what: `matchMedia(${query})`, stack: stackHere(), held: always };
-      listeners.set(cb, rec);
-      records.add(rec);
-    };
-    const off = (cb: unknown) => {
-      const rec = listeners.get(cb);
+    const held = new Map<MediaSubscription, Live>();
+    return mediaList(query, () => false, (subscription, added) => {
+      if (added) {
+        const rec: Live = { kind: 'media', what: `matchMedia(${query})`, stack: stackHere(), held: always };
+        held.set(subscription, rec);
+        records.add(rec);
+        return;
+      }
+      const rec = held.get(subscription);
       if (!rec) return;
-      listeners.delete(cb);
+      held.delete(subscription);
       records.delete(rec);
-    };
-    return {
-      media: query,
-      matches: false,
-      onchange: null,
-      addEventListener: (_: string, cb: unknown) => on(cb),
-      removeEventListener: (_: string, cb: unknown) => off(cb),
-      addListener: on,
-      removeListener: off,
-      dispatchEvent: () => false,
-    };
+    }) as unknown as MediaQueryList;
   });
 }
 

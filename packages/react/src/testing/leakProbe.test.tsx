@@ -41,6 +41,13 @@ describe('installLeakProbe', () => {
     ['intersection', () => new IntersectionObserver(noop).observe(document.body)],
     ['mutation', () => new MutationObserver(noop).observe(document, { childList: true })],
     ['media', () => matchMedia('(min-width: 1px)').addEventListener('change', noop)],
+    ['media', () => { matchMedia('(min-width: 1px)').onchange = noop; }],
+    ['media', () => {
+      const q = matchMedia('(min-width: 1px)');
+      q.addEventListener('change', noop, true);
+      q.addEventListener('change', noop, false);
+      q.removeEventListener('change', noop, true);
+    }],
   ])('counts a %s left behind', (kind, leak) => {
     expect(leftBy(leak)).toEqual([kind]);
   });
@@ -61,8 +68,26 @@ describe('installLeakProbe', () => {
     ['a canceled frame', () => { const id = requestAnimationFrame(noop); return () => cancelAnimationFrame(id); }],
     ['a disconnected observer', () => { const o = new ResizeObserver(noop); o.observe(document.body); return () => o.disconnect(); }],
     ['a removed media listener', () => { const q = matchMedia('(x)'); q.addListener(noop); return () => q.removeListener(noop); }],
+    ['a media listener whose signal aborts', () => {
+      const ac = new AbortController();
+      matchMedia('(x)').addEventListener('change', noop, { signal: ac.signal });
+      return () => ac.abort();
+    }],
+    ['a cleared media onchange', () => { const q = matchMedia('(x)'); q.onchange = noop; return () => { q.onchange = null; }; }],
+    ['a spent once media listener', () => {
+      const q = matchMedia('(x)');
+      q.addEventListener('change', noop, { once: true });
+      q.dispatchEvent(new Event('change'));
+      return noop;
+    }],
   ])('passes %s', (_, clean) => {
     expect(leftBy(clean)).toEqual([]);
+  });
+
+  it('counts a media listener once, not again as a listener on the list', () => {
+    const before = probe.live().length;
+    matchMedia('(x)').addEventListener('change', noop);
+    expect(probe.live().slice(before).map((r) => r.kind)).toEqual(['media']);
   });
 
   it('counts a listener added on window, which a jsdom environment also binds onto the global scope', () => {
