@@ -52,6 +52,11 @@
   margin: 0;
 }
 
+/* A minimal segment is as tall as its label, as on a straight bar, unless the bar names a height. */
+.root[data-variant='minimal'] > [data-segment] {
+  block-size: var(--tb-h, auto);
+}
+
 /* The lit stroke is behind the label, so the label takes the colors it would on a lit segment. */
 .root[data-variant='default'] > [data-state='on'] {
   color: var(--wzl-fg-on-accent);

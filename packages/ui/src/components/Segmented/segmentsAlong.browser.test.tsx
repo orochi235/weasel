@@ -116,3 +116,16 @@ test('a hovered selected segment of a default curved bar keeps its on-accent lab
   expect(getComputedStyle(on).color).toBe(resting);
 });
 
+test.each(['minimal', 'default'] as const)('a curved %s bar given a height draws its segments that tall, less a well\'s rim', async (variant) => {
+  render(
+    <div style={{ position: 'relative', width: 280, height: 280 }}>
+      <Along arc={{ at: 0, span: '180deg', direction: 'cw' }}>
+        <SegmentedBar aria-label="Alignment" variant={variant} height={32} items={WORDS.map((w) => ({ value: w, label: w }))} value={WORDS[0]!} onChange={() => {}} />
+      </Along>
+    </div>,
+  );
+  await settle();
+  const rim = variant === 'default' ? 2 * Number.parseFloat(getComputedStyle(screen.getByRole('radiogroup')).paddingInlineStart) : 0;
+  for (const w of WORDS) expect(screen.getByRole('radio', { name: w }).offsetHeight, w).toBe(32 - rim);
+});
+
