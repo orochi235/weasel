@@ -8,7 +8,7 @@ import { getOwn } from '@weasel-js/registry';
 import { freshSeqId, seqIdTaken, seqIdsOf } from './author';
 import { createdHeads, flatSteps } from './columns';
 import { findStep, hasId, mapSteps, placeOf, pruneSteps, stepListOf, withList } from './edit';
-import type { SeqFragment, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqStep, SequenceData, StepPlace } from './types';
+import type { SeqFragment, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqNoteAnchor, SeqStep, SequenceData, StepPlace } from './types';
 
 /** How a message is drawn: its line, its head, and whether it has a head at both ends or is sent without waiting. */
 export type SeqArrow = Pick<SeqMessage, 'line' | 'head'> & Pick<Partial<SeqMessage>, 'both' | 'async'>;
@@ -102,13 +102,7 @@ export function insertMessage(data: SequenceData, m: NewSeqMessage): SequenceDat
 }
 
 /** What {@link insertNote} takes. */
-export type NewSeqNote = ({
-  over: readonly [string];
-  side: 'left' | 'right';
-} | {
-  over: readonly [string, ...string[]];
-  side?: undefined;
-}) & {
+export type NewSeqNote = SeqNoteAnchor & {
   at: StepPlace;
   /** Default `'Note'`. */
   text?: string;
@@ -119,10 +113,11 @@ export type NewSeqNote = ({
 /** Insert a note over one or more participants or beside exactly one. Invalid participant lists leave the data unchanged. */
 export function insertNote(data: SequenceData, n: NewSeqNote): SequenceData {
   if ((n.over as readonly string[]).length === 0 || (n.side !== undefined && n.over.length !== 1) || !known(data, ...n.over)) return data;
-  const step: SeqNote = {
-    kind: 'note', id: n.id ?? freshSeqId(data, 'n'), over: [...n.over],
-    ...(n.side ? { side: n.side } : {}), text: n.text ?? 'Note',
-  };
+  const id = n.id ?? freshSeqId(data, 'n');
+  const text = n.text ?? 'Note';
+  const step: SeqNote = n.side !== undefined
+    ? { kind: 'note', id, over: [n.over[0]], side: n.side, text }
+    : { kind: 'note', id, over: [...n.over], text };
   return insertStep(data, step, n.at);
 }
 

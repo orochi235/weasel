@@ -57,8 +57,9 @@ export function removeParticipant(data: SequenceData, id: string): SequenceData 
     if (s.kind === 'message') return s.from === id || s.to === id ? null : s;
     if (s.kind === 'note') {
       if (!s.over.includes(id)) return s;
-      const over = s.over.filter((q) => q !== id);
-      return over.length === 0 ? null : { ...s, over };
+      if (s.side !== undefined) return null;
+      const [first, ...rest] = s.over.filter((q) => q !== id);
+      return first === undefined ? null : { ...s, over: [first, ...rest] };
     }
     if (s.kind === 'fragment') return s;
     return s.participant === id ? null : s;

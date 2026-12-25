@@ -112,6 +112,7 @@ describe('readMermaidSequence', () => {
   it('throws naming the line on what it cannot read', () => {
     expect(() => readMermaidSequence('sequenceDiagram\nA->>B: x\nwhat is this')).toThrow(/line 3/);
     expect(() => readMermaidSequence('sequenceDiagram\nend')).toThrow(/line 2: "end" closes nothing/);
+    expect(() => readMermaidSequence('sequenceDiagram\nNote right of A,B: x')).toThrow(/line 2: a note right of stands beside one participant/);
     expect(() => readMermaidSequence('sequenceDiagram\nloop x\nelse y\nend')).toThrow(/line 3: "else" is not inside an alt/);
     expect(() => readMermaidSequence('sequenceDiagram\nA->>B: x\nalt y\nA->>B: z')).toThrow(/line 3: this alt is never closed/);
   });

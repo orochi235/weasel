@@ -9,6 +9,7 @@ import { moveStep } from './edit';
 import { SEQ_FIXTURE as data } from './fixture';
 import { sequenceSpecs } from './specs';
 import { sequencePartOf, sequenceRootOf } from './trait';
+import type { SeqStep } from './types';
 
 const sceneOf = () => createScene<unknown, 'main', RectPose>({
   systemLayers: [{ id: 'main' }], initial: sequenceSpecs(data, { id: 'seq', at: { x: 100, y: 50 } }) as never, registry: withDiagramRegistry(),
@@ -44,6 +45,11 @@ describe('sequenceSpecs', () => {
     const plain = sequenceSpecs(data, { id: 'seq' }).find((p) => p.id === 'seq/frag:f1')!.data as Drawn;
     expect(plain.stroke.width).toBe(1);
     expect(plain.stroke.dash).toBeUndefined();
+  });
+
+  it('refuses a side note naming more than one participant', () => {
+    const wide = { ...data, steps: [{ kind: 'note', id: 'n', over: ['a', 'b'], side: 'right', text: 'x' } as unknown as SeqStep] };
+    expect(() => sequenceSpecs(wide, { id: 'seq' })).toThrow('a side note names one');
   });
 
   it('draws a message head it does not know, toString included, with no marker', () => {
