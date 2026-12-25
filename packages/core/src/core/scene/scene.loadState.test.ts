@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createScene } from './scene';
 import { asNodeId } from './types';
+import { SnapshotShapeError } from './snapshotShape';
 
 const POSE = { x: 0, y: 0, width: 10, height: 10 };
 
@@ -12,6 +13,14 @@ function makeScene() {
 }
 
 describe('Scene — loadState', () => {
+  it.each([null, undefined, 'a', {}])('refuses a snapshot whose systemLayers is %j as malformed, keeping the document', (systemLayers) => {
+    const { scene, add } = makeScene();
+    add('a');
+    const json = { ...scene.toJSON(), systemLayers } as unknown as ReturnType<typeof scene.toJSON>;
+    expect(() => scene.loadState(json)).toThrow(SnapshotShapeError);
+    expect(scene.get(asNodeId('a'))).toBeDefined();
+  });
+
   it('refuses inside untracked, and leaves batches grouping edits afterward', () => {
     const { scene, add } = makeScene();
     add('a');

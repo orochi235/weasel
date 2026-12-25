@@ -1,5 +1,5 @@
 import { useState, type ButtonHTMLAttributes, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactElement } from 'react';
-import { tileKey, type LastRow } from '@weasel-js/ui-input';
+import { tileColumn, tileKey, type ColumnSpan, type LastRow } from '@weasel-js/ui-input';
 import { ownMatches } from '@weasel-js/gestures';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
@@ -75,8 +75,23 @@ export const PALETTE_ROOT = 'data-swatch-palette';
 export const swatchesIn = (root: Element | null): HTMLElement[] =>
   (root === null ? [] : ownMatches(root, '[data-swatch]', `[${PALETTE_ROOT}]`));
 
-/** The key handler of swatch `i`: arrows rove focus among `swatches()`, Shift+Enter applies to the alternate target. */
-export function swatchKeyDown(i: number, options: readonly SwatchGridOption[], columns: number, apply: SwatchApply, swatches: () => HTMLElement[], lastRow: LastRow = 'start') {
+/** The column a run of Up and Down presses in a palette started from, and what it holds for: the swatch (by its
+ *  {@link swatchKeys} key) the last of them landed on, and the layout it was read in. */
+export interface SwatchColumn {
+  span: ColumnSpan;
+  at: string;
+  count: number;
+  columns: number;
+  lastRow: LastRow;
+}
+
+/** The key handler of swatch `i`: arrows rove focus among `swatches()`, Shift+Enter applies to the alternate target.
+ *  `held`, given, keeps the column across consecutive Up and Down presses, so Down then Up comes back to the swatch it
+ *  left; any other arrow, Home, or End lets go of it, and so should focus arriving any other way. */
+export function swatchKeyDown(
+  i: number, options: readonly SwatchGridOption[], columns: number, apply: SwatchApply, swatches: () => HTMLElement[],
+  lastRow: LastRow = 'start', held?: { current: SwatchColumn | null },
+) {
   return (e: KeyboardEvent<HTMLButtonElement>): void => {
     if (e.key === 'Enter') {
       if (e.shiftKey && apply.onAltSelect) {
@@ -87,8 +102,18 @@ export function swatchKeyDown(i: number, options: readonly SwatchGridOption[], c
     }
     if (!GRID_KEYS.has(e.key)) return;
     e.preventDefault();
-    const next = tileKey(i, e.key, options.length, { columns, lastRow }, { dir: inlineDirection(e.currentTarget) });
-    if (next !== null && next !== i) swatches()[next]?.focus();
+    const count = options.length;
+    const spec = { columns, lastRow };
+    const vertical = e.key === 'ArrowUp' || e.key === 'ArrowDown';
+    const keys = held && vertical ? swatchKeys(options) : [];
+    const kept = held?.current;
+    const span = !held || !vertical ? undefined
+      : kept && kept.at === keys[i] && kept.count === count && kept.columns === columns && kept.lastRow === lastRow ? kept.span
+      : tileColumn(i, count, spec) ?? undefined;
+    const next = tileKey(i, e.key, count, spec, { dir: inlineDirection(e.currentTarget), column: span });
+    if (next === null || next === i) return;
+    if (held) held.current = span ? { span, at: keys[next]!, count, columns, lastRow } : null;
+    swatches()[next]?.focus();
   };
 }
 

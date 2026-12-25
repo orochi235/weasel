@@ -105,6 +105,14 @@ describe('list widget', () => {
     expect(l.onKey!(key('Tab'))).toBe(false);
   });
 
+  it('types ahead with a character AltGr makes, read off the native event', () => {
+    const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows: [...rows, { id: 't', label: '@team' }], selectionMode: 'single', onActivate: () => {} });
+    l.onFocusChange!(true);
+    const native = { getModifierState: (m: string) => m === 'AltGraph' } as unknown as KeyboardEvent;
+    expect(l.onKey!({ ...key('@'), code: 'KeyQ', ctrlKey: true, altKey: true, native })).toBe(true);
+    expect(l.active).toBe(3);
+  });
+
   it('rings the keyboard row only once a key has moved it', () => {
     const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows, selectionMode: 'single', onActivate: () => {} });
     const ring = () => l.draw(ctx).some((c) => c.kind === 'path' && !!c.stroke && c.stroke.width === 2);

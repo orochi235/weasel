@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
-import { Suspense, createElement, startTransition, type ReactNode } from 'react';
+import { describe, it, expect, afterEach } from 'vitest';
+import { isCanvasFont, registerCanvasFont, unregisterCanvasFont } from '@weasel-js/font';
+import { DEBUG_FONT } from './overlayPanels';
+import { Suspense, createElement, startTransition, useLayoutEffect, type ReactNode } from 'react';
 import { act, render, renderHook } from '@testing-library/react';
 import type { RenderLayer } from 'core/layers/render';
 import { createDebugSink } from './createDebugSink';
@@ -58,6 +60,100 @@ describe('useDebugSink', () => {
     sink!.recordBounds('a', { x: 0, y: 0, width: 1, height: 1 });
     sink!.recordBounds('b', { x: 0, y: 0, width: 1, height: 1 });
     expect(sink!.snapshot().bounds.map((b) => b.id)).toEqual(['b']);
+  });
+});
+
+describe('useDebugSink across a change of flags', () => {
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const moved = { x: 10, y: 0, scale: { x: 1, y: 1 } };
+
+  it('keeps its sink and its viewport record when an unrelated feature is turned on', () => {
+    const { result, rerender } = renderHook(({ debug }: { debug: DebugFlags }) => useDebugSink(debug), {
+      initialProps: { debug: { viewport: true } as DebugFlags },
+    });
+    const { sink } = result.current;
+    sink!.recordViewport('pan', view, moved);
+    rerender({ debug: { viewport: true, layers: true } });
+    expect(result.current.sink).toBe(sink);
+    expect(sink!.snapshot().viewport).toMatchObject({ kind: 'pan', from: view, to: moved });
+  });
+
+  it('lets a gesture that took the sink before a toggle keep recording where the overlay reads', () => {
+    const { result, rerender } = renderHook(({ debug }: { debug: DebugFlags }) => useDebugSink(debug), {
+      initialProps: { debug: { viewport: true } as DebugFlags },
+    });
+    const held = result.current.getDebug()!;
+    rerender({ debug: { viewport: true, fps: true } });
+    held.recordViewport('pan', view, moved);
+    expect(result.current.getDebug()!.snapshot().viewport).toMatchObject({ to: moved });
+    expect(result.current.frameStats).toBe(true);
+  });
+
+  it('forgets the viewport record of a feature turned off, so turning it back on shows none', () => {
+    const { result, rerender } = renderHook(({ debug }: { debug: DebugFlags }) => useDebugSink(debug), {
+      initialProps: { debug: { viewport: true } as DebugFlags },
+    });
+    const { sink } = result.current;
+    sink!.recordViewport('pan', view, moved);
+    rerender({ debug: { layers: true } });
+    beginDebugFrame(sink, false, [], {}, undefined);
+    rerender({ debug: { viewport: true } });
+    expect(sink!.snapshot().viewport).toBeNull();
+  });
+
+  it("hands a child's layout effect the highlight of the commit it runs in", () => {
+    const seen: string[][] = [];
+    let sink: ReturnType<typeof useDebugSink>['sink'] = null;
+    const Child = ({ id }: { id: string }): ReactNode => {
+      useLayoutEffect(() => {
+        sink!.beginFrame();
+        sink!.recordBounds('a', { x: 0, y: 0, width: 1, height: 1 });
+        sink!.recordBounds('b', { x: 0, y: 0, width: 1, height: 1 });
+        seen.push(sink!.snapshot().bounds.map((r) => r.id));
+      }, [id]);
+      return null;
+    };
+    const Host = ({ id }: { id: string }): ReactNode => {
+      sink = useDebugSink({ highlight: [id] }).sink;
+      return createElement(Child, { id });
+    };
+    const { rerender } = render(createElement(Host, { id: 'a' }));
+    rerender(createElement(Host, { id: 'b' }));
+    expect(seen).toEqual([['a'], ['b']]);
+  });
+});
+
+describe("useDebugSink and the overlay's face", () => {
+  afterEach(() => { unregisterCanvasFont(DEBUG_FONT); });
+
+  it('shares one hold between two canvases, gone after the last leaves', () => {
+    unregisterCanvasFont(DEBUG_FONT);
+    const a = renderHook(() => useDebugSink({ layers: true }));
+    const b = renderHook(() => useDebugSink({ fps: true }));
+    expect(isCanvasFont(DEBUG_FONT)).toBe(true);
+    a.unmount();
+    expect(isCanvasFont(DEBUG_FONT)).toBe(true);
+    b.unmount();
+    expect(isCanvasFont(DEBUG_FONT)).toBe(false);
+  });
+
+  it('lets go of it when debugging turns off, and keeps it across a change of highlight', () => {
+    unregisterCanvasFont(DEBUG_FONT);
+    const { rerender } = renderHook(({ debug }: { debug: DebugFlags | false }) => useDebugSink(debug), {
+      initialProps: { debug: { highlight: ['a'] } as DebugFlags | false },
+    });
+    rerender({ debug: { highlight: ['b'] } });
+    expect(isCanvasFont(DEBUG_FONT)).toBe(true);
+    rerender({ debug: false });
+    expect(isCanvasFont(DEBUG_FONT)).toBe(false);
+  });
+
+  it('leaves a face the app registered itself', () => {
+    unregisterCanvasFont(DEBUG_FONT);
+    const release = registerCanvasFont(DEBUG_FONT);
+    renderHook(() => useDebugSink({ layers: true })).unmount();
+    expect(isCanvasFont(DEBUG_FONT)).toBe(true);
+    release();
   });
 });
 

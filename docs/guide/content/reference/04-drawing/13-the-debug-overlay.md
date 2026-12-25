@@ -27,7 +27,9 @@ outside a canvas, are [§14.1](../14-tooling/01-devtools.md). The guide teaches 
 | `false` | Off, whatever the URL says. |
 | a `DebugFlags` object | On with that config, whatever the URL says. |
 
-When it is on, the canvas builds a sink, appends the overlay layer, and records each paint into the sink.
+When it is on, the canvas builds a sink, appends the overlay layer, and records each paint into the sink. The
+sink is built once when debugging turns on and kept while it stays on: a change of flags, highlight, theme, or
+strokes reaches it in place, so a gesture holding it, and the records a feature keeps, survive the change.
 `<SceneCanvas debug>` takes the same value plus `slops: true`, which draws a translucent halo at every
 affordance hit zone; `SceneCanvas` reads that flag itself and passes the rest to `<Canvas>`.
 
@@ -51,7 +53,7 @@ union of its members.
 | `bounds` | Each tracked node's bounds. |
 | `origins` | Each node's transform origin, as a filled dot. |
 | `snap` | Snap candidates considered in the current gesture: an accepted one as a filled dot, a rejected one stroked. |
-| `layers` | A panel in the top-right corner listing the render layers that drew, one line each. |
+| `layers` | A panel in the top-right corner listing the render layers that drew, one line each; below the frame panel when the two would meet. |
 | `ids` | Each tracked node's id at the top-left of its bounds. It reads the records `bounds` reads, so nothing more has to record. |
 | `fps` | A panel in the top-left corner: repaint rate and interval, the CPU cost and GL draw-call count of the last paint, and both again per render layer. |
 | `viewport` | The last viewport change a pan or zoom made: the viewport it started from, outlined in the current view, and the world point it held fixed. |
@@ -61,8 +63,10 @@ union of its members.
 
 Every flag is optional and off when absent.
 
-- **The rate is the canvas's repaint rate.** The frame panel counts the overlay's own draws over the last
-  second, at most 60 of them. A canvas that is not repainting shows its last numbers, not zero.
+- **The rate is the canvas's repaint rate.** The frame panel counts the paints the sink saw open
+  (`beginFrame`) in the last second, at most 60 of them, and always the latest two, so a canvas repainting
+  slower than once a second still shows its rate. An id read that replays a frame is no paint and is not counted. A
+  canvas that is not repainting shows its last numbers, not zero.
 - **Paint cost is one paint behind.** The overlay draws before the paint it belongs to is dispatched, so the
   panel shows the previous paint's `FrameStats`. `paintMs` is CPU time for building and dispatching commands;
   GPU time is not in it.
@@ -78,6 +82,11 @@ function createDebugSink(config: DebugFlags): CanvasDebugSink;
 Recording is push-based: callers record whether or not anything is watching, and a `record…` call does
 nothing when its flag in `config` is off. Nothing a sink does affects behavior.
 
+A paint runs from `beginFrame` to `endFrame`. What is recorded inside one is shown by it and dropped by the
+next `beginFrame`. What is recorded between paints, as an action reports its hit math through the `debug` dep
+on input, is held and shown by the next paint, then dropped. The held set keeps the latest record per id and
+kind, so pointer moves with no repaint cannot grow it.
+
 | `DebugSink` | Records | Kept when |
 |---|---|---|
 | `recordHitbox(id, kind, shape)` | A hit region tested. `kind` is `'body'`, `'handle'`, `'rotation'`, or `'anchor'`; `shape` is a `HitShape`. | `hitboxes` |
@@ -86,8 +95,8 @@ nothing when its flag in `config` is off. Nothing a sink does affects behavior.
 | `recordOrigin(id, point)` | A node's transform origin. | `origins` |
 | `recordSnapCandidate(point, accepted)` | A snap candidate, and whether it won. | `snap` |
 | `recordLayer(id, label, space, index)` | A render layer that drew, with its place in the stack. | `layers` |
-| `recordViewport(kind, from, to, anchor?)` | A viewport change a gesture made. `kind` is a `ViewportMoveKind`: `'pan'` or `'zoom'`. | `viewport` |
-| `beginFrame()` | Clears hitboxes, handles, bounds, origins, and layers. The canvas calls it at the start of each paint. | |
+| `recordViewport(kind, from, to, anchor?)` | A viewport change a gesture made. `kind` is a `ViewportMoveKind`: `'pan'` or `'zoom'`. The record carries the canvas's size at the last `beginFrame`, kept from the first record made from the same `from`, so the outline keeps the viewport that was there after a resize. | `viewport` |
+| `beginFrame()` | Opens a paint: drops the hitboxes, handles, bounds, origins, and layers the previous paint showed, keeping those recorded since. The canvas calls it at the start of each paint. | |
 | `clearSnap()` | Clears the snap candidates. Called when a gesture ends. | |
 
 `CanvasDebugSink` is the sink a canvas creates. It adds the canvas's own half:
@@ -95,12 +104,14 @@ nothing when its flag in `config` is off. Nothing a sink does affects behavior.
 | `CanvasDebugSink` adds | Meaning |
 |---|---|
 | `recordFrame(stats)` | What a paint cost, as a `FrameStats`. Kept when `fps` is on. |
-| `snapshot()` | Everything collected, as a `DebugSnapshot`. |
+| `beginFrame(size?)` | `DebugSink.beginFrame`, given the canvas's size in CSS pixels for viewport records to carry. |
+| `endFrame()` | Optional. Closes the paint `beginFrame` opened, on every return of the paint. A sink without one keeps a paint open from one `beginFrame` to the next. |
+| `snapshot()` | Everything collected, as a `DebugSnapshot`. Its optional `paints` are the `performance.now()` stamps of the recent paints opened while `fps` is on, oldest first. |
 
 - **What outlives a frame.** Snap candidates last until `clearSnap`. The viewport record and the frame stats
-  last until the next one replaces them.
+  last until the next one replaces them. Each is dropped at the next `beginFrame` once its feature is off.
 - **`snapshot()` answers live arrays, not a copy.** Read it and draw; do not hold it across a frame.
-- **`highlight` is read on every call**, so an owner may replace `config.highlight` in place.
+- **`highlight` is read on every call**, so an owner may replace `config.highlight` or change its entries in place.
 
 A `HitShape` is the geometry a region tests against, so the overlay draws the real shape and not its box:
 
@@ -132,7 +143,11 @@ interface CreateDebugOverlayLayerOptions {
 
 The layer's id is `'debug-overlay'`, its space is `'screen'`, and it is `alwaysOn`. The snapshot holds world
 coordinates; the layer projects them through the view it is drawn with. A canvas makes this layer itself, so
-calling the function is for a host that composes its own stack.
+calling the function is for a host that composes its own stack. Overlay text is set in a monospace face (`ui-monospace, Menlo, monospace`),
+which the canvas font registry counts holds on: a canvas holds it while debugging is on, the layer while a
+stack is subscribed to it, and a still while it is drawn. It leaves the registry with the last hold, unless the
+app registered it itself. Building commands holds nothing. The frame panel's rate comes from the
+snapshot's `paints`; a snapshot without them has the layer count its own draws.
 
 ```ts
 function buildDebugOverlayCommands(
@@ -147,8 +162,14 @@ function buildDebugOverlayCommands(
 The overlay's draw commands for one snapshot, in the CSS pixels of a `dims`-sized canvas looking through
 `view`. `frameTimes` are `performance.now()` stamps of recent paints, oldest first; the frame panel derives
 its rate from them and shows none without two. Features are emitted in a fixed order, later over earlier: the
-viewport record, hitboxes, bounds, highlights, handles, origins, snap candidates, ids, the layers panel, and
-the frame panel.
+viewport record's outline, hitboxes, bounds, highlights, handles, origins, snap candidates, ids, and then the
+text panels.
+
+The text panels are laid out together against `dims`. The frame panel takes the top-left corner and the layer
+list the top-right while both fit side by side; when they would meet, the layer list goes below the frame
+panel. No panel starts left of the margin: a layer row too wide for the canvas keeps its start and loses its
+tail to an ellipsis, and in the frame panel a long layer id is cut before the numbers are. The viewport readout takes
+the bottom-left and is emitted last, so no panel covers it.
 
 ### A still of the canvas and its overlay
 
@@ -172,7 +193,8 @@ camera, and overlay:
 | `annotations` | `true` | Draw the scene's annotation layers. |
 
 It is synchronous, so first `await warmRender({ render: debugSnapshotArgs(args) })`; `debugSnapshotArgs`
-answers the `RenderSceneToPixelsArgs` this function hands on. The frame panel in a still shows the recorded paint cost and
+answers the `RenderSceneToPixelsArgs` this function hands on, and holds the overlay's face until the next
+`renderDebugSnapshot` has drawn. The frame panel in a still shows the recorded paint cost and
 no rate.
 
 ## Theming

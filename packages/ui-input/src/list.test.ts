@@ -81,3 +81,23 @@ describe('rowKey', () => {
     expect(rowKey(rows, 0, { key: 'ф', code: 'KeyA', metaKey: true }, { selectAll: true }, false, true)).toEqual({ kind: 'selectAll' });
   });
 });
+
+describe('rowKey typing', () => {
+  const rows = ['@team', 'alpha', 'new file'];
+  const shape = { typeahead: true, activate: true };
+  const altGr = (key: string, code: string) => ({ key, code, ctrlKey: true, altKey: true, getModifierState: (m: string) => m === 'AltGraph' });
+
+  it('leaves a modified space mid-search to the chord, as outside a search', () => {
+    expect(rowKey(rows, 0, { key: ' ', ctrlKey: true }, shape, true)).toEqual({ kind: 'activate' });
+    expect(rowKey(rows, 0, { key: ' ', metaKey: true }, shape, true)).toEqual({ kind: 'activate' });
+    expect(rowKey(rows, 0, { key: ' ' }, shape, true)).toEqual({ kind: 'type', held: true });
+  });
+
+  it('types a character AltGr makes, and not a plain Ctrl+Alt chord', () => {
+    expect(rowKey(rows, 1, altGr('@', 'KeyQ'), shape)).toEqual({ kind: 'type', held: false });
+    expect(rowKey(rows, 1, { key: '@', code: 'KeyQ', ctrlKey: true, altKey: true }, shape)).toBeNull();
+    // Firefox on Windows reports AltGraph for a plain Ctrl+Alt letter too.
+    expect(rowKey(rows, 1, altGr('q', 'KeyQ'), shape)).toBeNull();
+  });
+});
+

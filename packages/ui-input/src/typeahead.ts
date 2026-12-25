@@ -57,8 +57,9 @@ export function typeaheadStep<T>(
   resetMs: number = TYPEAHEAD_RESET_MS,
 ): { buffer: TypeaheadBuffer; hit: number | null } {
   const prev = typeaheadSearching(buffer, now, resetMs) ? buffer.text : '';
-  const k = key.toLowerCase();
-  const cycling = prev !== '' && [...prev].every((c) => c.toLowerCase() === k);
+  // Folded as the match folds, so forms a search treats as one letter (σ, ς and Σ) cycle as one.
+  const k = foldText(key);
+  const cycling = prev !== '' && [...prev].every((c) => foldText(c) === k);
   const text = cycling ? key : prev + key;
   return { buffer: { text, at: now }, hit: typeaheadMatch(items, from, text, shape) };
 }

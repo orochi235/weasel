@@ -26,6 +26,12 @@ describe('pressStep', () => {
     expect(pressStep(s, { type: 'up', inside: true }).pressed).toBe(true);
   });
 
+  it('presses on a release inside after a drag outside, with no move back delivered', () => {
+    let s = pressStep(IDLE_PRESS, { type: 'down' }).state;
+    s = pressStep(s, { type: 'move', inside: false }).state;
+    expect(pressStep(s, { type: 'up', inside: true }).pressed).toBe(true);
+  });
+
   it('tracks hover apart from the hold', () => {
     const s = pressStep(IDLE_PRESS, { type: 'enter' }).state;
     expect(s).toEqual({ hovered: true, held: false, down: false });

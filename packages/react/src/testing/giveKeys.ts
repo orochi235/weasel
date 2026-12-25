@@ -26,8 +26,11 @@ export function giveKeys(canvas?: Element | null): void {
  * it as `render` in a file whose tests all want that.
  */
 export function renderWithKeys(ui: ReactElement, options?: RenderOptions): RenderResult {
+  // Only a canvas this render mounted: in its container, else portaled elsewhere, but never one already there.
+  const before = new Set(document.querySelectorAll('canvas'));
   const result = render(ui, options);
-  const canvas = result.container.querySelector('canvas') ?? document.querySelector('canvas');
+  const canvas = result.container.querySelector('canvas')
+    ?? [...document.querySelectorAll('canvas')].find((c) => !before.has(c));
   if (canvas) giveKeys(canvas);
   return result;
 }

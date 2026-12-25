@@ -73,6 +73,10 @@ describe('editRun', () => {
     other.run.move(at(60), ctx);
     other.run.end('cancel', undefined, 'lost');
     expect(other.log.slice(1)).toEqual([['input', 3], ['cancel']]);
+    const none = dragged({ restore: () => null });
+    none.run.move(at(60), ctx);
+    none.run.end('cancel', undefined, 'lost');
+    expect(none.log.slice(1)).toEqual([['input', 4.2], ['cancel']]);
   });
 
   it('is live while its edit is open and its own rule holds', () => {

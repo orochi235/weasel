@@ -159,7 +159,9 @@ function behaviorOf<V extends string | number>(
     };
     return { role: 'toolbar', aria: () => ({}), press: fire, keys: { onAction: fire } };
   }
-  const plain = props.mode === 'each' ? createEachSelectionModel(props.items) : createSelectionModel<V>(props, items.map((it) => it.value));
+  // Each segment is known by its value, so a sweep's cancel puts each back by value after the items move.
+  const values = items.map((it) => it.value);
+  const plain = props.mode === 'each' ? createEachSelectionModel(props.items, values) : createSelectionModel<V>(props, values);
   const model = (props.mode === 'each' || props.mode === 'multiple') && props.refill ? refilling(plain, items.length, usable) : plain;
   const keys = selectionRoving(model, items.length, usable);
   const press = (i: number): void => model.press(i);

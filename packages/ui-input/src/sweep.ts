@@ -46,6 +46,16 @@ const tidy = (n: number, scale = 0): number => {
 
 const plain = (n: number): string => String(shown(n));
 
+/** How many whole `step`s fit in `span` (both above 0), and whether the last of them lands on `span`'s end. The
+ *  quotient is tidied at `scale`, the largest operand `span` was worked out from, so the rounding of the subtraction
+ *  or product that gave `span` neither drops a step that lands on the end nor makes one land that falls short. */
+function wholeSteps(span: number, step: number, scale: number): { last: number; lands: boolean } {
+  const q = tidy(span / step, scale / step);
+  const last = Math.floor(q);
+  // A span too small beside the step for the quotient to hold underflows to 0, which lands on no end but its own.
+  return { last, lands: Number.isFinite(q) && q === last && (last > 0 || span === 0) };
+}
+
 const fraction = (u: number): number => {
   if (Number.isNaN(u)) throw new RangeError('a sweep is read at a fraction of the way along, not NaN');
   return clamp01(u);
@@ -71,13 +81,16 @@ export function rangeSweep(spec: RangeSpec): Sweep<number> {
   if (spec.step !== undefined) {
     const step = spec.step;
     if (!(step > 0)) throw new RangeError(`a range's step is above 0, not ${step}`);
+    const scale = Math.max(Math.abs(from), Math.abs(to));
     // Finite ends far enough apart overflow `span`; halving both sides keeps the sums finite.
-    const last = !Number.isFinite(to) ? Infinity
-      : Number.isFinite(span) ? Math.floor(tidy(Math.abs(span) / step))
-      : Math.floor(Math.abs(to / 2 - from / 2) / (step / 2));
+    const { last, lands } = !Number.isFinite(to) ? { last: Infinity, lands: false }
+      : Number.isFinite(span) ? wholeSteps(Math.abs(span), step, scale)
+      : wholeSteps(Math.abs(to / 2 - from / 2), step / 2, scale / 2);
     const dir = span < 0 ? -1 : 1;
     const nth = (i: number): number => {
       if (i === 0) return from;
+      // A step that lands on the end is the end itself.
+      if (i === last && lands) return to;
       const v = from + dir * step * i;
       return Number.isFinite(v) ? tidy(v, Math.max(Math.abs(from), step * i)) : 2 * (from / 2 + dir * (step / 2) * i);
     };
@@ -169,13 +182,14 @@ export function framesSweep(span: FrameSpan, options: FrameOptions): Sweep<numbe
       return end * fraction(u);
     },
     *walk() {
-      for (let i = 0; ; i++) {
+      // A frame that lands on the end is the end itself, which only a run that ends shows, after the frames before it.
+      const { last, lands } = wholeSteps(end, every, end);
+      const before = lands ? last : last + 1;
+      for (let i = 0; i < before; i++) {
         const t = tidy(every * i);
-        if (t > end || (t === end && !ends)) break;
+        if (t >= end) break;
         yield t;
-        if (t === end) return;
       }
-      // The loop yields the end only when a frame lands on it, so a run that ends shows it here.
       if (ends) yield end;
     },
     label,
@@ -186,7 +200,8 @@ export function framesSweep(span: FrameSpan, options: FrameOptions): Sweep<numbe
  *  "every frame until it repeats". `at` is the inner sweep's. */
 export function sweepUntil<V>(sweep: Sweep<V>, done: (value: V, index: number) => boolean): Sweep<V> {
   return {
-    at: sweep.at,
+    // Called on `sweep`, as a class's methods read their own fields.
+    at: (u) => sweep.at(u),
     *walk() {
       let i = 0;
       for (const value of sweep.walk()) {
@@ -194,7 +209,7 @@ export function sweepUntil<V>(sweep: Sweep<V>, done: (value: V, index: number) =
         yield value;
       }
     },
-    label: sweep.label,
-    ...(sweep.key ? { key: sweep.key.bind(sweep) } : {}),
+    label: (value) => sweep.label(value),
+    ...(sweep.key ? { key: (value: V) => sweep.key!(value) } : {}),
   };
 }

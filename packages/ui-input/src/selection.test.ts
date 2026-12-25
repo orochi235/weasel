@@ -51,6 +51,21 @@ describe('selection — multiple', () => {
     expect(seen).toEqual([['c', 'a'], ['c', 'a', 'b'], ['c']]);
   });
 
+  it('goes on from what a revert put back, so the same change after it reports again', () => {
+    const seen: string[][] = [];
+    const edit = createSelectionModel<string>({ mode: 'multiple', value: [], onChange: (v) => seen.push(v) }, VALUES).edit();
+    edit.set(0, true);
+    edit.revert();
+    edit.set(0, true);
+    expect(seen).toEqual([['a'], [], ['a']]);
+    const single: (string | null)[] = [];
+    const one = createSelectionModel<string>({ value: 'b', onChange: (v) => single.push(v) }, VALUES).edit();
+    one.set(0, true);
+    one.revert();
+    one.set(0, true);
+    expect(single).toEqual(['a', 'b', 'a']);
+  });
+
   it('leaves the arrows to focus, Space and Enter pressing', () => {
     const keys = selectionKeys(createSelectionModel<string>({ mode: 'multiple', value: [], onChange: () => {} }, VALUES), 3, (i) => i !== 2);
     expect(keys.tabStop).toBeUndefined();
@@ -72,6 +87,27 @@ describe('createEachSelectionModel', () => {
     edit.set(2, false);
     edit.revert();
     expect(calls).toEqual(['a:true', 'c:true', 'c:false', 'a:false']);
+  });
+
+  it('puts each item back by its key when an edit goes on in a model whose items moved', () => {
+    const calls: string[] = [];
+    const own = (name: string, selected: boolean): OwnSelection => ({ selected, onChange: (on) => calls.push(`${name}:${on}`) });
+    const edit = createEachSelectionModel([own('a', true), own('b', false)], ['a', 'b']).edit();
+    edit.set(1, false);
+    // A is gone, so B is first; an item new since the press is left alone.
+    const later = createEachSelectionModel([own('b', false), own('n', true)], ['b', 'n']).edit(edit);
+    later.revert();
+    expect(calls).toEqual([]);
+    const moved = createEachSelectionModel([own('b', true), own('a', false)], ['b', 'a']).edit(edit);
+    moved.revert();
+    expect(calls).toEqual(['b:false', 'a:true']);
+  });
+
+  it('matches items by index without keys', () => {
+    const calls: string[] = [];
+    const edit = createEachSelectionModel([{ selected: true, onChange: () => {} }, { selected: false, onChange: () => {} }]).edit();
+    createEachSelectionModel([{ selected: false, onChange: (on) => calls.push(`0:${on}`) }]).edit(edit).revert();
+    expect(calls).toEqual(['0:true']);
   });
 
   it('leaves alone an index past the list, as an item gone since the edit began is', () => {
@@ -188,6 +224,18 @@ describe('soloSweepFrom', () => {
     disabled = 2;
     run.reach(1);
     expect(seen.at(-1)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('does not keep an item reached while it was disabled, once it is enabled again', () => {
+    const seen: string[][] = [];
+    let disabled = -1;
+    const run = soloSweepFrom(multiple(['a', 'b'], seen), 0, 5, (i) => i !== disabled);
+    run.reach(0);
+    disabled = 1;
+    run.reach(1);
+    disabled = -1;
+    run.reach(2);
+    expect(seen.at(-1)).toEqual(['a', 'c']);
   });
 
   it('neither reaches nor changes an item `enabled` refuses in a single selection', () => {

@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useLayoutEffect, useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { createKitSettingsStore, type KitSettingPath } from './kitSettings';
+import { createKitSettingsStore, createStagedKitSettingsStore, type KitSettingPath } from './kitSettings';
 import { KitSettingsProvider, useKitSetting, useKitSettings } from './useKitSetting';
 
 interface Demo {
@@ -31,6 +31,39 @@ describe('createKitSettingsStore', () => {
     expect(calls).toBe(2);
   });
 
+  it('tells no one of staged writes that came back to the published values before the flush', () => {
+    const store = createStagedKitSettingsStore<Demo>({ tree: { typeaheadMs: 500 } });
+    let calls = 0;
+    store.subscribe(() => calls++);
+    store.stage({ tree: { typeaheadMs: 400 } });
+    store.stage({ tree: { typeaheadMs: 500 } });
+    store.flush();
+    expect(calls).toBe(0);
+    store.stage({ tree: { typeaheadMs: 400 } });
+    store.flush();
+    expect(calls).toBe(1);
+  });
+
+  it('reads the overrides as installed: mutating the object passed changes nothing until it is set again', () => {
+    const overrides = { tree: { typeaheadMs: 100 } };
+    const store = createKitSettingsStore<Demo>(overrides);
+    let calls = 0;
+    store.subscribe(() => calls++);
+    overrides.tree.typeaheadMs = 200;
+    expect(store.get('tree.typeaheadMs')).toBe(100);
+    store.set(overrides);
+    expect(store.get('tree.typeaheadMs')).toBe(200);
+    expect(calls).toBe(1);
+  });
+
+  it('reads a non-enumerable field nowhere, as no notice would tell of it', () => {
+    const tree = {};
+    Object.defineProperty(tree, 'typeaheadMs', { value: 300, enumerable: false });
+    const parent = createKitSettingsStore<Demo>({ tree: { typeaheadMs: 500 } });
+    const store = createKitSettingsStore<Demo>({ tree } as never, parent);
+    expect(store.get('tree.typeaheadMs')).toBe(500);
+  });
+
   it('passes a parent\'s change on to its own listeners, and lets go once it has none', () => {
     const parent = createKitSettingsStore<Demo>({});
     const child = createKitSettingsStore<Demo>({}, parent);
@@ -48,6 +81,19 @@ describe('createKitSettingsStore', () => {
     // @ts-expect-error an area is not a leaf
     const area: KitSettingPath<Demo> = 'tree';
     expect([ok, area]).toHaveLength(2);
+  });
+
+  it('types no path for a key holding a dot, at any depth', () => {
+    interface Dotted {
+      'editor.snap': boolean;
+      editor: { grid: boolean; 'snap.size': number };
+    }
+    const ok: KitSettingPath<Dotted> = 'editor.grid';
+    // @ts-expect-error a key holding a dot has no path: it would read as another leaf's
+    const top: KitSettingPath<Dotted> = 'editor.snap';
+    // @ts-expect-error nor does one deeper down
+    const deep: KitSettingPath<Dotted> = 'editor.snap.size';
+    expect([ok, top, deep]).toHaveLength(3);
   });
 });
 

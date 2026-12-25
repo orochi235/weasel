@@ -33,5 +33,6 @@ export function isContainingBlock(
   if (!root && style?.display === 'contents') return false;
   if (position !== 'fixed' && position !== 'absolute') return true;
   if (!style) return false;
-  return (position === 'absolute' && style.position !== 'static') || holdsFixed(style, root);
+  // An empty computed position (jsdom's, for one never set) is its initial value, `static`.
+  return (position === 'absolute' && (style.position || 'static') !== 'static') || holdsFixed(style, root);
 }

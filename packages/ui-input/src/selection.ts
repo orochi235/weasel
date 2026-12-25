@@ -130,7 +130,12 @@ export function createSelectionModel<V>(spec: SelectionSpec<V>, values: readonly
             working = next;
             spec.onChange([...next]);
           },
-          revert: () => { if (working !== initial) spec.onChange([...initial]); },
+          // The edit goes on from what it put back, so a later `set` is measured against that.
+          revert: () => {
+            if (working === initial) return;
+            working = initial;
+            spec.onChange([...initial]);
+          },
         }, 'multiple', initial);
       },
     };
@@ -164,22 +169,32 @@ export function createSelectionModel<V>(spec: SelectionSpec<V>, values: readonly
           working = next;
           choose(next);
         },
-        revert: () => { if (!same(working, initial)) choose(initial); },
+        revert: () => {
+          if (same(working, initial)) return;
+          working = initial;
+          choose(initial);
+        },
       }, 'single', initial);
     },
   };
 }
 
-/** The selection of items that each own their state: any number on, and any mixed. */
-export function createEachSelectionModel(items: readonly OwnSelection[]): SelectionModel {
+/**
+ * The selection of items that each own their state: any number on, and any mixed. `keys` names each item's identity,
+ * one per item in order (a segment's value, say), so an edit continued on a later model (`edit(from)`) puts each item
+ * back by its key after the items are removed or reordered: an item gone since the edit began is skipped, and one
+ * that was not there at its start is left alone. Without `keys`, items are matched by index.
+ */
+export function createEachSelectionModel(items: readonly OwnSelection[], keys?: readonly unknown[]): SelectionModel {
   const stateOf = (item: OwnSelection | undefined): SelectState => (item?.mixed ? 'mixed' : item?.selected ? 'on' : 'off');
+  const keyOf = (i: number): unknown => (keys ? keys[i] : i);
   return {
     mode: 'multiple',
     followsFocus: false,
     stateOf: (i) => stateOf(items[i]),
     press: (i) => items[i]!.onChange(stateOf(items[i]) !== 'on'),
     edit: (from) => {
-      const initial = startFrom<readonly SelectState[]>(from, 'each', items.map(stateOf));
+      const initial = startFrom<ReadonlyMap<unknown, SelectState>>(from, 'each', new Map(items.map((item, i) => [keyOf(i), stateOf(item)])));
       const working = items.map(stateOf);
       // An index past the list is an item gone since the edit began, and is left alone.
       const set = (i: number, to: boolean): void => {
@@ -195,7 +210,7 @@ export function createEachSelectionModel(items: readonly OwnSelection[]): Select
         // An item that started mixed has no one value to report, so it is left as the edit left it.
         revert: () => {
           working.forEach((state, i) => {
-            const was = initial[i];
+            const was = initial.get(keyOf(i));
             if (was === undefined || was === 'mixed' || state === was) return;
             set(i, was === 'on');
           });
@@ -245,8 +260,8 @@ export function soloFrom(
  * An Alt-sweep over `model` from a press on item `from`: the items reached so far on and every other one off,
  * worked out each time from the states at the press, never from the last step. Until a second item is reached it
  * is {@link soloFrom}'s solo of `from`, so a sweep that never leaves it can turn every item back on. An item
- * `enabled` refuses at the press is neither reached nor changed, and one it refuses at a later step is not changed
- * by that step; `revert` puts back the press-time states. A single selection sweeps as {@link sweepFrom} does, over
+ * `enabled` refuses at the press, or as it is reached, is not reached, and one it refuses at a later step is not
+ * changed by that step; `revert` puts back the press-time states. A single selection sweeps as {@link sweepFrom} does, over
  * the items `enabled` lets through.
  */
 export function soloSweepFrom(
@@ -266,7 +281,8 @@ export function soloSweepFrom(
   return {
     reach: (i) => {
       const key = String(i);
-      if (!states.has(key) || keep.has(key)) return;
+      // An item disabled as it is reached is not reached: enabled later, it is still not one the sweep kept.
+      if (!states.has(key) || keep.has(key) || !enabled(i)) return;
       keep.add(key);
       const targets = keep.size === 1 ? soloTargets(states, keep) : new Map([...states.keys()].map((k) => [Number(k), keep.has(k)]));
       // An item disabled since the press is left as it is now.

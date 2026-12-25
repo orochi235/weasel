@@ -43,7 +43,8 @@ export interface Edit<P> {
   draft(next: P): void;
   /** Ends the edit at `next`, or at `now()`. One that ends where it began is canceled instead. */
   commit(next?: P): void;
-  /** Ends the edit unkept, putting back `to`, or `from`. */
+  /** Ends the edit unkept, putting back `to`, or `from` when none is given. A whole-value edit reads an explicit
+   *  `undefined` as the value to put back, as `commit` does; call `cancel()` with no argument for `from`. */
   cancel(to?: P): void;
 }
 
@@ -229,7 +230,9 @@ function openEdit<V, P>(
       inTurn(() => { if (tell) onInput?.(whole); }, () => onChange?.(whole));
     },
     cancel(...to) {
-      if (open) putBack(to.length > 0 && to[0] !== undefined ? to[0] : from);
+      // Given as commit's is: an explicit undefined is a value a whole edit can put back.
+      const given = to.length > 0 && (to[0] !== undefined || (part as unknown) === WHOLE);
+      if (open) putBack(given ? (to[0] as P) : from);
     },
   };
   const running: Running<V> = {

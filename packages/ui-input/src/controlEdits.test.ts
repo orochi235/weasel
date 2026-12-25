@@ -24,6 +24,19 @@ function control<V>(value: V, { previews = true, keep = (v: V) => v, on = {} }: 
 }
 
 describe('createControlEdits', () => {
+  it('puts back an explicit undefined a whole-value cancel is given, and where it began given none', () => {
+    const named = control<string | undefined>('named');
+    const edit = named.edits.begin()!;
+    edit.input('other');
+    edit.cancel(undefined);
+    expect(named.log).toEqual([['input', 'other'], ['input', undefined], ['cancel']]);
+    const plain = control<string | undefined>('named');
+    const again = plain.edits.begin()!;
+    again.input('other');
+    again.cancel();
+    expect(plain.log).toEqual([['input', 'other'], ['input', 'named'], ['cancel']]);
+  });
+
   it('reaches what the owner wrote back, and its last input where the owner wrote nothing', () => {
     const clamps = control(1, { keep: (v) => Math.min(v, 3) });
     const clamped = clamps.edits.begin()!;
