@@ -78,8 +78,9 @@ export function scoreBar(
   const chord = scoreChord(params, Math.floor(bar / params.harmonicRhythm), opts.tonic);
   const swell: Envelope = { attack: params.attack, release: params.attack };
   const held = params.articulation === 'sustained';
+  // Each event gets its own envelope: the events are the caller's to arrange, and an edit to one must reach no other.
   const note = (step: number, length: number, midi: number, level: number, envelope: Envelope): PatternNote => ({
-    step, length, pitch: { midi }, gain: gain * level, envelope,
+    step, length, pitch: { midi }, gain: gain * level, envelope: { ...envelope },
     wave: held ? 'sine' : 'triangle',
     ...(opts.bus === undefined ? {} : { bus: opts.bus }),
   });

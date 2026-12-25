@@ -100,4 +100,15 @@ describe('scoreBar', () => {
       expect(peaks.sfx).toBeLessThanOrEqual(32);
     }
   });
+
+  it('gives every event an envelope of its own', () => {
+    for (const name of ['investigation', 'dread', 'urgency']) {
+      const p = { ...params(name), layers: 4 };
+      const bar = scoreBar(p, 8);
+      const before = scoreBar(p, 8).map((e) => ({ ...e.envelope }));
+      bar[0].envelope!.release = 9999;
+      expect(bar.slice(1).map((e) => e.envelope!.release)).not.toContain(9999);
+      expect(scoreBar(p, 8).map((e) => e.envelope)).toEqual(before);
+    }
+  });
 });
