@@ -83,18 +83,23 @@ export interface SemanticCommon {
   readonly check?: { readonly contrast: number; readonly against: readonly string[] };
 }
 
+/** What a rule that lands on a ramp step may carry: a ramp step is a color, so its `type`, if written, is `color`. */
+export type RampRuleCommon = Omit<SemanticCommon, 'type'> & { readonly type?: 'color' };
+
 /** A named step of a ramp. */
-export type StepRule = SemanticCommon & { readonly ramp: string; readonly step: Varying<string> };
+export type StepRule = RampRuleCommon & { readonly ramp: string; readonly step: Varying<string> };
 /**
  * `offset` steps from wherever `from` lands on its ramp. `away` moves toward the ramp's farther end; `lighter` and
  * `darker` read which end is which from the ramp's colors.
  */
-export type OffsetRule = SemanticCommon & { readonly from: string; readonly offset: number; readonly dir: 'lighter' | 'darker' | 'away' };
+export type OffsetRule = RampRuleCommon & { readonly from: string; readonly offset: number; readonly dir: 'lighter' | 'darker' | 'away' };
 /**
- * The step of `ramp` nearest the surfaces that clears WCAG `contrast.min` against every token in `against`. When no
- * step does, the best one is used and a `contrast-unmet` issue reported.
+ * A step of `ramp` that clears WCAG `contrast.min` against every token in `against`: the first that does walking away
+ * from the surfaces toward the ramp end farther from them in lightness, then walking away from them toward the other
+ * end, then the best-contrasting step between the surfaces. When no step clears, the best one is used and a
+ * `contrast-unmet` issue reported.
  */
-export type ContrastRule = SemanticCommon & { readonly ramp: string; readonly contrast: { readonly min: number; readonly against: readonly string[] } };
+export type ContrastRule = RampRuleCommon & { readonly ramp: string; readonly contrast: { readonly min: number; readonly against: readonly string[] } };
 /** An alias of another token, optionally at an alpha. */
 export type RefRule = SemanticCommon & { readonly ref: string; readonly alpha?: number };
 /** A fixed value. */

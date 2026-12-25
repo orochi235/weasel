@@ -229,17 +229,25 @@ const gatesOf = (c: Constraints): Gates => ({
 
 /** Whether these final colors meet `c`'s gates. */
 export function meetsGates(hexes: readonly string[], c: Constraints): boolean {
-  return penalty(hexes.map((h) => measure(h, c.surface)), gatesOf(c)) === 0;
+  return gateShortfall(hexes, c) === 0;
+}
+
+/** What {@link searchHues} found: the free hues, and whether they meet every gate. */
+export interface HueSearch {
+  readonly hues: number[];
+  readonly feasible: boolean;
 }
 
 /**
- * Search hue positions that maximize mean chroma subject to the gates.
+ * Search hue positions that maximize mean chroma subject to the gates. When no placement meets them, the hues are the
+ * one that came closest, by least shortfall and then by mean chroma. Null only when there are more anchors than
+ * `count`, which leaves no hue to place.
  *
  * Seeds matter: a uniform 360/n ring can never open a `2 * minHueGap` hole
  * around a pinned hue, so with anchors the seeds spread across the arc the
  * anchors leave free instead.
  */
-export function searchHues(c: Constraints): number[] | null {
+export function searchHues(c: Constraints): HueSearch | null {
   const g = gatesOf(c);
   const anchors = c.anchors.map((a) => measure(toHexPreview(a), c.surface));
   const freeCount = c.count - c.anchors.length;
@@ -250,14 +258,27 @@ export function searchHues(c: Constraints): number[] | null {
     const m = metaFor(free);
     return m.reduce((sum, x) => sum + x.chroma, 0) / m.length;
   };
-  if (freeCount === 0) return penalty(metaFor([]), g) > 0 ? null : [];
+  if (freeCount === 0) return { hues: [], feasible: penalty(metaFor([]), g) === 0 };
 
   let best: number[] | null = null;
   let bestScore = -1;
+  // The closest miss, kept for when nothing meets the gates.
+  let near: number[] = [];
+  let nearPenalty = Infinity;
+  let nearScore = -1;
   const huedAnchors = c.anchors.filter((_, i) => anchors[i].hued).map((a) => a.hue);
   for (const seed of seedRings(freeCount, huedAnchors, g.minGapDeg)) {
     const repaired = penalty(metaFor(seed), g) > 0 ? descend(seed, anchors, at, g, false, false) : seed;
-    if (penalty(metaFor(repaired), g) > 0) continue;
+    const short = penalty(metaFor(repaired), g);
+    if (short > 0) {
+      const s = score(repaired);
+      if (short < nearPenalty || (short === nearPenalty && s > nearScore)) {
+        near = repaired;
+        nearPenalty = short;
+        nearScore = s;
+      }
+      continue;
+    }
     const tuned = descend(repaired, anchors, at, g, true, true);
     if (penalty(metaFor(tuned), g) > 0) continue;
     const s = score(tuned);
@@ -266,5 +287,10 @@ export function searchHues(c: Constraints): number[] | null {
       best = tuned;
     }
   }
-  return best;
+  return best ? { hues: best, feasible: true } : { hues: near, feasible: false };
+}
+
+/** How far `hexes` fall short of `c`'s gates, in the search's one number; zero when they meet them. */
+export function gateShortfall(hexes: readonly string[], c: Constraints): number {
+  return penalty(hexes.map((h) => measure(h, c.surface)), gatesOf(c));
 }

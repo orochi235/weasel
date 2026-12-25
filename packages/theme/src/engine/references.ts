@@ -30,53 +30,59 @@ export function checkReferences(tokens: Readonly<Record<string, RawToken>>, fail
 }
 
 /**
- * Types every untyped token from what its reference chain ends on; a pin with nothing to go on takes the type of what the
- * rule under it reaches, which is also written into `generated`. Final tokens are typed before rule values are read, and
- * again whenever a rule value typed one, so no lookup sees a half-typed chain. Runs after `checkReferences`, so chains end.
+ * Types every untyped token from what its reference chain reaches. An untyped pin takes the type of the token it
+ * replaces, as its documentation promises, which is also written into `generated`; only when that gives none does the
+ * pin's own reference type it. Every type is worked out from the declared ones before any is written, so the answer
+ * does not depend on the order tokens were typed in. Runs after `checkReferences`, so a reference chain ends, though
+ * one through `generated` can come back around, which `seen` stops.
  */
 export function inferTypes(tokens: Record<string, RawToken>, provenance: Record<string, Provenance>, failed: ReadonlySet<string>, issues: Issue[]): void {
-  for (let changed = true; changed; ) {
-    changed = false;
-    const memo = new Map<string, string>();
-    const typeOf = (start: string): string => {
-      const trail: string[] = [];
-      let type = UNTYPED;
-      for (let name = start, token = getOwn(tokens, name); token !== undefined; ) {
-        const known = memo.get(name);
-        if (known !== undefined) {
-          type = known;
-          break;
-        }
-        trail.push(name);
-        if (token.type !== UNTYPED) {
-          type = token.type;
-          break;
-        }
-        const next = refName(token.value);
-        if (next === undefined) break;
-        name = next;
-        token = getOwn(tokens, name);
-      }
-      for (const name of trail) {
-        const token = getOwn(tokens, name)!;
-        if (type !== UNTYPED && token.type === UNTYPED) setOwn(tokens, name, { ...token, type });
-        memo.set(name, type);
-      }
-      return type;
-    };
-    for (const name of Object.keys(tokens)) typeOf(name);
-    for (const name of Object.keys(tokens)) {
-      const p = getOwn(provenance, name)!;
-      const generated = p.generated;
-      const target = generated?.type === UNTYPED ? refName(generated.value) : undefined;
-      const type = target === undefined ? UNTYPED : typeOf(target);
-      if (!generated || type === UNTYPED) continue;
-      setOwn(provenance, name, { ...p, generated: { ...generated, type } });
-      if (tokens[name].type === UNTYPED) {
-        setOwn(tokens, name, { ...tokens[name], type });
-        changed = true;
-      }
+  /** A walk's answer, and whether it came back around to a name it passed; only one that did not is the same from any start. */
+  interface Walk {
+    readonly type: string;
+    readonly cut: boolean;
+  }
+  const settled = new Map<string, string>();
+  const walkValue = (t: RawToken, seen: ReadonlySet<string>): Walk => {
+    if (t.type !== UNTYPED) return { type: t.type, cut: false };
+    const next = refName(t.value);
+    return next === undefined ? { type: UNTYPED, cut: false } : walk(next, seen);
+  };
+  /** The type a reference to `name` takes; UNTYPED when nothing it reaches says. */
+  const walk = (name: string, seen: ReadonlySet<string>): Walk => {
+    const token = getOwn(tokens, name);
+    if (token === undefined) return { type: UNTYPED, cut: false };
+    if (token.type !== UNTYPED) return { type: token.type, cut: false };
+    const known = settled.get(name);
+    if (known !== undefined) return { type: known, cut: false };
+    if (seen.has(name)) return { type: UNTYPED, cut: true };
+    const on = new Set([...seen, name]);
+    const generated = getOwn(provenance, name)?.generated;
+    const replaced = generated === undefined ? { type: UNTYPED, cut: false } : walkValue(generated, on);
+    let out = replaced;
+    if (replaced.type === UNTYPED) {
+      const next = refName(token.value);
+      const own = next === undefined ? { type: UNTYPED, cut: false } : walk(next, on);
+      out = { type: own.type, cut: replaced.cut || own.cut };
     }
+    if (!out.cut) settled.set(name, out.type);
+    return out;
+  };
+  const typeOf = (name: string, seen: ReadonlySet<string>) => walk(name, seen).type;
+  const typeOfValue = (t: RawToken, seen: ReadonlySet<string>) => walkValue(t, seen).type;
+
+  const typed = Object.keys(tokens).map((name) => [name, typeOf(name, new Set())] as const);
+  const generatedTypes = Object.keys(tokens).map((name) => {
+    const generated = getOwn(provenance, name)?.generated;
+    return [name, generated === undefined ? UNTYPED : typeOfValue(generated, new Set([name]))] as const;
+  });
+  for (const [name, type] of typed) {
+    const token = getOwn(tokens, name)!;
+    if (type !== UNTYPED && token.type === UNTYPED) setOwn(tokens, name, { ...token, type });
+  }
+  for (const [name, type] of generatedTypes) {
+    const p = getOwn(provenance, name)!;
+    if (type !== UNTYPED && p.generated?.type === UNTYPED) setOwn(provenance, name, { ...p, generated: { ...p.generated, type } });
   }
   for (const [name, token] of Object.entries(tokens)) {
     // A reference is typed by what it reaches, reported there; a name whose production failed was reported then.

@@ -3,6 +3,8 @@ import type { ThemeDefinition } from '../model/definition';
 import { axisDependencies } from './deps';
 import { derive } from './derive';
 import { mergeChain } from './merge';
+import { bakeChain } from './bake';
+import { tokenAt } from '../model/chainTokens';
 
 const base: ThemeDefinition = {
   name: 'base',
@@ -218,5 +220,64 @@ describe('a child entry declared at only some selections', () => {
     } as unknown as ThemeDefinition;
     const all: Record<string, ThemeDefinition> = { p: parent, c: child };
     expect(axisDependencies(child, (n) => all[n])['r-a'].all).toEqual(['mode']);
+  });
+});
+
+describe('a three-theme chain whose grandchild adds an axis value', () => {
+  const root: ThemeDefinition = {
+    name: 'root',
+    axes: { density: { default: 'comfortable', values: { comfortable: {}, compact: {} } } },
+    ramps: { a: { kind: 'lightness', steps: ['b-c'], lightness: { by: 'density', comfortable: [0.9, 0.2], compact: [0.8, 0.3] } } },
+    pins: { edge: { value: '#111111', type: 'color' } },
+  };
+  const middle: ThemeDefinition = {
+    name: 'middle',
+    extends: 'root',
+    axes: { mode: { default: 'dark', values: { dark: {}, light: {} } } },
+    ramps: { 'a-b': { kind: 'lightness', steps: { by: 'mode', dark: ['c'], light: ['c'], dim: ['d'] }, lightness: [0.5, 0.5] } },
+    pins: { edge: { by: 'mode', light: { value: '#eeeeee', type: 'color' } } },
+  };
+  const leaf: ThemeDefinition = { name: 'leaf', extends: 'middle', axes: { mode: { default: 'dark', values: { dim: {} } } } };
+  const chain: Record<string, ThemeDefinition> = { root, middle };
+  const lookup = (n: string) => chain[n];
+
+  it('keeps an inherited step a middle theme replaces at every value but the added one', () => {
+    expect(derive(leaf, { mode: 'dim' }, lookup).tokens['a-b-c']).toBeDefined();
+    expect(axisDependencies(leaf, lookup)['a-b-c'].all).toContain('density');
+  });
+
+  it('fills a middle theme pin from its parent at the added value', () => {
+    const { tokens, issues } = derive(leaf, { mode: 'dim' }, lookup);
+    expect(issues).toEqual([]);
+    expect(tokens.edge.value).toBe('#111111');
+  });
+});
+
+describe('a child component with a branch at only some selections', () => {
+  const axes = { mode: { default: 'dark', values: { dark: {}, light: {} } } };
+  const child: ThemeDefinition = { name: 'child', extends: 'parent', components: { badge: { by: 'mode', dark: { value: '#000000', type: 'color' } } } };
+  const parents: Record<string, object> = {
+    pin: { pins: { badge: { value: '#ffffff', type: 'color' } } },
+    semantic: { semantics: { badge: { value: '#ffffff', type: 'color' } } },
+    component: { components: { badge: { value: '#ffffff', type: 'color' } } },
+  };
+
+  for (const [kind, layers] of Object.entries(parents)) {
+    it(`lets the parent's ${kind} supply the name where it has none, as the baked chain does`, () => {
+      const parent = { name: 'parent', axes, ...layers } as ThemeDefinition;
+      const lookup = (n: string) => (n === 'parent' ? parent : undefined);
+      const light = derive(child, { mode: 'light' }, lookup);
+      expect(light.issues).toEqual([]);
+      expect(light.tokens.badge.value).toBe('#ffffff');
+      expect(tokenAt(bakeChain(child, lookup), 'badge', { mode: 'light' })?.value).toBe('#ffffff');
+      expect(derive(child, { mode: 'dark' }, lookup).tokens.badge.value).toBe('#000000');
+      expect(axisDependencies(child, lookup).badge.own).toEqual(['mode']);
+    });
+  }
+
+  it('still reports the missing branch where nothing inherited supplies the name', () => {
+    const parent: ThemeDefinition = { name: 'parent', axes };
+    const { issues } = derive(child, { mode: 'light' }, (n) => (n === 'parent' ? parent : undefined));
+    expect(issues).toEqual([{ kind: 'missing-axis-value', path: 'components.badge', axis: 'mode', value: 'light' }]);
   });
 });

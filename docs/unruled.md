@@ -36,6 +36,15 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   changed under it, by an undo, a redo or another writer, is dropped rather than followed: it keeps what its owner's
   `markIdentity` answered when it was selected, and once the value at its index no longer equals that, it reads as no
   mark, so Delete acts on nothing. An extension that gives no identity keeps the index alone.
+## Audit scour fix 1714 (2026-12-24): theme engine
+
+- 2026-12-24 (the ruling's direction, scour fix 1714): a categorical palette that cannot meet its gates is the
+  placement that came closest to them, by least shortfall and then by mean chroma, reported `feasible: false`. An
+  even ring of free hues placed from 0 degrees, with no regard for the anchors or the gates, was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1714): a step, offset or contrast semantic rule with a `type` other
+  than `color` is refused as `invalid` and makes no token, and the three rule types narrow `type` to `'color'`: each
+  lands on a ramp step, which is a color. Honoring the declared type, filing the step's color under that DTCG group,
+  was the alternative.
 
 ## Audit scour fix 1701 (2026-12-24): diagram label room
 

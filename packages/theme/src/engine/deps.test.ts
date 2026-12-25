@@ -73,6 +73,53 @@ describe('axisDependencies', () => {
     expect(got['tint-1']).toEqual({ own: [], all: [] });
   });
 
+  it('reads an axis value or a step named description, which are names and not text', () => {
+    const def: ThemeDefinition = {
+      ...D,
+      axes: { ...D.axes, tone: { default: 'preview', values: { preview: {}, description: {} } } },
+      seeds: { ...D.seeds, brand: { by: 'mode', dark: '#335577', light: '#557799' } },
+      ramps: {
+        ...D.ramps,
+        tint: { kind: 'lightness', steps: ['description', '2'], lightness: [0.5, 0.4], anchor: { description: '{seeds.brand}' } },
+      },
+      components: { badge: { by: 'tone', preview: '#ffffff', description: '{space-md}' } },
+    };
+    const got = axisDependencies(def);
+    expect(got.badge).toEqual({ own: ['tone'], all: ['density', 'tone'] });
+    expect(got['tint-2'].own).toEqual(['mode']);
+  });
+
+  it('follows the reference a seed holds, from a pin, a component, or a literal semantic that names it', () => {
+    const got = axisDependencies({
+      ...D,
+      seeds: { ...D.seeds, gap: '{space-md}' },
+      pins: { ...D.pins, 'pin-gap': '{seeds.gap}' },
+      components: { 'chip-gap': '{seeds.gap}' },
+      semantics: { ...D.semantics, 'lit-gap': { value: '{seeds.gap}', type: 'dimension' } },
+    });
+    for (const name of ['pin-gap', 'chip-gap', 'lit-gap']) expect(got[name]).toEqual({ own: [], all: ['density'] });
+  });
+
+  it('counts an offset from a component whose seed names a ramp step along that ramp', () => {
+    const got = axisDependencies({
+      ...D,
+      seeds: { ...D.seeds, light: '{gray-50}' },
+      components: { chip: '{seeds.light}' },
+      semantics: { hover: { from: 'chip', offset: 1, dir: 'darker' } },
+      pins: { 'gray-900': { by: 'mode', dark: '#000000', light: '#111111' } },
+    });
+    expect(got.hover.all).toEqual(['mode']);
+  });
+
+  it('counts an offset from a literal semantic alias along the ramp it names', () => {
+    const got = axisDependencies({
+      ...D,
+      semantics: { base: { value: '{gray-50}', type: 'color' }, hover: { from: 'base', offset: 1, dir: 'darker' } },
+      pins: { 'gray-900': { by: 'mode', dark: '#000000', light: '#111111' } },
+    });
+    expect(got.hover.all).toEqual(['mode']);
+  });
+
   it('follows a reference written with its type group, as resolveTheme reads it', () => {
     const grouped = axisDependencies({ ...D, pins: { ...D.pins, rim: '{color.surface}' } });
     expect(grouped.rim).toEqual({ own: [], all: ['mode'] });

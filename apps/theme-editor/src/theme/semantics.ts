@@ -127,14 +127,17 @@ export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps,
     ...(current.description !== undefined ? { description: current.description } : {}),
     ...(current.check !== undefined ? { check: current.check } : {}),
   };
+  // A rule landing on a ramp step makes a color, and refuses any other type.
+  const { type, ...untyped } = common;
+  const onRamp = { ...untyped, ...(type === 'color' ? { type } : {}) };
   const first = firstRamp(ramps);
   switch (kind) {
     case 'step':
-      return { ...common, ramp: first![0], step: first![1][0]! };
+      return { ...onRamp, ramp: first![0], step: first![1][0]! };
     case 'offset':
-      return { ...common, from: targets.offsetFrom[0]!, offset: 1, dir: 'away' };
+      return { ...onRamp, from: targets.offsetFrom[0]!, offset: 1, dir: 'away' };
     case 'contrast':
-      return { ...common, ramp: first![0], contrast: { min: 4.5, against: [targets.surfaces[0]!] } };
+      return { ...onRamp, ramp: first![0], contrast: { min: 4.5, against: [targets.surfaces[0]!] } };
     case 'ref':
       return { ...common, ref: first ? `${first[0]}-${first[1][0]}` : targets.refs[0]! };
     case 'literal':
