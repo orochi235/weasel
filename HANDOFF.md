@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): fourth batch in its full run, start here
+## Merging weasel by hand (2026-12-25, msb account): fourth batch has three fixes left, start here
 
 Mike, word for word:
 
@@ -19,7 +19,7 @@ it, 8 after the third. Two of those are 1705's old `-b1` and `-b2` branches, whi
 with ledgers recorded and worktrees gone. The third's confirming run went red on one theme test, `tokens.test.ts`, that timed out on a crowded keiei; it takes 0.8 s,
 passed in the full run, and passed alone at the tip, so the batch landed on that.
 
-**Waiting on Mike:** whether to push `main`, asked at ~00:55 and again at ~01:10.
+**Waiting on Mike:** whether to push `main`, asked at ~00:55 and several times since. Also 1748's departure from the D15 ruling (below); I recommended accepting it.
 
 **Fourth batch**: `batch/2026-12-25-hand4`, worktree `.worktrees/batch-2026-12-25-hand4`, closed at 415d483cf3. It holds 1744, 1745, and `reorder-edge-scroll`
 (Mike's direct ask: a reorder drag scrolls its list at an edge). Before the full run, the changed tests (39 jsdom files, 3 browser files), both typechecks, and
@@ -51,7 +51,8 @@ in `packages/react/src/index.ts`: export both `borderBoxOf` and `observeLaidOut`
 d286b03835; two `major` changesets; merges clean onto the fourth; its lanes layout does about twice the scene builds, estimated and not measured, so it wants a
 `docs/PERF.md` entry or a benchmark), 1746 (green, `scour1746-group-b1` at 39850d000d; five `major` changesets; conflicts with the fourth: packages/core/src/canvas/deps/pathEditCommits.ts; packages/core/src/interactions/actions/transformFinish.ts; packages/editing/src/actions/resize/frame.ts; it adds core exports, `landedRootOf` and
 `CarriedWorld`, so run `npm run inventory:core -- --update` on the batch: its own run of that was on teitou and is not to be trusted), 1748 (green, `scour1748-group-b1` at 4c87c3669b; a `minor` labkit
-changeset; merges clean onto the fourth; its D15 departs from the ruling, which Mike is to look at: `docs/unruled.md` on the branch), 1750 (green, `scour1750-group-b1` at 677bea1d64; one `major` changeset, in prefs-kernel; merges clean onto the fourth), and whatever else is green by then. Message the guided-drive session for its list: it is holding further tips until asked. The guided-drive session ("Weasel skulkr guided fix rounds") sent these. It commits nothing more to a
+changeset; merges clean onto the fourth; its D15 departs from the ruling, which Mike is to look at: `docs/unruled.md` on the branch), 1750 (green, `scour1750-group-b1` at 677bea1d64; one `major` changeset, in prefs-kernel; merges clean onto the fourth), and whatever else is green by then. Message the guided-drive session for its list: it was told at ~02:05 to hold further tips until asked, and has since passed
+to a new session of the same name (started 03:22), so repeat the list of branches already spoken for. The guided-drive session ("Weasel skulkr guided fix rounds") sent these. It commits nothing more to a
 branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
 
 `ramps` is in that batch too (green and reviewed, tip 7547de4ca1; the shared color ramp; `major` changesets; merges clean onto the fourth). It moves blits to
