@@ -31,11 +31,6 @@ export interface MarkerSiteRequest {
   start: boolean;
   mid: boolean;
   end: boolean;
-  /** A fixed angle, radians, the start head points at instead of along the line (a marker's numeric `orient`).
-   *  A seated head turns about its back on the cut, so its anchor sits `inset` out along this angle. */
-  startAngle?: number;
-  /** The same for the end head. */
-  endAngle?: number;
 }
 
 const EPS = 1e-9;
@@ -79,8 +74,7 @@ function prevDistinct(pl: Polyline, i: number): number {
  * `fromClosed` marks an open run cut from a closed subpath, which takes no start or end site.
  * A head the line stops `insets` short of is seated on the shortened line: its back on the
  * line's cut end and its axis along the line there, so a curving shaft enters the back of the
- * head square. Its tip then sits `inset` past the cut, along that axis; a head held at a fixed
- * angle (`startAngle`, `endAngle`) keeps its back on the cut and points its axis that way. Both ends are cut
+ * head square. Its tip then sits `inset` past the cut, along that axis. Both ends are cut
  * together, as the ribbon cuts them, so where the insets eat the whole run both heads sit on
  * the line's own ends.
  */
@@ -116,60 +110,53 @@ export function markerSitesOnCut(
   // A line the trim left whole, a closed one, gives no cut end to seat on.
   const seatOn = cut === pl ? null : cut;
   if (want.start && !fromClosed) {
-    const seat = seated(seatOn, insets.start ?? 0, 'start', want.startAngle);
+    const seat = seated(seatOn, insets.start ?? 0, 'start');
     if (seat) {
       // Reversed, so a start head points away from the line body the way an
       // end head does. SVG spells this `auto-start-reverse`; here it is the
       // only behavior.
-      out.push({ ...seat, role: 'start' });
+      out.push({ x: seat.x, y: seat.y, angle: Math.atan2(seat.dy, seat.dx), role: 'start' });
     } else {
       const j = nextDistinct(pl, 0, n);
       const d = j >= 0 ? dir(pl, 0, j)! : X_AXIS;
-      out.push({ x: pl.points[0], y: pl.points[1], angle: want.startAngle ?? Math.atan2(-d.y, -d.x), role: 'start' });
+      out.push({ x: pl.points[0], y: pl.points[1], angle: Math.atan2(-d.y, -d.x), role: 'start' });
     }
   }
 
   if (want.mid) out.push(...midSites(pl, sources));
 
   if (want.end && !fromClosed) {
-    const seat = seated(seatOn, insets.end ?? 0, 'end', want.endAngle);
+    const seat = seated(seatOn, insets.end ?? 0, 'end');
     if (seat) {
-      out.push({ ...seat, role: 'end' });
+      out.push({ x: seat.x, y: seat.y, angle: Math.atan2(seat.dy, seat.dx), role: 'end' });
     } else {
       const last = n - 1;
       const p = prevDistinct(pl, last);
       const d = p >= 0 ? dir(pl, p, last)! : X_AXIS;
-      out.push({ x: pl.points[last * 2], y: pl.points[last * 2 + 1], angle: want.endAngle ?? Math.atan2(d.y, d.x), role: 'end' });
+      out.push({ x: pl.points[last * 2], y: pl.points[last * 2 + 1], angle: Math.atan2(d.y, d.x), role: 'end' });
     }
   }
 
   return out;
 }
 
-/** Where a head the line stops `inset` short of at `end` goes, and the angle it points at: its back on `cut`'s
- *  end, the line with both ends stopped short, and its anchor `inset` out from there along that angle, which is
- *  `fixed` where given and otherwise the line's outward direction there. `null` with no inset, or when the insets
- *  eat the whole line. */
-function seated(
-  cut: Polyline | null, inset: number, end: 'start' | 'end', fixed: number | undefined,
-): { x: number; y: number; angle: number } | null {
+/** Where a head the line stops `inset` short of at `end` goes, and the outward
+ *  direction it points: `inset` on from `cut`'s end, the line with both ends
+ *  stopped short, along its last direction there. `null` with no inset, or when
+ *  the insets eat the whole line. */
+function seated(cut: Polyline | null, inset: number, end: 'start' | 'end'): { x: number; y: number; dx: number; dy: number } | null {
   if (!(inset > 0) || cut === null) return null;
   const m = cut.points.length / 2;
-  let back: number, d: { x: number; y: number } | null;
   if (end === 'end') {
     const p = prevDistinct(cut, m - 1);
-    back = m - 1;
-    d = p >= 0 ? dir(cut, p, m - 1) : null;
-  } else {
-    const j = nextDistinct(cut, 0, m);
-    back = 0;
-    const inward = j >= 0 ? dir(cut, 0, j) : null;
-    d = inward && { x: -inward.x, y: -inward.y };
+    const d = p >= 0 ? dir(cut, p, m - 1) : null;
+    if (!d) return null;
+    return { x: cut.points[(m - 1) * 2] + d.x * inset, y: cut.points[(m - 1) * 2 + 1] + d.y * inset, dx: d.x, dy: d.y };
   }
+  const j = nextDistinct(cut, 0, m);
+  const d = j >= 0 ? dir(cut, 0, j) : null;
   if (!d) return null;
-  const angle = fixed ?? Math.atan2(d.y, d.x);
-  const [ux, uy] = fixed === undefined ? [d.x, d.y] : [Math.cos(fixed), Math.sin(fixed)];
-  return { x: cut.points[back * 2] + ux * inset, y: cut.points[back * 2 + 1] + uy * inset, angle };
+  return { x: cut.points[0] - d.x * inset, y: cut.points[1] - d.y * inset, dx: -d.x, dy: -d.y };
 }
 
 /** Each authored interior vertex's mid site on `pl`, as {@link markerSites} places them. */

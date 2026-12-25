@@ -199,33 +199,3 @@ describe('mid heads on cut corners', () => {
     ]);
   });
 });
-
-describe('a seated head held at a fixed angle', () => {
-  // Tip at the anchor, rear base one size unit back, inset one, always pointing along +x.
-  const fixedTip = () => registerMarker({
-    id: 'app-fixed-tip', inset: 1, orient: 0,
-    path: ({ size }) => polygonFromPoints([{ x: 0, y: 0 }, { x: -size, y: size / 2 }, { x: -size, y: -size / 2 }]),
-  });
-
-  it('keeps its back on the shaft\'s cut and turns about it, at either end', () => {
-    const dispose = fixedTip();
-    try {
-      // Upward on screen (y down): the shaft stops 2 short of each end.
-      const UP = pathFromD('M0 20 L0 0');
-      const stroke: Stroke = { paint: INK, width: 1, markerStart: { key: 'app-fixed-tip', size: 2 }, markerEnd: { key: 'app-fixed-tip', size: 2 } };
-      const heads = markerHeads(UP, stroke, 1, undefined);
-      expect(heads).toHaveLength(2);
-      for (const [head, cutY] of [[heads[0]!, 18], [heads[1]!, 2]] as const) {
-        const c = head.path.coords;
-        // The rear base's midpoint is on the cut, and the head points along +x from there.
-        expect((c[2] + c[4]) / 2).toBeCloseTo(0, 9);
-        expect((c[3] + c[5]) / 2).toBeCloseTo(cutY, 9);
-        expect(tip(head).angle).toBeCloseTo(0, 9);
-        expect(c[0]).toBeCloseTo(2, 9);
-        expect(c[1]).toBeCloseTo(cutY, 9);
-      }
-    } finally {
-      dispose();
-    }
-  });
-});

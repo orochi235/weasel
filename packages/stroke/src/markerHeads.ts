@@ -141,12 +141,6 @@ export function markerPlacements(
     want[role] = true;
   }
 
-  // A head held at a fixed angle is seated turning about its back, so the sites need that angle.
-  const fixedAngle = (ref: MarkerRef | undefined): number | undefined => {
-    const orient = ref === undefined ? undefined : markerOf(ref)?.orient;
-    return typeof orient === 'number' ? orient : undefined;
-  };
-  const angles = { startAngle: fixedAngle(refs.start), endAngle: fixedAngle(refs.end) };
   const insets = strokeInsets(stroke, strokeWidth);
   const cuts = insets.start > 0 || insets.end > 0;
   const ribbon = spaces.ribbon?.metric ?? null;
@@ -165,7 +159,7 @@ export function markerPlacements(
       const inSpace = space ? ownPoints(pl) : pl;
       if (space) polylineIntoMetric(inSpace, space.metric);
       const cut = shared === pl ? inSpace : shared && trimInSpace(ownPoints(shared), ribbon, space?.metric ?? null, 0, 0);
-      for (const site of markerSitesOnCut(inSpace, { ...want, ...angles }, fromClosed, insets, cut, sources)) {
+      for (const site of markerSitesOnCut(inSpace, want, fromClosed, insets, cut, sources)) {
         const ref: MarkerRef | undefined = refs[site.role];
         if (ref === undefined) continue;
         const entry = markerOf(ref);
