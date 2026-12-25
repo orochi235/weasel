@@ -93,6 +93,12 @@ describe('lexFlowchart', () => {
     ]);
   });
 
+  it('never closes a link\'s text with an arrow on the next line, blanks before the line break or not', () => {
+    for (const blank of ['', '  ', '\t']) {
+      expect(() => lexFlowchart(`flowchart TD\nA -- check${blank}\n--> B`)).toThrow('Mermaid, line 2: a link\'s text after "--" is never closed');
+    }
+  });
+
   it('reads an edge id before a link', () => {
     expect(lex('A e1@--> B e2@-- go --> C')).toEqual([
       'word:A', 'edge-id:e1', 'link:normal>', 'word:B', 'edge-id:e2', 'link:normal>:go', 'word:C',
