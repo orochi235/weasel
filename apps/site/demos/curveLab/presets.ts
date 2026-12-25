@@ -13,11 +13,12 @@ export const CURVE_PRESETS: readonly CurvePreset[] = [
   {
     id: 'smooth-s',
     label: 'Smooth S-curve',
-    description: '3 anchors, all smooth — baseline; all four representations look similar here.',
+    description: 'Four smooth anchors whose curve bends one way, then the other — the baseline; all four representations look similar here.',
     anchors: [
       { x: 60, y: 220 },
-      { x: 200, y: 80 },
-      { x: 340, y: 220 },
+      { x: 160, y: 80 },
+      { x: 240, y: 280 },
+      { x: 340, y: 140 },
     ],
   },
   {

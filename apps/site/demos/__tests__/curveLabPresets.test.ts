@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nurbs } from '@weasel-js/geom/curves';
+import { CURVE_REPS, nurbs } from '@weasel-js/geom/curves';
 import { CURVE_PRESETS } from '../curveLab/presets';
 import { renderHook } from '@testing-library/react';
 import { useScene } from '@weasel-js/core';
@@ -14,6 +14,14 @@ describe('curve lab presets', () => {
     });
     const round = Math.max(...radii) - Math.min(...radii) < 1e-6;
     expect(/exact circle/i.test(preset.description)).toBe(round);
+  });
+
+  it('bends the S-curve both ways in every representation', () => {
+    const { anchors } = CURVE_PRESETS.find((p) => p.id === 'smooth-s')!;
+    for (const rep of Object.values(CURVE_REPS)) {
+      const signs = new Set(Array.from({ length: 129 }, (_, i) => Math.sign(rep.curvatureAt(anchors, i / 128))));
+      expect([signs.has(1), signs.has(-1)], rep.kind).toEqual([true, true]);
+    }
   });
 
   it('keeps the closed loop closed when its seam is dragged', () => {
