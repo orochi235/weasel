@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import {
   createToolOptionValues, prefsToolOptionValues, setToolOption, shareToolOptions, SHARED_TOOL_OPTIONS, toolOptionParams,
@@ -43,6 +45,19 @@ describe('shareBrushSize', () => {
     expect(shareBrushSize(brush(400))).toBe(shareBrushSize(brush(30)));
     expect(shareBrushSize(brush(400), 'other')).not.toBe(shareBrushSize(brush(400)));
     expect(shareBrushSize({})).toBe(shareBrushSize({}, 'other'));
+  });
+
+  it('lets go of a share nothing holds, and makes a new one for its key after', async () => {
+    setFlagsFromString('--expose-gc');
+    const gc = runInNewContext('gc') as () => void;
+    const held = (() => new WeakRef(shareBrushSize(brush(400), 'closed-document')))();
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    gc();
+    expect(held.deref()).toBeUndefined();
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    const again = shareBrushSize(brush(400), 'closed-document');
+    expect(again).toEqual({ radiusPx: 'closed-document' });
+    expect(shareBrushSize(brush(30), 'closed-document')).toBe(again);
   });
 
   it('gives brushes one size, held to each one’s bounds, and leaves their other options their own', () => {

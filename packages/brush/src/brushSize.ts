@@ -5,7 +5,11 @@ import type { ToolOptionsSpec, ToolOptionShare } from '@weasel-js/routing';
 export const BRUSH_SIZE_PX = 'brushSizePx';
 
 const NO_SHARE: ToolOptionShare = Object.freeze({});
-const shares = new Map<string, ToolOptionShare>();
+// Held weakly, so a share no caller holds any longer, as for a key a closed document named, is let go with its entry.
+const shares = new Map<string, WeakRef<ToolOptionShare>>();
+const collected = new FinalizationRegistry<{ id: string; ref: WeakRef<ToolOptionShare> }>(({ id, ref }) => {
+  if (shares.get(id) === ref) shares.delete(id);
+});
 
 interface SizeLeaf {
   kind?: string;
@@ -38,8 +42,8 @@ function declaredAt(prefs: ToolOptionsSpec['prefs'] | undefined, path: string): 
 /** The share that keeps a brush's size, the option its `ToolOptionsSpec.size` names, under `key`: handed to each brush
  *  tool's `share` hook option, it gives them all one size, held to each tool's own bounds. Empty for a tool that
  *  names no size. Throws for an empty `key`, and for a size whose leaf is not a number or is in another unit under
- *  {@link BRUSH_SIZE_PX}: such a size passes a key of its own. The same option and key always return the same
- *  frozen object, so it can be called in a render. */
+ *  {@link BRUSH_SIZE_PX}: such a size passes a key of its own. The same option and key return the same frozen
+ *  object for as long as anything holds it, so it can be called in a render. */
 export function shareBrushSize(
   options: Pick<ToolOptionsSpec, 'size'> & Partial<Pick<ToolOptionsSpec, 'prefs'>>, key: string = BRUSH_SIZE_PX,
 ): ToolOptionShare {
@@ -51,7 +55,11 @@ export function shareBrushSize(
     throw new Error(`shareBrushSize: "${option}" is not a number of screen pixels, so it cannot share "${BRUSH_SIZE_PX}"; pass a key of its own`);
   }
   const id = JSON.stringify([option, key]);
-  let share = shares.get(id);
-  if (!share) shares.set(id, share = Object.freeze({ [option]: key }));
+  const live = shares.get(id)?.deref();
+  if (live) return live;
+  const share: ToolOptionShare = Object.freeze({ [option]: key });
+  const ref = new WeakRef(share);
+  shares.set(id, ref);
+  collected.register(share, { id, ref });
   return share;
 }
