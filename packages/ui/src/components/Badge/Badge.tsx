@@ -103,19 +103,26 @@ export type BadgeBaseProps =
 /** Props for {@link Badge}: its own, the DOM attributes it passes through, its shape and its base. */
 export type BadgeProps = BadgeOwnProps & BadgeDomProps & BadgeShapeProps & BadgeBaseProps;
 
+/** The break a badge's `style` sets, else its `breakStyle` prop. */
+const breakOf = (style: CSSProperties | undefined, breakStyle: 'slice' | 'clone' | undefined) =>
+  style?.boxDecorationBreak ?? style?.WebkitBoxDecorationBreak ?? breakStyle;
+
 function badgeStyle(
   appearance: CSSProperties | undefined, insets: { top: number; right: number; bottom: number; left: number },
   padding: number | string | undefined, breakStyle: 'slice' | 'clone' | undefined, override: CSSProperties | undefined,
   writingMode: string, direction: string,
 ): CSSProperties {
+  const brk = breakOf(override, breakStyle);
   return {
     ...appearance,
     ['--badge-inset-top' as never]: `${insets.top}px`,
     ['--badge-inset-right' as never]: `${insets.right}px`,
     ['--badge-inset-bottom' as never]: `${insets.bottom}px`,
     ['--badge-inset-left' as never]: `${insets.left}px`,
-    ...(breakStyle !== undefined && { boxDecorationBreak: breakStyle, WebkitBoxDecorationBreak: breakStyle }),
     ...liftPadding(override, padding, writingMode, direction),
+    // One break on both properties, the style's over the prop's: the two are aliases, and given apart, which one a
+    // browser keeps depends on the order it applies them.
+    ...(brk !== undefined && { boxDecorationBreak: brk, WebkitBoxDecorationBreak: brk }),
   };
 }
 
@@ -244,7 +251,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     'data-size': size,
     // What the break resolves to, so the label's hit area follows one a class or stylesheet sets. Until the root
     // has laid out, what the props and style say.
-    'data-break': resolved.decorationBreak ?? ownStyle?.boxDecorationBreak ?? ownStyle?.WebkitBoxDecorationBreak ?? breakStyle,
+    'data-break': resolved.decorationBreak ?? breakOf(ownStyle, breakStyle),
     'data-focused': focused ? 'true' : undefined,
     onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(e.currentTarget); own?.onFocus?.(e); onFocus?.(e); },
     onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(null); own?.onBlur?.(e); onBlur?.(e); },
