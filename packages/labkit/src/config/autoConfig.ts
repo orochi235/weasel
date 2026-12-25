@@ -1,4 +1,11 @@
-import { type PrefLeaf, prefAutoValue, prefCanAuto, prefStartsAuto } from '@weasel-js/prefs';
+import {
+  type PrefGroup,
+  type PrefLeaf,
+  prefAutoValue,
+  prefCanAuto,
+  prefStartsAuto,
+} from '@weasel-js/prefs';
+import { createPart } from '@weasel-js/registry';
 import type { ConfigAsker } from './asker';
 import { isAuto } from './auto';
 import { type ConfigLeafSchema, configLeaves } from './leaves';
@@ -200,21 +207,13 @@ function dropAtPath(config: Record<string, unknown>, path: string): Record<strin
 /** What the schema `applyConfigWrite` writes under says: its leaves, and who asks a resolver seeding a pinned value. */
 export type ConfigWriteSchema = ConfigLeafSchema & { asker?: ConfigAsker };
 
-const autoLeavesBy = new WeakMap<object, ReadonlyMap<string, PrefLeaf>>();
-
-/** The leaves of `schema` that can be auto, by path: those `resolveAutoConfig` honors. An object leaf's field is no
- *  setting of its own, and a leaf that never opted in stays pinned. */
-function autoLeavesOf(schema: ConfigLeafSchema): ReadonlyMap<string, PrefLeaf> {
-  let found = autoLeavesBy.get(schema.group);
-  if (!found) {
-    const map = new Map<string, PrefLeaf>();
-    for (const [path, leaf] of configLeaves(schema.group))
-      if (prefCanAuto(leaf)) map.set(path, leaf);
-    autoLeavesBy.set(schema.group, map);
-    found = map;
-  }
-  return found;
-}
+/** The leaves of a schema's group that can be auto, by path: those `resolveAutoConfig` honors. An object leaf's field
+ *  is no setting of its own, and a leaf that never opted in stays pinned. */
+const autoLeavesOf = createPart((group: PrefGroup): ReadonlyMap<string, PrefLeaf> => {
+  const map = new Map<string, PrefLeaf>();
+  for (const [path, leaf] of configLeaves(group)) if (prefCanAuto(leaf)) map.set(path, leaf);
+  return map;
+});
 
 /**
  * What writing `value` at `path` makes of a trial's raw config and its set of
@@ -238,7 +237,7 @@ export function applyConfigWrite<TC>(
   const sentinels: string[] = [];
   const held = configValueAt(config as Record<string, unknown>, path);
   const stored = withoutAuto(value, path, held, sentinels, new Set());
-  const autoLeaves = schema && autoLeavesOf(schema);
+  const autoLeaves = schema && autoLeavesOf(schema.group);
   const canAuto = (p: string): boolean => !autoLeaves || autoLeaves.has(p);
   const left = sentinels.filter((p) => !canAuto(p));
   // An auto leaf above the write, which a value written into it pins; `AUTO` written there pins nothing.

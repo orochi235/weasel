@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { withConfigValueAt } from './path';
 
 /** The values an instrument reported for its auto paths, by dotted path. */
@@ -45,6 +45,17 @@ function advanced(from: Epochs, auto: ReadonlySet<string>): Epochs {
   return { auto, of };
 }
 
+/** `held` without the reports `epochs` ended: their path pinned, or gone auto again since. */
+function pruned(held: ReadonlyMap<string, Report>, epochs: Epochs): ReadonlyMap<string, Report> {
+  let next: Map<string, Report> | undefined;
+  for (const [path, r] of held) {
+    if (epochs.auto.has(path) && r.epoch === (epochs.of.get(path) ?? 0)) continue;
+    next ??= new Map(held);
+    next.delete(path);
+  }
+  return next ?? held;
+}
+
 /**
  * A trial's auto reports, held beside the store and never in it. A report reads only while its path is auto
  * in the same stretch it was made in: a report for a pinned path never shows, and pinning a path ends its
@@ -71,39 +82,37 @@ export function useAutoReports(auto: ReadonlySet<string>): {
   useInsertionEffect(() => {
     committed.current = epochs;
   });
-  const [held, setHeld] = useState<ReadonlyMap<string, Report>>(new Map());
+  // Held with the epochs it was last pruned against, so a new set lets go of each report it ended (its path pinned,
+  // or gone auto again since) in the render that brings it: a render React abandons takes the pruning with it.
+  const [store, setStore] = useState<{ epochs: Epochs; held: ReadonlyMap<string, Report> }>(() => ({
+    epochs,
+    held: new Map(),
+  }));
+  let held = store.held;
+  if (store.epochs !== epochs) {
+    held = pruned(store.held, epochs);
+    setStore({ epochs, held });
+  }
   const report = useCallback(
     (path: string, value: unknown): void => {
       if (!epochs.auto.has(path)) return;
       const epoch = epochs.of.get(path) ?? 0;
       const now = committed.current;
       if (!now.auto.has(path) || (now.of.get(path) ?? 0) !== epoch) return;
-      setHeld((prev) => {
-        const was = prev.get(path);
+      setStore((prev) => {
+        const was = prev.held.get(path);
         if (value === undefined || value === null) {
           if (!was || was.epoch !== epoch) return prev;
-          const next = new Map(prev);
+          const next = new Map(prev.held);
           next.delete(path);
-          return next;
+          return { epochs: prev.epochs, held: next };
         }
         if (was && was.epoch === epoch && Object.is(was.value, value)) return prev;
-        return new Map(prev).set(path, { value, epoch });
+        return { epochs: prev.epochs, held: new Map(prev.held).set(path, { value, epoch }) };
       });
     },
     [epochs],
   );
-  // A committed set lets go of each report it ended: its path pinned, or gone auto again since.
-  useEffect(() => {
-    setHeld((prev) => {
-      let next: Map<string, Report> | undefined;
-      for (const [path, r] of prev) {
-        if (epochs.auto.has(path) && r.epoch === (epochs.of.get(path) ?? 0)) continue;
-        next ??= new Map(prev);
-        next.delete(path);
-      }
-      return next ?? prev;
-    });
-  }, [epochs]);
   const reports = useMemo(() => {
     const out = new Map<string, unknown>();
     for (const [path, r] of held) {
