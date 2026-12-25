@@ -3,6 +3,7 @@ import { act, render, fireEvent, screen } from '@testing-library/react';
 import { useState, type ComponentType, type ReactNode } from 'react';
 import { Checkbox } from './Checkbox';
 import { Field } from '../Field/Field';
+import { Disabled, ReadOnly } from '../Disabled';
 
 type ResetToggleProps = {
   children?: ReactNode;
@@ -155,6 +156,35 @@ describe('Checkbox', () => {
       await act(() => new Promise((r) => setTimeout(r, 0)));
       expect(cb.indeterminate).toBe(true);
       expect(cb.checked).toBe(true);
+    });
+  });
+
+  describe('required', () => {
+    const form = () => screen.getByRole('checkbox').closest('form')!;
+
+    it('blocks a submit while unchecked and free to change', () => {
+      render(<form><Checkbox required>x</Checkbox></form>);
+      expect(form().checkValidity()).toBe(false);
+      expect(screen.getByRole('checkbox')).toHaveAttribute('aria-required', 'true');
+    });
+
+    it.each([
+      ['read-only', <Checkbox required readOnly>x</Checkbox>],
+      ['disabled with a reason', <Checkbox required disabled disabledReason="Locked">x</Checkbox>],
+      ['held by a Disabled scope with a reason', <Disabled reason="Locked"><Checkbox required>x</Checkbox></Disabled>],
+      ['held by a ReadOnly scope', <ReadOnly><Checkbox required>x</Checkbox></ReadOnly>],
+    ])('does not block a submit when %s, and is still announced as required', (_, box) => {
+      render(<form>{box}</form>);
+      expect(form().checkValidity()).toBe(true);
+      expect(screen.getByRole('checkbox')).toHaveAttribute('aria-required', 'true');
+    });
+
+    it('blocks a submit again once released', () => {
+      const ui = (held: boolean) => <form><ReadOnly when={held}><Checkbox required>x</Checkbox></ReadOnly></form>;
+      const { rerender } = render(ui(true));
+      expect(form().checkValidity()).toBe(true);
+      rerender(ui(false));
+      expect(form().checkValidity()).toBe(false);
     });
   });
 });

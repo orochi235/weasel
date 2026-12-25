@@ -126,7 +126,10 @@ export const Checkbox = forwardRef(function Checkbox(
         checked={checked}
         {...hold.attrs}
         data-disabled={undefined}
-        required={required}
+        // A box the user may not change must not block a submit, as a natively disabled one does not; it is still
+        // announced as required.
+        required={required && !hold.refuses}
+        aria-required={required || undefined}
         aria-invalid={invalid || field['aria-invalid']}
         onChange={(e) => {
           // A click clears `indeterminate`, and the effect only puts it back if something renders.

@@ -8719,3 +8719,7 @@ Calls the lanes made without a ruling:
   CanvasText border, since no system color means error and the unchecked box's danger color is remapped too. Its
   focus outline moves 2px out to stay apart from it. The property rows share the sheet and look the same
   (ui.components.part1_2 D34, D40).
+- 2026-12-25 (the ruling's direction, scour fix 1778): a held `Checkbox` (read-only, disabled with a reason, or held
+  by an enclosing `Disabled` or `ReadOnly` scope) drops native `required`, so it never blocks a submit with an error
+  the user cannot clear, as a natively disabled box already does not; `aria-required` stays, so it is still announced
+  as required. Released, it blocks again (ui.components.part1_2 D28).
