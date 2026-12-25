@@ -154,13 +154,9 @@ describe('InlineRange flow', () => {
     const { root, at, marked } = mount(from);
     root.style.direction = flow.direction;
     root.style.writingMode = flow.writingMode;
-    await expect.poll(async () => {
-      try {
-        await expectFollows(at, marked);
-        return true;
-      } catch {
-        return false;
-      }
-    }, { timeout: 2000 }).toBe(true);
+    // The change starts the flow signal's transition in one frame, and `transitionrun` is heard in the next. Counted in
+    // frames: a poll's clock also covers the screenshots, which a busy machine takes seconds over.
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    await expectFollows(at, marked);
   });
 });
