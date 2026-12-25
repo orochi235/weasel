@@ -2097,6 +2097,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   report can be bar 1 or more), and `cueBar` counts the skipped bars. A bar whose first steps were skipped is
   reported, and written from its mood, at the first step it books, with that step's time; the steps of it already
   booked play the bar before's notes. The pattern player's `onStep` gets that count as a third argument.
+- 2026-12-25 (the ruling's direction, scour fix 1769): a score bar first reached past its step 0 (a stall, or a
+  start time in the past, bar 0 included) is written from the step it resumed on: a note begun earlier and held past
+  that step sounds from it with the rest of its length, and one already over stays skipped. The pattern player still
+  skips the steps it missed; only the score moves held notes.
 - 2026-11-11 (second property pass, my call): `impulseResponse` refuses a `decayDb` below -770, where the rising
   tail ends past float32's range, as well as one that is not finite, and a `channels` that is not a whole number
   above 0.
