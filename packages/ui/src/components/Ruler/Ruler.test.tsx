@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
+import { useState } from 'react';
 import { linearScale } from '@weasel-js/scale';
 import * as ui from '../../index';
 import { Ruler, RulerMark } from './Ruler';
@@ -149,6 +150,42 @@ describe('Ruler', () => {
       expect(crowded()).toEqual([true, false]);
     } finally {
       labelW = LABEL_W;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('watches an empty label too, so one that fills in later without the ruler rendering is thinned', () => {
+    const resized: (() => void)[] = [];
+    const observed: Element[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { resized.push(cb); }
+      observe(el: Element) { observed.push(el); }
+      unobserve() {}
+      disconnect() {}
+    });
+    let fillTick: (text: string) => void = () => {};
+    let fillMark: (text: string) => void = () => {};
+    function Late({ onFill }: { onFill: (fill: (text: string) => void) => void }) {
+      const [text, setText] = useState<string | null>(null);
+      onFill(setText);
+      return text;
+    }
+    try {
+      const { container } = render(
+        <Ruler scale={scale} ticks={[{ at: 40, label: <Late onFill={(f) => { fillTick = f; }} /> }, { at: 44, label: '44' }, { at: 80, label: '80' }]}>
+          <RulerMark at={82} label={<Late onFill={(f) => { fillMark = f; }} />} />
+        </Ruler>,
+      );
+      const crowded = () => ticksOf(container).map((t) => t.firstElementChild!.hasAttribute('data-crowded'));
+      const [lateTick] = ticksOf(container);
+      const lateMark = container.querySelector('[data-ruler-mark] > [data-ruler-label]')!;
+      expect(observed).toContain(lateTick!.firstElementChild);
+      expect(observed).toContain(lateMark);
+      expect(crowded()).toEqual([false, false, false]);
+      act(() => { fillTick('40'); fillMark('mark'); });
+      for (const cb of resized) cb();
+      expect(crowded()).toEqual([false, true, true]);
+    } finally {
       vi.unstubAllGlobals();
     }
   });

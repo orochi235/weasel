@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useLayoutEffect,
+  useMemo,
   useRef,
   type HTMLAttributes,
   type ReactElement,
@@ -61,26 +62,28 @@ export interface RulerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'childr
   children?: ReactNode;
 }
 
-const ScaleContext = createContext<ContinuousScale | null>(null);
+/** What a {@link RulerMark} reads from its ruler: the scale it is placed on, and the look it draws itself in. */
+interface RulerFrame { scale: ContinuousScale; look: 'notch' | 'line' }
+const RulerContext = createContext<RulerFrame | null>(null);
 
 const place = (scale: ContinuousScale, at: number): string => `${scale.position(at) * 100}%`;
 
-interface RulerLabel { el: HTMLElement; rank: number; at: number }
+interface RulerLabel { el: HTMLElement; rank: number; at: number; empty: boolean }
 
 /** Nothing drawn: a `null` label, or a component that rendered nothing. */
 const isEmpty = (el: Element): boolean => el.childElementCount === 0 && !el.textContent?.trim();
 
-/** The ruler's mark and tick labels that draw something. A mark's label ranks `-Infinity`, so it always shows. */
+/** The ruler's mark and tick labels, each saying whether it draws nothing. A mark's label ranks `-Infinity`, so it
+ *  always shows. */
 function rulerLabels(root: HTMLElement): RulerLabel[] {
   const labels: RulerLabel[] = [];
   // A mark may sit inside any wrapper the consumer renders, so it is found at any depth, short of a nested ruler.
   for (const el of ownMatches(root, '[data-ruler-mark] > [data-ruler-label]', '[data-ruler]')) {
-    if (isEmpty(el)) continue;
-    labels.push({ el, rank: -Infinity, at: Number(el.parentElement!.dataset.rulerMark) });
+    labels.push({ el, rank: -Infinity, at: Number(el.parentElement!.dataset.rulerMark), empty: isEmpty(el) });
   }
   for (const tick of root.querySelectorAll<HTMLElement>(':scope > [data-tick-at]')) {
     const el = tick.firstElementChild as HTMLElement | null;
-    if (el && !isEmpty(el)) labels.push({ el, rank: Number(tick.dataset.tickLevel ?? 0), at: Number(tick.dataset.tickAt) });
+    if (el) labels.push({ el, rank: Number(tick.dataset.tickLevel ?? 0), at: Number(tick.dataset.tickAt), empty: isEmpty(el) });
   }
   return labels;
 }
@@ -90,8 +93,10 @@ function labelBox({ el, rank, at }: RulerLabel): LabelBox {
   return { left, right, rank, roundness: roundness(at) };
 }
 
-/** Hides every tick label that would crowd a mark's label or a label that outranks it; the notch stays. */
-function thinTickLabels(labels: readonly RulerLabel[]): void {
+/** Hides every tick label that would crowd a mark's label or a label that outranks it; the notch stays. An empty
+ *  label crowds nothing. */
+function thinTickLabels(all: readonly RulerLabel[]): void {
+  const labels = all.filter((l) => !l.empty);
   const shown = thinLabels(labels.map(labelBox), LABEL_GAP_PX);
   labels.forEach(({ el }, i) => {
     if (el.hasAttribute('data-crowded') === shown[i]) el.toggleAttribute('data-crowded', !shown[i]);
@@ -140,6 +145,7 @@ export const Ruler = forwardRef<HTMLDivElement, RulerProps>(function Ruler(props
   // and again whenever a label resizes with the ruler unchanged, as when a web font loads.
   const labelWatch = useRef<LabelWatch | null>(null);
   useLayoutEffect(() => {
+    // Every label is watched, an empty one too, so one that fills in later, as a label still loading does, is measured.
     const watch = watchLabels(() => { if (rootRef.current) thinTickLabels(rulerLabels(rootRef.current)); });
     labelWatch.current = watch;
     return () => { watch.stop(); labelWatch.current = null; };
@@ -152,15 +158,16 @@ export const Ruler = forwardRef<HTMLDivElement, RulerProps>(function Ruler(props
   });
 
   const shown = ticks === undefined ? [] : isList(ticks) ? ticks : spacedTicks(scale, width, ticks);
+  const frame = useMemo(() => ({ scale, look }), [scale, look]);
 
   return (
-    <div {...rest} ref={setRoot} data-ruler="" className={[s.ruler, s[look], className].filter(Boolean).join(' ')}>
+    <div {...rest} ref={setRoot} data-ruler="" className={[s.ruler, className].filter(Boolean).join(' ')}>
       {shown.map((tick, i) => (
-        <span key={i} className={s.tick} data-tick-at={tick.at} data-tick-level={tick.level} style={{ left: place(scale, tick.at) }}>
+        <span key={i} className={s.tick} data-look={look} data-tick-at={tick.at} data-tick-level={tick.level} style={{ left: place(scale, tick.at) }}>
           <span className={s.label}>{tick.label}</span>
         </span>
       ))}
-      <ScaleContext.Provider value={scale}>{children}</ScaleContext.Provider>
+      <RulerContext.Provider value={frame}>{children}</RulerContext.Provider>
     </div>
   );
 });
@@ -180,12 +187,15 @@ export interface RulerMarkProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'c
 
 /** A point marked on the {@link Ruler} it is a child of: a range's end, a playhead. */
 export function RulerMark({ at, label, side, cursor, className, style, ...rest }: RulerMarkProps): ReactElement {
-  const scale = useContext(ScaleContext);
-  if (!scale) throw new Error('RulerMark must be a child of a Ruler');
+  const frame = useContext(RulerContext);
+  if (!frame) throw new Error('RulerMark must be a child of a Ruler');
+  const { scale, look } = frame;
   return (
     <span
       {...rest}
       className={[s.tick, cursor ? s.cursor : s.mark, className].filter(Boolean).join(' ')}
+      // Its own look, not one an enclosing ruler's selector reaches it by: a ruler nested in another keeps its own.
+      data-look={look}
       data-ruler-mark={at}
       data-side={side ?? (cursor && scale.position(at) >= 1 ? 'end' : undefined)}
       style={{ ...style, left: place(scale, at) }}
