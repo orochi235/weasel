@@ -154,6 +154,19 @@ describe('GradientStops edits', () => {
     expect(handle(1)).toHaveAttribute('aria-valuenow', '0.2');
   });
 
+  it('drops a typed position when a different owner supplies a stop at the same index and offset', () => {
+    const previous = vi.fn();
+    const current = vi.fn();
+    const { rerender } = renderWithIcons(<GradientEditor value={RAMP} owner="first" onChange={previous} />);
+    fireEvent.change(screen.getByLabelText('Stop 1 position'), { target: { value: '30' } });
+    rerender(<GradientEditor value={{ ...RAMP, stops: [...RAMP.stops] }} owner="second" onChange={current} />);
+    const position = screen.getByLabelText('Stop 1 position');
+    expect(position).toHaveValue('25%');
+    fireEvent.blur(position);
+    expect(previous).not.toHaveBeenCalled();
+    expect(current).not.toHaveBeenCalled();
+  });
+
   it('puts a stop back on its own when the selection moves mid-pick', () => {
     const seen = vi.fn();
     renderWithIcons(<GradientEditor value={RAMP} onInput={seen} onChange={() => {}} onCancel={() => seen('cancel')} />);
