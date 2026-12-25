@@ -14,7 +14,7 @@ const HELD = 'the stage\'s factory returned a node already in the graph or given
 const procStage = (id: string, type: string, values: Record<string, unknown> = {}): EffectStage => ({
   id, title: id, type,
   inputs: [{ id: 'in', type: 'audio', many: true }], outputs: [{ id: 'out', type: 'audio' }],
-  params: Object.entries(values).map(([pid, value]) => ({ id: pid, label: pid, value })),
+  params: Object.entries(values).map(([pid, value]) => ({ id: pid, label: pid, value: String(value) })),
 });
 
 /** A processor node type whose factory hands every stage `shared()`'s def, or a fresh one when it gives undefined. */
@@ -209,7 +209,7 @@ describe('live runner sync', () => {
       const sticky = procNode((ctx) => (held ??= { inputs: { in: ctx.createGain() }, output: ctx.createGain(), params: {} }));
       // An edit to both stages rebuilds both: `mic` fails, and `fx`'s factory hands back the def the graph holds.
       const p = (gen: number): EffectPipeline => ({
-        stages: [{ ...customStage('mic', 'flaky'), params: [{ id: 'gen', label: 'gen', value: gen }] }, procStage('fx', 'sticky', { gen }), stage('out', 'audio.output')],
+        stages: [{ ...customStage('mic', 'flaky'), params: [{ id: 'gen', label: 'gen', value: String(gen) }] }, procStage('fx', 'sticky', { gen }), stage('out', 'audio.output')],
         wires: [wire('mic', 'fx'), wire('fx', 'out')],
       });
       const { runner, graphs } = realSetup(p(1), { flaky: flakySource(() => broken), sticky });
@@ -235,7 +235,7 @@ describe('live runner sync', () => {
       },
     });
     const oddAt = (gen: number): EffectPipeline => ({
-      stages: [{ ...customStage('odd', 'odd'), params: [{ id: 'gen', label: 'gen', value: gen }] }, stage('out', 'audio.output')],
+      stages: [{ ...customStage('odd', 'odd'), params: [{ id: 'gen', label: 'gen', value: String(gen) }] }, stage('out', 'audio.output')],
       wires: [wire('odd', 'out')],
     });
 
@@ -249,12 +249,12 @@ describe('live runner sync', () => {
       runner.setPipeline(oddAt(2));
       expect(graphs[0]!.has('odd')).toBe(false);
       expect(runner.state.run?.stages.odd?.error).toMatch(/another context/);
-      expect(disposed.sort()).toEqual([1, 2]);
+      expect(disposed.sort()).toEqual(['1', '2']);
       foreign = false;
       runner.setPipeline(oddAt(2));
       expect(graphs[0]!.has('odd')).toBe(true);
       expect(runner.state.run?.stages.odd?.error).toBeUndefined();
-      expect(disposed.sort()).toEqual([1, 2]);
+      expect(disposed.sort()).toEqual(['1', '2']);
     });
 
     it('connects again on the next sync a connection the graph could not wire, marking the stage until then', () => {
@@ -285,13 +285,13 @@ describe('live runner sync', () => {
       const { runner, graphs } = realSetup(oddAt(1), {
         odd: oddSource(() => false, (gen) => {
           disposed.push(gen);
-          if (gen === 1) throw new Error('dispose hook');
+          if (gen === '1') throw new Error('dispose hook');
         }),
       });
       const apply = vi.spyOn(graphs[0]!, 'apply');
       runner.setPipeline(oddAt(2));
       expect(warn).toHaveBeenCalled();
-      expect(disposed).toEqual([1]);
+      expect(disposed).toEqual(['1']);
       expect(graphs[0]!.has('odd')).toBe(true);
       expect(runner.state.run?.stages.odd?.error).toBeUndefined();
       apply.mockClear();
