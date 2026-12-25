@@ -2309,6 +2309,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   draws a point past a fitted end on that end, so the dragged point stays in reach until the commit refits the axis:
   a radar's rim with no `max`, and either end of an xychart's value axis with no `y.min` or `y.max`. A point past a set
   end stays hidden, and every compile without a hold keeps the 2026-11-10 rule (plot.pie D16).
+- 2026-12-25 (the ruling's direction, scour fix 1790): a plot redraw places its marks by one rule, `plotRedrawOrder`,
+  for the commit and for a drag's or resize's preview: old and new marks match by key; a root child that is no mark
+  stays directly above the nearest mark before it whose key survives, or below every mark when none does; new marks
+  keep compile order, and the other children keep their order among themselves. A new mark whose id (`<root>/<key>`)
+  a node the redraw keeps already holds takes the first free `<id>~N`; its trait keeps the key (plot.pie D5, D19).
 - 2026-11-10 (property tests, my call): audio's `biquadCoefficients` clamps a shelf or peaking gain to ±1541 dB, the
   most a `BiquadFilterNode` takes, on both sides (the node clamps only the top); a lowpass or highpass Q far enough
   below 0 dB that 10^(Q/20) underflows is read as 10^-300, so its pole sits at -1 rather than at `NaN`.
