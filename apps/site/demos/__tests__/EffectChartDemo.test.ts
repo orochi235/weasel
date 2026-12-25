@@ -12,4 +12,18 @@ describe('EffectChartDemo', () => {
     const slots = PIPELINE.stages.flatMap((stage) => shownPorts(stage).map((p) => `${stage.id}/${p.id}`));
     expect(Object.keys(PAINTERS).sort()).toEqual(slots.sort());
   });
+
+  it('puts the oscillator\'s current-value dot on its trace, at now', () => {
+    const points: [number, number][] = [];
+    let dot: [number, number] | null = null;
+    const ctx = {
+      canvas: { width: 128, height: 64 },
+      fillRect() {}, beginPath() {}, stroke() {}, fill() {},
+      lineTo: (x: number, y: number) => { points.push([x, y]); },
+      arc: (x: number, y: number) => { dot = [x, y]; },
+    };
+    // Mid-rise, where the trace is steepest and a dot off its time shows most.
+    PAINTERS['osc/value']!(ctx as never, { t: 0, high: false }, () => { throw new Error('reads nothing'); }, () => { throw new Error('needs no spare'); });
+    expect(dot).toEqual(points.at(-1));
+  });
 });

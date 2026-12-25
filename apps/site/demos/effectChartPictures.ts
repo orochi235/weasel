@@ -41,12 +41,15 @@ const oscillator: Painter = (ctx, m) => {
   ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = 'hsl(140 60% 55%)';
   ctx.lineWidth = DENSITY;
+  // The trace ends short of the edge so the dot marking now sits on it whole; both read time off one mapping.
+  const now = w - 2 * DENSITY;
+  const timeAt = (x: number) => m.t - ((now - x) / now) * 2;
   ctx.beginPath();
-  for (let x = 0; x <= w; x += DENSITY) ctx.lineTo(x, y(m.t - ((w - x) / w) * 2));
+  for (let x = 0; x <= now; x += DENSITY) ctx.lineTo(x, y(timeAt(x)));
   ctx.stroke();
   ctx.fillStyle = 'hsl(140 80% 75%)';
   ctx.beginPath();
-  ctx.arc(w - 2 * DENSITY, y(m.t), 2 * DENSITY, 0, Math.PI * 2);
+  ctx.arc(now, y(timeAt(now)), 2 * DENSITY, 0, Math.PI * 2);
   ctx.fill();
 };
 
