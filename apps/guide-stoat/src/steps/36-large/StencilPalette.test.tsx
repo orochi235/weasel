@@ -74,3 +74,26 @@ it('adds nothing with the release of a carry Escape canceled, and adds again on 
   fireEvent.click(cells[0]);
   expect(ingest).toHaveBeenCalledTimes(1);
 });
+
+it('adds nothing with the release of a carry the window losing focus canceled', async () => {
+  const { cells, ingest } = mount();
+  const mouse = finger(1);
+  mouse.down(cells[0]);
+  mouse.move(80);
+  fireEvent.blur(window);
+  expect(ghostFills()).toEqual([]);
+  mouse.up(10);
+  fireEvent.click(cells[0]);
+  expect(ingest).not.toHaveBeenCalled();
+});
+
+it('adds one box for a held Enter or Space, not one for each repeat', () => {
+  const { cells, ingest } = mount();
+  cells[0].focus();
+  for (const key of ['Enter', ' ']) {
+    fireEvent.keyDown(cells[0], { key });
+    fireEvent.keyDown(cells[0], { key, repeat: true });
+    fireEvent.keyDown(cells[0], { key, repeat: true });
+  }
+  expect(ingest).toHaveBeenCalledTimes(2);
+});

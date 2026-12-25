@@ -74,7 +74,8 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
       // Focusing the row moves the tab stop to it, through `onFocus`.
       if (act.at !== null) cells.current[act.at]?.focus();
     } else if (act?.kind === 'activate') {
-      add(STENCILS[i]);
+      // A held key repeats its keydown; only the first press adds a box.
+      if (!e.repeat) add(STENCILS[i]);
     } else if (act?.kind === 'type') {
       const step = typeaheadStep(STENCILS, i, typed.current, e.key, now, { label: (stencil) => stencil.label });
       typed.current = step.buffer;
@@ -112,9 +113,11 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
       // Escape, a lost pointer, or the window losing focus. Any canvas the carry was over has heard it leave.
       onCancel: (reason) => {
         done();
-        // Escape leaves the pointer down, and its release over the row would still click it.
-        if (reason === 'escape') {
-          openPointerSession(from, e, { onEnd: () => swallowNextClick(window) }, { capture: false, escape: false });
+        // Both leave the pointer down, and its release over the row would still click it.
+        if (reason === 'escape' || reason === 'blur') {
+          openPointerSession(
+            from, e, { onEnd: () => swallowNextClick(window) }, { capture: false, escape: false, blur: false },
+          );
         }
       },
     }, { slop: DRAG_THRESHOLD_PX });
