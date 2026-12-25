@@ -1,4 +1,4 @@
-import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync, type Dirent } from 'node:fs';
 import { basename, dirname, join, parse, resolve } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import { parse as parseYaml } from 'yaml';
@@ -55,7 +55,8 @@ export function tableBeside(genFile: string, unreadable?: Unreadable): TableFile
 export const readTables = (files: readonly string[], unreadable?: Unreadable) => files.flatMap((f) => read(f, unreadable) ?? []);
 
 /** Every source table file beside an icons.gen under a package's `src`, or under the package itself when it has none. */
-const packageSourceTableFiles = (pkgDir: string) => sourceTableFilesUnder(existsSync(join(pkgDir, 'src')) ? join(pkgDir, 'src') : pkgDir);
+const packageSourceTableFiles = (pkgDir: string, unreadable?: Unreadable) =>
+  sourceTableFilesUnder(existsSync(join(pkgDir, 'src')) ? join(pkgDir, 'src') : pkgDir, unreadable);
 
 /** The table files a package directory declares through its `weaselIcons` field. */
 export interface DeclaredTables {
@@ -70,7 +71,7 @@ export function declaredTables(pkgDir: string, unreadable?: Unreadable): Declare
   const field = existsSync(pkgFile) ? readOr<{ weaselIcons?: { table?: string } }>(pkgFile, unreadable)?.weaselIcons : undefined;
   if (!field) return { built: undefined, files: [] };
   const built = field.table ? join(pkgDir, field.table) : undefined;
-  return { built, files: built && existsSync(built) ? [built] : packageSourceTableFiles(pkgDir) };
+  return { built, files: built && existsSync(built) ? [built] : packageSourceTableFiles(pkgDir, unreadable) };
 }
 
 // A manifest with no name, such as a `dist/package.json` holding only `type`, does not root a package. One that will
@@ -97,11 +98,25 @@ export function packageDirFinder(unreadable?: Unreadable) {
 const SKIP = new Set(['node_modules', 'dist']);
 const OWN_FIXTURES = join(import.meta.dirname, 'fixtures');
 
+/**
+ * `dir`'s entries, or none when it will not list: `unreadable` hears why, and without one the error throws, unless
+ * the directory is gone, as one removed during a walk is.
+ */
+function listing(dir: string, unreadable?: Unreadable): Dirent[] {
+  try {
+    return readdirSync(dir, { withFileTypes: true });
+  } catch (error) {
+    if (unreadable) unreadable(dir, error as Error);
+    else if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return [];
+  }
+}
+
 /** Every table file sitting beside a generated icons.gen anywhere under `dir`, outside `node_modules`, `dist` and this plugin's test fixtures. */
-export function sourceTableFilesUnder(dir: string): string[] {
+export function sourceTableFilesUnder(dir: string, unreadable?: Unreadable): string[] {
   const out: string[] = [];
   const walk = (d: string) => {
-    const entries = readdirSync(d, { withFileTypes: true });
+    const entries = listing(d, unreadable);
     if (entries.some((e) => e.isFile() && isGenFileName(e.name)) && existsSync(join(d, 'icons.table.json'))) out.push(join(d, 'icons.table.json'));
     for (const e of entries) {
       const path = join(d, e.name);
@@ -129,7 +144,7 @@ function packageTables(pkg: string, unreadable?: Unreadable): Reach {
   const dir = linked ? realpathSync(pkg) : pkg;
   const { built, files } = declaredTables(dir, unreadable);
   // A linked package's code is served from source, so its built table can lag a glyph just added.
-  const own = linked ? packageSourceTableFiles(dir) : [];
+  const own = linked ? packageSourceTableFiles(dir, unreadable) : [];
   const fromSource = readTables(own, unreadable);
   return { files: [...own, ...files, ...(built ? [built] : [])], tables: fromSource.length > 0 ? fromSource : readTables(files, unreadable) };
 }
@@ -201,14 +216,15 @@ export function reachableTables(root: string, unreadable?: Unreadable): Reach {
     tables.push(...found.tables);
   };
   const takeFiles = (found: readonly string[]) => take({ files: found, tables: readTables(found, unreadable) });
-  takeFiles(sourceTableFilesUnder(root));
+  takeFiles(sourceTableFilesUnder(root, unreadable));
   for (let dir = root; ; dir = dirname(dir)) {
     const workspace = workspacePackageDirs(dir, unreadable);
-    for (const pkg of workspace ?? []) takeFiles(packageSourceTableFiles(pkg));
+    for (const pkg of workspace ?? []) takeFiles(packageSourceTableFiles(pkg, unreadable));
     const nm = join(dir, 'node_modules');
     if (existsSync(nm)) {
-      const dirs = readdirSync(nm).flatMap((d) =>
-        d.startsWith('@') ? readdirSync(join(nm, d)).map((s) => join(nm, d, s)) : d.startsWith('.') ? [] : [join(nm, d)],
+      const names = (d: string) => listing(d, unreadable).map((e) => e.name);
+      const dirs = names(nm).flatMap((d) =>
+        d.startsWith('@') ? names(join(nm, d)).map((s) => join(nm, d, s)) : d.startsWith('.') ? [] : [join(nm, d)],
       );
       for (const pkg of dirs) if (existsSync(join(pkg, 'package.json'))) take(packageTables(pkg, unreadable));
     }

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
@@ -198,6 +198,30 @@ it('reads a pnpm packages list at column 0, around comments, or as a flow sequen
   ]) {
     writeFileSync(join(root, 'pnpm-workspace.yaml'), yaml);
     expect(workspacePackageDirs(root)?.sort()).toEqual([join(root, 'a'), join(root, 'b')]);
+  }
+});
+
+it('skips a directory under the app root that will not list, and reports it, or throws without a hearer', () => {
+  const root = temp();
+  mkdirSync(join(root, 'src'));
+  writeFileSync(join(root, 'src', 'icons.gen.ts'), `export const icon = scopedIcon<never>('fx');\n`);
+  writeFileSync(join(root, 'src', 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'app', icons: {} }));
+  const locked = join(root, 'volume');
+  mkdirSync(join(locked, 'inner'), { recursive: true });
+  mkdirSync(join(root, 'node_modules', '@locked'), { recursive: true });
+  chmodSync(locked, 0o000);
+  chmodSync(join(root, 'node_modules', '@locked'), 0o000);
+  try {
+    // A superuser lists anything, so there is nothing to skip.
+    if (process.getuid?.() === 0) return;
+    const heard: string[] = [];
+    const reach = reachableTables(root, (file) => heard.push(file));
+    expect(reach.tables.map(({ table: t }) => t.namespace)).toEqual(['fx']);
+    expect(heard.sort()).toEqual([join(root, 'node_modules', '@locked'), locked].sort());
+    expect(() => sourceTableFilesUnder(root)).toThrow(/EACCES|EPERM/);
+  } finally {
+    chmodSync(locked, 0o755);
+    chmodSync(join(root, 'node_modules', '@locked'), 0o755);
   }
 });
 
