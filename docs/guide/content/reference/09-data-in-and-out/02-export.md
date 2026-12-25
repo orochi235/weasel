@@ -111,7 +111,7 @@ interface ExportFormat<TOptions extends ExportOptions = ExportOptions> {
 | `extension` | The file extension, without the dot. |
 | `multiRegion` | Whether one file holds several regions, as a PDF's pages do. A format that is not takes exactly one. |
 | `options` | The option keys it reads beyond `ExportOptions`. Left out, nothing is checked. |
-| `export` | Writes the file. It gets whatever the caller passed, so it treats each of its own options as optional. |
+| `export` | Writes the file. It gets whatever the caller passed, so each of its own options is optional: `registerExportFormat` does not compile for a `TOptions` that requires one. |
 
 | Function | What it does |
 |---|---|
@@ -252,12 +252,15 @@ function captureExport<T>(
 ): Promise<T>
 interface ExportCaptureSteps<T> {
   warm(doc: ExportScene, regions: readonly ExportRegion[], report: RenderDiagnosticSink): Promise<void>;
-  read(doc: ExportScene, regions: readonly ExportRegion[], report: RenderDiagnosticSink): T;
+  read(doc: ExportScene, regions: readonly ExportRegion[], report: RenderDiagnosticSink):
+    T & (Extract<T, PromiseLike<unknown>> extends never ? unknown : never);
 }
 ```
 
 The one boundary every export reads the document at. `warm` loads what drawing the regions needs (fonts, paint kinds,
 pictures); `read` reads everything the file is written from, synchronously, into values the document cannot change.
+A `read` that answers a promise does not compile, and a thenable it answers anyway rejects the export with a
+`TypeError` before anything is reported: what it read after the revision check could belong to another revision.
 Every built-in format, `png`, `svg`, and `pdf`, goes through it, and a format of your own does too.
 
 | Step | What happens |
@@ -266,7 +269,7 @@ Every built-in format, `png`, `svg`, and `pdf`, goes through it, and a format of
 | 2 | Notes the content revision, `scene.getContentVersion()`. |
 | 3 | Reads the regions as of the document, each a frozen copy (`exportRegionsOf`), and awaits `warm`. |
 | 4 | If no content changed meanwhile, runs `read` at once, in the same task, passes what this attempt heard to `report`, and resolves `read`'s value. |
-| 5 | Otherwise starts again at step 2, the regions read again when they are a function. |
+| 5 | Otherwise starts again at step 2, the regions read again when they are a function. A `warm` that rejects is judged the same way: when content changed meanwhile its failure is discarded and the attempt starts again; when none did, the export rejects with its error. |
 | 6 | After `EXPORT_CAPTURE_ATTEMPTS` (`3`) attempts, rejects with `ExportRevisionError`, whose `attempts` is the count. Nothing is written. |
 
 - **What a gesture or an open edit shows is never read**, and a change of selection restarts nothing: only a content
@@ -276,7 +279,8 @@ Every built-in format, `png`, `svg`, and `pdf`, goes through it, and a format of
 - **`report` defaults to a sink that drops everything.**
 
 `regionsOfOne(region)` turns an `ExportRegionSource` into the `ExportRegions` `captureExport` takes.
-`exportRegionsOf(regions, doc)` is step 3's read on its own: the list as of `doc`, each region a frozen copy, the list
+`exportRegionsOf(regions, doc)` is step 3's read on its own: the list as of `doc`, each region a frozen copy of its
+declared fields (`x`, `y`, `width`, `height`, `name`), so a `DOMRect`, whose fields are accessors, keeps them; the list
 frozen.
 
 ## A region has no camera
