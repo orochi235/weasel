@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## A round of delves by priority and what is left to find (2026-12-25, msb account, from 12:15 EST), start here
+## The round of delves by priority and what is left to find is done (2026-12-25, msb account, 12:55 to about 14:30 EST)
 
 Mike, word for word, 2026-12-25: ~12:15 "if we run out of work to do and this account is below 60% weekly usage, do a round of delves on the weasel codebase,
 ordered by priority * saturation, descending" (kouhai t-1492, settle it when the round is done); ~12:20, asked what that meant, they chose "Land guide-shared-2 first" and
@@ -18,12 +18,13 @@ are now off while the group is locked (a713f50a08), the TODO P2 is retired, the 
 Left there, given to the guided session for its guide pools: `ResizeHandle invert` hardcoded in most steps where 10, 30, and 36 use `invert={!rtl}`; steps 31 and 40's `StencilPalette` swallow the release
 click only after Escape, not a lost window focus; step 31's canvas and sidebar are a fixed width; `DispatchLog.tsx` in 13 to 17 may set state in an effect (25-followers_1 D5, D11).
 
-**The delves run on one drain, shared with the guided session** ("Weasel skulkr guided fix drives", pid 63148, uds:/tmp/cc-socks/63148.sock), agreed at ~12:46. Never start a second round: it would double the load on one account.
-- Drain pid 43031, 3 at a time, Claude opus medium on msb, from weasel's own agents row (`~/.local/state/weasel-skulkr/agents.json`, set by the guided session). That session's watcher checks `skulkr quota` every 10 minutes and pauses delves at 60% for MSB's week.
-- The round is twelve areas: storage, quantity.units, ui.components.Menu, animator.rig, forge.shell.tree, guides.guides, ui.components.GradientEditor, routing.interactions, clock, ui.components.part2_1, diagram-elk, and icons-plugin.
-  **The number to move:** how many of the twelve are done, from `grep started ~/.local/state/weasel-skulkr/scour/delve-drain.log` and `skulkr scour delve ls --tenant weasel` (those still above the cut). At 12:55, storage was started and eleven waited.
-- The guided session was asked to put the three `apps.guide-stoat.src.steps.36-large` areas back after the twelve, under their ids after the carry. Check that it did.
-- When all twelve have ended: report what each found, then settle t-1492. If the watcher pauses first, report how far it got and leave t-1492 owed.
+**All twelve areas ended** (kouhai t-1492, settled): 57 passes, 195 new defects, $110.45, and this account went from 22% to 27% of its week, everything else on it included. Every one stopped at the repeat gate (one defect found five times), not because
+it ran dry: about 480 defects are still estimated unseen across them, most in icons-plugin (73), quantity.units (71), routing.interactions (71, after one pass), and storage (64). Nothing delves them again on its own once they are fixed.
+New defects by area: forge.shell.tree 26, ui.components.Menu 20, ui.components.part2_1 19, icons-plugin 19, storage 18, ui.components.GradientEditor 18, clock 17, diagram-elk 15, quantity.units 13, animator.rig 13, guides.guides 11, and routing.interactions 6.
+- Fixing them is the guided session's ("Weasel skulkr guided fix drives", pid 63148): at 14:30 nine were in drives 1815, 1817, 1821, 1824, and 1827, clock and diagram-elk were on the fix queue, and icons-plugin was still in triage.
+- The drain (pid 43031) is that session's too, and went on to `apps.guide-stoat.src.steps.36-large`. Never start a second one.
+- Two of the round's defects wait on Mike. routing.interactions D54 (with D49 and D51): where a drag ends when its release was never seen; triage recommends the last point it was seen held, which departs from the spec approved 2026-12-15.
+  clock D42: a mix clock that grows keeps only its opening length of history; the fix triage recommends needs a blits transport whose history length can be raised while it runs, and 3.1.1's `Transport.history` is read-only.
 
 **Why the map changed color (q-1493, answered):** not the metric. A tile places the next defect's price between the going rate (0%) and four times it (100%), priced by the delve row's sources. Moving that row from Codex to Claude took the
 going rate from $0.08 to $0.64 a defect, and the median tile from 52% to 0%. The price and yield stop gates are judged at Claude's rates too until the row goes back (Codex is out until 2026-12-26 22:11 UTC). Mike was not asked whether to
