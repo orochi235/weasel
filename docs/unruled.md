@@ -23,6 +23,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   half of the `toLocalUnits`/`toBoundsUnits` or `stopsOf`/`fromStops` pair, so an interface can no longer extend
   them. Leaving both slots optional and relying on the throw at registration was the alternative.
 
+- 2026-12-24 (the ruling's direction, scour fix 1735, renderer.paints D65): a paint kind lists the programs it
+  binds that were registered on their own, through `registerProgram`, in `registeredPrograms`, and the renderer
+  declines a binding naming a program in neither that nor `programs`, warning once in development. Whether the paint
+  reads its fragment position raw is judged from those declarations before `bind` runs, through the renderer's drawn
+  source, and a listed id with no source reads raw. Judging the program a binding returns, after `bind`, was the
+  alternative; retention asks before any bind.
+
 - 2026-12-22 (the fixer's call): a cropped render target requires every device-pixel fragment position read to
   directly subtract the matching origin. When the renderer cannot recognize the subtraction, it treats the read
   as raw and uses the full buffer.

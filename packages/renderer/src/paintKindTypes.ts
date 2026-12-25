@@ -18,7 +18,9 @@ export type PaintUniform = ShaderUniform | PaintTexture;
  *  uniforms to draw it under, by name. The renderer binds them on whichever
  *  backend it runs, and sends `u_proj`, `u_model` and `u_origin` itself. */
 export interface PaintBinding {
-  /** A `registerProgram` id, typically one the kind's `programs` declares. */
+  /** A program the kind declares: a key of its `programs`, or an id its
+   *  `registeredPrograms` lists. The renderer declines a binding naming any
+   *  other, and development warns once. */
   readonly program: string;
   /** Omitted custom uniforms read as zero, and omitted samplers are unset. */
   readonly uniforms?: Readonly<Record<string, PaintUniform>>;
@@ -151,6 +153,15 @@ export interface PaintDrawSlots {
    * `vert` is ignored. Other sources must provide `fn fragment`.
    */
   programs?: Readonly<Record<string, ProgramSource>>;
+  /**
+   * The ids of programs registered on their own, through `registerProgram`,
+   * that `bind` may name besides those in `programs`. The renderer reads
+   * their source to decide, before `bind` runs, whether the paint reads its
+   * fragment position raw (which keeps it out of a retained surface and an
+   * offset scratch buffer), so a binding naming a program in neither place
+   * draws nothing. A listed id with no source registered reads as raw.
+   */
+  registeredPrograms?: readonly string[];
   /** The fragment reads its screen position (WGSL's `PaintVaryings.screen`, or fragment coordinates corrected as described by `bind`), so its output
    *  cannot move with a pan, whatever its `units`: a retained group painting with it is drawn again instead. */
   screenAnchored?: boolean;

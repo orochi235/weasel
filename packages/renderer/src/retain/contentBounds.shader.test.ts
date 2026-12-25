@@ -1,11 +1,11 @@
 /** A retained group holding a custom shader is bounded by the shader's `bounds` when nothing can draw past them. */
 import { afterEach, describe, expect, it } from 'vitest';
 import { mat3, pathFromD } from '@weasel-js/geom';
-import type { CommandPaint } from '@weasel-js/paint';
+import type { CommandPaint, Paint } from '@weasel-js/paint';
 import { registerPaintDrawKind } from '../paintKinds';
 import type { DrawCommand, ShaderDrawCommand } from '../DrawCommand';
-import { _resetProgramRegistryForTests, registerProgram } from '../shaders/registerProgram';
-import { holdsRawFragShader } from '../paintedBounds';
+import { _resetProgramRegistryForTests, getProgramSource, registerProgram } from '../shaders/registerProgram';
+import { holdsRawFragShader, paintReadsRawPosition, type ProgramLookup } from '../paintedBounds';
 import { contentBounds } from './contentBounds';
 
 const W = 1000, H = 800;
@@ -141,5 +141,60 @@ describe('a fragment position read hidden behind a GLSL macro', () => {
   it('ignores a raw read inside an inactive branch', () => {
     const frag = `${ORIGIN}#if 0\nfloat raw() { return gl_FragCoord.x; }\n#endif\nvoid main() { o = vec4(gl_FragCoord.x - u_fragOrigin.x); }`;
     expect(read('macro-inactive', frag)).toBe(false);
+  });
+});
+
+describe('a paint kind drawing with a program registered on its own', () => {
+  const RAW = 'out vec4 o; void main() { o = vec4(gl_FragCoord.x); }';
+  const CORRECTED = 'uniform vec2 u_fragOrigin; out vec4 o; void main() { o = vec4(gl_FragCoord.x - u_fragOrigin.x); }';
+  const painted = (kind: string): DrawCommand[] => [
+    { kind: 'path', path: pathFromD('M 0 0 H 20 V 20 Z'), fill: { paint: { kind } as unknown as CommandPaint } },
+  ];
+  const listing = (kind: string, ids: string[]) => registerPaintDrawKind({ id: kind, registeredPrograms: ids, bind: () => ({ program: ids[0]! }) });
+
+  it('is judged by the program it lists', () => {
+    registerProgram('own-raw', { glsl: { frag: RAW } });
+    registerProgram('own-corrected', { glsl: { frag: CORRECTED } });
+    const releaseRaw = listing('lists-raw', ['own-raw']);
+    const releaseCorrected = listing('lists-corrected', ['own-corrected']);
+    try {
+      expect(holdsRawFragShader(painted('lists-raw'))).toBe(true);
+      expect(paintReadsRawPosition({ kind: 'lists-raw' } as unknown as Paint)).toBe(true);
+      expect(holdsRawFragShader(painted('lists-corrected'))).toBe(false);
+      expect(paintReadsRawPosition({ kind: 'lists-corrected' } as unknown as Paint)).toBe(false);
+    } finally {
+      releaseCorrected();
+      releaseRaw();
+    }
+  });
+
+  it('reads raw through a listed id with no source', () => {
+    const release = listing('lists-missing', ['never-registered']);
+    try {
+      expect(holdsRawFragShader(painted('lists-missing'))).toBe(true);
+      expect(paintReadsRawPosition({ kind: 'lists-missing' } as unknown as Paint)).toBe(true);
+    } finally {
+      release();
+    }
+  });
+
+  it('is judged by the source the lookup says is drawn, not the one registered', () => {
+    registerProgram('own-trial', { glsl: { frag: CORRECTED } });
+    const release = listing('lists-trial', ['own-trial']);
+    const drawn: ProgramLookup = (id) => (id === 'own-trial' ? { glsl: { frag: RAW } } : getProgramSource(id));
+    try {
+      expect(paintReadsRawPosition({ kind: 'lists-trial' } as unknown as Paint)).toBe(false);
+      expect(paintReadsRawPosition({ kind: 'lists-trial' } as unknown as Paint, undefined, drawn)).toBe(true);
+      expect(holdsRawFragShader(painted('lists-trial'), drawn)).toBe(true);
+      const text = {
+        kind: 'text', x: 0, y: 0, style: {},
+        runs: [{ text: 'a', fill: { paint: { kind: 'lists-trial' } } }],
+      } as unknown as DrawCommand;
+      expect(holdsRawFragShader([text])).toBe(false);
+      expect(holdsRawFragShader([text], drawn)).toBe(true);
+      expect(holdsRawFragShader([{ kind: 'text-layer', texts: [text] } as unknown as DrawCommand], drawn)).toBe(true);
+    } finally {
+      release();
+    }
   });
 });

@@ -301,9 +301,10 @@ these are the renderer's own functions.
 | `PaintDrawKind` slot | Meaning |
 |---|---|
 | `id` | The `kind` a paint carries. |
-| `bind(ctx, fill)` | Returns `PaintBinding`, `{ program, uniforms? }`, or `null` to decline. The renderer sends `u_proj`, `u_model`, and `u_origin` itself. |
+| `bind(ctx, fill)` | Returns `PaintBinding`, `{ program, uniforms? }`, or `null` to decline. `program` is one the kind declares in `programs` or `registeredPrograms`. The renderer sends `u_proj`, `u_model`, and `u_origin` itself. |
 | `toLocalUnits(fill, box)`, `toBoundsUnits(fill, box)` | Bounds frame to the frame the node is painted in, and back. Both or neither: `PaintUnitConversions` refuses one alone. |
 | `programs` | Shader programs `bind` names, by id. Registering the kind registers them. |
+| `registeredPrograms` | Ids of programs registered on their own with `registerProgram` that `bind` may also name. A binding naming a program in neither slot draws nothing, and development warns once. |
 | `screenAnchored` | The fragment reads its screen position, so a retained group painting with it is redrawn on a pan. |
 
 - **Output is premultiplied.** A program declaring `u_colorMatrix` (mat4) and `u_colorBias` (vec4) is handed

@@ -70,6 +70,7 @@ function washEntry(): PaintKindEntry {
     label: 'Wash',
     seed: (color) => asPaint<WashFill>({ kind: 'test-wash', origin: { x: 0.5, y: 0.5 }, color, units: 'bounds' }),
     colorOf: (paint) => (paint as unknown as WashFill).color,
+    registeredPrograms: [WASH_PROGRAM],
     bind: () => ({ program: WASH_PROGRAM }),
     toLocalUnits: (fill, box) => {
       const f = fill as unknown as WashFill;
