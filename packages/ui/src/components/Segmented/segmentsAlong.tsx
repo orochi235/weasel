@@ -1,4 +1,4 @@
-import { Fragment, useId, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
+import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
 import { clamp, runPlaceAt, trackShapeD, type RunAlign, type TrackRun, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -127,6 +127,7 @@ function Well({ run, pad, cap, stretches }: { run: TrackRun; pad: number; cap: n
 function useWellEnds(root: RefObject<HTMLElement | null>): { pad: number; cap: number } {
   const [pad, setPad] = useState(0);
   const [cap, setCap] = useState(0);
+  const follow = useRef<(() => void) | null>(null);
   useListenOn(root, (el) => {
     let segment: HTMLElement | null = null;
     let unwatch: (() => void) | null = null;
@@ -134,8 +135,7 @@ function useWellEnds(root: RefObject<HTMLElement | null>): { pad: number; cap: n
       setPad(cssPx(getComputedStyle(el).paddingInlineStart));
       setCap(segment?.offsetHeight ?? 0);
     };
-    // The segments are the root's own children, so a change of the first one's element is a change to its child list.
-    const follow = (): void => {
+    const moveTo = (): void => {
       const first = el.querySelector<HTMLElement>(`[${SEGMENT}]`);
       if (unwatch !== null && first === segment) return;
       unwatch?.();
@@ -143,13 +143,14 @@ function useWellEnds(root: RefObject<HTMLElement | null>): { pad: number; cap: n
       measure();
       unwatch = watchResize([el, segment], measure);
     };
-    follow();
-    const children = new MutationObserver(follow);
-    children.observe(el, { childList: true });
+    follow.current = moveTo;
+    moveTo();
     return () => {
-      children.disconnect();
+      if (follow.current === moveTo) follow.current = null;
       unwatch?.();
     };
   });
+  // A segment can change element under the same key, as when it is redrawn as a cell, so every commit asks.
+  useLayoutEffect(() => { follow.current?.(); });
   return { pad, cap };
 }
