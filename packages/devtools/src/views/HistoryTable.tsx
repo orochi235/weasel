@@ -47,7 +47,7 @@ function StepDetail({ step }: { step: DevtoolsHistoryRecord }): ReactElement {
                     {[...op.targets, ...[more(op.targetCount ?? 0, op.targets.length)].filter(Boolean)].join(', ')}
                   </span>
                 )}
-                <ValueView value={op.summary} label={`${op.kind} arguments`} />
+                <div className={s.args}><ValueView value={op.summary} label={`${op.kind} arguments`} /></div>
               </li>
             ))}
             {entry.opCount > entry.ops.length && <li className={s.note}>{more(entry.opCount, entry.ops.length, 'ops')}</li>}

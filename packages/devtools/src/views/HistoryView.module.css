@@ -102,6 +102,8 @@
   gap: var(--wzl-space-2);
 }
 
+/* Kind, targets, arguments. The cells name their columns, so an op with no targets leaves that column empty
+   rather than moving its arguments into it. */
 .op {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr);
@@ -110,7 +112,13 @@
 }
 
 .targets {
+  grid-column: 2;
   color: var(--wzl-fg-muted);
+}
+
+.args {
+  grid-column: 3;
+  min-width: 0;
 }
 
 .note {
