@@ -8298,3 +8298,10 @@ Calls the lanes made without a ruling:
   item the current report no longer lists is dropped from its source, and a replaced connection starts with neither.
   Activating a row's Highlight button focuses the button, so a click that moves no focus still highlights through the
   focus source and blur ends it (forge.shell.a11y D5, D6, D9, D14).
+- 2026-12-25 (the ruling's direction, scour fix 1748): a forge history entry names the trial its story is in
+  (`RouteEntry.trial`), written by every caller of `setRoute` and stamped on the entry a history step arrives at.
+  A step that crosses an in-place swap swaps back the trial the entry it left names, while that trial still shows
+  that entry's story, even when another trial already shows the routed story: the step names the trial exactly, so
+  the guard against opening a story some trial shows applies only to the fallback, which looks the trial up by story
+  and then takes the focused one (forge.shell.a11y D15). labkit's `addTrial` and `swapTrial` return the id of the
+  trial they made, or null.

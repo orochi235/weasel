@@ -230,8 +230,8 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
     case 'open': {
       const { lab: liveLab } = latestRef.current;
       if (!trialId || !liveLab.instruments.some((instrument) => instrument.name === msg.id)) break;
-      liveLab.swapTrial(trialId, msg.id);
-      setRoute(msg.id, { inPlace: true });
+      const made = liveLab.swapTrial(trialId, msg.id);
+      setRoute(msg.id, { inPlace: true, ...(made === null ? {} : { trial: made }) });
       break;
     }
     case 'fault':
