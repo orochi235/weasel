@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { imeKey } from '@weasel-js/ui-input';
 import { type EntryId, useEntryIds } from '../../entryIds';
@@ -86,6 +86,8 @@ export function TokenField<T>({
   // Read-only, the chips still take focus so their values can be read.
   const reachable = hold.access.state !== 'disabled';
   const focus = useTokenFocus();
+  // Each chip's slot, which an open editor anchors to: unlike the badge, it is not replaced as removal comes and goes.
+  const slots = useRef<(HTMLElement | null)[]>([]);
   // Each token's id, carried through the field's own edits and the host's changes, so an open editor follows its token.
   const { entries, write } = useEntryIds<T>(value, onChange);
   const { ids } = entries;
@@ -154,6 +156,7 @@ export function TokenField<T>({
           count={value.length}
           drag={drag.state}
           chipRef={(el) => { focus.chips.current[i] = el; }}
+          slotRef={(el) => { slots.current[i] = el; }}
           onEdit={editable(i) ? () => edit(i) : undefined}
           onRemove={removable ? () => remove(i) : undefined}
           reachable={reachable}
@@ -185,7 +188,7 @@ export function TokenField<T>({
         <TokenEdit
           token={value[open]!}
           index={open}
-          anchor={focus.chips.current[open] ?? null}
+          anchor={slots.current[open] ?? null}
           label={label}
           create={create}
           maxLength={maxLength}

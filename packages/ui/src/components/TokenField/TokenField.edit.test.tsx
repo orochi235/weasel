@@ -103,4 +103,16 @@ describe('TokenField editor', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(editorText().value).toBe('bee');
   });
+
+  it('keeps its anchor, the chip\'s slot, in the document when the chip loses its remove button', () => {
+    const at = (minItems: number) => <TokenField aria-label="Tag" value={['a', 'b']} onChange={() => {}} minItems={minItems} />;
+    const { rerender } = renderWithIcons(at(1));
+    const slot = chip('a').closest('[data-token]')!;
+    fireEvent.click(chip('a'));
+    rerender(at(2));
+    expect(screen.queryByRole('button', { name: 'Remove a' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Edit a' })).toBeTruthy();
+    expect(slot.isConnected).toBe(true);
+    expect(screen.getByText('a').closest('[data-token]')).toBe(slot);
+  });
 });
