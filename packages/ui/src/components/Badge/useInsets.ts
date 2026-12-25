@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useState, type RefObject } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import type { ShapeInsets } from './types';
 import type { BaseModule, BaseSampler } from './bases/types';
 import { fitInsets, outlineSamples } from './bases/inscribedRect';
@@ -42,10 +42,11 @@ export function ownPadding(badge: HTMLElement): ShapeInsets {
   };
 }
 
-function useMeasured(ref: RefObject<HTMLElement | null>, enabled: boolean): Measured | null {
+/** The size of `content` and its badge's own padding, watched on the node itself, so a remounted one is followed. */
+function useMeasured(content: HTMLElement | null, enabled: boolean): Measured | null {
   const [measured, setMeasured] = useState<Measured | null>(null);
   useLayoutEffect(() => {
-    const el = enabled ? ref.current : null;
+    const el = enabled ? content : null;
     const badge = el?.parentElement;
     if (!el || !badge) return;
     const set = (width: number, height: number) => {
@@ -63,11 +64,11 @@ function useMeasured(ref: RefObject<HTMLElement | null>, enabled: boolean): Meas
       if (entry?.borderBoxSize?.[0]) size = borderBoxOf(entry);
       set(size.width, size.height);
     });
-  }, [ref, enabled]);
+  }, [content, enabled]);
   // A padding change resizes the badge, not the content the observer watches, so this reads it after every render.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- no dep says the padding changed; the setter keeps unchanged state.
   useLayoutEffect(() => {
-    const badge = enabled ? ref.current?.parentElement : null;
+    const badge = enabled ? content?.parentElement : null;
     if (!badge) return;
     const pad = ownPadding(badge);
     setMeasured((was) => (was && !SIDES.every((side) => was.pad[side] === pad[side]) ? { ...was, pad } : was));
@@ -136,12 +137,13 @@ export function fitMoved(
 /**
  * The padding a shape or base adds around the badge's content. A base that `fitsContent` has
  * an outline that can dip inside its box, so its declared `insets`
- * stand while they keep the content at `contentRef` clear of the outline, and grow when they do not.
+ * stand while they keep `content` clear of the outline, and grow when they do not. `content` is the element itself,
+ * held in state through a callback ref, so a remounted one is measured in place of the one it replaced.
  * `moved` is what the drawn outline adds to the base's own.
  */
-export function useInsets<P>(source: InsetSource<P>, params: P, contentRef: RefObject<HTMLElement | null>, moved: Moved = STILL): ShapeInsets {
+export function useInsets<P>(source: InsetSource<P>, params: P, content: HTMLElement | null, moved: Moved = STILL): ShapeInsets {
   const fits = source.fitsContent === true && source.build !== undefined;
-  const measured = useMeasured(contentRef, fits);
+  const measured = useMeasured(content, fits);
   const key = fits ? JSON.stringify(params) : '';
   const movedKey = fits ? JSON.stringify(moved) : '';
   const declared = (typeof source.insets === 'function' ? source.insets(params) : source.insets) ?? NONE;

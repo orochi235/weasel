@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useState } from 'react';
 import { clampParam, withDefaults } from './params';
 import type { ShapeModule } from '../types';
 import { useSvgBox } from '../useSvgBox';
@@ -52,8 +52,8 @@ function ShieldComponent({ variant, params }: {
   variant: 'outline' | 'solid' | 'subtle';
   params: BadgeShieldShapeParams;
 }) {
-  const ref = useRef<SVGGElement>(null);
-  const { rxC, ryC, sh, cpY, pd } = shieldGeometry(params, useSvgBox(ref));
+  const [g, setG] = useState<SVGGElement | null>(null);
+  const { rxC, ryC, sh, cpY, pd } = shieldGeometry(params, useSvgBox(g));
   const d = [
     `M ${trimNumber(rxC, 3)} 0`,
     `L ${trimNumber(100 - rxC, 3)} 0`,
@@ -66,7 +66,7 @@ function ShieldComponent({ variant, params }: {
     'Z',
   ].join(' ');
   return (
-    <g ref={ref}>
+    <g ref={setG}>
       {(variant === 'solid' || variant === 'subtle') && <path className="badge-fill" d={d} />}
       {(variant === 'outline' || variant === 'solid') && <path className="badge-stroke" d={d} />}
     </g>

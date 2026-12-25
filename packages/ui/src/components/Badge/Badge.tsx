@@ -1,5 +1,5 @@
 import {
-  forwardRef, useRef,
+  forwardRef, useState,
   type CSSProperties, type FocusEvent, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref,
 } from 'react';
 import s from './Badge.module.css';
@@ -226,15 +226,17 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   // `effects` and `baseParams` props add to.
   const compose = resolveCompose(shapeModule, params, { base, baseParams, effects });
   const { base: composeBase, baseParams: composeBaseParams, effects: resolvedEffects } = compose;
-  const decoRef = useRef<SVGSVGElement>(null);
+  // The SVG and the content are held as nodes, not refs, so a remount under them (a tooltip coming or going, a change
+  // of root element) is watched in place of the node it replaced.
+  const [deco, setDeco] = useState<SVGSVGElement | null>(null);
   // A shape that builds its own outline is drawn for the box too: its focus ring and its fit are in CSS px.
-  const box = useSvgBox(decoRef, composeBase ?? shapeModule.build);
+  const box = useSvgBox(deco, composeBase ?? shapeModule.build);
 
-  const contentRef = useRef<HTMLSpanElement>(null);
+  const [content, setContent] = useState<HTMLSpanElement | null>(null);
   const insets = useInsets<unknown>(
     insetSource(shapeModule, params, composeBase, compose.fromProp, insetsProp),
     composeBase ? composeBaseParams : params,
-    contentRef,
+    content,
     composeBase ? { effects: resolvedEffects, bloat: bloat ?? 0 } : undefined,
   );
   // Unsplit, the label's style is the root's, under the badge's own, so its padding lifts like any other.
@@ -269,7 +271,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
 
   const decoSvg = (
     <BadgeDeco
-      svgRef={decoRef}
+      svgRef={setDeco}
       compose={compose}
       shapeModule={shapeModule}
       params={params}
@@ -285,7 +287,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     <>
       {decoSvg}
       <PowerlineSlotContext.Provider value={null}>
-        <span ref={contentRef} className={s.content}>
+        <span ref={setContent} className={s.content}>
           {split ? (
             <BadgeTarget element={element} href={href} onClick={onClick} focus={focusAttrs} tooltip={tooltip} onFocusChange={setFocusOwner} extra={labelProps}>
               {children}
