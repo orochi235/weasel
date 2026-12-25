@@ -91,7 +91,7 @@ describe('rulerTicks, property', () => {
         const world = o.start + k.at / o.pxPerUnit;
         const reading = (world - o.origin!) / worldPerBase / factor;
         const tol = 5e-4 + 1e-6 * Math.max(1, Math.abs(reading)) + 1e-6 * (bar.length / factor);
-        expect(Math.abs(Number(k.label.replace(MINUS_SIGN, '-')) - reading), `${k.label} for ${reading}`).toBeLessThanOrEqual(tol);
+        expect(Math.abs(Number(String(k.label).replace(MINUS_SIGN, '-')) - reading), `${k.label} for ${reading}`).toBeLessThanOrEqual(tol);
         t.count('major');
       }
       expect(new Set(majors.map((k) => k.label)).size).toBe(majors.length);
