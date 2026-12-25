@@ -143,3 +143,68 @@ describe('an embed\'s group beside a shape holding the id it would take', () => 
     expect(back.flatMap((p) => (p.embeds ?? []).map((e) => e.id))).toEqual(['chart']);
   });
 });
+
+describe('a turned or mirrored embed through Diagram JSON', () => {
+  const pie: PageEmbed = { kind: 'plot', id: 'pie', box: { x: 300, y: 100, width: 200, height: 150 }, data: { kind: 'pie', slices: [{ label: 'A', value: 1 }] } };
+  const seq: PageEmbed = { kind: 'sequence', id: 'seq', box: { x: 100, y: 400, width: 10, height: 10 }, data: { participants: [{ id: 'p' }, { id: 'q' }], steps: [] } };
+  const docOf = (embeds: PageEmbed[], containers?: GraphPage['data']['containers']): DiagramDocument => ({
+    pages: [{ kind: 'graph', id: 'g', width: 1000, height: 700, embeds, data: { nodes: [{ id: 'a', lines: ['A'], at: { x: 40, y: 40 } }], edges: [], ...(containers ? { containers } : {}) } }],
+  });
+  const close = (a: Record<string, unknown>, b: Record<string, unknown>) => {
+    for (const k of Object.keys(b)) {
+      const want = b[k];
+      if (Array.isArray(want)) want.forEach((n: number, i) => expect((a[k] as number[])[i]).toBeCloseTo(n));
+      else expect(a[k] as number).toBeCloseTo(want as number);
+    }
+  };
+
+  it.each([
+    ['a turned plot', { ...pie, rotation: Math.PI / 6 }],
+    ['a turned sequence', { ...seq, rotation: -Math.PI / 4 }],
+    ['a mirrored plot', { ...pie, transform: [-1, 0, 0, 1] as const }],
+  ])('draws %s turned, and writes it back so', (_, embed: PageEmbed) => {
+    const scene = reopened(docOf([embed]));
+    const world = worldPoses(scene, 'document')(embed.id as NodeId) as RectPose;
+    close(world as never, { ...(embed.rotation !== undefined ? { rotation: embed.rotation } : {}), ...(embed.transform ? { transform: embed.transform } : {}) });
+    const back = documentFromScene(scene).pages[0] as GraphPage;
+    const read = back.embeds![0]!;
+    close(read as never, { ...(embed.rotation !== undefined ? { rotation: embed.rotation } : {}), ...(embed.transform ? { transform: embed.transform } : {}) });
+    close(read.box as never, embed.kind === 'plot' ? embed.box as never : { x: embed.box.x, y: embed.box.y });
+    expect(documentFromScene(reopened(back))).toEqual(back);
+  });
+
+  it('turns one in a container on its own root, the container upright', () => {
+    const containers = [{ id: 'k', role: 'container' as const, label: 'Box', members: ['a'], box: { x: 20, y: 20, width: 700, height: 500 } }];
+    const scene = reopened(docOf([{ ...pie, container: 'k', rotation: 0.5 }], containers));
+    expect(scene.get('pie' as NodeId)!.parent).toBe('k');
+    expect((scene.get('pie' as NodeId)!.pose as RectPose).rotation).toBeCloseTo(0.5);
+    expect((scene.get('k' as NodeId)!.pose as RectPose).rotation ?? 0).toBe(0);
+    close((documentFromScene(scene).pages[0] as GraphPage).embeds![0] as never, { rotation: 0.5 });
+  });
+
+  it('records the turn of a group it was drawn in, turned in the scene', () => {
+    const scene = reopened(docOf([pie]));
+    const group = scene.get('pie' as NodeId)!.parent!;
+    scene.update(group as never, { pose: { ...(scene.get(group as never)!.pose as RectPose), rotation: 1 } });
+    const read = (documentFromScene(scene).pages[0] as GraphPage).embeds![0]!;
+    close(read as never, { rotation: 1 });
+    close(read.box as never, pie.box as never);
+  });
+
+  it('reads an older file with neither field as upright', () => {
+    const back = documentFromScene(reopened(docOf([pie]))).pages[0] as GraphPage;
+    expect(back.embeds![0]).not.toHaveProperty('rotation');
+    expect(back.embeds![0]).not.toHaveProperty('transform');
+  });
+
+  it('refuses a rotation or transform that is not finite numbers', () => {
+    const withEmbed = (extra: object) => {
+      const json = JSON.parse(DIAGRAM_JSON.write!(docOf([pie])).text) as { pages: { embeds: object[] }[] };
+      json.pages[0]!.embeds[0] = { ...json.pages[0]!.embeds[0], ...extra };
+      return () => DIAGRAM_JSON.read!(JSON.stringify(json));
+    };
+    expect(withEmbed({ rotation: 'x' })).toThrow(/rotation is not a finite number/);
+    expect(withEmbed({ transform: [1, 0, 0] })).toThrow(/transform is not four finite numbers/);
+    expect(withEmbed({ rotation: 0.5, transform: [1, 0, 0.2, 1] })).not.toThrow();
+  });
+});

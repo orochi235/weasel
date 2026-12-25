@@ -5,7 +5,7 @@
  * once for a chart and for a data-backed host alike.
  */
 import type { DataEdge, DiagramData, DiagramTheme, LayoutDirection, LayoutOptions, MeasureRowText, SequenceData } from '@weasel-js/diagram';
-import type { Rect } from '@weasel-js/geom';
+import type { PoseLinear, Rect } from '@weasel-js/geom';
 import type { PlotData } from '@weasel-js/plot';
 
 /** What every page has: its sheet size. Ids share one namespace across the whole document. */
@@ -36,11 +36,16 @@ export interface GraphPage extends PageBase {
 }
 
 /** What every embed has: its id, its box from the page's corner, and the container or lane it sits in, by id. A
- *  sequence's box is the size its layout gave it, which it takes again when drawn. */
+ *  sequence's box is the size its layout gave it, which it takes again when drawn. `rotation` and `transform` are the
+ *  turn and the skew or mirror it is drawn with, as a `RectPose` holds them: about the box's center, absent for none. */
 export interface EmbedBase {
   id: string;
   box: Rect;
   container?: string;
+  /** Radians, about the box's center. */
+  rotation?: number;
+  /** A skew, per-axis scale, or mirror inside the turned box, about its center (`PoseLinear`). */
+  transform?: PoseLinear;
 }
 
 /** A plot or sequence drawn on a graph page; `kind` says what its `data` is. */
