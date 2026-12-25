@@ -28,12 +28,13 @@ export function Hang({ hang }: { hang: boolean }): null {
 export function renderThenAbandon<P>(a: P, b: P, view: (props: P) => ReactNode): void {
   let next!: (p: P) => void;
   function Host(): ReactNode {
-    const [props, set] = useState<{ p: P }>({ p: a });
-    next = (p) => set({ p });
+    // Which render hangs is told by which was asked for, not by comparing props: `a` and `b` may be equal, or `NaN`.
+    const [props, set] = useState<{ p: P; hang: boolean }>({ p: a, hang: false });
+    next = (p) => set({ p, hang: true });
     return (
       <Suspense fallback={null}>
         {view(props.p)}
-        <Hang hang={props.p === b} />
+        <Hang hang={props.hang} />
       </Suspense>
     );
   }
