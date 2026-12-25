@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
@@ -548,5 +550,29 @@ describe('Tree — a Mac secondary click', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('Tree — touch on a row it drags', () => {
+  const css = readFileSync(resolve(__dirname, 'Tree.module.css'), 'utf8');
+  const rule = (selector: string) => css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.[\]]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
+
+  it('keeps a touch from scrolling only on the rows of a tree that drags them, plain, linked, and in a grid', () => {
+    expect(rule('.row')).not.toMatch(/touch-action/);
+    expect(rule('.row[data-drags]')).toMatch(/touch-action:\s*none/);
+    const linked: TreeNode[] = [...NODES, { id: 'l', label: 'Link', href: '#l' }];
+    for (const grid of [false, true]) {
+      // A node with controls makes the tree a treegrid.
+      const nodes = grid ? [...linked, { id: 'c', label: 'Controlled', controls: <button type="button">Hide</button> }] : linked;
+      const { unmount } = renderWithIcons(<Tree aria-label="T" nodes={nodes} defaultExpandedIds={['g']} onMove={vi.fn()} />);
+      for (const name of ['Ex', 'Zed', 'Link']) {
+        // A grid's row element is the row itself; a tree's is the first child of its treeitem.
+        const row = grid ? screen.getByRole('row', { name }) : screen.getByRole('treeitem', { name }).firstElementChild;
+        expect(row, `${name}${grid ? ' in a grid' : ''}`).toHaveAttribute('data-drags');
+      }
+      unmount();
+    }
+    renderWithIcons(<Tree aria-label="T" nodes={NODES} defaultExpandedIds={['g']} />);
+    expect(screen.getByRole('tree').querySelector('[data-drags]')).toBeNull();
   });
 });
