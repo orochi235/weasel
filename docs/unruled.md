@@ -24,6 +24,21 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Audit scour fix 1721 (2026-12-24): curved label text
+
+- 2026-12-24 (the ruling's direction, scour fix 1721): `useRunText` hides the straight glyphs its curved copies stand
+  in for with one CSS custom highlight per document (`weasel-run-text`), a range per bent text node, rather than an
+  inherited transparent text fill on the element. The element's computed style stays intact, so the copy takes its
+  real fill and unbent children keep theirs. A highlight cannot remove the text's shadow (probed in Chromium 161), so a
+  shadowed source's `text-shadow` is set to `none !important` inline, the consumer's value kept and given back, and its
+  children and generated content take the shadow back through `--weasel-run-text-shadow`. A selection would paint the
+  author's `::selection` color over the highlight, so the source's own `::selection` is transparent (`!important`)
+  and the copy draws the selected part in that color. Where a browser has no custom highlights the old fill mask stays.
+- 2026-12-24 (the ruling's direction, scour fix 1721): a curved label copy computes `text-overflow` truncation itself,
+  since a DOM Range reports the whole text: against the nearest block that clips the label's inline overflow, it
+  draws the longest run of whole graphemes that fits with `…` (under `ellipsis`) or without (under `clip`), cut at the
+  line's inline end and centered on what it draws.
+
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 
 - 2026-12-24 (the ruling's direction, scour fix 1706): a drag that commits a whole path from its press-time copy

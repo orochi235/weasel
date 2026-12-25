@@ -1,13 +1,40 @@
-/* Text drawn along the run by `useRunText`: the glyphs it stands in for are kept for layout and made transparent. */
-[data-run-text-hides] {
+/* Text drawn along the run by `useRunText`: the glyphs it stands in for are kept for layout and hidden, by a custom
+ * highlight over just those text nodes (runTextMask.ts), so no element's inherited style changes. */
+::highlight(weasel-run-text) {
+  color: transparent;
   -webkit-text-fill-color: transparent;
 }
 
-/* Only the element's own text nodes have a copy: its generated content and its children, a field's value among them,
- * keep their glyphs. Of no specificity, so any rule of a child's own wins. */
-:where([data-run-text-hides]) *,
+/* A selection paints over the highlight in the author's `::selection` color, which would bring the straight glyphs
+ * back; the copy draws the selected part in that color instead. */
+[data-run-text-hides]::selection {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+/* Selection colors inherit, so a child with no `::selection` rule of its own is given its own color back. */
+:where([data-run-text-hides]) > *::selection {
+  color: currentColor;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* A source's own text shadow is taken off inline, since the copy draws it; its children and generated content take
+ * it back. Of no specificity, so any rule of a child's own wins; unset, the variable leaves the inherited value. */
+:where([data-run-text-hides]) > *,
 :where([data-run-text-hides])::before,
 :where([data-run-text-hides])::after {
+  text-shadow: var(--weasel-run-text-shadow);
+}
+
+/* Where the browser has no custom highlights: a transparent fill on the element, its children and generated content,
+ * a field's value among them, given their glyphs back. */
+[data-run-text-fill-hides] {
+  -webkit-text-fill-color: transparent;
+}
+
+:where([data-run-text-fill-hides]) *,
+:where([data-run-text-fill-hides])::before,
+:where([data-run-text-fill-hides])::after {
   -webkit-text-fill-color: currentColor;
 }
 
