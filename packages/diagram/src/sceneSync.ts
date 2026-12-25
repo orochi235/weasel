@@ -23,17 +23,25 @@ export type { ContainerEdit };
  *  level. The host moves the id from one `members` list to the other. */
 export interface NodeMove { id: string; x: number; y: number; parent?: string | null }
 
-/** An edge whose route or ports a layout run rewrote. `id` is the edge's
- *  scene id, `edgeIdOf` of its data edge; `waypoints` is empty when the run
- *  took a route away and left the edge straight, and `ports` names the ends
- *  layout owns. Store them as the data edge's `routed` and `routedPorts`,
- *  which stay layout's, not as `waypoints`, `fromPort` and `toPort`, which
- *  would be the author's and rename the edge. */
-export interface EdgeRoute { id: string; waypoints: readonly Vec2[]; ports: LayoutPorts }
+/** An edge whose route or ports changed: a layout run rewrote them, or a move carried its waypoints with both its
+ *  ends. `id` is the edge's scene id, `edgeIdOf` of its data edge; `ports` names the ends layout owns. Store `ports`
+ *  as the data edge's `routedPorts`, never as `fromPort` and `toPort`, which would rename the edge.
+ *
+ *  Without `authored`, the route is layout's: `waypoints` is empty when the run took a route away and left the edge
+ *  straight. Store it as `routed`, which stays layout's, and clear `waypoints`, which would win. With `authored`, the
+ *  waypoints are the author's, carried by a move: store them as `waypoints` and clear `routed`.
+ *  `applyDiagramEdit` does both. */
+export interface EdgeRoute {
+  id: string;
+  waypoints: readonly Vec2[];
+  ports: LayoutPorts;
+  /** Set when the waypoints are the author's, not layout's. */
+  authored?: true;
+}
 
 type DiagramScene = Scene<DiagramSceneData, 'main', RectPose>;
 
-interface Route { waypoints: readonly Vec2[]; ports: LayoutPorts }
+interface Route { waypoints: readonly Vec2[]; ports: LayoutPorts; authored?: true }
 
 interface Standing {
   nodes: Map<string, { x: number; y: number; parent: string | null }>;
@@ -54,7 +62,12 @@ function portsOf(from: EdgeEnd, to: EdgeEnd): LayoutPorts {
 
 const samePorts = (a: LayoutPorts, b: LayoutPorts) => a.from === b.from && a.to === b.to;
 
-const routeOf = (edge: DiagramEdge): Route => ({ waypoints: edge.waypoints ?? NONE, ports: portsOf(edge.from, edge.to) });
+/** `edge`'s route as reported: its waypoints, the ports layout owns, and whose the waypoints are. */
+const routeOf = (edge: DiagramEdge): Route => ({
+  waypoints: edge.waypoints ?? NONE,
+  ports: portsOf(edge.from, edge.to),
+  ...(layoutOwnsRoute(edge) ? {} : { authored: true as const }),
+});
 
 function readScene(scene: DiagramScene): Standing {
   const nodes = new Map<string, { x: number; y: number; parent: string | null }>();
@@ -78,7 +91,9 @@ function readScene(scene: DiagramScene): Standing {
  *  reports: every node not pinned, where it stands, every edge whose route
  *  or ports layout wrote, and the box of every container and pool not pinned
  *  whose box is its own rather than fitted. Store them the way `onMove` and
- *  `onEditContainer` say and the next build leaves them where they are. */
+ *  `onEditContainer` say and the next build leaves them where they are.
+ *  An edge whose ports layout named but whose waypoints are the author's is
+ *  reported with them, marked `authored`, so storing it keeps them. */
 export function diagramLayoutOf(specs: readonly DiagramSpec[]): { moves: NodeMove[]; routes: EdgeRoute[]; containers: ContainerEdit[] } {
   const moves: NodeMove[] = [];
   const routes: EdgeRoute[] = [];
@@ -101,9 +116,9 @@ export function diagramLayoutOf(specs: readonly DiagramSpec[]): { moves: NodeMov
     const edge = diagramEdgeOf(s);
     if (edge === null) continue;
     const route = routeOf(edge);
-    const laid = edge.laidOut !== undefined && route.waypoints.length > 0 && layoutOwnsRoute(edge);
+    const laid = edge.laidOut !== undefined && route.waypoints.length > 0 && route.authored === undefined;
     if (laid || route.ports.from !== undefined || route.ports.to !== undefined) {
-      routes.push({ id, waypoints: laid ? route.waypoints : NONE, ports: route.ports });
+      routes.push(route.authored ? { id, ...route } : { id, waypoints: laid ? route.waypoints : NONE, ports: route.ports });
     }
   }
   return { moves, routes, containers };

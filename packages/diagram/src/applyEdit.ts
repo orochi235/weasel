@@ -23,7 +23,8 @@ function pinnedAs<T extends { pinned?: boolean }>(item: T, pin: boolean): T {
 
 /** `data` with `edit` stored in it: each moved node at its new place and
  *  pinned, moved into the region its move names as `parent` (`null` for the
- *  top level), each rerouted edge's `routed` and `routedPorts`, each region
+ *  top level), each rerouted edge's `routed` and `routedPorts` (its `waypoints`
+ *  and `routedPorts` where the route is `authored`, the other cleared), each region
  *  `box` pinned where it was left, each pool's `lanes` in their new order and
  *  sizes, and a released container, pool or lane gone with its members handed
  *  to the region that held it (a lane's, to the region holding its pool). A `title` edit changes nothing: the host edits the label.
@@ -59,7 +60,9 @@ export function applyDiagramEdit(data: DiagramData, edit: DiagramEdit, opts: App
     }),
     edges: routes.size === 0 ? data.edges : data.edges.map((e): DataEdge => {
       const r = routes.get(edgeIdOf(e));
-      return r === undefined ? e : { ...e, routed: r.waypoints, routedPorts: r.ports };
+      if (r === undefined) return e;
+      const { routed: _r, waypoints: _w, ...rest } = e;
+      return r.authored ? { ...rest, waypoints: r.waypoints, routedPorts: r.ports } : { ...rest, routed: r.waypoints, routedPorts: r.ports };
     }),
     ...(containers === undefined ? {} : { containers }),
   };

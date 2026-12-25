@@ -927,8 +927,9 @@ since survive it. Editing reports rather than writes —
 ```
 
 — `onMove` turns on dragging and hears every node a drag or a layout run
-moved, and, as its second argument, every edge whose route a layout run
-or ports rewrote (`{ id, waypoints, ports }`, `id` being `edgeIdOf` of the
+moved, and, as its second argument, every edge whose route or ports a layout
+run rewrote, or whose waypoints a move carried with both its ends
+(`{ id, waypoints, ports, authored? }`, `id` being `edgeIdOf` of the
 data edge, `ports` the ends whose port the run picked);
 `onConnect` makes ports grabbable and hears the edge a connect describes.
 Store a move as the node's `at`, with `pinned: true` unless the scene uses
@@ -936,7 +937,9 @@ Store a move as the node's `at`, with `pinned: true` unless the scene uses
 as the edge's `routed` and its `ports` as `routedPorts`, which `edgeIdOf` does
 not read: it is drawn until layout runs again, and stays
 layout's to replace, its label keeping the room layout leaves it. `waypoints`
-would make it yours, which layout never moves. A run that only rewrote routes
+would make it yours, which layout never moves. A route marked `authored` is
+already yours, its waypoints carried by a move: store it as `waypoints` and
+clear `routed`. `applyDiagramEdit` stores both kinds. A run that only rewrote routes
 calls `onMove` with no moves.
 `onMove` hears only what changes after the view is built. Where the build's own
 layout put things, `diagramLayoutOf(specs)` reads off the specs, in the same
