@@ -126,7 +126,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   if (curved) {
     return hold.wrap(
       <div className={rootClass} style={rootVarsOf(props, stopLabelsH)} ref={trackRef} data-shape={shape.kind} data-held={hold.held}>
-        <SliderBand shape={shape} faceRef={bandRef} />
+        <SliderBand shape={shape} faceRef={bandRef} ticked={ticked} />
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (

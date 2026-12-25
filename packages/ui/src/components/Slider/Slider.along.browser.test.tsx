@@ -94,6 +94,15 @@ test('the hit band and the thumb reach past the ticks, not just the thinner band
   expect(thumb.offsetHeight).toBeGreaterThan(tick);
 });
 
+test.each([
+  ['with no stops', { stops: [], spacing: 'linear', snap: 'magnetic' }],
+  ['with showStops off', { showStops: false }],
+] as const)('the hit band reaches past the band alone, slop included, %s', async (_, props) => {
+  const { all } = await mount({ trackHeight: 4, ...props });
+  const slop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--wzl-slider-track-slop'));
+  expect(strokeOf(all('[data-slider-band]')[0]!)).toBeCloseTo(4 + 2 * slop, 1);
+});
+
 test('the minimum is on the left: values read left to right along the bottom rim', async () => {
   const { box, all } = await mount();
   const c = circleCenter(box);
