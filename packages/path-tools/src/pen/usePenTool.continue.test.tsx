@@ -163,6 +163,60 @@ describe('usePenTool', () => {
       expect(p.adapter.addNode).not.toHaveBeenCalled();
     });
 
+    /** The handles of the anchor of `path` at `(x, y)`, whichever side each is on. */
+    const handlesAt = (path: unknown, x: number, y: number) => {
+      const a = pathToAnchors(path as PolygonPath).anchors.flat().find((anchor) => anchor.x === x && anchor.y === y)!;
+      return [a.inHandle, a.outHandle].map((h) => (h ? [h.x, h.y] : null)).sort();
+    };
+
+    it('a close drag onto the far end keeps its handles when the node changed under it', () => {
+      const p = setup({ paths: { n1: poly('M 0 0 L 100 0 L 100 100') } });
+      p.click(100, 100);
+      p.click(0, 100);
+      p.drag({ x: 0, y: 0 }, { x: -30, y: 40 }, {}, [], () => { p.scene.n1 = poly('M 0 0 L 150 0 L 100 100'); });
+      expect(pointsOf(p.scene.n1)).toEqual([[[0, 0], [150, 0], [100, 100], [0, 100]]]);
+      expect(pathToAnchors(p.scene.n1!).closed).toEqual([true]);
+      expect(handlesAt(p.scene.n1, 0, 0)).toEqual([[-30, 40], [30, -40]]);
+    });
+
+    it('a close drag onto the far end of a path picked up by its first anchor keeps its handles', () => {
+      const p = setup({ paths: { n1: poly('M 0 0 L 100 0 L 100 100') } });
+      p.click(0, 0);
+      p.click(0, 100);
+      p.drag({ x: 100, y: 100 }, { x: 130, y: 140 }, {}, [], () => { p.scene.n1 = poly('M 0 0 L 150 0 L 100 100'); });
+      expect(pathToAnchors(p.scene.n1!).closed).toEqual([true]);
+      expect(pointsOf(p.scene.n1)[0]).toHaveLength(4);
+      expect(handlesAt(p.scene.n1, 100, 100)).toEqual([[130, 140], [70, 60]]);
+    });
+
+    it('a close drag carries its handles to where the far end moved, as offsets', () => {
+      const p = setup({ paths: { n1: poly('M 0 0 L 100 0 L 100 100') } });
+      p.click(100, 100);
+      p.click(0, 100);
+      p.drag({ x: 0, y: 0 }, { x: -30, y: 40 }, {}, [], () => { p.scene.n1 = poly('M 0 -20 L 100 0 L 100 100'); });
+      expect(handlesAt(p.scene.n1, 0, -20)).toEqual([[-30, 20], [30, -60]]);
+    });
+
+    it.each([
+      ['its last anchor', 'M 0 0 L 100 0', [100, 0], 'M 0 0 L 100 30', [[100, 100], [0, 100]], [1, 1],
+        [[100, 0], [100, 100], [0, 100], [0, 0]]],
+      ['its first anchor', 'M 0 0 L 100 0', [0, 0], 'M 0 30 L 100 0', [[0, 100], [100, 100]], [101, 1],
+        [[0, 0], [0, 100], [100, 100], [100, 0]]],
+    ] as const)('a close drawn on a path picked up by %s, whose end then moved, ends the new drawing at the far end', (_end, d, pick, moved, clicks, close, drawn) => {
+      for (const autoCommitOnClose of [true, false]) {
+        const p = setup({ paths: { n1: poly(d) }, autoCommitOnClose });
+        p.click(pick[0], pick[1]);
+        for (const [x, y] of clicks) p.click(x, y);
+        p.scene.n1 = poly(moved);
+        p.click(close[0], close[1]);
+        if (!autoCommitOnClose) p.enter();
+        expect(pointsOf(p.scene.n1)).toEqual(pointsOf(poly(moved)));
+        expect(p.applyEdit).not.toHaveBeenCalled();
+        expect(pointsOf(p.adapter.added[0].path)).toEqual([drawn]);
+        expect(p.adapter.added[0].closed).toBe(false);
+      }
+    });
+
     it('keeps an interior corner radius edited between pickup and commit', () => {
       const p = setup({ paths: { n1: { ...poly('M 0 0 L 100 0 L 100 100'), corners: [null, { shape: 'round', radius: 10 }] } } });
       p.click(100, 100);

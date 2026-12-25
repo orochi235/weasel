@@ -27,8 +27,13 @@ export function pickUpEndpoint(s: PenScratch, deps: ActionDeps, wx: number, wy: 
 /** Bring a continuation up to date with its node before it commits. When the
  *  node changed since pickup, the continued subpath is rebuilt on the node's
  *  current one if that can still be told apart (`subpathNow`), following it
- *  to a new index; otherwise the pen lets the node go and keeps what it drew
- *  past the picked end as a new drawing. Either way neither edit is lost. */
+ *  to a new index, and the handles the pen gave the far end by closing onto it
+ *  carried to where that end is now; otherwise the pen lets the node go and
+ *  keeps what it drew past the picked end as a new drawing. A close drawn
+ *  then becomes the drawing's last segment, run to a copy of the far end as
+ *  the pen drew it, and the drawing stays open: closing it would add an edge
+ *  from its last anchor to the picked end that was never drawn. Either way
+ *  neither edit is lost. */
 export function refreshContinuation(s: PenScratch, deps: ActionDeps): void {
   const cont = s.continuing;
   // A pickup happens only from idle, so the continued subpath is the first one drawn.
@@ -38,6 +43,7 @@ export function refreshContinuation(s: PenScratch, deps: ActionDeps): void {
   if (now && samePolygon(now, cont.original)) return;
   const picked = orientedSub(cont.original, cont);
   const pen = sub.anchors.slice(picked.length - 1);
+  const far = farEndEdits(picked, sub.anchors);
   const at = now && subpathNow(cont.original, cont.sub, cont.reversed ? 'first' : 'last', now);
   if (now && at !== null) {
     const moved = { ...cont, sub: at, original: now };
@@ -46,16 +52,53 @@ export function refreshContinuation(s: PenScratch, deps: ActionDeps): void {
     const joint: PenDraftAnchor = { ...onto.at(-1)! };
     delete joint.outHandle;
     if (pen[0]?.outHandle) joint.outHandle = pen[0].outHandle;
-    sub.anchors = [...onto.slice(0, -1), joint, ...pen.slice(1)];
+    const rebased = [...onto.slice(0, -1), joint, ...pen.slice(1)];
+    rebased[0] = far(rebased[0]);
+    sub.anchors = rebased;
     s.continuing = moved;
     return;
   }
   s.continuing = null;
-  sub.anchors = pen;
+  const first = sub.anchors[0];
+  sub.anchors = sub.closed && first ? [...pen, closingEnd(first)] : pen;
   sub.closed = false;
   if (pen.length < 2 && sub === s.finishedSubpaths[0]) s.finishedSubpaths.shift();
   // A new drawing now, so it lands where the insert dep puts one.
   draftToInsertPlane(s, deps);
+}
+
+type Handle = 'inHandle' | 'outHandle';
+const HANDLES: readonly Handle[] = ['inHandle', 'outHandle'];
+
+/** What the pen did to the far end of the picked-up subpath, `picked` as it was
+ *  and `draft` as the pen holds it: each handle it set or removed, as an offset
+ *  from the anchor. Answers that applied to an anchor, the node's far end now,
+ *  keeping the node's own value for a handle the pen left alone. */
+function farEndEdits(picked: readonly PenDraftAnchor[], draft: readonly PenDraftAnchor[]): (a: PenDraftAnchor) => PenDraftAnchor {
+  const was = picked[0], is = draft[0];
+  const edits: Array<[Handle, { x: number; y: number } | null]> = [];
+  if (was && is) {
+    for (const k of HANDLES) {
+      const a = was[k], b = is[k];
+      if (a?.x === b?.x && a?.y === b?.y) continue;
+      edits.push([k, b ? { x: b.x - is.x, y: b.y - is.y } : null]);
+    }
+  }
+  return (anchor) => {
+    if (edits.length === 0) return anchor;
+    const out: PenDraftAnchor = { ...anchor };
+    for (const [k, off] of edits) {
+      if (off) out[k] = { x: anchor.x + off.x, y: anchor.y + off.y };
+      else delete out[k];
+    }
+    return out;
+  };
+}
+
+/** The far end a close ran into, as the last anchor of an open drawing: its
+ *  in-handle shapes the closing segment, and nothing leaves it. */
+function closingEnd(far: PenDraftAnchor): PenDraftAnchor {
+  return { x: far.x, y: far.y, ...(far.inHandle ? { inHandle: { ...far.inHandle } } : {}) };
 }
 
 /** The continued subpath of `path`, run the way the pen draws it: the picked end last. */
