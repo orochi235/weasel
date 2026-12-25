@@ -4,7 +4,14 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { f, resolveConfigSchema } from '@weasel-js/labkit/config';
 import { ControlMatrix, type ControlMatrixColumn } from '@weasel-js/labkit/controls';
 import { baselineOf } from '@weasel-js/react/testing/baselineOf';
-import { DefaultMotif, divider, type Motif, plaque, stereo, titlebar } from '@weasel-js/ui/components/MotifFrame';
+import {
+  DefaultMotif,
+  divider,
+  type Motif,
+  plaque,
+  stereo,
+  titlebar,
+} from '@weasel-js/ui/components/MotifFrame';
 import type { CSSProperties } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { commands } from 'vitest/browser';
