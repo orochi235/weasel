@@ -8332,3 +8332,8 @@ Calls the lanes made without a ruling:
   away. A headed lab in a sized panel and an inline presenting lab leave the host page's margin. A shell with
   `bar={false}` never takes it. Correctness picked measuring over a new prop, so existing embeds are fixed without
   opting in (labkit.lab.page D30, D31).
+- 2026-12-25 (the ruling's direction, scour fix 1761): `document.title` has one owner, `useDocumentTitle`, which keeps
+  every live claim on a document in order. The newest live claim is the title shown, releasing an older one changes
+  nothing, and releasing the last puts back the title the page had before the first. `<Lab>` claims it above its
+  fallbacks, so a custom `fallback` and an embed still loading hold the lab's title too. Newest-live-claim keeps the
+  old outcome for labs mounted in order and never shows a lab that is gone (labkit.lab.page D29, D20).

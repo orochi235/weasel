@@ -1,8 +1,9 @@
-import { type ReactNode, useEffect, useLayoutEffect, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useState } from 'react';
 import type { LabMode } from '../state/types';
 import { LabRoot } from './LabRoot';
 import type { LabPage } from './LabSwitcher';
 import { LabSwitcher } from './LabSwitcher';
+import { useDocumentTitle } from './useDocumentTitle';
 
 /** Props for `<LabShell>`. */
 export interface LabShellProps {
@@ -27,8 +28,8 @@ export interface LabShellProps {
   /** The path the switcher reads to mark the open page. Defaults to the
    *  current location. */
   path?: string;
-  /** Set as `document.title` while the shell is mounted, and the previous
-   *  title restored after. Omitted, the document's title is left alone. */
+  /** Set as `document.title` while the shell is mounted. With several titled shells or labs mounted, the newest
+   *  shows; the document's own title comes back once the last goes. Omitted, the document's title is left alone. */
   documentTitle?: string;
 }
 
@@ -82,14 +83,7 @@ export function LabShell({
   path,
   documentTitle,
 }: LabShellProps) {
-  useEffect(() => {
-    if (documentTitle === undefined) return;
-    const previous = document.title;
-    document.title = documentTitle;
-    return () => {
-      document.title = previous;
-    };
-  }, [documentTitle]);
+  useDocumentTitle(documentTitle);
 
   // A shell with its bar that is the page takes the body's margin away (Lab.less); one in a panel, a sized box or
   // a page of its own leaves it. A shell without its bar never takes it.

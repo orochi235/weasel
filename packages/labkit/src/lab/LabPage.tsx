@@ -71,7 +71,6 @@ export type LabPageProps = Pick<
   | 'theme'
   | 'nebula'
   | 'title'
-  | 'documentTitle'
   | 'pages'
   | 'path'
   | 'footer'
@@ -101,7 +100,6 @@ export function LabPage({
   theme = interstellarTheme,
   nebula,
   title,
-  documentTitle,
   pages,
   path,
   footer,
@@ -144,7 +142,6 @@ export function LabPage({
         bar={header}
         menuBar={bar.menuBar}
         mode={mode}
-        {...(documentTitle !== undefined ? { documentTitle } : {})}
         {...(pages ? { pages } : {})}
         {...(path !== undefined ? { path } : {})}
         footer={labFooter(footer, chromeAll)}
