@@ -1,5 +1,5 @@
 import type { DrawCommand } from '@weasel-js/core/renderer';
-import { LIST_ROLES, listMode, type ListMode, type RowListLayout } from '@weasel-js/ui-logic';
+import { LIST_ROLES, listMode, type RowListLayout } from '@weasel-js/ui-logic';
 import { createEmitter } from '@weasel-js/registry';
 import { createRevision, DEFAULT_WIDGET_CLAIMS } from '../../widget';
 import type {
@@ -59,32 +59,44 @@ export interface ListWidget extends Widget {
 
 const SCROLLING_CLAIMS: readonly ClaimableGesture[] = [...DEFAULT_WIDGET_CLAIMS, 'wheel'];
 
-/** A list's rows and cuts as its assistive tech tree, in the order they are drawn: the container and row roles its
- *  mode gives, a separator for each cut in a row of its own, and the keyboard's row or cut active. */
+/** A list's rows, cuts, and group heads as its assistive tech tree, in the order they are drawn: the container and
+ *  row roles its mode gives, a separator for each cut and a labeled row or item for each head, and the keyboard's row
+ *  or cut active. */
 function listTree(
-  opts: ListOptions, mode: ListMode, rows: readonly HudListRow[], active: number | null, layout: RowListLayout, cuts: ListCuts,
+  opts: ListOptions, rows: readonly HudListRow[], active: number | null, layout: RowListLayout, cuts: ListCuts,
 ): HudAccessibleNode {
-  // Cuts come and go with `setCuts`, and a listbox may own none.
-  const shown = mode === 'listbox' && layout.cuts.length > 0 ? 'grid' : mode;
+  // Announced as `ItemList` announces it: cuts, editable ones, or group heads split the rows, and a listbox owns no
+  // split, so it becomes a grid. Cuts come and go with `setCuts`, so this reads the current ones.
+  const split = opts.onCutsChange !== undefined || cuts.shown.length > 0 || opts.groupLabel !== undefined;
+  const shown = listMode({ ...modeInput(opts), split });
   const roles = LIST_ROLES[shown];
-  const selects = opts.selectionMode !== undefined && mode !== 'list';
+  const selects = opts.selectionMode !== undefined && shown !== 'list';
   const rowNode = (r: HudListRow, i: number): HudAccessibleNode => ({
     role: roles.row, key: r.id, label: r.label,
     ...(shown === 'grid' ? { children: [{ role: 'gridcell', key: 'label', label: r.label }] } : {}),
     ...(i === active && cuts.focused === null ? { active: true } : {}),
     ...(selects ? { selected: !!r.selected } : {}),
   });
+  // A grid owns rows and a list items, never a separator or bare text.
   const cutNode = (bar: RowListLayout['cuts'][number]): HudAccessibleNode => {
     const node = cuts.node(bar);
     const key = `row:${node.key}`;
-    // A grid owns rows and a list items, never a separator.
     return shown === 'grid'
       ? { role: 'row', key, children: [{ role: 'gridcell', key: 'cut', children: [node] }] }
       : { role: 'listitem', key, children: [node] };
   };
+  const headNode = (head: RowListLayout['heads'][number]): HudAccessibleNode => {
+    const label = opts.groupLabel?.(head.group) ?? head.lines?.join(' ') ?? '';
+    const key = `head:${head.group.index}`;
+    return shown === 'grid'
+      ? { role: 'row', key, children: [{ role: 'gridcell', key: 'head', label }] }
+      : { role: 'listitem', key, label };
+  };
+  // Sorted by where each is drawn; a bar and the head under it in one gap keep that order.
   const drawn = [
     ...layout.rows.map((b, i) => ({ y: b.rect.y, node: rowNode(rows[i]!, i) })),
     ...layout.cuts.map((b) => ({ y: b.rect.y, node: cutNode(b) })),
+    ...layout.heads.map((h) => ({ y: h.rect.y, node: headNode(h) })),
   ].sort((a, b) => a.y - b.y);
   return {
     role: roles.container, key: 'list', label: opts.accessibleName ?? opts.id,
@@ -92,6 +104,12 @@ function listTree(
     children: drawn.map((d) => d.node),
   };
 }
+
+/** What a list's options say of its mode, apart from whether its rows are split. Editable cuts make each row a
+ *  keyboard target, for Mod+Enter, as ItemList's do. */
+const modeInput = (opts: ListOptions) => ({
+  selectionMode: opts.selectionMode, activatable: opts.onActivate !== undefined || opts.onCutsChange !== undefined,
+});
 
 /** A pointer event to the cuts first, then the rows. A press on a cut's bar is the cut's: its drag rides the HUD's
  *  `hud.drag` action, as any widget's drag does. */
@@ -124,8 +142,7 @@ function keyboardRect(layout: RowListLayout, cuts: ListCuts, active: number | nu
 export function createList(opts: ListOptions): ListWidget {
   const rev = createRevision(opts.onChange);
   let subs = createEmitter();
-  // Editable cuts make each row a keyboard target, for Mod+Enter, as ItemList's do.
-  const mode = listMode({ selectionMode: opts.selectionMode, activatable: opts.onActivate !== undefined || opts.onCutsChange !== undefined });
+  const mode = listMode(modeInput(opts));
   let disposed = false;
   let hidden = false;
   let rows: readonly HudListRow[] = [];
@@ -152,7 +169,7 @@ export function createList(opts: ListOptions): ListWidget {
   };
   setRowsInner(opts.rows);
   const tree: HudAccessibleTree = {
-    read: () => listTree(opts, mode, rows, nav.active, view.measure(), cuts),
+    read: () => listTree(opts, rows, nav.active, view.measure(), cuts),
     subscribe: (fn) => subs.subscribe(fn),
   };
 

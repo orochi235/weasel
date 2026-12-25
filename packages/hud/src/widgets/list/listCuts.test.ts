@@ -144,6 +144,17 @@ describe('a HUD list with cuts', () => {
     expect(new Set(fixed.children!.map((c) => c.role))).toEqual(new Set(['listitem']));
   });
 
+  it('announces a selectable list split only by group heads as a grid, with each head in its drawn place', () => {
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 200, rows: rows.slice(0, 2), selectionMode: 'single', groupLabel: () => 'Fruit',
+    });
+    const tree = l.accessibleTree!.read();
+    expect(tree.role).toBe('grid');
+    expect(tree.children!.map((c) => [c.role, c.children![0]!.label])).toEqual([['row', 'Fruit'], ['row', 'A'], ['row', 'B']]);
+    const plain = createList({ id: 'p', x: 0, y: 0, width: 200, rows: rows.slice(0, 1), groupLabel: () => 'Fruit' }).accessibleTree!.read();
+    expect(plain.children!.map((c) => [c.role, c.label])).toEqual([['listitem', 'Fruit'], ['listitem', 'A']]);
+  });
+
   it('draws fixed cuts with no grip, and moves none', () => {
     const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows, cuts: ['c'] });
     const { cuts: [bar] } = measureRowList({ rows, cuts: { names: ['c'] } }, fixedWidth(200), hudMeasureEnv(ctx)).layout;
