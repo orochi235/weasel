@@ -4,7 +4,8 @@ import { PinIcon } from './PinIcon';
 import { COPIC_COLORS } from './palette/copicColors';
 import { LEGO_COLORS } from './palette/legoColors';
 import { CRAYONS, crayonAnchor, crayonHex } from './palette/crayons';
-import { anchorFromHex, toHexPreview, toLch, type Anchor } from '@weasel-js/theme/engine';
+import { anchorFromHex, toLch, type Anchor } from '@weasel-js/theme/engine';
+import { ALREADY_PINNED, colorOf, pinnedElsewhere } from './anchorColor';
 import { Button } from '@weasel-js/ui/components/Button';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
 import { Input } from '@weasel-js/ui/components/Input';
@@ -18,11 +19,6 @@ const FULL = 'Every slot is pinned — raise the color count to add more.';
 /** Swatches to a row of the crayon grid. */
 const CRAYON_COLUMNS = 12;
 
-/**
- * What tells one pin from another: the color it contributes. Sources share names, and a named swatch and the hex it
- * shows are one color written in different coordinates.
- */
-const colorOf = toHexPreview;
 
 /** Whether `name` is `base` or the `base-N` that `add` gives a name already taken. */
 const namedFor = (name: string, base: string): boolean =>
@@ -114,7 +110,7 @@ export function SwatchPanel({ anchors, onChange, count }: SwatchPanelProps) {
   const add = (make: () => Anchor) => {
     if (full) return;
     const a = make();
-    if (pinnedColors.has(colorOf(a))) return;
+    if (pinnedElsewhere(anchors, a)) return;
     const taken = new Set(anchors.map((x) => x.name));
     let name = a.name;
     for (let n = 2; taken.has(name); n += 1) name = `${a.name}-${n}`;
@@ -126,7 +122,7 @@ export function SwatchPanel({ anchors, onChange, count }: SwatchPanelProps) {
     const drop = same.find((a) => namedFor(a.name, s.name)) ?? same[0];
     if (drop) onChange(anchors.filter((a) => a !== drop), `unpin:${drop.name}`);
   };
-  const hexPinned = HEX6.test(hex) && pinnedColors.has(colorOf(anchorFromHex(hex)));
+  const hexPinned = HEX6.test(hex) && pinnedElsewhere(anchors, anchorFromHex(hex));
   const byKey = new Map(swatches.map((s) => [s.key, s]));
   const crayons: SwatchGridOption[] = swatches.map((s) => {
     const pinned = isPinned(s);
@@ -187,7 +183,7 @@ export function SwatchPanel({ anchors, onChange, count }: SwatchPanelProps) {
             size="sm"
             leadingIcon={<PinIcon size={11} />}
             disabled={full || !HEX6.test(hex) || hexPinned}
-            disabledReason={hexPinned ? 'This color is already pinned' : undefined}
+            disabledReason={hexPinned ? ALREADY_PINNED : undefined}
             onClick={() => add(() => anchorFromHex(hex))}
           >
             Pin

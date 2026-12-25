@@ -16,6 +16,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   nothing. A half-typed value no longer reaches the draft, so the repair screen cannot close under the typing and one
   edit is one undo step. Pressing the row's Remove keeps focus in the field and removes the pin, dropping the typing.
   Keeping the repair screen mounted while typing was the alternative.
+- 2026-12-25 (the ruling's direction, scour fix 1742): an anchor edit (recolor, hue or lightness, in the palette lab
+  and in a ramp's gates editor) that would move the anchor onto a color another anchor already contributes is
+  refused at commit, keeping the anchor it had and saying 'This color is already pinned', as the Pin button does. A
+  picker preview may pass through such a color, and an edit to a list that already repeats a color is allowed when it
+  creates no new repeat. One helper (`anchorColor.ts`) answers for the panel's pins and the list's edits. Allowing the
+  duplicate, or merging the two pins, were the alternatives.
 
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 

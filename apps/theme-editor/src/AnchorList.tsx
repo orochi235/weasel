@@ -1,4 +1,6 @@
 import { anchorFromHex, toHexPreview, type Anchor } from '@weasel-js/theme/engine';
+import { Fragment, useRef, useState } from 'react';
+import { ALREADY_PINNED, pinnedElsewhere } from './anchorColor';
 import { Button, CLOSE_BUTTON_PROPS } from '@weasel-js/ui/components/Button';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
 import { NumberField } from '@weasel-js/ui/components/NumberField';
@@ -40,12 +42,43 @@ function rowKeys(anchors: readonly Anchor[]): string[] {
  */
 export function AnchorList({ anchors, onChange, onPreview, onCancel, pickFrom }: AnchorListProps) {
   const keys = rowKeys(anchors);
-  const replaced = (i: number, next: Partial<Anchor>) => anchors.map((a, j) => (j === i ? { ...a, ...next } : a));
-  const commit = (op: string, i: number, next: Partial<Anchor>) => onChange(replaced(i, next), `${op}:${keys[i]}`);
-  const remove = (i: number) => onChange(anchors.filter((_, j) => j !== i), `unpin:${keys[i]}`);
+  // The anchor a pick in flight began on: `anchors` then holds the preview in its place.
+  const began = useRef<{ readonly at: number; readonly anchor: Anchor } | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
+  const committedList = () => {
+    const b = began.current;
+    return b ? anchors.map((a, j) => (j === b.at ? b.anchor : a)) : anchors;
+  };
+  const replaced = (i: number, next: Partial<Anchor>, list = anchors) => list.map((a, j) => (j === i ? { ...a, ...next } : a));
+  const commit = (op: string, i: number, next: Partial<Anchor>) => {
+    const list = committedList();
+    began.current = null;
+    // A color is pinned once: an edit onto a color another anchor contributes keeps the anchor it had.
+    if (pinnedElsewhere(list, { ...list[i]!, ...next }, i)) {
+      setRefused(keys[i]!);
+      onCancel?.();
+      return;
+    }
+    setRefused(null);
+    onChange(replaced(i, next, list), `${op}:${keys[i]}`);
+  };
+  const remove = (i: number) => {
+    setRefused(null);
+    onChange(anchors.filter((_, j) => j !== i), `unpin:${keys[i]}`);
+  };
   // The picked hex becomes coordinates only on commit: a preview or a cancel's restore never writes them, so the
-  // anchor's exact hue, lightness and chroma survive a pick that is put back.
+  // anchor's exact hue, lightness and chroma survive a pick that is put back. A preview may pass through a pinned color;
+  // only the commit is judged.
   const picked = (i: number, hex: string) => anchorFromHex(hex, anchors[i]!.name);
+  const preview = (i: number, hex: string) => {
+    if (!onPreview) return;
+    began.current ??= { at: i, anchor: anchors[i]! };
+    onPreview(replaced(i, picked(i, hex)));
+  };
+  const cancel = () => {
+    began.current = null;
+    onCancel?.();
+  };
   const setNumber = (i: number, key: 'hue' | 'lightness', value: number) => {
     if (Number.isFinite(value)) commit(key, i, { [key]: value });
   };
@@ -61,44 +94,51 @@ export function AnchorList({ anchors, onChange, onPreview, onCancel, pickFrom }:
       )}
 
       {anchors.map((a, i) => (
-        <div key={keys[i]} className={styles.anchorRow}>
-          <ColorField
-            value={toHexPreview(a)}
-            onInput={onPreview && ((hex) => onPreview(replaced(i, picked(i, hex))))}
-            onChange={(hex) => commit('recolor', i, picked(i, hex))}
-            onCancel={onCancel}
-            aria-label={`Edit ${a.name}`}
-          />
-          <span className={styles.anchorName} title={a.name}>
-            {a.name}
-          </span>
-          <NumberField
-            className={styles.anchorNumber}
-            label="h"
-            orientation="row"
-            width="fit"
-            hideSteppers
-            aria-label={`${a.name} hue`}
-            minValue={0}
-            maxValue={360}
-            value={a.hue}
-            onChange={(v) => setNumber(i, 'hue', v)}
-          />
-          <NumberField
-            className={styles.anchorNumber}
-            label="L"
-            orientation="row"
-            width="fit"
-            hideSteppers
-            aria-label={`${a.name} lightness`}
-            minValue={0}
-            maxValue={1}
-            step={0.01}
-            value={a.lightness}
-            onChange={(v) => setNumber(i, 'lightness', v)}
-          />
-          <Button {...CLOSE_BUTTON_PROPS} aria-label={`Unpin ${a.name}`} tooltip={`Unpin ${a.name}`} onClick={() => remove(i)} />
-        </div>
+        <Fragment key={keys[i]}>
+          <div className={styles.anchorRow}>
+            <ColorField
+              value={toHexPreview(a)}
+              onInput={onPreview && ((hex) => preview(i, hex))}
+              onChange={(hex) => commit('recolor', i, picked(i, hex))}
+              onCancel={cancel}
+              aria-label={`Edit ${a.name}`}
+            />
+            <span className={styles.anchorName} title={a.name}>
+              {a.name}
+            </span>
+            <NumberField
+              className={styles.anchorNumber}
+              label="h"
+              orientation="row"
+              width="fit"
+              hideSteppers
+              aria-label={`${a.name} hue`}
+              minValue={0}
+              maxValue={360}
+              value={a.hue}
+              onChange={(v) => setNumber(i, 'hue', v)}
+            />
+            <NumberField
+              className={styles.anchorNumber}
+              label="L"
+              orientation="row"
+              width="fit"
+              hideSteppers
+              aria-label={`${a.name} lightness`}
+              minValue={0}
+              maxValue={1}
+              step={0.01}
+              value={a.lightness}
+              onChange={(v) => setNumber(i, 'lightness', v)}
+            />
+            <Button {...CLOSE_BUTTON_PROPS} aria-label={`Unpin ${a.name}`} tooltip={`Unpin ${a.name}`} onClick={() => remove(i)} />
+          </div>
+          {refused === keys[i] && (
+            <p role="status" className={styles.anchorHint}>
+              {ALREADY_PINNED}: {a.name} keeps its color.
+            </p>
+          )}
+        </Fragment>
       ))}
 
       {anchors.length > 0 && (

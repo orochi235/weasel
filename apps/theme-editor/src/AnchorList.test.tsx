@@ -63,6 +63,40 @@ describe('<AnchorList>', () => {
     expect(screen.getByRole('textbox', { name: /blue hue/ })).toBe(field);
   });
 
+  it('refuses to recolor a pin onto a color another pin contributes, letting the preview through', () => {
+    const blue = { ...RED, name: 'blue', hue: 250 };
+    const onChange = vi.fn();
+    const onPreview = vi.fn();
+    const onCancel = vi.fn();
+    renderWithIcons(<AnchorList anchors={[RED, blue]} onChange={onChange} onPreview={onPreview} onCancel={onCancel} />);
+    const chip = screen.getByLabelText('Edit blue');
+    fireEvent.input(chip, { target: { value: toHexPreview(RED) } });
+    expect(onPreview).toHaveBeenCalledTimes(1);
+    fireEvent(chip, new Event('change', { bubbles: true }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent('This color is already pinned');
+  });
+
+  it('refuses a hue typed onto another pin\'s color, and allows edits to a list that already repeats one', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const blue = { ...RED, name: 'blue', hue: 250 };
+    const { unmount } = renderWithIcons(<AnchorList anchors={[RED, blue]} onChange={onChange} />);
+    const hue = screen.getByRole('textbox', { name: /blue hue/ });
+    await user.clear(hue);
+    await user.type(hue, '25{Enter}');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('This color is already pinned');
+    unmount();
+    const twin = { ...RED, name: 'twin' };
+    renderWithIcons(<AnchorList anchors={[RED, twin]} onChange={onChange} />);
+    const lightness = screen.getByRole('textbox', { name: /twin lightness/ });
+    await user.clear(lightness);
+    await user.type(lightness, '0.7{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith([RED, { ...twin, lightness: 0.7 }], 'lightness:twin');
+  });
+
   it('points at a color picker only where the host offers one', () => {
     const { unmount } = renderWithIcons(<AnchorList anchors={[RED]} onChange={vi.fn()} />);
     expect(screen.getByText('Pinned colors keep their own lightness.')).toBeInTheDocument();
