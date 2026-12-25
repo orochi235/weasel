@@ -204,6 +204,18 @@ describe('assetSetCodec', () => {
     expect(opened.stacks?.undoStack).toEqual([]);
   });
 
+  it('opens nothing, and removes the draft, when it is back at the baseline and carrying parted its only step to redo', () => {
+    const doc = editor(ASSET_SET);
+    const renamed = renameInAsset(ASSET_SET, 'settings', 'view/grid', 'lines');
+    doc.commit(renamed);
+    doc.history.undo();
+    const storage = memory();
+    codec.saveDraft(KEY, doc.value(), ASSET_SET, doc.history.serialize(), 5, storage);
+    const base: AssetSet = { assets: [{ ...ASSET_SET.assets[0]!, root: rootOf(renamed, 'settings') }, ASSET_SET.assets[1]!] };
+    expect(codec.openDraft(KEY, base, storage)).toBeNull();
+    expect(storage.getItem(KEY)).toBeNull();
+  });
+
   it('opens nothing, and removes the draft, when the source took the reader’s only edit', () => {
     const { storage } = saved(ASSET_SET, [nameGrid('Grid')]);
     expect(codec.openDraft(KEY, sourceMoved('Grid'), storage)).toBeNull();

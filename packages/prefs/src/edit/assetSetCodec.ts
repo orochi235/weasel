@@ -127,19 +127,21 @@ export function assetSetCodec(types: PrefTypes): DocumentCodec<AssetSet> {
       });
       const at = assetSets(base);
       const value = at(base.assets.map((a, i) => opened[i]?.draft?.schema ?? a.root));
-      // At the baseline with steps to redo is a draft still, as `draft.ts` keeps one for a lone schema.
-      if (value === base && !opened.some((o) => o?.draft?.stacks)) {
+      // An entry that opens as nothing was carried there: `draft.ts` drops only a draft whose source moved.
+      const met = opened.flatMap((o) => (o ? [o.draft?.met ?? 'carried'] : []));
+      const zipped = zipStacks(opened.map((o) => (o?.draft ? o.draft.stacks ?? undefined : null)), base, at);
+      const now = opened.map((o) => (o?.draft?.stacks ? movesOf(o.draft.stacks) : null));
+      const stacks = zipped && met.includes('carried') ? withoutParted(zipped, opened.map((o) => o?.saved ?? null), now) : zipped;
+      // At the baseline with steps to redo is a draft still, as `draft.ts` keeps one for a lone schema; the steps
+      // that count are those left once every asset's line up, not one asset's before the rest parted it.
+      if (value === base && !stacks?.redoStack.length) {
         dropDraft(key, storage);
         return null;
       }
-      // An entry that opens as nothing was carried there: `draft.ts` drops only a draft whose source moved.
-      const met = opened.flatMap((o) => (o ? [o.draft?.met ?? 'carried'] : []));
-      const stacks = zipStacks(opened.map((o) => (o?.draft ? o.draft.stacks ?? undefined : null)), base, at);
-      const now = opened.map((o) => (o?.draft?.stacks ? movesOf(o.draft.stacks) : null));
       return {
         savedAt: draft.savedAt,
         value,
-        stacks: stacks && met.includes('carried') ? withoutParted(stacks, opened.map((o) => o?.saved ?? null), now) : stacks,
+        stacks,
         met: met.includes('carried') ? 'carried' : met.includes('unknown') ? 'unknown' : 'same',
       };
     },
