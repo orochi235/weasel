@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { transformPath, type Fill, type Paint } from '@weasel-js/core';
+import type { Fill, Paint } from '@weasel-js/core';
+import { withFrame } from './framedPath';
 import type { PoseLinear } from '@weasel-js/geom';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
@@ -80,7 +81,8 @@ describe.each(PAINTS)('a %s background on a turned text frame', (_kind, paint) =
 describe.each(PAINTS)('a %s background on a group box whose pose turns', (_kind, paint) => {
   it.each([Math.PI / 2, Math.PI / 6])('comes back in its own box at a turn of %s', (a) => {
     const box = groupBoxLeaf({ background: { paint }, border: { paint: { color: '#000000' }, width: 3 } }, FLAT)!;
-    const baked = { ...box, path: transformPath(box.path, turn(a)) };
+    // The box as a turn written on the group's element leaves it: its path and its paint baked through the turn.
+    const baked = withFrame(box, turn(a));
     const content: SvgGroupNode = { kind: 'group', children: [{ kind: 'path', path: baked.path, fill: { kind: 'none' } }] };
     const group: SvgGroupNode = {
       kind: 'group', groupBox: true, children: [baked, content],
