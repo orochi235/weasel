@@ -230,7 +230,8 @@ describe('bend and repeat along a path', () => {
     (deps.operands as unknown as { set(ids: string[]): void }).set([ring]);
     run(editPathEffectAction, deps, pathEffectSettingsParams('repeatAlong.spacing', Infinity)!);
     expect(pathEffectOf(scene.get(ring as NodeId))).toMatchObject({ spacing: Infinity });
-    expect(partsOf(scene, ring)).toHaveLength(0);
+    // Nothing to paint reads as no parts at all.
+    expect(pathEffectParts(scene.get(ring as NodeId)!, [derivedDepOf(scene, 'a' as NodeId)])).toBeNull();
   });
 
   it('drops a spacing that is NaN, negative infinity, or not a number, and holds a negative one at 0', () => {
