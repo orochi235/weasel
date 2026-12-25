@@ -8,7 +8,7 @@ import type {
   SidebarSlotContext,
   TrialChromeContext,
 } from '../types';
-import { isDocked } from './docked';
+import { canUndock, isDocked } from './docked';
 import { drawnGroups, groupsOf, inRegion } from './groupsOf';
 
 /** Props for `<SidebarRegion>`. */
@@ -103,7 +103,7 @@ export function sectionProps(item: SidebarSection) {
 /** A docked section's undock control, or nothing where the context offers no tear-out. */
 export function undockButton(ctx: SidebarSlotContext, id: string, item: SidebarSection): ReactNode {
   const { undockPanel } = ctx;
-  if (!undockPanel || item.undockable === false) return undefined;
+  if (!undockPanel || !canUndock({ id, item })) return undefined;
   return (
     <DockButton
       title={item.title}
