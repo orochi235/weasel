@@ -30,6 +30,8 @@ export function onThumbKeyDown<T extends Thumb>(a: ThumbKeyArgs<T>) {
   const { thumbs, min, max, keyStep } = a;
   return (index: number) => (e: ReactKeyboardEvent) => {
     if (!isThumbEvent(e)) return;
+    // A chord with Alt, Control or Meta is the page's shortcut, at rest or mid-drag; Shift keeps its coarse step.
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (a.edits.active) {
       if (rangeKey(e.key, e.shiftKey, a.direction) !== null) e.preventDefault();
       return;
