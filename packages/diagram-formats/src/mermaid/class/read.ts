@@ -24,8 +24,13 @@ export function headMarker(head: ClassHead | undefined, dashed: boolean): Marker
   return dashed ? 'arrow-open' : 'arrow';
 }
 
-/** A generic's nested `~` pairs as angle brackets: a `~` before a word character opens one, any other closes it. */
-const angled = (generic: string): string => generic.replace(/~(?=(\w)?)/g, (_, word: string | undefined) => (word !== undefined ? '<' : '>'));
+/** A character a generic's opening `~` stands before: a letter, a digit, or an underscore, in any script. Any other
+ *  character, or none, after a `~` makes it a closing one. */
+export const GENERIC_OPENER = String.raw`[\p{L}\p{N}_]`;
+
+/** A generic's nested `~` pairs as angle brackets: a `~` before a {@link GENERIC_OPENER} opens one, any other closes it. */
+const angled = (generic: string): string =>
+  generic.replace(new RegExp(`~(?=(${GENERIC_OPENER})?)`, 'gu'), (_, word: string | undefined) => (word !== undefined ? '<' : '>'));
 
 interface ClassDraft { label?: string; generic?: string; annotations: string[]; members: ClassMember[] }
 

@@ -9,6 +9,7 @@ import { dashed, markerKey, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, oneLine, spelledBreaks } from '../common/text';
 import { labelRows } from '../../rowLines';
 import { CLASS_COVERAGE, UNSTYLED } from './coverage';
+import { GENERIC_OPENER } from './read';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
 
@@ -41,15 +42,19 @@ export function classParts(node: DataNode): { annotations: string[]; name: strin
   return { annotations, name: head[at] ?? node.id, attributes, methods };
 }
 
+/** What makes a generic's brackets read back other than as written: a character the declaration cannot hold, a `<`
+ *  whose tilde would read as closing, or a `>` whose tilde would read as opening. */
+const UNBALANCING = new RegExp(String.raw`[~[{"]|<(?!${GENERIC_OPENER})|>(?=${GENERIC_OPENER})`, 'u');
+
 /** Whether every `<` in `text` closes, in order, and nothing else does, and every tilde written for one reads back as
- *  it: the reader opens at a `~` before an ASCII word character and closes at any other. */
+ *  it: the reader opens at a `~` before a {@link GENERIC_OPENER} and closes at any other. */
 function balanced(text: string): boolean {
   let depth = 0;
   for (const c of text) {
     if (c === '<') depth += 1;
     else if (c === '>' && --depth < 0) return false;
   }
-  return depth === 0 && !/[~[{"]|<(?!\w)|>(?=\w)/.test(text);
+  return depth === 0 && !UNBALANCING.test(text);
 }
 
 /** A body line the reader takes as an annotation rather than a member. */

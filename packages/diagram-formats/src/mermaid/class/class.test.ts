@@ -287,3 +287,18 @@ describe('a class note holding an ampersand before a backslash', () => {
     expect(page(writeClassDiagram(doc).text).data.nodes[0]!.lines).toEqual(['R&\\D']);
   });
 });
+
+describe('a generic whose inner type starts with a letter outside ASCII', () => {
+  it('reads and writes its tildes as the brackets they stand for', () => {
+    const read = readClassDiagram('classDiagram\n  class Index~List~客户~~');
+    expect(classParts(onlyPage(read.document).data.nodes[0]!).name).toBe('Index<List<客户>>');
+    expect(writeClassDiagram(read.document).text).toContain('  class Index~List~客户~~\n');
+  });
+
+  it('is quoted when a > stands right before such a letter, which would read as an opening', () => {
+    const name = 'Foo<List<K>客>';
+    const { text } = writeClassDiagram(boxed([{ kind: 'label', text: name }]));
+    expect(text).toContain('class Foo["');
+    expect(classParts(onlyPage(readClassDiagram(text).document).data.nodes[0]!).name).toBe(name);
+  });
+});
