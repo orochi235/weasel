@@ -5,6 +5,7 @@
  */
 import { lineError } from '../../lineError';
 import { frontTitle, sourceText } from '../common/header';
+import { metaOf } from '../common/meta';
 import { ARROWS, type Arrow } from './syntax';
 import { bagOf, hasOwnKey, vocabulary, type Warnings } from '@weasel-js/registry';
 
@@ -38,11 +39,6 @@ export interface ParsedSequence {
 /** The fields of a participant's `@{ … }` metadata a diagram is read from. */
 export const PARTICIPANT_KEYS = vocabulary({ type: 'read', alias: 'read' });
 
-/** One `key: value` of a participant's metadata, either of them quoted or not. */
-const META_PAIR = /(?:"([^"]*)"|'([^']*)'|([\w-]+))\s*:\s*(?:"([^"]*)"|'([^']*)'|([^\s,"'][^,]*))/g;
-const metaPairs = (meta: string): [string, string][] =>
-  Array.from(meta.matchAll(META_PAIR), (m) => [(m[1] ?? m[2] ?? m[3])!, (m[4] ?? m[5] ?? m[6])!.trim()]);
-
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const MESSAGE = new RegExp(`^(.+?)\\s*(${ARROWS.map(([a]) => escape(a)).join('|')})\\s*([+-]?)\\s*([^:]+?)\\s*(?::(.*))?$`, 's');
 const NOTE = /^note\s+(left of|right of|over)\s+([^:]+?)\s*:(.*)$/is;
@@ -59,7 +55,7 @@ function declaration(rest: string, word: string, create: boolean, line: number, 
   const as = /\s+as\s+(.+)$/is.exec(rest);
   const head = (as === null ? rest : rest.slice(0, as.index)).trim();
   const typed = /^([^@\s]+)\s*@\{(.*)\}$/s.exec(head);
-  const meta = typed && bagOf(PARTICIPANT_KEYS, metaPairs(typed[2]!), (v) => v, warnings, 'Mermaid participant metadata a diagram does not hold was dropped');
+  const meta = typed && bagOf(PARTICIPANT_KEYS, metaOf(typed[2]!, line, 'participant metadata'), (v) => v, warnings, 'Mermaid participant metadata a diagram does not hold was dropped');
   const id = idAt(typed === null ? head : typed[1]!, line, head);
   const type = meta?.get('type') ?? word.toLowerCase();
   const label = as?.[1]!.trim() ?? meta?.get('alias');

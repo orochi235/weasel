@@ -149,4 +149,11 @@ describe('naming a Mermaid sequence page', () => {
     expect(readMermaidSequence('---\ntitle: Checkout\nfoo: 1\n---\nsequenceDiagram\n  A->>B: hi').warnings)
       .toEqual(['Mermaid front matter other than the title was dropped.']);
   });
+
+  it('reads participant metadata as the YAML scalars every Mermaid metadata holds', () => {
+    const declared = (meta: string) => dataOf(`sequenceDiagram\nparticipant A@{ ${meta} }`).participants[0];
+    expect(declared('"type": "database", "alias": "say \\"hi\\""')).toEqual({ id: 'A', outline: 'cylinder', label: 'say "hi"' });
+    expect(declared("'type': queue, alias: 'It''s, here'")).toEqual({ id: 'A', outline: 'queue', label: "It's, here" });
+    expect(() => dataOf('sequenceDiagram\nparticipant A@{ database }')).toThrow('Mermaid, line 2: cannot read "database" as participant metadata');
+  });
 });
