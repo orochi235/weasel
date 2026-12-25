@@ -1,4 +1,4 @@
-import { useRef, type InputHTMLAttributes, type ReactElement } from 'react';
+import { useCallback, useRef, type InputHTMLAttributes, type ReactElement, type RefObject } from 'react';
 import type { Edit } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
@@ -30,6 +30,8 @@ export interface ColorChipProps
   onCancel?: () => void;
   /** Drop every pick: the chip is disabled or read-only. */
   refuses?: boolean;
+  /** Set to the native input while it is mounted. */
+  inputRef?: RefObject<HTMLInputElement | null>;
 }
 
 const sameHex = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
@@ -40,7 +42,7 @@ const sameHex = (a: string, b: string): boolean => a.toLowerCase() === b.toLower
  * does every paint editor built on it.
  */
 export function ColorChip(
-  { value, placeholder = false, onInput, onChange, onCancel, refuses = false, onClick, ...input }: ColorChipProps,
+  { value, placeholder = false, onInput, onChange, onCancel, refuses = false, inputRef, onClick, ...input }: ColorChipProps,
 ): ReactElement {
   const recordApplied = useRecordApplied();
   // The pick under way: its edit, and whether it began on a placeholder, which a gesture keeps though a preview makes
@@ -53,6 +55,14 @@ export function ColorChip(
     onCancel,
   }, { refuses });
   const picker = usePickerClose(close);
+  const ref = useCallback((el: HTMLInputElement | null) => {
+    if (inputRef) inputRef.current = el;
+    const off = picker(el);
+    return () => {
+      if (inputRef) inputRef.current = null;
+      off?.();
+    };
+  }, [picker, inputRef]);
   function close(): void {
     // Ends where the edit has reached: what the owner wrote since the last tick, else that tick.
     pick.current?.edit.commit();
@@ -62,7 +72,7 @@ export function ColorChip(
   return (
     <input
       {...input}
-      ref={picker}
+      ref={ref}
       type="color"
       value={shown}
       onClick={refuses ? (e) => e.preventDefault() : onClick}
