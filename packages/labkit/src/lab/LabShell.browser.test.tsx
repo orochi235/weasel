@@ -5,7 +5,7 @@ import './LabShell.browser.test.less';
 import { cleanup } from '@testing-library/react';
 import { Lab, LabShell } from '@weasel-js/labkit';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import type { Instrument } from '../instrument/types';
 
 afterEach(cleanup);
@@ -57,4 +57,83 @@ test("zeroes the body's margin under a shell with its bar, and leaves it under o
     </div>,
   );
   expect(margin()).toBe('8px');
+});
+
+describe("a lab takes the body's margin only when it is the page", () => {
+  const margin = () => getComputedStyle(document.body).marginTop;
+  const settled = async () => {
+    await frame();
+    await frame();
+  };
+
+  test('a headed lab in a sized panel leaves the margin', async () => {
+    renderWithIcons(
+      <div className="lk-shell-margin-host">
+        <div className="lk-shell-margin-panel">
+          <Lab instruments={[Plain]} />
+        </div>
+      </div>,
+    );
+    await settled();
+    expect(margin()).toBe('8px');
+  });
+
+  // The tester page is itself framed, and a framed presenting lab always takes the margin (`.lk-lab--framed`), so
+  // these two read the shell's own verdict.
+  const isPage = (container: HTMLElement) =>
+    container.querySelector('.lk-shell')?.classList.contains('lk-shell--page');
+
+  test('an inline presenting lab in a sized box is not the page', async () => {
+    const { container } = renderWithIcons(
+      <div className="lk-shell-margin-host">
+        <div className="lk-shell-margin-panel">
+          <Lab instruments={[Plain]} present />
+        </div>
+      </div>,
+    );
+    await settled();
+    expect(isPage(container)).toBe(false);
+  });
+
+  test('a full-page lab under the root and a wrapper takes it', async () => {
+    renderWithIcons(
+      <div className="lk-shell-margin-host">
+        <div>
+          <Lab instruments={[Plain]} />
+        </div>
+      </div>,
+    );
+    await settled();
+    expect(margin()).toBe('0px');
+  });
+
+  test('a lab presenting over the whole page is the page, and takes the margin', async () => {
+    const { container } = renderWithIcons(
+      <div className="lk-shell-margin-host">
+        <Lab instruments={[Plain]} present />
+      </div>,
+    );
+    await settled();
+    expect(isPage(container)).toBe(true);
+    expect(margin()).toBe('0px');
+  });
+
+  test('follows a container resized from a panel to the page and back', async () => {
+    const { container } = renderWithIcons(
+      <div className="lk-shell-margin-host">
+        <div className="lk-shell-margin-panel">
+          <Lab instruments={[Plain]} />
+        </div>
+      </div>,
+    );
+    const panel = container.querySelector('.lk-shell-margin-panel') as HTMLElement;
+    await settled();
+    expect(margin()).toBe('8px');
+    panel.classList.remove('lk-shell-margin-panel');
+    await settled();
+    expect(margin()).toBe('0px');
+    panel.classList.add('lk-shell-margin-panel');
+    await settled();
+    expect(margin()).toBe('8px');
+  });
 });

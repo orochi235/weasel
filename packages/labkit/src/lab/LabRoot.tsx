@@ -1,5 +1,5 @@
 import { ThemeProvider, useResolvedColorMode, useThemeOptional } from '@weasel-js/theme/react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { LabMode } from '../state/types';
 import { interstellarTheme } from '../theme/interstellar';
 
@@ -11,6 +11,8 @@ export interface LabRootProps {
   mode?: LabMode;
   /** Added after `lk-root` on the same element. */
   className?: string;
+  /** The `.lk-root` element. */
+  ref?: Ref<HTMLDivElement>;
 }
 
 /** The element every labkit component expects above it: `.lk-root`, which
@@ -23,14 +25,18 @@ export interface LabRootProps {
  *  or those components inherit whatever the host page happens to define.
  *  Pair it with `import '@weasel-js/labkit/styles.css'`, which is what defines
  *  the rules this element scopes. */
-export function LabRoot({ children, mode = 'auto', className }: LabRootProps) {
+export function LabRoot({ children, mode = 'auto', className, ref }: LabRootProps) {
   const resolved = useResolvedColorMode(mode);
   const outer = useThemeOptional();
 
   // Overlays portal here rather than to the themed wrapper above: `.lk-root`
   // carries the element defaults a lab's bare markup is styled by.
   const root = (
-    <div className={className ? `lk-root ${className}` : 'lk-root'} data-wzl-portal-host="">
+    <div
+      ref={ref}
+      className={className ? `lk-root ${className}` : 'lk-root'}
+      data-wzl-portal-host=""
+    >
       {children}
     </div>
   );

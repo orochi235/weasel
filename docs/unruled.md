@@ -8323,3 +8323,12 @@ Calls the lanes made without a ruling:
   step apart, and a region keeps its span; the start where none is. No emitted value ever lies in a stretch a bound
   forbids, and a request beyond such a stretch may land beyond it, as strict drags already do (ui.components.Slider.geometry
   D25, D42, D35, D39, D40, D37, D28).
+
+## Audit scour fix 1761 (2026-12-25): lab page and rulers
+
+- 2026-12-25 (the ruling's direction, scour fix 1761): `<LabShell>` measures whether it is its document's page (its
+  bar on, as tall as its own window and as wide as the body's content box, kept current by a `ResizeObserver` and the
+  window's resize) and marks itself `lk-shell--page`; only that, or a framed presenting lab, takes the body's margin
+  away. A headed lab in a sized panel and an inline presenting lab leave the host page's margin. A shell with
+  `bar={false}` never takes it. Correctness picked measuring over a new prop, so existing embeds are fixed without
+  opting in (labkit.lab.page D30, D31).

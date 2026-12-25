@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useState } from 'react';
 import type { LabMode } from '../state/types';
 import { LabRoot } from './LabRoot';
 import type { LabPage } from './LabSwitcher';
@@ -32,6 +32,41 @@ export interface LabShellProps {
   documentTitle?: string;
 }
 
+const px = (value: string): number => Number.parseFloat(value) || 0;
+
+/** Whether `el` is its document's page: as tall as its window and as wide as the body's content box. */
+function fillsPage(el: HTMLElement): boolean {
+  const doc = el.ownerDocument;
+  const win = doc.defaultView;
+  const body = doc.body;
+  if (!win || !body || el.offsetHeight <= 0) return false;
+  const style = win.getComputedStyle(body);
+  const content = body.clientWidth - px(style.paddingLeft) - px(style.paddingRight);
+  return Math.abs(el.offsetHeight - win.innerHeight) < 1 && Math.abs(el.offsetWidth - content) < 1;
+}
+
+/** Whether `el`, while `on`, is its document's page ({@link fillsPage}), kept current as it, the body or the window
+ *  resizes. */
+function usePageShell(el: HTMLElement | null, on: boolean): boolean {
+  const [page, setPage] = useState(false);
+  useLayoutEffect(() => {
+    if (!el || !on) return;
+    // The shell's own window, which need not be this script's.
+    const win = el.ownerDocument.defaultView;
+    const measure = () => setPage(fillsPage(el));
+    measure();
+    const observer = win?.ResizeObserver ? new win.ResizeObserver(measure) : null;
+    observer?.observe(el);
+    observer?.observe(el.ownerDocument.body);
+    win?.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      win?.removeEventListener('resize', measure);
+    };
+  }, [el, on]);
+  return on && page;
+}
+
 /** Page frame for a lab: a titled header, a body, and an optional footer,
  *  themed for the resolved color mode. Presentational only — use `<Lab>` when
  *  the trial runtime is wanted too. */
@@ -56,8 +91,18 @@ export function LabShell({
     };
   }, [documentTitle]);
 
+  // A shell with its bar that is the page takes the body's margin away (Lab.less); one in a panel, a sized box or
+  // a page of its own leaves it. A shell without its bar never takes it.
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const page = usePageShell(root, bar);
+  const className = bar
+    ? page
+      ? 'lk-shell lk-shell--page'
+      : 'lk-shell'
+    : 'lk-shell lk-shell--bare';
+
   return (
-    <LabRoot mode={mode} className={bar ? 'lk-shell' : 'lk-shell lk-shell--bare'}>
+    <LabRoot ref={setRoot} mode={mode} className={className}>
       {bar && (
         <header className="lk-shell-header">
           {pages && pages.length > 0 ? (
