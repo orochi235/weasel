@@ -8710,3 +8710,8 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, scour fix 1778): `SequenceProps`' `caption` and `layout` belong to the list arm
   only; the grid arm (`across` given) types them `undefined`, so a grid refuses options it used to drop silently.
   A breaking change to a public type, made because it fixes a concrete wrong behavior (ui.components.part7 D95).
+- 2026-12-25 (the ruling's direction, scour fix 1778): a `Sweep` takes an optional `key(value)` naming a step's
+  identity apart from how it reads; `Sequence` keys rows and columns by it when given, and otherwise as before, an
+  object step by its label. Keying objects by identity was not taken, since a sweep built inline makes new objects
+  every render and would remount every cell (14e29961df). `valuesSweep` takes it as a third argument, and
+  `sweepUntil` passes the inner sweep's through (ui.components.part7 D105).

@@ -13,6 +13,10 @@ export interface Sweep<V> {
   walk(): Iterable<V>;
   /** How a value reads in a caption or a readout. */
   label(value: V): string;
+  /** A step's identity, apart from how it reads: what a sequence keys the step's cell by, so the cell keeps its
+   *  state while steps before it come and go. Unset, a primitive step is keyed by its value and an object step by its
+   *  label, so object steps that share a label need it to keep their state apart. */
+  key?(value: V): string;
 }
 
 /** How many steps `stepsOf` takes from a sweep that has not ended by then. */
@@ -104,13 +108,15 @@ export function rangeSweep(spec: RangeSpec): Sweep<number> {
   };
 }
 
-/** The values of a list, in its order; `at` snaps to the nearest. */
-export function valuesSweep<V>(list: readonly V[], label: (value: V) => string = String): Sweep<V> {
+/** The values of a list, in its order; `at` snaps to the nearest. `key` names each step's identity (see
+ *  {@link Sweep.key}): give it where object steps can share a label. */
+export function valuesSweep<V>(list: readonly V[], label: (value: V) => string = String, key?: (value: V) => string): Sweep<V> {
   if (list.length === 0) throw new RangeError('a sweep over values needs at least one');
   return {
     at: (u) => list[Math.round(fraction(u) * (list.length - 1))]!,
     walk: () => list,
     label,
+    ...(key ? { key } : {}),
   };
 }
 
@@ -189,5 +195,6 @@ export function sweepUntil<V>(sweep: Sweep<V>, done: (value: V, index: number) =
       }
     },
     label: sweep.label,
+    ...(sweep.key ? { key: sweep.key.bind(sweep) } : {}),
   };
 }

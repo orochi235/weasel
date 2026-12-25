@@ -35,9 +35,11 @@ function Capped({ shown }: { shown: string | number }): ReactElement {
   return <p className={s.capped}>Showing the first {shown} steps.</p>;
 }
 
-/** A React key per step: its value where that is a primitive, so a caption or formatter that changes leaves its cell
- *  mounted, else its label. */
+/** A React key per step: the sweep's `key` for it where the sweep names one, else its value where that is a
+ *  primitive, so a caption or formatter that changes leaves its cell mounted, else its label. */
 function stepKeysFor<V>(steps: readonly V[], sweep: Sweep<V>): string[] {
+  const { key } = sweep;
+  if (key) return repeatKeys(steps, (value) => `key:${key.call(sweep, value)}`);
   return repeatKeys(steps, (value) => (typeof value === 'object' && value !== null) || typeof value === 'function'
     ? `label:${sweep.label(value)}`
     : `${typeof value}:${String(value)}`);

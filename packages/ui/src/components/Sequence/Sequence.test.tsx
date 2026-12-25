@@ -123,6 +123,25 @@ describe('Sequence', () => {
     expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['2b']);
   });
 
+  it('keeps two objects that share a label apart by the sweep\'s key, rows and columns alike', () => {
+    interface Layer { id: string; name: string }
+    const a: Layer = { id: 'a', name: 'Rectangle' };
+    const b: Layer = { id: 'b', name: 'Rectangle' };
+    const layers = (list: Layer[]) => valuesSweep(list, (l) => l.name, (l) => l.id);
+    const Cell = ({ id }: { id: string }) => <Toggle id={id} />;
+    const { rerender } = render(<Sequence aria-label="Layers" sweep={layers([a, b])} caption={false}>{(l) => <Cell id={l.id} />}</Sequence>);
+    fireEvent.click(screen.getByRole('button', { name: 'a' }));
+    rerender(<Sequence aria-label="Layers" sweep={layers([b])} caption={false}>{(l) => <Cell id={l.id} />}</Sequence>);
+    expect(screen.getByRole('button', { name: 'b' })).toHaveAttribute('aria-pressed', 'false');
+    const grid = (cols: Layer[]) => (
+      <Sequence aria-label="Pairs" sweep={valuesSweep([1])} across={layers(cols)}>{(n, l) => <Cell id={`${n}${l.id}`} />}</Sequence>
+    );
+    rerender(grid([a, b]));
+    fireEvent.click(screen.getByRole('button', { name: '1a' }));
+    rerender(grid([b]));
+    expect(screen.getByRole('button', { name: '1b' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('keeps each cell mounted when only the sweep\'s labels change', () => {
     const list = (unit: string) => (
       <Sequence aria-label="Lengths" sweep={valuesSweep([1, 2, 3], (v) => `${v} ${unit}`)}>{(n) => <Toggle id={String(n)} />}</Sequence>
