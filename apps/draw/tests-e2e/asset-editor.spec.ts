@@ -111,6 +111,14 @@ for (const asset of ['rect', 'Arrange', 'Menu bar', 'Selection']) {
     await expect.poll(() => tree(page).getByRole('treeitem').count()).toBeGreaterThan(0);
     await tree(page).getByRole('treeitem').first().click();
     await expect(attrs(page).getByRole('textbox', { name: 'Name', exact: true })).toBeVisible();
+    // The preview draws the asset below its header, rather than nothing or a note saying why it cannot.
+    const stage = preview(page).locator(':scope > :not(header)');
+    await expect(stage).toHaveCount(1);
+    await expect(stage).toBeVisible();
+    await expect.poll(async () => (await stage.innerText()).trim().length).toBeGreaterThan(0);
+    await expect(stage.getByText(/share the key|can be drawn|menu is empty|no renderer/)).toHaveCount(0);
+    const box = (await stage.boundingBox())!;
+    expect(box.width * box.height).toBeGreaterThan(0);
   });
 }
 
