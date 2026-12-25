@@ -10,6 +10,9 @@ export interface SelectionSourceInput {
   leaves: Readonly<Record<string, PrefLeaf>>;
   /** Each target's value at `path` as it holds it, in selection order. */
   read: (path: string) => readonly unknown[];
+  /** The value at `path` of each target an edit can reach, which is what a reset is offered over: a target no write
+   *  lands in (a locked node) keeps a reset it can never take from being offered. Default: {@link read}. */
+  editable?: (path: string) => readonly unknown[];
   /** What a target holding `held` at `leaf` shows. Default: {@link prefValueOrDefault}, holding nothing showing the
    *  default. A host whose targets hold nothing where they have no such property says so here. */
   shown?: (leaf: PrefLeaf, held: unknown) => unknown;
@@ -33,7 +36,7 @@ export interface SelectionSource extends PrefsSource {
  * and a write lands in every one. A target keeps no auto state, so no leaf is auto here.
  */
 export function createSelectionSource(input: SelectionSourceInput): SelectionSource {
-  const { leaves, read, shown = prefValueOrDefault, write, stateAt = () => FREE_LEAF_STATUS } = input;
+  const { leaves, read, editable = read, shown = prefValueOrDefault, write, stateAt = () => FREE_LEAF_STATUS } = input;
   const schema: PrefSection = { name: '', members: leaves };
   const source: SelectionSource = {
     schema,
@@ -46,7 +49,7 @@ export function createSelectionSource(input: SelectionSourceInput): SelectionSou
     autoAt: () => undefined,
     isAtReset: (path) => {
       const leaf = getOwn(leaves, path);
-      return !leaf || source.valueAt(path).each.every((value) => prefIsAtReset(leaf, { auto: undefined, value }));
+      return !leaf || editable(path).every((held) => prefIsAtReset(leaf, { auto: undefined, value: shown(leaf, held) }));
     },
     stateAt,
     reset: (paths) => source.resetAs(paths, paths.length === 1 ? (getOwn(leaves, paths[0]!)?.name ?? '') : ''),

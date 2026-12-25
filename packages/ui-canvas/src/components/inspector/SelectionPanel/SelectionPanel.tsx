@@ -152,6 +152,8 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
   const locked = nodes.every((n) => scene.isLocked(n.id));
   const kinds = nodes.map((n) => routeKind(routing, n.data, n));
   const records = nodes.map((n) => nodeRecord(n, (node) => paintAbove(scene, node as never)));
+  // Every record is shown, a locked one in the Mixed state too; only those an edit reaches decide a reset.
+  const editable = records.filter((_, i) => !scene.isLocked(nodes[i]!.id));
   // The scene is part of it: another scene handed in with nodes of the same ids starts each control's memory over.
   const selectionKey = compositeKey([identityKeyOf(scene), ...nodes.map((n) => n.id)]);
   const scope = conditionedSections(kinds, properties, records, renderers?.alias !== undefined, props.markHidden === true, props.over);
@@ -164,12 +166,14 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
   // Built before the marks, which a leaf its renderer draws as nothing cannot carry.
   const cells: PanelCellScope = {
     records,
+    editable,
     renderers,
     commit: (leaf, next) => writes.commit(selection, leaf, next),
     draft: (leaf, next) => writes.draft(selection, leaf, next),
     cancel: (leaf) => writes.cancel?.(leaf),
     source: panelSource({
       records,
+      editable,
       leaves: panelLeaves,
       selection,
       writes,
