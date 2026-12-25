@@ -23,6 +23,8 @@ import { useNearViewport } from '@weasel-js/react';
 import { IN_VIEW_MARGIN } from './inViewMargin';
 import type { A11yOutcome, StoryGlobals, StoryLayout, ToFrame } from '../protocol/messages';
 import { useCssOverrides } from './cssVars/overrides';
+import { createHighlightHold } from './highlightHold';
+import { useHostReveal } from './hostReveal';
 import { GLOBALS_KEY } from './globals';
 import { useHostConditions } from './hostConditions';
 import { useTrialGlobals } from './StoryGlobalsContext';
@@ -66,13 +68,20 @@ function StoryContent({ host, children }: { host: HTMLElement; children: ReactNo
 }
 
 /**
- * Ends the host's own opacity transition at once, so what runs next (an audit) sees the story at full opacity. Waiting
- * it out would hang in a hidden document, where no frames run; an environment without `getAnimations` has none.
+ * Asks `vars` to scan, once per task however many times it is called. The host's globals sheet sits in the document's
+ * head, outside what the vars watch observes, so each write of it asks; a globals change removes one sheet and writes
+ * the next.
  */
-function finishReveal(host: HTMLElement): void {
-  for (const animation of host.getAnimations?.() ?? []) {
-    if ('transitionProperty' in animation && animation.transitionProperty === 'opacity') animation.finish();
-  }
+function useScanSoon(vars: RefObject<CssVarsWatch | null>): () => void {
+  const queued = useRef(false);
+  return useCallback(() => {
+    if (queued.current) return;
+    queued.current = true;
+    queueMicrotask(() => {
+      queued.current = false;
+      vars.current?.scan();
+    });
+  }, [vars]);
 }
 
 /**
@@ -99,32 +108,11 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
   const [pending, setPending] = useState(true);
   const latest = useLatest({ onRendered: copy ? undefined : onRendered, live });
 
-  // Whether the reveal (`pending` false) has reached the DOM, and who waits for it.
-  const revealed = useRef(false);
-  const revealWaiters = useRef<((revealed: boolean) => void)[]>([]);
-  const unmounted = useRef(false);
-  const whenRevealed = useCallback((): Promise<boolean> => {
-    if (unmounted.current) return Promise.resolve(false);
-    if (revealed.current) {
-      if (elementRef.current) finishReveal(elementRef.current);
-      return Promise.resolve(true);
-    }
-    return new Promise((resolve) => revealWaiters.current.push(resolve));
-  }, []);
+  const whenRevealed = useHostReveal(host, pending);
 
   const varsRef = useRef<CssVarsWatch | null>(null);
   const onOverridden = useCallback((names: readonly string[]) => varsRef.current?.revise(names), []);
-  // The host's globals sheet sits in the document's head, outside what the vars watch observes: each write asks for a
-  // scan, once per task however many writes (a globals change removes one sheet and writes the next).
-  const scanQueued = useRef(false);
-  const onStyled = useCallback(() => {
-    if (scanQueued.current) return;
-    scanQueued.current = true;
-    queueMicrotask(() => {
-      scanQueued.current = false;
-      varsRef.current?.scan();
-    });
-  }, []);
+  const onStyled = useScanSoon(varsRef);
   const overridesRef = useHostConditions(host, { hostId, globals, overrides: persisted, setup, onOverridden, onStyled });
 
   // The registry connection: the host's vars and audits, reported to the trial. A copy has none.
@@ -139,40 +127,10 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
     varsRef.current = vars;
 
     const highlighter = createA11yHighlighter(doc, host);
-    // A highlight holds the story shown while it names anything, so a finding focused while the host is out of view
-    // still has its element to outline. The latest request wins: one superseded while its hold is pending releases
-    // that hold, and the hold it replaces is released only once the new one is taken.
     let connected = true;
-    let asked = 0;
-    let holding: (() => void) | null = null;
-    const letGo = () => {
-      holding?.();
-      holding = null;
-    };
+    const highlights = createHighlightHold(highlighter, show, () => latest.current.live);
     const send = (msg: ToFrame) => {
-      if (msg.type !== 'a11y.highlight') return;
-      const request = ++asked;
-      const { targets } = msg;
-      if (targets.length === 0) {
-        highlighter.show([]);
-        // After this task's sends: moving between findings clears and then asks again in one go, and the new hold
-        // must be taken before this one goes, or the story unmounts in between.
-        const cleared = holding;
-        holding = null;
-        if (cleared) queueMicrotask(cleared);
-        return;
-      }
-      if (latest.current.live) highlighter.show(targets);
-      void show().then((release) => {
-        if (request !== asked || !connected) {
-          release();
-          return;
-        }
-        const previous = holding;
-        holding = release;
-        previous?.();
-        highlighter.show(targets);
-      });
+      if (msg.type === 'a11y.highlight') highlights.request(msg.targets);
     };
     // Held shown for its length, so an audit judges the story whether or not the host is in view. It runs once the
     // host is revealed, not merely painted: axe must see neither an inert host nor one still faded out.
@@ -195,8 +153,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
 
     return () => {
       connected = false;
-      asked++;
-      letGo();
+      highlights.dispose();
       disconnect();
       highlighter.dispose();
       vars.dispose();
@@ -204,26 +161,6 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
     };
     // `cssVarsScope` replaces the overrides `useHostConditions` holds, so the connection follows it to the new rule.
   }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, whenRevealed, latest]);
-
-  // Unseen while pending, so out of the tab order too: focus must not land on controls nobody can see. This is the
-  // one writer of `inert`; an audit waits for the reveal rather than lifting it.
-  useLayoutEffect(() => {
-    host?.toggleAttribute('inert', pending);
-    revealed.current = !pending;
-    if (!pending && host && revealWaiters.current.length > 0) {
-      finishReveal(host);
-      for (const resolve of revealWaiters.current.splice(0)) resolve(true);
-    }
-  }, [host, pending]);
-  // A caller waiting on the reveal when the host goes finds it gone rather than hanging.
-  useEffect(() => {
-    unmounted.current = false;
-    const waiting = revealWaiters.current;
-    return () => {
-      unmounted.current = true;
-      for (const resolve of waiting.splice(0)) resolve(false);
-    };
-  }, []);
 
   useStoryHost(trialId, copy ? null : host, show);
   // The host is hidden until its first commit has painted with its fonts, so a new trial never shows a jump.
