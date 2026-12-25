@@ -21,12 +21,14 @@ export type TokenMove = <U>(list: readonly U[]) => U[];
  *
  * A chip's drag id is its index in a generation of the list that ends whenever the tokens change. A drag whose list
  * changes under it then drops nothing, rather than moving whichever token took the grabbed one's place. `idOf`
- * names the chip at an index.
+ * names the chip at an index. `refused` while the tokens cannot move: it cancels the drag under way for the rest of
+ * its press, so a hold that comes and goes mid-drag still drops nothing.
  */
 export function useTokenDrag<T>(
   value: readonly T[],
   onMoved: (move: TokenMove, at: number) => void,
   onPress: (at: number) => void,
+  refused = false,
 ) {
   const container = useRef<HTMLElement | null>(null);
   const [line] = useState(() => wrapLine(() => [...(container.current?.querySelectorAll(`:scope > ${TOKEN_ROW}`) ?? [])]));
@@ -44,6 +46,7 @@ export function useTokenDrag<T>(
     selectedIds: [],
     line,
     rowSelector: TOKEN_ROW,
+    reorderRefused: refused,
     onReorder: ([id], target) => {
       const from = indexOf(id!);
       if (from >= 0) onMoved((list) => moveItems(list, [from], target), movedIndex([from], target, value.length));

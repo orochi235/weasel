@@ -96,7 +96,7 @@ export function TokenField<T>({
   const editable = (at: number): boolean => !disabled && at < value.length && locked?.(at) !== true;
   const { open, id: openId, edit, close } = useOpenToken(entries, editable);
   // A drag begun before the field was held drops nothing.
-  const { drag, ref, idOf } = useTokenDrag(value, (move, at) => { if (!movable) return; write(move(value), move(ids)); focus.request(at); }, edit);
+  const { drag, ref, idOf } = useTokenDrag(value, (move, at) => { if (!movable) return; write(move(value), move(ids)); focus.request(at); }, edit, !movable);
   const append = (made: T[]): void => write([...value, ...made], [...ids, ...made.map(() => null)]);
   const { draft, full, commit, type, blur, composition } = useTokenDraft({
     value, append, create, maxItems, maxLength, focusChip: focus.request, held: disabled, input: focus.input,

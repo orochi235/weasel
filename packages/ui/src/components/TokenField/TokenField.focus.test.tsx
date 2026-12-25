@@ -56,4 +56,25 @@ describe('TokenField drag', () => {
     fireEvent.pointerUp(document, { pointerId: 1, clientX: 145, clientY: 10 });
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('drops nothing when the field is held and let go again during one press, and marks no drop while held', () => {
+    const onChange = vi.fn();
+    const at = (readOnly: boolean) => <TokenField aria-label="Tag" reorder readOnly={readOnly} value={['A', 'B', 'C']} onChange={onChange} />;
+    const { rerender } = renderWithIcons(at(false));
+    const group = screen.getByRole('group', { name: 'Tag' });
+    group.setPointerCapture = vi.fn();
+    group.releasePointerCapture = vi.fn();
+    group.querySelectorAll<HTMLElement>('[data-token]').forEach((slot, i) => {
+      slot.getBoundingClientRect = () => ({ x: i * 50, y: 0, left: i * 50, top: 0, right: i * 50 + 50, bottom: 20, width: 50, height: 20 } as DOMRect);
+    });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'A' }), { pointerId: 1, button: 0, clientX: 25, clientY: 10 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 90, clientY: 10 });
+    rerender(at(true));
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 145, clientY: 10 });
+    expect(group.querySelector('[data-drop-before], [data-drop-after]')).toBeNull();
+    rerender(at(false));
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 146, clientY: 10 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 146, clientY: 10 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
