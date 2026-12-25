@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { caselessFamily, cssFamilyName, fontFamilies, isGenericFamily } from './cssFamily';
+import { caselessFamily, cssFamilyName, familyNamesOf, fontFamilies, isGenericFamily } from './cssFamily';
 
 describe('cssFamilyName', () => {
   it('leaves generic keywords bare, in any case', () => {
@@ -81,3 +81,23 @@ describe('fontFamilies, as CSS tokenizes a list', () => {
   });
 });
 
+describe('familyNamesOf', () => {
+  it('reads a bare string as one name, as written', () => {
+    expect(familyNamesOf("Hoefler's Text")).toEqual(["Hoefler's Text"]);
+    expect(familyNamesOf('Studio  Sans')).toEqual(['Studio  Sans']);
+    expect(familyNamesOf('My\\ Font')).toEqual(['My\\ Font']);
+    expect(familyNamesOf(' sans-serif ')).toEqual(['sans-serif']);
+  });
+
+  it('reads a list, or a quoted name, as CSS', () => {
+    expect(familyNamesOf('"Inter", sans-serif')).toEqual(['Inter', 'sans-serif']);
+    expect(familyNamesOf('My\\ Font, serif')).toEqual(['My Font', 'serif']);
+    expect(familyNamesOf('"A\\26 B"')).toEqual(['A&B']);
+  });
+
+  it('agrees with the name cssFamilyName writes', () => {
+    for (const family of ["Hoefler's Text", 'Studio  Sans', 'My\\ Font, serif', '"Inter", sans-serif', 'serif']) {
+      expect(fontFamilies(cssFamilyName(family))).toEqual(familyNamesOf(family));
+    }
+  });
+});

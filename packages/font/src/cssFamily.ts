@@ -9,11 +9,12 @@ export { cssString, cssUnescape };
  * called sans-serif, which no machine has, and the browser falls back to its
  * default serif. A single named family is quoted so a name like `Font 3D`
  * still parses. Anything holding a comma, or opening with a quote, is a CSS
- * family list the caller wrote, and passes through as written; a quote inside
- * a name (`Hoefler's Text`) is part of the name and is escaped with it.
+ * family list the caller wrote, and is written again from the names it denotes
+ * ({@link familyNamesOf}); a quote inside a name (`Hoefler's Text`) is part of
+ * the name and is escaped with it.
  */
 export function cssFamilyName(family: string): string {
-  if (isFamilyList(family)) return family;
+  if (isFamilyList(family)) return serializeFontFamilies(family);
   return isGenericFamily(family) ? family.trim() : cssString(family);
 }
 
@@ -46,6 +47,16 @@ export function serializeFontFamilies(list: string): string {
   return familyEntries(list).map(({ name, kind }) =>
     kind === 'function' || (kind === 'identifier' && isGenericFamily(name)) ? name : cssString(name),
   ).join(', ');
+}
+
+/**
+ * The family names a family string denotes, by the rule {@link cssFamilyName} writes it by: a string holding a comma,
+ * or opening with a quote, is a CSS list read by {@link fontFamilies}; any other is one name, as written (a generic
+ * keyword trimmed). What a registered family and a font load are compared by.
+ */
+export function familyNamesOf(family: string): string[] {
+  if (isFamilyList(family)) return fontFamilies(family);
+  return [isGenericFamily(family) ? family.trim() : family];
 }
 
 const isFamilyList = (family: string): boolean => family.includes(',') || /^\s*["']/.test(family);

@@ -29,8 +29,7 @@ import { getFontFallbackPolicy } from '../fallback';
 import { notifyGlyphReady, notifyGlyphReadySoon, _clearGlyphReadySubscribers } from '../glyphReady';
 import { PAGE_SIZE, MAX_PAGES, _resetPagesForTests } from './dynamicPages';
 import { dropBakes, onPagesEmptied, requestBake, retryStarved, _resetBakeQueueForTests } from './bakeQueue';
-import { familyKey, watchFontLoads } from './fontLoads';
-import { caselessFamily, fontFamilies } from '../cssFamily';
+import { familyKeys, watchFontLoads } from './fontLoads';
 import { canvasWeight, createCanvasRasterizer, BAKE_SIZE, type GlyphRasterizer } from './glyphRasterizer';
 import { addSharpSource, sharpBakesOf } from './sharpColor';
 
@@ -364,11 +363,13 @@ export function refreshCanvasFont(family?: string): void {
 }
 
 function refreshFamilies(families: readonly string[] | null): void {
-  const keys = families && new Set(families.map(familyKey));
+  // Both sides read by the rule the rasterizer writes a family by, so a face is refreshed by the string it was
+  // rasterized from and by each name that string denotes.
+  const keys = families && new Set(families.flatMap(familyKeys));
   const dropped = new Set<BmFontChar>();
   let measured = 0;
   for (const face of faces.values()) {
-    if (keys && !fontFamilies(face.family).some((name) => keys.has(caselessFamily(name)))) continue;
+    if (keys && !familyKeys(face.family).some((key) => keys.has(key))) continue;
     collectGlyphs(face, dropped);
     measureFace(face);
     measured++;

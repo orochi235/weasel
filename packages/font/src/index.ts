@@ -40,7 +40,7 @@ export type { FontFallbackPolicy } from './fallback';
 export { subscribeGlyphReady, glyphGeneration, faceGeneration } from './glyphReady';
 
 export { cssFontFamily, cssFontFamilyLoading } from './domFace';
-export { cssFamilyName, cssString, cssUnescape, fontFamilies, isGenericFamily, serializeFontFamilies } from './cssFamily';
+export { cssFamilyName, cssString, cssUnescape, familyNamesOf, fontFamilies, isGenericFamily, serializeFontFamilies } from './cssFamily';
 
 export {
   registerCanvasFont,

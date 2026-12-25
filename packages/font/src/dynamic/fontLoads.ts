@@ -1,4 +1,4 @@
-import { caselessFamily } from '../cssFamily';
+import { caselessFamily, familyNamesOf } from '../cssFamily';
 
 /**
  * The document's font loads, as family names. A canvas draws a family whose
@@ -6,9 +6,12 @@ import { caselessFamily } from '../cssFamily';
  * real one lands, so whatever measured through a canvas has to hear it here.
  */
 
-/** A family name as two spellings of it compare: unquoted, and as {@link caselessFamily} folds it. */
-export function familyKey(family: string): string {
-  return caselessFamily(family.trim().replace(/^(["'])(.*)\1$/, '$2'));
+/**
+ * The names a family string denotes, as two spellings of one compare: read by the rule the canvas writes it by
+ * ({@link familyNamesOf}), and folded by {@link caselessFamily}.
+ */
+export function familyKeys(family: string): string[] {
+  return familyNamesOf(family).map(caselessFamily);
 }
 
 /**

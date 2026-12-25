@@ -5,6 +5,8 @@ import {
 } from './dynamicAtlas';
 import { subscribeGlyphReady } from '../glyphReady';
 import { BAKE_SIZE } from './glyphRasterizer';
+import * as fc from 'fast-check';
+import { familyNamesOf } from '../cssFamily';
 
 beforeEach(() => _resetDynamicFontsForTests());
 afterEach(() => vi.restoreAllMocks());
@@ -53,6 +55,28 @@ describe('refreshCanvasFont', () => {
     state.wide = true;
     refreshCanvasFont('STRASSE');
     expect(face.requestGlyph(65).xadvance).toBe(30);
+  });
+
+  it('measures a face again by the string it was rasterized from, and by each name that string denotes', () => {
+    const spelled = fc.oneof(
+      fc.constantFrom(
+        "Hoefler's Text", 'Studio  Sans', 'My\\ Font', '"Inter", sans-serif', 'A\\26  B, serif',
+        'Inter /* primary */, serif', "'Fira Code'", 'Acme\\  Sans, monospace',
+      ),
+      fc.string({ unit: fc.constantFrom('a', 'Z', ' ', "'", '"', '\\', '\u00a0', ',', '/', '*'), minLength: 1, maxLength: 8 }),
+    );
+    fc.assert(fc.property(spelled, fc.nat(), (family, pick) => {
+      const names = familyNamesOf(family);
+      fc.pre(names.length > 0);
+      const by = [family, ...names][pick % (names.length + 1)]!;
+      _resetDynamicFontsForTests();
+      const state = swappable();
+      const face = getDynamicFace(family, 400, 'normal');
+      face.requestGlyph(65);
+      state.wide = true;
+      refreshCanvasFont(by);
+      expect(face.requestGlyph(65).xadvance).toBe(30);
+    }), { numRuns: 200 });
   });
 
   it('measures every family again when none is named', () => {
