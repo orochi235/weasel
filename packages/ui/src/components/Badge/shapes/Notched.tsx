@@ -11,10 +11,18 @@ export interface BadgeNotchedShapeParams {
 
 const DEFAULTS: Required<BadgeNotchedShapeParams> = { erosion: 0.28, eccentricity: 1 };
 
-function notchedPath(r: number, ecc: number) {
+/** The most a corner arc's radius may be, short of half the box, so opposite arcs never meet. */
+const MAX_RADIUS = 49;
+
+/** The corner arcs' radii: the longer `erosion` of the most either may be, the shorter it over `ecc`'s ratio. */
+function notchRadii(erosion: number, ecc: number): { rx: number; ry: number } {
+  const long = erosion * MAX_RADIUS;
+  const short = long / Math.max(ecc, 1 / ecc);
+  return ecc >= 1 ? { rx: long, ry: short } : { rx: short, ry: long };
+}
+
+function notchedPath({ rx, ry }: { rx: number; ry: number }) {
   const W = 100, H = 100;
-  const rx = r * ecc;
-  const ry = r / ecc;
   return [
     `M ${rx} 0`,
     `L ${W - rx} 0`,
@@ -34,8 +42,7 @@ const Notched: ShapeModule<BadgeNotchedShapeParams> = {
     const cfg = withDefaults(DEFAULTS, params);
     const e = clampParam(cfg.erosion, 0, 1, DEFAULTS.erosion);
     const ecc = clampParam(cfg.eccentricity, 0.2, 5, DEFAULTS.eccentricity);
-    const r = Math.min(e, 1 / Math.max(ecc, 1 / ecc)) * 49;
-    const d = notchedPath(r, ecc);
+    const d = notchedPath(notchRadii(e, ecc));
     return (
       <>
         {(variant === 'solid' || variant === 'subtle') && (
