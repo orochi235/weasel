@@ -129,7 +129,9 @@ export function MenuPanel(props: {
           picking={picking === entry.key}
           pickerDir={pickerDir}
           onPickerRect={(rect) => c.setRowChild?.(level, rect)}
-          onPickerPointer={() => c.hover(level, i)}
+          // Over the picker of the highlighted row, as over that row; a picker kept open past the pointer leaving the
+          // panel leaves the cleared highlight alone.
+          onPickerPointer={() => { if (c.stack()[level] === i) c.hover(level, i); }}
           onPicked={() => setPicking(null)}
           onLeave={props.close}
           releasePointer={props.releasePointer}
