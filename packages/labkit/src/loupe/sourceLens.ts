@@ -14,6 +14,7 @@ import { createPart } from '@weasel-js/registry';
 import { contentBoxOf } from '@weasel-js/routing';
 import { type Affine, composeAffine, NOWHERE, placementOf, type SourcePlacement, uprightPlacement } from './placement';
 import { drawEnlarged, drawTurned, type PixelRect } from './sources/captureRect';
+import { clearCell } from './sources/frameCell';
 import { type PerAxis, patchSize } from './sources/lensAim';
 
 /** A width and a height, in px. */
@@ -123,9 +124,10 @@ export function drawSourceLens(
 ): void {
   const { aim, factor, diameter, dpr, source, placement } = opts;
   const { width, height } = loupeExtent(diameter);
+  // The whole backing store, in device px: rounded up from the lens's extent, its last column can hold pixels too.
+  clearCell(ctx);
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, width, height);
   const frame = hasArea(placement.box) ? source.frame() : null;
   if (frame) {
     // The frame's own size: a capture taken before the canvas was resized still covers the box.

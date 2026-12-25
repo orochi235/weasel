@@ -146,6 +146,7 @@ function recordingContext(): CanvasRenderingContext2D & { calls: unknown[][] } {
   const calls: unknown[][] = [];
   const ctx = {
     calls,
+    canvas: { width: 0, height: 0 },
     imageSmoothingEnabled: true,
     save: () => calls.push(['save']),
     restore: () => calls.push(['restore']),

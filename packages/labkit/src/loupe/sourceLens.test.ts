@@ -232,6 +232,7 @@ describe('drawSourceLens', () => {
     } as unknown as Parameters<typeof drawSourceLens>[1]['source'];
     const drawImage = vi.fn();
     const ctx = {
+      canvas: { width: 40, height: 40 },
       save() {},
       restore() {},
       setTransform() {},
@@ -259,6 +260,7 @@ describe('drawSourceLens', () => {
     } as unknown as Parameters<typeof drawSourceLens>[1]['source'];
     const drawImage = vi.fn();
     const ctx = {
+      canvas: { width: 40, height: 40 },
       save() {},
       restore() {},
       setTransform() {},
@@ -286,6 +288,7 @@ describe('drawSourceLens', () => {
     const drawImage = vi.fn();
     const clearRect = vi.fn();
     const ctx = {
+      canvas: { width: 40, height: 40 },
       save() {},
       restore() {},
       setTransform() {},
@@ -303,5 +306,40 @@ describe('drawSourceLens', () => {
     });
     expect(clearRect).toHaveBeenCalled();
     expect(drawImage).not.toHaveBeenCalled();
+  });
+
+  it('clears the whole rounded-up backing store once the source has no frame', () => {
+    // 101 CSS px at DPR 1.5 is a 152-px backing store, not 151.5.
+    const calls: unknown[][] = [];
+    let frame: { width: number; height: number } | null = { width: 200, height: 100 };
+    const source = {
+      canvas: { width: 200, height: 100 },
+      frame: () => frame,
+    } as unknown as Parameters<typeof drawSourceLens>[1]['source'];
+    const ctx = {
+      canvas: { width: 152, height: 152 },
+      save: () => calls.push(['save']),
+      restore: () => calls.push(['restore']),
+      setTransform: (...a: number[]) => calls.push(['setTransform', ...a]),
+      clearRect: (...a: number[]) => calls.push(['clearRect', ...a]),
+      drawImage: () => calls.push(['drawImage']),
+      imageSmoothingEnabled: true,
+    } as unknown as CanvasRenderingContext2D;
+    const opts = {
+      aim: { x: 100, y: 50 },
+      factor: 4,
+      diameter: 101,
+      dpr: 1.5,
+      source,
+      placement: uprightPlacement({ x: 0, y: 0, width: 200, height: 100 }, { width: 200, height: 100 }),
+    };
+    drawSourceLens(ctx, opts);
+    frame = null;
+    calls.length = 0;
+    drawSourceLens(ctx, opts);
+    const clear = calls.findIndex((c) => c[0] === 'clearRect');
+    expect(calls[clear]).toEqual(['clearRect', 0, 0, 152, 152]);
+    expect(calls[clear - 1]).toEqual(['setTransform', 1, 0, 0, 1, 0, 0]);
+    expect(calls.some((c) => c[0] === 'drawImage')).toBe(false);
   });
 });

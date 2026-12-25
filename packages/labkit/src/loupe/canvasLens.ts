@@ -13,6 +13,7 @@ import { DEFAULT_FRAME, resolveFrame, type WorldFrame, type WorldSpec } from '..
 import type { ViewTransform2D } from '../instrument/types';
 import { resolveLoupeSource } from './sourceLens';
 import { drawEnlarged } from './sources/captureRect';
+import { clearCell } from './sources/frameCell';
 import { axesOf, type PerAxis, patchSize } from './sources/lensAim';
 
 /** The camera a lens of `size` shows a magnified region through, and
@@ -178,10 +179,11 @@ export function drawCanvasLens(
 ): void {
   const { aim, factor, diameter, dpr, mode, outer, layers, canvases } = opts;
   const { width, height } = loupeExtent(diameter);
+  // The whole backing store, in device px: rounded up from the lens's extent, its last column can hold pixels too.
+  clearCell(ctx);
   ctx.save();
   try {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
 
     if (mode === 'pixel') {
       const sourceDpr = opts.sourceDpr ?? dpr;
