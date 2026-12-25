@@ -28,17 +28,17 @@ describe('a layer\'s plane', () => {
   it('keeps a child clipped by a camera-locked container tiled when its layer is locked to the camera explicitly', () => {
     // A third layer on a real plane keeps the plane map in play.
     const scene = createScene<typeof fill, 'clip' | 'kid' | 'sky', RectPose>({
-      systemLayers: [{ id: 'sky', parallax: { pan: 0.5 } }, { id: 'clip' }, { id: 'kid', parallax: { pan: 1 } }],
+      systemLayers: [{ id: 'clip' }, { id: 'kid', parallax: { pan: 1 } }, { id: 'sky', parallax: { pan: 0.5 } }],
     });
     const g = scene.add({
       kind: 'group', layer: 'clip', pose: { x: 0, y: 0, width: 50, height: 50 }, data: fill,
       clipFromPose: () => ({ kind: 'rect', x: 0, y: 0, width: 50, height: 50 }),
     } as never);
-    scene.add({ kind: 'mark', layer: 'kid', parent: g, pose: { x: 10, y: 10, width: 10, height: 10 }, data: fill } as never);
-    const src = createSceneTileSources(scene, defaultPaintBounds as never)('kid');
-    expect(src.crossesPlanes!()).toBe(false);
-    scene.setLayer(g, 'sky');
-    expect(src.crossesPlanes!()).toBe(true);
+    const kid = scene.add({ kind: 'mark', layer: 'kid', parent: g, pose: { x: 10, y: 10, width: 10, height: 10 }, data: fill } as never);
+    const sources = createSceneTileSources(scene, defaultPaintBounds as never);
+    expect(sources('kid').crossesPlanes!()).toBe(false);
+    scene.setLayer(kid, 'sky');
+    expect(sources('sky').crossesPlanes!()).toBe(true);
   });
 });
 
