@@ -18,7 +18,7 @@ import { AnchorList } from '../AnchorList';
 import { PinIcon } from '../PinIcon';
 import styles from '../ThemeEditor.module.css';
 import { ConstraintsPanel, type SetConstraint } from '../palette/ConstraintsPanel';
-import { unmetGates } from '../palette/unmetGates';
+import { infeasibility } from '../palette/unmetGates';
 import { draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
 import { issuesAt } from '../theme/issues';
 import { adoptGenerated, removePin, setPin, setRamp } from '../theme/model';
@@ -142,7 +142,7 @@ function GatesEditor({ name, entry, draft, merged, lookup, onChange, readOnly, i
   const edit = (update: (e: CategoricalRampDef) => CategoricalRampDef, key: string) =>
     onChange(setRamp(draft, lookup, name, (e) => update(e as CategoricalRampDef) as RampDef), key);
   const setGate: SetConstraint = (key, value) => edit((e) => ({ ...e, gates: { ...(e.gates as object | undefined), [key]: value } as CategoricalRampDef['gates'] }),`ramps.${name}.gates.${String(key)}`);
-  const unmet = palette && !palette.feasible ? unmetGates(c, palette) : [];
+  const report = infeasible ? infeasibility(c, palette && !palette.feasible ? palette : null) : null;
   // The palette lab picks its surface itself, so the panel has no surface control: the ramp's goes here.
   const surface =
     Object.hasOwn(held, 'surface') || !HEX6.test(c.surface) ? (
@@ -158,9 +158,9 @@ function GatesEditor({ name, entry, draft, merged, lookup, onChange, readOnly, i
         <ConstraintsPanel c={c} onSet={setGate} fixedCount held={held} setRows={surface} />
         <AnchorList anchors={c.anchors} onChange={(anchors) => edit((e) => ({ ...e, anchors }), `ramps.${name}.anchors`)} />
       </PropertyPanel>
-      {infeasible && (
+      {report && (
         <p role="status" className={styles.status}>
-          <strong>No arrangement satisfies these gates.</strong> {unmet.join('; ') || 'Loosen a gate.'}
+          <strong>{report.heading}</strong> {report.details.join('; ')}
         </p>
       )}
     </div>

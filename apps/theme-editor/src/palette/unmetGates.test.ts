@@ -1,6 +1,6 @@
 import { anchorFromHex, DEFAULT_CONSTRAINTS, generate, type Anchor, type Constraints } from '@weasel-js/theme/engine';
 import { describe, expect, it } from 'vitest';
-import { gateVerdict, unmetGates, type Stats } from './unmetGates';
+import { gateVerdict, infeasibility, unmetGates, type Stats } from './unmetGates';
 
 const withC = (over: Partial<Constraints>): Constraints => ({ ...DEFAULT_CONSTRAINTS, ...over });
 const STATS: Stats = {
@@ -73,5 +73,25 @@ describe('unmetGates', () => {
     expect(unmetGates(c, { stats, swatches: [swatch(20, 0), swatch(40, 1)] }).at(-1)).toBe(
       'pinned h20 and h30 sit 20° apart, so no hue gap can reach 45°',
     );
+  });
+});
+
+describe('infeasibility', () => {
+  it('heads an over-capacity palette with the pins, naming no gate, even with the gates off', () => {
+    const c = withC({ count: 5, hueFloor: 0, minContrast: 0, minDistance: 0, minSurfaceDistance: 0, anchors: [0, 60, 120, 180, 240, 300].map(anchor) });
+    const palette = generate(c);
+    expect(palette.feasible).toBe(false);
+    expect(infeasibility(c, palette)).toEqual({
+      heading: 'More colors are pinned than the count allows.',
+      details: ['6 colors are pinned for 5: add 1 more color or unpin 1'],
+    });
+    expect(infeasibility(c, null).heading).toBe('More colors are pinned than the count allows.');
+  });
+
+  it('says only that the palette misses its gates, and which, claiming no closest attempt', () => {
+    const c = withC({ hueFloor: 0, minContrast: 0, minSurfaceDistance: 0, minDistance: 0.22 });
+    const report = infeasibility(c, { stats: { ...STATS, minDistance: 0.2 }, swatches: [] });
+    expect(report).toEqual({ heading: 'This palette misses its gates.', details: ['distance between colors reaches 0.200 of 0.22'] });
+    expect(JSON.stringify(report)).not.toMatch(/closest|no arrangement/i);
   });
 });

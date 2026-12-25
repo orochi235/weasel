@@ -21,7 +21,7 @@ import styles from './PaletteLab.module.css';
 import { PalettePreview } from './PalettePreview';
 import { AnchorList } from './AnchorList';
 import { ConstraintsPanel } from './palette/ConstraintsPanel';
-import { unmetGates } from './palette/unmetGates';
+import { infeasibility } from './palette/unmetGates';
 import { generate, type Anchor, type Constraints } from '@weasel-js/theme/engine';
 import { icon } from './icons.gen';
 
@@ -45,6 +45,7 @@ export function PaletteLab() {
   );
 
   const palette = useMemo(() => generate(constraints), [constraints]);
+  const report = palette.feasible ? null : infeasibility(constraints, palette);
 
   const [unkept, setUnkept] = useState(false);
   useEffect(() => {
@@ -104,10 +105,9 @@ export function PaletteLab() {
             onLoad={(next, name) => update(next, `preset:${name}`, `load ${name}`)}
           />
           {unkept && <p role="status">This palette is not being kept in the browser, which refused to store it: a reload loses it.</p>}
-          {!palette.feasible && (
+          {report && (
             <p className={styles.infeasible} role="status">
-              <strong>No arrangement satisfies these gates.</strong> Showing the closest attempt.{' '}
-              {unmetGates(constraints, palette).join('; ') || 'Loosen a gate or ask for fewer colors.'}
+              <strong>{report.heading}</strong> {report.details.join('; ')}
             </p>
           )}
           <PalettePreview palette={palette} constraints={constraints} />
@@ -118,3 +118,4 @@ export function PaletteLab() {
     </Lab>
   );
 }
+
