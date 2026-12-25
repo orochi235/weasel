@@ -178,25 +178,35 @@ function noteSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: SequenceLa
   }
 }
 
+/**
+ * A fragment's or box's style: the theme's container under its own colors. Its border defaults to a solid one unit,
+ * where the colors name no width or dash of their own.
+ */
+const frameStyle = (theme: DiagramTheme, base: Partial<NodeStyle>, colors: Partial<NodeStyle> | undefined): NodeStyle =>
+  withColors({ ...theme.container, strokeWidth: 1, dash: [], ...base }, colors);
+
 function fragmentSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: SequenceLayout, theme: DiagramTheme, boxesOnly: boolean): void {
   const byId = new Map(layout.fragments.map((f) => [f.id, f]));
   for (const s of flatSteps(steps)) {
     const at = s.kind === 'fragment' ? byId.get(s.id) : undefined;
     if (at === undefined || s.kind !== 'fragment') continue;
-    const style = withColors({ ...theme.container, ...(s.type === 'region' ? {} : { fill: 'transparent' }) }, s.colors);
+    const style = frameStyle(theme, s.type === 'region' ? {} : { fill: 'transparent' }, s.colors);
+    const width = style.strokeWidth ?? 1;
     if (boxesOnly) {
-      out.body(`frag:${s.id}`, 'fragment', s.id, at.box, 'rect', { ...style, strokeWidth: 1 }, []);
+      out.body(`frag:${s.id}`, 'fragment', s.id, at.box, 'rect', style);
       continue;
     }
     at.sections.forEach((sec, k) => {
       if (k > 0) {
         out.line(`frag:${s.id}/divider:${k}`, 'divider', s.id, { x: at.box.x, y: sec.y, width: at.box.width, height: 0 }, 'M0 0H1',
-          { paint: { color: style.stroke }, width: 1, dash: DASH });
+          { paint: { color: style.stroke }, width, dash: DASH });
       }
       if (sec.label) out.text(`frag:${s.id}/label:${k}`, sec.label, s.sections[k]!.label ?? '', style.text, { fragment: s.id, section: k });
     });
     if (at.tab) {
-      out.line(`frag:${s.id}/tab`, 'fragment', s.id, at.tab, 'M0 0H1V0.6L0.85 1H0Z', { paint: { color: style.stroke }, width: 1 }, theme.container.fill);
+      const dash = style.dash !== undefined && style.dash.length > 0 ? { dash: style.dash } : {};
+      out.line(`frag:${s.id}/tab`, 'fragment', s.id, at.tab, 'M0 0H1V0.6L0.85 1H0Z', { paint: { color: style.stroke }, width, ...dash },
+        s.colors?.fill ?? theme.container.fill);
       out.text(`frag:${s.id}/type`, at.tab, s.type, style.text, s.id, { fontWeight: 700 });
     }
   }
@@ -205,8 +215,8 @@ function fragmentSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: Sequen
 function boxSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLayout, theme: DiagramTheme): void {
   for (const b of layout.boxes) {
     const own = data.boxes?.find((q) => q.id === b.id);
-    const style = withColors(theme.container, own?.colors);
-    out.body(`box:${b.id}`, 'box', b.id, b.box, 'rect', { ...style, strokeWidth: 1 }, []);
+    const style = frameStyle(theme, {}, own?.colors);
+    out.body(`box:${b.id}`, 'box', b.id, b.box, 'rect', style);
     if (b.label) out.text(`box:${b.id}/text`, b.label, own?.label ?? '', style.text, { box: b.id });
   }
 }

@@ -29,6 +29,23 @@ describe('sequenceSpecs', () => {
     expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('two steps share the id "m1"');
   });
 
+  it('draws a fragment\'s and a box\'s border, divider, and tab from their own colors', () => {
+    type Drawn = { stroke: { width: number; dash?: number[] }; fill?: { paint: { color: string } } };
+    const colors = { strokeWidth: 3, dash: [6, 4], fill: '#336699' };
+    const own = {
+      ...data,
+      steps: data.steps.map((s) => (s.kind === 'fragment' ? { ...s, colors } : s)),
+      boxes: [{ id: 'x', members: ['a'], colors }],
+    };
+    const drawn = (id: string) => sequenceSpecs(own, { id: 'seq' }).find((p) => p.id === `seq/${id}`)!.data as Drawn;
+    for (const id of ['frag:f1', 'box:x']) expect(drawn(id).stroke).toMatchObject({ width: 3, dash: [6, 4] });
+    expect(drawn('frag:f1/divider:1').stroke.width).toBe(3);
+    expect(drawn('frag:f1/tab').fill?.paint.color).toBe('#336699');
+    const plain = sequenceSpecs(data, { id: 'seq' }).find((p) => p.id === 'seq/frag:f1')!.data as Drawn;
+    expect(plain.stroke.width).toBe(1);
+    expect(plain.stroke.dash).toBeUndefined();
+  });
+
   it('draws a message head it does not know, toString included, with no marker', () => {
     const odd = { ...data, steps: [{ kind: 'message' as const, id: 'm', from: 'a', to: 'b', line: 'solid' as const, head: 'toString' as never }] };
     const line = sequenceSpecs(odd, { id: 'seq' }).find((s) => s.id === 'seq/msg:m')!.data as { stroke: { markerEnd?: unknown } };
