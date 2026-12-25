@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react';
-import { sampleGradientStops, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
+import { sampleColorRamp, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
 import { Slider } from '../Slider';
 import { POSITION_FORMAT, StopEditor } from './StopEditor';
 import { stopOrder, useStopSelection } from './useStopSelection';
@@ -78,7 +78,6 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     onCancel: props.onCancel,
   }, { refuses: props.disabled || props.readOnly, owner: props.owner });
   const stops = value.stops;
-  const space = value.interpolate ?? 'rgb';
   const order = stopOrder(stops);
   const locale = useFieldLocale();
   const position = useMemo(() => new Intl.NumberFormat(locale, POSITION_FORMAT), [locale]);
@@ -123,7 +122,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     beforeInsert.current = base;
     try { positionInput.current?.blur(); } finally { beforeInsert.current = null; }
     const from = base.value.stops;
-    const next = [...from, { offset: at, color: sampleGradientStops(from, at, base.value.interpolate ?? 'rgb') }];
+    const next = [...from, { offset: at, color: sampleColorRamp(base.value, at) }];
     focusNext.during({ from: props.value.stops, index: from.length, how: { focus: true, report: false } }, () => edits.step(next, STOPS));
   }
 
@@ -144,8 +143,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
       <GradientStopTrack
         rootRef={rootRef}
         trackRef={trackRef}
-        stops={stops}
-        space={space}
+        ramp={value}
         thumbs={thumbs}
         track={track}
         removable={removable}
@@ -185,12 +183,11 @@ function trackHandles(track: HTMLElement | null): HTMLElement[] {
 }
 
 function GradientStopTrack({
-  rootRef, trackRef, stops, space, thumbs, track, removable, canInsert, remove,
+  rootRef, trackRef, ramp, thumbs, track, removable, canInsert, remove,
 }: {
   rootRef: RefObject<HTMLDivElement | null>;
   trackRef: RefObject<HTMLDivElement | null>;
-  stops: readonly GradStop[];
-  space: NonNullable<GradientPaint['interpolate']>;
+  ramp: GradientPaint;
   thumbs: StopThumb[];
   track: ReturnType<typeof useTrackEdit>;
   removable: boolean;
@@ -233,9 +230,9 @@ function GradientStopTrack({
         onInput={track.onInput}
         onChange={track.onChange}
         onCancel={track.onCancel}
-        onAddThumb={(at) => canInsert() ? { value: at, stop: -1, color: sampleGradientStops(stops, at, space) } : null}
+        onAddThumb={(at) => canInsert() ? { value: at, stop: -1, color: sampleColorRamp(ramp, at) } : null}
         onRemoveThumb={() => removable}
-        renderTrack={stopTrack(stops, space)}
+        renderTrack={stopTrack(ramp)}
       />
     </div>
   );

@@ -8,15 +8,10 @@ import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { heldState } from '../Disabled/controlHold';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { pressedRangeIn } from '../InlineRange/pressedRanges';
-import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
-import { paintPreviewCss, type ColorSpace, type Paint } from '@weasel-js/paint';
+import { BLEND_SPACES } from '../GradientEditor/blendSpaces';
+import { SegmentedBar } from '../Segmented';
+import { paintPreviewCss, rampBlend, type ColorSpace, type Paint } from '@weasel-js/paint';
 import s from './MeshEditor.module.css';
-
-const SPACES: readonly SegmentedBarItem<ColorSpace>[] = [
-  { value: 'rgb', label: 'sRGB' },
-  { value: 'oklab', label: 'OKLab' },
-  { value: 'oklch', label: 'OKLCh' },
-];
 
 const SPACE: EditPart<MeshGradientPaint, ColorSpace> = {
   read: (mesh) => mesh.interpolate ?? 'rgb',
@@ -86,7 +81,7 @@ export interface MeshEditorProps extends HoldProps {
   onChange: (next: Paint) => void;
   /** A corner's edit ended with nothing to keep, after `onInput` got its starting paint back. */
   onCancel?: () => void;
-  /** Show the sRGB / OKLab / OKLCh switch. Default true. */
+  /** Show the blend-space switch. Default true. */
   spaceSwitch?: boolean;
   className?: string;
 }
@@ -113,7 +108,7 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
     onChange: (next) => onChange(asPaint(next)),
     onCancel,
   }, { refuses: access.state !== 'enabled' });
-  const space = value.interpolate ?? 'rgb';
+  const { space } = rampBlend(value);
   const root = useRef<HTMLDivElement>(null);
   const left = useRef<string[]>([]);
   // After the edits have seen this render's value, which ends one whose corner is gone.
@@ -150,7 +145,7 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
 
           {spaceSwitch && (
             <SegmentedBar<ColorSpace>
-              items={SPACES}
+              items={BLEND_SPACES}
               value={space}
               size="sm"
               aria-label="Blend space"

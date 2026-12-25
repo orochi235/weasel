@@ -1,6 +1,6 @@
 import { useId, type ReactElement, type ReactNode } from 'react';
 import { trackShapeD } from '@weasel-js/geom';
-import { sampleGradientStops, type ColorSpace, type GradStop } from '@weasel-js/paint';
+import { colorSampler, rampBlend, rampBreaks, rgbaToHex, type ColorRamp } from '@weasel-js/paint';
 import type { TrackCtx } from '../Slider';
 import { paintGradientTrack } from '../Slider/paintGradientTrack';
 import s from './stopTrack.module.css';
@@ -22,14 +22,15 @@ function CheckerBand({ d }: { d: string }): ReactElement {
   );
 }
 
-/** The track under the handles: the gradient over the checker, sampled at every stop so a hard edge stays one. */
-export function stopTrack(stops: readonly GradStop[], space: ColorSpace): (ctx: TrackCtx) => ReactNode {
+/** The track under the handles: the ramp over the checker, sampled wherever it jumps or turns so a hard edge stays one. */
+export function stopTrack(ramp: ColorRamp): (ctx: TrackCtx) => ReactNode {
+  const at = colorSampler(ramp);
   const paintTrack = paintGradientTrack({
-    gradient: (t) => sampleGradientStops(stops, t, space),
+    gradient: (t) => rgbaToHex(at(t)),
     // The track lerps between samples in sRGB whatever the gradient does,
     // so a hue arc needs more of them to not read as a straight line.
-    samples: space === 'rgb' ? 32 : 64,
-    breaks: stops.map((stop) => stop.offset),
+    samples: rampBlend(ramp).space === 'rgb' ? 32 : 64,
+    breaks: rampBreaks(ramp.stops),
   });
   return (ctx) => (
     <>

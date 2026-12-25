@@ -242,7 +242,7 @@ describe('GradientEditor', () => {
     it('is off by default', () => {
       renderWithIcons(<GradientEditor value={LINEAR} onChange={() => {}} />);
       expect(radios('Gradient kind')).toContain('Conic');
-      expect(radios('Blend space')).toEqual(['sRGB', 'OKLab', 'OKLCh']);
+      expect(radios('Blend space')).toEqual(['sRGB', 'Linear sRGB', 'HSL', 'OKLab', 'OKLCh']);
     });
 
     it('limits the kinds to the gradients SVG has elements for, and drops the space switch', () => {

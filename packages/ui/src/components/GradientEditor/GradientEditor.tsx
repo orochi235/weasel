@@ -1,23 +1,18 @@
 import type { ReactElement } from 'react';
 import { useControlEdits } from '../../useControlEdits';
 import { useColorPickBoundary } from '../ColorField/useColorPickBoundary';
-import { isGradientPaint, type ColorSpace, type Paint } from '@weasel-js/paint';
+import { isGradientPaint, rampBlend, type ColorSpace, type Paint } from '@weasel-js/paint';
 import { withPaintKind, type PaintKind, nativeSvgKind, nativeSvgSpace } from '@weasel-js/paint-kinds';
 import { useGradientKinds, usePaintKind } from '@weasel-js/paint-kinds/react';
 import { paintKindEditor } from '../PaintInput/paintKindEditor';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
+import { BLEND_SPACES } from './blendSpaces';
 import { GradientStops } from './GradientStops';
 import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { inertWhen } from '../../inertWhen';
 import s from './GradientEditor.module.css';
 import { holdScope, useDisabled, useReadOnly, type HoldProps } from '../Disabled';
 import { useHoldReason } from '../Disabled/HoldReason';
-
-const SPACES: readonly SegmentedBarItem<ColorSpace>[] = [
-  { value: 'rgb', label: 'sRGB' },
-  { value: 'oklab', label: 'OKLab' },
-  { value: 'oklch', label: 'OKLCh' },
-];
 
 /**
  * Props for {@link GradientEditor}. `onInput`, `onChange` and `onCancel` are the kit's edit protocol
@@ -36,15 +31,15 @@ export interface GradientEditorProps extends HoldProps {
   /** Show the kind switch — every registered gradient kind. Default true;
    *  turn it off when the surrounding UI already owns the kind. */
   kindSwitch?: boolean;
-  /** Show the sRGB / OKLab / OKLCh switch, which writes `interpolate`.
+  /** Show the blend-space switch, which writes `interpolate`.
    *  Default true. */
   spaceSwitch?: boolean;
   /**
    * Offer only what an SVG file carries natively: the linear and radial
    * gradients, which SVG has elements for, blended in sRGB, the only space
    * every SVG renderer honors. A conic or mesh gradient exports as a weasel
-   * element that other renderers paint as one flat color, and an OKLab or
-   * OKLCh blend exports as an attribute they ignore. A value already outside
+   * element that other renderers paint as one flat color, and a blend
+   * in any other space exports as an attribute they ignore. A value already outside
    * that set keeps its own kind and space on offer, so it can be switched
    * back. Default false.
    */
@@ -89,13 +84,13 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
   const why = useHoldReason(reason);
   const { readOnly } = useReadOnly(props);
   const kind: PaintKind = value.kind ?? 'solid';
-  const space: ColorSpace = (value as { interpolate?: ColorSpace }).interpolate ?? 'rgb';
+  const { space } = rampBlend(value as { interpolate?: ColorSpace });
 
   const entry = usePaintKind(kind);
   const kinds: readonly SegmentedBarItem<PaintKind>[] = useGradientKinds()
     .filter((entry) => !svg || nativeSvgKind(entry.id) || entry.id === kind)
     .map((entry) => ({ value: entry.id, label: entry.label }));
-  const spaces = SPACES.filter((item) => !svg || nativeSvgSpace(item.value) || item.value === space);
+  const spaces = BLEND_SPACES.filter((item) => !svg || nativeSvgSpace(item.value) || item.value === space);
 
   const picks = useColorPickBoundary(onChange);
   const { edits } = useControlEdits(value, { onInput, onChange }, { refuses: disabled || readOnly, owner: props.owner });
