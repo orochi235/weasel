@@ -53,6 +53,11 @@ export function portSites(node: GraphNode, at: Vec2, port: string): Port[] {
   return portSitesOf({ id: node.id, kind: 'mark', data: null }, pose, port, { read: () => trait });
 }
 
+/** Every place each of a node's declared ports may sit, as `portSites` lists them, for a node whose top-left is `at`. */
+export function portPlaces(node: GraphNode, at: Vec2): Port[] {
+  return (node.ports ?? DEFAULT_PORTS).flatMap((spec) => portSites(node, at, spec.id));
+}
+
 /** Whether `port` on `node` may sit at more than one place. */
 export function hasSites(node: GraphNode | undefined, port: string | undefined): boolean {
   return port !== undefined && (node?.ports ?? DEFAULT_PORTS).some((p) => p.id === port && (p.sites?.length ?? 0) > 0);

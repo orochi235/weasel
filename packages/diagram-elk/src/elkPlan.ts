@@ -16,6 +16,7 @@ import {
   plannerPlan,
   movesFrom,
   siteToward,
+  endAims,
   type Bounds,
   type Graph,
   type LayoutDirection,
@@ -24,12 +25,13 @@ import {
   type LayoutPlanner,
   type LayoutPorts,
   type LayoutResult,
+  type Port,
 } from '@weasel-js/diagram/layout';
 import { nearestOnSegment } from '@weasel-js/geom';
 import type { ELK } from 'elkjs/lib/elk-api.js';
 import { fromElk, type ElkPlacement } from './fromElk';
 import { settledRoute, type Room, type RouteEnd } from './elkEnds';
-import { drawnEdges, hasSites, portPoints, portSites, toElk, type DrawnEdge, type EndSites } from './toElk';
+import { drawnEdges, hasSites, portPlaces, portSites, toElk, type DrawnEdge, type EndSites } from './toElk';
 
 /** Anything with ELK's `layout`: the bundled instance, or one on a worker. */
 export type ElkRunner = Pick<ELK, 'layout'>;
@@ -202,6 +204,7 @@ function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, re
   const boxOf = drawnBoxes(graph, real, moves);
   const endAt = drawnEnds(real, boxOf);
   const obstacles = graph.nodes.flatMap((n) => boxOf(n.id) ?? []);
+  const ruleAt = endRules(real, boxOf);
   const routes = new Map<string, Vec2[]>();
   const waypoints = new Map<string, Vec2[]>();
   const labels = new Map<string, Vec2>();
@@ -211,7 +214,7 @@ function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, re
     if (edge.authored || elkRoute === undefined || elkRoute.length < 2 || drawnBySelfLoop(edge)) continue;
     if (displaced.has(edge.from) || displaced.has(edge.to)) continue;
     const settled = settledRoute(elkRoute.map(shift), endAt(edge.from, edge.fromPort), endAt(edge.to, edge.toPort), room, obstacles);
-    const route = settled.route;
+    const route = aimedAsDrawn(settled.route, ruleAt(edge.from, settled.from), ruleAt(edge.to, settled.to));
     routes.set(edge.id, route);
     if (route.length > 2) waypoints.set(edge.id, route.slice(1, -1));
     const box = placed.labels.get(edge.id);
@@ -249,16 +252,50 @@ function drawnBoxes(graph: Graph, real: Graph, moves: LayoutResult): (id: string
 }
 
 /** Each node end as the applied plan draws it: the node's own box, and the ports there it may take, the one an edge
- *  names or else any. A cluster end has none. */
+ *  names or else every place of every port. A cluster end has none. */
 function drawnEnds(real: Graph, boxOf: (id: string) => Bounds | undefined): (id: string, port: string | undefined) => RouteEnd | undefined {
   return (id, port) => {
     const node = real.node(id);
     const box = boxOf(id);
     if (node === undefined || box === undefined) return undefined;
-    const ports = port === undefined ? portPoints(node, box) : portSites(node, box, port);
+    const ports = port === undefined ? portPlaces(node, box) : portSites(node, box, port);
     return { box, ports };
   };
 }
+
+/** How the diagram resolves one end of an applied edge: the places of the port the plan names there, and the center of
+ *  the end's box, which the other end aims at while the edge has no waypoints. */
+interface EndRule {
+  sites: readonly Port[];
+  center: Vec2;
+}
+
+function endRules(real: Graph, boxOf: (id: string) => Bounds | undefined): (id: string, port: string | undefined) => EndRule | undefined {
+  return (id, port) => {
+    const node = real.node(id);
+    const box = boxOf(id);
+    if (node === undefined || box === undefined || port === undefined) return undefined;
+    return { sites: portSites(node, box, port), center: { x: box.x + box.width / 2, y: box.y + box.height / 2 } };
+  };
+}
+
+/** `route`, held to the places its ends took when the applied plan draws it. The diagram puts an end at the place of
+ *  its port facing where the end aims (`endAims`): the nearest waypoint, or with none the other end's center, which a
+ *  straight route's ends need not face. There a waypoint on the route's own line, between its ends, makes each aim
+ *  along it, keeping the line ELK routed clear. Anything else is the route as it is. */
+function aimedAsDrawn(route: Vec2[], from: EndRule | undefined, to: EndRule | undefined): Vec2[] {
+  if (from === undefined || to === undefined) return route;
+  const drawnAsRouted = (r: readonly Vec2[]) => {
+    const aims = endAims(from.center, to.center, r.slice(1, -1));
+    return near(siteToward(from.sites, aims.from)?.point, r[0]!) && near(siteToward(to.sites, aims.to)?.point, r.at(-1)!);
+  };
+  if (route.length !== 2 || drawnAsRouted(route)) return route;
+  const [a, b] = route as [Vec2, Vec2];
+  const held = [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, b];
+  return drawnAsRouted(held) ? held : route;
+}
+
+const near = (p: Vec2 | undefined, q: Vec2) => p !== undefined && Math.abs(p.x - q.x) <= 1e-6 && Math.abs(p.y - q.y) <= 1e-6;
 
 /** How far a route end keeps off each face of its box: a quarter of the gap on that side, the rank gap across the
  *  ranks and the node gap along them, as the ELK options laying it out give them. */

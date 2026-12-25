@@ -9136,3 +9136,10 @@ Calls the lanes made without a ruling:
   source tables are read even beside a built table.
 - 2026-12-25 (the fixer's call): a `pnpm-workspace.yaml` that will not parse is heard by `unreadable` and lists no
   packages, but still marks a workspace root, so the upward walk stops there. Walking on past it was the alternative.
+
+## Audit scour fix 1829 (2026-12-25): diagram-elk
+
+- 2026-12-25 (the ruling's direction): where the diagram would draw a straight ELK route's end at another place of its
+  port than the route ends on (it aims a waypoint-less edge at the other node's center), the plan keeps a waypoint at
+  the middle of the route's own line, so each end aims along it and `routes` stays the line drawn. Moving the end to
+  the place the diagram would pick, which slants the wire off the line ELK routed clear, was the alternative.
