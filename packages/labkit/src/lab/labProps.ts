@@ -165,7 +165,9 @@ export interface LabBaseProps {
   /** Start presenting as a still, for a poster to be taken of it: every clock
    *  paused — at this many ms, or where it opens for `true` — with no play
    *  controls, nothing read from or written to storage, and `lk-lab--still-ready`
-   *  on the lab's root once it has painted. `?still` and `?still=<ms>` in the
+   *  on the lab's root once it has painted: its fonts loaded, the presented trial's body committed and its clock,
+   *  if it declares one, registered and held. An instrument showing a fallback inside a Suspense boundary of its
+   *  own has painted as far as the lab can tell. `?still` and `?still=<ms>` in the
    *  page's URL do the same. Read once, at mount. */
   still?: boolean | number;
   /** Whether a presented lab answers its host page's `labkit:play`,

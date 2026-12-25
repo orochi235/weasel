@@ -128,7 +128,7 @@ export function useLabPresentation(
     start.presenting ? 'mount' : null,
   );
   const presenting = presentedBy !== null;
-  const still = useStill(start.still, clocks, labBody);
+
   const framed = useFramed(labBody);
   // A trial whose instrument the lab lacks never mounts a clock setup, and declares nothing to wait for.
   const playable = useStore(store, (s) => {
@@ -147,6 +147,8 @@ export function useLabPresentation(
     () => true,
   );
   const clocked = playable && declares;
+  // A trial whose instrument the lab lacks shows no body to wait for.
+  const still = useStill(start.still, clocks, labBody, store, playable ? focusedTrialId : null);
   usePresentationMessages(
     presenting && !start.still && options.messages !== false,
     labBody?.ownerDocument.defaultView ?? null,

@@ -1,7 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
+import { Suspense } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useClockFrame } from '../clock/hooks';
 import type { ClockCapability, TrialClock } from '../clock/trialClock';
@@ -150,6 +151,72 @@ describe('<Lab still>', () => {
   it('marks itself ready once it has painted', async () => {
     const { container } = await mountLab({ duration: 4000 }, { still: true });
     expect(root(container).classList.contains('lk-lab--still-ready')).toBe(false);
+    await waitFor(() =>
+      expect(root(container).classList.contains('lk-lab--still-ready')).toBe(true),
+    );
+  });
+
+  it('waits for a trial whose clock is declared late, and counts again for it', async () => {
+    // The instrument's clock turns on once its body has said so, after the countdown could have run out.
+    let turnOn: () => void = () => {};
+    const late: Instrument = {
+      name: 'Late',
+      defaultConfig: () => ({ on: false }),
+      initialState: () => ({}),
+      clock: (config) => ((config as { on: boolean }).on ? { duration: 4000 } : null),
+      render: (ctx) => {
+        turnOn = () => ctx.setConfig('on', true);
+        return <div data-testid="content" />;
+      },
+    };
+    const { container } = await renderSettled(<Lab instruments={[late]} still />, {
+      wrapper: withIcons,
+    });
+    await waitFor(() =>
+      expect(root(container).classList.contains('lk-lab--still-ready')).toBe(true),
+    );
+    await act(async () => turnOn());
+    expect(root(container).classList.contains('lk-lab--still-ready')).toBe(false);
+    await waitFor(() =>
+      expect(root(container).classList.contains('lk-lab--still-ready')).toBe(true),
+    );
+  });
+
+  it('is not ready while the presented instrument is suspended', async () => {
+    let resolve: () => void = () => {};
+    const loading = new Promise<void>((r) => {
+      resolve = r;
+    });
+    let loaded = false;
+    void loading.then(() => {
+      loaded = true;
+    });
+    function Slow() {
+      if (!loaded) throw loading;
+      return <div data-testid="content" />;
+    }
+    const suspending: Instrument = {
+      name: 'Suspending',
+      initialState: () => ({}),
+      render: () => <Slow />,
+    };
+    const { container } = await renderSettled(
+      <Suspense fallback={<p>fallback</p>}>
+        <Lab instruments={[suspending]} still />
+      </Suspense>,
+      { wrapper: withIcons },
+    );
+    await new Promise((r) => setTimeout(r, 100));
+    expect(container.querySelector('.lk-lab--still-ready')).toBeNull();
+    await act(async () => resolve());
+    await waitFor(() => expect(container.querySelector('.lk-lab--still-ready')).not.toBeNull());
+  });
+
+  it('is ready with no trial to present', async () => {
+    const { container } = await renderSettled(
+      <Lab instruments={[timed({ duration: 4000 })]} opening={[]} still />,
+      { wrapper: withIcons },
+    );
     await waitFor(() =>
       expect(root(container).classList.contains('lk-lab--still-ready')).toBe(true),
     );

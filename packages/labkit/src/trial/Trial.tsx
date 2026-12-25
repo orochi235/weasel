@@ -10,6 +10,7 @@ import type { LabStore } from '../state/store';
 import type { TrialRecord } from '../state/types';
 import { useLoupeSwitch } from './loupeSwitch';
 import { MissingTrial } from './MissingTrial';
+import { TrialBodyShown } from './trialBodies';
 import { TrialChrome, type TrialChromeOptions } from './TrialChrome';
 import { TrialBodyScope, TrialContexts } from './TrialContexts';
 import { TrialMarkOverlays } from './TrialMarkOverlays';
@@ -178,7 +179,10 @@ function TrialRuntime({
           loupeSwitch={loupeSwitch}
           mounted={mounted}
         >
-          <TrialGuidesContext.Provider value={guides}>{body}</TrialGuidesContext.Provider>
+          <TrialGuidesContext.Provider value={guides}>
+            {body}
+            <TrialBodyShown store={store} trialId={record.id} />
+          </TrialGuidesContext.Provider>
         </TrialBodyScope>
         <TrialMarkOverlays
           capability={annotationsCap}
