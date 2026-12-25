@@ -190,4 +190,28 @@ describe('the RovingToolbar story', () => {
     expect(screen.getByRole('button', { name: 'Right' }).tabIndex).toBe(0);
     expect(screen.getByRole('button', { name: 'Left' }).tabIndex).toBe(-1);
   });
+
+  it('moves focus to the member on the side an arrow points to, wrapping, with Home and End', () => {
+    render(<>{RovingToolbar.render!({} as never, {} as never)}</>);
+    const at = (name: string) => screen.getByRole('button', { name });
+    act(() => at('Center').focus());
+    fireEvent.keyDown(at('Center'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(at('Right'));
+    fireEvent.keyDown(at('Right'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(at('Left'));
+    fireEvent.keyDown(at('Left'), { key: 'End' });
+    expect(document.activeElement).toBe(at('Right'));
+    fireEvent.keyDown(at('Right'), { key: 'Home' });
+    expect(document.activeElement).toBe(at('Left'));
+  });
+
+  it('swaps Left and Right in right-to-left text, where the row runs the other way', () => {
+    render(<div dir="rtl" style={{ direction: 'rtl' }}>{RovingToolbar.render!({} as never, {} as never)}</div>);
+    const at = (name: string) => screen.getByRole('button', { name });
+    act(() => at('Center').focus());
+    fireEvent.keyDown(at('Center'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(at('Left'));
+    fireEvent.keyDown(at('Left'), { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(at('Center'));
+  });
 });
