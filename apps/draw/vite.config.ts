@@ -15,6 +15,7 @@ import { weaselIcons } from '../../packages/icons-plugin/src/index.ts';
 import ports from '../../scripts/dev-ports.json' with { type: 'json' };
 import { LAN_SERVER } from '../../scripts/vite-lan.ts';
 import { assertOwnInstall } from '../../scripts/lib/own-install.mjs';
+import { VITE_CACHE_ENV } from '../../scripts/lib/e2e-vite-cache.ts';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 assertOwnInstall(repoRoot);
@@ -26,8 +27,9 @@ export default defineConfig({
   // resolves up to the repo root's `node_modules/.vite` — the SAME directory
   // the kit dev server uses. Two concurrent servers then clobber each
   // other's optimized-dep metadata and every page 504s with "Outdated
-  // Optimize Dep". Pin a distinct cache.
-  cacheDir: resolve(repoRoot, 'node_modules/.vite-draw'),
+  // Optimize Dep". Pin a distinct cache. A Playwright suite's server passes
+  // one of its own per run (scripts/lib/e2e-vite-cache.ts).
+  cacheDir: process.env[VITE_CACHE_ENV] || resolve(repoRoot, 'node_modules/.vite-draw'),
   // Serve the bundled Inter MSDF atlas so registerFont() in main.tsx can fetch
   // it. Atlas files live under repoRoot/assets/fonts/inter/.
   publicDir: resolve(repoRoot, 'assets/fonts'),

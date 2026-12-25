@@ -21,6 +21,7 @@ import { LAN_SERVER } from './scripts/vite-lan.ts';
 import { siteRedirects } from './scripts/vite-site-redirects.ts';
 import { SITE_PROXY } from './scripts/vite-site-proxy.ts';
 import { assertOwnInstall } from './scripts/lib/own-install.mjs';
+import { VITE_CACHE_ENV } from './scripts/lib/e2e-vite-cache.ts';
 
 assertOwnInstall(import.meta.dirname);
 
@@ -57,6 +58,9 @@ function serveReferenceInDev(): PluginOption {
 export default defineConfig({
   root: 'apps/site',
   base: '/weasel/',
+  // A Playwright suite's server passes an optimizer cache of its own per run (scripts/lib/e2e-vite-cache.ts);
+  // otherwise Vite's default.
+  cacheDir: process.env[VITE_CACHE_ENV] || undefined,
   publicDir: resolve(import.meta.dirname, 'assets/fonts'),
   resolve: {
     alias: weaselAliases(import.meta.dirname),
