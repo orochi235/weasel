@@ -164,9 +164,10 @@ What a shaped code point carries is a `ShapedCluster`, on `PlacedGlyph.shaped`:
 | `rtl` | Whether it was shaped right to left. |
 | `text` | The text the glyphs stand for, in logical order: what a reader copies or searches for. Empty on a code point another one draws. |
 
-**Small caps.** A run with `fontVariantCaps: 'small-caps'`, set in a face a registered shaper finds `smcp` in, is
+**Small caps.** A run with `fontVariantCaps: 'small-caps'`, set in a face the shaper finds `smcp` in, is
 laid out with `fontFeatures: ['smcp']` and draws the face's own small capitals; any other face synthesizes them
-([§7.1](01-runs-and-styles.md#case-transforms-and-small-caps)).
+([§7.1](01-runs-and-styles.md#case-transforms-and-small-caps)). `resolveRuns` makes that choice, with the
+registered shaper unless it is handed one, so a layout given its own `opts.shaper` passes `resolveRuns` the same.
 
 ## Bidi
 

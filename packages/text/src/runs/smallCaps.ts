@@ -10,6 +10,7 @@
 
 import { faceMetricsOf, cachedFontVariant, type FaceMetrics, type FontStyle } from '@weasel-js/font';
 import { shapesWithFeature } from '../layout/shaperRegistry';
+import type { TextShaper } from '../layout/shaperSeam';
 import { graphemeEnds } from '../measure/graphemes';
 import { caseLocale, mappedPieces, type RunSourceMap } from './textTransform';
 
@@ -40,11 +41,14 @@ export function smallCapsScaleFor(family: string, weight: number, style: FontSty
   return smallCapsScale(faceMetricsOf(cachedFontVariant(family, weight, style)));
 }
 
-/** Whether a run set in `(family, weight, style)` draws small caps from the face's own `smcp` glyphs, as a
- *  registered shaper finds them, rather than synthesizing them as {@link smallCapsText} does. Every reader
- *  of small caps asks here, so the canvas and the edit overlay set the same capitals. */
-export function hasOwnSmallCaps(family: string, weight: number, style: FontStyle): boolean {
-  return shapesWithFeature(family, weight, style, 'smcp');
+/** Whether a run set in `(family, weight, style)` draws small caps from the face's own `smcp` glyphs, as
+ *  `shaper` finds them, rather than synthesizing them as {@link smallCapsText} does. Every reader
+ *  of small caps asks here, so the canvas and the edit overlay set the same capitals. `shaper` defaults to
+ *  the registered one, as layout's does; a caller laying out with its own passes that one here too. */
+export function hasOwnSmallCaps(
+  family: string, weight: number, style: FontStyle, shaper?: TextShaper | null,
+): boolean {
+  return shapesWithFeature(family, weight, style, 'smcp', shaper);
 }
 
 /** Whether small caps draws `ch` as a smaller capital: whether it has a

@@ -8977,3 +8977,7 @@ Calls the lanes made without a ruling:
   the size drops a `fontScale` it hid, and the node's value shows rather than the stale key. `fontScale` stays named only
   by a value, since taking off a scale a size hides changes nothing. A pasted run's explicit `undefined` sets nothing
   where it lands (`styledFor`) (text.runs D15).
+- 2026-12-25 (the ruling's direction, scour fix 1796): small caps stay settled by `resolveRuns` before layout, not moved
+  into layout; `resolveRuns`, `resolveRunsInto` and `hasOwnSmallCaps` take an optional last `shaper`, defaulting to the
+  registered one as `layoutRuns` does, and a caller overriding `layoutRuns`' shaper is told to pass the same one to
+  both (text.runs D21).
