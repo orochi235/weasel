@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Ref, RefObject } from 'react';
 import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider } from '@weasel-js/routing/react';
 import { relayRef } from '@weasel-js/react';
@@ -10,7 +10,7 @@ import type { SurfaceSizeProps, ZoomClampOptions } from '@weasel-js/core';
 import { SceneViewCanvas } from '@weasel-js/core';
 import { computeIndicatorCommand } from './minimapMath';
 import { useFitView } from './useFitView';
-import { detachedMarkerCommands, type DetachedMinimapMarker } from './markers';
+import { detachedMarkerCommands, detachedMarkerOutlines, sameMarkerOutlines, type DetachedMinimapMarker } from './markers';
 import type { IndicatorStyle, MinimapFit } from './minimapMath';
 import type { SceneViewDrawOne, SceneViewLayers } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core';
@@ -31,10 +31,10 @@ export interface MinimapCanvasProps<TData, TLayer extends string, TPose> extends
   /** Main canvas's CSS-pixel dims. Used to compute the visible-window rect
    *  and the recenter offset. */
   mainViewDims: { width: number; height: number };
-  /** Setter called on click (single recenter) and during drag (continuous
-   *  recenter). Receives a `View` with the same `scale` as `mainView` and
-   *  `(x, y)` shifted so the pointer's world point lands at the main
-   *  canvas's center. */
+  /** Setter for the main view, called with the whole next `View`: on a press (recenter) and during a drag (continuous
+   *  recenter), keeping `mainView`'s `scale` with `(x, y)` shifted so the pointer's world point lands at the main
+   *  canvas's center; and on a wheel or pinch under `zoom`, with a new `scale` and the `(x, y)` that keeps the point
+   *  under the cursor or between the fingers in place. Apply all three fields. */
   onMainViewChange: (next: View) => void;
   /** Consumer's draw callback. Applied through the derived fit view; same
    *  signature as `<SceneCanvas>`'s scene-slot `drawOne` so the consumer
@@ -91,6 +91,7 @@ export interface MinimapCanvasProps<TData, TLayer extends string, TPose> extends
 
 const NO_ELEMENT: RefObject<HTMLElement | null> = { current: null };
 const NO_MARKERS: readonly DetachedMinimapMarker[] = [];
+const NO_OUTLINES: ReturnType<typeof detachedMarkerOutlines> = [];
 const BEFORE_PAINT = { beforePaint: true };
 
 function MinimapCanvasInner<TData, TLayer extends string, TPose>(
@@ -164,11 +165,17 @@ function MinimapCanvasInner<TData, TLayer extends string, TPose>(
   // An aim is read live, so a source's notice only asks for another render. Read in the render itself, unmemoized: a
   // source with no `subscribe` is then right whenever anything else renders.
   const [, markersMoved] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    const off = markers.map((m) => m.source.subscribe?.(markersMoved));
-    return () => { for (const u of off) u?.(); };
-  }, [markers]);
   const markerCommands = detachedMarkerCommands(markers, fitView, { width, height, dpr }, markerColor);
+  const drawnOutlines = markers.length > 0 ? detachedMarkerOutlines(markers, fitView, { width, height }) : NO_OUTLINES;
+  // Subscribed before paint, and caught up with any notice that went out between this render and the subscription
+  // (an earlier sibling's layout effect moving an aim), which nothing would otherwise deliver.
+  useLayoutEffect(() => {
+    const off = markers.map((m) => m.source.subscribe?.(markersMoved));
+    if (!sameMarkerOutlines(detachedMarkerOutlines(markers, fitView, { width, height }), drawnOutlines)) markersMoved();
+    return () => { for (const u of off) u?.(); };
+    // Only a new subscription can miss a notice; the render that installed it is what it catches up against.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [markers]);
 
   const chrome = useMemo<DrawCommand[]>(() => [
     indicatorCmd,

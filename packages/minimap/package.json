@@ -42,6 +42,7 @@
   },
   "dependencies": {
     "@weasel-js/react": "2.1.0",
+    "@weasel-js/registry": "2.1.0",
     "@weasel-js/routing": "2.1.0"
   },
   "peerDependencies": {

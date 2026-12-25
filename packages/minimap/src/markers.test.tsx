@@ -142,3 +142,61 @@ it('draws a detached marker at its aim, in screen pixels', () => {
   expect((plain as typeof group as Extract<DrawCommand, { kind: 'group' }>).children).toMatchObject([{ stroke: { paint: { color: '#abcdef' } } }]);
   expect(detachedMarkerCommands([], view, dims, '#fff')).toEqual([]);
 });
+
+describe('a detached marker that changes mid-drag', () => {
+  const START = { x: 600, y: 400, width: 200, height: 200 };
+
+  /** A minimap with marker `other` pressed and moved once; `update` re-renders it with other markers. */
+  function midDrag() {
+    const scene = makeScene();
+    const other = otherView(START);
+    const setAim = vi.spyOn(other.source, 'setAim');
+    const onViewChange = vi.fn();
+    const ui = (markers: readonly { id: string; source: AimSource; interactive?: boolean }[]) => (
+      <MinimapCanvas scene={scene} width={RECT.width} height={RECT.height} mainView={ROOT} mainViewDims={{ width: 400, height: 300 }}
+        onMainViewChange={onViewChange} markers={markers} />
+    );
+    const r = render(ui([{ id: 'other', source: other.source }]));
+    const el = r.container.querySelector('canvas')!;
+    const at = (p: { x: number; y: number }) => viewWorldToScreen(computeFitView(scene, RECT, 'scene', AUTO_POSE_DESCRIPTOR as never), p);
+    const send = (type: string, p: { x: number; y: number }) => act(() => {
+      el.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId: 1, clientX: at(p).x, clientY: at(p).y, button: 0, buttons: type === 'pointerup' ? 0 : 1,
+      }));
+    });
+    send('pointerdown', { x: 700, y: 500 });
+    send('pointermove', { x: 650, y: 450 });
+    send('pointermove', { x: 600, y: 400 });
+    const writes = setAim.mock.calls.length;
+    return {
+      other, setAim, onViewChange, writes, send,
+      update: (markers: readonly { id: string; source: AimSource; interactive?: boolean }[]) => r.rerender(ui(markers)),
+    };
+  }
+
+  it('writes nothing more, and leaves the main camera alone, once its marker is removed', () => {
+    const h = midDrag();
+    expect(h.writes).toBeGreaterThan(0);
+    h.update([]);
+    h.send('pointermove', { x: 500, y: 300 });
+    h.send('pointerup', { x: 500, y: 300 });
+    expect(h.setAim).toHaveBeenCalledTimes(h.writes);
+    expect(h.onViewChange).not.toHaveBeenCalled();
+  });
+
+  it('carries on through a new but equal marker object', () => {
+    const h = midDrag();
+    h.update([{ id: 'other', source: { ...h.other.source } }]);
+    h.send('pointermove', { x: 500, y: 300 });
+    expect(h.setAim.mock.calls.length).toBeGreaterThan(h.writes);
+    expect(h.other.rect().x).toBeCloseTo(400);
+  });
+
+  it('writes nothing more once its marker stops being interactive', () => {
+    const h = midDrag();
+    h.update([{ id: 'other', source: h.other.source, interactive: false }]);
+    h.send('pointermove', { x: 500, y: 300 });
+    expect(h.setAim).toHaveBeenCalledTimes(h.writes);
+    expect(h.onViewChange).not.toHaveBeenCalled();
+  });
+});

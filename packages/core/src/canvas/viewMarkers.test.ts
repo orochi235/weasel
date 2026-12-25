@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import type { ViewMarkerHost, ViewMarkerProps } from 'domains/viewports/viewMarker';
+import type { AimSource, ViewMarkerGrab, ViewMarkerHost, ViewMarkerProps } from 'domains/viewports/viewMarker';
+import { rectAim } from 'domains/viewports/aim';
 import { createViewMarkerRegistry, type RegisteredMarker } from './viewMarkers';
 
 function registry() {
@@ -77,5 +78,49 @@ describe('createViewMarkerRegistry', () => {
     registry.registerMarker(read);
     expect(registry.markerLayers(null)).toHaveLength(0);
     expect(registry.markerLayers('pip')).toHaveLength(1);
+  });
+});
+
+describe('a drag on a marker whose source is an aim by value', () => {
+  /** A registry on a 400 × 300 surface at identity, with markers open, and one marker outlining (100, 100)–(200, 200). */
+  function pressed() {
+    const reg = createViewMarkerRegistry(new Set<RegisteredMarker>(), {
+      host: { aimOf: () => null, setAim: () => false },
+      surface: () => ({ view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), dims: () => ({ width: 400, height: 300 }) }),
+      resolve: () => undefined,
+      changed: () => {},
+    });
+    reg.gateMarkers(() => true);
+    const setAim = vi.fn();
+    const source: AimSource = { aim: () => rectAim(null, { x: 100, y: 100, width: 100, height: 100 }), setAim };
+    let props: ViewMarkerProps = { id: 'm', source, target: null };
+    const off = reg.registerMarker(() => props);
+    const grab = (reg.markerAt(null, { x: 150, y: 150 })!.payload as ViewMarkerGrab);
+    return { grab, setAim, off, source, set: (next: ViewMarkerProps) => { props = next; } };
+  }
+
+  it('writes nothing more once the marker is unregistered', () => {
+    const { grab, setAim, off } = pressed();
+    grab.moveTo({ x: 160, y: 150 });
+    expect(setAim).toHaveBeenCalledTimes(1);
+    off();
+    grab.moveTo({ x: 170, y: 150 });
+    expect(setAim).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes nothing more once the marker stops being interactive', () => {
+    const { grab, setAim, source, set } = pressed();
+    set({ id: 'm', source, target: null, interactive: false });
+    grab.moveTo({ x: 170, y: 150 });
+    expect(setAim).not.toHaveBeenCalled();
+  });
+
+  it('moves a source handed in anew through the new one\'s writer', () => {
+    const { grab, setAim, source, set } = pressed();
+    const replaced = vi.fn();
+    set({ id: 'm', source: { ...source, setAim: replaced }, target: null });
+    grab.moveTo({ x: 170, y: 150 });
+    expect(setAim).not.toHaveBeenCalled();
+    expect(replaced).toHaveBeenCalledTimes(1);
   });
 });

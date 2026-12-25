@@ -114,7 +114,7 @@ export function useMinimapInput(opts: MinimapInputOptions): (cx: number, cy: num
   }, [clientToLocal, fitViewRef]);
 
   const affordanceAt = useCallback((at: { x: number; y: number }) => {
-    const grab = detachedMarkerAt(markersRef.current, fitViewRef.current, sizeRef.current, at);
+    const grab = detachedMarkerAt(markersRef.current, fitViewRef.current, sizeRef.current, at, () => markersRef.current);
     return grab && viewMarkerAffordance(grab);
   }, [markersRef, fitViewRef, sizeRef]);
 

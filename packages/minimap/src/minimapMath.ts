@@ -1,12 +1,12 @@
 /** Pure math helpers for `<MinimapCanvas>` and `createMinimapContribution`: no GL, DOM, or renderer. */
 import {
-  boundsOfPath, documentOf, DRAWS_CHILDREN, DRAWS_SELF, drawnParts, fitViewToBounds, nodeAsShown, paintedSceneLayers, paintsGroupBox, sceneContentBounds,
-  sceneDerivedPathOf, unionAabb, viewportWorldRect, worldPoses,
+  documentOf, DRAWS_CHILDREN, DRAWS_SELF, drawnAabbOf, drawnBoundsScene, drawnParts, fitViewToBounds, nodeAsShown, paintedSceneLayers,
+  paintsGroupBox, sceneContentBounds, unionAabb, viewportWorldRect, worldPoses,
 } from '@weasel-js/core';
 import type { NodeId, PoseReading, Scene, SceneViewLayers } from '@weasel-js/core';
 import type { View } from '@weasel-js/core';
 import type { Bounds, ViewportDims } from '@weasel-js/core';
-import { FALLBACK_ACCENT, poseDescriptorForNode, type PoseDescriptor } from '@weasel-js/core';
+import { FALLBACK_ACCENT, type PoseDescriptor } from '@weasel-js/core';
 import type { PathDrawCommand } from '@weasel-js/core';
 
 /** Inset (CSS px) around the fit rect on each side. */
@@ -30,13 +30,21 @@ const fallbackFitView = (): View => ({ x: 0, y: 0, scale: { x: 1, y: 1 } });
  *   content. Refit on every override publish and scroll, each a sweep of every leaf and
  *   rescales the whole minimap while one moves past the edge.
  * - `{ kind: "world", rect }` — caller-supplied world rect.
- * - `(scene, dims) => View` — caller derives the view directly.
+ * - `(scene, dims) => View` — caller derives the view directly. It is handed
+ *   the scene as shown, so it is taken to read overrides and scroll offsets
+ *   and is called again when either changes, as a `"live"` fit is refit.
  */
 export type MinimapFit<TData, TLayer extends string, TPose> =
   | 'scene'
   | 'live'
   | { kind: 'world'; rect: Bounds }
   | ((scene: Scene<TData, TLayer, TPose>, dims: ViewportDims) => View);
+
+/** Whether `fit` reads the scene as shown, overrides and scroll offsets included, and so must be computed again when
+ *  either changes: a `"live"` fit, and a function, whose reads the kit cannot know. */
+export function fitReadsShown<TData, TLayer extends string, TPose>(fit: MinimapFit<TData, TLayer, TPose>): boolean {
+  return fit === 'live' || typeof fit === 'function';
+}
 
 /** Style for the visible-window indicator rect drawn over the minimap. */
 export interface IndicatorStyle {
@@ -72,9 +80,10 @@ function fitRectInto(rect: Bounds, dims: ViewportDims, padding: number): View {
  * node is boxed by the union of the marks under it and the boxes groups paint
  * (`background` or `border`), each its world pose as `reading` says, read
  * through `descriptor`; a group that paints none adds no box of its own, and one whose bounds are not finite is skipped, which would
- * otherwise make the whole union non-finite. A mark that derives its path is
- * boxed by that path, and the children a mark consumes (a boolean group's
- * operands) add nothing, as neither is painted apart from its result. A hidden
+ * otherwise make the whole union non-finite. Each is measured as the painter draws it, strokes left out: a node that
+ * shows a computed path (a derived one, or an override's) is boxed by that path turned by the frame it is painted in,
+ * and the children a mark consumes (a boolean group's operands) add nothing, as neither is painted apart from its
+ * result. A document fit reads the document alone, operands and all. A hidden
  * node is left out with its subtree, and a node on a layer the view does not
  * paint is left out alone, at any depth. What a container's clip cuts away is
  * left out, a clip of any shape cutting by its box. `null` when nothing has bounds.
@@ -91,12 +100,13 @@ function sceneLeafBounds<TData, TLayer extends string, TPose>(
   const painted = new Set(paintedSceneLayers(scene.layers, layers).filter((l) => l.visible !== false).map((l) => l.id));
   const unpainted = new Set<string>(scene.layers.filter((l) => !painted.has(l.id)).map((l) => l.id));
   const layerDraws = (layer: string) => !unpainted.has(layer);
-  const pathOf = sceneDerivedPathOf(scene, reading === 'document' ? (node) => node.pose : undefined);
+  // The node as the painter draws it: shown data and paths, a computed path turned as painting turns it.
+  const drawn = drawnBoundsScene(read);
   const ownBoxOf = (id: NodeId): Bounds | null => {
-    const node = scene.get(id);
+    const node = drawn.get(id);
     if (!node || (node.kind === 'group' && !paintsGroupBox(node.data, worldPose(id)))) return null;
-    const path = node.kind === 'group' || node.dependsOn === undefined ? null : pathOf(node, worldPose(id));
-    const b = path === null ? poseDescriptorForNode(descriptor, node).getBounds(worldPose(id)) : boundsOfPath(path);
+    // Strokes stay out of the fit, and so do members: this is the node's own box.
+    const b = drawnAabbOf(drawn, id, worldPose(id), { descriptor: descriptor as PoseDescriptor<unknown>, includeStroke: false });
     return [b.x, b.y, b.width, b.height].every(Number.isFinite) ? b : null;
   };
   const boxOf = (id: NodeId): Bounds | null => {

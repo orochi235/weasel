@@ -48,3 +48,45 @@ describe('live fit over a scrolled container', () => {
     expect(centerX(result.current)).toBeCloseTo(-350);
   });
 });
+
+describe('a function fit', () => {
+  /** A stable callback centering on the box's content where the scene shows it. */
+  const callback = (scene: ReturnType<typeof scrolledScene>['scene'], box: NodeId) => {
+    const child = scene.childrenOf(box)[0]!;
+    return (s: typeof scene): View => {
+      const at = s.overrides.read(child)?.pose as P | undefined;
+      const dx = (at?.x ?? 0) - (s.scroll.get(box)?.x ?? 0);
+      return { x: dx, y: 0, scale: { x: 1, y: 1 } };
+    };
+  };
+  const mutations = {
+    'an override publish': (scene: ReturnType<typeof scrolledScene>['scene'], box: NodeId) => {
+      scene.overrides.set(scene.childrenOf(box)[0]!, { pose: { x: 300, y: 0, width: 100, height: 100 } });
+      scene.overrides.commit();
+    },
+    'a scroll': (scene: ReturnType<typeof scrolledScene>['scene'], box: NodeId) => { scene.scroll.set(box, { x: -300, y: 0 }); },
+  };
+
+  it.each(Object.entries(mutations))('refits the contribution camera on %s alone', (_what, mutate) => {
+    const { scene, box } = scrolledScene();
+    const reader = { get: (name: string) => (name === 'scene' ? scene : undefined) } as unknown as ContributionDepReader;
+    const api = { element: null, requestRedraw: () => {} } as unknown as CanvasExtensionApi;
+    const minimap = createMinimapContribution({ rect: { x: 0, y: 0, width: DIMS.width, height: DIMS.height }, fit: callback(scene, box) });
+    minimap.attach!(api, reader);
+    const fit = minimap.views![0]!.view as (outer: View, dims: typeof DIMS) => View;
+    const outer: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
+    expect(fit(outer, DIMS).x).toBe(0);
+    mutate(scene, box);
+    expect(fit(outer, DIMS).x).toBe(300);
+  });
+
+  it.each(Object.entries(mutations))('refits useFitView on %s alone', (_what, mutate) => {
+    const { scene, box } = scrolledScene();
+    const fitFn = callback(scene, box);
+    const { result } = renderHook(() => useFitView(scene, DIMS.width, DIMS.height, fitFn, RECT_POSE_DESCRIPTOR));
+    expect(result.current.x).toBe(0);
+    act(() => mutate(scene, box));
+    expect(result.current.x).toBe(300);
+  });
+});
