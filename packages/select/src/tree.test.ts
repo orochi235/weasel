@@ -44,4 +44,21 @@ describe('a parentOf with a cycle', () => {
   it('throws from outermost rather than walking forever', () => {
     expect(() => outermost(['x', 'z'], cyclicParentOf)).toThrow(/cycle/);
   });
+
+  it('throws from outermost when the cycle runs through selected ids', () => {
+    expect(() => outermost(['a', 'b'], cyclicParentOf)).toThrow(RangeError);
+    expect(() => outermost(['a', 'z'], cyclicParentOf)).toThrow(RangeError);
+    expect(() => outermost(['x', 'a'], cyclicParentOf)).toThrow(RangeError);
+  });
+});
+
+describe('outermost over shared ancestry', () => {
+  it('asks parentOf once per node however many listed ids share it', () => {
+    // A chain n0 ← n1 ← … ← n199, every id listed.
+    const ids = Array.from({ length: 200 }, (_, i) => `n${i}`);
+    let calls = 0;
+    const chain = (id: string) => { calls++; const i = Number(id.slice(1)); return i > 0 ? `n${i - 1}` : null; };
+    expect(outermost([...ids].reverse(), chain)).toEqual(['n0']);
+    expect(calls).toBeLessThanOrEqual(2 * ids.length);
+  });
 });

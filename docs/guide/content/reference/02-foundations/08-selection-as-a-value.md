@@ -72,8 +72,8 @@ a function from an id to its parent, or `null` or `undefined` at a root.
 
 | Function | What it answers |
 |---|---|
-| `holderOf(selected, id, parentOf)` | The selected id that holds `id`: `id` itself when it is selected, else its nearest selected ancestor, else `null`. Throws a `RangeError` when `parentOf` has a cycle. |
-| `outermost(ids, parentOf)` | `ids` less every id an ancestor in `ids` already holds, in their order: what a selection over a tree keeps explicitly. Returns `ids` itself when none is dropped. |
+| `holderOf(selected, id, parentOf)` | The selected id that holds `id`: `id` itself when it is selected, else its nearest selected ancestor, else `null`. Throws a `RangeError` when `parentOf` leads back to an id before the walk meets a selected one. |
+| `outermost(ids, parentOf)` | `ids` less every id an ancestor in `ids` already holds, in their order: what a selection over a tree keeps explicitly. Returns `ids` itself when none is dropped. Throws a `RangeError` when `parentOf` has a cycle anywhere above a listed id, through selected ids or not. |
 
 ## Where a selection lives
 
