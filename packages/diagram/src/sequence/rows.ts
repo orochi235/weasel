@@ -91,14 +91,15 @@ class RowWalk {
     this.bars.set(id, stack);
   }
 
-  close(id: string, y: number, closer?: SeqMarkRef): void {
+  /** The innermost bar on `id` ended at `y`: at least 8 tall, unless `y` is where its lifeline is destroyed, which it never passes. */
+  close(id: string, y: number, closer?: SeqMarkRef, atCross = false): void {
     const stack = this.bars.get(id);
     const bar = stack?.pop();
     if (bar === undefined) return;
     const start = bar.y;
     const depth = stack!.length;
     const x = this.cx(id) - SEQ.barWidth / 2 + depth * SEQ.barStep;
-    const box = { x, y: start, width: SEQ.barWidth, height: Math.max(y, start + 8) - start };
+    const box = { x, y: start, width: SEQ.barWidth, height: Math.max(y, atCross ? start : start + 8) - start };
     this.out.activations.push({ participant: id, depth, box, opener: bar.opener, ...(closer ? { closer } : {}) });
   }
 
@@ -260,8 +261,8 @@ export function walkRows(data: SequenceData, m: SeqMeasure, cols: Columns, top: 
   }
   // A bar still open where its lifeline was destroyed ends at the cross; the rest run to the foot.
   for (const [id, stack] of walk.bars) {
-    const end = walk.lifeline.get(id)?.y1 ?? bottom + SEQ.footer;
-    while (stack.length > 0) walk.close(id, end);
+    const cross = walk.lifeline.get(id)?.y1 ?? null;
+    while (stack.length > 0) walk.close(id, cross ?? bottom + SEQ.footer, undefined, cross !== null);
   }
   walk.out.bottom = bottom;
   return walk.out;

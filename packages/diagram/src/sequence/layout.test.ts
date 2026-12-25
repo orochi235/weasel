@@ -220,3 +220,13 @@ it('ends a destroyed lifeline no later message reaches at the destruction\'s own
   expect(y1).toBeGreaterThan(l.messages.find((q) => q.id === 'm1')!.y);
   expect(y1).toBeLessThan(l.messages.find((q) => q.id === 'm2')!.y);
 });
+
+it('ends a bar opened by the destroying message at the cross, however short', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [{ kind: 'destroy', participant: 'b' }, { ...msg('m1', 'a', 'b'), activate: 'to' }],
+  });
+  const line = l.lifelines.find((x) => x.id === 'b')!;
+  const bar = l.activations.find((a) => a.participant === 'b')!;
+  expect(bar.box.y + bar.box.height).toBeCloseTo(line.y1);
+});
