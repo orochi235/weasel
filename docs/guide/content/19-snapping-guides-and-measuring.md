@@ -237,8 +237,9 @@ The request says what kind of gesture this is and where it began:
 So the box centers are not on the canvas at all: the box tool and the rulers never see them. The alignment
 sources still answer, as they answer any `point` gesture, but a center is a point and beats their lines.
 
-The action declares `SNAP_ROLES` as its `modifierRoles`, and its drag binding lets them be held from the press,
-since a spec naming no `mods` matches only an unmodified press:
+The action declares `SNAP_ROLES` as its `modifierRoles`. The handle claims a press whatever is held, and a spec
+naming no `mods` matches only an unmodified press, so its bindings take `ANY_MODS`; `snapMods` still reads Shift
+and Ctrl from each move:
 
 ```ts
 --8<-- "stoat/src/steps/19-snapping/connect.ts:drag-binding"

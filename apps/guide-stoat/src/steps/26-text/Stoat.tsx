@@ -101,8 +101,8 @@ function StoatEditor() {
   const [accentEvery] = usePref(prefs, 'grid.accentEvery');
   const [snap] = usePrefGroup(prefs, 'snap');
   const [showRulers] = usePref(prefs, 'rulers.visible');
-  // The pages where the page run's layout put them, the paper drawn under the shown ones, and the box around
-  // them all.
+  // The pages where the page run's layout put them, the shown ones, which get paper and a caption, and the
+  // box around them all.
   const pages = usePlacedPages(scene);
   const shownPages = useShownPages(scene, pages);
   const paper = useMemo(() => createPagesLayer(shownPages, { fill: PAPER }), [shownPages]);

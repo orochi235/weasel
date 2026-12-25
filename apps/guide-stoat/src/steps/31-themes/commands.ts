@@ -7,7 +7,7 @@ import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { PAGE_SIZE } from '../27-clipboard/document';
 import { canRecolor, recolor } from '../27-clipboard/edits';
-import { openFromFile, saveToFile } from '../30-kit/file';
+import { openFromFile, saveToFile } from '../27-clipboard/file';
 import { shownPage, viewForPage } from '../25-followers/pages';
 import { CANVAS } from '../03-view/page';
 

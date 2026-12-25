@@ -29,7 +29,7 @@ import { addBox, canAddBox } from '../27-clipboard/edits';
 import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { icon } from '../../icons.gen';
 import { PageCaption } from './PageCaption';
-import { useOpeningFit } from './pages';
+import { useOpeningFit } from '../25-followers/pages';
 import { paintAction } from '../27-clipboard/paint';
 import { Panels } from './Panels';
 import { Preferences } from './Preferences';

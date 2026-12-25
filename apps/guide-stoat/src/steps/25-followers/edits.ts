@@ -16,10 +16,16 @@ const SLOT_PAINT = [
 /** The id of the box "Add box" numbers `n`, so a number is taken while that box is in the scene, wherever it is now. */
 const addedId = (n: number): NodeId => asNodeId(`added-${n}`);
 
-/** The lowest number no box in the scene has, counting from 1. */
+/** The lowest number no box in the scene has, by its id or by its label, counting from 1. */
 function freeNumber(scene: StoatScene): number {
+  // A copy keeps its original's label under an id of its own, so a label reading `Box n` takes the number too.
+  const labels = new Set<string>();
+  for (const node of scene.nodes.values()) {
+    const data = node.data as { role?: string; text?: string } | undefined;
+    if (data?.role === 'label' && data.text !== undefined) labels.add(data.text);
+  }
   let n = 1;
-  while (scene.get(addedId(n)) !== undefined) n++;
+  while (scene.get(addedId(n)) !== undefined || labels.has(`Box ${n}`)) n++;
   return n;
 }
 
