@@ -299,6 +299,19 @@ describe('createRulers', () => {
     expect(end).toHaveBeenCalled();
   });
 
+  it('suspends the snap session while the guide is over a ruler, and snaps again off it', () => {
+    const { action } = fixture();
+    const asked: boolean[] = [];
+    const end = vi.fn();
+    const snap = { begin: () => ({ at: (p: { x: number; y: number }, mods: { suspend: boolean }) => { asked.push(mods.suspend); return { point: p }; }, end }) };
+    const d = drag(action('guide'), { snap, view: { get: () => VIEW } } as unknown as ActionDeps, 'top', screenToWorld(100, 10));
+    d.move(screenToWorld(100, 80));
+    d.move(screenToWorld(100, 5));
+    d.move(screenToWorld(100, 90));
+    expect(asked).toEqual([true, false, true, false]);
+    expect(end).not.toHaveBeenCalled();
+  });
+
   it('reads the frame under the pointer, and the document once it leaves', () => {
     const scene = createScene<object, 'main', RectPose>({
       systemLayers: [{ id: 'main' }],

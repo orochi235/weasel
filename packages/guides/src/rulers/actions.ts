@@ -132,6 +132,9 @@ export function createRulersGuideAction(ctx: RulersActionCtx): Action {
           const view = deps.view?.get();
           const s = view ? viewWorldToScreen(view, p) : null;
           const back = s !== null && onRuler(rulerPartAt(s.x, s.y, ctx.size, canvasOf(ctx.get())));
+          // Over a ruler the guide is gone, and so are the marks of its last snap:
+          // a suspended frame clears them and keeps the session for the way back.
+          if (back) snap?.at(line(p), { ...snapMods(at), suspend: true });
           const landed = back ? null : snap ? snap.at(line(p), snapMods(at)).point : line(p);
           guide = landed === null ? null : { ...moving, id, axis, offset: landed[axis] };
           ctx.set({ draft: guide, pointer: p });
