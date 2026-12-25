@@ -28,6 +28,9 @@ export function ColorControl(p: PropertyColorFieldProps) {
   const apart = typeof p.alpha === 'number';
   const split = splitAlpha(p.value);
   const alpha = apart ? (p.alpha as number) : split.alpha;
+  // A color the field cannot read stands for one it shows as black: it goes through as written, never composed into
+  // that black, and a pick on it of black too is a change.
+  const unreadable = p.value === undefined || readHex8(p.value.trim()) === null;
 
   // `ColorField` holds alpha in the hex. One kept in a channel of its own goes
   // in with the color and comes back out of it, each half to its own callback.
@@ -44,9 +47,14 @@ export function ColorControl(p: PropertyColorFieldProps) {
         return;
       }
       const from = (began.current ??= {
-        rgb: split.rgb, alpha, blank: p.mixed === true || p.unset === true, moved: { rgb: false, alpha: false },
+        rgb: split.rgb, alpha, blank: p.mixed === true || p.unset === true || unreadable, moved: { rgb: false, alpha: false },
       });
       if (settles) began.current = null;
+      // The field giving back a start it cannot read, as on a cancel: the color goes back as written.
+      if (readHex8(hex) === null) {
+        write(hex);
+        return;
+      }
       const next = splitAlpha(hex);
       // Read back at the track's percent, which is all a hex byte can hold of it; a half back where it began gets
       // its exact start, so a cancel's restore, or a drag back to the start, puts 0.375 back and not 0.38.
@@ -70,7 +78,7 @@ export function ColorControl(p: PropertyColorFieldProps) {
       className={p.className ? `${s.colorField} ${p.className}` : s.colorField}
       // Only an alpha of its own is composed in: an alpha kept in the value goes through as the caller wrote it,
       // which the field reads and gives back on a cancel.
-      value={p.mixed || p.unset ? undefined : apart ? withAlpha01(split.rgb, alpha) : (p.value ?? '#000000')}
+      value={p.mixed || p.unset ? undefined : apart && !unreadable ? withAlpha01(split.rgb, alpha) : p.value}
       mixed={p.mixed}
       unset={p.unset}
       alpha={withAlpha}

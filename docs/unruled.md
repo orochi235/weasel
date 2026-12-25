@@ -9132,3 +9132,7 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, scour fix 1827): a `ComboBox` shuts its list with React Aria's toggle when a hold
   arrives, not its close, which would commit the selection or the typed text; a selection change React Aria reports
   while held is dropped, and an uncontrolled key put back (ui.components.part2_1 D51).
+- 2026-12-25 (the ruling's direction, scour fix 1827): a `ColorField` whose `value` is omitted reads as `unset`, drawn
+  and locked that way, rather than as black, and `value` stays optional rather than a union with `mixed`/`unset`, which
+  could not take `value={color} mixed={color === undefined}`. A value it cannot read is a placeholder too, but a held
+  color: not `data-unset`, its clear button live (ui.components.part2_1 D57).
