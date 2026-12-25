@@ -141,10 +141,11 @@
   .inherited();
 }
 
-// A cell an `enableIf` disables, dimmed as a disabled field's row label is.
-.lk-control-matrix__value:disabled,
-.lk-control-matrix__switch:disabled,
-.lk-control-matrix__swatch:disabled {
+// A cell an `enableIf` disables, dimmed as a disabled field's row label is: natively disabled, or kept focusable
+// to give its reason.
+.lk-control-matrix__value:is(:disabled, [aria-disabled='true']),
+.lk-control-matrix__switch:is(:disabled, [aria-disabled='true']),
+.lk-control-matrix__swatch:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   filter: var(--wzl-disabled-filter);
   cursor: not-allowed;
@@ -183,8 +184,8 @@
   text-align: end;
 }
 
-.lk-control-matrix__value:hover:not(:disabled),
-.lk-control-matrix__switch:hover:not(:disabled) {
+.lk-control-matrix__value:hover:not(:disabled, [aria-disabled='true']),
+.lk-control-matrix__switch:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--wzl-border);
   background: var(--wzl-surface-hover);
 }
