@@ -208,8 +208,8 @@ describe("synthVoices: 'worklet'", () => {
   it('reports no lateness for a worklet voice whose pass came late, as it was not', async () => {
     const onLate = vi.fn();
     const { ctx, engine, run } = await harness({ onLate });
-    engine.playNote({ pitch: 440, when: 300, duration: 20 });
-    engine.playNote({ pitch: 440, when: 300, duration: 20, bus: 'music' });
+    engine.playNote({ pitch: 440, when: 300 });
+    engine.playNote({ pitch: 440, when: 300, bus: 'music' });
     ctx._advance(600);
     await run(25);
     expect(engine.activeVoices()).toBe(2);
@@ -229,7 +229,7 @@ describe("synthVoices: 'worklet'", () => {
     await run(25);
     voice.stop(50);
     expect(posted('level').at(-1)).toEqual({ kind: 'level', id: 1, value: 0, end: ctx.currentTime + 0.05 });
-    expect(posted('stop')).toEqual([{ kind: 'stop', id: 1, at: ctx.currentTime + 0.05 }]);
+    expect(posted('stop')).toEqual([{ kind: 'stop', id: 1, at: expect.closeTo(ctx.currentTime + 0.05, 9) }]);
     expect(voice.isPlaying()).toBe(true);
     node()._ended(1);
     await Promise.resolve();

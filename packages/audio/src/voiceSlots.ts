@@ -181,26 +181,22 @@ export function soundingNow(slots: Slots): number {
   return count;
 }
 
-/** Stop the node voices the policy picks while more sound than the bus's limit: the processor started one past it,
- *  having no voice of its own to cut. */
+/** Stop the node voice the policy picks, if more sound than the bus's limit: the processor started one past it,
+ *  having no voice of its own to cut. One for each such start, as it reports each. */
 export function stealNode(slots: Slots, teardown: (voice: LiveVoice) => void): void {
   const now = slots.clock();
-  const nodes: LiveVoice[] = [];
-  let remote = 0;
+  let count = 0;
+  let victim: LiveVoice | undefined;
+  let low = 0;
   for (const v of slots.byToken.values()) {
     if (!v.source || !soundsAt(v, now)) continue;
-    if (v.remote) remote += 1;
-    else nodes.push(v);
+    count += 1;
+    if (v.remote) continue;
+    const r = stealRank(slots.steal, v.when, v.baseGain * v.spatialGain, v.fading || v.releasing);
+    if (victim === undefined || r < low || (r === low && first(v, victim))) {
+      victim = v;
+      low = r;
+    }
   }
-  const doomed = new Set<LiveVoice>();
-  makeRoom(
-    nodes,
-    slots.limit + 1,
-    remote,
-    (v) => !doomed.has(v),
-    (v) => stealRank(slots.steal, v.when, v.baseGain * v.spatialGain, v.fading || v.releasing),
-    first,
-    (v) => { doomed.add(v); },
-  );
-  for (const v of doomed) teardown(v);
+  if (count > slots.limit && victim) teardown(victim);
 }

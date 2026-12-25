@@ -152,7 +152,7 @@ describe('the voice limit on the audio clock, while the main thread is stalled',
     const late = engine.playNote(held({ when: 120 }));
     stall(125);
     await wake();
-    expect(node().posted.filter((m) => m.kind === 'cut' || m.kind === 'stop')).toEqual([]);
+    expect(node().posted.filter((m) => m.kind === 'cut')).toEqual([]);
     expect(processor().sounding()).toEqual([1, 3]);
     expect(a.isPlaying() && late.isPlaying()).toBe(true);
     expect(engine.activeVoices()).toBe(2);

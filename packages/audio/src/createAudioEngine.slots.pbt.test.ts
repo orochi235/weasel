@@ -37,7 +37,7 @@ const plan = fc.record({
   voices: fc.array(voice, { minLength: 2, maxLength: 9 }),
 });
 
-type Spec = fc.Infer<typeof voice>;
+type Spec = typeof voice extends fc.Arbitrary<infer T> ? T : never;
 
 /** Where a voice would end with nothing stolen, given when it was played and its action ran: at or before its start
  *  when it never sounds. */
