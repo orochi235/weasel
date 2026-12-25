@@ -1,4 +1,6 @@
 import {
+  isPrefLeaf,
+  isPrefSection,
   type PrefGroup,
   type PrefLeaf,
   type PrefSection,
@@ -6,7 +8,15 @@ import {
   prefSchemaHolding,
 } from '@weasel-js/prefs';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { isRecord, ownAt, schemaChildAt, setOwn, withConfigValueAt } from './path';
+import { schemaLeafAt } from './leaves';
+import {
+  configSegments,
+  configValueAt,
+  isRecord,
+  ownAt,
+  setOwn,
+  withConfigValueAt,
+} from './path';
 import type { ResolvedConfig } from './types';
 
 /**
@@ -54,57 +64,73 @@ export function useLabOverValues(): Readonly<Record<string, unknown>> {
 
 /** A trial's config with the lab's `over` values beside it, the trial's own winning wherever it holds the key,
  *  even as `undefined`, a cleared value: the one record a panel drawn over another schema reads both from.
- *  `over`, that schema, keeps a value of a leaf that is not an object (a map, a list) whole, as the trial holds it. */
+ *  `over`, that schema, keeps a value of a leaf that is not an object (a map, a list) whole, as the trial holds it,
+ *  in either of its forms: a group, or a section keyed by whole paths. */
 export function withOverValues(
   config: unknown,
   values: Readonly<Record<string, unknown>>,
   over?: PrefGroup | PrefSection,
 ): Record<string, unknown> {
-  const schema = over !== undefined && 'children' in over ? over : undefined;
-  return beside(isRecord(config) ? config : {}, values, schema) as Record<string, unknown>;
+  const leafAt = (path: string): PrefLeaf | undefined =>
+    over === undefined ? undefined : schemaLeafAt(over, path);
+  return beside(isRecord(config) ? config : {}, values, '', leafAt) as Record<string, unknown>;
 }
 
 function beside(
   own: Record<string, unknown>,
   lab: Record<string, unknown>,
-  node: PrefLeaf | PrefGroup | undefined,
+  at: string,
+  leafAt: (path: string) => PrefLeaf | undefined,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = { ...own };
   for (const [key, value] of Object.entries(lab)) {
     if (!Object.hasOwn(own, key)) setOwn(out, key, value);
     else {
       const held = ownAt(own, key);
-      const child = schemaChildAt(node, key);
-      const within = child === undefined || !('kind' in child) || child.kind === 'object';
-      if (within && isRecord(held) && isRecord(value)) setOwn(out, key, beside(held, value, child));
+      const path = at === '' ? key : `${at}.${key}`;
+      const leaf = leafAt(path);
+      const within = leaf === undefined || leaf.kind === 'object';
+      if (within && isRecord(held) && isRecord(value))
+        setOwn(out, key, beside(held, value, path, leafAt));
     }
   }
   return out;
 }
 
-/** The part of the lab's `values` that `over` holds a node for: the values of that schema, without the other
- *  schemas' a lab keeps beside them. A leaf's value is kept whole. */
+/** Every leaf of `children` with the path its value is held at: a segment per key under a group, nothing for a
+ *  section, so a section schema's leaves sit at their own whole keys, through any nested sections. */
+function* leavesUnder(
+  children: Readonly<Record<string, PrefLeaf | PrefGroup | PrefSection>>,
+  at: string,
+): Generator<[string, PrefLeaf]> {
+  for (const [key, child] of Object.entries(children)) {
+    if (isPrefLeaf(child)) yield [at === '' ? key : `${at}.${key}`, child];
+    else if (isPrefSection(child)) yield* leavesUnder(child.members, at);
+    else yield* leavesUnder(child.children, at === '' ? key : `${at}.${key}`);
+  }
+}
+
+/** Whether `values` holds a key at each segment of `path`, a held `undefined` included. */
+function holdsAt(values: unknown, path: string): boolean {
+  let cur = values;
+  for (const segment of configSegments(path)) {
+    if (!isRecord(cur) || !Object.hasOwn(cur, segment)) return false;
+    cur = ownAt(cur, segment);
+  }
+  return true;
+}
+
+/** The part of the lab's `values` that `over` holds a leaf for: the values of that schema, without the other
+ *  schemas' a lab keeps beside them. A leaf's value is kept whole, an object leaf's fields its schema does not
+ *  describe included. */
 export function overValuesIn(
   values: Readonly<Record<string, unknown>>,
   over: PrefGroup | PrefSection,
 ): Record<string, unknown> {
-  const root = ('children' in over ? over : { children: over.members }) as PrefGroup;
-  return heldBy(values, root);
-}
-
-function heldBy(
-  values: Readonly<Record<string, unknown>>,
-  node: PrefGroup,
-): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(values)) {
-    const child = schemaChildAt(node, key);
-    if (child === undefined) continue;
-    setOwn(
-      out,
-      key,
-      'children' in child && isRecord(value) ? heldBy(value, child as PrefGroup) : value,
-    );
+  let out: Record<string, unknown> = {};
+  const children = isPrefSection(over) ? over.members : over.children;
+  for (const [path] of leavesUnder(children, '')) {
+    if (holdsAt(values, path)) out = withConfigValueAt(out, path, configValueAt(values, path));
   }
   return out;
 }
