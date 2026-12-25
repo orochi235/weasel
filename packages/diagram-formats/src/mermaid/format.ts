@@ -3,6 +3,7 @@ import { FLOWCHART_NOTATION } from '@weasel-js/diagram';
 import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, ImportResult, PageKind, WriteOptions } from '../document';
 import { writtenPage } from '../document';
 import { lineError } from '../lineError';
+import { dotTokens } from '../dot/lex';
 import { readArchitecture } from './architecture/read';
 import { writeArchitecture } from './architecture/write';
 import { readBlockDiagram } from './block/read';
@@ -104,12 +105,16 @@ function pageOfKind<K extends PageKind>(doc: DiagramDocument, opts: WriteOptions
 
 const FLOWCHART_HEADER = /^(?:flowchart|graph|flowchart-elk)(?:\s+(?:[Tt][BbDd]|[Bb][Tt]|[Ll][Rr]|[Rr][Ll]|[<>^v]))?\s*(?:;|$)/;
 
-/** Whether the first line after a flowchart header, past blank and comment lines, opens with `{`: no flowchart does,
- *  and a DOT graph whose brace sits on its own line does. */
+/** Whether the text after a flowchart header opens, past DOT's comments, with `{`: no flowchart does, and a DOT graph
+ *  whose brace sits on a later line does. DOT's own lexer reads it, taking only the first token; text it cannot read
+ *  is no DOT body. */
 function bracedBody(text: string, line: number): boolean {
-  const next = sourceText(text).split('\n').slice(line).map((l) => l.trim())
-    .find((l) => l !== '' && !/^(?:%%|\/\/|#)/.test(l));
-  return next?.startsWith('{') ?? false;
+  try {
+    const first = dotTokens(sourceText(text).split('\n').slice(line).join('\n')).next();
+    return !first.done && first.value.kind === 'punct' && first.value.value === '{';
+  } catch {
+    return false;
+  }
 }
 
 /** The kind `text` is, or a flowchart, whose reader then says what is wrong with it. Throws on a kind not read. */

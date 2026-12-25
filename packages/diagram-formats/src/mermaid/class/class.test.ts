@@ -287,3 +287,109 @@ describe('a class note holding an ampersand before a backslash', () => {
     expect(page(writeClassDiagram(doc).text).data.nodes[0]!.lines).toEqual(['R&\\D']);
   });
 });
+
+describe('a generic whose inner type starts with a letter outside ASCII', () => {
+  it('reads and writes its tildes as the brackets they stand for', () => {
+    const read = readClassDiagram('classDiagram\n  class Index~List~客户~~');
+    expect(classParts(onlyPage(read.document).data.nodes[0]!).name).toBe('Index<List<客户>>');
+    expect(writeClassDiagram(read.document).text).toContain('  class Index~List~客户~~\n');
+  });
+
+  it('is quoted when a > stands right before such a letter, which would read as an opening', () => {
+    const name = 'Foo<List<K>客>';
+    const { text } = writeClassDiagram(boxed([{ kind: 'label', text: name }]));
+    expect(text).toContain('class Foo["');
+    expect(classParts(onlyPage(readClassDiagram(text).document).data.nodes[0]!).name).toBe(name);
+  });
+});
+
+describe('a class annotation holding a line break', () => {
+  it('is written as one annotation on one line, with a warning, and the name stays the name', () => {
+    const rows: DataNode['rows'] = [{ kind: 'label', text: '<<service\ninternal>>' }, { kind: 'label', text: 'Customer' }, { kind: 'divider' }, { kind: 'divider' }];
+    expect(classParts({ id: 'Foo', rows })).toMatchObject({ annotations: ['service\ninternal'], name: 'Customer', attributes: [] });
+    const { text, warnings } = writeClassDiagram(boxed(rows));
+    expect(warnings).toContain('Mermaid class diagram annotation text holds one line; line breaks were written as spaces.');
+    const back = classParts(onlyPage(readClassDiagram(text).document).data.nodes[0]!);
+    expect(back).toMatchObject({ annotations: ['service internal'], name: 'Customer', attributes: [], methods: [] });
+  });
+});
+
+describe('a note connector written as note for', () => {
+  const NOTE_LOSS = 'Mermaid joins a class note to its class by a plain dashed line; note connectors\' labels, end labels, arrowheads, and other lines were dropped.';
+  const write = (edge: object) => writeClassDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
+    nodes: [{ id: 'A' }, { id: 'n', outline: 'note', lines: ['hi'] }], edges: [{ from: 'n', to: 'A', ...edge }],
+  } }] });
+
+  it('warns that its label, end labels, arrowheads, or line were dropped', () => {
+    const plain = { colors: { dash: [4, 4], markerEnd: null } };
+    for (const edge of [
+      { ...plain, label: 'review before release' },
+      { ...plain, endLabels: { to: '1' } },
+      { colors: { dash: [4, 4] } },
+      { colors: { dash: [4, 4], markerEnd: null, markerStart: 'diamond' } },
+      { colors: { markerEnd: null } },
+      {},
+    ]) {
+      const { text, warnings } = write(edge);
+      expect(text).toContain('  note for A "hi"');
+      expect(warnings).toContain(NOTE_LOSS);
+    }
+    expect(write(plain).warnings).not.toContain(NOTE_LOSS);
+  });
+
+  it('gives no warning for one read from Mermaid', () => {
+    expect(writeClassDiagram(readClassDiagram('classDiagram\n  class A\n  note for A "hi"').document).warnings).toEqual([]);
+  });
+});
+
+describe('a collapsed class note', () => {
+  it('is written open, its hidden rows kept, with only the written-open warning', () => {
+    const { text, warnings } = writeClassDiagram({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
+      nodes: [{ id: 'n', outline: 'note', collapsed: true, rows: [
+        { kind: 'header', text: 'Todo' }, { kind: 'label', text: 'ship it' }, { kind: 'field', label: 'owner', value: 'me' },
+      ] }], edges: [],
+    } }] });
+    expect(page(text).data.nodes[0]!.lines).toEqual(['Todo', 'ship it', 'owner: me']);
+    expect(warnings).toEqual(['Mermaid has no collapsed shapes; collapsed shapes were written open.']);
+  });
+});
+
+describe('an explicit top-to-bottom direction', () => {
+  it('round-trips, and an unset one stays unset', () => {
+    const first = page('classDiagram\n  direction TB\n  class A');
+    expect(first.direction).toBe('down');
+    expect(page(writeClassDiagram({ pages: [first] }).text).direction).toBe('down');
+    expect(page(writeClassDiagram({ pages: [page('classDiagram\n  class A')] }).text).direction).toBeUndefined();
+  });
+});
+
+describe('a class named with a generic outside its declaration', () => {
+  const name = (text: string, id: string) => classParts(page(text).data.nodes.find((n) => n.id === id)!).name;
+
+  it('reads the generic at either end of a relation, spaces and nesting included, beside quoted cardinalities', () => {
+    const text = 'classDiagram\n  Items~List of Item~ "1" --> "*" Owner~Map~K, V~~ : holds';
+    expect([name(text, 'Items'), name(text, 'Owner')]).toEqual(['Items<List of Item>', 'Owner<Map<K, V>>']);
+    expect(page(text).data.edges).toMatchObject([{ from: 'Items', to: 'Owner', label: 'holds', endLabels: { from: '1', to: '*' } }]);
+    expect(name('classDiagram\n  Repository~User~ --> Store', 'Repository')).toBe('Repository<User>');
+  });
+
+  it('reads it on a member and a note target, and a declaration\'s generic wins before or after a mention', () => {
+    expect(name('classDiagram\n  Items~T~ : +run()', 'Items')).toBe('Items<T>');
+    expect(name('classDiagram\n  class Items\n  note for Items~T~ "n"', 'Items')).toBe('Items<T>');
+    expect(name('classDiagram\n  class Items~A~\n  Items~B~ --> X', 'Items')).toBe('Items<A>');
+    expect(name('classDiagram\n  Items~B~ --> X\n  class Items~A~', 'Items')).toBe('Items<A>');
+  });
+});
+
+describe('a class first named inside a namespace by a statement other than its declaration', () => {
+  const members = (text: string) => Object.fromEntries((page(text).data.containers ?? []).map((c) => [c.id, (c as { members?: string[] }).members ?? []]));
+
+  it('belongs to that namespace, whether a member, an annotation, a relation or a note names it', () => {
+    expect(members('classDiagram\n  namespace Tools {\n    A : +run()\n    <<service>> B\n    C --> D\n    note for E "n"\n  }')).toEqual({ Tools: ['A', 'B', 'C', 'D', 'E'] });
+  });
+
+  it('stays where a declaration puts it, before or after the mention, in another namespace or at the root', () => {
+    expect(members('classDiagram\n  namespace Tools {\n    A --> B\n  }\n  namespace Other {\n    class B\n  }\n  class A')).toEqual({ Tools: [], Other: ['B'] });
+    expect(readClassDiagram('classDiagram\n  namespace Tools {\n    A --> B\n  }\n  namespace Other {\n    class B\n  }').warnings).toEqual([]);
+  });
+});

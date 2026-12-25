@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { GitGraphData } from '@weasel-js/plot';
+import { replayGitGraph, type GitGraphData } from '@weasel-js/plot';
 import { describe, expect, it } from 'vitest';
 import type { PlotPage } from '../../document';
 import { DIAGRAM_MERMAID } from '../format';
@@ -187,5 +187,58 @@ describe('a directive setting only a main branch name holding an apostrophe', ()
     const read = readMermaidGitGraph('%%{init: {"gitGraph": {"mainBranchName": "O\'Brien"}}}%%\ngitGraph\n  commit');
     expect((read.document.pages[0] as PlotPage).data).toMatchObject({ mainBranch: 'O\'Brien' });
     expect(read.warnings).toEqual([]);
+  });
+});
+
+describe('writing names holding a line break', () => {
+  it('spells each one way throughout, in front matter too, kept apart from the others', () => {
+    const data: GitGraphData = { kind: 'gitgraph', mainBranch: 'release\nmain', commands: [
+      { kind: 'commit' },
+      { kind: 'branch', name: 'Release Candidate' }, { kind: 'commit', id: 'Fix\nbug' }, { kind: 'checkout', name: 'release\nmain' },
+      { kind: 'branch', name: 'Release\nCandidate' }, { kind: 'commit', id: 'Fix bug' }, { kind: 'checkout', name: 'release\nmain' },
+      { kind: 'cherry-pick', id: 'Fix\nbug' }, { kind: 'merge', branch: 'Release\nCandidate' },
+    ] };
+    const { text, warnings } = writeMermaidGitGraph(pageOf(data));
+    const back = plotOf(text).data as GitGraphData;
+    expect(back.mainBranch).toBe('release main');
+    expect(back.commands.filter((c) => c.kind === 'branch').map((c) => c.name)).toEqual(['Release Candidate', 'Release Candidate-2']);
+    expect(back.commands.filter((c) => c.kind === 'checkout').map((c) => c.name)).toEqual(['release main', 'release main']);
+    expect(back.commands.filter((c) => c.kind === 'commit').map((c) => c.id)).toEqual([undefined, 'Fix bug-2', 'Fix bug']);
+    expect(back.commands.find((c) => c.kind === 'cherry-pick')).toMatchObject({ id: 'Fix bug-2' });
+    expect(back.commands.find((c) => c.kind === 'merge')).toMatchObject({ branch: 'Release Candidate-2' });
+    expect(warnings).toContain('Mermaid gitGraph text holds one line; line breaks were written as spaces.');
+    expect(warnings).toContain('Mermaid strings hold one line and no double quotes; names that would then be another\'s were numbered.');
+  });
+});
+
+describe('a cherry-pick naming a commit by the id the replay gave it', () => {
+  const history = (data: GitGraphData) => replayGitGraph(data).commits.map(({ id, branch, parents, source }) => ({ id, branch, parents, source }));
+
+  it('writes that id on the commit, and on a merge and its parent, and leaves the rest unlabelled', () => {
+    const picked: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit' }, { kind: 'branch', name: 'feature' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' },
+      { kind: 'cherry-pick', id: '#1' },
+    ] };
+    const merged: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit' }, { kind: 'branch', name: 'feature' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' }, { kind: 'commit' },
+      { kind: 'branch', name: 'rel' }, { kind: 'checkout', name: 'feature' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' },
+      { kind: 'merge', branch: 'feature' }, { kind: 'checkout', name: 'rel' }, { kind: 'cherry-pick', id: '#4', parent: '#3' },
+    ] };
+    const pickedText = writeMermaidGitGraph(pageOf(picked)).text;
+    expect(pickedText).toBe('gitGraph\n  commit\n  branch feature\n  commit id: "#1"\n  checkout main\n  cherry-pick id: "#1"\n');
+    const mergedText = writeMermaidGitGraph(pageOf(merged)).text;
+    expect(mergedText).toContain('\n  commit id: "#3"\n  checkout main\n  merge feature id: "#4"\n');
+    for (const [data, text] of [[picked, pickedText], [merged, mergedText]] as const) {
+      expect(history(plotOf(text).data as GitGraphData)).toEqual(history(data));
+    }
+  });
+
+  it('warns where the commit named is a cherry-pick, which Mermaid gives no id', () => {
+    const data: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit' }, { kind: 'branch', name: 'f' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' },
+      { kind: 'cherry-pick', id: '#1' }, { kind: 'checkout', name: 'f' }, { kind: 'cherry-pick', id: '#2' },
+    ] };
+    expect(writeMermaidGitGraph(pageOf(data)).warnings).toContain(
+      'Mermaid gives a cherry-picked commit no id; a cherry-pick naming one by the id weasel gave it names nothing there.');
   });
 });
