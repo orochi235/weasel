@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bezierPoints, generatedAmounts, inferTokenType, refitScale, shownAlike, splitUnit, standingAmounts, tokenCategory, type TokenScale } from './tokenTypes';
+import { bezierPoints, generatedAmounts, inferTokenType, isShadow, refitScale, shownAlike, splitUnit, standingAmounts, tokenCategory, type TokenScale } from './tokenTypes';
 
 describe('tokenCategory', () => {
   it('files each DTCG type under its section', () => {
@@ -72,6 +72,11 @@ describe('inferTokenType', () => {
     expect(inferTokenType('0 1px red 2px')).toBe('string');
   });
 
+  it('reads a shadow whose length a math function computes, and none whose blur is negative', () => {
+    expect(inferTokenType('0 2px calc(2px + 2px) black')).toBe('shadow');
+    expect(inferTokenType('0 1px -2px black')).toBe('string');
+  });
+
   it('reads a gradient only when its call closes at the end', () => {
     expect(inferTokenType('repeating-linear-gradient(red, rgb(0 0 255) 10%)')).toBe('gradient');
     expect(inferTokenType('linear-gradient(')).toBe('string');
@@ -91,6 +96,34 @@ describe('inferTokenType', () => {
     expect(inferTokenType('1.')).toBe('string');
     expect(splitUnit('1.px')).toBeNull();
     expect(inferTokenType('.5px')).toBe('dimension');
+  });
+});
+
+describe('isShadow', () => {
+  const both = [['the parser', null], ['the browser', undefined]] as const;
+
+  it.each(both)('reads a length a closed calc(), min(), max() or clamp() computes, by %s', (_, supports) => {
+    expect(isShadow('0 2px calc(2px + 2px) black', supports)).toBe(true);
+    expect(isShadow('2px 2px min(1px, 3px) red', supports)).toBe(true);
+    expect(isShadow('inset 0 0 clamp(1px, 2vw, 4px) 1px red', supports)).toBe(true);
+    expect(isShadow('0 2px calc(2px + 2px black', supports)).toBe(false);
+  });
+
+  it.each(both)('refuses a negative blur, the third length, but takes a negative offset or spread, by %s', (_, supports) => {
+    expect(isShadow('0 1px -2px black', supports)).toBe(false);
+    expect(isShadow('-1px -1px 2px -1px black', supports)).toBe(true);
+    expect(isShadow('0 1px -0px black', supports)).toBe(true);
+  });
+
+  it('refuses none, a CSS-wide keyword and a var(), whatever the browser says', () => {
+    const yes = () => true;
+    for (const v of ['none', 'NONE', 'inherit', 'revert-layer', 'var(--s)', '0 1px var(--blur) red']) expect(isShadow(v, yes)).toBe(false);
+  });
+
+  it('asks the browser for box-shadow where it has CSS.supports', () => {
+    const asked: [string, string][] = [];
+    expect(isShadow(' 0 1px 2px red ', (property, value) => (asked.push([property, value]), false))).toBe(false);
+    expect(asked).toEqual([['box-shadow', '0 1px 2px red']]);
   });
 });
 

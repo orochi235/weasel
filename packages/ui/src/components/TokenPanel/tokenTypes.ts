@@ -217,24 +217,74 @@ function isOneCall(value: string): boolean {
   return false;
 }
 
-type ShadowPart = 'inset' | 'length' | 'color';
+/** `CSS.supports(property, value)` where the page has it. Read off globalThis, as paint's color check does. */
+type Supports = (property: string, value: string) => boolean;
 
-function shadowPartOf(part: string): ShadowPart | null {
-  if (/^inset$/i.test(part)) return 'inset';
-  if (isLength(part)) return 'length';
-  return parsesAsColor(part) ? 'color' : null;
+function browserSupports(): Supports | null {
+  const css = (globalThis as { CSS?: { supports?: Supports } }).CSS;
+  const supports = css?.supports;
+  return typeof supports === 'function' ? (property, value) => supports.call(css, property, value) : null;
 }
 
-/** Whether every layer is `inset`, two to four lengths, and a color, each at most once and in any order, as CSS
- *  takes them: the lengths stand together, and `inset` may sit between them and the color. */
-function isShadow(value: string): boolean {
-  return splitOutside(value, (ch) => ch === ',').every((layer) => {
-    const parts = splitOutside(layer, (ch) => /\s/.test(ch)).filter(Boolean).map(shadowPartOf);
-    if (parts.includes(null)) return false;
-    const runs = parts.filter((part, i) => part !== parts[i - 1]);
-    const count = (kind: ShadowPart) => parts.filter((part) => part === kind).length;
-    return new Set(runs).size === runs.length && count('inset') <= 1 && count('color') <= 1 && count('length') >= 2 && count('length') <= 4;
+/** What `CSS.supports` accepts for any property: a CSS-wide keyword, or a value holding a function CSS substitutes
+ *  before it reads the value. */
+const ANY_PROPERTY = /^(?:inherit|initial|unset|revert|revert-layer)$|(?<![\w-])(?:var|env|attr|if|inherit|--[\w-]+)\(/i;
+
+/** The most parentheses a shadow nests: a relative color around `color-mix`, or `calc()` within `clamp()`. */
+const MAX_SHADOW_DEPTH = 16;
+
+/** A layer's parts, split at spaces outside parentheses. */
+const layerParts = (layer: string) => splitOutside(layer, (ch) => /\s/.test(ch)).filter(Boolean);
+
+/** Whether `v` is shaped like a shadow can be: no brackets, braces or semicolons, parentheses balanced and nested no
+ *  deeper than {@link MAX_SHADOW_DEPTH}, and each layer two to six parts (`inset`, a color, and up to four lengths).
+ *  jsdom's `CSS.supports` overflows the stack on long runs of brackets, and is slow on long text of any kind. */
+function couldBeShadow(v: string): boolean {
+  if (/[[\]{};]/.test(v)) return false;
+  let depth = 0;
+  for (const c of v) {
+    if (c === '(' && ++depth > MAX_SHADOW_DEPTH) return false;
+    if (c === ')' && --depth < 0) return false;
+  }
+  return depth === 0 && splitOutside(v, (ch) => ch === ',').every((layer) => {
+    const parts = layerParts(layer).length;
+    return parts >= 2 && parts <= 6;
   });
+}
+
+/** A length computed by a math function: one closed `calc()`, `min()`, `max()` or `clamp()`. */
+const isMathLength = (part: string) => /^(?:calc|min|max|clamp)\(/i.test(part) && isOneCall(part);
+
+type ShadowPart = { kind: 'inset' | 'color' } | { kind: 'length'; text: string };
+
+function shadowPartOf(part: string): ShadowPart | null {
+  if (/^inset$/i.test(part)) return { kind: 'inset' };
+  if (isLength(part) || isMathLength(part)) return { kind: 'length', text: part };
+  return parsesAsColor(part, null) ? { kind: 'color' } : null;
+}
+
+/** The parser's answer, for a browser's absence: every layer is `inset`, two to four lengths, and a color, each at most
+ *  once and in any order, as CSS takes them. The lengths stand together, in order, and the third, the blur, is not a
+ *  negative number; `inset` may sit between them and the color. */
+function parsesAsShadow(value: string): boolean {
+  return splitOutside(value, (ch) => ch === ',').every((layer) => {
+    const parts = layerParts(layer).map(shadowPartOf);
+    if (parts.includes(null)) return false;
+    const kinds = (parts as ShadowPart[]).map((part) => part.kind);
+    const runs = kinds.filter((kind, i) => kind !== kinds[i - 1]);
+    const count = (kind: ShadowPart['kind']) => kinds.filter((k) => k === kind).length;
+    const lengths = (parts as ShadowPart[]).flatMap((part) => (part.kind === 'length' ? [part.text] : []));
+    const blur = splitUnit(lengths[2] ?? '')?.amount ?? 0;
+    return new Set(runs).size === runs.length && count('inset') <= 1 && count('color') <= 1 && lengths.length >= 2 && lengths.length <= 4 && blur >= 0;
+  });
+}
+
+/** Whether `value` is a box shadow: the browser's answer where it has `CSS.supports`, a small parser's otherwise.
+ *  `none`, which draws no shadow, is not one, nor is anything `CSS.supports` accepts for any property. */
+export function isShadow(value: string, supports: Supports | null = browserSupports()): boolean {
+  const v = value.trim();
+  if (!v || /^none$/i.test(v) || ANY_PROPERTY.test(v) || !couldBeShadow(v)) return false;
+  return supports ? supports('box-shadow', v) : parsesAsShadow(v);
 }
 
 /** A DTCG type read off the shape of a value, for a token that arrives without one. `'string'` when nothing fits. */
