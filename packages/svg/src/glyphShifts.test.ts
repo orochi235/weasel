@@ -37,6 +37,13 @@ describe('a tspan dx list read as letter spacing', () => {
     expect(spacing(text('<text><tspan dx="0 2">abcd</tspan></text>').node)).toEqual([['a', 2], ['bcd', undefined]]);
   });
 
+  it('leaves unused a value past the tspan\'s last glyph', () => {
+    const { node, warnings } = text('<text x="10" y="5"><tspan dx="0 20">A</tspan><tspan>B</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(node.text).toBe('AB');
+    expect(spacing(node)!.every(([, ls]) => ls === undefined)).toBe(true);
+  });
+
   it('lands a leading shift on the glyph before the tspan', () => {
     const { node, warnings } = text('<text x="10" y="5">ab<tspan dx="4">cd</tspan></text>');
     expect(warnings).toEqual([]);

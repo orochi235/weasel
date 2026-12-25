@@ -136,6 +136,9 @@ function placeRun(
   lists: Lists, run: StyledRun, lines: StyledRun[][], style: TextStyle, onWarn: (m: string) => void,
 ): number {
   const line = lines[lines.length - 1];
+  // A list names this run's glyphs and no more: a value past its last glyph moves nothing.
+  const glyphs = Array.from(run.text).length;
+  if (lists.dx.length > glyphs || lists.x.length > glyphs) lists = { ...lists, dx: lists.dx.slice(0, glyphs), x: lists.x.slice(0, glyphs) };
   const namesIn = (l: Lists) => (['dx', 'x'] as const).filter((n) => (n === 'dx' ? l.dx.some((v) => v !== 0) : l.x.length > 1));
   const named = `<${lists.tag} ${namesIn(lists).map((n) => `${n}="${lists.raw[n]}"`).join(' ')}>`;
   // Collapsing white space moves the glyphs after the first, never the first, so a list keeps its first value.
