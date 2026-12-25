@@ -1,10 +1,8 @@
-import { useContext, useLayoutEffect, useMemo, useRef, type ContextType, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
+import { useMemo, useRef, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import {
   ComboBox as RACComboBox,
   ComboBoxStateContext,
   Label,
-  Input as RACInput,
-  Button as RACButton,
   ListBox as RACListBox,
   ListBoxItem as RACListBoxItem,
   Text,
@@ -12,21 +10,20 @@ import {
   type ListBoxItemProps as RACListBoxItemProps,
   type Key,
 } from 'react-aria-components';
-import { imeKey } from '@weasel-js/ui-input';
 import { Popover } from '../Popover';
 import { FieldFoot, fieldRootClass, type FieldSlotProps, type FieldStateProps } from '../Field/fieldSlots';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
-import { Caret } from '../Caret';
 import { FitSizer, optionCells, textValueOf } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
-import { useRacHold, type RacHold } from '../Disabled/racHold';
+import { useRacHold } from '../Disabled/racHold';
 import type { ComboBoxOption, RowSource } from '../listOption';
 import { assertDistinctValues, elementKeyFor, type OptionKey } from '../../optionKey';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
 import f from '../Field/Field.module.css';
 import listbox from '../Select/listbox.module.css';
-import { heldItemProps, isHeldKey, keyIn, StateProbe, useHeldAriaRef } from '../heldItem';
+import { heldItemProps, StateProbe, useHeldAriaRef } from '../heldItem';
+import { ComboBoxFrame, picksOption, rowKeyAt, type ComboBoxState } from './comboBoxFrame';
 import s from './ComboBox.module.css';
 import { useOverlayMark } from '../../overlays/overlayOwner';
 
@@ -150,18 +147,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
     selectionMode: _mode, isDisabled: _disabled, isReadOnly: _readOnly, isInvalid: _invalid, isRequired: _required, ...rest
   } = given as typeof given & Partial<Pick<RACComboBoxProps<object>, RACComboBoxOwned>>;
 
-  const rows = useMemo(() => {
-    if (options === undefined) return undefined;
-    assertDistinctValues('ComboBox', options.map((o) => o.value));
-    return options.map((o) => (
-      <ComboBoxItem
-        key={elementKeyFor(o.value)} id={o.value} textValue={textValueOf(o.label, o.textValue) ?? ''} disabled={o.disabled} icon={o.icon}
-        description={o.description} disabledReason={o.disabledReason}
-      >
-        {o.label}
-      </ComboBoxItem>
-    ));
-  }, [options]);
+  const rows = useOptionRows(options);
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
   // Read-only, or disabled with or without a reason: the list shuts, and every change is dropped.
@@ -247,150 +233,20 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
   );
 }
 
-/**
- * The input and its trigger. Split out so it can read `ComboBoxStateContext`,
- * which only exists below `RACComboBox`.
- */
-function ComboBoxFrame({
-  inputRef,
-  placeholder,
-  loading,
-  pickRef,
-  repickRef,
-  held,
-  failed,
-  manual,
-  holdAttrs,
-  onCommitOption,
-  onCommitText,
-  children,
-}: {
-  inputRef?: Ref<HTMLInputElement>;
-  placeholder?: string;
-  loading?: boolean;
-  /** Set from an Enter or Tab on a highlighted option until React Aria's handler has run. */
-  pickRef: RefObject<boolean>;
-  /** The selected option an Enter or Tab chose again. React Aria reports that only when both `selectedKey` and `inputValue`
-   *  are controlled, and clears this when it does; still set after its handler, the commit is ours to make. */
-  repickRef: RefObject<Key | null>;
-  /** Read-only, or disabled for a reason: React Aria refuses every change, so the kit commits nothing either. */
-  held: boolean;
-  /** A load has failed: the list may stand open on an empty collection, to show the error. */
-  failed: boolean;
-  /** `menuTrigger='manual'`: the list opens only from the button or the arrows. */
-  manual: boolean;
-  /** What the input says of its hold. */
-  holdAttrs: RacHold<object>['focus'];
-  onCommitOption?: (key: Key) => void;
-  onCommitText?: (text: string) => void;
-  children?: ReactNode;
-}) {
-  const state = useContext(ComboBoxStateContext);
-  // A hold arriving with the list open shuts it, by a toggle rather than React Aria's close, which would commit the
-  // selection or the typed text. Nothing reopens it when the hold lifts.
-  useLayoutEffect(() => {
-    if (held && state?.isOpen) state.toggle(null, 'manual');
-  });
-  // React Aria puts the selected row's text back into the input on a blur, or as the rows change, and finds none once
-  // a replaced `options` drops that row, emptying the field while the key stays selected. The text last seen for the
-  // selected key goes back instead.
-  const known = useRef<{ key: Key; text: string } | null>(null);
-  useLayoutEffect(() => {
-    if (!state) return;
-    const key = state.selectedKey;
-    if (key != null && state.selectedItem) {
-      known.current = { key, text: state.selectedItem.textValue };
-      return;
-    }
-    const kept = known.current;
-    if (key != null && kept?.key === key && kept.text !== '' && !state.isFocused && state.inputValue === '') {
-      state.setInputValue(kept.text);
-    }
-  });
-  // React Aria opens the list only as the text changes or a non-empty collection lands, so a load failing after the
-  // user stops typing would show its error at the next keystroke. Its arrival opens the list instead.
-  const wasFailed = useRef(failed);
-  useLayoutEffect(() => {
-    const arrived = failed && !wasFailed.current;
-    wasFailed.current = failed;
-    if (arrived && !held && !manual && state?.isFocused && !state.isOpen) state.open(null, 'input');
-  });
-
-  // Capture, not bubble: React Aria's own Enter handler runs on the way up and
-  // clears the focused key, so by then there is no way to tell an option
-  // commit from a text one.
-  const onKeyDownCapture = (e: KeyboardEvent<HTMLInputElement>) => {
-    pickRef.current = false;
-    if (imeKey(e.nativeEvent)) {
-      // Safari ends a composition with an Enter whose isComposing is false, which React Aria would take as a commit.
-      if (e.key === 'Enter') e.stopPropagation();
-      return;
-    }
-    // React Aria commits on Tab as it does on Enter, and only on a plain press of either, never a repeat.
-    if ((e.key !== 'Enter' && e.key !== 'Tab') || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (held) return;
-    const open = state?.isOpen ? state : null;
-    const focused = open?.selectionManager.focusedKey ?? null;
-    if (open && focused != null) {
-      // React Aria's commit would select a held option, or clear the selection and close the list. Tab still moves on.
-      if (isHeldKey(open.collection, focused)) {
-        if (e.key === 'Enter') e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
-      // A row that runs an action or follows a link: React Aria does that and selects nothing.
-      if (!picksOption(open, held, focused)) return;
-      pickRef.current = true;
-      if (open.selectionManager.isSelected(focused)) repickRef.current = focused;
-      return;
-    }
-    // React Aria commits on a Tab only while the list is open.
-    if (e.key === 'Tab' && !open) return;
-    const text = e.currentTarget.value;
-    if (text !== '') onCommitText?.(text);
-  };
-  const settled = () => {
-    pickRef.current = false;
-    const repick = repickRef.current;
-    repickRef.current = null;
-    if (repick != null) onCommitOption?.(repick);
-  };
-
-  return (
-    <div className={`${f.frame} ${s.frame}`}>
-      <RACInput
-        ref={inputRef}
-        {...holdAttrs}
-        placeholder={placeholder}
-        aria-busy={loading || undefined}
-        onKeyDownCapture={onKeyDownCapture}
-        onKeyDown={settled}
-      />
-      {children}
-      <RACButton className={s.openButton} aria-label="Show options">
-        <Caret />
-      </RACButton>
-    </div>
-  );
-}
-
-/** React Aria's state for a combo box, as its context hands it out. */
-type ComboBoxState = NonNullable<ContextType<typeof ComboBoxStateContext>>;
-
-/**
- * Whether choosing the row at `key` picks an option: the control is not held, and the row is not held, an action or a
- * link. Both the keyboard's commit and a press in the list ask it.
- */
-function picksOption(state: ComboBoxState | null, held: boolean, key: Key | null): boolean {
-  if (held || state === null || key === null || isHeldKey(state.collection, key)) return false;
-  const row = state.collection.getItem(key)?.props as { onAction?: unknown; href?: unknown } | undefined;
-  return !row?.onAction && !row?.href;
-}
-
-/** The key of the list row `target` is in, or null. */
-function rowKeyAt(state: ComboBoxState | null, target: EventTarget | null): Key | null {
-  const key = target instanceof Element ? target.closest('[data-key]')?.getAttribute('data-key') : null;
-  return key == null || state === null ? null : keyIn(state.collection, key);
+/** `options` drawn as rows, or undefined for none, so the children are drawn. */
+function useOptionRows<T extends OptionKey>(options: ReadonlyArray<ComboBoxOption<T>> | undefined): ReactNode[] | undefined {
+  return useMemo(() => {
+    if (options === undefined) return undefined;
+    assertDistinctValues('ComboBox', options.map((o) => o.value));
+    return options.map((o) => (
+      <ComboBoxItem
+        key={elementKeyFor(o.value)} id={o.value} textValue={textValueOf(o.label, o.textValue) ?? ''} disabled={o.disabled} icon={o.icon}
+        description={o.description} disabledReason={o.disabledReason}
+      >
+        {o.label}
+      </ComboBoxItem>
+    ));
+  }, [options]);
 }
 
 /**
