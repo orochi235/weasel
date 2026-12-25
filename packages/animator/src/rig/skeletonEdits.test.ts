@@ -81,6 +81,22 @@ describe('dropSkinJoints', () => {
     expect(dropSkinJoints(skin, ['toString'])).toBe(skin);
   });
 
+  it('hands a point only the removed joints weighed to the heir, and leaves shared points to the joints left', () => {
+    const skin = { hip: [1, 0, 0.5, 0], knee: [0, 1, 0.5, 0], foot: [0, 0, 0, 0.3] };
+    expect(dropSkinJoints(skin, ['knee', 'foot'], { heir: 'hip' })).toEqual({ hip: [1, 1, 0.5, 1] });
+    // An heir the skin lacks gets an array of its own; one among the removed is ignored.
+    expect(dropSkinJoints({ knee: [0, 1] }, ['knee'], { heir: 'hip' })).toEqual({ hip: [0, 1] });
+    expect(dropSkinJoints({ hip: [1, 0], knee: [0, 1] }, ['knee'], { heir: 'knee' })).toEqual({ hip: [1, 0] });
+    // A negative or NaN weight left behind does not count as weighing the point.
+    expect(dropSkinJoints({ hip: [-1, Number.NaN], knee: [1, 1] }, ['knee'], { heir: 'hip' })).toEqual({ hip: [1, 1] });
+    // A point the removed joints did not weigh stays as it was.
+    expect(dropSkinJoints({ hip: [0, 0], knee: [0, 1] }, ['knee'], { heir: 'hip' })).toEqual({ hip: [0, 1] });
+  });
+
+  it('leaves the removed joints\' points unweighted with no heir', () => {
+    expect(dropSkinJoints({ hip: [1, 0], knee: [0, 1] }, ['knee'])).toEqual({ hip: [1, 0] });
+  });
+
   it('copies only the skin\'s own joints', () => {
     const skin = Object.create({ knee: [1, 1] }) as Record<string, number[]>;
     skin.hip = [1, 0];

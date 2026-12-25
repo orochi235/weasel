@@ -110,7 +110,7 @@ Each answers a new value and changes nothing it is given. The bone tool is built
 | `addJoint(skeleton, parent, x, y, name?)` | `{ skeleton, name }`: a joint resting at `(x, y)` under `parent`, or a root for `null`, appended. Unnamed, it takes the first of `joint`, `joint2`, … not in use. | For a `name` in use, a `parent` the skeleton lacks, or a parent singular at rest. |
 | `moveJoint(skeleton, name, x, y)` | The skeleton with `name` resting at `(x, y)`; the joints under it move along. | For a joint the skeleton lacks, or a parent singular at rest. |
 | `removeJoint(skeleton, name)` | `{ skeleton, removed }`: without `name` and every joint under it, and their names. | Never. |
-| `dropSkinJoints(skin, joints)` | `skin` without those joints' weights; the same object when it weighs none of them. | Never. |
+| `dropSkinJoints(skin, joints, opts?)` | `skin` without those joints' weights; the same object when it weighs none of them. At a point they weighed, the joints left with a weight above 0 keep it between them; a point left with none goes wholly to `opts.heir` (created if the skin lacks it, ignored if it is among `joints`). Without an heir such a point stays unweighted and at rest. | Never. |
 
 `x` and `y` are in the skeleton's space; the joint's bind keeps them in its parent's frame.
 

@@ -1,4 +1,4 @@
-import { setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { mat3 } from '@weasel-js/geom';
 import { resolveSkeleton } from './resolveSkeleton';
 import type { Skin } from './skin';
@@ -85,10 +85,37 @@ export function removeJoint(skeleton: Skeleton, name: string): { skeleton: Skele
   return { skeleton: { ...skeleton, joints: skeleton.joints.filter((j) => !gone.has(j.name)) }, removed };
 }
 
-/** `skin` without the weights of `joints`; the same object when it weighs none of them. */
-export function dropSkinJoints(skin: Skin, joints: readonly string[]): Skin {
+/**
+ * `skin` without the weights of `joints`; the same object when it weighs none of them. At a point
+ * the removed joints weighed, the joints left with a weight above 0 keep it between them. A point
+ * left with none goes wholly to `opts.heir`, unless the heir is itself among `joints`; without one it
+ * stays unweighted and at rest.
+ */
+export function dropSkinJoints(skin: Skin, joints: readonly string[], opts?: { readonly heir?: string }): Skin {
   if (!joints.some((j) => Object.hasOwn(skin, j))) return skin;
   const out: Record<string, readonly number[]> = {};
-  for (const [j, weights] of Object.entries(skin)) if (!joints.includes(j)) setOwn(out, j, weights);
+  const kept: (readonly number[])[] = [];
+  const dropped: (readonly number[])[] = [];
+  for (const [j, weights] of Object.entries(skin)) {
+    if (joints.includes(j)) dropped.push(weights);
+    else {
+      setOwn(out, j, weights);
+      kept.push(weights);
+    }
+  }
+  const heir = opts?.heir;
+  if (heir === undefined || joints.includes(heir)) return out;
+  let inherited: number[] | null = null;
+  const count = Math.max(0, ...dropped.map((w) => w.length));
+  for (let i = 0; i < count; i++) {
+    // Only a weight above 0 moves a point, as `skinPath` applies them.
+    if (!dropped.some((w) => w[i]! > 0) || kept.some((w) => w[i]! > 0)) continue;
+    if (!inherited) {
+      const had = getOwn(out, heir) ?? [];
+      inherited = Array.from({ length: Math.max(count, had.length) }, (_, k) => had[k] ?? 0);
+      setOwn(out, heir, inherited);
+    }
+    inherited[i] = 1;
+  }
   return out;
 }

@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1821 (2026-12-25): animator rigs and skins
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `dropSkinJoints` takes `{ heir }`, and the bone tool's
+  `bone.remove` passes the removed joint's surviving parent, so a point only the removed joints weighed follows that
+  parent rather than staying at rest; descendants removed with it share the one heir. Removing a root leaves such
+  points unweighted, as `setJointWeights` does without an heir.
+
 ## Audit scour fix 1799 (2026-12-25): p-touch
 
 - 2026-12-25 (the ruling's direction, scour fix 1799): p-touch's `printableBand`, and so `labelRenderPlan`, `labelGrid`
