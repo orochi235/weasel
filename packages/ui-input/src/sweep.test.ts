@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { framesSweep, rangeSweep, stepsOf, sweepUntil, valuesSweep } from './sweep';
+import { framesSweep, rangeSweep, stepsOf, sweepUntil, valuesSweep, type Sweep } from './sweep';
 
 const all = <V>(s: { walk(): Iterable<V> }): V[] => [...s.walk()];
 
@@ -135,6 +135,22 @@ describe('framesSweep', () => {
 });
 
 describe('sweepUntil', () => {
+  it("calls a class sweep's methods on the sweep itself", () => {
+    class Doubled implements Sweep<number> {
+      #values = [1, 2, 3];
+      #unit = 'x';
+      at(u: number): number { return this.#values[Math.round(u * 2)]! * 2; }
+      walk(): Iterable<number> { return this.#values.map((v) => v * 2); }
+      label(value: number): string { return `${value}${this.#unit}`; }
+      key(value: number): string { return `k${value}${this.#unit}`; }
+    }
+    const s = sweepUntil(new Doubled(), (v) => v > 4);
+    expect(all(s)).toEqual([2, 4]);
+    expect(s.at(1)).toBe(6);
+    expect(s.label(2)).toBe('2x');
+    expect(s.key?.(2)).toBe('k2x');
+  });
+
   it('stops before the first step it accepts, and passes the index', () => {
     const seen: number[] = [];
     const s = sweepUntil(rangeSweep({ from: 0, to: 9, step: 1 }), (v, i) => {

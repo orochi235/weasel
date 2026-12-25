@@ -199,7 +199,8 @@ export function framesSweep(span: FrameSpan, options: FrameOptions): Sweep<numbe
  *  "every frame until it repeats". `at` is the inner sweep's. */
 export function sweepUntil<V>(sweep: Sweep<V>, done: (value: V, index: number) => boolean): Sweep<V> {
   return {
-    at: sweep.at,
+    // Called on `sweep`, as a class's methods read their own fields.
+    at: (u) => sweep.at(u),
     *walk() {
       let i = 0;
       for (const value of sweep.walk()) {
@@ -207,7 +208,7 @@ export function sweepUntil<V>(sweep: Sweep<V>, done: (value: V, index: number) =
         yield value;
       }
     },
-    label: sweep.label,
-    ...(sweep.key ? { key: sweep.key.bind(sweep) } : {}),
+    label: (value) => sweep.label(value),
+    ...(sweep.key ? { key: (value: V) => sweep.key!(value) } : {}),
   };
 }
