@@ -115,9 +115,10 @@ function sourceOf(start: Clock, at: HeldPosition): (clock: Clock) => Source {
 function split(at: HeldPosition, duration: number, origin: number, clock: Clock): Source {
   if (!Number.isFinite(duration)) return { duration, origin, pass: 0, into: at.elapsed, end: false };
   if (at.pass !== undefined) {
-    // On or past the pass's line as the clock draws it, `(pass + 1) * duration`: a difference from the pass's start
-    // can round short of a whole pass there.
-    if (at.elapsed >= (at.pass + 1) * duration) return { duration, origin, pass: at.pass, into: duration, end: true };
+    // At the pass's end as the clock read it (`passEnd`, which takes a hair short of the line as on it), or on or
+    // past the line it draws, `(pass + 1) * duration`: a difference from the pass's start can round short there.
+    if (at.passEnd || at.elapsed >= (at.pass + 1) * duration)
+      return { duration, origin, pass: at.pass, into: duration, end: true };
     return { duration, origin, pass: at.pass, into: Math.max(0, at.elapsed - at.pass * duration), end: false };
   }
   const passes = passesOf(clock.loop);

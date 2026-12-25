@@ -372,6 +372,16 @@ describe('holdPosition reads where the source stood from the record, not from th
     expect(wider.clock.elapsed).toBeCloseTo(1499 * 0.2 + 0.1, 9);
   });
 
+  it('stands a pass end the clock read a hair short of its line at that end', () => {
+    const source = createClock({ duration: 100, loop: true });
+    source.clock.seek(4999.999999999996, 'end');
+    expect([source.clock.pass, source.clock.phase]).toEqual([49, 1]);
+    const at = clockPosition(source.clock, 100, 0, true);
+    const h = createClock({ duration: 100, loop: true });
+    holdPosition(h, at);
+    expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([4999.999999999996, 49, 1]);
+  });
+
   it('stands the end of a shorter run at the end of its pass on a clock of the same duration and more passes', () => {
     const source = createClock({ duration: 100, loop: 2 });
     source.clock.seek(200);
