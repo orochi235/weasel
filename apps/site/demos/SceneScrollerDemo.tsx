@@ -256,8 +256,9 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
     const base = g.enemies.length;
     const extra = createEnemies(
       WORLD,
+      // Forty distinct spots, half a walker apart: neighbours set off in opposite directions, so no two share a path.
       Array.from({ length: 40 }, (_, i) => ({
-        x: g.player.body.x + (i % 20) * 18 - 180,
+        x: g.player.body.x + i * (ENEMY_W / 2) - 180,
         y: g.player.body.y - 40,
       })),
     );

@@ -41,7 +41,7 @@ vi.mock('../platformer/useInput', async (importOriginal) => {
 });
 
 // The demo keeps its scene to itself; capture it to read the history.
-const scenes: { historyEntries(): readonly unknown[] }[] = [];
+const scenes: { historyEntries(): readonly unknown[]; nodes: ReadonlyMap<unknown, { id: unknown; pose: unknown }> }[] = [];
 
 vi.mock('@weasel-js/core', async (importOriginal) => {
   const real = await importOriginal<typeof import('@weasel-js/core')>();
@@ -195,5 +195,17 @@ describe('SceneScrollerDemo', () => {
     expect(paintedViews.at(-1)!.scale).toEqual({ x: CAM_SCALE, y: CAM_SCALE });
 
     expect(commits).toBe(before);
+  });
+
+  it('spawns each walker of a swarm at a spot of its own', () => {
+    render(<SceneScrollerDemo />);
+    const scene = scenes.at(-1)!;
+    const walkers = () => [...scene.nodes.values()].filter((n) => /^enemy:\d+$/.test(String(n.id)));
+    const before = new Set(walkers().map((n) => n.id));
+    fireEvent.click(screen.getByRole('button', { name: 'swarm +40' }));
+    const added = walkers().filter((n) => !before.has(n.id));
+    const spots = new Set(added.map((n) => { const p = n.pose as { x: number; y: number }; return `${p.x},${p.y}`; }));
+    expect(added.length).toBeGreaterThan(20);
+    expect(spots.size).toBe(added.length);
   });
 });
