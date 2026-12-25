@@ -10,7 +10,10 @@ import { clamp01, lerp } from './scalar';
 type Rgba = readonly [number, number, number, number];
 
 /** What a gradient with no easing draws between two of its stops: a reader of straight RGBA, `u` of the way across. */
-export type StopBlend = (from: Rgba, to: Rgba) => (u: number) => Rgba;
+export type StopBlend = (
+  from: readonly [number, number, number, number],
+  to: readonly [number, number, number, number],
+) => (u: number) => readonly [number, number, number, number];
 
 /** How far a plain blend may stray before it is given another stop, in premultiplied channels of 0..1. */
 const TOLERANCE = 1 / 255;
