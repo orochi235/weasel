@@ -9,7 +9,7 @@ function focusOnTrigger(doc: Document, trigger: Element | null | undefined): boo
   return active === trigger || focusedElementOf(active) === trigger;
 }
 
-/** An Escape on its way through the document: the stops made on it there so far, held back. */
+/** An Escape on its way through the document: the stops made on it there and not yet counted off or made. */
 interface HeldEscape {
   users: number;
   stops: number;
@@ -24,6 +24,13 @@ function release(event: KeyboardEvent, hold: HeldEscape): void {
   holds.delete(event);
   hold.restore();
   if (hold.stops > 0) hold.stop();
+}
+
+/** Makes every stop still held on `event` now, keeping the hold for the stops to come. */
+function settle(event: KeyboardEvent, hold: HeldEscape): void {
+  if (holds.get(event) !== hold || hold.stops === 0) return;
+  hold.stops = 0;
+  hold.stop();
 }
 
 function holdEscape(event: KeyboardEvent): HeldEscape {
@@ -42,12 +49,26 @@ function holdEscape(event: KeyboardEvent): HeldEscape {
       else delete (event as { stopPropagation?: unknown }).stopPropagation;
     },
   };
-  event.stopPropagation = () => { hold.stops += 1; };
+  // Each stop settles on its own: react-aria's is counted off synchronously, as it closes the tooltip right after
+  // stopping, and any other is made in the microtask after the listener that made it. A native dispatch runs that
+  // before the next listener or node, so the stop holds where it was made; a scripted one runs it after the dispatch,
+  // where nothing re-renders in between and `after` settles it first.
+  event.stopPropagation = () => {
+    hold.stops += 1;
+    queueMicrotask(() => settle(event, hold));
+  };
   holds.set(event, hold);
   queueMicrotask(() => {
-    // Native dispatch can run a microtask between listeners.
+    // Native dispatch can run a microtask between listeners: the hold then lasts until `after` or, should it never
+    // come, past the dispatch, only to give the event its own stopPropagation back.
     if (event.eventPhase === 0) release(event, hold);
-    else if (holds.get(event) === hold) setTimeout(() => release(event, hold), 0);
+    else if (holds.get(event) === hold) {
+      setTimeout(() => {
+        if (holds.get(event) !== hold) return;
+        holds.delete(event);
+        hold.restore();
+      }, 0);
+    }
   });
   return hold;
 }
@@ -55,7 +76,7 @@ function holdEscape(event: KeyboardEvent): HeldEscape {
 /**
  * While a tooltip is open, react-aria stops every Escape at the document, to close it. For an Escape pressed away
  * from the trigger, this drops that one stop: the tooltip still closes, and the key still reaches where it was
- * pressed. Every other stop made on it holds.
+ * pressed. Every other stop made on it holds, from the listener after the one that made it.
  *
  * React-aria's listener is registered in a passive effect of `TooltipTrigger`'s child, so it falls between one
  * registered in a layout effect here and one in a passive effect here. The first holds back each stop made after
