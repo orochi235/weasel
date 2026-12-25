@@ -1,6 +1,7 @@
+import { createLatest } from '@weasel-js/registry';
 import { afterRamp, atAudioTime, type Timers } from '../audioTime';
 import { writeParam } from '../param';
-import { runEach, startAll, stopWrapper, type NodeWrapper } from './wrapper';
+import { runEach, startWrapper, stopWrapper, type NodeWrapper } from './wrapper';
 
 export interface TransportDeps {
   ctx: BaseAudioContext;
@@ -10,6 +11,8 @@ export interface TransportDeps {
   output: GainNode;
   /** The wrappers a start starts. */
   live(): NodeWrapper[];
+  /** Whether `w` is still one of `live()`: a hook run earlier in a pass may have removed it. */
+  isLive(w: NodeWrapper): boolean;
   /** The wrappers a stop stops, leaving ones included. */
   all(): NodeWrapper[];
   /** Called when an output fade finishes, to wake `settled`. */
@@ -21,6 +24,11 @@ export interface TransportDeps {
 export function createTransport(deps: TransportDeps) {
   const { ctx, timers, output } = deps;
   let playing = false;
+  /** A ticket per start, stop and fade-out, so a pass a hook interrupted with another of them stops there. A def's
+   *  hooks are the caller's code and may start or stop the graph themselves. */
+  const passes = createLatest();
+  /** The ticket of the start now playing, which a retry while playing goes on under. */
+  let started = passes.take();
   /** Cancels the output fade in flight, in either direction. */
   let cancel: (() => void) | null = null;
 
@@ -48,19 +56,26 @@ export function createTransport(deps: TransportDeps) {
     /** An output fade is in flight. */
     busy: () => cancel !== null,
     start(): void {
-      if (playing) {
-        startAll(deps.live().filter((w) => w.failed), ctx.currentTime);
-        return;
-      }
+      const retry = playing;
+      if (!retry) started = passes.take();
+      const mine = started;
       playing = true;
-      fadeOutput(1, () => {});
-      startAll(deps.live(), ctx.currentTime);
+      if (!retry) fadeOutput(1, () => {});
+      const ws = retry ? deps.live().filter((w) => w.run.failed) : deps.live();
+      // Before each source: the graph still plays this start, and the source is still in it.
+      runEach(ws, (w) => {
+        if (playing && mine() && deps.isLive(w)) startWrapper(w, ctx.currentTime);
+      });
     },
     stop(): void {
       if (!playing) return;
       playing = false;
+      const mine = passes.take();
       fadeOutput(0, () => {
-        runEach(deps.all(), (w) => stopWrapper(w, ctx.currentTime));
+        // Before each source: no start has come since; one that has leaves the rest running.
+        runEach(deps.all(), (w) => {
+          if (mine()) stopWrapper(w, ctx.currentTime);
+        });
       });
     },
     /** Playing, or an output fade is still in flight: the output may not be silent. */
@@ -69,6 +84,7 @@ export function createTransport(deps: TransportDeps) {
      *  stops mid-fade ends it, so a teardown never waits on a context that may not run again. */
     fadeOut(then: () => void): void {
       playing = false;
+      passes.drop();
       fadeOutput(0, then, atAudioTime);
     },
     /** Cancel the fade in flight and forget playing; the caller stops the sources. */
@@ -76,6 +92,7 @@ export function createTransport(deps: TransportDeps) {
       cancel?.();
       cancel = null;
       playing = false;
+      passes.drop();
     },
   };
 }

@@ -300,6 +300,56 @@ describe('createPatternPlayer', () => {
     expect(ctx._sources.map((s) => s.detune.value)).toEqual([17, 30]);
   });
 
+  it('books nothing more of a step once its detune function stops the player, and reports no step', async () => {
+    const { ctx, engine, run } = await harness();
+    const onStep = vi.fn();
+    let player: ReturnType<typeof createPatternPlayer> | null = null;
+    player = createPatternPlayer(engine, {
+      tempo: 120, length: 4, onStep,
+      detune: (step) => { if (step >= 1) player!.stop(); return 0; },
+      events: [{ step: 0, pitch: 220 }, { step: 1, pitch: 220 }, { step: 1.5, pitch: 220 }],
+    });
+    player.start(0);
+    await run(400);
+    expect(ctx._oscillators).toHaveLength(1);
+    expect(onStep.mock.calls.map((c) => c[0])).toEqual([0]);
+    expect(player.isPlaying()).toBe(false);
+  });
+
+  it('keeps an old step out of a run its detune function stopped and started', async () => {
+    const { ctx, engine, run } = await harness();
+    let player: ReturnType<typeof createPatternPlayer> | null = null;
+    let restarted = false;
+    player = createPatternPlayer(engine, {
+      tempo: 120, length: 4,
+      detune: (step) => {
+        if (step === 1 && !restarted) { restarted = true; player!.stop(); player!.start(1000); }
+        return 0;
+      },
+      events: [{ step: 1, pitch: 220 }, { step: 1.5, pitch: 220 }],
+    });
+    player.start(0);
+    await run(300);
+    expect(ctx._oscillators).toHaveLength(0);
+    await run(1000);
+    // The new run's step 1, at 1125 ms, books both of its events once.
+    expect(ctx._oscillators.map((o) => Math.round(o.started[0] * 1000))).toEqual([1125, 1188]);
+  });
+
+  it('gates and spaces a step by the tempo it had when booked, whatever its detune function sets', async () => {
+    const { engine, run, starts } = await harness();
+    let player: ReturnType<typeof createPatternPlayer> | null = null;
+    player = createPatternPlayer(engine, {
+      tempo: 120, length: 4,
+      detune: (step) => { if (step === 0) player!.setTempo(60); return 0; },
+      events: [{ step: 0, pitch: 220 }, { step: 1, pitch: 220 }],
+    });
+    player.start(0);
+    await run(500);
+    // Step 0 at 120 bpm puts step 1 125 ms later; the new tempo starts from there.
+    expect(starts()).toEqual([0, 125]);
+  });
+
   it('takes a constant detune, and a new one from the next step', async () => {
     const { ctx, engine, run } = await harness();
     const player = createPatternPlayer(engine, {

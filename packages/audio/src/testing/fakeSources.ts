@@ -38,6 +38,7 @@ export function createFakeBufferSource(now: () => number): FakeSource {
   let position = 0;
   const duration = (): number | undefined => (s.buffer as { duration?: number } | null)?.duration;
   const s: FakeSource = node('source', {
+    numberOfInputs: 0,
     buffer: null as unknown,
     loop: false,
     playbackRate: param(1),
@@ -83,6 +84,7 @@ export function createFakeBufferSource(now: () => number): FakeSource {
 /** An oscillator whose `start` and `stop` default to `now()`. */
 export function createFakeOscillator(now: () => number): FakeOscillator {
   const o: FakeOscillator = node('oscillator', {
+    numberOfInputs: 0,
     type: 'sine',
     frequency: param(440),
     detune: param(0),

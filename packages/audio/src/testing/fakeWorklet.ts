@@ -37,8 +37,10 @@ export function installFakeWorklet(ctx: FakeAudioContext): FakeWorklet {
   class FakeAudioWorkletNode {
     // A constructor returning an object makes `new` yield it, so the node a
     // target's `connectedFrom` holds is the very one the code under test has.
-    constructor(_ctx: unknown, name: string, options?: { processorOptions?: VoiceProcessorOptions }) {
+    constructor(owner: unknown, name: string, options?: { processorOptions?: VoiceProcessorOptions }) {
       const n: FakeWorkletNode = node('worklet', {
+        context: owner,
+        numberOfInputs: 0,
         name,
         processorOptions: options?.processorOptions,
         posted: [] as ToProcessor[],
