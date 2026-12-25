@@ -254,6 +254,69 @@ describe('the background relay', () => {
     expect(content.closed).toBe(false);
   });
 
+  it('says bye for the replaced panel’s session, and keeps the frames for the panel that replaced it', () => {
+    const { page, panel } = setup();
+    const first = panel(1);
+    const content = page(1);
+    first.postMessage({ type: 'yo', protocol: P, session: 'old' });
+    content.postMessage({ ...sup(root('r')), session: 'old' });
+    const second = panel(1);
+    expect(content.received).toEqual([
+      { type: 'yo', protocol: P, session: 'old' },
+      { type: 'bye', protocol: P, session: 'old' },
+    ]);
+    expect(content.closed).toBe(false);
+    // The second panel has not said yo: nothing the page says reaches it, the old session's roots included.
+    content.postMessage({ type: 'root-added', protocol: P, root: root('s'), session: 'old' });
+    expect(second.received).toEqual([]);
+    second.postMessage({ type: 'yo', protocol: P, session: 'new' });
+    content.postMessage({ ...sup(root('r')), session: 'new' });
+    expect(second.received).toEqual([{ ...sup(root('r')), session: 'new' }]);
+  });
+
+  it.each(['before', 'after'] as const)(
+    'drops a replaced panel’s late sup that arrives %s the new panel’s yo, with another frame greeted',
+    (when) => {
+      const { page, panel } = setup();
+      const first = panel(1);
+      const fast = page(1, 0);
+      const slow = page(1, 4);
+      first.postMessage({ type: 'yo', protocol: P, session: 'old' });
+      const second = panel(1);
+      const late = () => slow.postMessage({ ...sup(root('s')), session: 'old' });
+      if (when === 'before') late();
+      second.postMessage({ type: 'yo', protocol: P, session: 'new' });
+      fast.postMessage({ ...sup(root('f')), session: 'new' });
+      if (when === 'after') late();
+      expect(second.received).toEqual([{ ...sup(root('f')), session: 'new' }]);
+      // A session the relay never issued is still another panel taking the page.
+      fast.postMessage({ ...sup(root('f')), session: 'in-page' });
+      expect(second.received.at(-1)).toMatchObject({ type: 'sup', session: 'in-page' });
+    },
+  );
+
+  it('tells a tagged client a replaced panel’s late sup is not a takeover', () => {
+    const { page, panel } = setup();
+    const first = panel(1);
+    const top = page(1, 0);
+    const sub = page(1, 2);
+    first.postMessage({ type: 'yo', protocol: P, session: 'old' });
+    const transport = panel(1);
+    const client = connectDevtools({
+      send: (message) => transport.postMessage(message),
+      onMessage(listener) {
+        const receive = (message: unknown) => { if (isPageMessage(message)) listener(message); };
+        transport.onMessage.addListener(receive);
+        return () => transport.onMessage.removeListener(receive);
+      },
+    });
+    const greeting = top.received.at(-1) as Extract<PanelMessage, { type: 'yo' }>;
+    top.postMessage({ ...sup(root('main')), session: greeting.session });
+    sub.postMessage({ ...sup(root('child')), session: 'old' });
+    expect(client.state()).toMatchObject({ status: 'connected', error: null });
+    client.close();
+  });
+
   it('stops waiting on a request about a root the page says went, which the page never answers', () => {
     const { page, panel } = setup();
     const p = panel(1);

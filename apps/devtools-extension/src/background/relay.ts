@@ -18,6 +18,9 @@ interface Frame {
   roots: Map<string, DevtoolsRootInfo>;
   /** The requests passed to the frame that it has not answered, to the scoped id of the root each asks about. */
   asked: Map<number, string>;
+  /** Every session this relay greeted the frame with. Traffic tagged with one of them but not the live one is a
+   *  retired panel's, arriving late; only a session the relay never issued is another panel taking the page. */
+  issued: Set<string>;
 }
 
 interface Tab {
@@ -58,11 +61,23 @@ export function createRelay({ wake }: RelayOptions): Relay {
     t.panel?.postMessage(session === undefined ? message : { ...message, session });
   }
 
+  /** Greet `frame` with the panel's `yo`, remembering its session. */
+  function greet(t: Tab, frame: Frame): void {
+    if (!t.yo) return;
+    if (t.yo.session !== undefined) frame.issued.add(t.yo.session);
+    frame.port.postMessage(t.yo);
+  }
+
   function fromPage(t: Tab, frameId: number, frame: Frame, raw: PageMessage): void {
+    // No panel greeting is in effect, so whatever the page says belongs to a retired one; with no live session to
+    // compare against, an old session's late `sup` would otherwise reach the next panel.
+    if (!t.yo) return;
     const message = scopePageMessage(frameId, raw);
-    // Another panel's session on the frame's page: drop its traffic, but pass its `sup` on, which tells this panel
-    // the page now serves that one in its place.
-    if (message.session !== undefined && t.yo?.session !== undefined && message.session !== t.yo.session) {
+    if (message.session !== undefined && message.session !== t.yo.session) {
+      // A session this relay greeted the frame with before, its traffic arriving late: nobody's now.
+      if (frame.issued.has(message.session)) return;
+      // Another panel's session on the frame's page: drop its traffic, but pass its `sup` on, which tells this panel
+      // the page now serves that one in its place.
       if (message.type === 'sup') t.panel?.postMessage(message);
       return;
     }
@@ -102,11 +117,14 @@ export function createRelay({ wake }: RelayOptions): Relay {
     if (message.type === 'yo') {
       t.yo = message;
       t.greeted = false;
-      for (const f of t.frames.values()) f.roots.clear();
+      for (const f of t.frames.values()) {
+        f.roots.clear();
+        greet(t, f);
+      }
       wake(tabId);
-    } else if (message.type === 'bye') {
-      t.yo = null;
+      return;
     }
+    if (message.type === 'bye') t.yo = null;
     if (!('rootId' in message)) {
       for (const f of t.frames.values()) f.port.postMessage(message);
       return;
@@ -150,7 +168,8 @@ export function createRelay({ wake }: RelayOptions): Relay {
       replaced.port.disconnect();
       drop(t, frameId, replaced);
     }
-    const frame: Frame = { port, roots: new Map(), asked: new Map() };
+    // The same document may still answer a session the replaced script carried.
+    const frame: Frame = { port, roots: new Map(), asked: new Map(), issued: new Set(replaced?.issued) };
     t.frames.set(frameId, frame);
     port.onMessage.addListener((m) => { if (isPageMessage(m)) fromPage(t, frameId, frame, m); });
     port.onDisconnect.addListener(() => {
@@ -159,7 +178,26 @@ export function createRelay({ wake }: RelayOptions): Relay {
       drop(t, frameId, frame);
       prune(tabId);
     });
-    if (t.yo) port.postMessage(t.yo);
+    greet(t, frame);
+  }
+
+  /**
+   * End the panel's greeting on every frame, as a panel that went or was replaced: the page hears the same `bye`,
+   * naming its session, and the tab keeps its frames' ports with a clean handshake for the next panel to greet.
+   */
+  function retire(t: Tab): void {
+    if (t.yo) {
+      const bye: PanelMessage = {
+        type: 'bye', protocol: t.yo.protocol, ...(t.yo.session !== undefined ? { session: t.yo.session } : {}),
+      };
+      for (const f of t.frames.values()) f.port.postMessage(bye);
+    }
+    t.yo = null;
+    t.greeted = false;
+    for (const f of t.frames.values()) {
+      f.roots.clear();
+      f.asked.clear();
+    }
   }
 
   function connectPanel(port: PortLike): void {
@@ -172,22 +210,17 @@ export function createRelay({ wake }: RelayOptions): Relay {
       t = tab(tabId);
       // Told rather than dropped: a panel whose port drops reconnects, and would take the tab back.
       t.panel?.postMessage(REPLACED);
+      // The old panel's session goes with it, and the requests in flight were its, numbered by its transport; this
+      // one's may reuse their ids. Its disconnect, which follows, is no longer the tab's panel going.
+      retire(t);
       t.panel = port;
-      // The requests in flight were the old panel's, numbered by its transport; this one's may reuse their ids.
-      for (const f of t.frames.values()) f.asked.clear();
       wake(tabId);
     });
     port.onDisconnect.addListener(() => {
       if (!t || t.panel !== port) return;
-      const bye: PanelMessage = {
-        type: 'bye', protocol: t.yo?.protocol ?? DEVTOOLS_PROTOCOL, ...(t.yo?.session !== undefined ? { session: t.yo.session } : {}),
-      };
+      retire(t);
       t.panel = null;
-      t.yo = null;
-      for (const f of t.frames.values()) {
-        f.port.postMessage(bye);
-        f.port.disconnect();
-      }
+      for (const f of t.frames.values()) f.port.disconnect();
       t.frames.clear();
       prune(tabId);
     });
