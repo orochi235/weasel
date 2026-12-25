@@ -310,6 +310,14 @@ describe('picking and deleting parts', () => {
     expect(held).toEqual([]);
   });
 
+  it('hands a host commit no edit to a sequence a sibling part locks', () => {
+    const scene = sceneOf();
+    scene.setLocked('seq/msg:m5' as never, true);
+    const commit = vi.fn();
+    run(createSequenceDeleteAction({ commit }), { scene, operands: { ...selectionOf(['seq/head:a']), adapterMethods: {} } }, {});
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('is one undo entry over several sequences and other nodes, which puts the selection back', () => {
     const scene = sceneOf();
     for (const spec of sequenceSpecs(data, { id: 'other', at: { x: 2000, y: 0 } })) scene.add(spec as never);

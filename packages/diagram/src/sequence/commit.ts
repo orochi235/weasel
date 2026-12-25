@@ -185,10 +185,17 @@ export interface SequenceEditOptions extends SequenceDrawOptions {
   id?: string;
 }
 
-/** `opts.commit`, or {@link commitSequence} against the scene the edit's deps hold, drawn with `opts`. */
+/**
+ * `opts.commit`, or {@link commitSequence} against the scene the edit's deps hold, drawn with `opts`. An edit to a
+ * root the deps' scene holds locked, by the root or any part, is dropped before either sees it: a lock on any part
+ * holds the whole sequence, whoever commits the edit.
+ */
 export function sequenceCommitOf(opts: SequenceEditOptions): (edit: SequenceEdit, ctx: Pick<InvocationCtx, 'deps'>) => void {
-  return opts.commit ?? ((edit, ctx) => {
+  const commit = opts.commit;
+  return (edit, ctx) => {
     const scene = ctx.deps.scene as AnyScene | undefined;
-    if (scene !== undefined) commitSequence(scene, edit.id, edit.data, edit.label, opts);
-  });
+    if (scene !== undefined && scene.get(edit.id as never) !== undefined && sequenceLocked(scene, edit.id)) return;
+    if (commit !== undefined) commit(edit, ctx);
+    else if (scene !== undefined) commitSequence(scene, edit.id, edit.data, edit.label, opts);
+  };
 }
