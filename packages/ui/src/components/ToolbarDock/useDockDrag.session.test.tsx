@@ -150,3 +150,16 @@ describe('the drop mark in a row a stylesheet sets right to left', () => {
     expect(marked).toHaveAttribute('data-dock-rtl');
   });
 });
+
+describe('the bars a drag passes over', () => {
+  it('are not asked to render again as the pointer moves', () => {
+    const calls: Record<string, number> = {};
+    const counted = bars.map((b) => ({ ...b, render: (o: Parameters<typeof b.render>[0]) => { calls[b.id] = (calls[b.id] ?? 0) + 1; return b.render(o); } }));
+    setup(start([['file', 'view', 'shape']]), counted);
+    press(handle('File'), [50, 15], [[60, 15]]);
+    const lifted = { ...calls };
+    for (const p of [[100, 15], [190, 15], [260, 15], [150, 45]] as const) fireEvent.pointerMove(document, pt(...p));
+    expect(calls).toEqual(lifted);
+    release([150, 45]);
+  });
+});

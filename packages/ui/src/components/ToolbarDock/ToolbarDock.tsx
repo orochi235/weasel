@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { getOwn, isDev } from '@weasel-js/registry';
+import { createPart, getOwn, isDev } from '@weasel-js/registry';
 import type { BarOrientation } from '../Bar';
 import { useBarHosts } from './barHosts';
 import { DockBarContext } from './dockContext';
@@ -140,10 +140,20 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
   );
 }
 
+/** What each bar object was found to draw, by orientation: its `render` is probed once per bar object and orientation. */
+const drawsOf = createPart((_bar: DockBar) => new Map<BarOrientation, boolean>());
+
 /** Whether `bar` draws anything in `orientation`. */
 function drawsIn(bar: DockBar | undefined, orientation: BarOrientation): boolean {
-  const out = bar?.render(orientation);
-  return out != null && out !== false;
+  if (!bar) return false;
+  const known = drawsOf(bar);
+  let draws = known.get(orientation);
+  if (draws === undefined) {
+    const out = bar.render(orientation);
+    draws = out != null && out !== false;
+    known.set(orientation, draws);
+  }
+  return draws;
 }
 
 /** The orientation each placed bar is drawn in where it is now: its dock's, or the one it floats with. */
