@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OverlayTriggerStateContext } from 'react-aria-components';
 import { Pressable } from '../Pressable';
@@ -83,6 +83,8 @@ describe('Callout with only defaultOpen', () => {
 
     it(`${modal ? 'stays up through' : 'closes on'} an outside click (${name})`, async () => {
       const { onOpenChange, onDismiss } = subject();
+      // A non-modal popover gives up on the click as focus leaves it, so focus starts inside, as after any use.
+      act(() => screen.getByRole(role(modal)).focus());
       await userEvent.setup().click(screen.getByText('outside'));
       if (modal) {
         expect(screen.getByRole('alertdialog')).toBeTruthy();
