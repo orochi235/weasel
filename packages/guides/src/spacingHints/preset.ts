@@ -1,4 +1,4 @@
-import type { FeaturePreset, SnapSource, SurfaceContribution } from '@weasel-js/core';
+import type { FeaturePreset, PresetBuild, SnapSource } from '@weasel-js/core';
 import type { TargetFilter } from '../sources/targets';
 import { alignmentSnapSource } from '../sources/alignment';
 import { spacingSnapSource } from '../sources/spacing';
@@ -34,7 +34,8 @@ const sourceId = (preset: string | undefined, kind: string): { id?: string } =>
  * Spacing hints as one `<SceneCanvas features>` preset: snap sources for
  * equal spacing between siblings and, if asked, alignment to their edges
  * and centers, whose marks the canvas's snap readout draws; and holding Alt
- * over a shape measures its distance from the selection.
+ * over a shape measures its distance from the selection. One preset serves any
+ * number of canvases: each builds a readout of its own (`build`).
  */
 export function createSpacingHintsPreset(opts: SpacingHintsOptions = {}): FeaturePreset {
   const id = opts.id ?? 'spacingHints';
@@ -48,11 +49,13 @@ export function createSpacingHintsPreset(opts: SpacingHintsOptions = {}): Featur
     ...((opts.spacing ?? true) ? [spacingSnapSource({ ...own, ...sourceId(opts.id, 'spacing') })] : []),
     ...((opts.align ?? false) ? [alignmentSnapSource({ ...own, ...sourceId(opts.id, 'alignment') })] : []),
   ];
-  const contributions: SurfaceContribution[] = [];
-  if (opts.readout !== false) {
-    contributions.push(createDistanceReadoutContribution({
-      ...sourceId(opts.id, 'readout'), ...(opts.filter === undefined ? {} : { filter: opts.filter }), ...opts.readout, ...color,
-    }));
-  }
-  return { id, snapSources, contributions };
+  const readout = opts.readout;
+  if (readout === false) return { id, snapSources };
+  // The readout holds what one canvas shows, so each canvas the preset runs on builds its own.
+  const build = (): PresetBuild => ({
+    contributions: [createDistanceReadoutContribution({
+      ...sourceId(opts.id, 'readout'), ...(opts.filter === undefined ? {} : { filter: opts.filter }), ...readout, ...color,
+    })],
+  });
+  return { id, snapSources, build };
 }

@@ -67,6 +67,10 @@ export function createRulersPointerAction(ctx: RulersActionCtx): Action {
   });
 }
 
+/** The canvas's size, or `undefined` while the rulers have not heard it. */
+const canvasOf = (state: RulersState): { width: number; height: number } | undefined =>
+  state.width > 0 && state.height > 0 ? { width: state.width, height: state.height } : undefined;
+
 const hitOf = (affordance: unknown): RulerHit | null =>
   (affordance as { payload?: RulerHit } | null | undefined)?.payload ?? null;
 
@@ -91,8 +95,8 @@ function guideEdit(store: GuideStore, moving: Guide | null, to: Guide | null): O
  * dropping it on either ruler removes it. Either way the guide goes through a
  * `point` session of the `snap` dep, so it lands on whatever the canvas snaps
  * to, shows in the rulers' `draft` while the drag runs, and changes on release
- * as one undo step. A new guide released back over its own ruler places
- * nothing.
+ * as one undo step. A new guide released back over its own ruler, the corner
+ * box included, places nothing; over the other ruler it is placed.
  */
 export function createRulersGuideAction(ctx: RulersActionCtx): Action {
   return {
@@ -109,21 +113,33 @@ export function createRulersGuideAction(ctx: RulersActionCtx): Action {
         const moving = hit.part === 'guide' ? hit.guide : null;
         const axis = hit.part === 'guide' ? hit.guide.axis : guideAxisOf(hit.part);
         const id = moving ? moving.id : ctx.newGuideId();
-        // A new guide comes off its own ruler; a placed one goes back onto either.
-        const onRuler = (part: RulerPart | null): boolean => (moving ? part !== null : part === hit.part);
+        // A new guide comes off its own ruler, the corner where the strips meet
+        // being part of it; a placed one goes back onto either.
+        const onRuler = (part: RulerPart | null): boolean => (moving ? part !== null : part === hit.part || part === 'corner');
         const deps = start.deps;
         const press = start.drag?.start ?? start.world;
-        const snap = deps.snap?.begin({ gesture: 'point', press, ...(moving ? { ids: [moving.id] } : {}) }) ?? null;
+        // A placed guide moves by the pointer's travel, not to the pointer: the
+        // press may be a few px beside its line. This is where its line is now.
+        const line = (p: Point): Point => {
+          if (moving === null) return p;
+          const at = moving.offset + (p[axis] - press[axis]);
+          return axis === 'x' ? { x: at, y: p.y } : { x: p.x, y: at };
+        };
+        const snap = deps.snap?.begin({ gesture: 'point', press: line(press), ...(moving ? { ids: [moving.id] } : {}) }) ?? null;
         let guide: Guide | null = moving;
         const follow = (at: InvocationCtx): void => {
           const p = at.drag?.current ?? at.world;
           const view = deps.view?.get();
           const s = view ? viewWorldToScreen(view, p) : null;
-          const back = s !== null && onRuler(rulerPartAt(s.x, s.y, ctx.size));
-          const landed = back ? null : snap ? snap.at(p, snapMods(at)).point : p;
+          const back = s !== null && onRuler(rulerPartAt(s.x, s.y, ctx.size, canvasOf(ctx.get())));
+          // Over a ruler the guide is gone, and so are the marks of its last snap:
+          // a suspended frame clears them and keeps the session for the way back.
+          if (back) snap?.at(line(p), { ...snapMods(at), suspend: true });
+          const landed = back ? null : snap ? snap.at(line(p), snapMods(at)).point : line(p);
           guide = landed === null ? null : { ...moving, id, axis, offset: landed[axis] };
           ctx.set({ draft: guide, pointer: p });
         };
+        ctx.set({ moving: moving?.id ?? null });
         follow(start);
         return {
           kind: 'guide',
@@ -132,10 +148,10 @@ export function createRulersGuideAction(ctx: RulersActionCtx): Action {
           onEnd: (end, reason) => {
             try {
               if (reason === 'commit') follow(end);
-              ctx.set({ draft: null });
               const op = reason === 'commit' ? guideEdit(ctx.guides, moving, guide) : null;
               if (op) commit(deps, op);
             } finally {
+              ctx.set({ draft: null, moving: null });
               snap?.end();
             }
           },

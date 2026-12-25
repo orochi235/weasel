@@ -55,8 +55,9 @@ export interface ComputeSliceResult {
   /**
    * The selection after the cut: the cut sources dropped, the pieces of each
    * selected one added, everything else kept. `null` when no selection was
-   * given or nothing was cut. It is not an op, so the caller sets it after
-   * the batch commits; undo restores the one before either way.
+   * given or nothing was cut. It is not an op: hand it to the commit with the
+   * ops (`commitOps`' `select`), so the selection change joins their undo
+   * entry and undo restores the selection from before the cut.
    */
   nextSelection: string[] | null;
 }

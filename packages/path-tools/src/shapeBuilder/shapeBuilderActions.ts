@@ -1,6 +1,6 @@
 import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
-import type { NodeId, PathOverlay, TransientPath } from '@weasel-js/core';
+import { NodeOutlineError, withoutPageStructure, type NodeId, type PathOverlay, type TransientPath } from '@weasel-js/core';
 import { facesAlong, planShapeBuilder, type ShapeBuilderMode, type ShapeBuilderPlan } from './shapeBuilder';
 import type { Point } from '@weasel-js/geom';
 import type {} from '../actionParamSchema';
@@ -9,6 +9,28 @@ import { handBackOperands } from '../shared/handBackOperands';
 
 /** Screen pixels between the points a drag is sampled at for the faces it crosses. */
 const SAMPLE_PX = 2;
+
+/** What `resolveOperand` cuts operand `id` from: its world path, paint and stroke frame, or its outline's geometry
+ *  (whole, or split by paint where strokes count) and stroke frame. Throws `NodeOutlineError` as the outline does. */
+function operandKey(adapter: NonNullable<ActionDeps['booleansAdapter']>, id: NodeId, o: BooleanOpOptions): unknown {
+  const frame = adapter.getStrokeFrame?.(id) ?? null;
+  const path = adapter.getWorldPath(id);
+  if (path) return [path, adapter.getPaint?.(id) ?? null, frame];
+  const outline = adapter.getOutline?.(id);
+  if (!outline) return null;
+  return [(o.strokes ?? 'ignore') === 'ignore' ? outline.path() : outline.parts(), frame];
+}
+
+/** The plan's key: the options and each operand's source, back to front. Null when an outline cannot be built yet,
+ *  which is no key at all: nothing is cached under it. */
+function keyOf(adapter: NonNullable<ActionDeps['booleansAdapter']>, o: BooleanOpOptions, stacked: readonly NodeId[]): string | null {
+  try {
+    return JSON.stringify([o, stacked.map((id) => [id, operandKey(adapter, id, o)])]);
+  } catch (err) {
+    if (err instanceof NodeOutlineError) return null;
+    throw err;
+  }
+}
 
 /** The operands' faces, recomputed only when what they are cut from, or its stacking, changes. */
 function createPlanCache(opts: () => BooleanOpOptions) {
@@ -21,16 +43,15 @@ function createPlanCache(opts: () => BooleanOpOptions) {
       if (!adapter) return null;
       const scale = deps.view?.get().scale;
       const o = { ...opts(), ...(scale ? { scale } : {}) };
-      const sel = [...(deps.operands?.get() ?? adapter.getSelection())] as NodeId[];
+      const sel = operandsOf(deps, adapter);
       const stacked = [...sel].sort((a, b) => adapter.compareZ(a, b));
-      const next = JSON.stringify([o, stacked.map((id) => [
-        id, adapter.getWorldPath(id) ?? (adapter.getOutline?.(id) ? adapter.getNode(id) : null) ?? null, adapter.getPaint?.(id) ?? null,
-      ])]);
-      if (next !== key || adapter !== keyedOn) {
-        key = next;
-        keyedOn = adapter;
+      const next = keyOf(adapter, o, stacked);
+      if (next === null || next !== key || adapter !== keyedOn) {
         const planned = planShapeBuilder(adapter, o, sel);
         plan = planned.kind === 'faces' ? planned : null;
+        // A plan that failed for an outline still loading is not kept, so the next hover or click tries again.
+        key = planned.kind === 'failed' && planned.reason === 'outlines' ? null : next;
+        keyedOn = adapter;
       }
       return plan;
     },
@@ -42,9 +63,17 @@ function createPlanCache(opts: () => BooleanOpOptions) {
   };
 }
 
+/** What the tool cuts: the host's operands, else the adapter's selection, less pages and the page run, which the
+ *  stock adapter's `getSelection` and every other action reading operands leave out too. */
+function operandsOf(deps: ActionDeps, adapter: NonNullable<ActionDeps['booleansAdapter']>): NodeId[] {
+  const ids = (deps.operands?.get() ?? adapter.getSelection()) as readonly NodeId[];
+  return [...withoutPageStructure({ get: (id) => adapter.getNode(id) as never }, ids)];
+}
+
 const enoughSelected = (deps: ActionDeps | undefined): true | ActionDisabledReason => {
-  if (!deps?.booleansAdapter) return ActionDisabledReason.NotApplicable;
-  return (deps.operands?.get().length ?? 0) >= 2 ? true : ActionDisabledReason.SelectionRequired;
+  const adapter = deps?.booleansAdapter;
+  if (!deps || !adapter) return ActionDisabledReason.NotApplicable;
+  return deps.operands && operandsOf(deps, adapter).length >= 2 ? true : ActionDisabledReason.SelectionRequired;
 };
 
 /** What the tool reads on every gesture: how operands are taken, and what a

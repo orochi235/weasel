@@ -18,8 +18,9 @@ import { heldPathWarpOf, resolvePathWarp } from './pathWarp';
 import { splitByWarp } from './warpTargets';
 import { readWarpSettings, warpSettingsParams } from './warpSettingsForm';
 import {
-  configureWarpAction, createAddPinAction, createWarpDragAction, expandWarpAction, type WarpHandleScratch,
+  configureWarpAction, createWarpDragAction, expandWarpAction, type WarpHandleScratch,
 } from './warpActions';
+import { createAddPinAction } from './warpPinActions';
 import * as ops from '@weasel-js/core/ops';
 
 type S = AnyScene;
@@ -82,6 +83,49 @@ describe('plane', () => {
     const data = handle.previewData!('a');
     handle.onMove?.(ctx(scene, to, drag(to)));
     expect(handle.previewData!('a')).toBe(data);
+  });
+
+  /** A plane drag of the fresh warp's corner 2 from (100, 100), as a held handle. */
+  function cornerDrag(scene: S) {
+    const from = { x: 100, y: 100 };
+    const drag = (at: { x: number; y: number }) => ({
+      start: from, current: at, delta: { x: at.x - from.x, y: at.y - from.y },
+      affordance: { kind: 'layer:warp-plane', payload: { warpId: null, index: 2 } },
+    });
+    const handle = (createWarpDragAction('plane').invoker as OngoingInvoker).start(ctx(scene, from, drag(from)), { params: {} });
+    return {
+      move: (to: { x: number; y: number }) => handle.onMove?.(ctx(scene, to, drag(to))),
+      end: (to: { x: number; y: number }) => handle.onEnd?.({ ...ctx(scene, to, drag(to)), deps: {} as never }, 'commit'),
+      replay: (params: Record<string, unknown>) => handle.replay?.(params),
+    };
+  }
+
+  it('commits the corner where the drag is released, past the last move, and replays from there', () => {
+    const scene = makeScene();
+    const d = cornerDrag(scene);
+    d.move({ x: 120, y: 110 });
+    d.end({ x: 130, y: 120 });
+    expect(anchorsOf(scene)[2]).toEqual({ x: 130, y: 120 });
+    // The last-operation panel replays over the scene as it was before the drag.
+    scene.undo();
+    expect(anchorsOf(scene)[2]).toEqual({ x: 100, y: 100 });
+    d.replay({});
+    expect(anchorsOf(scene)[2]).toEqual({ x: 130, y: 120 });
+  });
+
+  it('keeps an edit a host made to the target while the drag was held, and undo goes back to it', () => {
+    const scene = makeScene();
+    const d = cornerDrag(scene);
+    d.move({ x: 120, y: 110 });
+    const node = scene.get(asNodeId('a'))!;
+    const filled = { ...(node.data as object), fill: 'red' };
+    commitOps(depsOf(scene), [ops.setData({ id: node.id, from: node.data, to: filled, label: 'Fill' })], 'Fill');
+    d.end({ x: 120, y: 110 });
+    expect((scene.get(asNodeId('a'))!.data as { fill?: string }).fill).toBe('red');
+    expect(heldPathWarpOf(scene.get(asNodeId('a'))!.data)?.warp.kind).toBe('plane');
+    scene.undo();
+    expect((scene.get(asNodeId('a'))!.data as { fill?: string }).fill).toBe('red');
+    expect(heldPathWarpOf(scene.get(asNodeId('a'))!.data)).toBeNull();
   });
 
   it('makes a plane warp on the first corner drag and moves that corner of the shape', () => {
@@ -225,6 +269,47 @@ describe('pin.addPin', () => {
   });
 });
 
+describe('pin.addPin over several selected paths', () => {
+  function twoSquares(): S {
+    const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();
+    return createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      initial: [['a', 0], ['b', 150]].map(([id, x]) => ({
+        id: asNodeId(id as string), kind: 'mark' as const, layer: 'main' as const,
+        pose: { x: x as number, y: 0, width: 100, height: 100 }, data: { path },
+      })),
+    }) as unknown as S;
+  }
+  const pinAt = (scene: S, operands: string[], press: { x: number; y: number }) =>
+    (createAddPinAction().invoker as ImmediateInvoker).run(
+      { scene, operands: { get: () => operands, set: () => {}, clear: () => {} } } as never, { press },
+    );
+  const pinsOf = (scene: S, id: string) => {
+    const held = heldPathWarpOf(scene.get(asNodeId(id))!.data);
+    return held?.warp.kind === 'pin' ? held.warp.pins.length : 0;
+  };
+
+  it('adds the pin only to the separately warped path the click lands in', () => {
+    const scene = twoSquares();
+    pinAt(scene, ['a'], { x: 50, y: 50 });
+    pinAt(scene, ['b'], { x: 200, y: 50 });
+    expect(heldPathWarpOf(scene.get(asNodeId('a'))!.data)!.id).not.toBe(heldPathWarpOf(scene.get(asNodeId('b'))!.data)!.id);
+    pinAt(scene, ['a', 'b'], { x: 20, y: 20 });
+    expect([pinsOf(scene, 'a'), pinsOf(scene, 'b')]).toEqual([2, 1]);
+    // Inside neither: the nearest outline's warp, b's.
+    pinAt(scene, ['a', 'b'], { x: 140, y: 50 });
+    expect([pinsOf(scene, 'a'), pinsOf(scene, 'b')]).toEqual([2, 2]);
+  });
+
+  it('adds the pin to every path sharing the warp clicked', () => {
+    const scene = twoSquares();
+    pinAt(scene, ['a', 'b'], { x: 50, y: 50 });
+    expect(heldPathWarpOf(scene.get(asNodeId('a'))!.data)!.id).toBe(heldPathWarpOf(scene.get(asNodeId('b'))!.data)!.id);
+    pinAt(scene, ['a', 'b'], { x: 200, y: 80 });
+    expect([pinsOf(scene, 'a'), pinsOf(scene, 'b')]).toEqual([2, 2]);
+  });
+});
+
 describe('paths warped together', () => {
   /** Two 100×100 squares on `data.path`, `a` at the origin and `b` at (150, 0), both selected. */
   function pairScene(): S {
@@ -283,6 +368,40 @@ describe('paths warped together', () => {
     expect(boundsOfPath(resolveEditablePathOf(scene.get(asNodeId('b')) as never) as PolygonPath).y).toBeLessThan(0);
     // The parting is written down once a parted warp is edited.
     expect(heldPathWarpOf(scene.get(asNodeId('b'))!.data)!.id).toBe(ids.get('b'));
+  });
+});
+
+describe('paths warped together far from the origin', () => {
+  it('part once one moves five units alone, and stay joined unmoved', () => {
+    const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      initial: ['a', 'b'].map((id, i) => ({
+        id: asNodeId(id), kind: 'mark' as const, layer: 'main' as const,
+        pose: { x: 10000 + 150 * i, y: 0, width: 100, height: 100 }, data: { path },
+      })),
+    }) as unknown as S;
+    const deps = { scene, operands: { get: () => ['a', 'b'], set: () => {}, clear: () => {} } } as unknown as InvocationCtx['deps'];
+    const from = { x: 10250, y: 100 }, to = { x: 10270, y: 120 };
+    const d = (at: { x: number; y: number }) => ({
+      start: from, current: at, delta: { x: at.x - from.x, y: at.y - from.y },
+      affordance: { kind: 'layer:warp-plane', payload: { warpId: null, index: 2 } },
+    });
+    const c = (at: { x: number; y: number }): InvocationCtx => ({
+      world: at, modifiers: { alt: false, ctrl: false, meta: false, shift: false }, deps, drag: d(at),
+    });
+    const handle = (createWarpDragAction('plane').invoker as OngoingInvoker).start(c(from), { params: {} });
+    handle.onMove?.(c(to));
+    handle.onEnd?.(c(to), 'commit');
+    const groupIds = () => new Map(splitByWarp(operandPathNodes(deps), 'plane').held.map((t) => [String(t.node.id), t.held.id]));
+    const joined = groupIds();
+    expect(joined.get('a')).toBe(joined.get('b'));
+
+    const a = scene.get(asNodeId('a'))!;
+    const moved = { ...(a.pose as RectPose), x: (a.pose as RectPose).x + 5 };
+    commitOps(deps, [ops.setPose({ id: a.id, from: a.pose, to: moved, label: 'Move' })], 'Move');
+    const parted = groupIds();
+    expect(parted.get('a')).not.toBe(parted.get('b'));
   });
 });
 

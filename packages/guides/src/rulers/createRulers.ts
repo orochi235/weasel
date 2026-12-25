@@ -85,11 +85,12 @@ export function createRulers(opts: RulersOptions): Rulers {
   // The canvas repaints on this one: only for the draft guide it draws, not every pointer move.
   const draftChanged = createEmitter();
   const initial = (): RulersState =>
-    ({ view: null, width: 0, height: 0, pointer: null, frame: documentRulerFrame(opts.root, opts.origin), draft: null });
+    ({ view: null, width: 0, height: 0, pointer: null, frame: documentRulerFrame(opts.root, opts.origin), draft: null, moving: null });
   let state: RulersState = initial();
   const set = (patch: Partial<RulersState>): void => {
     if (Object.entries(patch).every(([k, v]) => state[k as keyof RulersState] === v)) return;
-    const draftMoved = 'draft' in patch && patch.draft !== state.draft;
+    // `moving` changes what `settled` leaves out, so the canvas repaints for it too.
+    const draftMoved = ('draft' in patch && patch.draft !== state.draft) || ('moving' in patch && patch.moving !== state.moving);
     state = { ...state, ...patch };
     changed.emit();
     if (draftMoved) draftChanged.emit();
@@ -115,7 +116,7 @@ export function createRulers(opts: RulersOptions): Rulers {
     { spec: { kind: 'drag', target: { kindOf: onRuler }, mods: ANY_MODS }, actionId: guide.id, opts: { id: `${id}.drag` } },
   ];
   const draftLayer = createGuidesLayer({
-    getGuides: () => (state.draft ? [state.draft] : []), extent: 'full', id: `${id}-draft`, label: 'Guide being placed',
+    getGuides: () => (state.draft ? [state.draft] : []), id: `${id}-draft`, label: 'Guide being placed',
     subscribe: (listener) => draftChanged.subscribe(listener),
     ...(opts.guideColor ? { color: opts.guideColor } : {}),
   });
@@ -128,7 +129,7 @@ export function createRulers(opts: RulersOptions): Rulers {
     eligibility: { always: true },
     actions: [pointer, guide],
     bindings,
-    layers: [draftLayer, createRulersHitLayer(hitLayerId, size, opts.guides.getGuides)],
+    layers: [draftLayer, createRulersHitLayer(hitLayerId, size, () => opts.guides.getGuides())],
     attach: (canvas) => {
       if (api !== null) throw new Error(`[guides] rulers '${id}' are attached to a canvas already; createRulers serves one canvas, so build one per canvas`);
       api = canvas;
@@ -143,8 +144,8 @@ export function createRulers(opts: RulersOptions): Rulers {
   };
 
   const settled = (guides: readonly Guide[]): readonly Guide[] => {
-    const moving = state.draft?.id;
-    return moving === undefined || !guides.some((g) => g.id === moving) ? guides : guides.filter((g) => g.id !== moving);
+    const moving = state.moving;
+    return moving == null || !guides.some((g) => g.id === moving) ? guides : guides.filter((g) => g.id !== moving);
   };
   const yAxis = opts.yAxis ?? 'down';
   return {

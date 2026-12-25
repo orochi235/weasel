@@ -11,8 +11,9 @@ import { loadTestFont, outlineScene, registerTestFont, TEXT } from '../shared/te
 import { loadFontOutlines } from '@weasel-js/font';
 import { heldPathWarpOf } from './pathWarp';
 import {
-  configureWarpAction, createAddPinAction, createRemovePinAction, createWarpDragAction, expandWarpAction, type WarpHandleScratch,
+  configureWarpAction, createWarpDragAction, expandWarpAction, type WarpHandleScratch,
 } from './warpActions';
+import { createAddPinAction, createRemovePinAction } from './warpPinActions';
 import { createActionDeps, type Action } from '@weasel-js/routing';
 import type { DepRegistry } from '@weasel-js/routing/react';
 import { kneadAction } from '../knead/knead';
@@ -154,6 +155,25 @@ describe('a warp over selected text', () => {
     expect(scene.history.entries().undo.map((e) => e.label)).toEqual(['Plane Warp']);
   });
 
+  it('takes in text whose face loads while the control is held still, at the release', async () => {
+    registerTestFont();
+    const { scene, deps } = textScene();
+    const from = { x: 200, y: 120 }, to = { x: 240, y: 160 };
+    const drag = (at: { x: number; y: number }) => ({
+      start: from, current: at, delta: { x: at.x - from.x, y: at.y - from.y },
+      affordance: { kind: 'layer:warp-plane', payload: { warpId: null, index: 2 } },
+    });
+    const ctx = (at: { x: number; y: number }) => ({ deps, world: at, drag: drag(at) }) as unknown as InvocationCtx;
+    const handle = (createWarpDragAction('plane').invoker as OngoingInvoker).start(ctx(from), { params: {} });
+    handle.onMove?.(ctx(to));
+    await loadFontOutlines('sm-inter');
+    await new Promise((r) => setTimeout(r, 0));
+    handle.onEnd?.(ctx(to), 'commit');
+    expect(scene.get(asNodeId('t'))).toBeUndefined();
+    expect(scene.renderOrderNodes().some((n) => heldPathWarpOf(n.data))).toBe(true);
+    expect(scene.history.entries().undo.map((e) => e.label)).toEqual(['Plane Warp']);
+  });
+
   it('leaves text whose face is still loading alone when a pin is placed on it, and says so', () => {
     registerTestFont();
     const { scene, deps, notices } = textScene();
@@ -187,6 +207,25 @@ describe('a warp over selected text', () => {
       expect(warped.length).toBeGreaterThan(0);
       expect(operands.get().length).toBeGreaterThan(0);
     }
+  });
+
+  it('converts the text for a pin only when the click picks the warp the text would join', () => {
+    const { scene, deps } = textScene();
+    scene.add({ id: asNodeId('p'), kind: 'mark', layer: 'default', pose: { x: 400, y: 0, width: 100, height: 100 }, data: { path: square(400) } } as never);
+    const pin = (ids: string[], press: { x: number; y: number }) =>
+      (createAddPinAction().invoker as ImmediateInvoker).run({ ...(deps as object), operands: createOperandList(ids.map(asNodeId)) } as never, { press } as never);
+    pin(['p'], { x: 450, y: 50 });
+    const pins = () => {
+      const held = heldPathWarpOf(scene.get(asNodeId('p'))!.data);
+      return held?.warp.kind === 'pin' ? held.warp.pins.length : 0;
+    };
+    expect(pins()).toBe(1);
+    pin(['p', 't'], { x: 420, y: 20 });
+    expect(pins()).toBe(2);
+    expect(scene.get(asNodeId('t'))?.data.text).toBe('Hi');
+    pin(['p', 't'], { x: 50, y: 50 });
+    expect(pins()).toBe(2);
+    expect(scene.get(asNodeId('t'))).toBeUndefined();
   });
 
   it('converts the text when a pin is placed on it', () => {

@@ -44,6 +44,12 @@ const NO_KEYS: ModifierState = { alt: false, ctrl: false, meta: false, shift: fa
 /** What the click that finishes the curve open is held with. */
 const FINISH_CLICK_MODS = { mod: true, shift: 'optional' } as const;
 
+/** What the click that places a corner is held with. */
+const CORNER_CLICK_MODS = { alt: true, shift: 'optional' } as const;
+
+/** The kind of point a click made with `keys` held places: what the cursor previews. */
+const kindClickedWith = (keys: ModifierState): SpiroKind => (keysMatch(keys, CORNER_CLICK_MODS) ? 'corner' : 'smooth');
+
 /** The spiro tool's actions; `discard`, which drops every point placed and
  *  ends the cursor's pointer follow and snap session; and `reach`, which sets how near the first point, in screen px, a
  *  click closes the curve, aiming the hint of one in progress again. Each point placed, and the
@@ -70,7 +76,7 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
     const view = (at && followed?.rootView?.viewFor?.(at.viewId)) ?? followed?.view;
     const keys = follower.held()?.get() ?? NO_KEYS;
     const p = at ? snaps.trail(followed?.snap, at.world, at.viewId, scratch.points.at(-1), snapMods({ modifiers: keys })) : null;
-    scratch.cursor = p ? { ...p, kind: 'smooth' } : null;
+    scratch.cursor = p ? { ...p, kind: kindClickedWith(keys) } : null;
     scratch.closeHint = p !== null && nearFirst(p.x, p.y, view) && !keysMatch(keys, FINISH_CLICK_MODS);
     host.repaint();
   };
@@ -193,7 +199,7 @@ export function useSpiroTool(options: UseSpiroToolOptions = {}): Tool {
     onDeactivate: discard,
     bindings: [
       { spec: { kind: 'click', mods: { shift: 'optional' } }, actionId: 'spiro.placePoint', opts: { id: 'spiro.placePoint' } },
-      { spec: { kind: 'click', mods: { alt: true, shift: 'optional' } }, actionId: 'spiro.placePoint', opts: { id: 'spiro.placeCorner', params: { kind: 'corner' } } },
+      { spec: { kind: 'click', mods: CORNER_CLICK_MODS }, actionId: 'spiro.placePoint', opts: { id: 'spiro.placeCorner', params: { kind: 'corner' } } },
       { spec: { kind: 'click', mods: FINISH_CLICK_MODS }, actionId: 'spiro.finish', opts: { id: 'spiro.finish.click' } },
       { spec: { kind: 'doubleClick', mods: { shift: 'optional', alt: 'optional' } }, actionId: 'spiro.finish', opts: { id: 'spiro.finish.doubleClick', params: { viaDoubleClick: true } } },
       { spec: { kind: 'key', key: 'Enter' }, actionId: 'spiro.finish', opts: { id: 'spiro.finish.key' } },

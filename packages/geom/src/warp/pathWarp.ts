@@ -79,7 +79,10 @@ export function resizeCloth(warp: ClothWarp, rows: number, cols: number): ClothW
   return { ...warp, mesh: meshGridFrom(clothUvMap(warp), rows, cols) };
 }
 
-function clothUvMap(warp: ClothWarp): UvMap {
+/** Where `warp`'s mesh puts each point of the unit square, `(u, v)` in [0, 1]², by its `mapping`: the map a cloth
+ *  warp applies once its box is laid on the square. Sampling it directly draws the mesh even over a box of no width
+ *  or height. */
+export function clothUvMap(warp: ClothWarp): UvMap {
   return warp.mapping === 'coons' ? coonsMesh(warp.mesh) : bicubicMesh(warp.mesh);
 }
 

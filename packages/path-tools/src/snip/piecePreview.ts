@@ -26,8 +26,9 @@ export function createPiecePreview(): {
   return {
     show(next) {
       if (!next && !state) return;
-      if (next && state && next.path === state.piece.path) return;
-      state = next ? { piece: next, version: next.scene.getVersion() } : null;
+      const version = next?.scene.getVersion();
+      if (next && state && next.path === state.piece.path && next.scene === state.piece.scene && version === state.version) return;
+      state = next ? { piece: next, version: version! } : null;
       changed.emit();
     },
     current,

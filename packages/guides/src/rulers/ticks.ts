@@ -51,8 +51,9 @@ const SUBDIVISIONS = [10, 5, 2];
 
 /**
  * The ticks of a ruler over a stretch of a 2D view, read in a frame's unit
- * scopes. The labeled step is the one `scaleBar` picks for `majorPx`, so a
- * ruler and a scale bar at the same zoom agree, and inside a frame drawn at a
+ * scopes. The labeled step is the one `scaleBar` picks for `majorPx`, and
+ * labels take as many decimal places as its label, so a ruler and a scale bar
+ * at the same zoom agree, and inside a frame drawn at a
  * declared magnification the labels read its true lengths.
  */
 export function rulerTicks(opts: RulerTicksOptions): RulerTicks {
@@ -81,7 +82,7 @@ export function rulerTicks(opts: RulerTicksOptions): RulerTicks {
       ticks.push({ at, major: false });
       continue;
     }
-    const label = formatUnit((j / subdivisions) * bar.length, bar.unit, system, { places: 3, suffix: false });
+    const label = formatUnit((j / subdivisions) * bar.length, bar.unit, system, { places: bar.places, suffix: false });
     ticks.push({ at, major: true, label });
   }
   if (pxPerUnit < 0) ticks.reverse();

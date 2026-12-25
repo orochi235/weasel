@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PathBuilder, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
-import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
+import { ActionDisabledReason, type ActionDeps, type ImmediateInvoker } from '@weasel-js/routing';
 import { asNodeId, type Op } from '@weasel-js/core';
 import { RESAMPLE_PARAMS, resamplePathAction } from './resample';
 
@@ -57,5 +57,31 @@ describe('resamplePathAction', () => {
   it('declares a form for every param it reads', () => {
     expect(resamplePathAction.params).toBe(RESAMPLE_PARAMS);
     expect(Object.keys(RESAMPLE_PARAMS.children).sort()).toEqual(['count', 'keepCorners', 'spacing', 'tolerance']);
+  });
+
+  describe('on a node made by the Polygon tool', () => {
+    const generator = { kind: 'polygon', sides: 4, rotation: 0 };
+
+    it('makes no edit and is disabled when the resample leaves every anchor where it is', () => {
+      const { deps, batches } = setup(undefined, { generator });
+      expect(resamplePathAction.enabled!(deps, undefined, undefined, {})).toBe(ActionDisabledReason.NotApplicable);
+      run(deps, {});
+      expect(batches).toHaveLength(0);
+    });
+
+    it('commits, dropping the generator, at a count that adds anchors', () => {
+      const { deps, batches } = setup(undefined, { generator });
+      expect(resamplePathAction.enabled!(deps, undefined, undefined, { count: 8 })).toBe(true);
+      run(deps, { count: 8 });
+      expect(committedCount(batches)).toBe(8);
+      const data = batches[0].ops.find((op) => op.name === 'setData') as unknown as { args: { to: object } } | undefined;
+      expect(data?.args.to).not.toHaveProperty('generator');
+    });
+  });
+
+  it('asks for a selection when no path is selected', () => {
+    const { deps } = setup();
+    const none = { ...deps, operands: { get: () => [], set: () => {} } } as unknown as ActionDeps;
+    expect(resamplePathAction.enabled!(none, undefined, undefined, {})).toBe(ActionDisabledReason.SelectionRequired);
   });
 });

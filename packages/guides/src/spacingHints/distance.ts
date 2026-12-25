@@ -26,8 +26,10 @@ export interface DistanceReadout {
  * `from`'s center when they share none, with a leader to `to`. When one box
  * holds the other on an axis and they overlap on the other, the inner box's
  * distances to the outer's two edges on that axis instead, drawn through the
- * range the boxes share. An axis where the
- * boxes partly overlap, or meet flush, has no distance.
+ * range the boxes share; a box with no extent on the other axis (a line)
+ * overlaps one whose range holds it, and is drawn through at its own
+ * coordinate. Boxes with extent that only touch along an edge do not overlap.
+ * An axis where the boxes partly overlap, or meet flush, has no distance.
  */
 export function measureDistances(from: Bounds, to: Bounds): DistanceReadout {
   const out: DistanceReadout = { gaps: [], leaders: [] };
@@ -56,7 +58,10 @@ function measureAxis(from: Bounds, to: Bounds, axis: Axis, out: DistanceReadout)
     if (span) out.leaders.push({ id: `distance:${axis}`, axis, offset: before ? lo(to, axis) : hi(to, axis), span });
     return;
   }
-  if (!shares) return;
+  // A box with no extent across shares no length with the other, yet it lies across it when inside its range.
+  const flat = (b: Bounds, other: Bounds): boolean =>
+    hi(b, c) - lo(b, c) <= EPS && lo(b, c) >= lo(other, c) - EPS && hi(b, c) <= hi(other, c) + EPS;
+  if (!shares && !flat(from, to) && !flat(to, from)) return;
   const [inner, outer] = lo(from, axis) >= lo(to, axis) - EPS && hi(from, axis) <= hi(to, axis) + EPS
     ? [from, to]
     : lo(to, axis) >= lo(from, axis) - EPS && hi(to, axis) <= hi(from, axis) + EPS

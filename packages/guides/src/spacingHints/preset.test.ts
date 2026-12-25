@@ -3,6 +3,8 @@ import {
   createScene,
   createSnapOutcomeStore,
   type ActionDeps,
+  type CanvasExtensionApi,
+  type PresetBuildContext,
   type SurfaceContribution,
   type AnyScene,
 } from '@weasel-js/core';
@@ -18,7 +20,7 @@ function fixture(opts?: SpacingHintsOptions) {
   const b = rect(30);
   const moving = rect(62);
   const preset = createSpacingHintsPreset(opts);
-  const contributions = (preset.contributions ?? []) as SurfaceContribution[];
+  const contributions = (preset.build?.({} as PresetBuildContext).contributions ?? []) as SurfaceContribution[];
   return { scene, a, b, moving, preset, contributions };
 }
 
@@ -58,6 +60,26 @@ describe('createSpacingHintsPreset', () => {
   it('brings the Alt-hover distance readout unless told not to', () => {
     expect(fixture().contributions.map((c) => c.id)).toEqual(['distanceReadout']);
     expect(fixture({ readout: false }).contributions).toEqual([]);
+  });
+
+  it('builds a readout of its own for each canvas it runs on', () => {
+    const { preset, scene, a, b } = fixture();
+    expect(preset.contributions).toBeUndefined();
+    const readoutOf = () => preset.build!({} as PresetBuildContext).contributions![0]!;
+    const [onA, onB] = [readoutOf(), readoutOf()];
+    expect(onA).not.toBe(onB);
+    const mount = (c: SurfaceContribution) => c.attach!({ element: document.createElement('div') } as unknown as CanvasExtensionApi, {} as never) as () => void;
+    const detachA = mount(onA);
+    mount(onB);
+    const [storeA, storeB] = [createSnapOutcomeStore(), createSnapOutcomeStore()];
+    const show = (c: SurfaceContribution, store: typeof storeA) => (c.actions![0].invoker as { run: (d: ActionDeps, p: unknown) => void }).run({
+      scene, snapReadout: { store }, selection: { get: () => [a] }, nodeAtPoint: () => b,
+    } as unknown as ActionDeps, { show: true, world: { x: 35, y: 5 } });
+    show(onA, storeA);
+    show(onB, storeB);
+    detachA();
+    expect(storeA.get()).toEqual([]);
+    expect(storeB.get().length).toBeGreaterThan(0);
   });
 
   it('colors the Alt-hover readout with its color', () => {
