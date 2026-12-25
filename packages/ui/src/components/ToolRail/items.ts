@@ -35,6 +35,9 @@ export interface ToolRailButton extends ToolRailPlaced {
 /** Buttons sharing one: it shows the active member, else the one last pressed, and a click opens a menu of all
  *  of them. The button takes the shown member's class, and its pointer and drag fields while that member is enabled. */
 export interface ToolRailStack extends ToolRailPlaced {
+  /** The members shown now. The rail remembers the stack's last-used member by its `id` only while it is handed the
+   *  stack, so pass a stack hidden for a while with its remaining members, or none, and leave it out only to forget
+   *  it. One member draws as that member's button, and none draws nothing. */
   members: readonly ToolRailButton[];
 }
 

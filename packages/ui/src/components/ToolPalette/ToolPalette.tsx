@@ -9,7 +9,7 @@ import s from './ToolPalette.module.css';
 import type { DisableableProps } from '../Disabled';
 import { icon } from '../../icons.gen';
 import { groupTools } from './order';
-import { placeSlots, stackIndex, warnStacks } from './stacks';
+import { placeSlots, stackIndex, unplacedStacks, warnStacks } from './stacks';
 import { useToolCarry } from './useToolCarry';
 
 /** Props for {@link ToolPalette}. */
@@ -100,7 +100,8 @@ function paletteStacks(stacks: ToolPaletteProps['stacks'], include: ToolPaletteP
  *
  * Given a `modeRegistry`, tools whose capabilities the current mode does not
  * allow render greyed out and inert, or with `ineligible="hide"` not at all.
- * With no tool to show, it draws nothing.
+ * With no tool to show, it draws nothing, though it stays mounted and keeps the
+ * tool each stack last used for when its tools come back.
  */
 export function ToolPalette(props: ToolPaletteProps) {
   const scoped = useScopedTools();
@@ -152,7 +153,8 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
     placeSlots(group, shown, stackOf, placed).map((slot): ToolRailItem => (slot.kind === 'tool'
       ? button(slot.tool, key)
       : { id: slot.key, group: key, members: slot.members.map((t) => button(t, key)) })));
-  if (items.length === 0) return <>{carry.ghost}</>;
+  // A stack with no tool shown now still goes to the rail, empty, so the rail keeps the member last used from it.
+  for (const id of unplacedStacks(stacked, placed)) items.push({ id, members: [] });
 
   return (
     <>
