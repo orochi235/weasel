@@ -161,9 +161,9 @@ export interface PropertyStringFieldProps extends PropertyFieldBase {
   /** Absent reads as an empty field. */
   value: string | null | undefined;
   /**
-   * The kit's edit protocol (`docs/conventions.md`, "Edit callbacks"): an edit ends on blur or Enter, or once typing
-   * rests where `settleWhenIdle` holds, and commits only if the text changed. Escape cancels it.
-   * Apply or refuse the committed value before the next render.
+   * The kit's edit protocol (`docs/conventions.md`, "Edit callbacks"): an edit ends on blur, on Enter in an
+   * `input` (in a `textarea` Enter types a new line), or once typing rests where `settleWhenIdle` holds, and
+   * commits only if the text changed. Escape cancels it. Apply or refuse the committed value before the next render.
    */
   onChange: (next: string) => void;
   /** Apply or refuse debounced input before the next render. */
@@ -174,7 +174,8 @@ export interface PropertyStringFieldProps extends PropertyFieldBase {
   inputWaitMs?: number;
   placeholder?: string;
   maxLength?: number;
-  /** Commit once typing rests, as well as on blur or Enter. Defaults to the `typing.settleWhenIdle` kit setting. */
+  /** Commit once typing rests, as well as on blur, or on Enter in an `input`; in a `textarea` Enter types a new
+   *  line. Defaults to the `typing.settleWhenIdle` kit setting. */
   settleWhenIdle?: boolean;
 }
 
