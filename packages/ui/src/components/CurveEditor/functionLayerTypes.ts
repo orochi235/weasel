@@ -78,10 +78,11 @@ export interface FunctionLayerOptions {
    *  anchors and doesn't accept pointer input. For derived read-only
    *  curves (e.g. plotting f'(x) alongside f(x)). Default true. */
   interactive?: boolean;
-  /** Override x clamp range for drags and pinned endpoints. Defaults
+  /** The x range the layer's anchors are dragged, nudged and added in, inside the plot's. Defaults
    *  to the editor's modelRange x. Use this to constrain a layer to a
    *  sub-range of the plot (e.g. a bevel curve occupying x ∈ [0, b]
-   *  while the editor's xRange is [0, halfWidth]). */
+   *  while the editor's xRange is [0, halfWidth]). A `'pinned-x'` endpoint
+   *  keeps its own x whatever this says. */
   xClamp?: readonly [number, number];
   /** Names the curve in each anchor's accessible name. Default `'Point'`. */
   label?: string;

@@ -91,15 +91,13 @@ function orderedX(points: readonly ControlPoint[], index: number, x: number, ran
   return min > max ? points[index].x : Math.max(min, Math.min(max, x));
 }
 
-/** Where anchor `index` goes in x, dragged toward `x`. With no x the layer and plot both allow, it keeps its own. */
+/**
+ * Where anchor `index` goes in x, dragged toward `x`. A `'pinned-x'` endpoint keeps its own, as does any anchor where
+ * no x is allowed by both the layer and plot.
+ */
 function movedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules): number {
   const room = xRoom(range, rules);
-  if (!room) return points[index].x;
-  if (rules.endpoints === 'pinned-x' && (index === 0 || index === points.length - 1)) {
-    // Anchors sit in ascending x whichever way the axis runs, so the bounds are taken low to high.
-    const [xLo, xHi] = layerXBounds(range, rules);
-    return Math.max(room[0], Math.min(room[1], index === 0 ? xLo : xHi));
-  }
+  if (!room || (rules.endpoints === 'pinned-x' && (index === 0 || index === points.length - 1))) return points[index].x;
   if (rules.ordered) return orderedX(points, index, x, range, rules);
   return Math.max(room[0], Math.min(room[1], x));
 }

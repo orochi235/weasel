@@ -216,3 +216,20 @@ describe('a layer whose xClamp the plot is panned clear of', () => {
     }
   }
 });
+
+describe('a pinned-x endpoint dragged', () => {
+  const pinned = (xClamp?: readonly [number, number]) => anchorRulesFor({ constrain: 'function', endpoints: 'pinned-x', xClamp });
+
+  it('keeps its x outside the plot window, so it never crosses its neighbor', () => {
+    const range = { xMin: 0.4, xMax: 1, yMin: 0, yMax: 1 };
+    const next = withAnchorMoved(state([0.39, 0.395, 1]), 0, { x: 0.45, y: 0.8 }, range, pinned([0.39, 1]));
+    expect(next.points.map((p) => p.x)).toEqual([0.39, 0.395, 1]);
+    expect(next.points[0].y).toBe(0.8);
+  });
+
+  it('keeps its x on a panned plot with no xClamp', () => {
+    const range = { xMin: 0.2, xMax: 0.9, yMin: 0, yMax: 1 };
+    const next = withAnchorMoved(state([0, 0.5, 1]), 2, { x: 0.6, y: 0.8 }, range, pinned());
+    expect(next.points[2]).toEqual({ x: 1, y: 0.8 });
+  });
+});

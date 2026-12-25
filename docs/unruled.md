@@ -8340,3 +8340,6 @@ Calls the lanes made without a ruling:
   arrive mid-press open no edit for a press that began without them. The pressed mark is a press whose button is known
   to be down on a range not held now, so it comes back when a hold lifts mid-press. Letting a press pick up the range's
   current props was the alternative (ui.components.InlineRange D29, D31, D35).
+- 2026-12-25 (the ruling's direction, scour fix 1751): a `'pinned-x'` endpoint of a function layer keeps its own x
+  when dragged or nudged and moves only in y; `xClamp` no longer pulls it to the bound. Snapping it to the bound
+  clamped to the plot was the alternative; it let a y-only drag write x and cross the neighbor on a panned plot.
