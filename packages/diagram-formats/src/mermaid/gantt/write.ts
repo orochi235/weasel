@@ -12,10 +12,23 @@ const STATEMENTS = ['title', 'dateFormat', 'axisFormat', 'excludes', 'todayMarke
 
 const DROPPED_ID = 'Mermaid gives no id to a first task, or one after a task with none, unless it has a start of its own; those ids were dropped.';
 
+/** Whether `next` leaves one of a task's `after` and `until` lists shorter yet naming a task, and whether it empties one. */
+function refChanges(prev: GanttTask, next: GanttTask): { shrunk: boolean; emptied: boolean } {
+  const pairs: [readonly string[] | undefined, readonly string[] | undefined][] = [
+    [prev.start.kind === 'after' ? prev.start.ids : undefined, next.start.kind === 'after' ? next.start.ids : undefined],
+    [prev.end.kind === 'until' ? prev.end.ids : undefined, next.end.kind === 'until' ? next.end.ids : undefined],
+  ];
+  return {
+    shrunk: pairs.some(([a, b]) => a !== undefined && b !== undefined && b.length < a.length),
+    emptied: pairs.some(([a, b]) => a !== undefined && b === undefined),
+  };
+}
+
 /**
  * `data` less the ids Mermaid cannot write. It names no task that starts where the one before it ends, so such a task
- * is written `after` the task before's id, and cannot keep its own when that task has none. A task starting after or
- * ending at a dropped id follows the task before it, or lasts a day, which may drop its own id in turn.
+ * is written `after` the task before's id, and cannot keep its own when that task has none. A dropped id leaves every
+ * `after` and `until` naming it; one it leaves naming nothing follows the task before it, or lasts a day, which may
+ * drop that task's own id in turn. Ids are unique here (`settledIds`), so a drop never hands a reference to another.
  */
 function writableIds(data: GanttData, warnings: Warnings): GanttData {
   for (;;) {
@@ -28,12 +41,14 @@ function writableIds(data: GanttData, warnings: Warnings): GanttData {
       }
     }
     if (drop === undefined) return data;
-    const id = drop[2];
     warnings.add(DROPPED_ID);
-    const named = data.sections.some((sec) => sec.tasks.some((t) =>
-      (t.start.kind === 'after' && t.start.ids.includes(id)) || (t.end.kind === 'until' && t.end.ids.includes(id))));
-    if (named) warnings.add('Tasks starting after or ending at a task whose id was dropped follow the task before them, or last a day.');
-    data = setGanttTaskId(data, drop[0], drop[1], undefined);
+    const next = setGanttTaskId(data, drop[0], drop[1], undefined);
+    data.sections.forEach((section, s) => section.tasks.forEach((task, t) => {
+      const { shrunk, emptied } = refChanges(task, next.sections[s]!.tasks[t]!);
+      if (emptied) warnings.add('Tasks starting after or ending at only tasks whose ids were dropped follow the task before them, or last a day.');
+      if (shrunk) warnings.add('Tasks whose ids were dropped were left out of the dependencies naming them; the other tasks named were kept.');
+    }));
+    data = next;
   }
 }
 
