@@ -153,13 +153,13 @@ it('draws a collapsed group as its box, a box as itself at 100%, and a box a few
   await expect.poll(() => color(middle)).toBe(paint.fill);
 
   // Zoomed out until the box is too small for its full drawing, past the margin a rung keeps on the way down. It is
-  // drawn as a block in its outline's color. Its group, far wider, stays open.
+  // drawn as a block in its fill, as its full drawing nearly is. Its group, far wider, stays open.
   let scale = 1;
   while (LARGE.box.width * scale * dpr >= FULL_FROM_PX * DEFAULT_HYSTERESIS.down) {
     fireEvent.click(button('Zoom out'));
     scale *= ZOOM_OUT;
   }
-  await expect.poll(() => color(zoomedFromHome(middle, scale))).toBe(paint.stroke);
+  await expect.poll(() => color(zoomedFromHome(middle, scale))).toBe(paint.fill);
   await putBack();
 });
 
