@@ -129,10 +129,10 @@ describe('paintGradientTrack on a curve', () => {
     // Reading order runs against the arc here, so the arc's start holds the span's end.
     const run = curved.shape as TrackRun;
     expect(run.reversed).toBe(true);
-    // Each runs from its end of the band to just under the span, so no seam shows where the ramp begins.
+    // Each runs from its end of the band to the span's end, where the ramp begins, abutting it.
     expect(solid.map((p) => p.getAttribute('stroke'))).toEqual(['black', 'white']);
-    expect(solid[0]!.getAttribute('d')).toMatch(/ 20 100$/);
-    expect(solid[1]!.getAttribute('d')).toMatch(/^M 180 100 /);
+    expect(solid[0]!.getAttribute('d')).toBe(trackShapeD(arc, 0, 0.25));
+    expect(solid[1]!.getAttribute('d')).toBe(trackShapeD(arc, 0.75, 1));
   });
 
   it('dims and hatches the band outside the active range', () => {
@@ -148,10 +148,21 @@ describe('paintGradientTrack on a curve', () => {
     expect(pattern.getAttribute('patternTransform')).toBe('rotate(45)');
   });
 
-  it('draws nothing on a run collapsed to a point, as on the render before an Along is measured', () => {
-    const collapsed: TrackCtx = { ...curved, shape: trackRun(arc, 0.5, 0.5) };
+  it('draws nothing on a shape with no length, as on the render before an Along is measured', () => {
+    const point = lineShape({ x: 50, y: 50 }, { x: 50, y: 50 });
+    const collapsed: TrackCtx = { ...curved, shape: trackRun(point, 0.5, 0.5) };
     const c = render(<svg>{paintGradientTrack({ gradient: () => '#888', activeRange: [0.25, 0.75] })(collapsed)}</svg>).container;
     expect(c.querySelector('path')).toBeNull();
+  });
+
+  it('paints the first color up to a span collapsed on a shape shorter than a thumb, and the last after it', () => {
+    const short: TrackCtx = { ...curved, shape: trackRun(arc, 0.5, 0.5) };
+    const c = render(<svg>{paintGradientTrack({ gradient: (t) => (t < 0.5 ? 'black' : 'white'), samples: 2 })(short)}</svg>).container;
+    const solid = [...c.querySelectorAll('path')].map((p) => [p.getAttribute('stroke'), p.getAttribute('d')]);
+    // Reading runs against the arc, so the span's start color lies past the collapse point along the arc.
+    expect(solid).toEqual([['black', trackShapeD(arc, 0.5, 1)], ['white', trackShapeD(arc, 0, 0.5)]]);
+    const dimmed = render(<svg>{paintGradientTrack({ gradient: () => '#888', activeRange: [0.5, 1] })({ ...short, valueToFraction: (v) => v })}</svg>).container;
+    expect([...dimmed.querySelectorAll('path[data-dim]')].map((p) => p.getAttribute('d'))).toEqual([trackShapeD(arc, 0.5, 1)]);
   });
 
   it('draws no dimming when the active range covers the span', () => {
