@@ -19,7 +19,13 @@ export interface TraceFollower {
   read(): Promise<TraceRead>;
   /** Ask for coord records from the next read on. Turned on, it starts from the oldest the canvas still holds. */
   setCoords(on: boolean): void;
+  /** Where the trace and the coord records stand on the canvas now, as the `cursor` and `coordCursor` a read would
+   *  end at: a boundary every record after it is numbered at or past. Not queued behind reads, and moves no cursor. */
+  tail(): Promise<{ cursor: number; coordCursor: number }>;
 }
+
+/** A cursor past any ring's end: a read from it hands back no record, only where the ring stands. */
+const PAST_END = Number.MAX_SAFE_INTEGER;
 
 /** Follow `rootId`'s dispatch trace through `client`, from the oldest record the canvas still holds. */
 export function followTrace(client: DevtoolsClient, rootId: string): TraceFollower {
@@ -54,6 +60,10 @@ export function followTrace(client: DevtoolsClient, rootId: string): TraceFollow
     setCoords(on) {
       if (on && coordCursor === null) { coordCursor = 0; coordRun++; }
       else if (!on) coordCursor = null;
+    },
+    async tail() {
+      const slice = await client.request(rootId, { type: 'get-trace', cursor: PAST_END, coordCursor: PAST_END });
+      return { cursor: slice.cursor, coordCursor: slice.coords?.cursor ?? 0 };
     },
   };
 }
