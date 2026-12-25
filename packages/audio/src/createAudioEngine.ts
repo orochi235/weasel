@@ -195,8 +195,12 @@ function patchGraphs(ctx: BaseAudioContext, busInput: (bus: string) => AudioNode
       return {
         ...g,
         dispose() {
-          g.dispose();
-          void g.settled().then(() => live.delete(g));
+          // A def's dispose hook is the caller's code: the graph settles past one that throws, and must still leave `live`.
+          try {
+            g.dispose();
+          } finally {
+            void g.settled().then(() => live.delete(g));
+          }
         },
       };
     },

@@ -109,7 +109,7 @@ export function createInsertChain(
 
   const fade = (): number => (ctx.state === 'running' ? fadeMs : 0);
   const route = createInsertRoute(ctx, head, tail);
-  const { pump, settled, hold, stop, release } = createInsertPump(
+  const { pump, settled, hold, stop } = createInsertPump(
     ctx, timers, fade, () => nextStep(order, route.live), route.begin,
   );
 
@@ -186,11 +186,7 @@ export function createInsertChain(
       const held = route.drop();
       const gone = new Set([...held.live, ...order, ...(held.leaving ? [held.leaving] : [])]);
       order.length = 0;
-      try {
-        runEach(gone, retireSlot);
-      } finally {
-        release();
-      }
+      runEach(gone, retireSlot);
     },
   };
 }

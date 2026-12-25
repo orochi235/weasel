@@ -98,6 +98,18 @@ describe('createAudioEngine disposal', () => {
     expect(ctx.destination.connectedFrom).toEqual([]);
   });
 
+  it("lets go of a stopped graph whose def's dispose hook throws", async () => {
+    const { ctx, engine } = engineHarness();
+    const bad = testNode(ctx, [], true);
+    bad.dispose.mockImplementation(() => { throw new Error('hook'); });
+    const g = engine.graph();
+    g.add('bad', bad.def);
+    expect(() => g.dispose()).toThrow('hook');
+    await flush();
+    expect(() => engine.dispose()).not.toThrow();
+    expect(bad.dispose).toHaveBeenCalledTimes(1);
+  });
+
   it('disposes the analyser taps it handed out', () => {
     const { engine } = engineHarness();
     const tap = engine.analyser('music');
