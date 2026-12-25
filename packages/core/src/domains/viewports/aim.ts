@@ -42,20 +42,17 @@ export interface ViewAim<TExtent = unknown> {
   pannedIn(space: AimSpace, from: { x: number; y: number }, to: { x: number; y: number }): ViewAim<TExtent> | null;
 }
 
-/** The axes a 2D view's camera runs flipped on (`y: true` for y-up); an axis absent is unflipped. */
-type AimFlip = { readonly flip?: { readonly x?: boolean; readonly y?: boolean } };
-
 /**
  * A world rect a 2D view shows: axis-aligned, as a 2D view has no rotation, always of positive size, and the axes
- * its camera runs flipped on. `flip` absent is unflipped.
+ * its camera runs flipped on (`y: true` for y-up). `flip` absent, or an axis absent from it, is unflipped.
  */
-export type AimRect = Rect & AimFlip;
+export type AimRect = Rect & { readonly flip?: { readonly x?: boolean; readonly y?: boolean } };
 
 /**
  * A rect handed in as an aim. One carrying a `rotation` or `transform` (a node's turned pose, say) is taken as the
  * axis-aligned box it is drawn in, which is what a view fitted to it shows; see {@link toAimRect}.
  */
-export type AimRectInput = Bounds & AimFlip;
+export type AimRectInput = Bounds & Pick<AimRect, 'flip'>;
 
 /** `rect` as the aim rect a view shows: the axis-aligned, positive box it is drawn in, keeping its flip. The one
  *  reading of a framed rect, so a marker's outline, a fitted camera and a pan all measure the same box. */

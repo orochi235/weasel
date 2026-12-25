@@ -30,11 +30,7 @@ import { viewContains, type ResolvableView, type ViewRect } from './viewResolver
  * When `TData` is not assignable to `TSource`, there is no `data` to fall back
  * on, so the options name the mapper.
  */
-export type CreateViewportLayerOptions<TData, TSource = TData> = ViewportLayerFields<TData, TSource>
-  & ([TData] extends [TSource] ? unknown : { data: (outer: TData) => TSource });
-
-/** Every field of {@link CreateViewportLayerOptions}, `data` optional. */
-interface ViewportLayerFields<TData, TSource> {
+export type CreateViewportLayerOptions<TData, TSource = TData> = {
   id: string;
   label: string;
   /** Layers re-rendered through `view`. Each receives `(data, view, dims)`
@@ -74,7 +70,7 @@ interface ViewportLayerFields<TData, TSource> {
   layerOrder?: readonly string[];
   /** Optional opaque background painted before the source layers. */
   background?: string;
-}
+} & ([TData] extends [TSource] ? unknown : { data: (outer: TData) => TSource });
 
 /**
  * A {@link RenderLayer} that can also describe itself as a routing target.
