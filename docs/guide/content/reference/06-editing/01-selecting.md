@@ -261,15 +261,19 @@ draws into it. `useGroupEntryContribution(opts)` is the entry for a canvas's lif
 | `tree` | `PressTargetTree`, `{ getParent(id), getNode(id) }` | What `pressTarget` climbs. |
 | `boxOf` | `(id) => Rect | null` | A group's box, for leaving on a press. |
 
-- **`group.enter`** (`createEnterGroupAction`) looks at the double-click's press point: it resolves the hit there
-  through `pressTarget` and enters that node if it can be entered. Otherwise it declines, so the double-click
-  goes on to text editing, path editing, and mode triggers. It requires `enteredGroup`.
+- **`group.enter`** (`createEnterGroupAction`) looks at the double-click's press point. Where a select press there
+  was recorded for the canvas's selection (`select.pick` and `select.deep` record the hit they took, null included,
+  before the selection changes), it takes that hit; otherwise it asks `pickHit`. It climbs the hit with
+  `pressTarget` and enters that node if it can be entered. Otherwise it declines, so the double-click goes on to
+  text editing, path editing, and mode triggers. It requires `enteredGroup` and `selection`.
 - **`group.leave`** (`createLeaveGroupAction`) requires `enteredGroup` and `editAnchors`. It declines with nothing
   entered, and while a path's anchors are being edited, so Escape leaves the edit first. On Escape it leaves one
   level. On a press it is enabled only when the entered group has a box that does not hold the point, and it
   leaves every entered group whose box does not hold the point, innermost first, stopping at one with no box.
-- **The `select` preset's entry picks with the select tool's own picker:** `selectTool.pickBest` with `alt`
-  false when given, else the canvas's best pick, so a double-click enters the group its press selected.
+- **Entry follows the press that selected.** Whichever select tool made the press, the canvas's or a host's
+  under a tools takeover, a double-click enters the group that press resolved, never one picked again over the
+  selection it changed. The `select` preset's `pickHit` is the canvas's ordinary hit (`pick.bestIn`), asked only
+  where no select press was recorded there, as under a drawing tool; it never calls `selectTool.pickBest`.
 
 ## Select all and deselect
 

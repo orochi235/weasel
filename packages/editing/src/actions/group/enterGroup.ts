@@ -4,11 +4,14 @@ import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import { isEnterable, type NodeId } from '@weasel-js/core';
 import { pressTarget, type EnteredGroupApi, type PressTargetTree } from '@weasel-js/core/engine';
 import type {} from '@weasel-js/core';
+import { pressRecords } from '../../tools/select/pressRecords';
 
 /** What `group.enter` reads: the node under a point and the tree above it. */
 export interface EnterGroupOptions {
   /** The node under the point, before any group above it is considered, as the
-   *  view `viewId` names sees it: `null` or absent for the surface. */
+   *  view `viewId` names sees it: `null` or absent for the surface. Asked only where no select press at the
+   *  double-click's press was recorded (another tool is active, or a host tool that records nothing): a recorded
+   *  press answers with the hit it took, null included. */
   pickHit: (world: WorldPoint, viewId?: string | null) => string | null;
   tree: PressTargetTree;
 }
@@ -36,7 +39,8 @@ export function leaveGroupsOutside(
 }
 
 /**
- * `group.enter` — enters the group a press at the double-click's press would select. Bound to a double-click
+ * `group.enter` — enters the group the double-click's press selected: the hit `select.pick` (or `select.deep`)
+ * recorded for that press, climbed with `pressTarget`, or `pickHit` there where no select press was recorded. Bound to a double-click
  * on a body by `createGroupEntryContribution`, which the `select` preset installs. It declines where that is not a group, so the double-click
  * falls through to text editing, path editing and the mode triggers.
  */
@@ -44,7 +48,9 @@ export function createEnterGroupAction(opts: EnterGroupOptions): Action {
   const targetAt = (deps: ActionDeps | undefined, p: WorldPoint | undefined, viewId: string | null | undefined): string | null => {
     const entered = deps?.enteredGroup;
     if (!entered || !p) return null;
-    const hit = viewId == null ? opts.pickHit(p) : opts.pickHit(p, viewId);
+    // The press already picked, over the selection as it was; picking again now reads the selection it changed.
+    const recorded = pressRecords.at(deps?.selection, p, viewId);
+    const hit = recorded !== undefined ? recorded : viewId == null ? opts.pickHit(p) : opts.pickHit(p, viewId);
     if (hit === null) return null;
     const target = pressTarget(opts.tree, hit, entered.get());
     return isEnterable(opts.tree.getNode(target) as Parameters<typeof isEnterable>[0]) ? target : null;
@@ -53,7 +59,7 @@ export function createEnterGroupAction(opts: EnterGroupOptions): Action {
     id: 'group.enter',
     label: 'Enter group',
     eligible: { capability: 'node.select' },
-    requires: ['enteredGroup'],
+    requires: ['enteredGroup', 'selection'],
     // A double-click's gate is asked at its press, as the dispatcher hands it, and its run looks there too.
     enabled: (deps, at, _carried, _params, viewId) =>
       (targetAt(deps, at, viewId) !== null ? true : ActionDisabledReason.NotApplicable),
