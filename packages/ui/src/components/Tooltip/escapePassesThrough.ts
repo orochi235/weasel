@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { focusedElementOf } from '@weasel-js/gestures';
-import { rootOf } from '../../focusNear';
 
-/** Whether keyboard focus in `doc`, or in a shadow root of it, is on the open tooltip's trigger: the element that
- *  tooltip, `tooltipId`, describes. With no id known, as under a tooltip that is not the kit's, any element a tooltip describes. */
-function focusOnTrigger(doc: Document, tooltipId: string | undefined): boolean {
-  const focused = focusedElementOf(doc.activeElement);
-  const ids = focused?.getAttribute('aria-describedby')?.split(/[ \t\n\r\f]+/);
-  if (!focused || !ids) return false;
-  if (tooltipId !== undefined) return ids.includes(tooltipId);
-  return ids.some((id) => rootOf(focused).getElementById(id)?.getAttribute('role') === 'tooltip');
+/** Whether keyboard focus in `doc`, or in a shadow root of it, is on the open tooltip's trigger: the element itself,
+ *  not one that only shares its description. */
+function focusOnTrigger(doc: Document, trigger: Element | null | undefined): boolean {
+  if (!trigger) return false;
+  const active = doc.activeElement;
+  return active === trigger || focusedElementOf(active) === trigger;
 }
 
 /** An Escape on its way through the document: the stops made on it there so far, held back. */
@@ -65,14 +62,14 @@ function holdEscape(event: KeyboardEvent): HeldEscape {
  * it, the second makes them, less the one the trigger's own listener made: that listener closes the tooltip right
  * after its stop, which the returned callback, called as the tooltip closes, counts off.
  */
-export function useEscapePassesThrough(open: boolean, tooltipId: RefObject<string | undefined>): () => void {
+export function useEscapePassesThrough(open: boolean, trigger: RefObject<RefObject<Element | null> | null>): () => void {
   const held = useRef<WeakRef<KeyboardEvent> | null>(null);
   // No dependencies: react-aria registers its listener again on every render of its trigger, so the two here are
   // registered again around it.
   useLayoutEffect(() => {
     if (!open) return;
     const before = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || focusOnTrigger(e.currentTarget as Document, tooltipId.current)) return;
+      if (e.key !== 'Escape' || focusOnTrigger(e.currentTarget as Document, trigger.current?.current)) return;
       holdEscape(e);
       held.current = new WeakRef(e);
     };
