@@ -163,9 +163,7 @@ function CanvasInner<TPose>(
 
   useToolCursor(cursorSink, tools, detached ? inputElement : null, style?.cursor);
 
-  const hover = useLayerHover(layersWithDebug, {
-    viewRef, toWorld, layerVisibility, layerOrder, dims: { width, height },
-  });
+  const hover = useLayerHover(layersWithDebug, { viewRef, toWorld, layerVisibility, layerOrder, dims: { width, height } });
   useSurfaceInput(canvasRef, {
     focusOnPress: props.autoFocusOnPointerDown ?? true,
     onFocus: props.onFocus,
