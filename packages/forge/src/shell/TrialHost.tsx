@@ -104,7 +104,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
     });
     varsRef.current = vars;
 
-    const highlighter = createA11yHighlighter(doc);
+    const highlighter = createA11yHighlighter(doc, host);
     const send = (msg: ToFrame) => {
       if (msg.type === 'a11y.highlight') highlighter.show(msg.targets);
     };
