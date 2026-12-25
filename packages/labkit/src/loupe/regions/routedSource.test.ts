@@ -252,6 +252,27 @@ describe('createRoutedSource', () => {
     expect(heard).toEqual(['clone']);
   });
 
+  it('tells a pixels subscriber on every remeasure, so a capture with no cell attached is taken again', async () => {
+    const { left, right } = page();
+    const regions = createLensRegions<null>();
+    const a = fakeSource('a', 'pixels');
+    const b = fakeSource('b', 'pixels');
+    a.capture = async () => ({ reason: 'from a' });
+    b.capture = async () => ({ reason: 'from b' });
+    regions.register(left, { pixels: a });
+    regions.register(right, { pixels: b });
+    const routed = createRoutedSource(regions, 'pixels', null);
+    const captures: unknown[] = [];
+    routed.subscribe(() => void routed.capture?.(request(10, 10)).then((c) => captures.push(c)));
+    expect(await routed.capture?.(request(10, 10))).toEqual({ reason: 'from a' });
+    // The page scrolls `right` under the still reticle.
+    vi.mocked(document.elementsFromPoint).mockImplementation(() => [right, document.body]);
+    routed.remeasure();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(captures).toEqual([{ reason: 'from b' }]);
+  });
+
   it('uses the fallback over no region', () => {
     const { slot } = page();
     const regions = createLensRegions<null>();

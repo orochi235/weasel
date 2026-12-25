@@ -54,7 +54,8 @@ interface RoutedCell<C> {
 /**
  * A source of `kind` that hands each lens cell to whichever region lies under its reticle, and to `fallback` over
  * none: so a lab's lenses show each trial through the source the trial declared. Its label and capture follow the
- * region chosen, as a sample through a lens does; a sample with no lens reads the region under its point. `remeasure` routes each lens again, for when what lies under a still reticle changed.
+ * region chosen, as a sample through a lens does; a sample with no lens reads the region under its point. `remeasure` routes each lens again, for when what lies under a
+ * still reticle changed, and tells subscribers when a lens moved to another source, or always for a kind that captures.
  */
 export function createRoutedSource<C>(
   regions: LensRegions<C>,
@@ -119,7 +120,9 @@ export function createRoutedSource<C>(
     remeasure() {
       let changed = false;
       for (const cell of cells) changed = place(cell) || changed;
-      if (changed) told.emit();
+      // What lies under a still reticle may have moved, which only a new capture shows: a Difference view or Pixel grid
+      // captures with no cell attached, so a pixels kind tells its subscribers every time.
+      if (changed || kind !== 'live') told.emit();
     },
     label: (request) => shownFor(request)?.label(request) ?? '',
     status(): LensSourceStatus {
