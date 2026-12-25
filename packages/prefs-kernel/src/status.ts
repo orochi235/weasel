@@ -14,7 +14,7 @@ import { deferEntryConditions, type PrefConditionJudge } from './judge';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
 import type { PrefLeaf, PrefObject } from './schema';
-import { PREF_ENTRY, ROOT_PREF_STATUS, prefAliasStatus, prefHeldVariants, prefLeafPathsIn, prefOwner, prefSectionOwner, prefSettledThrough, prefStatusIn, prefSwitchOf, prefStatusUnder, prefSectionPath, type PrefOwner, type PrefStatus } from './statusAt';
+import { PREF_ENTRY, ROOT_PREF_STATUS, prefAliasStatus, prefHeldVariants, prefLeafPathsIn, prefOwner, prefSectionOwner, prefSettledThrough, prefStatusIn, prefVariantsMark, prefSwitchOf, prefStatusUnder, prefSectionPath, type PrefOwner, type PrefStatus } from './statusAt';
 import type { PrefUnion } from './union';
 
 export { PREF_CONDITION_FIELDS, prefJudge, prefReader, type PrefConditionField, type PrefConditionJudge, type PrefEntry } from './judge';
@@ -99,7 +99,9 @@ function variantMarks(marks: readonly Set<string>[], seen: Set<string>) {
       for (const { saw } of held) for (const one of saw) seen.add(one);
       marks.forEach((set, i) => {
         for (const { marked } of held) {
-          for (const one of marked[i]!) if (!agreed || held.every((other) => !other.saw.has(one) || other.marked[i]!.has(one))) set.add(one);
+          for (const one of marked[i]!) {
+            if (prefVariantsMark(held.map((other) => ({ has: other.saw.has(one), marks: other.marked[i]!.has(one) })), agreed)) set.add(one);
+          }
         }
       });
     },

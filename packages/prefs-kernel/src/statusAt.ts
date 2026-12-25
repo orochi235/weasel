@@ -214,6 +214,29 @@ export function prefHeldVariants(union: PrefUnion, path: string, holds: PrefCond
   return held.length === 0 ? keys : held;
 }
 
+/**
+ * Whether a path is marked where several variants of a union are held, each saying whether it `has` the path and
+ * whether it `marks` it. A variant without the path has no say. With `agreed`, inside an entry whose tag cannot be read,
+ * the path is marked only where every variant with it marks it, the entry's own pass marking the rest; otherwise, a judge
+ * over several values that differ, where any of them marks it. The walk over a schema and the lookup of one path both
+ * answer by this.
+ */
+export function prefVariantsMark(held: readonly { has: boolean; marks: boolean }[], agreed: boolean): boolean {
+  const having = held.filter((one) => one.has);
+  return agreed ? having.length > 0 && having.every((one) => one.marks) : having.some((one) => one.marks);
+}
+
+/** The owner a path has where each of several held variants of a union has one, `found`: their statuses combined by
+ *  {@link prefVariantsMark}. It carries the owner of the first variant whose own answer is the combined one, so what
+ *  is asked of it inside is spared by a switch only as a variant that agrees spares it; else the first's. */
+function agreedOwner(found: readonly PrefOwner[], agreed: boolean): PrefOwner {
+  const mark = (marks: (one: PrefOwner) => boolean): boolean => prefVariantsMark(found.map((one) => ({ has: true, marks: marks(one) })), agreed);
+  const status: PrefStatus = { shown: !mark((one) => !one.status.shown), enabled: !mark((one) => !one.status.enabled) };
+  const above: PrefStatus = { shown: !mark((one) => !one.above.shown), enabled: !mark((one) => !one.above.enabled) };
+  const like = found.find((one) => one.status.shown === status.shown && one.status.enabled === status.enabled) ?? found[0]!;
+  return { ...like, status, above };
+}
+
 /** The field at `rest` among the members of `owner`, whose leaves' paths start at `prefix`, as an owner, or `undefined` when none is there.
  *  A member keyed by all of `rest` answers ahead of one whose key only begins it. */
 function ownerAmong(
@@ -268,13 +291,16 @@ function ownerInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwne
   if (leaf.kind !== 'union') return owner;
   // A field only a variant the value does not hold has is not there, and answers for the union, as the walk marks it.
   const held = prefHeldVariants(leaf as PrefUnion, path, holds);
+  const found: PrefOwner[] = [];
   for (const [key, variant] of Object.entries(prefVariantsOf(leaf as PrefUnion))) {
     if (!held.includes(key)) continue;
     const fields = prefChildrenOf(variant);
-    const found = ownerAmong(fields, path, rest, prefSectionOwner(owner, variant, prefLeafPathsIn(fields, path), holds), holds, narrow);
-    if (found) return found;
+    const one = ownerAmong(fields, path, rest, prefSectionOwner(owner, variant, prefLeafPathsIn(fields, path), holds), holds, narrow);
+    if (one) found.push(one);
   }
-  return owner;
+  if (found.length <= 1) return found[0] ?? owner;
+  // Where this lookup cannot read the tag, it passes through any entry, as the walk's unread entries do.
+  return agreedOwner(found, prefPathSteps(path).includes(PREF_ENTRY));
 }
 
 function ownerAt(schema: PrefGroup | PrefSection, path: string, holds: PrefConditionJudge, narrow = UNNARROWED): PrefOwner {

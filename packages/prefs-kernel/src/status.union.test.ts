@@ -125,3 +125,26 @@ describe('a union in an entry that holds nothing', () => {
     expect(prefStatusAt(schema, 'fills.0.x', holds).enabled).toBe(true);
   });
 });
+
+describe('a field several held variants have, asked of the walk and of one path', () => {
+  const reversed = (union: PrefUnion): PrefUnion => ({ ...union, variants: Object.fromEntries(Object.entries(union.variants).reverse()) });
+
+  it('agrees inside an entry whose tag cannot be read, whichever variant comes first', () => {
+    for (const item of [fill, reversed(fill)]) {
+      const listed: PrefGroup = { name: '', children: { lock, fills: { kind: 'list', name: 'Fills', description: '', default: [], item } as PrefLeaf } };
+      const holds = prefJudge(listed, prefReader(listed, { lock: true }));
+      expect(applyPrefConditions(listed, holds).disabled.has('fills.*.angle')).toBe(false);
+      expect(prefStatusAt(listed, 'fills.*.angle', holds).enabled).toBe(true);
+    }
+  });
+
+  it('marks where any marks it for a judge that names no variant, whichever variant comes first', () => {
+    for (const union of [fill, reversed(fill)]) {
+      const each: PrefGroup = { name: '', children: { lock, fill: union } };
+      const base = prefJudge(each, prefReader(each, { lock: true }));
+      const holds: typeof base = (c, f) => ('path' in c && c.path === 'fill.type' ? false : base(c, f));
+      expect(applyPrefConditions(each, holds).disabled.has('fill.angle')).toBe(true);
+      expect(prefStatusAt(each, 'fill.angle', holds).enabled).toBe(false);
+    }
+  });
+});
