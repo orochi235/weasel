@@ -6,7 +6,7 @@ import { hexBlend, isRestless, samplesUpTo } from './plainStops';
 import { colorRampKey, colorSampler, placedStops, type ColorRamp } from './ramp';
 import { BREAK_SIDE, spanSteps, type RampSample } from './rampSamples';
 import { clamp01, lerp } from './scalar';
-import { apart, followSamples, SAME } from './strays';
+import { apart, followSamples, LEVEL } from './strays';
 
 type Rgba = readonly [number, number, number, number];
 
@@ -95,19 +95,28 @@ function sampledWay([a, b]: Ways, most: number): RampSample<Both>[] | null {
   return x.samples.length > most + 1 || y.samples.length > most + 1 ? null : withMixed(x, y, most + 1);
 }
 
+/** Whether either ramp's color jumps at a sample. Sides less than a level apart are no jump: a steep run has those too. */
+const isHard = ({ before, after }: RampSample<Both>): boolean => before.some((side, i) => apart(side, after[i]!) > LEVEL);
+
 /** Two ways at their ends, at each break in either, and at up to `most` even places between, which are those a canvas reads
  *  a ramp at and even steps from each to the next. */
 function evenWay([a, b]: Ways, most: number): RampSample<Both>[] {
-  const bare = (way: Way): ReadWay => {
-    const read = readWay(way, 1, 0);
-    return { ...read, samples: read.samples.filter(({ t, before, after }) => t === 0 || t === 1 || apart(before, after) > SAME) };
-  };
+  const [x, y] = [readWay(a, 1, 0), readWay(b, 1, 0)];
+  const own = together(x, y).flatMap((sample) => {
+    if (isHard(sample)) return [sample];
+    return sample.t === 0 || sample.t === 1 ? [{ ...sample, after: sample.before }] : [];
+  });
   const [from, to] = [lerp(a[1].offset, b[1].offset, 0.5), lerp(a[2].offset, b[2].offset, 0.5)];
   const first = Math.ceil(clamp01(from) * MOST_PLACES), count = Math.floor(clamp01(to) * MOST_PLACES) - first + 1;
   const stride = Math.max(1, Math.ceil(count / (most + 1)));
-  const even: number[] = [];
-  for (let k = Math.ceil(first / stride) * stride; most > 0 && k < first + count; k += stride) even.push((k / MOST_PLACES - from) / (to - from));
-  return together(bare(a), bare(b), even.filter((t) => t > 0 && t < 1));
+  const even: RampSample<Both>[] = [];
+  for (let k = Math.ceil(first / stride) * stride; most > 0 && k < first + count; k += stride) {
+    const t = (k / MOST_PLACES - from) / (to - from);
+    if (!(t > 0 && t < 1) || own.some((sample) => Math.abs(sample.t - t) <= NEAR)) continue;
+    const colors: Both = [x.at(t), y.at(t)];
+    even.push({ t, before: colors, after: colors });
+  }
+  return [...own, ...even].sort((p, q) => p.t - q.t);
 }
 
 /** `samples` of the way between two stops in each ramp as stops inside it. */
@@ -171,10 +180,10 @@ function withMixed(a: ReadWay, b: ReadWay, most: number): RampSample<Both>[] | n
 /** Two places nearer than this are one: a break is read this far to either side. */
 const NEAR = 3 * BREAK_SIDE;
 
-/** Every place either way is sampled at, and each of `more`. Between its own samples a way runs on, so it has one color there. */
-function together(a: ReadWay, b: ReadWay, more: readonly number[] = []): RampSample<Both>[] {
+/** Every place either way is sampled at. Between its own samples a way runs on, so it has one color there. */
+function together(a: ReadWay, b: ReadWay): RampSample<Both>[] {
   const places: number[] = [];
-  for (const t of [...a.samples.map((s) => s.t), ...b.samples.map((s) => s.t), ...more].sort((x, y) => x - y)) {
+  for (const t of [...a.samples.map((s) => s.t), ...b.samples.map((s) => s.t)].sort((x, y) => x - y)) {
     if (places.length === 0 || t - places.at(-1)! > NEAR) places.push(t);
   }
   const [ofA, ofB] = [sidesAt(a, places), sidesAt(b, places)];

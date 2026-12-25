@@ -355,7 +355,7 @@ on an element that stays native:
   is dropped on import.
 - **Stops past 0 or 1** are cut there, as SVG has no place for them. Where the span cut has an `ease`, or its hue goes the
   longer way around, the whole gradient is written as sampled stops in its own space, as many as keep it within about two
-  8-bit levels of the ramp the kit draws.
+  8-bit levels of the ramp the kit draws, though an `ease` that turns many times or overshoots far can stray further.
 
 ### Strokes
 

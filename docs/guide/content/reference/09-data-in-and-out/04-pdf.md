@@ -167,7 +167,7 @@ end stops.
 
 - **Interpolation.** A ramp with `interpolate` other than `'rgb'`, or a span with an `ease`, is cut into as many pieces as
   keep PDF's own RGB blend within about two 8-bit levels of it: 24 over the whole ramp to begin with, and more wherever
-  it bends, up to a limit an `ease` that turns or overshoots many times can run past. A `steps` easing stays hard.
+  it bends, up to a limit an `ease` that turns many times or overshoots far can run past. A `steps` easing stays hard.
 - **Alpha.** When every stop shares one alpha, it becomes the fill's constant alpha. Otherwise the alpha goes in a soft
   mask: a luminosity group painting a `DeviceGray` copy of the shading. A span between two different nonzero alphas is
   sampled into at least 16 pieces, since the renderer blends premultiplied. A transparent stop lends no color: each side of it

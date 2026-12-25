@@ -264,6 +264,15 @@ describe('lerpPaint', () => {
       expect(off).toEqual([]);
     });
 
+    it('keeps to the ceiling, and its places, where every way of many runs too steep to follow', () => {
+      const steep = (interpolate: 'rgb' | 'oklab', seed: number) => ramp({ interpolate, stops: brightStops(520, seed).map((s) => ({ ...s, ease: { bezier: [0.5, -1e4, 0.5, 1e4] } as const })) });
+      const a = steep('rgb', 1), b = steep('oklab', 2);
+      const mid = between(a, b, 0.5), [from, to, got] = [a, b, mid].map(colorSampler);
+      expect(mid.stops.length).toBeLessThan(1020 + 2 * 520);
+      const off = Array.from({ length: 256 }, (_, i) => i / 255).filter((t) => 255 * maxDiff(got!(t), mixOklab(from!(t), to!(t), 0.5)) > 2);
+      expect(off).toEqual([]);
+    });
+
     it('carries space, hue, and ease through where both sides share them', () => {
       const steps = () => ({ steps: 3 });
       const a = ramp({ hue: 'longer' }, steps()), b = ramp({ hue: 'longer', to: { x: 3, y: 0 } }, steps());

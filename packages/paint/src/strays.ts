@@ -10,8 +10,11 @@ export type StopBlend = (
   to: readonly [number, number, number, number],
 ) => (u: number) => readonly [number, number, number, number];
 
-/** How far a plain blend may stray before it is given another stop, in premultiplied channels of 0..1. */
-const TOLERANCE = 1 / 255;
+/** One 8-bit level, in channels of 0..1. */
+export const LEVEL = 1 / 255;
+
+/** How far a plain blend may stray before it is given another stop, in premultiplied channels. */
+const TOLERANCE = LEVEL;
 
 /** Two colors nearer than this are one, read either side of a place. */
 export const SAME = 1e-6;
