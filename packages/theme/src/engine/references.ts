@@ -76,7 +76,10 @@ export function inferTypes(tokens: Record<string, RawToken>, provenance: Record<
     const generated = getOwn(provenance, name)?.generated;
     return [name, generated === undefined ? UNTYPED : typeOfValue(generated, new Set([name]))] as const;
   });
-  for (const [name, type] of typed) if (type !== UNTYPED && tokens[name].type === UNTYPED) setOwn(tokens, name, { ...tokens[name], type });
+  for (const [name, type] of typed) {
+    const token = getOwn(tokens, name)!;
+    if (type !== UNTYPED && token.type === UNTYPED) setOwn(tokens, name, { ...token, type });
+  }
   for (const [name, type] of generatedTypes) {
     const p = getOwn(provenance, name)!;
     if (type !== UNTYPED && p.generated?.type === UNTYPED) setOwn(provenance, name, { ...p, generated: { ...p.generated, type } });
