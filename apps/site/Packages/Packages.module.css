@@ -80,9 +80,15 @@
 }
 
 .loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: 120px;
+  margin: 0;
   border-radius: var(--wzl-radius-md);
   background: var(--wzl-surface-sunken);
+  color: var(--wzl-fg-subtle);
+  font-size: var(--wzl-font-size-sm);
 }
 
 .current {

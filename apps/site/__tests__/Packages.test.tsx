@@ -85,6 +85,18 @@ describe('the package pages', () => {
     expect(main().getByRole('link', { name: 'Reference' })).toBeTruthy();
   });
 
+  it('says the reference is loading while it is fetched, in the status that later reports the outcome', async () => {
+    let answer!: (response: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { answer = resolve; })));
+    go('#pkg/gestures/reference');
+    renderWithIcons(<WeaselDemos />);
+    const status = await waitFor(() => main().getByRole('status'), { timeout: 5000 });
+    expect(status.textContent).toBe('The reference is loading.');
+    answer(new Response('busy', { status: 503 }));
+    await waitFor(() => expect(main().getByRole('status').textContent).toMatch(/could not be loaded/), { timeout: 5000 });
+    expect(main().getByRole('status')).toBe(status);
+  });
+
   it('says the reference is not built when the site has none to fetch', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('not built', { status: 404 })));
     go('#pkg/gestures/reference');
