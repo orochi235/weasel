@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useId, useState, type KeyboardEvent } from 'react';
 import { Button } from '@weasel-js/ui/components/Button';
+import { rovingTarget } from '@weasel-js/ui';
 import s from './Button.native.stories.module.css';
 
 const meta: Meta<typeof Button> = {
@@ -37,12 +38,14 @@ export const RovingToolbar: Story = {
   render: () => {
     function Toolbar() {
       const [stop, setStop] = useState(0);
+      // rovingTarget picks the destination (wrapping, Home and End, Left and Right swapped in right-to-left text).
       const rove = (i: number) => (e: KeyboardEvent<HTMLButtonElement>) => {
-        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-        if (step === 0) return;
+        const toolbar = e.currentTarget.parentElement;
+        const dir = toolbar && getComputedStyle(toolbar).direction === 'rtl' ? 'rtl' : 'ltr';
+        const next = rovingTarget(i, e.key, ALIGN.map(() => true), 'horizontal', dir);
+        if (next === null) return;
         e.preventDefault();
-        const next = (i + step + ALIGN.length) % ALIGN.length;
-        (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+        (toolbar?.children[next] as HTMLElement | undefined)?.focus();
       };
       return (
         <div role="toolbar" aria-label="Align" className={s.row}>

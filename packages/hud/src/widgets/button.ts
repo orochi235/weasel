@@ -57,8 +57,9 @@ export interface ButtonWidget extends Widget {
   dispose(): void;
 }
 
-/** A HUD button's state: what it shows, and where a press on it stands. */
-export interface HudButtonState extends ButtonFace<string> {
+/** A HUD button's state: what it shows, and where a press on it stands. It draws its label in one font, so it takes
+ *  no runs and no outside label width. */
+export interface HudButtonState extends Omit<ButtonFace<string>, 'runs' | 'labelWidth'> {
   readonly press: PressState;
 }
 

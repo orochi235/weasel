@@ -30,7 +30,10 @@ export interface ShapeRenderProps<P = Record<string, never>> {
   phase: number;
 }
 
-export interface ShapeInsets { top: number; right: number; bottom: number; left: number }
+/** How far a badge's label is padded from each side of its box, in CSS px, to keep it inside the outline. */
+export interface BadgeInsets { top: number; right: number; bottom: number; left: number }
+
+export type ShapeInsets = BadgeInsets;
 
 /** Compose-mode descriptor a ShapeModule can produce to route rendering through base + effects.
  *  Strings reference the shape's BadgeBase/BadgeEffect keys; see bases/index.ts and effects/index.ts. */

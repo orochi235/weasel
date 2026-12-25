@@ -47,6 +47,8 @@ describe('a DOM button is the box measureButton gives', () => {
     ['an xs icon alone', { iconOnly: true, 'aria-label': 'Add', size: 'xs', children: ICON }],
     ['a spinner', { children: 'Saving', loading: true }],
     ['an image icon wider than the slot', { children: 'Save', leadingIcon: IMAGE }],
+    ['a label mixing plain and bold text', { children: <>Save <b>all changes</b> now</> }],
+    ['a label with an italic run', { children: <>Save <em>as draft</em></> }],
   ])('%s', (_, props) => {
     render(<div data-testid="host"><Button {...props} /></div>);
     const button = screen.getByRole('button');

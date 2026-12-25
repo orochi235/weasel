@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { useRef } from 'react';
+import { useState } from 'react';
 import { render } from '@testing-library/react';
 import { BASES } from './bases';
 import { useInsets } from './useInsets';
@@ -8,8 +8,8 @@ import type { ShapeInsets } from './types';
 const base = BASES.quatrefoil;
 
 function Probe({ pad, out }: { pad: number; out: (insets: ShapeInsets) => void }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  out(useInsets(base, base.defaults, ref));
+  const [el, ref] = useState<HTMLSpanElement | null>(null);
+  out(useInsets(base, base.defaults, el));
   return <div style={{ padding: `${pad}px` }}><span ref={ref}>label</span></div>;
 }
 

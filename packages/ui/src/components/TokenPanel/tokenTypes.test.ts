@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bezierPoints, generatedAmounts, inferTokenType, refitScale, shownAlike, splitUnit, standingAmounts, tokenCategory, type TokenScale } from './tokenTypes';
+import { bezierPoints, generatedAmounts, inferTokenType, isShadow, refitScale, shownAlike, splitUnit, standingAmounts, tokenCategory, type TokenScale } from './tokenTypes';
 
 describe('tokenCategory', () => {
   it('files each DTCG type under its section', () => {
@@ -72,6 +72,11 @@ describe('inferTokenType', () => {
     expect(inferTokenType('0 1px red 2px')).toBe('string');
   });
 
+  it('reads a shadow whose length a math function computes, and none whose blur is negative', () => {
+    expect(inferTokenType('0 2px calc(2px + 2px) black')).toBe('shadow');
+    expect(inferTokenType('0 1px -2px black')).toBe('string');
+  });
+
   it('reads a gradient only when its call closes at the end', () => {
     expect(inferTokenType('repeating-linear-gradient(red, rgb(0 0 255) 10%)')).toBe('gradient');
     expect(inferTokenType('linear-gradient(')).toBe('string');
@@ -91,6 +96,34 @@ describe('inferTokenType', () => {
     expect(inferTokenType('1.')).toBe('string');
     expect(splitUnit('1.px')).toBeNull();
     expect(inferTokenType('.5px')).toBe('dimension');
+  });
+});
+
+describe('isShadow', () => {
+  const both = [['the parser', null], ['the browser', undefined]] as const;
+
+  it.each(both)('reads a length a closed calc(), min(), max() or clamp() computes, by %s', (_, supports) => {
+    expect(isShadow('0 2px calc(2px + 2px) black', supports)).toBe(true);
+    expect(isShadow('2px 2px min(1px, 3px) red', supports)).toBe(true);
+    expect(isShadow('inset 0 0 clamp(1px, 2vw, 4px) 1px red', supports)).toBe(true);
+    expect(isShadow('0 2px calc(2px + 2px black', supports)).toBe(false);
+  });
+
+  it.each(both)('refuses a negative blur, the third length, but takes a negative offset or spread, by %s', (_, supports) => {
+    expect(isShadow('0 1px -2px black', supports)).toBe(false);
+    expect(isShadow('-1px -1px 2px -1px black', supports)).toBe(true);
+    expect(isShadow('0 1px -0px black', supports)).toBe(true);
+  });
+
+  it('refuses none, a CSS-wide keyword and a var(), whatever the browser says', () => {
+    const yes = () => true;
+    for (const v of ['none', 'NONE', 'inherit', 'revert-layer', 'var(--s)', '0 1px var(--blur) red']) expect(isShadow(v, yes)).toBe(false);
+  });
+
+  it('asks the browser for box-shadow where it has CSS.supports', () => {
+    const asked: [string, string][] = [];
+    expect(isShadow(' 0 1px 2px red ', (property, value) => (asked.push([property, value]), false))).toBe(false);
+    expect(asked).toEqual([['box-shadow', '0 1px 2px red']]);
   });
 });
 
@@ -129,7 +162,38 @@ describe('refitScale', () => {
   it('fits factors from the first positive step when the base is not positive', () => {
     const fours = { ...scale, tokens: ['--a', '--b', '--c', '--d'], base: 0, rule: { kind: 'step' as const, step: 4 } };
     expect(refitScale(fours, 'factors', [0, 4, 8, 12])).toEqual({ ...fours, base: 4, rule: { kind: 'factors', factors: [0, 1, 2, 3] } });
-    expect(refitScale({ ...fours, base: -2 }, 'factors', [-1, 0, 0, 0])).toEqual({ ...fours, base: -2, rule: { kind: 'factors', factors: [1, 1, 1, 1] } });
+    expect(refitScale({ ...fours, base: -2 }, 'factors', [-1, 0, 0, 0])).toEqual({ ...fours, base: 1, rule: { kind: 'factors', factors: [-1, 0, 0, 0] } });
+    expect(refitScale({ ...fours, base: -2 }, 'factors', [0, 0, 0, 0])).toEqual({ ...fours, base: 1, rule: { kind: 'factors', factors: [0, 0, 0, 0] } });
+  });
+
+  it('keeps the amounts of a scale with no positive step, fitting signed factors to the size of its first step', () => {
+    const tracking: TokenScale = { tokens: ['--a', '--b', '--c'], base: -0.03, rule: { kind: 'step', step: 0.01 } };
+    const amounts = generatedAmounts(tracking) as number[];
+    const fitted = refitScale(tracking, 'factors', amounts);
+    expect(fitted.base).toBe(0.03);
+    generatedAmounts(fitted).forEach((amount, i) => expect(shownAlike(amount!, amounts[i]!)).toBe(true));
+    expect(generatedAmounts(fitted).map((a) => Number(a!.toFixed(4)))).toEqual([-0.03, -0.02, -0.01]);
+  });
+});
+
+describe('refitScale to a ratio or a step', () => {
+  const four = (base: number): TokenScale => ({ tokens: ['--a', '--b', '--c', '--d'], base, rule: { kind: 'factors', factors: [1, 1, 1, 1] } });
+  const shown = (scale: TokenScale) => generatedAmounts(scale).map((a) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format(a!));
+
+  it('keeps an exact ratio where rounding it would move a step it regenerates', () => {
+    const scale = { ...four(1), tokens: ['--a', '--b', '--c'] };
+    const fitted = refitScale(scale, 'ratio', [1, 1.11111, 1.2345654321]);
+    expect(shown(fitted)).toEqual(['1', '1.1111', '1.2346']);
+  });
+
+  it('keeps an exact step where rounding it would collapse the steps', () => {
+    const fitted = refitScale(four(0.02), 'step', [0.02, 0.02004, 0.02008, 0.02012]);
+    expect(shown(fitted)).toEqual(['0.02', '0.02', '0.0201', '0.0201']);
+  });
+
+  it('rounds a ratio or step as a field shows it where that moves no step', () => {
+    expect(refitScale(four(1), 'step', [1, 1.1, 1.2, 1.30000003]).rule).toEqual({ kind: 'step', step: 0.1 });
+    expect(refitScale(four(1), 'ratio', [1, 2, 4, 8.0000001]).rule).toEqual({ kind: 'ratio', ratio: 2 });
   });
 });
 

@@ -25,7 +25,7 @@ export const COLOR_MODE_OPTIONS: readonly CycleButtonOption<ColorModePreference>
 /** Props for {@link CycleButton}: a {@link Button}'s, but for what the rotation decides (the face, the name, the
  *  tooltip, and `value`), and every native `<button>` attribute and handler among them. */
 export type CycleButtonProps<T extends string = string> = Omit<
-  ButtonBase, 'value' | 'onChange' | 'children' | 'leadingIcon' | 'trailingIcon' | 'tooltip' | 'shortcut' | 'size' | 'variant'
+  ButtonBase, 'value' | 'onChange' | 'children' | 'tooltip' | 'shortcut' | 'size' | 'variant'
 > & {
   value: T;
   onChange: (next: T) => void;

@@ -9,6 +9,48 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1781 (2026-12-25): TokenPanel
+
+- 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base
+  nor any step is positive takes the size of the first step that is not zero as the base, with signed factors, so
+  -0.03em, -0.02em and -0.01em keep their amounts; steps all zero take base 1 and factors of 0. Every factor 1 on the
+  old base, which collapsed the steps to one amount, was what it did.
+
+- 2026-12-25 (the ruling's direction, scour fix 1781): a `TokenPanel` refit to a ratio or a step keeps the parameter
+  rounded to four places only where every step it regenerates reads as the exact fit's does, and otherwise keeps the
+  exact one, cleaned to twelve significant digits so a quotient's rounding error is not carried. A ratio or step that
+  held four places, as the factors rule's did, was the alternative.
+
+- 2026-12-25 (the ruling's direction, scour fix 1781): a `TokenPanel` slider's factor edit writes the factor that
+  regenerates the grid amount the pointer or key chose, rounded to four places only where that regenerates the same
+  amount, and otherwise exact; arrow keys step by the grid's finest amount alone. Whether a drag edits the factor or
+  overrides the step is settled when it begins, and a host replacing the rule mid-drag so no factor applies ends the
+  edit with `onCancel`. A factor rounded to four places, with a drag falling back to an override where it rounded to
+  nothing, was what it did.
+
+- 2026-12-25 (the ruling's direction, scour fix 1781): `TokenPanel`'s `onScaleInput` is `(group, scale, steps?)`. When a
+  drag puts the rule back where it began, on a cancel or a drag back to its start, `steps` carries each generated step's
+  state from the drag's start, to apply in the same preview, and `onInput` is no longer sent that list: each callback
+  hears only its own part. Breaking for a host that relied on `onInput` to put its steps back. Requiring `onInput` beside
+  `onScaleInput`, or restoring through `onChange`, were the alternatives.
+## Audit scour fix 1780 (2026-12-25): Button
+
+- 2026-12-25 (the ruling's direction, scour fix 1780): `leadingIcon`, `trailingIcon` and `fullWidth` moved off
+  `ButtonBase` onto `ButtonRegular`, and are `?: never` on `ButtonIconOnly`, so an icon-only button given them no
+  longer types; it stays square with its one icon. `CycleButtonProps`, always icon-only, stops offering `fullWidth`.
+  Drawing them on an icon-only button was the alternative; the square one-icon face is deliberate.
+- 2026-12-25 (the ruling's direction, scour fix 1780): `domButton.measure` throws, naming the property, when
+  `state.style` sizes the button (width, height and their min/max and logical forms, padding, border widths and
+  styles, font properties, line height, letter and word spacing, `text-transform`, gap, `display`, `box-sizing`,
+  `writing-mode`, and `--btn-height`, `--btn-padx`, `--btn-fontsize`, `--btn-fontweight`), rather than measuring a box
+  the button never draws. A `--wzl-*` token in the style overlays `env.token`. `text-transform` is past the ruling's
+  list, on its rule: it changes the label's width.
+- 2026-12-25 (the ruling's direction, scour fix 1780): `ButtonFace` takes optional `runs` (`LabelRun`: text, a list
+  of `FontWeightStep`s from the button's weight, `italic`) and `labelWidth`. `buttonFaceOf` fills `runs` from `b` and
+  `strong` (`bolder`), `i` and `em` (italic), and inline `fontWeight` and `fontStyle`, only when the label is read by
+  its text content; `measureButton` sums the runs, whitespace collapsed across the joined text. `DomButtonState`
+  takes `labelWidth(label)` for a font a class sets. `HudButtonState` omits both, since the HUD draws one font.
+
 ## Audit scour fix 1774 (2026-12-25): labkit lens routing
 
 - 2026-12-25 (the ruling's direction, scour fix 1774): a routed lens source no longer guesses the document a slotless
@@ -7506,9 +7548,10 @@ Calls the lanes made without a ruling:
   long as its row is drawn, once the token has had it. A free-text weight field was the alternative.
 - 2026-12-23 (the fixer's call): retyping the text a `TokenPanel` number field shows commits the amount shown, so 1.23456,
   shown as 1.2346, becomes 1.2346. A field focused and left untouched still commits nothing.
-- 2026-12-23 (the fixer's call): while focus is in a `TokenPanel` group's rows, or its swatch family, each of the group's
-  tokens stays in the section and the arrangement it was drawn in, whatever its value or type now says, until focus leaves
-  them. A window that loses focus does not end this.
+- 2026-12-23 (the fixer's call): while focus is in a `TokenPanel` group's rows, its swatch family, or (since 2026-12-25,
+  scour fix 1781) its scale, each of the group's tokens stays in the section and the arrangement it was drawn in,
+  whatever its value or type now says, and a family or scale stays one however few of its tokens are left, until focus
+  leaves them. A scale still lets go of a step that is no amount. A window that loses focus does not end this.
 - 2026-12-23 (the fixer's call): `TokenPanel`'s `onChange` and `onInput` take a list of `{ name, value }` changes, one call
   per edit, rather than a call per token. A second, optional callback for group resets was the alternative, and would have
   left the per-token path losing resets in a host that writes from its rendered state.

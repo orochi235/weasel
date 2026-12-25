@@ -82,6 +82,17 @@ describe('TokenPanel', () => {
     expect(screen.getByRole('textbox', { name: '--wzl-gray-100 value' })).toHaveValue('#e6e7e9');
   });
 
+  it('forgets a picked swatch once its family is gone, and keeps the picks of families still drawn', () => {
+    const family = (group: string) => ['1', '2', '3'].map((step): TokenEntry => ({ name: `--${group}-${step}`, type: 'color', group, value: '#123456' }));
+    const { rerender } = renderWithIcons(<TokenPanel tokens={[...family('accent'), ...family('p')]} onChange={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: '--accent-1' }));
+    fireEvent.click(screen.getByRole('button', { name: '--p-1' }));
+    rerender(<TokenPanel tokens={[...family('accent'), ...family('q')]} onChange={() => {}} />);
+    rerender(<TokenPanel tokens={[...family('accent'), ...family('p')]} onChange={() => {}} />);
+    expect(screen.getByRole('button', { name: '--p-1' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: '--accent-1' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('draws a size scale of three or more as one slider, a thumb per step labeled by what its name adds', () => {
     const onChange = vi.fn();
     const scale: TokenEntry[] = [
@@ -183,7 +194,8 @@ describe('TokenPanel', () => {
     };
 
     cancelDrag('--s-md', 16, 20);
-    expect(onScaleInput.mock.calls.at(-1)).toEqual(['s', byFactors]);
+    expect(onScaleInput.mock.calls.at(-1)).toEqual(['s', byFactors, [{ name: '--s-sm', value: null }, { name: '--s-md', value: null }]]);
+    expect(onInput).not.toHaveBeenCalled();
     cancelDrag('--s-lg', 32, 40);
     expect(onInput.mock.calls.at(-1)).toEqual([[{ name: '--s-lg', value: '32px' }]]);
     expect(onChange).not.toHaveBeenCalled();
@@ -248,7 +260,7 @@ describe('TokenPanel', () => {
       fireEvent.click(family.getByRole('radio', { name: 'step' }));
       expect(onScaleChange).toHaveBeenLastCalledWith('f', { ...byFactors, base: 10, rule: { kind: 'step', step: 4 } });
       fireEvent.click(family.getByRole('radio', { name: 'ratio' }));
-      expect(onScaleChange).toHaveBeenLastCalledWith('f', { ...byFactors, base: 10, rule: { kind: 'ratio', ratio: 1.3416 } });
+      expect(onScaleChange).toHaveBeenLastCalledWith('f', { ...byFactors, base: 10, rule: { kind: 'ratio', ratio: Number(Math.sqrt(1.8).toPrecision(12)) } });
     });
 
     it('sets a step to the value typed in its field, leaving the factors alone', () => {
@@ -299,7 +311,7 @@ describe('TokenPanel', () => {
       }
     });
 
-    it('overrides a dragged step whose factor rounds to nothing', () => {
+    it('overrides a dragged step of a scale whose steps do not stand where its rule puts them', () => {
       const tiny: TokenEntry[] = [
         { name: '--t-sm', type: 'dimension', group: 't', value: '0.01px' },
         { name: '--t-md', type: 'dimension', group: 't', value: '0.02px' },
@@ -418,6 +430,22 @@ describe('TokenPanel', () => {
     expect(onScaleChange).toHaveBeenLastCalledWith('space', { ...scale, rule: { kind: 'step', step: 16 } });
     fireEvent.click(section('Other').getByRole('radio', { name: 'ratio' }));
     expect(onScaleChange).toHaveBeenLastCalledWith('space', { ...scale, rule: { kind: 'ratio', ratio: 5 } });
+  });
+
+  it('gives a group’s generator only to the section holding the steps it generates', () => {
+    const dim = (name: string, value: string): TokenEntry => ({ name, type: 'dimension', group: 'f', value });
+    const tokens = [dim('--f-sm', '12px'), dim('--f-md', '16px'), dim('--f-x', '2px'), dim('--f-y', '4px'), dim('--f-z', '8px')];
+    const scale: TokenScale = { tokens: ['--f-sm', '--f-md'], base: 12, rule: { kind: 'step', step: 4 } };
+    const [onChange, onScaleChange] = [vi.fn(), vi.fn()];
+    renderWithIcons(
+      <TokenPanel tokens={tokens} onChange={onChange} scales={{ f: scale }} onScaleChange={onScaleChange} categorize={(t) => (scale.tokens.includes(t.name) ? 'type' : 'size')} />,
+    );
+    expect(section('Type').getByRole('textbox', { name: 'f base' })).toBeInTheDocument();
+    expect(section('Size').getByRole('group', { name: 'f' })).toBeInTheDocument();
+    expect(section('Size').queryByRole('textbox', { name: 'f base' })).toBeNull();
+    fireEvent.keyDown(section('Size').getByRole('slider', { name: '--f-x' }), { key: 'ArrowRight' });
+    expect(onScaleChange).not.toHaveBeenCalled();
+    expect(onChange.mock.calls).toEqual([[[{ name: '--f-x', value: '2.1px' }]]]);
   });
 
   it('keeps a unit on each step of a scale whose units differ', () => {

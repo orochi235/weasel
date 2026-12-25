@@ -1,12 +1,12 @@
 import {
-  forwardRef, type ButtonHTMLAttributes, type ForwardRefExoticComponent, type ReactElement, type ReactNode, type Ref,
-  type RefAttributes,
+  forwardRef, type ButtonHTMLAttributes, type CSSProperties, type ForwardRefExoticComponent, type ReactElement,
+  type ReactNode, type Ref, type RefAttributes,
 } from 'react';
 import {
   buttonParts, measureButton, type ButtonFace, type ButtonLayout, type ButtonPart, type ButtonSize,
-  type HeadlessComponent,
+  type HeadlessComponent, type MeasureEnv,
 } from '@weasel-js/ui-logic';
-import { nodeText, opaqueElementIn, reusableNode } from '../../nodeText';
+import { nodeRuns, nodeText, opaqueElementIn, reusableNode } from '../../nodeText';
 import type { DomTarget } from '../../createDomMeasureEnv';
 import s from './Button.module.css';
 import { Spinner } from '../Spinner';
@@ -20,8 +20,10 @@ import type { DataAttributes } from '../../nativeProps';
 export type { ButtonSize } from '@weasel-js/ui-logic';
 
 /** Visual weight of a button. Defaults to `solid`. `link` drops the
- *  control box entirely and reads as a hyperlink in running text -- for an
- *  in-page navigation that is still a button, not an `<a href>`. The
+ *  control box and is styled as a hyperlink -- for an in-page navigation that
+ *  is still a button, not an `<a href>`. It stays a native `<button>`, which a
+ *  line lays out as one atomic box: a label that does not fit the rest of the
+ *  line moves to the next one whole, where a hyperlink's text would wrap. The
  *  confirming button is `stance="confirm"` on a `solid` one. */
 export type ButtonVariant = 'solid' | 'ghost' | 'link';
 
@@ -46,9 +48,6 @@ export type ButtonBase = ButtonDomProps & {
    *  announces no pressed state at all, which is what an action button wants. */
   pressed?: boolean;
   loading?: boolean;
-  leadingIcon?: ReactNode;
-  trailingIcon?: ReactNode;
-  fullWidth?: boolean;
   /** Default `'button'`. */
   type?: 'button' | 'submit' | 'reset';
   children?: ReactNode;
@@ -58,12 +57,20 @@ export type ButtonBase = ButtonDomProps & {
 export type ButtonRegular = ButtonBase & {
   iconOnly?: false;
   'aria-label'?: string;
+  leadingIcon?: ReactNode;
+  trailingIcon?: ReactNode;
+  /** Draws the button across all the width it is offered. */
+  fullWidth?: boolean;
 };
 
-/** A button showing only its icon, which `aria-label` has to name. */
+/** A button showing only its icon, its `children`, which `aria-label` has to name. It stays square with that one
+ *  icon, so the options only a labeled button has are refused. */
 export type ButtonIconOnly = ButtonBase & {
   iconOnly: true;
   'aria-label': string;
+  leadingIcon?: never;
+  trailingIcon?: never;
+  fullWidth?: never;
 };
 
 /**
@@ -172,15 +179,19 @@ export const ValueButton = Button as ForwardRefExoticComponent<ButtonProps & Val
 
 /** What a {@link Button} with `props` shows, as the shared measure reads it: its children are the label, or the
  *  icon when `iconOnly`, and a label that is not text is measured by `labelText`, by default its text content.
- *  Children that render nothing (`null`, a boolean, `''`) are no label. */
+ *  Children that render nothing (`null`, a boolean, `''`, an empty iterable) are no label. A generator among them
+ *  reads the same wherever it is read first, here, in `domButton` or in `Button`. */
 export function buttonFaceOf(
   props: ButtonProps,
   labelText: (label: ReactNode) => string = nodeText,
 ): ButtonFace<ReactNode> {
-  const { children, size = 'md', iconOnly, loading, leadingIcon, trailingIcon } = props;
-  return iconOnly
-    ? { size, iconOnly: true, icon: children, loading }
-    : { size, label: shows(children) ? labelText(children) : undefined, leadingIcon, trailingIcon, loading };
+  const { size = 'md', iconOnly, loading, leadingIcon, trailingIcon } = props;
+  const children = reusableNode(props.children);
+  if (iconOnly) return { size, iconOnly: true, icon: children, loading };
+  if (!shows(children)) return { size, label: undefined, leadingIcon, trailingIcon, loading };
+  // A label's own runs are its text content's; a `labelText` reads other text, whose runs props cannot show.
+  const runs = labelText === nodeText ? nodeRuns(children) : undefined;
+  return { size, label: labelText(children), ...(runs ? { runs } : {}), leadingIcon, trailingIcon, loading };
 }
 
 /** A {@link Button} as {@link domButton} reads it: its props, and how to read its label's text. */
@@ -188,10 +199,18 @@ export type DomButtonState = ButtonProps & {
   /** The text a label renders, where its React node does not hold it, as a component rendering a translation does
    *  not. Absent, the label is measured by its text content, and `measure` throws on a label holding a component. */
   labelText?(label: ReactNode): string;
+  /** The label's drawn width in px, where its props cannot tell it: a font, weight or spacing a class sets. Absent,
+   *  the label is measured from its text, a bold or italic run (`<b>`, `<em>`, an inline `fontWeight`) in its own
+   *  font. */
+  labelWidth?(label: ReactNode): number;
 };
 
 /** The slot before a label: it hands the button the label's baseline, as `measureButton` gives it. */
 const leadSlot = (face: ButtonFace<ReactNode>, slot: string) => (face.label === undefined ? slot : `${slot} ${s.lead}`);
+
+/** Beside a visible label, which names the button, an icon is decoration and is left out of the name, a titled svg
+ *  included. With no label it stays exposed, since it may then be the button's only name. */
+const decorative = (face: ButtonFace<ReactNode>): true | undefined => (face.label === undefined ? undefined : true);
 
 /** One part of a button as the DOM draws it: a slot `Button.module.css` lays out from the tokens `measureButton`
  *  reads. */
@@ -201,10 +220,42 @@ function ButtonPartSlot(
   switch (part) {
     case 'spinner': return face.iconOnly ? <Spinner /> : <span className={leadSlot(face, s.spinnerSlot)}><Spinner /></span>;
     case 'icon': return <span className={s.iconSlot}>{face.icon}</span>;
-    case 'leading': return <span className={leadSlot(face, s.iconSlot)}>{face.leadingIcon}</span>;
-    case 'trailing': return <span className={s.iconSlot}>{face.trailingIcon}</span>;
+    case 'leading': return <span className={leadSlot(face, s.iconSlot)} aria-hidden={decorative(face)}>{face.leadingIcon}</span>;
+    case 'trailing': return <span className={s.iconSlot} aria-hidden={decorative(face)}>{face.trailingIcon}</span>;
     case 'label': return <span className={s.label}>{label}</span>;
   }
+}
+
+/** A `style` property, kebab-cased, that sizes a button or one of its parts. */
+const SIZING_STYLE = new RegExp(
+  '^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|padding(?:-.+)?|font(?:-.+)?|line-height|letter-spacing'
+  + '|word-spacing|text-transform|(?:row-|column-)?gap|display|box-sizing|writing-mode'
+  + '|border(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?(?:-(?:width|style))?'
+  + '|--btn-(?:height|padx|fontsize|fontweight))$',
+);
+
+const kebab = (key: string): string => (key.startsWith('--') ? key : key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
+
+/** `env` as the drawn button reads it under `style`: a `--wzl-*` token the style sets is the button's own. Throws on a
+ *  style that sizes the button some other way, whose CSS value (a percentage, a `calc()`, a `var()`) a state cannot
+ *  resolve. */
+function styledEnv(style: CSSProperties | undefined, env: MeasureEnv): MeasureEnv {
+  const tokens = new Map<string, string>();
+  for (const [key, value] of Object.entries(style ?? {}) as [string, unknown][]) {
+    if (value == null || value === '') continue;
+    const name = kebab(key);
+    if (name.startsWith('--wzl-')) tokens.set(name, String(value));
+    else if (SIZING_STYLE.test(name)) {
+      throw new Error(`domButton.measure: \`style.${key}\` sizes the button, which measure cannot read from a state; pass a fixed width as the constraints, or set a \`--wzl-button-*\` token`);
+    }
+  }
+  if (tokens.size === 0) return env;
+  return {
+    token: (name) => tokens.get(name) ?? env.token(name),
+    text: (text, font) => env.text(text, font),
+    family: env.family && (() => env.family?.()),
+    direction: env.direction && (() => env.direction!()),
+  };
 }
 
 /**
@@ -213,6 +264,12 @@ function ButtonPartSlot(
  * A `link` button is inline text with no box of its own, so `measure` throws on one. It throws too on a label holding a
  * component, such as one rendering a translation, whose text it cannot see: pass the label's text as `labelText`. An
  * unsized button is `md` on both sides: `measure` cannot read a `ControlSizeScope`, so `draw` does not either.
+ *
+ * A `style` measures as the drawn button reads it: a `--wzl-*` token it sets (`--wzl-button-h`,
+ * `--wzl-button-pad-x`) is the button's own theme, and one that leaves the box alone (a margin, a color) changes
+ * nothing. One that sizes the button some other way (a width or height, padding, border, font, line height,
+ * spacing, `display`, `--btn-height` and the other sizing knobs) makes `measure` throw, naming it: give a fixed
+ * width as the constraints instead. Sizing set by a `className` cannot be seen at all.
  */
 export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarget<HTMLButtonElement>, ReactElement> = {
   measure: (state, c, env) => {
@@ -226,8 +283,10 @@ export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarge
     if (opaque !== undefined) {
       throw new Error(`domButton.measure: the label holds <${opaque}>, whose rendered text it cannot read; pass that text as \`labelText\``);
     }
-    const face = buttonFaceOf({ ...state, children }, state.labelText);
-    return measureButton(face, fills ? { ...c, minWidth: Math.max(c.minWidth, c.maxWidth) } : c, env);
+    const styled = styledEnv(state.style, env);
+    const read = buttonFaceOf({ ...state, children }, state.labelText);
+    const face = state.labelWidth && read.label !== undefined ? { ...read, labelWidth: state.labelWidth(children) } : read;
+    return measureButton(face, fills ? { ...c, minWidth: Math.max(c.minWidth, c.maxWidth) } : c, styled);
   },
-  draw: ({ labelText: _, ...props }, target) => <Button {...props} ref={target.ref} size={props.size ?? 'md'} />,
+  draw: ({ labelText: _text, labelWidth: _width, ...props }, target) => <Button {...props} ref={target.ref} size={props.size ?? 'md'} />,
 };

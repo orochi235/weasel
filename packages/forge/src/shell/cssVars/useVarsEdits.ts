@@ -17,7 +17,9 @@ export interface VarsEdits {
   editScale(group: string, next: TokenScale): void;
   /** `write` and `editScale` as previews: in force at once, and one undo step with the next commit, or put back by `cancelPreview`. */
   previewWrite(changes: readonly TokenChange[]): void;
-  previewScale(group: string, next: TokenScale): void;
+  /** `editScale` as a preview, with `steps`, where given, applied over the steps it regenerates in the same preview: a
+   *  drag put back sends its steps' own state this way. */
+  previewScale(group: string, next: TokenScale, steps?: readonly TokenChange[]): void;
   cancelPreview(): void;
 }
 
@@ -37,8 +39,7 @@ export function useVarsEdits(): VarsEdits {
     commit: (next, key) => opened.commit(live(next), key),
     settle: (before, clean) => opened.settle(before, (state) => live(clean(state))),
   };
-  const written = (changes: readonly TokenChange[]): VarsState => {
-    const now = history.current();
+  const written = (changes: readonly TokenChange[], now: VarsState = history.current()): VarsState => {
     const changed = new Set(changes.map((change) => change.name));
     const kept = Object.entries(now.overrides).filter(([name]) => !changed.has(name));
     const set = changes.flatMap(({ name, value }) => (value === null ? [] : [[name, value] as const]));
@@ -56,9 +57,9 @@ export function useVarsEdits(): VarsEdits {
     if (state) history.commit(state, `scale:${group}`);
   };
   const previewWrite = (changes: readonly TokenChange[]) => history.preview(written(changes));
-  const previewScale = (group: string, next: TokenScale) => {
+  const previewScale = (group: string, next: TokenScale, steps?: readonly TokenChange[]) => {
     const state = scaled(group, next);
-    if (state) history.preview(state);
+    if (state) history.preview(steps ? written(steps, state) : state);
   };
   return { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview: history.cancel };
 }

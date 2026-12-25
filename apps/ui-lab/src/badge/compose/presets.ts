@@ -1,4 +1,4 @@
-import { type BadgeBase, type BadgeEffect, type BadgeShape, badgeShapeComposition } from '@weasel-js/ui/components/Badge';
+import { type BadgeBase, type BadgeEffect, type BadgeInsets, type BadgeShape, badgeShapeComposition } from '@weasel-js/ui/components/Badge';
 import { freshEffect } from '../effects';
 import type { Params } from '../params';
 import { type ComposeShape, composeConfig } from './composeConfig';
@@ -8,9 +8,11 @@ export interface LabPreset {
   base: BadgeBase;
   baseParams: Params;
   effects: { type: BadgeEffect; params: Params }[];
+  /** The named shape's insets, for a preset that mirrors one; the base's own otherwise. */
+  insets?: BadgeInsets;
 }
 
-/** The preset named for a composed Badge shape: the base and effects that shape composes, at its defaults. */
+/** The preset named for a composed Badge shape: the base, effects, and insets that shape composes, at its defaults. */
 function shapePreset(shape: BadgeShape): LabPreset {
   const composed = badgeShapeComposition(shape);
   if (!composed) throw new Error(`The badge shape "${shape}" is not composed from a base, so no preset can mirror it`);
@@ -19,6 +21,7 @@ function shapePreset(shape: BadgeShape): LabPreset {
     base: composed.base,
     baseParams: composed.baseParams,
     effects: composed.effects.map((effect) => ({ type: effect.type, params: { ...effect.params } })),
+    insets: composed.insets,
   };
 }
 
@@ -124,5 +127,6 @@ export function presetShape(preset: LabPreset): ComposeShape {
     base: preset.base,
     params: { ...params, [preset.base]: { ...params[preset.base], ...preset.baseParams } },
     effects: preset.effects.map((e, i) => freshEffect(i + 1, e.type, e.params)),
+    insets: preset.insets ?? null,
   };
 }

@@ -4,7 +4,11 @@ import { splitUnit, type TokenEntry, type TokenScale } from './tokenTypes';
 
 type FamilyKind = 'family' | 'scale';
 export type ItemKind = 'row' | FamilyKind;
-export type Item = { kind: 'row'; token: TokenEntry } | { kind: FamilyKind; group: string; tokens: TokenEntry[] };
+/** A section's row, family or scale. A scale holding a token its group's generator names carries that generator, which
+ *  its rule controls, slider and reset follow; one formed by count alone has none. */
+export type Item =
+  | { kind: 'row'; token: TokenEntry }
+  | { kind: FamilyKind; group: string; tokens: TokenEntry[]; generator?: TokenScale };
 
 const SCALAR = new Set(['dimension', 'duration', 'number']);
 
@@ -19,7 +23,7 @@ const kindOf = (token: TokenEntry, was: ItemKind | undefined): FamilyKind | null
 
 /** A section's tokens as it draws them: a row each, but for a group's colors or sizes drawn together, and a group
  *  `scales` generates, drawn as its scale where any of the tokens it generates is in the section. A token named in
- *  `kept` stays in what that says it was drawn in. */
+ *  `kept` stays in what that says it was drawn in, a family or a scale however few of its group are left. */
 export function itemsOf(
   tokens: readonly TokenEntry[],
   familySize: number,
@@ -27,11 +31,12 @@ export function itemsOf(
   kept?: ReadonlyMap<string, ItemKind>,
 ): Item[] {
   const counts = new Map<string, number>();
-  const generators = new Set<string>();
+  const generators = new Map<string, TokenScale>();
   for (const token of tokens) {
     const kind = kindOf(token, kept?.get(token.name));
     if (kind) counts.set(`${kind}:${token.group}`, (counts.get(`${kind}:${token.group}`) ?? 0) + 1);
-    if (kind === 'scale' && scales && getOwn(scales, token.group)?.tokens.includes(token.name)) generators.add(token.group);
+    const generator = kind === 'scale' && scales ? getOwn(scales, token.group) : undefined;
+    if (generator?.tokens.includes(token.name)) generators.set(token.group, generator);
   }
   const families = new Map<string, Extract<Item, { kind: FamilyKind }>>();
   const items: Item[] = [];
@@ -39,13 +44,14 @@ export function itemsOf(
     const kind = kindOf(token, kept?.get(token.name));
     const key = `${kind}:${token.group}`;
     const generated = kind === 'scale' && generators.has(token.group);
-    if (!kind || (!generated && (counts.get(key) ?? 0) < familySize)) {
+    const held = kind !== null && kept?.get(token.name) === kind;
+    if (!kind || (!generated && !held && (counts.get(key) ?? 0) < familySize)) {
       items.push({ kind: 'row', token });
       continue;
     }
     let family = families.get(key);
     if (!family) {
-      family = { kind, group: token.group, tokens: [] };
+      family = generated ? { kind, group: token.group, tokens: [], generator: generators.get(token.group) } : { kind, group: token.group, tokens: [] };
       families.set(key, family);
       items.push(family);
     }

@@ -71,6 +71,23 @@ describe('a fitted base under an outward bloat', () => {
   });
 });
 
+describe('a fitted base under an inward bloat', () => {
+  // A square's rounded rect and a chamfer take their size from the box, so their inward reach is read at the real one.
+  for (const base of ['rounded-rect', 'chamfered-rect'] as const) {
+    for (const bloat of [-3, -5]) {
+      it(`${base} keeps its content inside the outline at bloat ${bloat}`, () => {
+        expect(deepestInside(base, { width: 60, height: 16 }, [], bloat)).toBeLessThan(0.3);
+      });
+    }
+  }
+
+  it("pads the content clear of a square's outline moved in by -3 though its own padding is 0", () => {
+    const { insets } = settle('rounded-rect', { width: 60, height: 16 }, [], -3, { erosion: 0.16 });
+    expect(insets.top).toBeGreaterThanOrEqual(3);
+    expect(insets.bottom).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe('every base fits its content inside an outline sized in CSS px', () => {
   const CASES: [BadgeBase, object, { width: number; height: number }][] = [
     ['chamfered-rect', { chamfer: 12 }, { width: 64, height: 24 }],

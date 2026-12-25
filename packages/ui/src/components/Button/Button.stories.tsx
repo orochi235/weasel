@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import type { ReactElement } from 'react';
-import { Button, type ButtonSize, type ButtonVariant, BUTTON_VARIANT_ICONS } from '@weasel-js/ui/components/Button';
+import {
+  Button, type ButtonProps, type ButtonRegular, type ButtonSize, type ButtonVariant, BUTTON_VARIANT_ICONS,
+} from '@weasel-js/ui/components/Button';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { EMPHASIS_ICONS, GRADE_ICONS } from '../appearanceIcons';
 import { EMPHASES, GRADES } from '@weasel-js/theme';
 import { BADGE_LOOKS, lookProps } from '../Badge/looks';
 import { Sequence, valuesSweep } from '@weasel-js/ui/components/Sequence';
-import { nodeText } from '../../nodeText';
 import s from './Button.stories.module.css';
 
 const SIZES: ButtonSize[] = ['xs', 'sm', 'md'];
@@ -27,16 +28,20 @@ const meta: Meta<typeof Button> = {
     disabled: { control: 'boolean' },
     loading: { control: 'boolean' },
     fullWidth: { control: 'boolean' },
-    iconOnly: { control: 'boolean' },
+    // Not a control: it changes what `children` means and makes `aria-label` required, so switching it on over a
+    // story's text label draws a wrong button. The IconOnly story shows the variant with real icons and names.
+    iconOnly: { table: { disable: true } },
   },
-  // The iconOnly control leaves a story's text children unread, as a spinner does a loading one's, so they name it.
-  render: (args) => (args.iconOnly
-    ? <Button {...args} iconOnly aria-label={args['aria-label'] ?? nodeText(args.children)} />
-    : <Button {...args} />),
 };
 
 export default meta;
 type Story = StoryObj<typeof Button>;
+
+/** A story's args as an icon-only button takes them: without the options only a labeled button has. */
+const iconOnlyArgs = ({ fullWidth: _w, leadingIcon: _l, trailingIcon: _t, ...rest }: Partial<ButtonProps>) => rest;
+
+/** A story's args as a labeled button takes them, beside its own icons: the controls never switch on `iconOnly`. */
+const labeledArgs = (args: Partial<ButtonProps>) => args as Partial<ButtonRegular>;
 
 const PlusIcon = (): ReactElement => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -140,9 +145,9 @@ export const Sizes: Story = {
 export const WithIcons: Story = {
   render: (args) => (
     <div className={`${s.row} ${s.wraps}`}>
-      <Button {...args} stance="confirm" leadingIcon={<PlusIcon />}>Add layer</Button>
-      <Button {...args} trailingIcon={<ChevronIcon />}>Next</Button>
-      <Button {...args} variant="ghost" leadingIcon={<TrashIcon />} trailingIcon={<ChevronIcon />}>
+      <Button {...labeledArgs(args)} stance="confirm" leadingIcon={<PlusIcon />}>Add layer</Button>
+      <Button {...labeledArgs(args)} trailingIcon={<ChevronIcon />}>Next</Button>
+      <Button {...labeledArgs(args)} variant="ghost" leadingIcon={<TrashIcon />} trailingIcon={<ChevronIcon />}>
         Delete
       </Button>
     </div>
@@ -152,10 +157,10 @@ export const WithIcons: Story = {
 export const IconOnly: Story = {
   render: (args) => (
     <div className={s.row}>
-      <Button {...args} iconOnly aria-label="Add" stance="confirm"><PlusIcon /></Button>
-      <Button {...args} iconOnly aria-label="Add"><PlusIcon /></Button>
-      <Button {...args} iconOnly aria-label="Add" variant="ghost"><PlusIcon /></Button>
-      <Button {...args} iconOnly aria-label="Delete" size="sm"><TrashIcon /></Button>
+      <Button {...iconOnlyArgs(args)} iconOnly aria-label="Add" stance="confirm"><PlusIcon /></Button>
+      <Button {...iconOnlyArgs(args)} iconOnly aria-label="Add"><PlusIcon /></Button>
+      <Button {...iconOnlyArgs(args)} iconOnly aria-label="Add" variant="ghost"><PlusIcon /></Button>
+      <Button {...iconOnlyArgs(args)} iconOnly aria-label="Delete" size="sm"><TrashIcon /></Button>
     </div>
   ),
 };
@@ -165,8 +170,8 @@ export const Tooltips: Story = {
   render: (args) => (
     <div className={s.row}>
       <Button {...args} shortcut="⌘S">Save</Button>
-      <Button {...args} iconOnly aria-label="Add layer" shortcut="⇧⌘N"><PlusIcon /></Button>
-      <Button {...args} variant="ghost" leadingIcon={<TrashIcon />} tooltip="Removes the selection from the document">
+      <Button {...iconOnlyArgs(args)} iconOnly aria-label="Add layer" shortcut="⇧⌘N"><PlusIcon /></Button>
+      <Button {...labeledArgs(args)} variant="ghost" leadingIcon={<TrashIcon />} tooltip="Removes the selection from the document">
         Delete
       </Button>
     </div>
@@ -193,7 +198,7 @@ export const DisabledWithReason: Story = {
   render: (args) => (
     <div className={s.row}>
       <Button {...args} disabled disabledReason="Nothing has changed since the last save">Save</Button>
-      <Button {...args} iconOnly aria-label="Add layer" shortcut="⇧⌘N" disabled disabledReason="The document is locked">
+      <Button {...iconOnlyArgs(args)} iconOnly aria-label="Add layer" shortcut="⇧⌘N" disabled disabledReason="The document is locked">
         <PlusIcon />
       </Button>
       <Button {...args} disabled shortcut="⌘Z">Undo</Button>

@@ -9,7 +9,7 @@ import { FunctionLayer } from './FunctionLayer';
 import { KeyframeLayer } from './KeyframeLayer';
 import { keyframeLayerState } from './createKeyframeLayer';
 import { LayeredCurveEditor } from './LayeredCurveEditor';
-import { functionLayerState, type AnchorRenderCtx } from './createFunctionLayer';
+import { createFunctionLayer, functionLayerState, type AnchorRenderCtx, type FunctionLayerState } from './createFunctionLayer';
 import type { CurveLayer } from './layerTypes';
 
 // jsdom lays nothing out, so a client point is a plot point. The plot is 200×100 over [0, 1]²: model (x, y) is plot
@@ -263,5 +263,52 @@ describe('a pointer menu on a lower layer\'s anchor', () => {
     fireEvent.contextMenu(svg(), { clientX: 100, clientY: 50 });
     expect(upper).not.toHaveBeenCalled();
     expect(lower).not.toHaveBeenCalled();
+  });
+});
+
+describe('a keyboard menu on one of two anchors at one point', () => {
+  it.each([1, 2])('offers the layer the focused anchor %i, not the one a hit test there finds first', (focused) => {
+    const seen: unknown[] = [];
+    const base = createFunctionLayer();
+    const layer: CurveLayer<FunctionLayerState> = {
+      ...base,
+      onContextMenu: (state, hit, e, ctx, extra) => {
+        seen.push(hit);
+        return base.onContextMenu!(state, hit, e, ctx, extra);
+      },
+    };
+    const state = functionLayerState([{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 }, { x: 1, y: 1 }]);
+    render(
+      <LayeredCurveEditor width={200} height={100}>
+        <CustomLayer layer={layer} state={state} onInput={() => {}} />
+      </LayeredCurveEditor>,
+    );
+    const target = anchors()[focused];
+    target.getBoundingClientRect = () => new DOMRect(96, 46, 8, 8);
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    Object.defineProperty(menu, 'pointerType', { value: '' });
+    fireEvent(target, menu);
+    expect(seen).toEqual([{ kind: 'anchor', payload: { index: focused } }]);
+  });
+
+  it('hit-tests the focused mark\'s middle for a layer with no hitOf', () => {
+    const seen: unknown[] = [];
+    const layer: CurveLayer<null> = {
+      id: 'marks',
+      render: () => <><rect data-mark="0" tabIndex={0} /><rect data-mark="1" tabIndex={0} /></>,
+      hitTest: () => ({ kind: 'mark', payload: 0 }),
+      onContextMenu: (_s, hit) => { seen.push(hit); },
+    };
+    render(
+      <LayeredCurveEditor width={200} height={100}>
+        <CustomLayer layer={layer} state={null} />
+      </LayeredCurveEditor>,
+    );
+    const target = document.querySelector('[data-mark="1"]')!;
+    target.getBoundingClientRect = () => new DOMRect(96, 46, 8, 8);
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    Object.defineProperty(menu, 'pointerType', { value: '' });
+    fireEvent(target, menu);
+    expect(seen).toEqual([{ kind: 'mark', payload: 0 }]);
   });
 });

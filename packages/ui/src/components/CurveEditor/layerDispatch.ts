@@ -32,7 +32,8 @@ function offer<R>(edit: Edit<unknown>, handler: (commit: (next: unknown) => void
 }
 
 /**
- * Offer a menu to the focused layer for a key, or the topmost hit layer for a pointer. A pointer menu a layer declines,
+ * Offer a menu to the focused layer for a key, with the hit its `hitOf` answers for the focused mark, or the topmost
+ * hit layer for a pointer. A pointer menu a layer declines,
  * its `onContextMenu` returning false, goes on to the next layer down that claims the point; whatever the declining
  * layer committed first is taken back.
  */
@@ -48,7 +49,10 @@ export function dispatchContextMenu(
     const entry = layers[i];
     if (keyboard && !(isElement(e.target) && entry.el?.contains(e.target))) continue;
     const { layer, state } = entry;
-    const hit = layer.hitTest?.(state, at.plot, ctx);
+    // The focused element names its mark, which a hit test at its middle may not where marks overlap.
+    const hit = keyboard && layer.hitOf
+      ? (isElement(e.target) ? layer.hitOf(state, e.target, ctx) : null)
+      : layer.hitTest?.(state, at.plot, ctx);
     if (!hit) continue;
     const edit = open(entry);
     if (!edit) return;

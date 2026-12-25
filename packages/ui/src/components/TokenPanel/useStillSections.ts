@@ -5,7 +5,7 @@ import type { TokenCategory, TokenEntry, TokenScale } from './tokenTypes';
 /** Marks an element whose focus keeps its group arranged as it is, valued with the group. */
 const GROUP = 'data-token-group';
 
-/** Marks a row or a family as one of `group`'s for {@link useStillSections}. */
+/** Marks a row, a family or a scale as one of `group`'s for {@link useStillSections}. */
 export const groupMark = (group: string) => ({ [GROUP]: group });
 
 const activeIn = (el: Element): Element | null => (el.getRootNode() as Document | ShadowRoot).activeElement;
@@ -40,8 +40,8 @@ function sectionsOf(tokens: readonly TokenEntry[], categorize: (token: TokenEntr
 
 /**
  * The panel's tokens by section, what `itemsOf` is to keep them drawn in, and the props of the element around them. A
- * group stays arranged as it is while focus is in its rows or its family, since an edit there can change what its tokens
- * would draw as, and would lose the field it is made in.
+ * group stays arranged as it is while focus is in its rows, its family or its scale, since an edit there can change
+ * what its tokens would draw as, or where they file, and would lose the field it is made in.
  */
 export function useStillSections({ tokens, categorize, familySize, scales }: {
   tokens: readonly TokenEntry[];

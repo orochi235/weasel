@@ -1,5 +1,6 @@
 import { decimalPlaces } from '@weasel-js/quantity';
 import { maxOf, minOf } from '@weasel-js/geom';
+import { decimalRounder } from './tokenTypes';
 
 /** Room past the outermost steps, as a factor, so an end thumb can still be dragged outward. */
 const MARGIN = 1.5;
@@ -26,5 +27,8 @@ export function amountGrid(amounts: readonly number[]): AmountGrid | null {
   const least = Math.min(lowest, Math.max(finest, outward(lowest / MARGIN, Math.floor)));
   const greatest = Math.max(highest, outward(highest * MARGIN, Math.ceil));
   if (greatest <= finest) return null;
-  return { round: (n) => Math.max(finest, Number(n.toFixed(places))), finest, ends: [least, greatest] };
+  // As the fields round, not as `toFixed` rounds the binary value; cleaned first, since `2 ** at` can land a rounding
+  // error below a tie.
+  const toPlaces = decimalRounder(places);
+  return { round: (n) => Math.max(finest, toPlaces(Number(n.toPrecision(12)))), finest, ends: [least, greatest] };
 }
