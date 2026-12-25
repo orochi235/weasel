@@ -156,6 +156,7 @@ export function FrameView(props: FrameViewProps) {
   const handedOn = useKeptFrame<Link>({
     // A frame loaded before its story was loaded again is not one to hand on.
     key: trialId && !copy ? `${trialId} ${src} ${generation}` : null,
+    owner: frames,
     slot: slotRef,
     frame: iframeRef,
     link,

@@ -88,11 +88,11 @@ describe('a story frame whose ready brings a viewport the index did not read', (
 });
 
 /** A view that loads a frame of its own unless it adopts one, and removes it when hidden unless it handed it on. */
-function View({ shown, onFrame }: { shown: boolean; onFrame?: (frame: HTMLIFrameElement | null) => void }) {
+function View({ shown, onFrame, owner }: { shown: boolean; onFrame?: (frame: HTMLIFrameElement | null) => void; owner?: object }) {
   const slot = useRef<HTMLDivElement | null>(null);
   const frame = useRef<HTMLIFrameElement | null>(null);
   const link = useRef<KeptLink | null>(null);
-  const handedOn = useKeptFrame({ key: 'trial frame', slot, frame, link, onAdopt: () => {}, onDrop: () => {} });
+  const handedOn = useKeptFrame({ key: 'trial frame', owner: owner ?? null, slot, frame, link, onAdopt: () => {}, onDrop: () => {} });
   useEffect(() => {
     if (!shown || !slot.current) return undefined;
     if (!frame.current) {
@@ -155,5 +155,57 @@ describe('useKeptFrame', () => {
     expect(document.querySelector('.fg-frame-pool')).toBeNull();
     swap.unmount();
     await Promise.resolve();
+  });
+
+  it('hands each workshop its own frame when two shelve one key in one commit', async () => {
+    movable();
+    const one = {};
+    const two = {};
+    const before: (HTMLIFrameElement | null)[] = [null, null];
+    const after: (HTMLIFrameElement | null)[] = [null, null];
+    const view = render(
+      <>
+        <View key="a1" owner={one} shown onFrame={(f) => (before[0] ??= f)} />
+        <View key="a2" owner={two} shown onFrame={(f) => (before[1] ??= f)} />
+      </>,
+    );
+    view.rerender(
+      <>
+        <View key="b1" owner={one} shown onFrame={(f) => (after[0] ??= f)} />
+        <View key="b2" owner={two} shown onFrame={(f) => (after[1] ??= f)} />
+      </>,
+    );
+    await Promise.resolve();
+    expect(after[0]).toBe(before[0]);
+    expect(after[1]).toBe(before[1]);
+    expect(document.querySelectorAll('iframe')).toHaveLength(2);
+    view.unmount();
+    await Promise.resolve();
+  });
+
+  it('removes every frame no view took, one replaced under its own key included', async () => {
+    movable();
+    const one = {};
+    const two = {};
+    const shown: HTMLIFrameElement[] = [];
+    const keep = (f: HTMLIFrameElement | null) => void (f && !shown.includes(f) && shown.push(f));
+    const apart = render(
+      <>
+        <View key="a1" owner={one} shown onFrame={keep} />
+        <View key="a2" owner={two} shown onFrame={keep} />
+      </>,
+    );
+    apart.unmount();
+    const together = render(
+      <>
+        <View key="c1" shown onFrame={keep} />
+        <View key="c2" shown onFrame={keep} />
+      </>,
+    );
+    together.unmount();
+    await Promise.resolve();
+    expect(shown).toHaveLength(4);
+    expect(shown.filter((f) => f.isConnected)).toEqual([]);
+    expect(document.querySelector('.fg-frame-pool')).toBeNull();
   });
 });
