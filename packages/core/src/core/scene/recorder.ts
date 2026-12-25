@@ -260,7 +260,9 @@ function runBatch<T>(
   let landed = false;
   const versionAtOpen = notifier.version();
   return env.labeled(label, 'call', () => notifier.deferred(() => mode.during('batch', () => {
-    if (!outermost) return fn();
+    // A batch inside another joins its entry, and a throw out of it takes back only its own writes: the caller may
+    // catch it and go on.
+    if (!outermost) return log.atomically(fn, () => false);
     try {
       const result = log.atomically(
         () => withArrivalsSettled(env, fn, settled, ownsPasses),

@@ -99,3 +99,59 @@ describe('a throw caught inside scene.batch', () => {
     expect(seen).toEqual([POSE]);
   });
 });
+
+describe('a nested scene.batch whose function throws', () => {
+  const fail = (): never => { throw new Error('boom'); };
+
+  it('takes back its own writes, and the outer batch goes on', () => {
+    const { scene, id, beside, move, x } = setup();
+    scene.batch('Edit', () => {
+      scene.setPose(id, { ...POSE, x: 5 });
+      expect(() => scene.batch('Inner', () => {
+        scene.setPose(id, { ...POSE, x: 9 });
+        scene.applyBatch([move(140)], 'Guide', {});
+        fail();
+      })).toThrow('boom');
+      expect([beside.at, x()]).toEqual([80, 5]);
+      scene.setPose(id, { ...POSE, x: 6, y: 1 });
+    });
+    expect([beside.at, x()]).toEqual([80, 6]);
+    expect(scene.history.undoDepth()).toBe(1);
+    scene.undo();
+    expect([beside.at, scene.get(id)!.pose]).toEqual([80, POSE]);
+    scene.redo();
+    expect([beside.at, scene.get(id)!.pose]).toEqual([80, { ...POSE, x: 6, y: 1 }]);
+  });
+
+  it('takes back what a batch two levels down wrote, keeping what the level between wrote before it', () => {
+    const { scene, id, x } = setup();
+    const other = scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: {} });
+    scene.history.clear();
+    scene.batch('Edit', () => {
+      scene.batch('Middle', () => {
+        scene.setPose(other, { ...POSE, x: 3 });
+        expect(() => scene.batch('Inner', () => {
+          scene.setPose(id, { ...POSE, x: 9 });
+          scene.setPose(other, { ...POSE, x: 4 });
+          fail();
+        })).toThrow('boom');
+      });
+    });
+    expect([x(), scene.get(other)!.pose.x]).toEqual([0, 3]);
+    scene.undo();
+    expect([x(), scene.get(other)!.pose.x]).toEqual([0, 0]);
+    scene.redo();
+    expect([x(), scene.get(other)!.pose.x]).toEqual([0, 3]);
+  });
+
+  it('takes back everything when the throw goes on through the outer batch too', () => {
+    const { scene, id, x } = setup();
+    expect(() => scene.batch('Edit', () => {
+      scene.setPose(id, { ...POSE, x: 5 });
+      scene.batch('Inner', () => { scene.setPose(id, { ...POSE, x: 9 }); fail(); });
+    })).toThrow('boom');
+    expect(x()).toBe(0);
+    expect(scene.history.undoDepth()).toBe(0);
+  });
+});
+
