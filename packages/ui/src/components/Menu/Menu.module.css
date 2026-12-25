@@ -1,10 +1,13 @@
 /* Every length here is one `menuPanelMetrics` in @weasel-js/ui-logic reads, which sizes the HUD menu too:
    change one and change it there. The HUD measures number suffixes inside its value cells. */
+/* A panel is its contents' width (`width: max-content`), whatever `left` placement last gave it. Shrink-to-fit would
+   measure only the room from there to the viewport's edge, so a panel near it that grows would stay squeezed. */
 .panel {
   composes: surface from '../Popover/Popover.module.css';
   position: fixed;
   z-index: var(--wzl-z-popover);
   box-sizing: border-box;
+  width: max-content;
   min-width: min(180px, var(--menu-max-width, 100dvw));
   max-width: var(--menu-max-width, 100dvw);
   max-height: var(--menu-max-height, 100dvh);
