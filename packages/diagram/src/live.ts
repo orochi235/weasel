@@ -12,7 +12,8 @@
  *
  * **A node another gesture owns is a pin.** `force` holds it with `fx`/`fy`
  * and relaxes its neighbors around it, and an eased layout leaves it alone, so
- * dragging a body mid-run is the consumer's ordinary move tool.
+ * dragging a body mid-run is the consumer's ordinary move tool. A locked node
+ * is pinned in the graph the run plans on, and one locked mid-run is held.
  */
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
@@ -156,6 +157,8 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
   /** Whether a gesture held a participant during the run: the routes were
    *  laid out around where it was going, not where it was put. */
   const held = useRef(false);
+  /** The participants the run's graph pinned when it heated: one locked since is held. */
+  const pinnedAtStart = useRef<ReadonlySet<string>>(new Set());
   const eased = useEasedRoutes<TPose>();
 
   const pending = usePendingPlan();
@@ -166,6 +169,7 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
     const o = optsRef.current;
     producerFrame.current = 0;
     held.current = false;
+    pinnedAtStart.current = new Set(graphs.all.nodes.filter((n) => n.pinned).map((n) => n.id));
     routes.current = routesOf(graphs.all, plan ?? { moves: new Map() });
     eased.set(routeEasings(o.scene, graphs.all, routes.current));
     producer.current = producerFor(graphs, plan, o);
@@ -178,6 +182,10 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
     if (ctx.pinned.size > 0) held.current = true;
     const frame = producerFrame.current++;
     const { result, done } = producer.current({ pinned: ctx.pinned, frame });
+    // A participant locked since the run heated stays put, so the routes laid out around where it was going are not written.
+    for (const id of result.keys()) {
+      if (!pinnedAtStart.current.has(id) && o.scene.get(id as NodeId) !== undefined && o.scene.isLocked(id as NodeId)) held.current = true;
+    }
     const poses = layoutPoses(o.scene, withoutPinned(result, ctx.pinned), frameFor(o), (id) => ctx.pinned.has(id as NodeId));
     // Routes ease only toward where they will be written, which a held run never writes.
     const { u } = progress(frame, o.frames ?? EASE_FRAMES, o.easing ?? easeInOutQuad);

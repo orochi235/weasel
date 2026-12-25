@@ -270,6 +270,58 @@ describe('useLiveLayout', () => {
     expect(scenePoseFrame(s as never).world(label)).toMatchObject({ x: 304, y: 304 });
   });
 
+  /** `s` with a long edge `a -> c`, and that edge's written waypoints. */
+  function withLong(s: ReturnType<typeof live>) {
+    const long = s.scene.add({
+      kind: 'mark', layer: 'main', pose: box(0, 0, 0, 0),
+      data: { diagram: { from: {}, to: {} } },
+      dependsOn: [s.a, s.c],
+    });
+    const route = () => (s.scene.get(long)!.data as { diagram: { waypoints?: Vec2[] } }).diagram.waypoints ?? [];
+    return { long, route };
+  }
+
+  it('keeps a locked participant still in an eased run, and writes the routes planned around it', () => {
+    const s = live('layered');
+    const { long, route } = withLong(s);
+    act(() => { s.scene.setLocked(s.b, true); });
+    const plan = layered.plan!(graphOf(s.scene));
+    const before = s.scene.get(s.b)!.pose;
+    act(() => { s.handle().start(); });
+    act(() => { s.clock.frames(2); });
+    expect(s.scene.overrides.ids()).not.toContain(s.b);
+    act(() => { s.clock.frames(2); });
+    expect(s.handle().isRunning()).toBe(false);
+    expect(s.scene.get(s.b)!.pose).toEqual(before);
+    expect(route()).toEqual(plan.waypoints?.get(long) ?? []);
+  });
+
+  it('keeps a locked participant still in a force run', () => {
+    const s = live('force');
+    act(() => { s.scene.setLocked(s.b, true); });
+    const before = s.scene.get(s.b)!.pose;
+    act(() => { s.handle().start(); });
+    for (let i = 0; i < 10; i++) {
+      act(() => { s.clock.frames(1); });
+      expect(s.scene.overrides.ids()).not.toContain(s.b);
+    }
+    act(() => { s.clock.frames(200); });
+    expect(s.scene.get(s.b)!.pose).toEqual(before);
+  });
+
+  it('holds a participant locked mid-run, and writes no routes laid out for where it was going', () => {
+    const s = live('layered');
+    const { route } = withLong(s);
+    const before = s.scene.get(s.b)!.pose;
+    act(() => { s.handle().start(); });
+    act(() => { s.clock.frames(2); });
+    act(() => { s.scene.setLocked(s.b, true); });
+    act(() => { s.clock.frames(2); });
+    expect(s.handle().isRunning()).toBe(false);
+    expect(s.scene.get(s.b)!.pose).toEqual(before);
+    expect(route()).toEqual([]);
+  });
+
   it('commits a force run once its motion stops', () => {
     const { scene: s, clock, handle } = live('force');
     act(() => { handle().start(); });

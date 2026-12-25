@@ -27,7 +27,8 @@ export interface FitContext<TPose> {
   decided: PoseAdapter<TPose>;
   composition: Pick<PoseComposition<TPose>, 'compose' | 'decompose'>;
   frame: LayoutFrame<TPose>;
-  /** Nodes another gesture owns: a container holding one in its frame keeps its frame. */
+  /** Held nodes, which another gesture owns or a lock holds: a container that is one, or holds one in its frame, keeps
+   *  its frame. */
   fixed: (id: string) => boolean;
 }
 
@@ -79,7 +80,7 @@ function refitOne<TPose>(ctx: FitContext<TPose>, out: Map<string, TPose>, id: st
   const { scene, decided, composition, frame } = ctx;
   const { compose, decompose } = composition;
   const held = heldInFrame(scene, id as NodeId);
-  if (held.some((c) => ctx.fixed(c))) return;
+  if (ctx.fixed(id) || held.some((c) => ctx.fixed(c))) return;
   const inner = heldBox(ctx, id);
   if (inner === null) return;
   const inset = fittedInsetOf(region);
