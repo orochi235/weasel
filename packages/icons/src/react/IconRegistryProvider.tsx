@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createEmitter } from '@weasel-js/registry';
 import { createIconRegistry, type IconRegistry, type IconTable, type IconVariantLoader } from '../index';
 
 const IconRegistryContext = createContext<IconRegistry | null>(null);
@@ -20,28 +21,26 @@ function useOwnedRegistry(
 ): { registry: IconRegistry; held: IconRegistryProviderProps['icons'] } {
   // The first tables register here so the first render can draw them; the effect below takes them over once,
   // and the registry keeps no hold on them after that.
-  const [{ registry, takeSeed }] = useState(() => {
+  const [{ registry, takeSeed, holding }] = useState(() => {
     const created = createIconRegistry();
     if (variants) created.provideVariants(variants);
     let seed = icons && { icons, release: created.add(icons) };
-    return { registry: created, takeSeed: () => { const taken = seed; seed = undefined; return taken; } };
+    return { registry: created, takeSeed: () => { const taken = seed; seed = undefined; return taken; }, holding: createHolding(icons) };
   });
-  // Which tables the registry holds, read on its own notices: an add or a release always sends one.
-  const holding = useRef(icons);
-  const readHeld = () => holding.current;
-  const held = useSyncExternalStore(registry.subscribe, readHeld, readHeld);
+  // Which tables the registry holds, announced by the effect that registers them: adding an empty list notifies no one.
+  const held = useSyncExternalStore(holding.subscribe, holding.get, holding.get);
   useEffect(() => {
     const seed = takeSeed();
     let release: (() => void) | undefined;
     if (seed?.icons === icons) release = seed?.release;
     else seed?.release();
-    holding.current = icons;
     release ??= icons ? registry.add(icons) : undefined;
+    holding.set(icons);
     return () => {
-      holding.current = undefined;
+      holding.set(undefined);
       release?.();
     };
-  }, [registry, takeSeed, icons]);
+  }, [registry, takeSeed, holding, icons]);
   const provided = useRef(variants);
   useEffect(() => {
     if (provided.current === variants) return;
@@ -49,6 +48,21 @@ function useOwnedRegistry(
     registry.provideVariants(variants ?? {}, { replace: true });
   }, [registry, variants]);
   return { registry, held };
+}
+
+/** A value read through `useSyncExternalStore`, told to its readers whenever it is set to another. */
+function createHolding<T>(initial: T) {
+  const readers = createEmitter();
+  let value = initial;
+  return {
+    get: () => value,
+    set(next: T) {
+      if (Object.is(next, value)) return;
+      value = next;
+      readers.emit();
+    },
+    subscribe: readers.subscribe,
+  };
 }
 
 /** Holds one icon registry for everything below it. */
