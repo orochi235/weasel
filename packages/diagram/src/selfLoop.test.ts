@@ -46,6 +46,14 @@ describe('selfLoop', () => {
     expect(other.via).toEqual(one.via);
   });
 
+  it('starts from a later port where the most easterly has none across from it', () => {
+    const r = Math.SQRT1_2;
+    const ports = [port('e', 40, 20, { x: 1, y: 0 }), port('nw', 5, 5, { x: -r, y: -r }), port('sw', 5, 35, { x: -r, y: r })];
+    const loop = selfLoop(ports, 20);
+    expect(loop).not.toBeNull();
+    expect([loop!.from.id, loop!.to.id]).toEqual(['nw', 'sw']);
+  });
+
   it('has no answer without two sides that face different ways', () => {
     expect(selfLoop([SIDES[1]!], 20)).toBeNull();
     expect(selfLoop([SIDES[1]!, port('e2', 40, 30, { x: 1, y: 0 })], 20)).toBeNull();
