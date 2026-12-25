@@ -10,18 +10,18 @@ const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabi
  * different places, so moving the twisty mounts a new one: as the old one goes, while it is still in the document,
  * it records whether it held focus, and the new one takes focus on mounting. The wrapper draws no box.
  */
-export function CarriedFocus({ carry, children }: { carry: FocusCarry; children: ReactNode }) {
+export function CarriedFocus({ carryRef, children }: { carryRef: FocusCarry; children: ReactNode }) {
   const own = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = own.current;
-    if (carry.current && el) {
-      carry.current = false;
+    if (carryRef.current && el) {
+      carryRef.current = false;
       (el.matches(FOCUSABLE) ? el : el.querySelector<HTMLElement>(FOCUSABLE))?.focus();
     }
     return () => {
-      if (el?.contains(document.activeElement)) carry.current = true;
+      if (el?.contains((el.getRootNode() as Document | ShadowRoot).activeElement)) carryRef.current = true;
     };
-  }, [carry]);
+  }, [carryRef]);
   return (
     <span ref={own} style={{ display: 'contents' }}>
       {children}
