@@ -236,6 +236,19 @@ describe('StoryTrial', () => {
     expect(answers.held.size).toBe(0);
   });
 
+  it("hands the story's answers the globals the story renders under, its own declaration included", () => {
+    const held: unknown[] = [];
+    const answers = { subscribe: () => () => {}, version: () => 0, setGlobals: (_: string | null, globals: unknown) => void held.push(globals) };
+    const ctx = { config: { label: 'clicks' }, state: { n: 1 }, setConfig: () => {}, setState: () => {} };
+    renderWithIcons(
+      <StoryGlobalsContext.Provider value={{ mode: 'light' }}>
+        <StoryTrial story={{ ...counter!, answers, globals: { mode: 'dark' } }} setup={{}} ctx={ctx} />
+      </StoryGlobalsContext.Provider>,
+    );
+    expect(screen.getByRole('status').textContent).toBe('dark');
+    expect(held.at(-1)).toEqual({ mode: 'dark' });
+  });
+
   it("writes the story's setState and setConfig to the committed trial, not an abandoned render's", async () => {
     const trial = () => ({ setConfig: vi.fn(), setState: vi.fn() });
     const committed = trial();

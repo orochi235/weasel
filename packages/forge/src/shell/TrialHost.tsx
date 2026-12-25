@@ -1,4 +1,3 @@
-import { withStoryGlobals } from './globals';
 import { useLatest } from '@weasel-js/core';
 import { LabBoundary, TrialIdContext } from '@weasel-js/labkit';
 import { OverlayPortalProvider } from '@weasel-js/ui/portal-host';
@@ -10,7 +9,6 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -73,12 +71,7 @@ function StoryContent({ host, children }: { host: HTMLElement; children: ReactNo
 export function TrialHost({ layout, setup, config, children, hostRef, onRendered, copy, storyGlobals }: TrialHostProps) {
   const trialId = useContext(TrialIdContext);
   const frames = useContext(TrialFramesContext);
-  const computed = useTrialGlobals((config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
-  const base = copy?.globals ?? computed;
-  const globals = useMemo(
-    () => withStoryGlobals(base, storyGlobals),
-    [base, storyGlobals],
-  );
+  const globals = useTrialGlobals((config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY], storyGlobals, copy?.globals);
   const [persisted] = useCssOverrides();
   const reactId = useId();
   const hostId = copy?.id ?? trialId ?? reactId;

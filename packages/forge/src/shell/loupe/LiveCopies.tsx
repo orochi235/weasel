@@ -16,7 +16,7 @@ import type { ClockHandle } from '@weasel-js/clock';
 import { BorrowedClockContext, ClockContext } from '../../timeline/context';
 import { GLOBALS_KEY } from '../globals';
 import { StoryBody, type StoryBodyProps } from '../StoryBody';
-import { useTrialGlobals } from '../StoryGlobalsContext';
+import { usePinnedGlobals } from '../StoryGlobalsContext';
 import { TrialHost } from '../TrialHost';
 import { resolveComparison, withArgs } from './conditions';
 import { type LiveLenses, LiveLensesContext, type LiveRequest } from './liveLenses';
@@ -92,7 +92,7 @@ function AfterCommit({ sync }: { sync: () => void }) {
 
 /** The globals a lens's copy renders under: the comparison resolved over the trial's own, pins included. */
 function useCopyGlobals(request: LiveRequest, trialConfig: unknown): StoryGlobals {
-  const own = useTrialGlobals((trialConfig as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
+  const own = usePinnedGlobals((trialConfig as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
   const { compare, ctx } = request;
   return useMemo<StoryGlobals>(() => resolveComparison(compare, own, ctx).globals, [own, compare, ctx]);
 }

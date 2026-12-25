@@ -8,7 +8,7 @@ import { describeSchema } from '../protocol/schema';
 import type { IndexEntry } from '../story/types';
 import { createAnswerBook } from './answers';
 import { type FramePool, FramePoolContext } from './framePool';
-import { FrameView } from './FrameView';
+import { FrameView, type FrameViewProps } from './FrameView';
 import { connectFrame, flush } from './labHarness';
 import { reportFrameScroll, scrollOf } from './loupe/frameScroll';
 import { type FrameReady, readyKey } from './readyKey';
@@ -68,7 +68,7 @@ type CopyProp = { readonly id: string; readonly main: HTMLElement; readonly glob
 
 /** A copy of the trial `t1`'s isolated story, or with `null` the trial's own view, its frame's half of the protocol
  *  played by the test. */
-async function mountCopy(copy: CopyProp | null = COPY): Promise<{
+async function mountCopy(copy: CopyProp | null = COPY, more: Partial<FrameViewProps> = {}): Promise<{
   frame: Channel<ToFrame, FromFrame>; sent: ToFrame[]; container: HTMLElement; rerender: (copy: CopyProp | null, view?: string) => void;
   unmount: () => void;
 }> {
@@ -87,6 +87,7 @@ async function mountCopy(copy: CopyProp | null = COPY): Promise<{
                 descriptionKey={readyKey(ready)}
                 ctx={trial}
                 {...(copy ? { copy } : {})}
+                {...more}
               />
             </StoryGlobalsContext.Provider>
           </TrialIdContext.Provider>
@@ -103,6 +104,12 @@ async function mountCopy(copy: CopyProp | null = COPY): Promise<{
 }
 
 describe('FrameView copy', () => {
+  it('styles its host with the globals the framed story declares over the comparison’s, as its frame renders', async () => {
+    const applyGlobals = vi.fn();
+    await mountCopy({ ...COPY, globals: { mode: 'light' } }, { setup: { applyGlobals }, storyGlobals: { mode: 'dark' } });
+    expect(applyGlobals).toHaveBeenLastCalledWith({ mode: 'dark' }, expect.anything());
+  });
+
   it('loads its own frame and leaves the trial’s registry entry alone', async () => {
     const { container } = await mountCopy();
     const host = container.querySelector<HTMLElement>('.fg-frame-host')!;

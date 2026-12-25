@@ -7,6 +7,7 @@ import type { FrameSetup } from '../frame/FrameController';
 import { useNearViewport } from '@weasel-js/react';
 import { IN_VIEW_MARGIN } from './inViewMargin';
 import { FRAME_HELLO } from '../protocol/messages';
+import type { StoryGlobals } from '../protocol/messages';
 import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
 import type { FrameActions } from './frameActions';
@@ -44,6 +45,9 @@ export interface FrameViewProps {
   actions?: FrameActions;
   /** Bumped when the story's file is loaded again: the view drops its frame and loads a new one. */
   generation?: number;
+  /** The globals the framed story declares, from its `ready`: laid over the trial's, as its frame session lays them,
+   *  so a copy's host is styled with what the copy renders. */
+  storyGlobals?: StoryGlobals;
 }
 
 interface FrameMount {
@@ -112,8 +116,7 @@ const NO_ARGS: Readonly<Record<string, unknown>> = {};
 
 export function FrameView(props: FrameViewProps) {
   const { entry, frameUrl, answers, descriptionKey, ctx: trialCtx, copy, generation = 0 } = props;
-  const own = useTrialGlobals((trialCtx.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
-  const globals = copy ? copy.globals : own;
+  const globals = useTrialGlobals((trialCtx.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY], props.storyGlobals, copy?.globals);
   const { config: laidConfig, setConfig: laidSetConfig } = useCopyConfig(trialCtx.config, trialCtx.setConfig, copy?.args ?? NO_ARGS);
   const ctx = useMemo(
     () => (copy ? { ...trialCtx, config: laidConfig, setConfig: laidSetConfig } : trialCtx),

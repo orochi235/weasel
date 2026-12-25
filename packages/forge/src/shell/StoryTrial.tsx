@@ -65,7 +65,8 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   // The story's clock is the one labkit made for its trial from the timeline the instrument declares.
   const trialId = useContext(TrialIdContext);
   const role = useMemo(() => ({ trialId }), [trialId]);
-  const globals = useTrialGlobals((ctx.config as Record<string, unknown> | undefined)?.[GLOBALS_KEY]);
+  // What the story renders under, its own declaration over the lab's and the pins: its answers are handed the same.
+  const globals = useTrialGlobals((ctx.config as Record<string, unknown> | undefined)?.[GLOBALS_KEY], story.globals);
   const { answers } = story;
   useEffect(() => answers?.setGlobals?.(trialId, globals), [answers, trialId, globals]);
   useEffect(() => () => answers?.setGlobals?.(trialId, undefined), [answers, trialId]);
