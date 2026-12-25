@@ -17,7 +17,9 @@ import {
   useEditAnchorsDepSourceForTests as useEditAnchorsDepSource, type EditAnchorsStateRef,
 } from '@weasel-js/core/test-seams';
 import { constrainAnchorsAction, deleteConstraintAction, unconstrainAnchorsAction } from './anchorConstraints';
-import { createConstraintsExtension, selectedConstraintOf, setConstraints } from './constraintsExtension';
+import {
+  CONSTRAINTS_EXTENSION_ID, createConstraintsExtension, selectedConstraintOf, setConstraints,
+} from './constraintsExtension';
 import { constraintConflictsOf } from './pathConstraints';
 import { PATH_TOOL_COLORS } from '../chromeColors';
 import { constraintLinkConflictsOf, constraintLinkNode } from './constraintLinks';
@@ -391,6 +393,34 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     expect(t.constraints()).toEqual([]);
     expect(selectedConstraintOf(t.dep())).toBeNull();
     expect(deleteConstraintAction.enabled!(t.deps())).not.toBe(true);
+  });
+
+  it('drops a selected constraint whose index an undo hands to another, so Delete removes nothing', () => {
+    const a: PathConstraint = { kind: 'horizontal', segment: [0, 1] };
+    const b: PathConstraint = { kind: 'vertical', segment: [1, 2] };
+    const c: PathConstraint = { kind: 'horizontal', segment: [2, 3] };
+    const t = setup([a, b]);
+    setConstraints(t.dep(), [c, a, b], 'Constrain');
+    t.dep().setSelectedMark!({ owner: CONSTRAINTS_EXTENSION_ID, index: 1 });
+    expect(selectedConstraintOf(t.dep())).toBe(1);
+    t.scene.undo();
+    expect(t.constraints()).toEqual([a, b]);
+    expect(t.dep().selectedMark).toBeNull();
+    expect(selectedConstraintOf(t.dep())).toBeNull();
+    expect(deleteConstraintAction.enabled!(t.deps())).not.toBe(true);
+    t.run(deleteAnchorsAction);
+    expect(t.constraints()).toEqual([a, b]);
+  });
+
+  it('keeps a selected constraint an undo leaves at its index', () => {
+    const a: PathConstraint = { kind: 'horizontal', segment: [0, 1] };
+    const b: PathConstraint = { kind: 'vertical', segment: [1, 2] };
+    const t = setup([a, b]);
+    t.dep().setSelectedMark!({ owner: CONSTRAINTS_EXTENSION_ID, index: 0 });
+    setConstraints(t.dep(), [a], 'Constrain');
+    t.dep().setSelectedMark!({ owner: CONSTRAINTS_EXTENSION_ID, index: 0 });
+    t.scene.undo();
+    expect(selectedConstraintOf(t.dep())).toBe(0);
   });
 
   it('reads three selected anchors as two segments meeting at the middle one', () => {

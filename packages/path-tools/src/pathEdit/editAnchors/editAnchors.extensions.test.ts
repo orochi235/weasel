@@ -26,7 +26,9 @@ const curve = (): PolygonPath => ({
 
 const ext = (id: string, drag: PathEditExtension['drag']): PathEditExtension => ({ id, drag });
 
-function start(path: PolygonPath, part: string, at: { x: number; y: number }, extensions: PathEditExtension[]) {
+function start(
+  path: PolygonPath, part: string, at: { x: number; y: number }, extensions: PathEditExtension[], extra: Record<string, unknown> = {},
+) {
   const committed: { path: PolygonPath | null } = { path: null };
   const dep: EditAnchorsDep = makeEditAnchorsDep({
     getStorageKind: () => 'pose',
@@ -40,16 +42,18 @@ function start(path: PolygonPath, part: string, at: { x: number; y: number }, ex
     world: at,
     screen: at,
     modifiers: NO_MODS,
-    deps: stubDeps({ selection: ['node-a'], editAnchors: dep }),
+    deps: stubDeps({ selection: ['node-a'], editAnchors: dep, ...extra }),
     drag: { start: at, current: at, delta: { x: 0, y: 0 }, affordance },
   };
   const invoker = editAnchorsAction.invoker;
   if (invoker?.timing !== 'ongoing') throw new Error('expected ongoing');
   const handle: OngoingHandle = invoker.start(ctx);
-  const move = (world: { x: number; y: number }, modifiers = NO_MODS) => handle.onMove!({ ...ctx, world, modifiers });
+  // The release carries the pointer and keys the last move left.
+  let last = ctx;
+  const move = (world: { x: number; y: number }, modifiers = NO_MODS) => handle.onMove!(last = { ...ctx, world, modifiers });
   const wheel = (deltaY: number) => handle.onWheel?.({ ...ctx, wheel: { deltaX: 0, deltaY, deltaZ: 0 } });
   const end = () => {
-    handle.onEnd!(ctx, 'commit');
+    handle.onEnd!(last, 'commit');
     return pathToAnchors(committed.path!).anchors[0]!;
   };
   return { handle, move, wheel, end };
@@ -119,5 +123,37 @@ describe('editAnchors path-edit extension drags', () => {
     drag.move({ x: 0, y: 5 });
     expect(() => drag.end()).toThrow('teardown');
     expect(later).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the drags begun before an extension that throws at the start, and puts back the selection', () => {
+    const first = vi.fn();
+    const path = line();
+    const dep = makeEditAnchorsDep({
+      getStorageKind: () => 'pose', getNodeShape: () => null, getEditablePath: () => path, applyEdit: () => {},
+      extensions: [ext('first', () => ({ end: first })), ext('throws', () => { throw new Error('start'); })],
+    });
+    dep.setSelectedAnchors([3]);
+    const at = { x: 0, y: 0 };
+    const ctx: InvocationCtx = {
+      world: at, screen: at, modifiers: NO_MODS,
+      deps: stubDeps({ selection: ['node-a'], editAnchors: dep }),
+      drag: { start: at, current: at, delta: { x: 0, y: 0 }, affordance: { kind: 'anchor:0', targetIds: ['node-a'] } },
+    };
+    const invoker = editAnchorsAction.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('expected ongoing');
+    expect(() => invoker.start(ctx)).toThrow('start');
+    expect(first).toHaveBeenCalledTimes(1);
+    expect([...dep.selectedAnchors]).toEqual([3]);
+  });
+
+  it("ends every extension's drag when the snap session's end throws, on commit and on cancel", () => {
+    for (const reason of ['commit', 'cancel'] as const) {
+      const ended = vi.fn();
+      const snap = { begin: () => ({ at: (p: { x: number; y: number }) => ({ point: p }), end: () => { throw new Error('snap'); } }) };
+      const drag = start(line(), 'anchor:0', { x: 0, y: 0 }, [ext('a', () => ({ end: ended }))], { snap });
+      drag.move({ x: 0, y: 5 });
+      expect(() => drag.handle.onEnd!({ world: { x: 0, y: 5 }, screen: { x: 0, y: 5 }, modifiers: NO_MODS, deps: {} } as InvocationCtx, reason)).toThrow('snap');
+      expect(ended).toHaveBeenCalledTimes(1);
+    }
   });
 });

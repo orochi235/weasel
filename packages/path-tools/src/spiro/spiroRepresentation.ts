@@ -7,7 +7,7 @@
 import type { PathEditExtension, PathRepresentation } from '@weasel-js/core';
 import { asSpiro, respiro, SPIRO_FORM, spiroEditPath } from './spiroShape';
 import { spiroMarker } from './spiroMarkers';
-import { spiroSegmentPress } from './spiroInsertPoint';
+import { spiroInsertion, spiroSegmentPress } from './spiroInsertPoint';
 
 /** How path edit reads and writes a spiro form. */
 export const spiroRepresentation: PathRepresentation = {
@@ -16,13 +16,14 @@ export const spiroRepresentation: PathRepresentation = {
     const spiro = asSpiro(form);
     return spiro && spiroEditPath(path, spiro);
   },
-  store(path, form, edited) {
+  store(path, form, edited, origins) {
     const spiro = asSpiro(form);
-    const solved = spiro && respiro(path, spiro, edited);
+    const solved = spiro && respiro(path, spiro, edited, origins);
     return solved && { path: solved.path, form: solved.spiro };
   },
   anchorMarkers: (form) => asSpiro(form)?.kinds.map(spiroMarker) ?? [],
   segmentPress: spiroSegmentPress,
+  insertAt: spiroInsertion,
 };
 
 /** The path-edit extension carrying {@link spiroRepresentation}. */

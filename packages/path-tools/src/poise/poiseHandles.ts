@@ -38,7 +38,7 @@ import { type EditAnchorsDep, editingLayer, inPlane, pathOperationTags } from '@
 import { commitAnchorEdit } from '../pathEdit/anchorEditing';
 import { editedPathSymmetries } from '../pathEdit/editAnchors/symmetry';
 import { HANDLE_LOCK_ROLES, locksInForce } from '../pathEdit/editAnchors/handleDrag';
-import { createPathEditPreview } from '../pathEdit/editAnchors/preview';
+import { createPathEditPreview, pressedPathHolds } from '../pathEdit/editAnchors/preview';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';
 
@@ -94,10 +94,16 @@ export const poiseHandlesAction: Action & { requires: string[] } = inPlane({
       let current: { path: PolygonPath; origins?: readonly (PointOrigin | null)[] } | null = null;
       const preview = createPathEditPreview(dep, id, () => current);
       if (!preview) return {};
+      // A path something else changed mid-drag is no longer the one poised: nothing previews and nothing commits.
+      const holds = pressedPathHolds(dep, id);
 
       return {
         kind: 'poise',
         onMove(moveCtx: InvocationCtx): void {
+          if (!holds()) {
+            current = null;
+            return;
+          }
           // Read live, like a handle drag's, so a lock can change mid-drag.
           const held = dep.handleLocks ?? NO_LOCKS;
           if (locksInForce(held, moveCtx).length) {
@@ -113,7 +119,7 @@ export const poiseHandlesAction: Action & { requires: string[] } = inPlane({
         onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           const done = current;
           current = null;
-          if (reason === 'cancel' || !done) return;
+          if (reason === 'cancel' || !done || !holds()) return;
           dep.applyEdit(id, done.path, 'Poise', done.origins);
         },
         previewIds: preview.previewIds,

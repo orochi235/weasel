@@ -62,6 +62,23 @@ describe('bendSegmentAction', () => {
     expect(commits).toHaveLength(0);
   });
 
+  it('takes a release past the last move as a frame of its own', () => {
+    const released = (x: number, y: number) => ({ ...at(deps, x, y), drag: {} as never });
+    let { deps, commits } = setup();
+    let handle = ongoing.start(at(deps, 50, 2), {});
+    handle.onMove!(at(deps, 50, 32));
+    // Released back on the press point: the segment stays straight.
+    handle.onEnd!(released(50, 2), 'commit');
+    expect(commits).toHaveLength(0);
+
+    ({ deps, commits } = setup());
+    handle = ongoing.start(at(deps, 50, 2), {});
+    handle.onMove!(at(deps, 50, 12));
+    handle.onEnd!(released(50, 32), 'commit');
+    const [a, b] = pathToAnchors(commits[0].path).anchors[0];
+    expect(cubicPointAt(a, a.outHandle!, b.inHandle!, b, 0.5).y).toBeCloseTo(30, 3);
+  });
+
   it('bends the segment so the pressed point follows the pointer, in one commit', () => {
     const { deps, commits } = setup();
     const handle = ongoing.start(at(deps, 50, 2), {});
@@ -101,6 +118,20 @@ describe('bendSegmentAction', () => {
     expect(commits).toHaveLength(1);
     const [a, b] = pathToAnchors(commits[0].path).anchors[0];
     expect(cubicPointAt(a, a.outHandle!, b.inHandle!, b, 0.5).y).toBeCloseTo(20, 3);
+  });
+
+  it('commits nothing once something else changes the path mid-drag', () => {
+    let doc = line();
+    const commits: unknown[] = [];
+    const dep = makeEditAnchorsDep({ editingId: 'p1', getEditablePath: () => doc, applyEdit: (...a) => { commits.push(a); } });
+    const deps = { editAnchors: dep, view: { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }) } } as unknown as InvocationCtx['deps'];
+    const handle = ongoing.start(at(deps, 50, 2), {});
+    handle.onMove!(at(deps, 50, 20));
+    doc = new PathBuilder().moveTo(0, 0).lineTo(120, 0).build();
+    handle.onMove!(at(deps, 50, 30));
+    expect(handle.previewIds!()).toBeNull();
+    handle.onEnd!(at(deps, 50, 30), 'commit');
+    expect(commits).toEqual([]);
   });
 
   it('reaches a segment as far as targets.segmentHitPx', () => {

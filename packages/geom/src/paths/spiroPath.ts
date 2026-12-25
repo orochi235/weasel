@@ -8,6 +8,8 @@
  */
 import type { PolygonPath } from '../path';
 import { anchorsToPath, pathToAnchors, type PenAnchor } from './anchors';
+import type { PointOrigin } from './anchorOrigins';
+import { anchorOriginsOf } from './anchorValues';
 import type { Point } from './cubicMath';
 import { eulerCubicError, eulerSegmentCubic, subEulerSegment, type EulerSegment } from './eulerSpiral';
 import { solveSpiro, type SpiroKind, type SpiroPoint } from './spiro';
@@ -200,26 +202,53 @@ function matchPoints(anchors: readonly Point[], old: readonly SpiroPoint[]): (Sp
   return matched;
 }
 
+/** A one-sided kind names its side by the direction of travel, so a point its contour now runs through the other way
+ *  swaps it. */
+const TURNED: Partial<Record<SpiroKind, SpiroKind>> = { left: 'right', right: 'left' };
+
+/** Each anchor of `control`'s kind, from the old point `origins` (as `editAnchorSetTracked` answered for an edit of
+ *  `before`'s control path) say it came from; `fallback` for one the edit made or with no origin. Null when the origins
+ *  do not count `control`'s anchors. */
+function kindsByOrigin(
+  control: PolygonPath, before: readonly SpiroContour[], origins: readonly (PointOrigin | null)[], fallback: SpiroKind,
+  count: number,
+): SpiroKind[] | null {
+  const old = before.flatMap((c) => c.points);
+  const from = anchorOriginsOf(spiroControlPath(before), control, origins);
+  if (from.length !== count) return null;
+  return from.map((o) => {
+    const kind = o && !o.made ? old[o.a]?.kind : undefined;
+    if (!kind) return fallback;
+    return o!.reversed ? TURNED[kind] ?? kind : kind;
+  });
+}
+
 /**
  * Read an edited control path back as contours: every anchor is a point.
- * Kinds follow from `before`, the contours the edit started from: point for
- * point when the count is unchanged, else by position, each old point giving its
- * kind to one anchor and points at one place giving theirs in order. An anchor
- * left without a point, an extra one at a shared place included, takes
- * `fallback`. Handles are ignored.
+ * Kinds follow from `before`, the contours the edit started from. With
+ * `origins`, the edit's tracked origins over `before`'s control path, each
+ * anchor takes the kind of the point it came from, a one-sided kind swapping
+ * sides where its contour now runs the other way, and an anchor the edit made
+ * takes `fallback`. Without them, point for point when the count is
+ * unchanged, else by position, each old point giving its kind to one anchor
+ * and points at one place giving theirs in order; an anchor left without a
+ * point, an extra one at a shared place included, takes `fallback`. Handles
+ * are ignored.
  */
 export function spiroContoursFromControl(
   control: PolygonPath,
   before: readonly SpiroContour[],
   fallback: SpiroKind = 'smooth',
+  origins?: readonly (PointOrigin | null)[],
 ): SpiroContour[] {
   const { anchors, closed } = pathToAnchors(control);
   const old = before.flatMap((c) => c.points);
   const flat = anchors.flat();
-  const matched = flat.length === old.length ? old : matchPoints(flat, old);
+  const kinds = (origins && kindsByOrigin(control, before, origins, fallback, flat.length))
+    ?? (flat.length === old.length ? old : matchPoints(flat, old)).map((p) => p?.kind ?? fallback);
   let i = 0;
   return anchors.map((sub, s) => ({
     closed: closed[s],
-    points: sub.map((a) => ({ x: a.x, y: a.y, kind: matched[i++]?.kind ?? fallback })),
+    points: sub.map((a) => ({ x: a.x, y: a.y, kind: kinds[i++] ?? fallback })),
   }));
 }

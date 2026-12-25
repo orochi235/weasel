@@ -24,8 +24,9 @@ export const ANCHOR_FIELDS: readonly AnchorField[] = [
   'x', 'y', 'inX', 'inY', 'inAngle', 'inLength', 'outX', 'outY', 'outAngle', 'outLength',
 ];
 
-/** What a typed field asks for: a value for every anchor, or an amount added to each one's own. */
-export type NumberEntry = { to: number } | { by: number };
+/** What a typed field asks for: a value for every anchor, or an amount added to each one's own. Exactly one of
+ *  the two: an entry naming both is refused at compile time. */
+export type NumberEntry = { to: number; by?: never } | { by: number; to?: never };
 
 /**
  * What each field shows for the anchors at `flatIndexes`: a number where
@@ -73,7 +74,7 @@ export function writeAnchorField(
   entry: NumberEntry,
   syms: readonly AnchorSymmetry[] = [],
 ): boolean {
-  if (!Number.isFinite('to' in entry ? entry.to : entry.by)) return false;
+  if (!Number.isFinite(entry.to !== undefined ? entry.to : entry.by)) return false;
   if (field === 'x' || field === 'y') {
     // An anchor already at the value stays in `deltas` with a zero move, so no image overrides it.
     const deltas = new Map<number, Point>();
@@ -132,7 +133,7 @@ function handleTarget(a: PenAnchor, h: Point, part: 'X' | 'Y' | 'Angle' | 'Lengt
 }
 
 function apply(current: number, entry: NumberEntry): number {
-  return 'to' in entry ? entry.to : current + entry.by;
+  return entry.to !== undefined ? entry.to : current + entry.by;
 }
 
 function angleOf(a: Point, h: Point): number {

@@ -4,7 +4,7 @@
  */
 import type { ActionDeps } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction, isBody } from '@weasel-js/routing';
-import { effectSourceFor, type NodeId } from '@weasel-js/core';
+import { editingLayer, effectSourceFor, inPlane, type NodeId } from '@weasel-js/core';
 import type {} from '../actionParamSchema';
 import type {} from '../editor/textEditDep';
 
@@ -22,7 +22,8 @@ function textUnder(deps: ActionDeps | undefined, world: { x: number; y: number }
 }
 
 /** A click on a text-on-path effect's body opens its source text for editing, unless an anchor is under the pointer. */
-export const editEffectTextAction = defineAction({
+// In the edited path's plane, since that is where `anchorUnder` measures.
+export const editEffectTextAction = inPlane(defineAction({
   id: 'editEffectText',
   label: 'Edit text along the path',
   // On the effect's body, so it outranks the untargeted anchor click; an anchor under the pointer gives the click back.
@@ -37,4 +38,4 @@ export const editEffectTextAction = defineAction({
     },
   },
   enabled: (deps, at) => (textUnder(deps, at) !== null ? true : ActionDisabledReason.NotApplicable),
-});
+}), editingLayer);

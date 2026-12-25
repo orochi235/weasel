@@ -7,6 +7,7 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { PathEditHost } from 'canvas/SceneCanvas/pathEditHost';
 import type { HandleLocks } from 'interactions/actions/edit-anchors/params';
+import { deepEqual } from '@weasel-js/registry';
 import type { PathEditExtension, PathEditMark } from './pathEditExtension';
 import type { NodeId, Scene } from 'core/scene/types';
 import { effectSourceFor } from 'domains/pathEffects/effectSources';
@@ -146,7 +147,10 @@ export function createPathEditState(source: PathEditSource = {}): PathEditState 
     },
     getSelectedMark: () => selectedMark,
     setSelectedMark(mark) {
-      if (mark?.owner === selectedMark?.owner && mark?.index === selectedMark?.index) return;
+      if (
+        mark?.owner === selectedMark?.owner && mark?.index === selectedMark?.index
+        && deepEqual(mark?.identity, selectedMark?.identity)
+      ) return;
       selectedMark = mark;
       notify();
     },
