@@ -20,10 +20,26 @@ interface Sample {
   value: number;
 }
 
+/** What a palette drop places: a peak marker's line, a baseline point, or an integration window's span. */
+interface Mark {
+  kind: 'peak' | 'baseline' | 'window';
+  x: number;
+  y: number;
+}
+
 interface ScanState {
   samples: Sample[];
-  marks: number[];
+  marks: Mark[];
+  /** Whether the story's opening marks are in: a cloned trial copies them, and this, so it seeds none again. */
+  seeded: boolean;
 }
+
+/** How wide an integration window opens, in world units. */
+const WINDOW_WIDTH = 30;
+
+const MARK_KINDS: readonly Mark['kind'][] = ['peak', 'baseline', 'window'];
+const markKindOf = (id: string): Mark['kind'] =>
+  MARK_KINDS.find((k) => k === id) ?? 'peak';
 
 const PLOT = { width: 240, height: 120 };
 
@@ -82,15 +98,23 @@ async function* sweep(spec: SweepSpec, signal: AbortSignal): AsyncGenerator<JobE
   }
 }
 
-// Rendered for its effect alone: a mark seeded on mount gives every trial one
-// undoable edit, so Undo reads live instead of starting grayed out.
+// Rendered for its effect alone: marks seeded into a fresh trial give it one undoable edit, so Undo reads live
+// instead of starting grayed out. The flag lives in the trial's state, so a duplicate, which copies it, seeds none.
 function SeedMarks({ ctx }: { ctx: RenderContext<ScanState, ScanConfig> }) {
-  const seeded = useRef(false);
+  const { seeded } = ctx.state;
+  const { setState } = ctx;
   useEffect(() => {
-    if (seeded.current) return;
-    seeded.current = true;
-    ctx.setState((prev) => ({ ...prev, marks: [...prev.marks, 64, 152] }));
-  }, [ctx]);
+    if (seeded) return;
+    setState((prev) =>
+      prev.seeded
+        ? prev
+        : {
+            ...prev,
+            seeded: true,
+            marks: [...prev.marks, { kind: 'peak', x: 64, y: 0 }, { kind: 'peak', x: 152, y: 0 }],
+          },
+    );
+  }, [seeded, setState]);
   return null;
 }
 
@@ -102,7 +126,7 @@ function scanInstrument(
   return defineInstrument<ScanState, ScanConfig, Sample>({
     name,
     config: scanSchema(traceColor),
-    initialState: () => ({ samples: [], marks: [] }),
+    initialState: () => ({ samples: [], marks: [], seeded: false }),
     render: (ctx) => <SeedMarks ctx={ctx} />,
     canvas: {
       initialView: { zoom: 1, pan: { x: 24, y: 24 } },
@@ -149,12 +173,24 @@ function scanInstrument(
           id: 'marks',
           draw: (c, { state, zoom }) => {
             c.strokeStyle = '#f08c00';
+            c.fillStyle = '#f08c00';
             c.lineWidth = 1 / zoom;
-            for (const x of state.marks) {
-              c.beginPath();
-              c.moveTo(x, 0);
-              c.lineTo(x, PLOT.height);
-              c.stroke();
+            for (const { kind, x, y } of state.marks) {
+              if (kind === 'window') {
+                c.globalAlpha = 0.2;
+                c.fillRect(x - WINDOW_WIDTH / 2, 0, WINDOW_WIDTH, PLOT.height);
+                c.globalAlpha = 1;
+                c.strokeRect(x - WINDOW_WIDTH / 2, 0, WINDOW_WIDTH, PLOT.height);
+              } else if (kind === 'baseline') {
+                c.beginPath();
+                c.arc(x, y, 4 / zoom, 0, Math.PI * 2);
+                c.fill();
+              } else {
+                c.beginPath();
+                c.moveTo(x, 0);
+                c.lineTo(x, PLOT.height);
+                c.stroke();
+              }
             }
           },
         },
@@ -173,7 +209,10 @@ function scanInstrument(
         { id: 'baseline', label: 'Baseline point' },
         { id: 'window', label: 'Integration window' },
       ],
-      onDrop: (worldPos, _item, state) => ({ ...state, marks: [...state.marks, worldPos.x] }),
+      onDrop: (worldPos, item, state) => ({
+        ...state,
+        marks: [...state.marks, { kind: markKindOf(item.id), x: worldPos.x, y: worldPos.y }],
+      }),
     },
     undo: { snapshotOn: ['state.change', 'canvas.itemAdded', 'guides.change'], maxDepth: 20 },
     job: {
