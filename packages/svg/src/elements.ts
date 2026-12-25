@@ -16,17 +16,20 @@ export type ElementTable = Map<string, Element>;
 
 /**
  * Index `root` and every descendant whose lowercased tag name is in `tags`
- * and that carries an `id`. First declaration of a duplicated id wins, which
- * is what a browser's `getElementById` does.
+ * and that carries an `id`. The first element of any tag to declare an id owns
+ * it, which is what a browser's `getElementById` does: a gradient whose id an
+ * earlier `<rect>` already holds is not indexed, so `url(#id)` finds the rect.
  */
 export function collectElementsByTag(
   root: Element, tags: ReadonlySet<string>, nameOf: (el: Element) => string = tagOf,
 ): ElementTable {
   const out: ElementTable = new Map();
+  const seen = new Set<string>();
   const consider = (el: Element): void => {
-    if (!tags.has(nameOf(el))) return;
     const id = el.getAttribute('id');
-    if (id && !out.has(id)) out.set(id, el);
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    if (tags.has(nameOf(el))) out.set(id, el);
   };
   consider(root);
   const all = root.getElementsByTagName('*');

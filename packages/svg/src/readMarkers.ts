@@ -29,7 +29,8 @@ import { parseViewBoxAttr } from './viewBox';
 import { shortHash } from './markerDefs';
 import { isHiddenElement, isPassedOver } from './hiddenElement';
 import { userScaleOf } from './userScale';
-import { tagOf, taggedIn } from './svgTag';
+import { tagOf } from './svgTag';
+import { collectElementsByTag } from './elements';
 
 /** A document's marker as a reference carries it. */
 interface DrawnMarker {
@@ -38,6 +39,8 @@ interface DrawnMarker {
 }
 
 type MarkerRole = 'start' | 'mid' | 'end';
+const MARKER_TAGS: ReadonlySet<string> = new Set(['marker']);
+
 const MARKER_FIELDS = [
   ['markerStart', 'start', 'marker-start'],
   ['markerMid', 'mid', 'marker-mid'],
@@ -61,12 +64,7 @@ export function ingestMarkers(
   gradients: GradientTable,
   onWarn: (m: string) => void,
 ): MarkerEntry[] {
-  const defs = new Map<string, Element>();
-  const all = taggedIn(root, 'marker');
-  for (let i = 0; i < all.length; i++) {
-    const id = all[i].getAttribute('id');
-    if (id && !defs.has(id)) defs.set(id, all[i]);
-  }
+  const defs = collectElementsByTag(root, MARKER_TAGS);
   const minted = new Map<string, DrawnMarker | null>();
   // A document this package wrote names a kit marker by its key; any other document's def of that id is its own.
   const ours = declaresWeaselNamespace(root.ownerDocument?.documentElement ?? root);
