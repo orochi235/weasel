@@ -82,6 +82,17 @@ describe('pins', () => {
     expect(result.tokens['gray-800'].value).toBe('#1a1c21');
     expect(countTokens(adopted, result, adopted, { mode: 'dark' }).overridden).toBe(13);
   });
+
+  it('adopting a ramp keeps the pin on a step a semantic replaced, which is not the ramp\'s', () => {
+    const replacing: ThemeDefinition = {
+      name: 'replacing',
+      extends: 'weasel',
+      semantics: { 'gray-500': { value: '#808080', type: 'color' } },
+      pins: { 'gray-500': { value: '#7a7a7a', type: 'color' }, 'gray-800': { value: '#222222', type: 'color' } },
+    };
+    const adopted = adoptGenerated(replacing, lookupOf(replacing), 'gray');
+    expect(Object.keys(adopted.pins ?? {})).toEqual(['gray-500']);
+  });
 });
 
 describe('clearPinAt', () => {

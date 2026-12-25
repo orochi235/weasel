@@ -4,7 +4,7 @@ export { axisDependencies, type AxisDependency } from './engine/deps.ts';
 export { bake, bakeChain, type BakedTheme } from './engine/bake.ts';
 export { derive } from './engine/derive.ts';
 export { ThemeReferenceError } from './engine/referenceError.ts';
-export { mergeChain, type Lookup } from './engine/merge.ts';
+export { foldChain, mergeChain, stepKey, type Lookup, type MergedChain } from './engine/merge.ts';
 export { anchorSetsHueAndPeak, lightnessRamp, categoricalRamp, type LightnessParams } from './engine/ramps.ts';
 export { scale, type ScaleParams } from './engine/scales.ts';
 export type { DeriveResult, Issue, Layer, Provenance } from './engine/types.ts';
