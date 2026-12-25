@@ -1,5 +1,5 @@
 ---
-'@weasel-js/core': patch
+'@weasel-js/core': major
 ---
 
 A page too small on screen for `collapseBelowPx` draws what is on it, each group at its own rung, instead of a gray box
