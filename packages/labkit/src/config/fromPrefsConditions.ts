@@ -163,7 +163,9 @@ function within(leaf: PrefLeaf, path: string, landings: readonly Landing[]): Pre
   };
   if (leaf.kind === 'object') {
     const { children } = leaf as Partial<PrefObject>;
-    return children === undefined ? leaf : ({ ...leaf, children: fields(children, path) } as PrefLeaf);
+    return children === undefined
+      ? leaf
+      : ({ ...leaf, children: fields(children, path) } as PrefLeaf);
   }
   if (leaf.kind === 'union') {
     const { variants } = leaf as Partial<PrefUnion>;
@@ -171,7 +173,11 @@ function within(leaf: PrefLeaf, path: string, landings: readonly Landing[]): Pre
     const next: Record<string, PrefObject> = {};
     for (const [key, variant] of Object.entries(variants)) {
       const { children } = variant;
-      setOwn(next, key, children === undefined ? variant : { ...variant, children: fields(children, path) });
+      setOwn(
+        next,
+        key,
+        children === undefined ? variant : { ...variant, children: fields(children, path) },
+      );
     }
     return { ...leaf, variants: next } as PrefLeaf;
   }
@@ -201,7 +207,10 @@ function conditioned(leaf: PrefLeaf, above: Conditions): PrefLeaf {
  */
 export function seated(child: PrefLeaf, path: string, seat: Seat, group: string): PrefLeaf {
   const leaf = resolvedLeaf(child, group, path);
-  const landings = seat.gates.map((gate, i) => ({ when: landing(seat.gates, i, path), reads: gate.reads }));
+  const landings = seat.gates.map((gate, i) => ({
+    when: landing(seat.gates, i, path),
+    reads: gate.reads,
+  }));
   return landed(leaf, path, landings, seat.showIf);
 }
 

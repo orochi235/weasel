@@ -67,19 +67,26 @@ describe('<ControlPanel> heading controls', () => {
     );
     expect(screen.getByText('Lobes')).toBeInTheDocument();
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0][0]).toMatch(/"Pump" \(on\) repeats its heading "pump"\. It is drawn in the heading/);
+    expect(warn.mock.calls[0][0]).toMatch(
+      /"Pump" \(on\) repeats its heading "pump"\. It is drawn in the heading/,
+    );
   });
 
   it.each([
     ['Pumping', 'Pump'],
     ['Corn', 'Corner'],
     ['Copies', 'Copy'],
-  ])('keeps a first row labelled only like its title (%s over %s) a row, and warns', (title, label) => {
-    const schema = resolveConfigSchema(f.schema({ on: f.boolean(false).label(label) }));
-    render(<ControlPanel schema={schema} title={title} config={{ on: false }} setConfig={vi.fn()} />);
-    expect(screen.getByRole('checkbox', { name: label })).toBeInTheDocument();
-    expect(warn.mock.calls[0][0]).toMatch(/Give it a label of its own/);
-  });
+  ])(
+    'keeps a first row labelled only like its title (%s over %s) a row, and warns',
+    (title, label) => {
+      const schema = resolveConfigSchema(f.schema({ on: f.boolean(false).label(label) }));
+      render(
+        <ControlPanel schema={schema} title={title} config={{ on: false }} setConfig={vi.fn()} />,
+      );
+      expect(screen.getByRole('checkbox', { name: label })).toBeInTheDocument();
+      expect(warn.mock.calls[0][0]).toMatch(/Give it a label of its own/);
+    },
+  );
 
   it('lifts a leaf marked .heading() without warning, whatever its label', () => {
     const schema = resolveConfigSchema(

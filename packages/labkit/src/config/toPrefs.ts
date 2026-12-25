@@ -148,7 +148,8 @@ function membersOf(
     const section = sectionOf(spec);
     for (const path of spec.paths) {
       const node = nodeAt(path);
-      if (node !== undefined) setOwn(section.members as Record<string, PrefLeaf>, keyOf(path), node);
+      if (node !== undefined)
+        setOwn(section.members as Record<string, PrefLeaf>, keyOf(path), node);
     }
     if (Object.keys(section.members).length > 0) setOwn(out, claimSlug(spec.label, taken), section);
   }

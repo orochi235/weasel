@@ -32,6 +32,8 @@ describe('headingLeaf', () => {
       }),
     );
     expect(headingLeaf(resolved, 'Pump', ['on', 'lit'])?.path).toBe('on');
-    expect(warn.mock.calls[0][0]).toMatch(/lit is marked \.heading\(\), but on, marked before it, takes the heading/);
+    expect(warn.mock.calls[0][0]).toMatch(
+      /lit is marked \.heading\(\), but on, marked before it, takes the heading/,
+    );
   });
 });

@@ -39,7 +39,10 @@ export function fieldSweep<T>(node: ConfigNode<T>, options: FieldSweepOptions = 
   const label = (v: number): string => {
     if (v === Infinity || v === -Infinity) {
       const display = shown ?? { kind: 'decimal' };
-      return present(v, ann.infinity === undefined ? display : { ...display, infinity: ann.infinity }).text;
+      return present(
+        v,
+        ann.infinity === undefined ? display : { ...display, infinity: ann.infinity },
+      ).text;
     }
     const at = unit ? unit.toDisplay(v) : v;
     const text = shown ? present(at, shown).text : String(at);
@@ -50,7 +53,10 @@ export function fieldSweep<T>(node: ConfigNode<T>, options: FieldSweepOptions = 
   const finite = finiteSweep(stops, label, min, max, ann.step ?? options.step, options.count);
   if (ann.endless === undefined) return finite as Sweep<unknown> as Sweep<T>;
   const ends = (sign: 1 | -1): number[] => (endlessAt(ann.endless, sign) ? [sign * Infinity] : []);
-  return valuesSweep([...ends(-1), ...finite.walk(), ...ends(1)], label) as Sweep<unknown> as Sweep<T>;
+  return valuesSweep(
+    [...ends(-1), ...finite.walk(), ...ends(1)],
+    label,
+  ) as Sweep<unknown> as Sweep<T>;
 }
 
 /** The finite values a number field's slider offers: its usable `stops`, else its range by `step` or `count`. */

@@ -5,9 +5,13 @@ import { BaseNode } from './baseNode';
 /** `unit` with `suffix` in place of its own: a copy of its fields on its own prototype, so a unit class's
  *  `toDisplay` and `fromDisplay` come along, as a spread would lose them. */
 function withSuffix(unit: PrefNumberUnit, suffix: string): PrefNumberUnit {
-  return Object.assign(Object.create(Object.getPrototypeOf(unit) as object | null) as PrefNumberUnit, unit, {
-    suffix,
-  });
+  return Object.assign(
+    Object.create(Object.getPrototypeOf(unit) as object | null) as PrefNumberUnit,
+    unit,
+    {
+      suffix,
+    },
+  );
 }
 
 /** A numeric leaf, built by `f.number`. `T` takes `undefined` once the leaf is {@link NumberNode.clearable}. */

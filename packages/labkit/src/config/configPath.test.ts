@@ -34,7 +34,9 @@ describe('ValueAtPath', () => {
 
 describe('ValueAtPath through an index signature', () => {
   it('reads a numeric index signature at a numeric segment', () => {
-    expectTypeOf<ValueAtPath<{ weights: Record<number, number> }, 'weights.0'>>().toEqualTypeOf<number>();
+    expectTypeOf<
+      ValueAtPath<{ weights: Record<number, number> }, 'weights.0'>
+    >().toEqualTypeOf<number>();
   });
 
   it('reads both literal keys and an index signature of one record', () => {

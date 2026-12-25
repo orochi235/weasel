@@ -2,9 +2,9 @@ import type { PrefGroup, PrefLeaf, PrefObject, PrefSection } from '@weasel-js/pr
 import { describe, expect, it } from 'vitest';
 import { autoQuotes } from './autoConfig';
 import { f } from './builder';
+import { configFromPrefs } from './fromPrefs';
 import { schemaNodeAt } from './path';
 import { resolveConfigSchema } from './resolve';
-import { configFromPrefs } from './fromPrefs';
 import { prefsFromConfig } from './toPrefs';
 import { isRowEnabled, isRowVisible } from './visible';
 

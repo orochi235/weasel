@@ -202,7 +202,11 @@ describe('isConfigNodeShown', () => {
     const resolved = resolveConfigSchema(schema, [rule]);
     const depth = requireValue(schema.nodes.depth);
     expect(isRowVisible(resolved, 'depth', { advanced: false, depth: 1 })).toBe(false);
-    expect(isConfigNodeShown(depth, { advanced: false }, resolved.group, undefined, 'depth')).toBe(false);
-    expect(isConfigNodeShown(depth, { advanced: true }, resolved.group, undefined, 'depth')).toBe(true);
+    expect(isConfigNodeShown(depth, { advanced: false }, resolved.group, undefined, 'depth')).toBe(
+      false,
+    );
+    expect(isConfigNodeShown(depth, { advanced: true }, resolved.group, undefined, 'depth')).toBe(
+      true,
+    );
   });
 });

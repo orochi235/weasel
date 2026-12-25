@@ -65,7 +65,8 @@ describe('an alias chain, local or external, read by status, activity and its ro
           expect(row?.path).toBe(reachable ? 'snap' : undefined);
           expect(isRowVisible(resolved, 'outer', config)).toBe(reachable);
           expect(isRowActive(resolved, 'outer', config)).toBe(reachable && armed);
-          if (reachable) expect(isRowEnabled(resolved, 'outer', config)).toBe(!chain.gated || armed);
+          if (reachable)
+            expect(isRowEnabled(resolved, 'outer', config)).toBe(!chain.gated || armed);
           // The path the alias expands to answers as its own schema has it.
           expect(isRowEnabled(resolved, 'snap', config)).toBe(!chain.gated || armed);
           expect(isRowActive(resolved, 'snap', config)).toBe(armed);

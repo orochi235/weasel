@@ -29,6 +29,9 @@ export function withBothContexts(
       }
       both = { ...ctx, config, setConfig: ctx.write };
     }
-    return (run as (ctx: PrefActionContext & ConfigActionContext) => void | Promise<void>).call(this, both);
+    return (run as (ctx: PrefActionContext & ConfigActionContext) => void | Promise<void>).call(
+      this,
+      both,
+    );
   };
 }

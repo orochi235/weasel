@@ -40,14 +40,36 @@ const LEAVES: Record<string, PrefLeaf> = {
     tag: 'kind',
     default: { kind: 'a', on: false, x: false },
     variants: {
-      a: { kind: 'object', name: 'A', description: '', default: {}, children: { on: flag('On'), x: flag('X') } },
+      a: {
+        kind: 'object',
+        name: 'A',
+        description: '',
+        default: {},
+        children: { on: flag('On'), x: flag('X') },
+      },
       b: { kind: 'object', name: 'B', description: '', default: {}, children: { y: flag('Y') } },
     },
   } as unknown as PrefLeaf,
 };
 const SWITCHES = ['b0', 'b1', 'b2', 'o0.on', 'u0.on'];
 /** Every section a leaf may sit in: the root `''`, and `'0'`, `'01'`, … nested two ways to three deep. */
-const SLOTS = ['', '0', '1', '00', '01', '10', '11', '000', '001', '010', '011', '100', '101', '110', '111'];
+const SLOTS = [
+  '',
+  '0',
+  '1',
+  '00',
+  '01',
+  '10',
+  '11',
+  '000',
+  '001',
+  '010',
+  '011',
+  '100',
+  '101',
+  '110',
+  '111',
+];
 
 const gate = fc.option(
   fc.constantFrom(...SWITCHES).map((path): PrefCondition => ({ path, is: true })),
@@ -69,10 +91,17 @@ const scene = fc.record({
 });
 
 /** The section the leaves are placed in, each section gated by its slot's gate. */
-function sectionOf(gates: readonly (PrefCondition | undefined)[], placed: readonly string[]): PrefSection {
+function sectionOf(
+  gates: readonly (PrefCondition | undefined)[],
+  placed: readonly string[],
+): PrefSection {
   const make = (slot: string): PrefSection => {
     const when = gates[SLOTS.indexOf(slot)];
-    return { name: slot === '' ? '' : `S${slot}`, ...(when ? { enableIf: when } : {}), members: {} };
+    return {
+      name: slot === '' ? '' : `S${slot}`,
+      ...(when ? { enableIf: when } : {}),
+      members: {},
+    };
   };
   const root = make('');
   const keys = Object.keys(LEAVES);

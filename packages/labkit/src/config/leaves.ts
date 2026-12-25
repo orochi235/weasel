@@ -64,7 +64,10 @@ function fieldHolding(
   let found: [string, PrefLeaf] | undefined;
   for (const field of fields) {
     if (field[0] === path) return field;
-    if (path.startsWith(`${field[0]}.`) && (found === undefined || field[0].length > found[0].length))
+    if (
+      path.startsWith(`${field[0]}.`) &&
+      (found === undefined || field[0].length > found[0].length)
+    )
       found = field;
   }
   return found;
@@ -94,7 +97,10 @@ export function schemaLeafAt(schema: PrefGroup | PrefSection, path: string): Pre
     if (node === undefined) return undefined;
     if (isPrefLeaf(node)) {
       return node.kind === 'object'
-        ? fieldLeafAt(prefSectionLeaves(prefChildrenOf(node as PrefObject)), steps.slice(i).join('.'))
+        ? fieldLeafAt(
+            prefSectionLeaves(prefChildrenOf(node as PrefObject)),
+            steps.slice(i).join('.'),
+          )
         : undefined;
     }
     node = schemaChildAt(node, steps[i] as string);

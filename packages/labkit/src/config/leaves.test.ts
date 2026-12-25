@@ -18,7 +18,12 @@ const style = (): PrefLeaf =>
 describe('configLeafAt', () => {
   it('answers no setting for a label, a button, or a separator', () => {
     const { group } = resolveConfigSchema(
-      f.schema({ note: f.label('Note'), go: f.action(() => {}), rule: f.separator(), on: f.boolean(true) }),
+      f.schema({
+        note: f.label('Note'),
+        go: f.action(() => {}),
+        rule: f.separator(),
+        on: f.boolean(true),
+      }),
       [],
     );
     expect(configLeafAt({ group }, 'note')).toBeUndefined();
@@ -32,7 +37,10 @@ describe('configLeafAt', () => {
     const asGroup: PrefGroup = { name: '', children: { style: style() } };
     const asSection: PrefSection = {
       name: '',
-      members: { 'look.style': style(), inner: { name: 'Inner', members: { 'look.gap': num('Gap') } } },
+      members: {
+        'look.style': style(),
+        inner: { name: 'Inner', members: { 'look.gap': num('Gap') } },
+      },
     };
     expect(configLeafAt({ group, over: asGroup }, 'style.width')?.name).toBe('Width');
     expect(configLeafAt({ group, over: asSection }, 'look.style.width')?.name).toBe('Width');

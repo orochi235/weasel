@@ -12,4 +12,5 @@ export const storedDefault = (leaf: PrefLeaf): unknown =>
 /** Whether a config's defaults hold a key for `leaf`: a leaf that holds a value and stores it as it reads. An
  *  action, label, alias or separator holds none, and an encoded leaf's default is holding nothing. A clearable
  *  number whose default is `undefined` holds a value, and keeps its key. */
-export const hasStoredDefault = (leaf: PrefLeaf): boolean => prefHoldsValue(leaf) && !isEncodedLeaf(leaf);
+export const hasStoredDefault = (leaf: PrefLeaf): boolean =>
+  prefHoldsValue(leaf) && !isEncodedLeaf(leaf);

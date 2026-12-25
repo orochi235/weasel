@@ -232,7 +232,13 @@ export function conditionedLeaf(
   const read = conditionReader(resolved, config, over);
   const judge = prefJudge(resolved.group, read, undefined, over);
   // The same conditions the row's status reads, an `enableIf` function's included, judged against the draft.
-  const group = withEnableFunctions(resolved, config, judge, [path], withRowShown(resolved.group, path));
+  const group = withEnableFunctions(
+    resolved,
+    config,
+    judge,
+    [path],
+    withRowShown(resolved.group, path),
+  );
   const { shown, disabled } = applyPrefConditions(group, judge, { keepEmpty: true });
   const drawn = shown === null ? undefined : schemaLeafAt(shown, path);
   return {
@@ -299,10 +305,7 @@ function withRowShown(root: PrefGroup | PrefSection, path: string): PrefGroup | 
 
 /** `members`, a section's or an object leaf's, each keyed by its whole path from there, with no `showIf` on the
  *  way to `path`: on the leaf whose key it is or lies under, and on each section holding that leaf. */
-function withinMembers(
-  members: PrefSection['members'],
-  path: string,
-): PrefSection['members'] {
+function withinMembers(members: PrefSection['members'], path: string): PrefSection['members'] {
   let out: PrefSection['members'] | undefined;
   for (const [key, child] of Object.entries(members)) {
     let next: PrefLeaf | PrefSection = child;
@@ -322,7 +325,9 @@ function withinMembers(
 /** Whether a leaf among `members`, through any sections, is the one at `path` or one it lies inside. */
 function holdsUnder(members: PrefSection['members'], path: string): boolean {
   return Object.entries(members).some(([key, child]) =>
-    isPrefLeaf(child) ? key === path || path.startsWith(`${key}.`) : holdsUnder(child.members, path),
+    isPrefLeaf(child)
+      ? key === path || path.startsWith(`${key}.`)
+      : holdsUnder(child.members, path),
   );
 }
 
@@ -341,7 +346,11 @@ function withFieldShown(leaf: PrefLeaf, rest: string): PrefLeaf {
     const next: Record<string, PrefObject> = {};
     for (const [key, variant] of Object.entries(variants)) {
       const { children } = variant;
-      setOwn(next, key, children ? { ...variant, children: withinMembers(children, rest) } : variant);
+      setOwn(
+        next,
+        key,
+        children ? { ...variant, children: withinMembers(children, rest) } : variant,
+      );
     }
     return { ...bare, variants: next } as PrefLeaf;
   }

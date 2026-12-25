@@ -36,7 +36,11 @@ const Y_ENDINGS = new Set(['ies', 'ied', 'ier', 'iers']);
 /** Whether `long` is `short` with an ending: its last consonant doubled ("snapping"), its last `e` dropped
  *  ("scaling") or its last `y` turned to `i` ("copies") on the way. */
 function grownFrom(short: string, long: string): boolean {
-  if (short.endsWith('y') && Y_ENDINGS.has(long.slice(short.length - 1)) && long.startsWith(short.slice(0, -1)))
+  if (
+    short.endsWith('y') &&
+    Y_ENDINGS.has(long.slice(short.length - 1)) &&
+    long.startsWith(short.slice(0, -1))
+  )
     return true;
   const stems = short.endsWith('e') ? [short, short.slice(0, -1)] : [short];
   return stems.some((stem) => {

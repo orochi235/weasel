@@ -9,14 +9,7 @@ import {
 } from '@weasel-js/prefs';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { schemaLeafAt } from './leaves';
-import {
-  configSegments,
-  configValueAt,
-  isRecord,
-  ownAt,
-  setOwn,
-  withConfigValueAt,
-} from './path';
+import { configSegments, configValueAt, isRecord, ownAt, setOwn, withConfigValueAt } from './path';
 import type { ResolvedConfig } from './types';
 
 /**

@@ -96,17 +96,20 @@ describe('a schema drawn over, as a group or as a section', () => {
   it.each([
     ['group', asGroup],
     ['section', asSection],
-  ] as const)('copies each stored value its leaves hold, an object leaf’s whole (%s)', (_, over) => {
-    const values = {
-      view: { grid: false, other: 1 },
-      style: { color: 'red', opacity: 0.5 },
-      elsewhere: { x: 1 },
-    };
-    expect(overValuesIn(values, over)).toEqual({
-      view: { grid: false },
-      style: { color: 'red', opacity: 0.5 },
-    });
-  });
+  ] as const)(
+    'copies each stored value its leaves hold, an object leaf’s whole (%s)',
+    (_, over) => {
+      const values = {
+        view: { grid: false, other: 1 },
+        style: { color: 'red', opacity: 0.5 },
+        elsewhere: { x: 1 },
+      };
+      expect(overValuesIn(values, over)).toEqual({
+        view: { grid: false },
+        style: { color: 'red', opacity: 0.5 },
+      });
+    },
+  );
 
   it('gives a longer section key what lies under it', () => {
     const over: PrefSection = {

@@ -51,11 +51,9 @@ describe('fieldSweep', () => {
       2,
       Infinity,
     ]);
-    expect(walk(fieldSweep(f.number(1).range(0, 100).stops([1, 10]).endless('off', 'min')))).toEqual([
-      -Infinity,
-      1,
-      10,
-    ]);
+    expect(
+      walk(fieldSweep(f.number(1).range(0, 100).stops([1, 10]).endless('off', 'min'))),
+    ).toEqual([-Infinity, 1, 10]);
   });
 
   it('takes a step or count for a number that declares neither', () => {
