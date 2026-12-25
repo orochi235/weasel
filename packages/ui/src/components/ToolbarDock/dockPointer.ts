@@ -70,6 +70,8 @@ function barRun(
   const from = { clientX: press.at.x, clientY: press.at.y };
   const torn = { now: false };
   let grab: DockGrab | null = null;
+  // Where the last move put the pointer: a release the page missed ends here, since where it was let go is unknown.
+  let last: DockPoint | null = null;
 
   const lift = (): DockGrab => {
     const { docks, layout } = now();
@@ -93,16 +95,18 @@ function barRun(
   return {
     move(to) {
       grab ??= lift();
-      const { mark, float } = stepAt(grab, { clientX: to.x, clientY: to.y });
+      last = { clientX: to.x, clientY: to.y };
+      const { mark, float } = stepAt(grab, last);
       setView((v) => (v === null || (same(v.drop, mark) && same(v.float, float)) ? v : { ...v, drop: mark, float }));
     },
-    end(_, release) {
+    end(_, release, why) {
       over();
-      const g = release && (grab ?? lift());
+      const at = why === 'missed' ? last : release && { clientX: release.at.x, clientY: release.at.y };
+      const g = release && at && (grab ?? lift());
       setView(() => null);
-      if (!release || !g) return;
+      if (!release || !at || !g) return;
       swallowNextClick(root);
-      const { next } = stepAt(g, { clientX: release.at.x, clientY: release.at.y });
+      const { next } = stepAt(g, at);
       if (next) commit(next);
     },
     live: () => now().movable && now().bars.some((b) => b.id === bar.id),
