@@ -216,8 +216,11 @@ function turnShows(d: RelativeDisplay, locale: string, unit: RelativeUnit): bool
   return f.format(0, unit) !== f.format(-0, unit);
 }
 
-/** A hair past a boundary, in seconds: a wake there finds the text already changed. */
-const PAST = 1e-3;
+/**
+ * A hair past a boundary `away` seconds off, in seconds: a wake there finds the text already changed. Relative to the
+ * offset, so it outlasts the rounding of `value + rate * t` at any scale, and at any rate stays a hair of the wait.
+ */
+const pastBy = (away: number): number => Math.max(away * 1e-12, 1e-12);
 
 /** The built-in `relative` kind, to spread into a `registerDisplayKind` replacement. */
 export const relativeKind: DisplayKind<RelativeDisplay> = {
@@ -235,11 +238,14 @@ export const relativeKind: DisplayKind<RelativeDisplay> = {
     // Moving away from now, the count next rises a whole unit; toward it, it falls at the larger of its own
     // floor and where the unit below takes over, and at now itself the sign turns.
     const receding = seconds === 0 ? rate > 0 : Math.sign(seconds) === Math.sign(rate);
-    if (receding) return ((c.count + 1) * UNIT_SECONDS[c.unit] - away) / speed;
+    if (receding) {
+      const next = (c.count + 1) * UNIT_SECONDS[c.unit];
+      return (next - away + pastBy(next)) / speed;
+    }
     const below = Math.max(c.count * UNIT_SECONDS[c.unit], c.floor);
-    if (below > 0) return (away - below + PAST) / speed;
+    if (below > 0) return (away - below + pastBy(away)) / speed;
     // Where the text reads the same either side of now (`now`), it next changes as the count rises past it.
     const nearest = counted(0, d).unit;
-    return (turnShows(d, ctx.locale, nearest) ? away + PAST : away + UNIT_SECONDS[nearest]) / speed;
+    return (turnShows(d, ctx.locale, nearest) ? away + pastBy(away) : away + UNIT_SECONDS[nearest] + pastBy(UNIT_SECONDS[nearest])) / speed;
   },
 };
