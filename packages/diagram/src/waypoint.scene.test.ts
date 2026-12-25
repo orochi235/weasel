@@ -226,7 +226,7 @@ describe('waypointFollower with derived and regrouped ends', () => {
       return [coreOps.reparent({ id, fromParentId: null, toParentId: 'G' }), coreOps.setPose({ id, from: pose, to: pose })];
     });
     const out = waypointFollower(scene).finish(ops, 'Group');
-    const write = out.find((op) => op.name === 'setData');
+    const write = out?.find((op) => op.name === 'setData');
     expect(write).toBeDefined();
     expect(((write!.args as { to: { diagram: DiagramEdge } }).to.diagram.waypoints)).toEqual([{ x: 250, y: 130 }]);
   });
