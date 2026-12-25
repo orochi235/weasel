@@ -66,6 +66,20 @@ describe('engine.stream', () => {
     expect(routes.map((r) => r.length)).toEqual([5]);
   });
 
+  it('refuses crossOrigin with an element of its own, leaving its earlier stream playing', async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    const first = engine.stream(el as never);
+    tick();
+    const opts = { crossOrigin: 'anonymous' } as const;
+    // @ts-expect-error crossOrigin goes only with a URL.
+    expect(() => engine.stream(el as unknown as HTMLMediaElement, opts)).toThrow(/crossOrigin before its src/);
+    tick();
+    await flush();
+    expect([first.isPlaying(), el.paused, el.crossOrigin]).toEqual([true, false, null]);
+    expect(engine.activeVoices()).toBe(1);
+  });
+
   it('starts at the offset and loop it was called with, whatever the caller does to its options after', async () => {
     const { engine, tick } = await harness();
     const el = createFakeMediaElement();

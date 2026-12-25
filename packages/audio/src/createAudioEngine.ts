@@ -15,7 +15,7 @@ import { createSynthStarters } from './synthStarters';
 import { createWorkletVoices } from './worklet/workletVoices';
 import { createTickTimer } from './tickTimer';
 import type {
-  AudioEngineOptions, NoiseOptions, NoteOptions, PlayOptions, StreamOptions, VoiceHandle,
+  AudioEngineOptions, NoiseOptions, NoteOptions, PlayOptions, StreamOptions, StreamUrlOptions, VoiceHandle,
 } from './types';
 import { createChainPool } from './voiceChains';
 import { createDropWarnings, type DropWarnings } from './voiceDrops';
@@ -61,7 +61,10 @@ export interface AudioEngine {
    *  through a `MediaElementAudioSourceNode`, instead of decoding it whole. It
    *  is a voice on a bus like any other, with the exceptions `StreamOptions`
    *  lists. An element has one playhead, so streaming one that is already
-   *  streaming stops the earlier voice once the new one starts. */
+   *  streaming stops the earlier voice once the new one starts. `crossOrigin`
+   *  goes only with a URL: an element of your own needs it set before its `src`. */
+  stream(media: HTMLMediaElement, opts?: StreamOptions): VoiceHandle;
+  stream(url: string, opts?: StreamUrlOptions): VoiceHandle;
   stream(media: HTMLMediaElement | string, opts?: StreamOptions): VoiceHandle;
   /** Book a callback against the audio clock through the engine's lookahead
    *  scheduler; it receives its own `when` to hand on to `play` or `playNote`.
@@ -297,7 +300,8 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
       voices.launch(playOpts, bufferStarter(ctx, sounds, freed, warn, sound, playOpts.loop ?? false)),
     playNote: (note) => voices.launch(note, synth.note(note)),
     playNoise: (noise) => voices.launch(noise, synth.noise(noise)),
-    stream: (media, streamOpts = {}) => restream(streams, voices.launch, media, streamOpts),
+    stream: (media: HTMLMediaElement | string, streamOpts: StreamUrlOptions = {}) =>
+      restream(streams, voices.launch, media, streamOpts),
     schedule(when, fire, key) {
       if (disposed) return;
       scheduler.schedule(when, fire, key);

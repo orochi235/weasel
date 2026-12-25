@@ -177,7 +177,14 @@ export interface StreamOptions extends Omit<PlayOptions, 'when' | 'detune'> {
   /** Where to start, in ms into the media. Default: wherever the element is. Throws on one that
    *  is negative or not finite. */
   offset?: number;
-  /** Set on an element made from a URL. A cross-origin URL needs CORS and
+  /** Only with a URL: see {@link StreamUrlOptions}. An element of your own takes its `crossOrigin` from you,
+   *  set before its `src`, and streaming one with this set throws. */
+  crossOrigin?: undefined;
+}
+
+/** Options for `AudioEngine.stream` from a URL: {@link StreamOptions}, and the element's `crossOrigin`. */
+export interface StreamUrlOptions extends Omit<StreamOptions, 'crossOrigin'> {
+  /** Set on the element made from the URL. A cross-origin URL needs CORS and
    *  `'anonymous'`, or the graph receives silence. */
   crossOrigin?: '' | 'anonymous' | 'use-credentials';
 }

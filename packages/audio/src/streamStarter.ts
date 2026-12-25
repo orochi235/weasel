@@ -2,16 +2,16 @@ import { createPart } from '@weasel-js/registry';
 import { atAudioTime, type Timers } from './audioTime';
 import type { SourceLike, Starter, VoiceOptions } from './liveVoice';
 import { checkSpan } from './param';
-import type { StreamOptions, VoiceHandle } from './types';
+import type { StreamUrlOptions, VoiceHandle } from './types';
 
 /** How `stream` makes its source, and which voice holds each element. */
 export interface StreamStarters {
   /** The element a call names, made from a URL when it is one. */
-  element(media: HTMLMediaElement | string, opts: StreamOptions): HTMLMediaElement;
+  element(media: HTMLMediaElement | string, opts: StreamUrlOptions): HTMLMediaElement;
   /** `el` is read when the voice starts, so a URL's element can be made once the play is accepted.
    *  `started` runs once the element is routed into the voice, before it plays; what it returns runs once the
    *  voice's playback ends, however it ends. */
-  starter(el: () => HTMLMediaElement, opts: StreamOptions, started?: (el: HTMLMediaElement) => (() => void) | void): Starter;
+  starter(el: () => HTMLMediaElement, opts: StreamUrlOptions, started?: (el: HTMLMediaElement) => (() => void) | void): Starter;
   /** An element has one playhead: the voice streaming it now, to stop before
    *  another starts. Shared by every engine on the context. */
   streaming: WeakMap<HTMLMediaElement, VoiceHandle>;
@@ -122,9 +122,15 @@ export function restream(
   streams: StreamStarters,
   launch: (opts: VoiceOptions, starter: Starter) => VoiceHandle,
   media: HTMLMediaElement | string,
-  opts: StreamOptions,
+  opts: StreamUrlOptions,
 ): VoiceHandle {
   checkSpan('stream offset', opts.offset);
+  // Setting it on a loaded element restarts its load and loses its playhead, so it is the caller's to set first.
+  if (typeof media !== 'string' && opts.crossOrigin !== undefined) {
+    throw new TypeError(
+      "@weasel-js/audio: stream takes crossOrigin only with a URL; set an element's crossOrigin before its src",
+    );
+  }
   let el: HTMLMediaElement | null = typeof media === 'string' ? null : media;
   // The earlier stream stops only once this one has started, so one that throws or drops, at the call or
   // as it comes due, leaves it playing. Launched before a URL's element is made, so a refused play fetches

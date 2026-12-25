@@ -25,6 +25,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   filter's state on that same period, so the last sample leads into the first as any other does. Subtracting a ramp
   across the loop was the old way, and added a low-frequency component to every sample.
 
+- 2026-12-25 (the ruling's direction, scour fix 1769): audio's `stream` takes `crossOrigin` only with a URL
+  (`StreamUrlOptions`; `StreamOptions.crossOrigin` is `undefined`), and throws a `TypeError` before launching when an
+  element comes with it, leaving the element's earlier stream playing. Setting it on the caller's element was the
+  alternative, and restarts a loaded element's load, losing its playhead.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
