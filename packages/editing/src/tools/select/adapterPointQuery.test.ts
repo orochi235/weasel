@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { solid } from '@weasel-js/paint';
 import { asNodeId, shapeCoversPoint } from '@weasel-js/core';
 import { AUTO_POSE_DESCRIPTOR, type SceneNode } from '@weasel-js/core/engine';
-import { poseFrameOf, transformPoint, type Scale2 } from '@weasel-js/geom';
+import { meanScale, poseFrameOf, transformPoint, type Scale2 } from '@weasel-js/geom';
 import { adapterPointQuery } from './adapterPointQuery';
 
 type Pose = { x: number; y: number; width: number; height: number; rotation?: number; transform?: [number, number, number, number] };
@@ -54,7 +54,7 @@ describe('adapterPointQuery', () => {
         const ly = pose.y + pose.height * (r() < 0.5 ? Math.round(r()) : r());
         const [wx, wy] = frame ? transformPoint(frame, lx, ly) : [lx, ly];
         const x = wx + between(-12, 12), y = wy + between(-12, 12);
-        const want = shapeCoversPoint(n as never, pose, x, y, { tolerance: t, scale: (s.x + s.y) / 2 });
+        const want = shapeCoversPoint(n as never, pose, x, y, { tolerance: t, scale: meanScale(s) });
         const got = hits(n, x, y, t, s, true);
         if (got !== want) misses.push(`case ${i}.${j}: got ${got}, ink says ${want}`);
       }
