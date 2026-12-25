@@ -21,7 +21,7 @@ export const icons: IconTable = data;
 
 export function emitGen(table, groups, markGroup) {
   const marks = markGroup === undefined ? '' : `
-/** The group holding the marks: the glyphs \`<Icon mark>\` and an icon spec's \`mark\` take. */
+/** The label of the group holding the glyphs drawn as marks, the ones a mark picker offers. \`<Icon mark>\` and an icon spec's \`mark\` take any icon. */
 export const MARK_GROUP = ${JSON.stringify(markGroup)};
 `;
   const names = Object.keys(table.icons);
