@@ -1,16 +1,20 @@
 import { isPrefLeaf, type PrefGroup } from '../index';
 import { childrenOf, joinPath, keysOf, type SchemaNode, type SchemaRoot } from './schemaEdit';
+import { isBundleNode, isMemberNode } from './bundleTree';
 
 /**
  * Whether `node` may sit `depth` levels under a Bundles tree's root, 1 being a package's section: where
- * `readBundles` reads it, as a package, a bundle, a standalone atom, or a bundle's member. A link may sit anywhere,
- * waiting to be dragged into the bundle that takes it.
+ * `readBundles` reads it, as a package, a bundle, a standalone atom, or a bundle's member, by the readers' own
+ * tests (`isBundleNode`, `isMemberNode`). A link may sit anywhere, waiting to be dragged into the bundle that takes it.
  */
 export function bundleFitsAt(node: SchemaNode, depth: number): boolean {
-  if (!isPrefLeaf(node)) return depth === ((node as PrefGroup).as === 'section' ? 1 : 2);
+  if (!isPrefLeaf(node)) {
+    const asSection = (node as PrefGroup).as === 'section';
+    return depth === 1 ? asSection : depth === 2 && !asSection && isBundleNode(node);
+  }
   if (node.kind === 'alias') return true;
-  if (node.kind === 'atom') return depth === 2 || depth === 3;
-  return depth === 3;
+  if (node.kind === 'atom' && depth === 2) return isMemberNode(node);
+  return depth === 3 && isMemberNode(node);
 }
 
 /** Whether a Bundles tree takes `nodes` set down under the node at `parentPath` (`null` is the root). */

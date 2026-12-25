@@ -5,6 +5,7 @@ import { editAsset, moveInAsset, NO_MOVES, renameInAsset } from './assetSetEdit'
 import { bundleChanges } from './bundleExport';
 import { freeBundleKey } from './bundleEdit';
 import { bundleParts, readBundles } from './bundleTree';
+import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { addNode, nodeAt } from './schemaEdit';
 
 const d = (id: string, more: Partial<PresetDescription> = {}): PresetDescription =>
@@ -61,6 +62,20 @@ describe('the shape a Bundles asset keeps', () => {
     const rect = nodeAt(bundleParts(presets), 'tools/rect')!;
     expect(editAsset(start, 'bundles', addNode(rootOf(start), 'p', 'rect', rect), NO_MOVES)).toBe(start);
     expect(editAsset(start, 'bundles', addNode(rootOf(start), 'p/outer', 'rect', rect), NO_MOVES)).not.toBe(start);
+  });
+
+  it('refuses a section set down where a bundle goes, which no reader takes for one', () => {
+    const root = rootOf(start) as PrefGroup;
+    const pkg = root.children.p as PrefGroup;
+    const section = { name: 'S', description: '', members: { x: nodeAt(root, 'p/inner/x')! } } as unknown as PrefGroup;
+    const next: PrefGroup = { ...root, children: { ...root.children, p: { ...pkg, children: { ...pkg.children, sec: section } } } };
+    expect(editAsset(start, 'bundles', next, NO_MOVES)).toBe(start);
+    expect(readBundles(next).map((b) => b.id)).not.toContain('sec');
+  });
+
+  it('refuses a setting set down in a bundle, where no member is read from it', () => {
+    const flag: PrefLeaf = { kind: 'boolean', name: 'Flag', description: '', default: false };
+    expect(editAsset(start, 'bundles', addNode(rootOf(start), 'p/outer', 'flag', flag), NO_MOVES)).toBe(start);
   });
 
   it('still takes a link set down beside a bundle, to be dragged into one', () => {
