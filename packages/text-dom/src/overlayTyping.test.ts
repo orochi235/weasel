@@ -163,11 +163,9 @@ describe('typingHandlers', () => {
     for (const pending of [{}, { bold: true }]) {
       const { overlay, onBeforeInput } = mount(pending);
       runsToDom([{ text: 'ab ' }], overlay);
-      // The space the text ends in hangs, in a piece of its own.
       const text = overlay.firstChild!.firstChild!;
-      const space = overlay.querySelector('[data-hang]')!.firstChild!;
-      caretAt(space, 1);
-      const ev = insertText('. ', new StaticRange({ startContainer: text, startOffset: 2, endContainer: space, endOffset: 1 }));
+      caretAt(text, 3);
+      const ev = insertText('. ', new StaticRange({ startContainer: text, startOffset: 2, endContainer: text, endOffset: 3 }));
       onBeforeInput(ev);
       expect(ev.defaultPrevented).toBe(false);
       overlay.remove();
