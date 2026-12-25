@@ -204,14 +204,26 @@ function leafOf(node: GraphNode, id: string, ports: ReadonlyMap<string, { port: 
   return { ...leaf, ports: elkPorts, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' } };
 }
 
-/** The root options in `options` a compound node takes as its own, which ELK reads from each compound node rather than
- *  passing down from the root: the spacing and node placement, and with the hierarchy not laid out at once, every
- *  option but the root's own. */
+/** The root options in `options` a compound node takes as its own, since ELK configures each nested graph from that
+ *  compound node's own options rather than passing the root's down: every one but those that are not a cluster's to
+ *  take. Those are the root's alone (its coordinate frame and hierarchy handling), those describing the node itself,
+ *  which `clusterOptions` sets (its padding and size), and, with every level laid out at once, the model-order ones,
+ *  which ELK refuses on a compound node there. */
 function inheritedOf(options: Readonly<Record<string, string>>): Record<string, string> {
-  const separate = enumOption(options, 'hierarchyHandling') !== 'INCLUDE_CHILDREN';
-  const rootOnly = /(^|\.)(json\.\w+|shapeCoords|edgeCoords|hierarchyHandling)$/;
-  const held = /(^|\.)(spacing|nodePlacement)\./;
-  return Object.fromEntries(Object.entries(options).filter(([k]) => (separate ? !rootOnly.test(k) : held.test(k))));
+  const atOnce = laidOutAtOnce(options);
+  return Object.fromEntries(Object.entries(options).filter(([k]) => !ROOT_ONLY.test(k) && !NODE_OWN.test(k) && !(atOnce && MODEL_ORDER_ID.test(k))));
+}
+
+const ROOT_ONLY = /(^|\.)(json\.\w+|shapeCoords|edgeCoords|hierarchyHandling)$/;
+/** `elk.padding` and `elk.nodeSize.*` under any id ELK takes for them: its full `org.eclipse.elk.` one or a dotted
+ *  suffix of it. */
+const NODE_OWN = /^(((org\.)?eclipse\.)?elk\.)?(padding|nodeSize\.\w+)$/;
+const MODEL_ORDER_ID = /(^|\.)(considerModelOrder\.\w+|forceNodeModelOrder)$/;
+
+/** Whether `options` lay every level of the hierarchy out at once, which ELK does only for layered, and only when
+ *  asked to. */
+function laidOutAtOnce(options: Readonly<Record<string, string>>): boolean {
+  return layeredIn(options) && enumOption(options, 'hierarchyHandling') === 'INCLUDE_CHILDREN';
 }
 
 /** Members kept in the order a layered layout keeps them across every rank. */
@@ -282,7 +294,7 @@ function enumOption(options: Readonly<Record<string, string>>, key: string): str
  *  running up or down. */
 export function minimumTransposed(options: Readonly<Record<string, string>>): boolean {
   const direction = directionOf(options);
-  return layeredIn(options) && enumOption(options, 'hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
+  return laidOutAtOnce(options) && (direction === 'DOWN' || direction === 'UP');
 }
 
 /** Unique whatever the port is called: the place after the last `@` is a number. */

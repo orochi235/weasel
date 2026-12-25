@@ -39,6 +39,48 @@ describe('toElk reading options by short id', () => {
   });
 });
 
+describe('toElk handing root options to clusters', () => {
+  const pair = () => graphOf([node('a', { cluster: 'G' }), node('b', { cluster: 'G' })], [{ id: 'ab', from: 'a', to: 'b' }], [
+    { id: 'G', members: ['a', 'b'], inset: INSET },
+  ]);
+
+  it('lays a cluster out by a non-layered algorithm and the diagram\'s direction', async () => {
+    const { root, index } = toElk(pair(), elkRootOptions({ direction: 'down', elkOptions: { 'elk.algorithm': 'mrtree' } }));
+    const laid = await new ELK().layout(root);
+    const at = new Map(laid.children![0]!.children!.map((n) => [index.nodes.get(n.id)!.id, n]));
+    expect(at.get('b')!.y!).toBeGreaterThan(at.get('a')!.y! + 40);
+    expect(at.get('b')!.x).toBe(at.get('a')!.x);
+  });
+
+  it('routes and layers a cluster\'s members as the same graph is routed and layered at the top level', async () => {
+    const ids = ['a', 'b', 'c', 'd', 'e'];
+    // Under LONGEST_PATH, b sinks to the last rank; under the default layering it stays beside c.
+    const edges = [['a', 'b'], ['a', 'c'], ['c', 'd'], ['d', 'e']].map(([from, to]) => ({ id: from! + to!, from: from!, to: to! }));
+    const wide = { bounds: { x: 0, y: 0, width: 300, height: 40 } };
+    const nodes = (cluster: boolean) => ids.map((id) => node(id, { ...(id === 'a' ? wide : {}), ...(cluster ? { cluster: 'G' } : {}) }));
+    const options = elkRootOptions({ elkOptions: { 'elk.edgeRouting': 'POLYLINE', 'elk.layered.layering.strategy': 'LONGEST_PATH' } });
+    const elk = new ELK();
+    const top = await elk.layout(toElk(graphOf(nodes(false), edges), options).root);
+    const inCluster = await elk.layout(toElk(graphOf(nodes(true), edges, [{ id: 'G', members: ids, inset: INSET }]), options).root);
+    const ranks = (children: readonly { y?: number }[]) => children.map((n) => children.filter((m) => m.y! < n.y!).length);
+    expect(ranks(inCluster.children![0]!.children!)).toEqual(ranks(top.children!));
+    const sloped = (laid: typeof top) => laid.edges!.some((e) => e.sections!.some((s) => {
+      const pts = [s.startPoint, ...(s.bendPoints ?? []), s.endPoint];
+      return pts.slice(1).some((p, i) => p.x !== pts[i]!.x && p.y !== pts[i]!.y);
+    }));
+    expect(sloped(top)).toBe(true);
+    expect(sloped(inCluster)).toBe(true);
+  });
+
+  it('keeps a cluster\'s own padding and size over the root\'s, under any id', () => {
+    const options = { ...elkRootOptions(), padding: '[top=99,left=99,bottom=99,right=99]', 'org.eclipse.elk.nodeSize.constraints': 'NODE_LABELS' };
+    const cluster = toElk(pair(), options).root.children![0]!;
+    expect(cluster.layoutOptions!['padding']).toBeUndefined();
+    expect(cluster.layoutOptions!['org.eclipse.elk.nodeSize.constraints']).toBeUndefined();
+    expect(cluster.layoutOptions!['elk.padding']).toBe('[top=30,left=12,bottom=12,right=12]');
+  });
+});
+
 describe('toElk laying clusters out separately', () => {
   it('lays a cluster\'s members out in the diagram\'s direction', async () => {
     const graph = graphOf([node('a', { cluster: 'G' }), node('b', { cluster: 'G' })], [{ id: 'ab', from: 'a', to: 'b' }], [
