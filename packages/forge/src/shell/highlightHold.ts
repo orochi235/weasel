@@ -1,3 +1,4 @@
+import { createLatest } from '@weasel-js/registry';
 import type { A11yHighlighter } from '../frame/a11yHighlight';
 
 /**
@@ -12,12 +13,12 @@ export function createHighlightHold(
   show: () => Promise<() => void>,
   isLive: () => boolean,
 ): { request: (targets: readonly (readonly string[])[]) => void; dispose: () => void } {
-  let asked = 0;
+  const requests = createLatest();
   let disposed = false;
   let holding: (() => void) | null = null;
   return {
     request(targets) {
-      const mine = ++asked;
+      const mine = requests.take();
       if (targets.length === 0) {
         highlighter.show([]);
         const cleared = holding;
@@ -27,7 +28,7 @@ export function createHighlightHold(
       }
       if (isLive()) highlighter.show(targets);
       void show().then((release) => {
-        if (mine !== asked || disposed) {
+        if (!mine() || disposed) {
           release();
           return;
         }
@@ -39,7 +40,7 @@ export function createHighlightHold(
     },
     dispose() {
       disposed = true;
-      asked++;
+      requests.drop();
       holding?.();
       holding = null;
     },
