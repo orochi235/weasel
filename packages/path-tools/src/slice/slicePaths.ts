@@ -6,7 +6,7 @@ import type { ActionDeps, DepName, Point2 } from '@weasel-js/routing';
 import {
   AUTO_POSE_DESCRIPTOR, commitOps, computeSliceOps, documentOf, drawnPose, indexedCandidates, leafPath,
   poseDescriptorForNode, scenePoseFrame, storePiece, storesEdits,
-  type DrawnPose, type SceneNode as Node, type NodeId, type PoseDescriptor, type Scene, type SliceLeaf,
+  type DrawnPose, type SceneNode as Node, type PoseDescriptor, type Scene, type SliceLeaf,
 } from '@weasel-js/core';
 import { boundsOfCoords, pathInWorld } from '@weasel-js/geom';
 
@@ -79,8 +79,8 @@ export function slicePaths(cut: ReadonlyArray<Point2>, deps: ActionDeps): void {
       return { pose: frame.local(leaf.node.id, stored.pose), path: stored.path };
     },
   });
-  if (!commitOps(deps, ops, 'Slice')) return;
-  if (nextSelection && operands) operands.set(nextSelection as NodeId[]);
+  if (ops.length === 0) return;
+  commitOps(deps, ops, 'Slice', nextSelection && operands ? { select: nextSelection } : {});
 }
 
 /** The nodes whose boxes the cut's bounds reach, or null when the pick index cannot say. */
