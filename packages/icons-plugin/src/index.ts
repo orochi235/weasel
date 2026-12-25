@@ -1,5 +1,5 @@
 import MagicString from 'magic-string';
-import { createUnplugin, type UnpluginBuildContext, type UnpluginContext, type UnpluginInstance } from 'unplugin';
+import { createUnplugin, type UnpluginBuildContext, type UnpluginContext, type UnpluginInstance, type UnpluginOptions } from 'unplugin';
 import { libraryAnnotations } from './annotate.ts';
 import { assertBundler } from './bundlers.ts';
 import { fail, iconCatalog } from './catalog.ts';
@@ -64,13 +64,25 @@ type Ctx = UnpluginBuildContext & UnpluginContext;
 /**
  * Reads a module another plugin compiles to JS, such as a single-file component, once that is done,
  * as the main plugin reads a source module: one naming no icon still brings its package's table.
+ * vite orders it by `enforce`; rollup and rolldown read only a hook's own `order`, and run the rest in list order.
  */
-function compiledPlugin<R>(transform: (this: Ctx, code: string, id: string) => R) {
+function compiledPlugin<R>(transform: (this: Ctx, code: string, id: string, ...rest: unknown[]) => R) {
+  const include = (id: string) => !id.startsWith('\0') && !SOURCE.test(id.split('?')[0]!);
+  // Set over the plugin's own hook after unplugin wraps that in `transformInclude`, so it checks the id itself.
+  const last = {
+    order: 'post' as const,
+    handler(this: Ctx, code: string, id: string, ...rest: unknown[]) {
+      return include(id) ? transform.call(this, code, id, ...rest) : null;
+    },
+  };
   return {
     name: 'weasel-icons:compiled',
     enforce: 'post' as const,
-    transformInclude: (id: string) => !id.startsWith('\0') && !SOURCE.test(id.split('?')[0]!),
+    transformInclude: include,
     transform,
+    // unplugin types these hooks with each bundler's own context; the handler reads only what `Ctx` names.
+    rollup: { transform: last } as unknown as UnpluginOptions['rollup'],
+    rolldown: { transform: last } as unknown as UnpluginOptions['rolldown'],
   };
 }
 
