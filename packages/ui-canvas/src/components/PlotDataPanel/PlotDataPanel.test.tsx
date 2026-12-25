@@ -115,6 +115,8 @@ describe('PlotDataPanel', () => {
     const columns = vi.spyOn(table, 'columns').mockImplementation((d, scope) => original(d, scope).map((c) => (
       c.key === 'label' ? { ...c, set: () => { throw new Error('label taken'); } } : c
     )));
+    // Spied before the render: the view reads `remove` off the table as it renders its buttons.
+    const remove = vi.spyOn(table, 'remove').mockImplementation(() => { throw new Error('cannot remove'); });
     const onChange = vi.fn();
     render(<Host initial={PIE} onChange={onChange} />);
     const cats = screen.getByRole('textbox', { name: 'Label of Cats' });
@@ -127,7 +129,6 @@ describe('PlotDataPanel', () => {
     expect(screen.getByRole('textbox', { name: 'Label of Dogs' })).not.toHaveAttribute('aria-invalid');
     columns.mockRestore();
 
-    const remove = vi.spyOn(table, 'remove').mockImplementation(() => { throw new Error('cannot remove'); });
     fireEvent.click(screen.getByRole('button', { name: 'Remove Dogs' }));
     expect(screen.getByRole('alert')).toHaveTextContent('cannot remove');
     expect(screen.getByRole('textbox', { name: 'Label of Cats' })).not.toHaveAttribute('aria-invalid');
