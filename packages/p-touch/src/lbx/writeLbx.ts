@@ -77,19 +77,22 @@ function readsBackdrop(cmd: DrawCommand): boolean {
 }
 
 /** Whether `cmd`, under `alpha`, paints nothing: no opacity is left, and no composite reading the backdrop (some clear
- *  it) or color matrix (whose bias can add alpha) can still change the label. A carrier is judged where it is placed. */
+ *  it) or color matrix (whose bias can add alpha) can still change the label. A carrier there carries nothing, as
+ *  `placeCarried` drops its objects at alpha 0. */
 function drawsNothing(cmd: DrawCommand, alpha: number): boolean {
   if (cmd.kind !== 'group') return alpha <= 0;
-  return alpha * (cmd.alpha ?? 1) <= 0 && !readsBackdrop(cmd) && !cmd.colorMatrix && !carriedObjects(cmd);
+  return alpha * (cmd.alpha ?? 1) <= 0 && !readsBackdrop(cmd) && !cmd.colorMatrix;
 }
 
+/** Whether any of `commands`, or anything under them, is a carrier. */
 function hasCarrier(commands: readonly DrawCommand[]): boolean {
   return commands.some((c) => carriedObjects(c) !== undefined || (c.kind === 'group' && hasCarrier(c.children)));
 }
 
+/** How many of `commands`, and of what is under them, are carriers. */
 function countCarriers(commands: readonly DrawCommand[]): number {
   let n = 0;
-  for (const c of commands) n += carriedObjects(c) ? 1 : c.kind === 'group' ? countCarriers(c.children) : 0;
+  for (const c of commands) n += (carriedObjects(c) ? 1 : 0) + (c.kind === 'group' ? countCarriers(c.children) : 0);
   return n;
 }
 
@@ -142,6 +145,25 @@ function carriedSkip(object: LabelObject, end: number | undefined, clips: readon
   return undefined;
 }
 
+/** A carrier's objects under `state`, in paint order, each one that cannot go in the file reported on its own. */
+function placeCarriedItems(
+  carried: readonly LabelObject[], state: DrawState, clips: readonly Clip[], end: number | undefined, out: Item[], skipped: LbxSkip[],
+): void {
+  // A transform collapsed to a line hides them, as it hides the paint under a clip `placed` drops.
+  if (!mat3.invert(state.transform)) return;
+  const placed = placeCarried(carried, state);
+  if (typeof placed === 'string') {
+    skipped.push({ kind: 'group', detail: placed });
+    return;
+  }
+  // One that cannot be written takes none of the others with it.
+  for (const object of placed) {
+    const unwritable = carriedSkip(object, end, clips);
+    if (unwritable) skipped.push({ kind: 'group', detail: unwritable });
+    else out.push({ object });
+  }
+}
+
 /** `end`: under auto length, the label's length, past which P-touch would grow the label for an object; undefined at a fixed length. */
 function collect(
   commands: readonly DrawCommand[], state: DrawState, clips: readonly Clip[], end: number | undefined, out: Item[], skipped: LbxSkip[],
@@ -157,30 +179,16 @@ function collect(
   };
   for (const cmd of commands) {
     if (drawsNothing(cmd, state.alpha)) continue;
-    const carried = carriedObjects(cmd);
-    if (carried) {
-      // A transform collapsed to a line hides them, as it hides the paint under a clip `placed` drops.
-      if (!mat3.invert(state.transform)) continue;
-      const placed = placeCarried(carried, state);
-      if (typeof placed === 'string') skipped.push({ kind: 'group', detail: placed });
-      // Each object goes in or is skipped on its own: one that cannot be written takes none of the others with it.
-      else for (const object of placed) {
-        const unwritable = carriedSkip(object, end, clips);
-        if (unwritable) skipped.push({ kind: 'group', detail: unwritable });
-        else out.push({ object });
-      }
-      continue;
-    }
     if (cmd.kind === 'group' && rasterWhole(cmd)) {
       raster(cmd);
-      for (let n = countCarriers(cmd.children); n > 0; n--) {
+      for (let n = countCarriers([cmd]); n > 0; n--) {
         skipped.push({ kind: 'group', detail: 'lbxObjectsCommand under a group effect, isolate, color matrix or blend' });
       }
       continue;
     }
     // Under a clip only the carriers can be objects, so a subtree without one stays whole.
     const clipped = clips.length > 0 || (cmd.kind === 'group' && !!cmd.clip);
-    if (clipped && !(cmd.kind === 'group' && hasCarrier(cmd.children))) {
+    if (clipped && !hasCarrier([cmd])) {
       raster(cmd);
       continue;
     }
@@ -188,7 +196,11 @@ function collect(
       // Without an isolate, a clipped group's children paint one by one, so each carries the clip on its own.
       const transform = cmd.transform ? mat3.multiply(state.transform, cmd.transform) : state.transform;
       const inner = cmd.clip ? [...clips, { path: cmd.clip, transform }] : clips;
-      collect(cmd.children, { transform, alpha: state.alpha * (cmd.alpha ?? 1) }, inner, end, out, skipped);
+      const innerState = { transform, alpha: state.alpha * (cmd.alpha ?? 1) };
+      // A carrier is a group, so its own transform, opacity and clip reach its objects as a wrapping group's would.
+      const carried = carriedObjects(cmd);
+      if (carried) placeCarriedItems(carried, innerState, inner, end, out, skipped);
+      collect(cmd.children, innerState, inner, end, out, skipped);
       continue;
     }
     const mapped =

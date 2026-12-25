@@ -313,6 +313,27 @@ describe('lbxObjectsCommand', () => {
     expect(blended.skipped).toContainEqual({ kind: 'group', detail: 'lbxObjectsCommand under a group effect, isolate, color matrix or blend' });
   });
 
+  it('reads a carrier\'s own group fields as a wrapping group\'s', async () => {
+    const own: Omit<GroupDrawCommand, 'kind' | 'children'>[] = [
+      { transform: mat3.translated(mat3.identity(), 10, 1) },
+      { alpha: 0 },
+      { alpha: 0.5 },
+      { clip: { kind: 'rect', x: 0, y: 0, width: 60, height: 20 } },
+      { clip: { kind: 'rect', x: 0, y: 0, width: 20, height: 20 } },
+      { composite: 'lighter' },
+      { transform: mat3.translated(mat3.identity(), 10, 1), clip: { kind: 'rect', x: 0, y: 0, width: 60, height: 20 } },
+    ];
+    for (const fields of own) {
+      const carrier = { ...(lbxObjectsCommand([barcode]) as GroupDrawCommand), ...fields };
+      const wrapped: DrawCommand = { kind: 'group', ...fields, children: [lbxObjectsCommand([barcode])] };
+      expect(await lbxConfig(page([carrier]))).toEqual(await lbxConfig(page([wrapped])));
+    }
+    const moved = await lbxConfig(page([{ ...(lbxObjectsCommand([barcode]) as GroupDrawCommand), transform: mat3.translated(mat3.identity(), 10, 1) }]));
+    expect(moved.config.objects).toEqual([{ ...barcode, position: { x: 12, y: 4, width: 40, height: 10 } }]);
+    const blended = await lbxConfig(page([{ ...(lbxObjectsCommand([barcode]) as GroupDrawCommand), composite: 'lighter' }]));
+    expect(blended.skipped).toContainEqual({ kind: 'group', detail: 'lbxObjectsCommand under a group effect, isolate, color matrix or blend' });
+  });
+
   it('drops carried objects at alpha 0 and skips them under partial alpha', async () => {
     const gone = await lbxConfig(page([{ kind: 'group', alpha: 0, children: [lbxObjectsCommand([barcode])] }]));
     expect(gone.config.objects).toEqual([]);
