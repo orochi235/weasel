@@ -744,6 +744,12 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
+- **(P2) [agent] A browser test that sets the viewport and then opens a menu races the `resize` event** (2026-12-25).
+  Guide step 28's first test failed on it, every time when run alone, and waits for the event now
+  (`docs/traps/testing.md`). Other files set the viewport in a `beforeAll` or `beforeEach` and open menus without
+  waiting, among them guide steps 30, 31, 32, 36, 46, and 47 and draw's `menus.browser.test.tsx`. Have the browser
+  project's setup file make `page.viewport` resolve after the resize, which selects the whole suite. Closes when it
+  does, a test of it passes, and step 28's own wait is gone.
 - **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
   its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
   filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or

@@ -15,9 +15,14 @@ vi.mock('@weasel-js/storage', async (original) => ({
 /** What each copy would have put on the system clipboard, which every test on the machine shares: kept here. */
 const copies: ClipboardItem[][] = [];
 
-// A menu is placed against the viewport, and a right-click needs its canvas inside it.
+// A menu is placed against the viewport, and a right-click needs its canvas inside it. The window hears of its new
+// size a frame or more after the call, and an open menu closes on a resize, so the first test waits for it.
 beforeAll(async () => {
+  const resized = window.innerWidth === 1200 && window.innerHeight === 900
+    ? null
+    : new Promise((resolve) => { window.addEventListener('resize', resolve, { once: true }); });
   await page.viewport(1200, 900);
+  await resized;
 });
 beforeEach(() => {
   vi.spyOn(navigator.clipboard, 'write').mockImplementation(async (items) => { copies.push(items); });
