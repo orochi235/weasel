@@ -32,6 +32,7 @@ import { centerOfBounds, frameFor } from './layoutFrame';
 import { DIAGRAM_OFF_PAGE_TAG, OFF_PAGE_TAG_DERIVE_POSE } from './offPage/tag';
 import { facing, portSitesOf, portsOf, siteToward, type PortsOptions } from './ports';
 import { selfLoop } from './selfLoop';
+import { endAims } from './endAims';
 import { diagramEdgeOf, type EdgeEnd } from './edgeTrait';
 import { withHops } from './hops/draw';
 import { ROUTERS, straight, type Router } from './routers';
@@ -39,6 +40,7 @@ import type { Port } from './types';
 
 export { avoid, bezier, bezierFor, orthogonal, ROUTERS, straight, VEC2_COMPONENTS } from './routers';
 export type { PointComponents, RouteRequest, Router } from './routers';
+export { endAims } from './endAims';
 
 /**
  * The port an end resolves to: the one it named, at whichever of its places
@@ -59,24 +61,6 @@ export function resolveEnd<TPose>(
     if (site !== undefined) return site;
   }
   return facing(allPorts(dep), toward);
-}
-
-/**
- * Where each end of an edge aims as it resolves: the nearest bend of its
- * stored route, else its nearest authored waypoint, else the other end's
- * center. Centers are stable while both ends resolve; aiming at the other
- * *port* would be circular.
- */
-export function endAims(
-  fromCenter: Vec2,
-  toCenter: Vec2,
-  waypoints: readonly Vec2[],
-  route: readonly Vec2[] = [],
-): { from: Vec2; to: Vec2 } {
-  return {
-    from: route[0] ?? waypoints[0] ?? toCenter,
-    to: route[route.length - 1] ?? waypoints[waypoints.length - 1] ?? fromCenter,
-  };
 }
 
 /** The router an edge is drawn with: the one it names, else `routers`' own `straight`, else the shipped one. */

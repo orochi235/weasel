@@ -9238,3 +9238,35 @@ Calls the lanes made without a ruling:
   and locked that way, rather than as black, and `value` stays optional rather than a union with `mixed`/`unset`, which
   could not take `value={color} mixed={color === undefined}`. A value it cannot read is a placeholder too, but a held
   color: not `data-unset`, its clear button live (ui.components.part2_1 D57).
+## Audit scour fix 1829 (2026-12-25): icons-plugin
+
+- 2026-12-25 (the ruling's direction, major changeset): `WeaselIconsOptions` is a union on `mode`, with `variants`
+  only under `app`, and creating the plugin throws when library mode is given `variants`, since library mode emits no
+  virtual module a variant could fill. Accepting them and documenting that library mode ignores them was the
+  alternative.
+- 2026-12-25 (the ruling's direction): a package's declared table is dropped whole only when one of that package's own
+  source tables of the same namespace is in play (its possibly stale build). Every other declared table, another copy
+  of the same package included, is merged glyph by glyph beneath the source tables, in a build (rank 1 against the
+  source tables' 0) and in dev (taken in as met, no longer discarded because its namespace and owner are held); of two
+  declared copies, the one beside the later module id wins. The reference used to say a declared table gives way to
+  any source table of its namespace and owner. Dropping it by namespace and owner was the alternative.
+- 2026-12-25 (the fixer's call): the shadowing of a declared table is keyed by its package directory and namespace,
+  not the package directory alone as the ruling worded it, so a package with two namespaces whose app imports one
+  icons.gen still has its other namespace's built table read.
+- 2026-12-25 (the fixer's call): a dev server reads a package a transform first meets as the startup scan reads an
+  installed one (source tables only while its declared table is not built), not as a linked workspace package, whose
+  source tables are read even beside a built table.
+- 2026-12-25 (the fixer's call): a `pnpm-workspace.yaml` that will not parse is heard by `unreadable` and lists no
+  packages, but still marks a workspace root, so the upward walk stops there. Walking on past it was the alternative.
+
+## Audit scour fix 1829 (2026-12-25): diagram-elk
+
+- 2026-12-25 (the ruling's direction): where the diagram would draw a straight ELK route's end at another place of its
+  port than the route ends on (it aims a waypoint-less edge at the other node's center), the plan keeps a waypoint at
+  the middle of the route's own line, so each end aims along it and `routes` stays the line drawn. Moving the end to
+  the place the diagram would pick, which slants the wire off the line ELK routed clear, was the alternative.
+- 2026-12-25 (the ruling's direction): an ELK route to or from a cluster is settled onto a port of the cluster's box as
+  the diagram derives it after `moves` (its direct members' footprints, nested clusters' derived boxes among them,
+  through `boxAround`), not ELK's box, and `ports` names that port, so `routes` is the line drawn. `GraphCluster` gains
+  optional `ports` and `outline`, and a port an edge names at a cluster end rides on `GraphEdge.origin`. Narrowing the
+  `routes` promise to node ends was the alternative.

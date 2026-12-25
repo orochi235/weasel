@@ -7,8 +7,10 @@ import { unshadowedUses, unwrapped } from './scope.ts';
 import { genFile } from './tables.ts';
 import { walk } from './walk.ts';
 
-const ICONS_GEN = /icons\.gen(?:\.[cm]?[jt]sx?)?$/;
 export const SOURCE = /\.[cm]?[jt]sx?$/;
+/** A specifier whose last segment is `icons.gen`, with or without a source extension, behind an alias mark such as `#` or `~` or not. */
+const ICONS_GEN = /(?:^|\/)[#~]?icons\.gen(?:\.[cm]?[jt]sx?)?$/;
+
 
 export interface Node {
   readonly type: string;
@@ -54,6 +56,11 @@ function genUses(parsed: ParseResult): GenUse[] {
   }
   walk(parsed.program, {
     ImportExpression: (node) => add(literalArg([node.source as unknown as Node]), 'dynamic import'),
+    // `import gen = require('./icons.gen')`, exported or not; `import type gen = require(…)` loads nothing.
+    TSImportEqualsDeclaration(node) {
+      const ref = node.moduleReference;
+      if (node.importKind !== 'type' && ref.type === 'TSExternalModuleReference') add(ref.expression.value, 'require');
+    },
   });
   unshadowedUses(parsed.program, new Set(['require']), (node) => add(literalArg(node.arguments as Node[]), 'require'), () => {}, true);
   return uses;

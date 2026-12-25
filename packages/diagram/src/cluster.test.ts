@@ -113,6 +113,14 @@ describe('expandClusterEdges', () => {
     expect(out.find((e) => e.from === 'g0')?.origin?.id).toBe('link');
   });
 
+  it('carries a port named at a cluster end on the origin, not on the stand-ins', () => {
+    const out = expandClusterEdges([...inner, { id: 'e', from: 'x', to: 'G', fromPort: 's', toPort: 'n' }], clusters);
+    const stand = out.find((e) => e.id.startsWith('e#'))!;
+    expect(stand.fromPort).toBe('s');
+    expect(stand.toPort).toBeUndefined();
+    expect(stand.origin).toEqual({ id: 'e', from: 'x', to: 'G', toPort: 'n' });
+  });
+
   describe('with an edge inside a cluster that ends at a nested one', () => {
     const nest = (parents: Record<string, string>, members: Record<string, string[]>) =>
       Object.entries(members).map(([id, m]) => ({ id, members: m, inset: insetOf(0), ...(id in parents ? { parent: parents[id]! } : {}) }));

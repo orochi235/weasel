@@ -99,8 +99,16 @@ export function expandClusterEdges(
       ...(e.waypoints !== undefined ? { waypoints: e.waypoints } : {}),
       ...(e.authored ? { authored: true } : {}),
     };
+    // A port named at a cluster end is the cluster box's, which the edge as drawn is drawn to.
+    const origin = {
+      id: e.id,
+      from: e.from,
+      to: e.to,
+      ...(!fromNode && e.fromPort !== undefined ? { fromPort: e.fromPort } : {}),
+      ...(!toNode && e.toPort !== undefined ? { toPort: e.toPort } : {}),
+    };
     for (const from of ends.froms) {
-      for (const to of ends.tos) out.push({ id: nextId(), from, to, ...ports, origin: { id: e.id, from: e.from, to: e.to } });
+      for (const to of ends.tos) out.push({ id: nextId(), from, to, ...ports, origin });
     }
   }
   return out;

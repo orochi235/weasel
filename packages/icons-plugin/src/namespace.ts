@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { ParseResult } from 'oxc-parser';
+import type { ParseResult, Program } from 'oxc-parser';
 import { literalArg, nameOf, type Node } from './gens.ts';
 import { parseChunk } from './parse.ts';
 import { unwrapped } from './scope.ts';
@@ -14,14 +14,40 @@ function calledName(callee: Node): string | undefined {
   return n.type === 'Identifier' ? (n.name as string) : undefined;
 }
 
-/** `node` as a `scopedIcon(…)` call, which a bundler can have renamed `scopedIcon$1`. */
-function scopedCall(node: Node | null | undefined): Node | undefined {
+/**
+ * The local names `scopedIcon` is bound to under another spelling: `import { scopedIcon as scope }`, or
+ * `const { scopedIcon: scope } = require(…)`.
+ */
+function scopedAliases(program: Program): Set<string> {
+  const out = new Set<string>();
+  for (const node of program.body) {
+    if (node.type !== 'ImportDeclaration' || node.importKind === 'type') continue;
+    for (const e of node.specifiers) if (e.type === 'ImportSpecifier' && e.importKind !== 'type' && nameOf(e.imported) === 'scopedIcon') out.add(e.local.name);
+  }
+  walk(program, {
+    VariableDeclarator(node) {
+      const init = node.init ? unwrapped(node.init as unknown as Node) : undefined;
+      if (node.id.type !== 'ObjectPattern' || init?.type !== 'CallExpression' || calledName(init.callee as Node) !== 'require') return;
+      for (const p of node.id.properties) {
+        if (p.type !== 'Property' || p.computed || p.value.type !== 'Identifier') continue;
+        if (nameOf(p.key as { type: string; name?: string; value?: unknown }) === 'scopedIcon') out.add(p.value.name);
+      }
+    },
+  });
+  return out;
+}
+
+/** `node` as a `scopedIcon(…)` call, which a bundler can have renamed `scopedIcon$1`, or through a local `aliases` holds. */
+function scopedCall(node: Node | null | undefined, aliases: ReadonlySet<string>): Node | undefined {
   const call = node ? unwrapped(node) : undefined;
-  return call?.type === 'CallExpression' && /^scopedIcon[\w$]*$/.test(calledName(call.callee as Node) ?? '') ? call : undefined;
+  if (call?.type !== 'CallExpression') return undefined;
+  const name = calledName(call.callee as Node) ?? '';
+  return /^scopedIcon[\w$]*$/.test(name) || (unwrapped(call.callee as Node).type === 'Identifier' && aliases.has(name)) ? call : undefined;
 }
 
 /** The namespace the `scopedIcon` call behind the exported `icon` names, or the first call to name one when none is. */
 function calledNamespace({ program }: ParseResult): string | undefined {
+  const aliases = scopedAliases(program);
   const exported = new Set<string>();
   for (const node of program.body) {
     if (node.type !== 'ExportNamedDeclaration' || node.source) continue;
@@ -32,14 +58,14 @@ function calledNamespace({ program }: ParseResult): string | undefined {
   let bound: Node | undefined;
   walk(program, {
     CallExpression(node) {
-      const call = scopedCall(node as unknown as Node);
+      const call = scopedCall(node as unknown as Node, aliases);
       if (call) calls.push(call);
     },
     VariableDeclarator(node) {
-      if (node.id.type === 'Identifier' && exported.has(node.id.name)) bound ??= scopedCall(node.init as unknown as Node | null);
+      if (node.id.type === 'Identifier' && exported.has(node.id.name)) bound ??= scopedCall(node.init as unknown as Node | null, aliases);
     },
     AssignmentExpression(node) {
-      if (node.left.type === 'MemberExpression' && calledName(node.left as unknown as Node) === 'icon') bound ??= scopedCall(node.right as unknown as Node);
+      if (node.left.type === 'MemberExpression' && calledName(node.left as unknown as Node) === 'icon') bound ??= scopedCall(node.right as unknown as Node, aliases);
     },
   });
   if (bound) return literalArg(bound.arguments as Node[]);

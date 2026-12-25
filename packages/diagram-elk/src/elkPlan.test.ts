@@ -219,7 +219,7 @@ describe('elkPlan', () => {
     expect(waypoints).toEqual(route.slice(1, -1));
   });
 
-  it('routes an edge to a cluster once, under the edge as drawn', async () => {
+  it('routes an edge to a cluster once, under the edge as drawn, ending on a port of the cluster\'s box', async () => {
     const graph = graphOf(
       [node('a'), node('b', { cluster: 'G' }), node('c', { cluster: 'G' })],
       [
@@ -233,7 +233,7 @@ describe('elkPlan', () => {
     const G = plan.clusters.get('G')!;
     const end = plan.routes.get('aG')!.at(-1)!;
     expect(end.y).toBeCloseTo(G.y);
-    expect(plan.ports!.get('aG')).toEqual({ from: 's' });
+    expect(plan.ports!.get('aG')).toEqual({ from: 's', to: 'n' });
   });
 
   it('leaves a self-loop naming at most one port to the diagram, and routes one naming both', async () => {
