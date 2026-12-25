@@ -430,3 +430,29 @@ describe('useSceneLayerList — layer order', () => {
   });
 });
 
+describe('useSceneLayerList — a mixed-parent drag keeps its list order', () => {
+  it('lands residents and joiners as one block in list order, at the root and in a group, undone as one step', () => {
+    // Roots back to front: a, g, b; g holds g1, g2. The list reads b, g (g2, g1), a.
+    for (const drag of [['b', 'g1'], ['g2', 'a']]) {
+      const { scene, selection } = setup();
+      const hook = renderHook(() => useSceneLayerList({ scene, selection, itemFor: (n) => ({ label: n.data.name }) }));
+      const before = [...scene.roots];
+      hook.result.current.onReorder({ ids: drag, parentId: null, index: 0 });
+      // The front of the list is the back of the scene's order: the block reads in list order from the front.
+      expect(scene.roots.slice(-2)).toEqual([...drag].reverse());
+      scene.undo();
+      expect(scene.roots).toEqual(before);
+    }
+  });
+
+  it('keeps list order for a block dropped inside a group', () => {
+    for (const drag of [['b', 'g1'], ['g1', 'b']]) {
+      const { scene, selection } = setup();
+      const hook = renderHook(() => useSceneLayerList({ scene, selection, itemFor: (n) => ({ label: n.data.name }) }));
+      hook.result.current.onReorder({ ids: drag, parentId: 'g', index: 0 });
+      expect(scene.childrenOf(asNodeId('g'))).toEqual(['g2', ...[...drag].reverse()]);
+      scene.undo();
+      expect(scene.childrenOf(asNodeId('g'))).toEqual(['g1', 'g2']);
+    }
+  });
+});

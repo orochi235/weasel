@@ -124,8 +124,9 @@ function topParent(
  * The props that put a scene in a `<LayerList>`: a row per node, a container's
  * children nested under it, the front-most at the top, selection read from and
  * written to `selection`, a drag — among siblings or into another container —
- * dispatched as a `MoveToIndexOp`, and each row's visibility and lock toggling
- * the node's own (`setHidden` / `setLocked` ops), each click one undo step, an Alt-click's batch included.
+ * dispatched as reparents and a `setChildOrder` op that lands the rows as one
+ * block in list order, and each row's visibility and lock toggling the node's
+ * own (`setHidden` / `setLocked` ops), each click one undo step, an Alt-click's batch included.
  * Annotation layers are left out unless `annotations` says how to show them;
  * shown, an annotation moves only within its own layer's row.
  */
@@ -238,7 +239,10 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
         const from = scene.get(asNodeId(id))?.parent ?? null;
         return from === parent ? [] : [coreOps.reparent({ id, fromParentId: from, toParentId: parent })];
       });
-      commit([...joining, coreOps.moveToIndex({ ids, parentId: parent, index: to })], label);
+      // The dragged rows land as one block in their list order, whichever of them joined: `ids` reads front to back,
+      // the scene back to front.
+      const order = [...left.slice(0, to), ...[...ids].reverse(), ...left.slice(to)];
+      commit([...joining, coreOps.setChildOrder({ orders: [{ parentId: parent, ids: order }] })], label);
     },
     onVisibilityChange: (changes) => commitToggle(scene, commit, changes, (layer: TLayer, on) => scene.setLayerVisible(layer, on),
       (id, on) => coreOps.setHidden({ id, from: scene.get(asNodeId(id))?.hidden === true, to: !on }), ['Show', 'Hide', 'Show Only']),
