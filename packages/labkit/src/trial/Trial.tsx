@@ -9,11 +9,11 @@ import { LabStoreContext } from '../state/context';
 import type { LabStore } from '../state/store';
 import type { TrialRecord } from '../state/types';
 import { useLoupeSwitch } from './loupeSwitch';
-import { MissingTrial } from './MissingTrial';
 import { TrialChrome, type TrialChromeOptions } from './TrialChrome';
 import { TrialBodyScope, TrialContexts } from './TrialContexts';
 import { TrialMarkOverlays } from './TrialMarkOverlays';
 import { createTrialActions } from './TrialScope';
+import { TrialStandIn } from './TrialStandIn';
 import { useKeptMarks } from './useKeptMarks';
 import { useTargetCanvas } from './useTargetCanvas';
 import { useTrialCamera } from './useTrialCamera';
@@ -42,17 +42,34 @@ export const Trial = memo(function Trial({ id, ...options }: TrialProps) {
   const isLast = useStore(storeCtx.store, (s) => s.trials.length <= 1);
   if (!record)
     return (
-      <MissingTrial id={id} closeBlocked="The lab holds no such trial">
+      <TrialStandIn id={id} title={id} isLast={isLast} closeBlocked="The lab holds no such trial">
         {`Trial not found: ${id}`}
-      </MissingTrial>
+      </TrialStandIn>
     );
+  const closeBlocked = isLast ? 'It is the last trial' : undefined;
   if (!instrument)
     return (
-      <MissingTrial id={id} closeBlocked={isLast ? 'It is the last trial' : undefined}>
+      <TrialStandIn
+        id={id}
+        title={record.title ?? record.instrumentName}
+        isLast={isLast}
+        closeBlocked={closeBlocked}
+      >
         {`Unknown instrument: ${record.instrumentName}`}
-      </MissingTrial>
+      </TrialStandIn>
     );
-  if (!kept.ready) return <div className="lk-trial lk-trial--loading" />;
+  if (!kept.ready)
+    return (
+      <TrialStandIn
+        id={id}
+        title={record.title ?? instrument.title ?? instrument.name}
+        isLast={isLast}
+        closeBlocked={closeBlocked}
+        loading
+      >
+        Loading marks…
+      </TrialStandIn>
+    );
   return (
     <TrialRuntime
       keptMarks={kept.value}
