@@ -97,6 +97,18 @@ describe('writing a Mermaid requirement diagram', () => {
     expect(warnings).toContain('Mermaid requirement names hold no double quotes; they were written as single ones.');
   });
 
+  it('names a block by a sole <<word>> label that is no block kind, and by its id under a sole known kind', () => {
+    const { text, warnings } = writeRequirementDiagram(graph([
+      { id: 'approval', lines: ['<<Approved>>'] },
+      { id: 'r1', lines: ['<<requirement>>'] },
+      { id: 'x', lines: ['<<stereo>>', 'Named'] },
+    ]));
+    expect(text).toContain('requirement "<<Approved>>" {');
+    expect(text).toContain('requirement r1 {');
+    expect(text).toContain('requirement Named {');
+    expect(warnings).toEqual(['Mermaid has six requirement kinds and elements; others were written as requirements.']);
+  });
+
   it('warns of colors on a block whose name is not one word, which a style cannot name', () => {
     const { text, warnings } = writeRequirementDiagram(graph([{ id: 'a', lines: ['Login page'], colors: { fill: '#f00' } }]));
     expect(text).not.toContain('style');
