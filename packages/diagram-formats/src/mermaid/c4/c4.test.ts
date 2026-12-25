@@ -160,6 +160,16 @@ describe('writing a Mermaid C4 diagram', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('warns of an outline the macro its kind row names cannot draw, a rectangle on a store, a queue or a person among them', () => {
+    const LOST = 'Mermaid C4 draws an element by its kind; other outlines were dropped.';
+    const warns = (kindRow: string, outline?: DataNode['outline']) => writeC4({ pages: [{ kind: 'graph', id: 'p', width: 400, height: 300, notation: 'c4-context',
+      data: { nodes: [{ id: 'a', lines: [kindRow, 'A'], ...(outline !== undefined ? { outline } : {}) }], edges: [] } }], theme: 'paper' }).warnings.includes(LOST);
+    expect([warns('<<system_db>>', 'rect'), warns('<<system_queue>>', 'rect'), warns('<<person>>', 'rect'), warns('<<system>>', 'actor'), warns('<<system_db>>')])
+      .toEqual([true, true, true, true, true]);
+    expect([warns('<<system>>', 'rect'), warns('<<system>>', 'roundRect'), warns('<<system>>'), warns('<<person>>', 'actor'), warns('<<system_db>>', 'cylinder')])
+      .toEqual([false, false, false, false, false]);
+  });
+
   it('writes a relationship\'s colors from its theme role', () => {
     const { text } = writeC4({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
       nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', style: 'accent' }],

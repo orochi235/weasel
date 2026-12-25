@@ -1,5 +1,5 @@
 /** One graph page as a Mermaid C4 diagram: shapes as elements by their `<<kind>>` row, containers as boundaries. */
-import type { DataEdge, DataNode, EdgeStyle, NodeStyle, RowTextStyle } from '@weasel-js/diagram';
+import type { DataEdge, DataNode, EdgeStyle, NodeStyle, Outline, RowTextStyle } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { trimmedLine } from '../../graphRead';
 import { edgeStyleIn, graphOut, hexColor, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
@@ -9,7 +9,7 @@ import { arrowHead } from '../common/styles';
 import { mermaidIds, mermaidQuoted, oneLine } from '../common/text';
 import { deepEqual } from '@weasel-js/registry';
 import { C4_COVERAGE } from './coverage';
-import { elementParts, hasTechnology, macroOf, outlineOf, roleOf, smallLines } from './kinds';
+import { elementParts, hasTechnology, macroOf, outlineOf, roleOf, smallLines, type C4Kind } from './kinds';
 import { C4_HEADERS } from './parse';
 import { BOUNDARY_TYPES, C4_NOTATIONS } from './read';
 
@@ -26,8 +26,13 @@ function args(list: readonly (string | undefined)[], bare = 1): string {
   return out.map((s, i) => (i < bare ? s : mermaidQuoted(s))).join(', ');
 }
 
-/** Outlines as good as any element's own: the box every system and container is, and a person's other spelling. */
-const PLAIN_OUTLINES: ReadonlySet<unknown> = new Set(['rect', 'roundRect', 'actor']);
+/** Whether a box drawn with `outline` (unset, the plain rectangle a node defaults to) looks as the macro for `kind`
+ *  draws it: its own outline, a rectangle for the rounded box systems and containers are, or an actor for a person. */
+function drawnAsKind(outline: Outline | undefined, kind: C4Kind): boolean {
+  const own = outlineOf(kind);
+  const given = outline ?? 'rect';
+  return deepEqual(given, own) || (own === 'roundRect' && given === 'rect') || (own === 'person' && given === 'actor');
+}
 
 class C4Writer {
   readonly lines: string[] = [];
@@ -51,7 +56,7 @@ class C4Writer {
     const tech = hasTechnology(kind) ? [technology] : [];
     const desc = !hasTechnology(kind) && technology !== undefined ? trimmedLine(`[${technology}] ${description}`) : description;
     this.lines.push(`${indent}${macroOf(kind)}(${args([this.id(n.id), name, ...tech, desc])})`);
-    if (n.outline !== undefined && !PLAIN_OUTLINES.has(n.outline) && !deepEqual(n.outline, outlineOf(kind))) {
+    if (!drawnAsKind(n.outline, kind)) {
       this.out.warnings.add('Mermaid C4 draws an element by its kind; other outlines were dropped.');
     }
     this.colors(n.id, this.out.own.node(n, roleOf(kind)));
