@@ -210,8 +210,12 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       carryHeld(moved);
       const next = carryStack(root, entries, stack);
       root = entries;
+      // A search found the highlighted row of the top level: once that row is gone, so is the search.
+      const top = stack.length - 1;
+      const lost = stack[top] != null && next.length === stack.length && next[top] == null;
       // Carried rows are the rows they were, so their panels stand until the renderer places them again.
       move(next, next.length);
+      if (lost) typed = EMPTY_TYPEAHEAD;
       pointer.carry(moved);
       opts.onCarry?.(moved);
       notify();

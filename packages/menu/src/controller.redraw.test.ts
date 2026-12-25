@@ -12,6 +12,25 @@ function setup(entries: MenuEntry[]) {
 }
 
 describe('setEntries', () => {
+  it('drops a typeahead search when the redraw removes the row it highlighted', () => {
+    const { c } = setup([item('save'), item('cut')]);
+    c.key('s');
+    expect(c.stack()).toEqual([0]);
+    c.setEntries([item('open'), item('settings')]);
+    expect(c.stack()).toEqual([null]);
+    c.key('o');
+    expect(c.stack()).toEqual([0]);
+  });
+
+  it('keeps a typeahead search when the row it highlighted survives the redraw', () => {
+    const { c } = setup([item('save'), item('sort'), item('cut')]);
+    c.key('s');
+    c.setEntries([item('new'), item('save'), item('sort'), item('cut')]);
+    expect(c.stack()).toEqual([1]);
+    c.key('o');
+    expect(c.stack()).toEqual([2]);
+  });
+
   it('keeps the highlight on its row when rows are added above it', () => {
     const { c } = setup([item('a'), item('b')]);
     c.hover(0, 1);
