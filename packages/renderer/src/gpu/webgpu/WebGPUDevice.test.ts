@@ -605,11 +605,13 @@ describe('a WGSL program given a texture by a bracketed sampler element', () => 
     program.lookupUniforms(['u_layers', 'u_tex', 'u_ripples']);
     program.setTexture('u_layers[1]', tex);
     program.setTexture('u_tex[0]', tex);
-    // The group's textures in binding order: u_layers_0, u_layers_1, u_tex.
+    // The group's texture and sampler bindings in binding order, each sampler answering with its texture:
+    // u_layers_0 and its sampler, u_layers_1 and its sampler, u_tex and its sampler.
     const bound = program.boundTextures(1, new Set());
+    expect(bound).toHaveLength(6);
     expect(bound[0]).not.toBe(tex);
-    expect(bound[1]).toBe(tex);
     expect(bound[2]).toBe(tex);
+    expect(bound[4]).toBe(tex);
     expect(program.has('u_layers[1]')).toBe(true);
     expect(program.has('u_layers[9]')).toBe(false);
     expect(() => program.setTexture('u_layers[9]', tex)).toThrow(RangeError);
