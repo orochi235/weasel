@@ -217,7 +217,10 @@ describe('a gradient preview\'s hard transitions', () => {
     const at = (stops: GradStop[]) => paintPreviewCss({ kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds', stops })!;
     const [r, b] = ['#ff0000ff', '#0000ffff'];
     expect(at([{ offset: 0, color: r }, { offset: 1, color: r }, { offset: 1, color: b }])).toMatch(/#ff0000 100%, #0000ff 100%\)$/);
-    expect(at([{ offset: 0, color: b }, { offset: 0, color: r }, { offset: 1, color: r }])).toMatch(/\(90\.0deg, #0000ff 0%, #ff0000 0%/);
+    // At 0 the later of two stops wins, so the blue listed first pads only what lies before the strip.
+    const start = at([{ offset: 0, color: b }, { offset: 0, color: r }, { offset: 1, color: r }]);
+    expect(start).toMatch(/\(90\.0deg, #ff0000 0%/);
+    expect(start).not.toContain('#0000ff');
   });
 
   it('keeps a stripe narrower than a tenth of a percent apart at its two edges', () => {
