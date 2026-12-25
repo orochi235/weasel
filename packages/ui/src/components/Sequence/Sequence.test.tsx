@@ -141,4 +141,16 @@ describe('Sequence', () => {
     rerender(grid('in'));
     expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['2b']);
   });
+
+  it('takes a caption and a layout only for a list, which a grid would drop', () => {
+    const grid = valuesSweep(['a', 'b']);
+    const rows = valuesSweep([1, 2]);
+    const refused = [
+      // @ts-expect-error a grid labels its rows and columns and has no caption
+      <Sequence key="caption" aria-label="Grid" sweep={rows} across={grid} caption={false}>{(r, c) => `${r}${c}`}</Sequence>,
+      // @ts-expect-error a grid has no layout
+      <Sequence key="layout" aria-label="Grid" sweep={rows} across={grid} layout="strip">{(r, c) => `${r}${c}`}</Sequence>,
+    ];
+    expect(refused).toHaveLength(2);
+  });
 });

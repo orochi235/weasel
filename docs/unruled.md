@@ -8707,3 +8707,6 @@ Calls the lanes made without a ruling:
   fold button, as docs/conventions.md has a component take its accessible name, since a `ReactNode` title cannot be
   checked for text before it renders. Unset, the title's content names it, or "Contents" for an empty title
   (ui.components.part7 D104).
+- 2026-12-25 (the ruling's direction, scour fix 1778): `SequenceProps`' `caption` and `layout` belong to the list arm
+  only; the grid arm (`across` given) types them `undefined`, so a grid refuses options it used to drop silently.
+  A breaking change to a public type, made because it fixes a concrete wrong behavior (ui.components.part7 D95).
