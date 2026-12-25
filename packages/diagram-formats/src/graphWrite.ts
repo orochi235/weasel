@@ -172,14 +172,19 @@ function clusterTree(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, wa
     for (const m of g.members) claim(m, g.id);
   }
   const byId = new Map(all.map((c) => [c.id, c]));
+  // No sentinel for "no parent": `''` is an id a box may have.
+  const ownerOf = (id: string): Cluster | undefined => {
+    const p = parent.get(id);
+    return p === undefined ? undefined : byId.get(p);
+  };
   const roots: Cluster[] = [];
   for (const c of all) {
-    const owner = byId.get(parent.get(c.id) ?? '');
+    const owner = ownerOf(c.id);
     (owner !== undefined ? owner.clusters : roots).push(c);
   }
   const nodes: DataNode[] = [];
   for (const n of page.data.nodes) {
-    const owner = byId.get(parent.get(n.id) ?? '');
+    const owner = ownerOf(n.id);
     if (owner !== undefined) owner.nodes.push(n.id);
     else nodes.push(n);
   }
