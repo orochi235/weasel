@@ -234,7 +234,9 @@ on:
 --8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:main-features"
 ```
 
-So Stoat now opens without rulers. The feature owns what its settings mean, and the app owns where they are kept.
+So Stoat now opens without rulers. Hiding them hides only the strips: the guides are in a preset of their own, which
+stays, so they are still drawn and still snapped to. The feature owns what its settings mean, and the app owns where
+they are kept.
 `pageGridSchema` from `@weasel-js/editor` does the same for a page grid. A feature's conditions read
 `from: 'group'`, relative to wherever the group is mounted, so they hold at any key.
 

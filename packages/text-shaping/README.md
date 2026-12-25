@@ -48,7 +48,8 @@ for (const g of shaper.shape(fontBytes, 'بيت')) {
 `shape` cuts the text where its Unicode script changes, keeping spaces, digits, punctuation
 and marks with the letters around them and a closing bracket with its opening one, and
 shapes each piece in its letters' direction, then returns the glyphs in logical order. Its optional fourth argument is a BCP 47
-language tag. `glyphD` is em-space SVG path data, y
+language tag, and its fifth, `{ before, after }`, the text around a stretch cut out of a longer
+one, whose letters it joins and does not draw. `glyphD` is em-space SVG path data, y
 down. Reuse the same `ArrayBuffer` for the same face and leave its bytes unchanged after
 first use. Pass a fresh buffer when the font bytes change.
 

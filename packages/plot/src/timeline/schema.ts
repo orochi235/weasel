@@ -19,7 +19,7 @@ export const timelineSchema: PlotSchema<TimelineData> = {
     columns: () => [{
       key: 'name', label: 'Section', type: { kind: 'string' },
       get: (d, _, r) => d.sections[r]?.name,
-      set: (d, _, r, v) => setTimelineSectionName(d, r, textOf(v) ?? ''),
+      set: (d, _, r, v) => (typeof v === 'string' || v === undefined ? setTimelineSectionName(d, r, textOf(v)) : d),
     }],
     insert: (d, _, i) => insertTimelineSection(d, i),
     remove: (d, _, r) => removeTimelineSection(d, r),

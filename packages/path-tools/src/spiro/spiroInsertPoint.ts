@@ -10,7 +10,7 @@ import {
   type PolygonPath, type SpiroContour,
 } from '@weasel-js/geom';
 import { type EditAnchorsDep } from '@weasel-js/core';
-import { createPathEditPreview } from '../pathEdit/editAnchors/preview';
+import { createPathEditPreview, pressedPathHolds } from '../pathEdit/editAnchors/preview';
 import { spiroContours, spiroOf } from './spiroShape';
 
 /** Screen-px reach of the curve, as the segment affordance's. */
@@ -23,6 +23,8 @@ interface SpiroInsertAt {
   contours: SpiroContour[];
   sub: number;
   slot: number;
+  /** The point of the drawn curve nearest the press. */
+  on: { x: number; y: number };
 }
 
 /** The spiro curve in path edit, and where a press at `(x, y)` on it inserts
@@ -52,30 +54,45 @@ function spiroInsertAt(deps: ActionDeps, x: number, y: number): SpiroInsertAt | 
   let from = 0;
   // A closed contour's last point may name its first anchor (`spiroToPath`), so stop where `at` falls back.
   while (from + 1 < at.length && at[from] < at[from + 1] && at[from + 1] <= flat) from++;
-  return { dep, contours, sub: hit.sub, slot: from + 1 };
+  return { dep, contours, sub: hit.sub, slot: from + 1, on: p };
+}
+
+/** The control path with a smooth point at `(x, y)` inserted where `insert` says. */
+function insertedControl(insert: SpiroInsertAt, x: number, y: number): PolygonPath {
+  const { contours, sub, slot } = insert;
+  return spiroControlPath(contours.map((c, s) => (s !== sub ? c : {
+    closed: c.closed,
+    points: [...c.points.slice(0, slot), { x, y, kind: 'smooth' }, ...c.points.slice(slot)],
+  })));
+}
+
+/** The flat index the point `insert` adds takes in the control path. */
+function insertedFlat(insert: SpiroInsertAt): number {
+  return insert.contours.slice(0, insert.sub).reduce((n, c) => n + c.points.length, 0) + insert.slot;
 }
 
 /** The drag that inserts a smooth point at the press and moves it. */
 function spiroInsertDrag(insert: SpiroInsertAt): OngoingHandle {
-  const { dep, contours, sub, slot } = insert;
+  const { dep } = insert;
   const id = dep.editingId;
-  const flat = contours.slice(0, sub).reduce((n, c) => n + c.points.length, 0) + slot;
-  const control = (x: number, y: number): PolygonPath => spiroControlPath(contours.map((c, s) => (s !== sub ? c : {
-    closed: c.closed,
-    points: [...c.points.slice(0, slot), { x, y, kind: 'smooth' }, ...c.points.slice(slot)],
-  })));
+  const flat = insertedFlat(insert);
+  const control = (x: number, y: number): PolygonPath => insertedControl(insert, x, y);
   let current: PolygonPath | null = null;
   const preview = createPathEditPreview(dep, id, () => current && { path: current });
   if (!preview) return {};
+  // A path something else changed mid-drag is no longer the one the point goes into: nothing previews or commits,
+  // and the selection from before the press, which numbered the old path, stays as it is.
+  const holds = pressedPathHolds(dep, id);
   const before = [...dep.selectedAnchors];
   dep.setSelectedAnchors([flat]);
   return {
     kind: 'spiro-insert-point',
     onMove(moveCtx: InvocationCtx): void {
-      current = control(moveCtx.world.x, moveCtx.world.y);
+      current = holds() ? control(moveCtx.world.x, moveCtx.world.y) : null;
     },
     onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
       current = null;
+      if (!holds()) return;
       if (reason === 'cancel') {
         dep.setSelectedAnchors(before);
         return;
@@ -95,4 +112,12 @@ function spiroInsertDrag(insert: SpiroInsertAt): OngoingHandle {
 export function spiroSegmentPress(deps: ActionDeps, at: { x: number; y: number }): (() => OngoingHandle) | null {
   const insert = spiroInsertAt(deps, at.x, at.y);
   return insert ? () => spiroInsertDrag(insert) : null;
+}
+
+/** The control path an insertion at `at` on the spiro curve in path edit makes, a smooth point on the curve where
+ *  the press is nearest it, and that point's flat index; null when the press misses the curve or lands on one of
+ *  its points. */
+export function spiroInsertion(deps: ActionDeps, at: { x: number; y: number }): { path: PolygonPath; anchor: number } | null {
+  const insert = spiroInsertAt(deps, at.x, at.y);
+  return insert ? { path: insertedControl(insert, insert.on.x, insert.on.y), anchor: insertedFlat(insert) } : null;
 }

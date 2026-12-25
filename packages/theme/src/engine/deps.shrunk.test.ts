@@ -1,7 +1,7 @@
 /** Counterexamples `derive.pbt.test.ts` shrank to for `axisDependencies`, kept as plain examples. */
 import { describe, expect, it } from 'vitest';
-import type { AxisDefs } from '../axes';
-import type { ThemeDefinition } from '../definition';
+import type { AxisDefs } from '../model/axes';
+import type { ThemeDefinition } from '../model/definition';
 import { axisDependencies } from './deps';
 
 const AXES: AxisDefs = {

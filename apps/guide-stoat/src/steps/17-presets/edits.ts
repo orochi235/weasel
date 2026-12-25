@@ -44,9 +44,22 @@ export function addBox(scene: StoatScene): void {
   });
 }
 
+const boxesOf = (scene: StoatScene) => (
+  scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []))
+);
+
+/** Whether Recolor can run, or why not. A lock on a box, its group, or its layer refuses the whole command, since
+ *  leaving that box out would hand its neighbors the wrong fills. */
+export function canRecolor(scene: StoatScene): true | string {
+  const boxes = boxesOf(scene);
+  if (boxes.length < 2) return 'At least two boxes are needed';
+  return !boxes.some(({ id }) => scene.isLocked(id)) || 'A box is locked';
+}
+
 /** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */
 export function recolor(scene: StoatScene): void {
-  const boxes = scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []));
+  if (canRecolor(scene) !== true) return;
+  const boxes = boxesOf(scene);
   const changes = boxes.map((box, i) => {
     const before = boxes[(i + boxes.length - 1) % boxes.length];
     return ops.setData({ id: box.id, from: box.data, to: { ...box.data, fill: before.data.fill } });
@@ -64,9 +77,10 @@ export function colorIndexOf(scene: StoatScene, id: NodeId): number {
   return isSolidPaint(paint) ? BOX_COLORS.indexOf(paint.color) : -1;
 }
 
-/** Fills a box with one color. Calls carrying the same key fold into one undo entry until the history is sealed. */
-export function setBoxColor(scene: StoatScene, id: NodeId, color: string): void {
+/** The box's stored data with its fill replaced by `color`, or undefined when it is gone, locked, or already has it. */
+export function boxWithColor(scene: StoatScene, id: NodeId, color: string | undefined): StoatData | undefined {
   const data = scene.get(id)?.data;
-  if (data?.role !== 'box') return;
-  scene.batch('Color', () => scene.update(id, { data: { ...data, fill: { paint: { color } } } }), { coalesceKey: `color:${id}` });
+  if (color === undefined || data?.role !== 'box' || scene.isLocked(id)) return undefined;
+  if (isSolidPaint(data.fill.paint) && data.fill.paint.color === color) return undefined;
+  return { ...data, fill: { paint: { color } } };
 }

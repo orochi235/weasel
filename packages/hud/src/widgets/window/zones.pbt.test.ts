@@ -42,26 +42,30 @@ describe('zoneAt', () => {
       if (i < 0 || j < 0 || i >= b.width || j >= b.height) { expect(z).toBeNull(); seen.hit('outside'); return; }
       expect(z).not.toBeNull();
       seen.hit(z!);
+      const boxTop = (m.titleH - m.closeSize) / 2;
+      // The box is centered, so its top and foot can fall mid-pixel: the pixel's center, where the point is, decides.
+      // It closes as drawn, ahead of the bands, but only inside the titlebar.
+      const inBox = i >= b.width - m.edge - m.closeSize && i < b.width - m.edge
+        && j + 0.5 >= boxTop && j + 0.5 < boxTop + m.closeSize && j < m.titleH;
+      if (inBox) { expect(z).toBe('close'); return; }
       const ns = j < m.edge ? 'n' : j >= b.height - m.edge ? 's' : '';
       const we = i < m.edge ? 'w' : i >= b.width - m.edge ? 'e' : '';
       if (ns || we) { expect(z).toBe(ns + we); return; }
-      const boxTop = (m.titleH - m.closeSize) / 2;
-      // The box is centered, so its top and foot can fall mid-pixel: the pixel's center, where the point is, decides.
-      const inBox = i >= b.width - m.edge - m.closeSize && j + 0.5 >= boxTop && j + 0.5 < boxTop + m.closeSize;
-      if (j < m.titleH) expect(z).toBe(inBox ? 'close' : 'title');
+      if (j < m.titleH) expect(z).toBe('title');
       else expect(z).toBe('content');
     }), runs(RUNS * 10));
     for (const z of [...ALL_ZONES, 'outside']) seen.atLeast(z, 5);
   });
 
-  it('is the same under a translation, and mirrored across the vertical center line for the frame zones', async () => {
+  it('is the same under a translation, and mirrored across the vertical center line for the frame zones the close box leaves', async () => {
     await fc.assert(fc.property(framed, fc.nat(), fc.nat(), fc.integer({ min: -300, max: 300 }), fc.integer({ min: -300, max: 300 }),
       ({ m, b }, ii, jj, tx, ty) => {
         const i = ii % b.width, j = jj % b.height;
         const z = zoneAt(b, m, b.x + i + 0.5, b.y + j + 0.5);
         expect(zoneAt({ ...b, x: b.x + tx, y: b.y + ty }, m, b.x + tx + i + 0.5, b.y + ty + j + 0.5)).toBe(z);
         const mirrored = zoneAt(b, m, b.x + (b.width - 1 - i) + 0.5, b.y + j + 0.5);
-        if (z && z in mirrorX) expect(mirrored).toBe(mirrorX[z]);
+        // The close box sits at the right only, over the north band's corner of it.
+        if (z && z in mirrorX && mirrored !== 'close') expect(mirrored).toBe(mirrorX[z]);
       }), runs(RUNS * 3));
   });
 
@@ -74,6 +78,15 @@ describe('zoneAt', () => {
       if (zoneAt(b, m, x, y) === 'content') expect(inRect).toBe(true);
       if (inRect) expect(zoneAt(b, m, x, y)).toBe('content');
     }), runs(RUNS * 3));
+  });
+
+  it('names no close box on a window without a titlebar', async () => {
+    await fc.assert(fc.property(framed, fc.nat(), fc.nat(), ({ m, b }, ii, jj) => {
+      const x = b.x + (ii % b.width) + 0.5, y = b.y + (jj % b.height) + 0.5;
+      const z = zoneAt(b, m, x, y, false);
+      expect(z).not.toBe('close');
+      if (zoneAt(b, m, x, y) !== 'close') expect(z).toBe(zoneAt(b, m, x, y));
+    }), runs(RUNS));
   });
 });
 

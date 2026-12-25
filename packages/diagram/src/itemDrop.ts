@@ -111,8 +111,10 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
           },
           overlay(): readonly OngoingOverlay[] | null {
             const { drop, gap, verdict } = now;
-            if (!open || drop.target === null || verdict === false) return null;
+            if (!open || verdict === false) return null;
             const reason = refusalOf(verdict);
+            // Over bare canvas there is nothing to outline, but a refusal still says why at the pointer.
+            if (drop.target === null) return reason === null ? null : [{ kind: 'reason', at: drop.at, text: reason }];
             const out: OngoingOverlay[] = outlineOf(scene, drop.target, reason === null ? 'target' : 'refused');
             if (reason !== null) out.push({ kind: 'reason', at: drop.at, text: reason });
             else if (gap !== null) out.push({ kind: 'polyline', points: [gap.a, gap.b], role: 'insert' });

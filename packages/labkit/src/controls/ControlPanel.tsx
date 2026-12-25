@@ -254,7 +254,7 @@ function PanelBody<TC extends Record<string, unknown>>({
   const shown = useShown(resolved, config, auto, reported);
   const { setRowAuto, ...writes } = usePanelWrites(
     autoSet,
-    { group: resolved.group, over },
+    { group: resolved.group, over, asker: resolved.asker },
     config,
     { setConfig, draftConfig },
   );

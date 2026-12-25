@@ -1,4 +1,4 @@
-import { defineTheme, type Theme, type ThemeInput, weaselTheme } from '../theme.ts';
+import { defineTheme, type Theme, type ThemeInput, weaselTheme } from '../model/theme.ts';
 import classic from './mac-classic.theme.json' with { type: 'json' };
 import platinum from './platinum.theme.json' with { type: 'json' };
 

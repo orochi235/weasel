@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { encodeSceneDocument } from '@weasel-js/core';
-import { createFirstScene } from './document';
-import { addBox, addedBoxesOf } from './edits';
+import { ID, createFirstScene } from './document';
+import { addBox } from './edits';
 import { openFromFile } from './file';
 
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
@@ -37,7 +37,7 @@ it.each(['read', 'fail'] as const)('keeps the file chosen last when an earlier o
   expect(await second).toEqual({ loaded: true, status: 'Opened quick.json, history restored' });
   slow[late]();
   expect(await first).toBeNull();
-  expect(addedBoxesOf(scene)).toHaveLength(1);
+  expect(scene.childrenOf(ID.lane)).toHaveLength(1);
   expect(scene.canUndo()).toBe(true);
 });
 
@@ -48,5 +48,5 @@ it('still loads the first file when a second picker is canceled', async () => {
   expect(await openFromFile(scene)).toEqual({ loaded: false, status: 'Nothing opened' });
   only.read();
   expect((await first)?.loaded).toBe(true);
-  expect(addedBoxesOf(scene)).toHaveLength(2);
+  expect(scene.childrenOf(ID.lane)).toHaveLength(2);
 });

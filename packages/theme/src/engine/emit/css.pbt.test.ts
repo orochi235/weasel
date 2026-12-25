@@ -6,10 +6,10 @@
  */
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { enumerateAxisChoices, type AxisChoice } from '../../axes';
-import { tokensAt } from '../../chainTokens';
-import type { ThemeDefinition } from '../../definition';
-import type { RawToken } from '../../dtcg/types';
+import { enumerateAxisChoices, type AxisChoice } from '../../model/axes';
+import { tokensAt } from '../../model/chainTokens';
+import type { ThemeDefinition } from '../../model/definition';
+import type { RawToken } from '../../model/dtcg/types';
 import { outcome, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { bakeChain } from '../bake';
 import { AXES, definition } from '../definition.fixture';

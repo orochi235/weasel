@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deriveDraft, type ModeView } from './draft';
 import { lookupOf, weasel } from './fixtures';
 import { setPin, setSemantic } from './model';
-import { defaultRule, rampStepsWhere, ruleKind, ruleKindOptions, semanticRows } from './semantics';
+import { NO_TARGETS, defaultRule, rampStepsWhere, ruleKind, ruleKindOptions, ruleKindProblem, ruleTargets, semanticRows, type RuleTargets } from './semantics';
 import type { ThemeDefinition } from '@weasel-js/theme';
 
 const rowsOf = (def: ThemeDefinition) => {
@@ -32,6 +32,17 @@ describe('semanticRows', () => {
     expect(row.cells[0]).toMatchObject({ mode: 'dark', produced: '{gray-100}', pin: '#ffffff' });
     expect(row.ownPin).toBe(true);
   });
+
+  it('marks a pin over a mode the rule leaves out as the pin, with nothing produced', () => {
+    const def = setPin(setSemantic(weasel, 'probe', { by: 'mode', light: { value: '#eeeeee', type: 'color' } }), 'probe', {
+      by: 'mode',
+      dark: { value: '#111111', type: 'color' },
+    });
+    const row = rowsOf(def).find((r) => r.name === 'probe')!;
+    expect(row.cells.find((c) => c.mode === 'dark')).toMatchObject({ produced: undefined, pin: '#111111' });
+    expect(row.cells.find((c) => c.mode === 'light')).toMatchObject({ produced: '#eeeeee', pin: undefined });
+    expect(row.pinned).toBe(true);
+  });
 });
 
 describe('semanticRows on an axis value named by', () => {
@@ -55,6 +66,18 @@ describe('semanticRows worst', () => {
     expect(row.worst).toMatchObject({ min: 1, pass: false, unmeasured: 2 });
   });
 
+  it('counts a mode whose rule produced no token as unmeasured, not passing', () => {
+    const base = setSemantic(weasel, 'probe-clear', { value: 'transparent', type: 'color' });
+    const def = setSemantic(base, 'probe', {
+      by: 'mode',
+      light: { ramp: 'gray', type: 'color', contrast: { min: 1, against: ['surface'] } },
+      dark: { ramp: 'gray', type: 'color', contrast: { min: 1, against: ['probe-clear'] } },
+    });
+    const row = rowsOf(def).find((r) => r.name === 'probe')!;
+    expect(row.cells.map((c) => c.mode)).toEqual(['light']);
+    expect(row.worst).toMatchObject({ min: 1, pass: false, unmeasured: 1 });
+  });
+
   it('reports the check that failed, not the lowest ratio', () => {
     const row = rowFor({ ramp: 'gray', type: 'color', contrast: { min: 21, against: ['surface'] }, check: { contrast: 1, against: ['surface-raised'] } });
     const ratios = row.cells.flatMap((c) => c.checks.map((k) => k.ratio!));
@@ -64,24 +87,82 @@ describe('semanticRows worst', () => {
   });
 });
 
+describe('semanticRows contrast colors', () => {
+  it('measures opaque shorthand hex as the engine does, and not a translucent one', () => {
+    const base = setSemantic(setSemantic(weasel, 'probe-bg', { value: '#000', type: 'color' }), 'probe-clear', { value: '#0008', type: 'color' });
+    const row = rowsOf(setSemantic(base, 'probe-fg', { value: '#fff', type: 'color', check: { contrast: 4.5, against: ['probe-bg', 'probe-clear'] } })).find((r) => r.name === 'probe-fg')!;
+    const [bg, clear] = row.cells[0]!.checks;
+    expect(bg!.ratio).toBeCloseTo(21, 5);
+    expect(clear!.ratio).toBeNull();
+  });
+});
+
 describe('defaultRule', () => {
+  const targets = (o: Partial<RuleTargets> = {}): RuleTargets => ({ ...NO_TARGETS, ...o });
+
   it('starts a rule of the chosen kind and keeps type, description and check', () => {
     const current = { ref: 'gray-100', type: 'color', description: 'd', check: { contrast: 3, against: ['surface'] } };
-    expect(ruleKind(defaultRule('offset', current, { gray: ['50', '100'] }, ['surface']))).toBe('offset');
-    expect(defaultRule('literal', current, {}, [])).toEqual({ type: 'color', description: 'd', check: current.check, value: '' });
-    expect(defaultRule('step', current, { gray: ['50', '100'] }, [])).toMatchObject({ ramp: 'gray', step: '50' });
+    expect(ruleKind(defaultRule('offset', current, { gray: ['50', '100'] }, targets({ offsetFrom: ['surface'] })))).toBe('offset');
+    expect(defaultRule('literal', current, {}, NO_TARGETS)).toEqual({ type: 'color', description: 'd', check: current.check, value: '' });
+    expect(defaultRule('step', current, { gray: ['50', '100'] }, NO_TARGETS)).toMatchObject({ ramp: 'gray', step: '50' });
   });
 
   it('offers, and starts, only a kind that has what it points at', () => {
     const current = { ref: 'gray-800', type: 'color' };
     const ramps = { gray: ['50', '100'] };
-    const disabled = (r: typeof ramps | Record<string, never>, others: string[]) =>
-      ruleKindOptions(r, others).filter((o) => 'disabled' in o).map((o) => o.value);
-    expect(disabled(ramps, [])).toEqual(['offset', 'contrast']);
-    expect(disabled({}, ['surface'])).toEqual(['step', 'contrast']);
-    expect(disabled(ramps, ['surface'])).toEqual([]);
-    expect(() => defaultRule('offset', current, ramps, [])).toThrow(/offset/);
-    expect(() => defaultRule('contrast', current, ramps, [])).toThrow(/contrast/);
+    const disabled = (r: typeof ramps | Record<string, never>, t: RuleTargets) =>
+      ruleKindOptions(r, t).filter((o) => 'disabled' in o).map((o) => o.value);
+    expect(disabled(ramps, NO_TARGETS)).toEqual(['offset', 'contrast']);
+    expect(disabled({}, targets({ offsetFrom: ['surface'], surfaces: ['surface'], refs: ['surface'] }))).toEqual(['step', 'contrast']);
+    expect(disabled({}, NO_TARGETS)).toEqual(['step', 'offset', 'contrast', 'ref']);
+    expect(disabled(ramps, targets({ offsetFrom: ['surface'], surfaces: ['surface'] }))).toEqual([]);
+    expect(() => defaultRule('offset', current, ramps, NO_TARGETS)).toThrow(/offset/);
+    expect(() => defaultRule('contrast', current, ramps, NO_TARGETS)).toThrow(/contrast/);
+  });
+
+  it('starts a reference on another semantic in a theme with no ramp, never a dangling step', () => {
+    expect(defaultRule('ref', { value: '#fff' }, {}, targets({ refs: ['bg'] }))).toEqual({ ref: 'bg' });
+    expect(defaultRule('ref', { value: '#fff' }, { gray: ['50'] }, targets({ refs: ['bg'] }))).toEqual({ ref: 'gray-50' });
+  });
+});
+
+describe('ruleTargets', () => {
+  const targetsIn = (def: ThemeDefinition, name: string, mode?: string) => {
+    const d = deriveDraft(def, lookupOf(def), {});
+    return ruleTargets(name, d.merged, d.views.filter((v) => mode === undefined || v.mode === mode));
+  };
+
+  it('offers an offset only semantics that end on a ramp step, skipping a literal listed first', () => {
+    const def: ThemeDefinition = {
+      name: 'mixed',
+      ramps: { gray: { kind: 'lightness', steps: ['100', '500', '900'], hue: 0, lightness: [0.95, 0.15] } },
+      semantics: { lit: { value: '#123456', type: 'color' }, onRamp: { ramp: 'gray', step: '500' }, edited: { value: '#000000', type: 'color' } },
+    } as unknown as ThemeDefinition;
+    const t = targetsIn(def, 'edited');
+    expect(t.offsetFrom).toEqual(['onRamp']);
+    expect(t.surfaces).toEqual(['lit', 'onRamp']);
+    expect(defaultRule('offset', { value: '#000000' }, {}, t)).toMatchObject({ from: 'onRamp' });
+  });
+
+  it('disables Offset when every other semantic is a literal', () => {
+    const def: ThemeDefinition = { name: 'flat', semantics: { a: { value: '#111111', type: 'color' }, b: { value: '#eeeeee', type: 'color' } } };
+    const t = targetsIn(def, 'b');
+    expect(t.offsetFrom).toEqual([]);
+    expect(ruleKindProblem('offset', {}, t)).toMatch(/ramp step/);
+    expect(defaultRule('ref', { value: '#eeeeee' }, {}, t)).toEqual({ ref: 'a' });
+  });
+
+  it('leaves out a semantic that reads the edited one, which would close a cycle', () => {
+    const def: ThemeDefinition = {
+      name: 'loop',
+      semantics: { a: { value: '#111111', type: 'color' }, b: { ref: 'a' }, c: { value: '#222222', type: 'color' } },
+    };
+    expect(targetsIn(def, 'a').refs).toEqual(['c']);
+  });
+
+  it('leaves out a surface that is not a solid color', () => {
+    const def: ThemeDefinition = { name: 'clear', semantics: { a: { value: 'transparent', type: 'color' }, b: { value: '#eeeeee', type: 'color' } } };
+    expect(targetsIn(def, 'b').surfaces).toEqual([]);
   });
 });
 

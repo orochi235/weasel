@@ -86,6 +86,28 @@ function within(ranges: ReadonlyArray<readonly [number, number]>, cp: number): b
   return false;
 }
 
+/** Whether `cp` is a right-to-left letter by the blocks above. */
+const isRtlLetter = (cp: number): boolean =>
+  within(RTL_BLOCKS, cp) && !within(RTL_BLOCK_NUMBERS, cp) && !within(RTL_BLOCK_NEUTRALS, cp);
+
+const LTR_STRONG = /\p{L}/u;
+const DIGIT = /\p{Nd}/u;
+
+/**
+ * Whether `text` reads right to left with no engine to say: it holds a right-to-left letter, no other
+ * letter, and no digit, whose order an engine would keep left to right within it. The same heuristic as
+ * {@link warnRtlWithoutEngine}; truly mixed text needs the engine.
+ */
+export function readsRtlWithoutEngine(text: string): boolean {
+  let rtl = false;
+  for (const ch of text) {
+    const cp = ch.codePointAt(0)!;
+    if (isRtlLetter(cp)) rtl = true;
+    else if (within(RTL_BLOCK_NUMBERS, cp) || DIGIT.test(ch) || LTR_STRONG.test(ch)) return false;
+  }
+  return rtl;
+}
+
 let warnedLogicalRtl = false;
 
 /**
@@ -96,7 +118,7 @@ export function warnRtlWithoutEngine(codePoints: ArrayLike<number>, who = 'wease
   if (warnedLogicalRtl) return;
   for (let i = 0; i < codePoints.length; i++) {
     const cp = codePoints[i];
-    if (!within(RTL_BLOCKS, cp) || within(RTL_BLOCK_NUMBERS, cp) || within(RTL_BLOCK_NEUTRALS, cp)) continue;
+    if (!isRtlLetter(cp)) continue;
     warnedLogicalRtl = true;
     console.warn(
       // Naming the import in `from "<pkg>"` form would trip labkit's

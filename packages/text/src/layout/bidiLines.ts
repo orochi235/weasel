@@ -8,6 +8,7 @@
  * points at the separators, analyzes each stretch, and answers a line's
  * reorder against whichever stretch the line sits in.
  */
+import { appendAll } from '@weasel-js/registry';
 import type { BidiAnalysis, BidiReordering, BidiEngine } from './bidiSeam';
 
 /**
@@ -32,6 +33,8 @@ export interface AnalyzedParagraphs {
   /** The level the paragraph holding position `at` reads at; 0 for a position
    *  in none, which is a paragraph separator or a blank line. */
   baseLevel(at: number): number;
+  /** Each paragraph's positions in the text, `[start, end)`. */
+  readonly spans: readonly { readonly start: number; readonly end: number }[];
 }
 
 /**
@@ -78,6 +81,7 @@ export function analyzeParagraphs(
       const p = holding(at);
       return p === undefined ? 0 : engine.paragraphLevel(p.analysis);
     },
+    spans: paragraphs,
   };
 }
 
@@ -118,8 +122,10 @@ export function restoreRemoved(
   for (const p of order) {
     const after = following.get(p) ?? [];
     const before = p === firstKept ? leading : [];
-    if (rtl(p)) out.push(...[...after].reverse(), p, ...[...before].reverse());
-    else out.push(...before, p, ...after);
+    const flip = rtl(p);
+    appendAll(out, flip ? [...after].reverse() : before);
+    out.push(p);
+    appendAll(out, flip ? [...before].reverse() : after);
   }
   return out;
 }

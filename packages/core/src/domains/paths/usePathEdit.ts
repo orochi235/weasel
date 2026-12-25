@@ -13,6 +13,7 @@ import { createPathEditingOverlayLayer } from './pathEditingOverlayLayer';
 import type { PathEditingOverlaySlotConfig } from 'canvas/layerSlots';
 import { createPathEditState, type PathEditState } from './pathEditState';
 import type { PathEditExtension } from './pathEditExtension';
+import { heldMark } from './selectedMark';
 
 export interface UsePathEditStateOptions {
   /** `<SceneCanvas pathEdit>`. */
@@ -93,7 +94,10 @@ export function usePathEditOverlayLayer(
       getAnchorMarkers: (id, previews) =>
         liveAnchorMarkers(id, live.current.nodeOf(id), previews, state.getExtensions(), live.current.frameOf?.(id) ?? null),
       getSelectedAnchors: state.getSelectedAnchors,
-      getSelectedMark: state.getSelectedMark,
+      getSelectedMark: () => {
+        const id = state.getEditingId();
+        return heldMark(state.getSelectedMark(), state.getExtensions(), id ? live.current.nodeOf(id) : null);
+      },
       getExtensions: state.getExtensions,
       getAnchorHitPx: () => anchorHitPx,
       getNode: (id) => {

@@ -71,15 +71,18 @@ decides that one level up, in `textPoseLayoutInput` below. Kerning is always the
   `fontSize`, it counts toward wrapping, spaces are tracked, and a newline is not.
 - **Kerning** comes from the face's pair table, in the left glyph's face and at its size. It pairs across run
   boundaries and reads through a nonspacing mark to its base. None is taken after a hard break, a tab, a color
-  glyph, or a run with no metrics, and the first glyph of a line drops the kerning before it. A shaped run's
-  kerning is already in its advances.
+  glyph, or a run with no metrics, and the first glyph of a line drops the kerning before it. With a
+  bidi engine, none is taken between two characters at different levels, and the wrap measures the line without
+  it. Inside a shaped run the shaper's advances already hold it, so `kern=0` in a run's
+  `fontFeatures` turns it off.
 - **Tabs** run from where they start on their line to the next multiple of `tabSize × (space advance + tracking)`
   of the tab's own run; a stop nearer than half a space is skipped. A face with no space glyph counts a space as
   0.25 em.
 - **Alignment** places a line by its ink, so hung white space does not offset it.
 - **Justification** widens a wrapped line's word gaps (CSS Text's word-separator characters, not the white space
-  that opens or ends the line) by equal shares of the slack. A line closing its paragraph, or one with no gap or no
-  slack, keeps `align`, which acts as CSS `text-align-last` here.
+  that opens or ends the line) by equal shares of the slack. On a line with a tab that text follows, only the gaps
+  after its last such tab widen, so the text keeps its tab stops. A line closing its paragraph, or one with no gap or
+  no slack, keeps `align`, which acts as CSS `text-align-last` here.
 
 ### What a layout returns
 
@@ -204,8 +207,7 @@ only in paint and decorations. Nothing it decides moves a glyph. It returns `Pai
 `{ groups: LaidOutGroup[], decorations: LaidOutDecoration[] }`, relative to the text's top-left as the layout is.
 
 `PaintRunsOptions` has one field, `outlineMinSize`: the world-space `fontSize` at or above which a glyph is drawn
-from its outline when its face has outlines registered. Absent (the default) keeps every glyph on its distance-field
-tier. `NaN` throws a `RangeError`. Three cases ignore the threshold:
+from its outline when its face has outlines registered. Absent (the default) is a threshold no size reaches. `NaN` throws a `RangeError`. Three cases ignore the threshold:
 
 - **A face with no atlas** resolved to the outline tier, where outlines are the only rendering.
 - **A stroked run** goes to the outline tier at any size, since the distance-field tiers have no geometry to
@@ -221,6 +223,13 @@ A glyph joins the group of an earlier glyph with the same resolved face (`family
 synthetic bold and italic, the same `source` tier and atlas `page`, and the same paint (its fill, plus its stroke
 on the outline tier). Groups come in the order their first glyph appears, line by line in visual order, and paint
 in that order.
+
+A glyph that rejoins an earlier group is painted beneath every group opened since. So where its ink overlaps a glyph
+in one of those, as negative tracking or tight leading can make it, it opens another group with the same face and
+paint: red, blue, and red glyphs that overlap are three groups, and two when they do not. Ink is compared as a box: an
+atlas glyph's quad without its blank margin, or an outline's box grown by its stroke. A stroke whose reach depends on
+the view (a `{ px }` width) or on a marker, or that carries `vertexWidths`, counts as overlapping everything, so text
+stroked that way groups only consecutive glyphs.
 
 | `LaidOutGroup` field | Meaning |
 |---|---|
@@ -304,7 +313,8 @@ painter. `measure` is a `CanvasMeasureFn`, `(text, font) => number`, glyphs only
 default) to the font options less `color`. It returns `CanvasRunsLayout`, `{ lines, width, height }`, each
 `CanvasRunsLine` being `{ runs, width, height }` and each `CanvasPositionedRun` a `StyledRun` with `x` along its
 line, `width`, `y` off the baseline (negative for a superscript), the `font` (`MarkdownFont`) it is set in,
-`lineSize`, `tracking`, `face`, and `direction`. Sizes resolve as `resolveRuns` resolves them, in pixels.
+`lineSize`, `tracking`, `clusters` (each `RunCluster`, `{ end, tracked }`, a grapheme cluster as the layout found it
+across the runs' texts joined), `face`, and `direction`. Sizes resolve as `resolveRuns` resolves them, in pixels.
 
 `renderLabel(ctx, text, x, y, options?)` draws a label on a 75%-opaque black pill, in white by
 `defaultLabelTextRenderer` unless `renderText` replaces it. It saves and restores the context.
@@ -313,10 +323,10 @@ line, `width`, `y` off the baseline (negative for a superscript), the `font` (`M
 |---|---|
 | `align` | `'center'` (about `x`), or `'left'` |
 | `fontSize` | 13, in `sans-serif`, top baseline |
-| `width`, `height` | The text's measured width, and `fontSize` |
+| `width`, `height` | A sized `renderText`'s, else the text's measured width and `fontSize` |
 | `padX`, `padY` | 4 and 1 |
 | `cornerRadius` | 3 |
-| `renderText` | `defaultLabelTextRenderer` |
+| `renderText` | `defaultLabelTextRenderer`; a `TextRenderer`, or a `SizedTextRenderer` (`{ renderer, width, height }`, as `createMarkdownRenderer` returns) that sizes the pill. A bare function drawing anything but the text at `fontSize` needs `width` and `height` |
 
 ## Text as paths
 
@@ -362,7 +372,7 @@ In `packages/text`: `package.json` and `src/` (`index.ts`, `test-seams.ts`, `pos
 `markdownRenderer.ts`, `markdownText.ts`, the head of `markdownLines.ts`, `textToPath.ts`, `glyphOutlines.ts`,
 `glyphTurn.ts`, `syntheticBold.ts`, `syntheticItalic.ts`), `src/layout/` (`layoutRuns.ts`, `layoutOpts.ts`,
 `layoutCache.ts`, `runsKey.ts`, `runsEntries.ts`, `paintCache.ts`, `paintRuns.ts`, `paintGroups.ts`,
-`glyphQuads.ts`, `decorationMetrics.ts`, `tabStops.ts`, `textFit.ts`, `textPoseLayout.ts`, `engineGeneration.ts`,
+`placedBoxes.ts`, `inkBox.ts`, `glyphQuads.ts`, `decorationMetrics.ts`, `tabStops.ts`, `textFit.ts`, `textPoseLayout.ts`, `engineGeneration.ts`,
 `engineSlot.ts`, and the doc comments and kerning, tab, and line-height code of `layoutEntries.ts`,
 `layoutLines.ts`, and `layoutColumns.ts`), `src/layout/lineBreak/` (`lineBreaks.ts`, `wrapLines.ts`, and the head
 of `wordBreaks.ts`), and `src/measure/` (`measureTextBounds.ts`, `measureText.ts`, `lineBoxes.ts`,

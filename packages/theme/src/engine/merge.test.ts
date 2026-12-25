@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ThemeDefinition } from '../definition';
+import type { ThemeDefinition } from '../model/definition';
 import { axisDependencies } from './deps';
 import { derive } from './derive';
 import { mergeChain } from './merge';

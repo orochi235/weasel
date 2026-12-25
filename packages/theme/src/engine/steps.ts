@@ -1,6 +1,6 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { enumerateAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice, type AxisDefs, type Varying } from '../axes.ts';
-import { isSafeTokenName, unsafeTokenName } from '../dtcg/types.ts';
+import { enumerateAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice, type AxisDefs, type Varying } from '../model/axes.ts';
+import { isSafeTokenName, unsafeTokenName } from '../model/dtcg/types.ts';
 import { settle } from './entries.ts';
 
 /** What a ramp or scale entry's step names are read against: the axes it varies on and the seeds its `steps` can name. */

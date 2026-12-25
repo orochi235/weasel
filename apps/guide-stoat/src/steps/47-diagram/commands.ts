@@ -9,7 +9,7 @@ import { loadFirstDocument } from './document';
 import type { StoatData } from './drawBox';
 import { recolor } from './edits';
 import { exportBoxes, type StoatFormat } from './exporting';
-import { openFromFile, saveToFile } from './file';
+import { dropOpens, openFromFile, saveToFile } from './file';
 import { loadLargeDocument } from './large';
 
 /** How far the zoom commands may zoom: 10% to 400%. A page of the large document fits at about 11%. */
@@ -38,16 +38,21 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   // The frame's file hooks are `useCommand` with the usual key bound: Alt+N, Mod+O, and Mod+S. What each command
   // does is still Stoat's: the frame knows nothing of the file's format, or of where it is kept.
   useNewCommand('stoat.new', 'New', () => {
+    // A file still being read would replace the new document when it arrived.
+    dropOpens(scene);
     loadFirstDocument(scene);
     report('New document');
     onDocument();
   }, { icon: icon('ui:page') });
-  useOpenCommand('stoat.open', 'Open', () => void openFromFile(scene).then(({ loaded, status }) => {
-    report(status);
-    if (loaded) onDocument();
+  useOpenCommand('stoat.open', 'Open', () => void openFromFile(scene).then((opened) => {
+    // Another document has been asked for since, and it reports for itself.
+    if (!opened) return;
+    report(opened.status);
+    if (opened.loaded) onDocument();
   }), { icon: icon('ui:open') });
   // A document built from a seed rather than read from a file, so the same 50,000 boxes open every time.
   useCommand('stoat.openLarge', 'Open large document', () => {
+    dropOpens(scene);
     loadLargeDocument(scene);
     report('Opened 50,000 boxes');
     onDocument();

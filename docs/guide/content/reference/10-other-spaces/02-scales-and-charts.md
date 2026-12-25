@@ -201,7 +201,8 @@ not read), and `formatGanttDate`; `replayGitGraph(data)` (`GitHistory` of `GitCo
 
 `replacePlotData(scene, rootId, data, opts?)` replaces the root's spec and rebuilds its marks in one `batch`, so
 one undo entry. It throws when `rootId` is not a plot root. The new marks take the old ones' place among the root's
-other children, below them all when there were none.
+other children, below them all when there were none. A new mark is hidden, locked, or passed over by picking when the
+mark it replaces, the one with its key, was.
 
 | `ReplacePlotOptions` field | Default |
 |---|---|

@@ -16,7 +16,7 @@ describe('layerEntries', () => {
   });
 
   it('marks every pin overridden, because a pin is itself the override Reset drops', () => {
-    expect(layerEntries('pins', weasel, derived(weasel), { mode: 'dark' }, weasel).every((e) => e.overridden)).toBe(true);
+    expect(layerEntries('pins', weasel, derived(weasel), { mode: 'dark', density: 'comfortable' }, weasel).every((e) => e.overridden)).toBe(true);
   });
 
   it('offers a pinned alpha as the value alone, so editing cannot write the percentage back', () => {

@@ -1,0 +1,247 @@
+{
+ "run": 1697,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.46-chart_1",
+   "ledgerCommit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b7b28fa792221b010c3c306d9f29c65ceb6f5985",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx",
+        "apps/guide-stoat/src/steps/46-chart/Panels.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/chart.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/chart.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/commands.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/commands.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/centers.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/clipboard.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/file.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/plotScene.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- `[D16]` New documents show a last history step from the previous document (scour): fixed d1a10c21f3",
+       "sha": "d1a10c21f3"
+      },
+      {
+       "id": "D3",
+       "verdict": "not a defect",
+       "line": "- `[D3]` The overview can resize a box below the main canvas's minimum (scour): not a defect (no longer applies). c5cb8879ae landed the edit, and the overview now gets `selectTool={DRAG_OPTIONS}`. I confirmed this by reading the code and added no test.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "not a defect",
+       "line": "- `[D8]` Hiding a page in Paint order leaves its paper visible (scour): not a defect (no longer applies). 4c3efc38c1 landed `useShownPages`, and it feeds `usePaperLayer`. I confirmed this by reading the code and added no test.",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- `[D5]` Add chart uses the page's document id as its scene node id (scour): fixed 3ca93adbd2",
+       "sha": "3ca93adbd2"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "- `[D2]` Add chart runs on a locked destination and throws (scour): fixed 6662b49742",
+       "sha": "6662b49742"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- `[D6]` Chart insertion and single-page export target a page outside the view (scour): fixed 8813583260",
+       "sha": "8813583260"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- `[D13]` Fit page is enabled in a document with no pages (scour): fixed 1dee28121f",
+       "sha": "1dee28121f"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- `[D7]` Ending one stencil carry removes another pointer's ghost (scour): fixed 5d12da523c",
+       "sha": "5d12da523c"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- `[D11]` Escape can turn a canceled stencil drag into an insertion (scour): fixed a5175ad7a1",
+       "sha": "a5175ad7a1"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "- `[D1]` Drawing a box inside an entered group inserts it outside the group (scour): fixed 734fdfbce7",
+       "sha": "734fdfbce7"
+      },
+      {
+       "id": "D10",
+       "verdict": "not a defect",
+       "line": "- `[D10]` Hidden boxes still attract connector snapping (scour): not a defect (no longer applies). 5018b9743c landed the edit, and `BOX_CENTERS` skips hidden and locked boxes through `nodeGates`. I confirmed this by reading the code and added no test.",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "not a defect",
+       "line": "- `[D9]` The paste status applies the first omission's reason to every omitted node (scour): not a defect (no longer applies). a7c10bd6fb landed the edit, and `omissionNote` counts each distinct reason. I confirmed this by reading the code and added no test.",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "not a defect",
+       "line": "- `[D15]` A pending Open can overwrite a newer document (scour): not a defect (no longer applies). e0a0e9d4f9 landed `dropOpens` and the latest-ticket check, with tests in `commands.test.tsx`, which pass.",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- `[D12]` Chart edits discard visibility changes made in the Order panel (scour): fixed 52eed22b3c. The fix is in `@weasel-js/plot`, with a `patch` changeset and an entry in `docs/unruled.md`. A locked mark no longer makes a redraw throw, and a mark the preview re-adds carries its flags too.",
+       "sha": "52eed22b3c"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1697-apps.guide-stoat.src.steps.46-chart_1-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 2,
+       "passed": 208,
+       "total": 210
+      },
+      "gui": true,
+      "baseline": [
+       "scripts/core-inventory.test.ts",
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.6383662,
+     "minutes": 32.006883333333334
+    }
+   ]
+  }
+ ],
+ "commit": "b7b28fa792221b010c3c306d9f29c65ceb6f5985",
+ "on": "main",
+ "started": "2026-12-24T21:27:40.073Z",
+ "landing": "left out: scour1697-apps.guide-stoat.src.steps.46-chart_1-b1 is not in main; red: the preflight failed on batch/2026-12-24-scour1697, which is kept; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-1697; capstone repair: left out apps.guide-stoat.src.steps.46-chart_1-b1, whose repair still failed; 2 cycles; the capstone ran again red",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 27,
+    "testFiles": {
+     "failed": 0,
+     "passed": 338,
+     "total": 338
+    },
+    "gui": true
+   },
+   "costUsd": 1.0515690000000002,
+   "at": "2026-12-24T23:57:18.536Z"
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { tokensReadAt } from './inspect';
+
+// jsdom's CSSOM expands no shorthand holding var(), knows no cascade layer and parses no nesting, so these run in a browser.
+describe('tokensReadAt in a browser', () => {
+  const made: Element[] = [];
+  afterEach(() => {
+    for (const el of made.splice(0)) el.remove();
+  });
+
+  /** Reads `#t` under `.pane`, against `css` alone. */
+  function readsWith(css: string, html: string): string[] {
+    const style = document.createElement('style');
+    style.textContent = css;
+    document.head.append(style);
+    const host = document.createElement('div');
+    host.innerHTML = html;
+    document.body.append(host);
+    made.push(style, host);
+    return tokensReadAt(host.querySelector('#t')!, host.querySelector('.pane')!, [style.sheet!]);
+  }
+
+  it('lets a later shorthand reset the longhand an earlier rule set', () => {
+    const css = `.btn { background-color: var(--wzl-surface); } .btn.x { background: var(--wzl-accent); }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn x" id="t">b</button></div>')).toEqual(['accent']);
+  });
+
+  it('lets a longhand after a shorthand win that longhand alone, keeping the shorthand for the rest', () => {
+    const css = `.btn { border: 1px solid var(--wzl-border); } .btn.x { border-top-color: var(--wzl-accent); }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn x" id="t">b</button></div>')).toEqual(['border', 'accent']);
+  });
+
+  it('ranks an unlayered normal declaration over a layered one of higher specificity', () => {
+    const css = `@layer base { #t { color: var(--wzl-accent); } } .btn { color: var(--wzl-fg); }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn" id="t">b</button></div>')).toEqual(['fg']);
+  });
+
+  it('reverses layer order for important declarations', () => {
+    const css = `@layer a, b;
+      @layer b { .btn { color: var(--wzl-fg) !important; } }
+      @layer a { .btn { color: var(--wzl-accent) !important; } }
+      .btn { color: var(--wzl-danger) !important; }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn" id="t">b</button></div>')).toEqual(['accent']);
+  });
+
+  it('ranks later-declared layers, nested and anonymous ones too, above earlier ones', () => {
+    const css = `@layer outer { @layer inner { .btn { color: var(--wzl-accent); } } .btn { color: var(--wzl-fg); } }
+      @layer { .btn { border-color: var(--wzl-border); } }
+      @layer outer { .btn { border-color: var(--wzl-danger); } }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn" id="t">b</button></div>')).toEqual(['fg', 'border']);
+  });
+
+  it('matches a nested rule against its parent, and only inside it', () => {
+    const css = `.card { & > button { color: var(--wzl-fg); } button { border-color: var(--wzl-accent); } outline-color: var(--wzl-border); }`;
+    expect(readsWith(css, '<div class="pane"><div class="card"><button id="t">b</button></div></div>')).toEqual(['fg', 'accent', 'border']);
+    expect(readsWith(css, '<div class="pane"><div class="card"></div><button id="t">b</button></div>')).toEqual([]);
+  });
+
+  it('weighs a nested rule by its whole selector', () => {
+    const css = `#t { color: var(--wzl-danger); } .card { & .btn#t { color: var(--wzl-fg); } }`;
+    expect(readsWith(css, '<div class="pane"><div class="card"><button class="btn" id="t">b</button></div></div>')).toEqual(['fg']);
+  });
+
+  it('never matches a top-level & against the clicked element itself', () => {
+    expect(readsWith(`& { color: var(--wzl-danger); }`, '<div class="pane"><button id="t">b</button></div>')).toEqual([]);
+  });
+
+  it("follows an alias set on the pane, and stops at a token the pane's theme aliases", () => {
+    const css = `.pane { --control-fg: var(--wzl-fg); --wzl-surface: var(--wzl-gray-800); } .btn { color: var(--control-fg); background-color: var(--wzl-surface); }`;
+    expect(readsWith(css, '<div class="pane"><button class="btn" id="t">b</button></div>')).toEqual(['fg', 'surface']);
+  });
+});

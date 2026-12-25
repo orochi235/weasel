@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AUTO, isAuto } from '../config/auto';
-import { applyConfigWrite, startAutoPathsOf } from '../config/autoConfig';
+import { applyConfigWrite, type ConfigWriteSchema, startAutoPathsOf } from '../config/autoConfig';
 import { type ConfigLeafSchema, configLeafAt, configLeaves } from '../config/leaves';
 import { configValueAt, isConfigPathUnder } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
@@ -73,7 +73,7 @@ function useDraftedOver(schema: ConfigLeafSchema, shape: string): Map<string, Dr
  */
 export function usePanelWrites(
   { given, auto, shape, setOwnAuto }: ReturnType<typeof usePanelAuto>,
-  schema: ConfigLeafSchema,
+  schema: ConfigWriteSchema,
   config: Record<string, unknown>,
   writes: { setConfig: Write; draftConfig?: Write },
 ) {
@@ -100,9 +100,13 @@ export function usePanelWrites(
           ? prev
           : new Set(autoPaths);
       });
-      // What a write stores does not depend on the set, only on the sentinels in `value`.
-      if (!isAuto(value))
-        write(path, configValueAt(applyConfigWrite(schema, config, [], path, value).config, path));
+      // A field written into an auto object pins the object from what it read while auto, so the whole object is
+      // written; any other write stores what `value` holds, its sentinels read as what is held there.
+      if (!isAuto(value)) {
+        const next = applyConfigWrite(schema, config, [...auto], path, value).config;
+        const at = [...auto].find((p) => p !== path && isConfigPathUnder(path, p)) ?? path;
+        write(at, configValueAt(next, at));
+      }
     };
   const settle = pinning(writes.setConfig);
   const setConfig: Write = (path, value) => {

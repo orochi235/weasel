@@ -1,6 +1,6 @@
 /** Counterexamples `bake.pbt.test.ts` shrank to, kept as plain examples. */
 import { describe, expect, it } from 'vitest';
-import type { ThemeDefinition } from '../definition';
+import type { ThemeDefinition } from '../model/definition';
 import { bake } from './bake';
 
 describe('bake, names Object.prototype holds', () => {

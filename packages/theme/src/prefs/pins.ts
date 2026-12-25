@@ -1,8 +1,8 @@
 import { isPrefScope, PREF_ELSE, prefLeaves, type PrefEnum, type PrefGroup, type PrefLeaf, type PrefScope } from '@weasel-js/prefs';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import type { AxisChoice, Varying } from '../axes.ts';
-import type { PinValue } from '../definition.ts';
-import { defineTheme, type Theme } from '../theme.ts';
+import type { AxisChoice, Varying } from '../model/axes.ts';
+import type { PinValue } from '../model/definition.ts';
+import { defineTheme, type Theme } from '../model/theme.ts';
 import { cssOfPref, prefOfCss } from './leaf.ts';
 import { scopeByAxis, themeAxisOf, themeTokenOf } from './schema.ts';
 import { foldAxes, hookUnsetCss, rowCssAt, tokenHookFor, tokenTable } from './tokens.ts';

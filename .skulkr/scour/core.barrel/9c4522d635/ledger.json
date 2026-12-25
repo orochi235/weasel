@@ -28,7 +28,515 @@
    "minutes": 0.0871,
    "at": "2026-11-25T21:13:50.880Z",
    "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2038918,
+   "minutes": 0.12513333333333335,
+   "at": "2026-12-04T04:42:53.196Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2041878,
+   "minutes": 0.096,
+   "at": "2026-12-04T04:43:56.530Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.20351,
+   "minutes": 0.15063333333333334,
+   "at": "2026-12-04T13:57:46.577Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.203286,
+   "minutes": 0.11058333333333334,
+   "at": "2026-12-04T22:12:26.649Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.126244,
+   "minutes": 0.17405,
+   "at": "2026-12-05T00:22:09.343Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.13633720000000002,
+   "minutes": 0.05216666666666667,
+   "at": "2026-12-24T08:45:45.722Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 0
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.22529240000000003,
+   "minutes": 1.17935,
+   "at": "2026-12-24T08:46:57.753Z",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3774039,
+   "minutes": 1.3369,
+   "at": "2026-12-24T08:48:19.259Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4060292,
+   "minutes": 1.3646833333333332,
+   "at": "2026-12-24T08:49:42.535Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4194934,
+   "minutes": 1.41465,
+   "at": "2026-12-24T08:51:08.864Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3771543,
+   "minutes": 1.3895333333333333,
+   "at": "2026-12-24T08:52:33.814Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4564503,
+   "minutes": 1.7504666666666666,
+   "at": "2026-12-24T08:54:19.847Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4004658,
+   "minutes": 1.3390833333333332,
+   "at": "2026-12-24T08:55:41.216Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3767188,
+   "minutes": 1.2393833333333333,
+   "at": "2026-12-24T08:56:57.893Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4314747,
+   "minutes": 1.7812833333333333,
+   "at": "2026-12-24T08:58:46.278Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
- "defects": []
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The font outline exports describe a size gate and browser requirement that do not apply to outline-only faces",
+   "where": "packages/core/src/barrel/renderer.ts:86 (registerFontOutlines and enableLocalFontOutlines)",
+   "severity": "low",
+   "scenario": "Register a web font from supplied bytes with registerFontOutlines, with no atlas or explicit canvas registration, and draw 8 px text without calling enableLocalFontOutlines. The barrel describes outlines as a large-text upgrade and promises SDF without local font access. The face-only layout test at packages/text/src/layout/layoutEntries.faceOnly.test.ts:108 exercises small text with no outline threshold or SDF face. resolveFontVariant returns the parsed outline face directly in this case. The documentation should distinguish obtaining installed font bytes from rendering an already registered face, and describe the threshold for faces that have an SDF tier.",
+   "size": "line",
+   "cause": "outline promotion rules described as registration requirements",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11,
+    15
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The canvas font exports promise baked atlas precedence for variants that use canvas glyphs",
+   "where": "packages/core/src/barrel/renderer.ts:73 (registerCanvasFont)",
+   "severity": "low",
+   "scenario": "Register only the 700 italic atlas for Futura, register Futura as a canvas font, then draw 400 normal. The barrel says the baked atlas always wins, but the 400 normal request uses canvas glyphs. The matching case in packages/font/src/registerFont.test.ts exercises this fallthrough. The export documentation should describe precedence by requested variant, since a caller using a mixed registration cannot assume atlas metrics for the entire family.",
+   "size": "line",
+   "cause": "family-wide precedence claim for variant-based resolution",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     8,
+     12,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/core/src/barrel/renderer.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "The documented sameView comparison is missing from the core entry",
+   "where": "packages/core/src/barrel/viewport.ts:28 (view exports)",
+   "severity": "low",
+   "scenario": "A controlled canvas host follows the view guide and imports sameView from @weasel-js/core to compare two camera snapshots. The import fails because the barrel omits the comparison defined in core/viewport/view.ts.",
+   "size": "line",
+   "cause": "missing named re-export",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The documented worldPerPxOf conversion is missing from the core entry",
+   "where": "packages/core/src/barrel/viewport.ts:78 (viewportWorldRect export)",
+   "severity": "low",
+   "scenario": "A custom overlay follows the view guide and imports worldPerPxOf from @weasel-js/core to convert a CSS pixel to world distance on a flipped axis. The import fails because the barrel exports viewportWorldRect from that module and omits worldPerPxOf.",
+   "size": "line",
+   "cause": "missing named re-export",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The font-family guidance can select a different face for DOM text and canvas text",
+   "where": "packages/core/src/barrel/renderer.ts:82 (cssFamilyName)",
+   "severity": "low",
+   "scenario": "A caller registers a baked atlas and its matching outline file, then uses the documented CSS helper group to style a DOM text editor. Calling `cssFamilyName(family)` returns the original CSS family name, so the browser can choose an installed version or a fallback face. The editor needs `cssFontFamily(family, weight, style)` to use the private face loaded from the outline registration.",
+   "size": "line",
+   "cause": "one comment assigns the registry-backed behavior to three different helpers",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Ingestion configuration alone leaves external arrivals unrouted",
+   "where": "packages/core/src/barrel/canvas.ts:169 (registerContentHandler)",
+   "severity": "low",
+   "scenario": "An app passes `ingestion={{ handlers: [customHandler] }}` to a bare `SceneCanvas` and feeds a file to its ref's `ingest` method. The barrel describes the prop as the way a canvas routes arrivals and mentions the ingest preset as the source of kit handlers. With no preset registering the ingest action, the method returns false and the custom handler never sees the file. The guidance should state that the action is required for custom handlers too.",
+   "size": "line",
+   "cause": "ingestion description omits the action prerequisite",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Detached view documentation omits the pointer input mode",
+   "where": "packages/core/src/barrel/viewport.ts:124 (SceneViewCanvas)",
+   "severity": "low",
+   "scenario": "A host builds a draggable minimap with `SceneViewCanvas input` and installs its own pointer handling through `canvasRef`. The barrel calls the component pointer-inert, while the supported `input` prop adds `data-wzl-input` and suppresses browser touch panning and zooming on that surface. The public guidance should describe this mode for hosts that own the gestures.",
+   "size": "line",
+   "cause": "passive-view description omits opt-in touch input",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/SceneViewCanvas.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The worker-view example supplies a boolean where a worker factory is required",
+   "where": "packages/core/src/barrel/viewport.ts:128 (SceneViewCanvas)",
+   "severity": "low",
+   "scenario": "Copy the documented `<SceneViewCanvas worker>` shorthand into an otherwise valid scene view → JSX passes `true`, which fails the `WorkerPaintedView.worker` type. Show `worker={createWorker}` with a factory returning a Worker.",
+   "fix": [
+    "packages/core/src/barrel/viewport.ts"
+   ],
+   "size": "line",
+   "cause": "JSX shorthand used for a callback prop",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The local-font documentation implies a call can safely fall back on unsupported browsers",
+   "where": "packages/core/src/barrel/renderer.ts:93 (enableLocalFontOutlines)",
+   "severity": "low",
+   "scenario": "A font picker calls `await enableLocalFontOutlines()` on a button press in a browser that lacks `queryLocalFonts`, relying on the documented SDF fallback → the promise rejects and the picker skips the rest of its handler. Document the rejection and show guarding the call with the exported `canQueryLocalFonts()` helper.",
+   "fix": [
+    "packages/core/src/barrel/renderer.ts"
+   ],
+   "size": "line",
+   "cause": "the comment describes rendering fallback without the API's failure behavior",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The overlay export describes a screen-space brush radius as world geometry",
+   "where": "packages/core/src/barrel/canvas.ts:152 (resolveOverlays)",
+   "severity": "low",
+   "scenario": "A custom renderer follows the comment and projects every overlay dimension through its camera. The Sand tool returns a brush with `radiusPx`; at 2× zoom, a 12 px radius then paints as 24 px. The overlay points are world coordinates and the brush radius is already in screen pixels.",
+   "fix": [
+    "packages/core/src/barrel/canvas.ts"
+   ],
+   "size": "line",
+   "cause": "the export comment omits the brush radius's coordinate space",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Following the world-layer wrapper guidance applies the camera twice",
+   "where": "packages/core/src/barrel/renderer.ts:46 (viewToMat3)",
+   "severity": "medium",
+   "scenario": "A custom RenderLayer with space set to 'world' follows the barrel guidance and returns a group transformed by viewToMat3(view). drawLayerOnce adds the same transform around the result. With a 2× camera zoom the layer paints at 4× while scene geometry paints at 2×. The layer should return world-space commands and let the layer renderer apply the camera once.",
+   "size": "line",
+   "cause": "documentation assigns camera wrapping to the draw callback",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The outline fallback guidance promises SDF rendering for strokes",
+   "where": "packages/core/src/barrel/renderer.ts:86 (registerFontOutlines)",
+   "severity": "low",
+   "scenario": "A caller uses a stroked text run with a baked atlas and relies on the documented SDF fallback when Local Font Access is unavailable. The fill can use the atlas, but the stroke disappears because only outline groups draw glyph strokes. With an available outline face the stroke can also select outlines below the stated screen-size threshold, as covered by paintRuns.outlineTier.test.ts.",
+   "size": "line",
+   "cause": "outline documentation omits the stroke exception",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The detached scene-view guidance describes a GL context for WebGPU views",
+   "where": "packages/core/src/barrel/viewport.ts:124 (SceneViewCanvas)",
+   "severity": "low",
+   "scenario": "A host mounts SceneViewCanvas with backend=\"webgpu\" on a supported device and follows the barrel's description when choosing a readback path. The page renderer uses a WebGPU context on that surface, so acquiring a WebGL2 context from the canvasRef fails. The detached view owns a surface and its renderer's context, whose API depends on the backend.",
+   "fix": [
+    "docs/guide/content/reference/04-drawing/03-canvases.md"
+   ],
+   "size": "line",
+   "cause": "documentation assumes the default backend",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The root barrel imports font exports from a dependency the package does not declare",
+   "where": "packages/core/src/barrel/renderer.ts:69 (registerFont)",
+   "severity": "medium",
+   "scenario": "An app installs only core under strict dependency isolation and imports registerFont from @weasel-js/core. The root barrel references @weasel-js/font directly, but core declares only the renderer, which owns its own font dependency. A flat install can mask the missing dependency. The published core entry needs a dependency it can resolve itself.",
+   "fix": [
+    "packages/core/package.json",
+    "package-lock.json"
+   ],
+   "size": "line",
+   "cause": "direct font re-exports use a transitive dependency",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The commit adapter export describes an adapter factory as an op applier",
+   "where": "packages/core/src/barrel/routing.ts:90 (defaultCommitAdapter)",
+   "severity": "low",
+   "scenario": "A consumer implementing applyOps for a nudge follows the comment and calls defaultCommitAdapter(scene) to perform the mutation. The factory returns scene readers and mutators without applying the nudge. The hook must pass the ops and adapter to scene.applyBatch for the pose to change.",
+   "size": "line",
+   "cause": "The comment conflates constructing the mutation adapter with applying the batch.",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  }
+ ],
+ "lines": 1981,
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "drifts": [
+  {
+   "after": 6,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.948
+  }
+ ]
 }

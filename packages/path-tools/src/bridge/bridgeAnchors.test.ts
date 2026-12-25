@@ -55,7 +55,7 @@ describe('bridgeAnchorsAction', () => {
 
   it('is unavailable with a tension on a node drawn through a representation, which keeps no handles', () => {
     const { deps, dep, commits } = setup(twoLines(), [1, 2]);
-    const representation = { kind: 'controls', editPath: (p: PolygonPath) => p, store: (p: PolygonPath, form: { kind: string }) => ({ path: p, form }) };
+    const representation = { kind: 'controls', editPath: (p: PolygonPath) => p, store: (_held: PolygonPath, form: { kind: string }, p: PolygonPath) => ({ path: p, form }) };
     Object.assign(dep, {
       extensions: [{ id: 'controls', representation }],
       getNodeShape: () => ({ pose: twoLines(), data: { representation: { kind: 'controls' } } }),

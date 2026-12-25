@@ -94,7 +94,8 @@ export function otherOps(
 }
 
 /** The ops that store `worldPath` where node `id` keeps its polygon, in its
- *  own frame, with `patch` laid over its data. */
+ *  own frame, with `patch` laid over its data. `origins`, where the edit
+ *  tracked them, go to `storeEditablePath`. */
 export function reshapeOps(
   sc: AnyScene,
   id: string,
@@ -102,12 +103,13 @@ export function reshapeOps(
   label: string,
   patch: Record<string, unknown> | null,
   extensions: readonly PathEditExtension[],
+  origins?: readonly (PointOrigin | null)[],
 ): Op[] {
   const node = sc.get(id as NodeId);
   if (!node) return [];
   const frame = nodeFrameOf(sc, node);
   if (frame?.inverts === false) return [];
-  const next = storeEditablePath(shownIn(frame, drawnNodeOf(sc, node, 'document')), worldPath, extensions);
+  const next = storeEditablePath(shownIn(frame, drawnNodeOf(sc, node, 'document')), worldPath, extensions, origins);
   if (!next) return [];
   const reshape = createSetPoseOp({ id, from: node.pose, to: frame ? frame.local(next.pose) : next.pose, label });
   // A path edited by hand is no longer what its generator or warp makes: it becomes plain geometry.

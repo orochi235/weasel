@@ -285,7 +285,8 @@ The station placement chose is stored on the trait as `placed` (`at`, a
 fraction of the route's length, and `offset`), read before `at` and
 `offset`, which stay the author's preference; a label goes back to its
 preference once that spot is clear. `dodge: false` keeps a label where its
-author put it. Under `layered`, the room layout left a label is its preference,
+author put it. Dragging a label sets it, and records where the label stood
+before its first drag as `draggedFrom`, which Reset label puts back. Under `layered`, the room layout left a label is its preference,
 so a laid-out diagram's labels stay put unless something covers them.
 
 `useLabelPlacement(scene)` places what each edit may have covered or uncovered
@@ -447,8 +448,8 @@ nothing.
 | Field | What it holds |
 |---|---|
 | `item` | the value `dragItemProps` was given |
-| `target` | the shape or the container it was dropped on, or `null` for the bare canvas |
-| `container` | the container or lane that would hold it: the target when that is one, else the one around the pointer; `null` at the top level |
+| `target` | the shape or the container it was dropped on, a container's header included, or `null` for the bare canvas |
+| `container` | the container or lane that would hold it: the innermost whose body, below any header, holds the pointer; so over a header, the one around the target; `null` at the top level |
 | `index` | its place among `container`'s members, along the container's `reorder` axis, else in reading order (top to bottom, then left to right); `null` with no container |
 | `at` | the pointer, in world units |
 

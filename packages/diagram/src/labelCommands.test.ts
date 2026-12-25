@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ActionDisabledReason, createScene, type ActionDeps, type InvocationCtx, type Scene } from '@weasel-js/core';
 import { EDGE_DERIVE_PATH } from './edge';
-import { edgeLabelSpec } from './edgeLabel';
-import { LABEL_PLACEMENT, diagramLabelOf } from './labelTrait';
+import { END_LABEL_PLACEMENT, edgeLabelSpec, endLabelIdOf } from './edgeLabel';
+import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel } from './labelTrait';
 import { movedLabelData, type LabelEdit } from './moveLabelAction';
 import { createResetLabelAction, RESET_LABEL_ACTION_ID } from './labelCommands';
 
@@ -26,12 +26,16 @@ function load(): Sc {
   return scene;
 }
 
-/** What a committed drag leaves on the edge's label. */
-function drag(scene: Sc, edge: string): void {
-  const id = `${edge}/label` as never;
-  scene.update(id, { data: movedLabelData(scene.get(id)!.data, { at: 0.3, offset: -20 }) as never });
+/** What a committed drag leaves on the label `id`, by default the edge's middle one. */
+function drag(scene: Sc, edge: string, id = `${edge}/label`, spot = { at: 0.3, offset: -20 }): void {
+  scene.update(id as never, { data: movedLabelData(scene.get(id as never)!.data, spot) as never });
 }
-const labelOf = (scene: Sc, edge: string) => diagramLabelOf(scene.get(`${edge}/label` as never)!)!;
+const labelOf = (scene: Sc, edge: string, id = `${edge}/label`) => diagramLabelOf(scene.get(id as never)!)!;
+/** Give `ab`'s middle label `placement`, as an author would. */
+const authored = (scene: Sc, placement: DiagramLabel) => {
+  const node = scene.get('ab/label' as never)!;
+  scene.update(node.id, { data: { ...(node.data as object), diagram: { label: placement } } as never });
+};
 const depsOf = (scene: Sc) => ({ scene }) as unknown as ActionDeps;
 
 function run(scene: Sc, selected: string[], commit?: (edit: LabelEdit, ctx: InvocationCtx) => void): void {
@@ -100,5 +104,50 @@ describe('createResetLabelAction', () => {
     expect(commit).toHaveBeenCalledTimes(1);
     expect(commit.mock.calls[0]![0]).toEqual({ labelId: 'ab/label', edgeId: 'ab', placement: null });
     expect((commit.mock.calls[0]![1] as InvocationCtx).deps.scene).toBe(scene);
+  });
+
+  it('puts a dragged end label back at its own end, with its inset, and reports where through commit', () => {
+    const scene = load();
+    const to = endLabelIdOf('ab', 'to');
+    const home: DiagramLabel = { ...END_LABEL_PLACEMENT, at: 'end' };
+    scene.add(edgeLabelSpec('ab', '0..*', { layer: 'main', id: to, label: home }) as never);
+    drag(scene, 'ab', to, { at: 0.6, offset: 14 });
+    const commit = vi.fn();
+    run(scene, ['ab'], commit);
+    expect(commit.mock.calls.map(([edit]) => edit)).toContainEqual({ labelId: to, edgeId: 'ab', placement: home });
+    run(scene, ['ab']);
+    expect(labelOf(scene, 'ab', to)).toEqual(home);
+    expect(scene.historyEntries().at(-1)?.label).toBe('Reset label');
+  });
+
+  it('is disabled for an authored placement no drag moved, dodge: false or not', () => {
+    const scene = load();
+    const enabled = () => createResetLabelAction({ selected: () => ['ab'] }).enabled!(depsOf(scene));
+    authored(scene, { at: 0.3, offset: 12, dodge: false });
+    expect(enabled()).toBe(ActionDisabledReason.NotApplicable);
+    authored(scene, { at: 0.2, offset: 5 });
+    expect(enabled()).toBe(ActionDisabledReason.NotApplicable);
+  });
+
+  it('gives back the authored fraction and dodge: false a drag replaced, after a second drag too', () => {
+    const scene = load();
+    const own: DiagramLabel = { at: 0.3, offset: 12, dodge: false };
+    authored(scene, own);
+    drag(scene, 'ab');
+    drag(scene, 'ab', 'ab/label', { at: 0.8, offset: 30 });
+    expect(labelOf(scene, 'ab').draggedFrom).toEqual(own);
+    const commit = vi.fn();
+    run(scene, ['ab'], commit);
+    expect(commit.mock.calls[0]![0]).toEqual({ labelId: 'ab/label', edgeId: 'ab', placement: own });
+    run(scene, ['ab']);
+    expect(labelOf(scene, 'ab')).toEqual(own);
+    expect(scene.historyEntries().at(-1)?.label).toBe('Reset label');
+  });
+
+  it('keeps no record of the placement a layout chose, only where it sits', () => {
+    const scene = load();
+    authored(scene, { at: { near: { x: 200, y: 40 }, laidOut: true }, offset: 9, placed: { at: 0.4, offset: 9 } });
+    drag(scene, 'ab');
+    expect(labelOf(scene, 'ab').draggedFrom).toEqual(LABEL_PLACEMENT);
   });
 });

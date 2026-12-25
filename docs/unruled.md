@@ -24,6 +24,27 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
+
+- 2026-12-24 (the ruling's direction, scour fix 1706): a drag that commits a whole path from its press-time copy
+  (the anchor drag, bendSegment, spiroInsertPoint, sand, tugPath, poiseHandles, and editFillet) writes nothing once
+  something else changed the path or removed the node mid-drag (`pressedPathHolds`), so the other change stands. It
+  previews and draws nothing from then until release, and does not put back the press's anchor selection. Rebasing
+  the drag onto the new path was the alternative; it is not well defined, since the drag's indices, origins,
+  symmetries and snap targets number the pressed path.
+- 2026-12-24 (the ruling's direction, scour fix 1706): a selected extension mark (a constraint, say) whose list
+  changed under it, by an undo, a redo or another writer, is dropped rather than followed: it keeps what its owner's
+  `markIdentity` answered when it was selected, and once the value at its index no longer equals that, it reads as no
+  mark, so Delete acts on nothing. An extension that gives no identity keeps the index alone.
+
+## Audit scour fix 1701 (2026-12-24): diagram label room
+
+- 2026-12-24 (the ruling's direction, scour fix 1701): of an edge's labels, the one layout leaves room for and stations is
+  the first in render order that is visible, unlocked and at a station layout may choose; failing that, the first such
+  hidden one. A locked label never takes the room, since nothing writes it; a hidden one takes it only when no visible
+  label wants it, so hiding a lone label does not move the diagram. `buildGraph` reads `hidden` and `locked` off its
+  source, and `routeWrites` makes the same choice when handed routes with no `labelIds`.
+
 ## Audit scour fix 1687 (2026-12-24): labkit's undo stamps and palette drags
 
 - 2026-12-24 (the ruling's direction, scour fix 1687): `History.heldEntryIds()` is public, answering the id of every
@@ -1974,6 +1995,20 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   reads as 0. A stored `layout` or undocked-panels record that is not a plain object, a list included, starts empty.
   In the settings rail, a root section whose slug a loose root key already holds takes the next free one
   (`grid-2`); a key a root section claims stays free for its slug, as before.
+- 2026-12-24 (scour fix 1707, as ruled): a settings-rail slug steps aside for the first step of every path the rail
+  leaves as it is: each selector the schema admits and each path a leaf names that only `over` holds, and a nested
+  slug likewise for such paths under its group. So a section labeled 'Document' beside an admitted `document` is drawn
+  at `document-2`, and its rail path changes. Renaming the selector was the alternative; the selector is the app's
+  vocabulary and the slug is synthetic. The set is read from the schema alone, so no slug moves as rows hide.
+- 2026-12-24 (scour fix 1707, as ruled): a leaf labkit's settings rail would leave out, as `.hidden()`, is kept in the
+  rail's `group` and `values` at its own place, marked `hidden`, wherever a leaf the rail draws names it as an alias's
+  target (through aliases of aliases) or a split's selector, so the alias draws and writes it and the split reads it,
+  as the panel and prefs already do. A hidden leaf nothing names stays out. Moving the target into `over` was the
+  alternative; `values` would not hold it.
+- 2026-12-24 (scour fix 1707, as ruled): a list item a labkit config rule supplied is ruled again with that rule's
+  own `item` ignored at every depth below it, so a rule keyed on the list's path (which the item is told too) supplies
+  one item rather than recursing; its other fields still apply, and the rest of the chain can still fill an inner
+  list. A depth cap or a throw was the alternative; a path-keyed rule naming its list's item is a reasonable rule.
 - Ruled 2026-11-10: `.section('')` is no section, exactly as no `.section()` at all, so it reads back unchanged
   through `prefsFromConfig` and `f.prefs`.
 - Ruled 2026-11-10: a config write of the value a path already holds changes nothing and records no undo step, as an
@@ -6454,8 +6489,8 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a marquee or lasso over a text node's overflowing glyphs takes it, as a click there does, and the
   `centers` lasso still reads the pose box's center. A text node with a background counts the lines past it as its
   silhouette too, so `clip: 'outline'` on one no longer cuts them.
-- 2026-12-16 (the builder's call): `textLineBounds` allows a line a tenth more than its characters' advances and half an em
-  for what a shaper adds. Text it will not bound (a joined or reordered script with a shaper registered, small capitals, a
+- 2026-12-16 (the builder's call): `textLineBounds` allows a line a tenth more than its characters' advances and their
+  positive kerning (added pair by pair since scour fix 1709), and half an em for what a shaper adds. Text it will not bound (a joined or reordered script with a shaper registered, small capitals, a
   script run, a case change past ASCII, an emoji made by a variation selector) is laid out by the first pick that misses it.
 - 2026-12-16 (the builder's call): a node whose pose box stands wholly in a region or a culled view is painted without asking its
   `paintBounds`, so a command such a node draws far outside its box is kept where it used to be dropped.
@@ -7878,3 +7913,120 @@ Calls the lanes made without a ruling:
   before any inset, trim window, or dash cuts it, and carried as `Polyline.bevels`, so a cut that shortens a segment
   never turns a forced bevel back into a miter. Reading the taper of each piece, as cut, was the alternative
   (`stroke.ribbon` D12).
+## Audit scour fix 1692 (2026-12-24): plot's xychart, radar, timeline, and sankey
+
+- 2026-12-24 (the ruling's direction): a setter for one explicit end of a chart's axis throws a RangeError when the
+  value equals the other explicit end, through one shared check: `setXyValueBound`, `setXyRangeBound`, and
+  `setRadarOption`'s `min` and `max`. `setXyXKind` turns a chart with no rows into a range from 0 to 1. Equal ends
+  arriving in a file or from a host still compile: an xychart's range axis widens to [min, min + 1], as its value axis
+  does, and a radar keeps the rim asked for and widens inward to [max − 1, max] (plot.xychart D29, D27; plot.pie D14).
+- 2026-12-24 (the ruling's direction): `insertXyRow` given a label on a chart along a range axis throws, as
+  `setXyCategory` does, rather than dropping the label or turning the axis to categories, which would lose its ends.
+  With no label it inserts the row as before (plot.xychart D26).
+- 2026-12-24 (the ruling's direction): a timeline's period labels and events are set smaller until each fits its own
+  box, and a section name its header, inside a small inset, on top of the shrink a short timeline takes. A sankey's
+  node name and value are set smaller until each fits between its anchor and the chart's padding on the side it grows
+  toward, before the overlap pass. Both are written whole, as a chart title is (2026-12-23 above), through one shared
+  `fittedFont` (plot.xychart D22, D23).
+- 2026-12-24 (the ruling's direction): a summarized line bins each piece the plot leaves of it on its own, holds the
+  first and last bin of a piece to the piece's own reach along the category axis, and draws all of a series' pieces as
+  one reach path and one mean path. Only the line's own samples inside the plot count toward a bin's mean and count;
+  where it crosses a bin's edge and where the plot's edge cuts it only widen the bin's least and greatest. A bin the line
+  only crosses takes as its mean the mean of those crossings, so the line stays connected. A piece that is a single
+  sample keeps its whole bin. `binXySeries` takes those crossings as an optional `reach`, whose bins count 0
+  (plot.xychart D24, D31).
+
+## Audit scour fix 1690 (2026-12-24): text layout and paint
+
+- 2026-12-24 (the ruling's direction): a justified line with a tab that text follows widens only the gaps after its last
+  such tab, which take all the slack, so the text past the tab stays on its stop. A line with no gap after that tab is
+  not spread and keeps `align`. Recomputing the tab's advance after widening the gaps before it was the alternative; the
+  tab could then jump a stop (text.layout D23).
+- 2026-12-24 (the ruling's direction): a glyph rejoins an earlier paint group only where its ink overlaps no glyph of a
+  group opened since; otherwise it opens another, so overlapping glyphs paint in visual order. Never rejoining (a draw
+  for every change of color) and one box a group (highlighted text split at every line) were the alternatives
+  (text.layout D25).
+- 2026-12-24 (the fixer's call): an atlas glyph's ink is its quad less the blank margin the bake leaves around it. Whole
+  quads were the alternative: 61% of Inter's letter pairs overlap by them at ordinary spacing, against 1% by ink, so
+  most changes of color would open a group (text.layout D25).
+- 2026-12-24 (the fixer's call): a stroke whose reach painting cannot know (a `{ px }` width, a marker, or
+  `vertexWidths`) counts as overlapping every glyph, so such text groups only consecutive glyphs. Assuming a scale of 1
+  was the alternative, and would paint in the wrong order in a view zoomed out (text.layout D25).
+## Audit scour fix 1693 (2026-12-24): LayerList and Along
+
+- 2026-12-24 (the ruling's direction): a `LayerList` with `onRename` is a treegrid from the start, with or without
+  toggles, so its rename field sits in a gridcell rather than inside a treeitem. Switching roles only while a field is
+  open was the alternative, and would remount every row and lose focus (ui.components.LayerList D8).
+- 2026-12-24 (the ruling's direction): an Alt-click solo in a `LayerList`'s visibility column changes nothing when a
+  container around the layer is hidden and has no checkbox (fixed, or `hideable: false`), since the layer could not be
+  shown; `onVisibilityChange` is then not called. Hiding the other layers anyway was the alternative, and left nothing
+  visible. The lock column is unchanged (ui.components.LayerList D9).
+- 2026-12-24 (the ruling's direction): a `LayerList`'s fixed row is a wall at any depth: a drop into or out of a group
+  is refused when a fixed row stands between its two ends in the deepest list holding both. An end inside a fixed row
+  of that list is exempt, so a layer still moves between pages (fixed rows with children) past another page, and from
+  the pasteboard onto a page (ui.components.LayerList D6).
+- 2026-12-24 (the ruling's direction): `CurvedLabel` and the text-along path effect share one placement rule,
+  `placeLineAlong` in `@weasel-js/geom`: which side is up is judged at the text's own middle, a line keeps its stretch
+  when the run turns over, and a closed shape carries the text past its seam, a grapheme a whole lap on not shown
+  (kept mounted and hidden in `CurvedLabel`, whose widths are measured from its spans). Turning each grapheme a half
+  turn where its place is turned was the alternative, and reads the word backwards. A label long enough to cross 3 or
+  9 o'clock still tips over toward one end (ui.components.Along.lab D7, D8).
+- 2026-12-24 (the ruling's direction): an `Along`'s direct children take pointer input back from its box through a
+  zero-specificity `:where(.along) > :where(*)` rule, so an ordinary control in an `Along` is clickable as the doc
+  promises, while every curved control's root sets `pointer-events: none` itself and stays click-through. `Tabs`'
+  own `.panel` override went with it. Patching each ordinary child was the alternative (ui.components.Along.lab D4).
+
+## Audit scour fix 1701 (2026-12-24): diagram labels, Reset label
+
+- 2026-12-24 (the ruling's direction): a label saved before `DiagramLabel.draggedFrom` existed has no recorded drag, so
+  its placement counts as the author's, as an unmarked `near` point already does, and Reset label is not offered for it,
+  `dodge: false` or not. Treating `dodge: false` as a drag back to `LABEL_PLACEMENT` was the alternative; an author may
+  set it too (diagram.labels D6, D11).
+
+## Audit scour fix 1708 (2026-12-24): the guide's lab pages and connection handles
+
+- 2026-12-24 (the ruling's direction): a connect drag in Chapter 18 links nothing once its source box has left the scene,
+  even when an opened document holds another box with that id. A source moved mid-drag is linked from where it is at the
+  release. Linking whichever box has the id was the alternative (apps.guide-stoat.src.steps.18-picking D22).
+- 2026-12-24 (the fixer's call): a connect drag let go while the boxes layer is locked links nothing and says nothing, as
+  a box drawn there does (D22).
+- 2026-12-24 (the ruling's direction): a mark on the routing lab's route goes stale only by the levers its style reads:
+  Stub for an elbow, Tension for a curve. Comparing the drawn path was the alternative, and would make a corner radius
+  change count (apps.guide-stoat.src.steps.34-lab-pages D14).
+- 2026-12-24 (the fixer's call): a settings change in the routing lab's scene trial reroutes a locked link too, since the
+  settings are the trial's. Leaving a locked link on its old settings was the alternative (D6).
+
+## Audit scour fix 1697 (2026-12-24): a chart's redrawn marks
+
+- 2026-12-24 (the ruling's direction): a redraw of a chart gives each new mark the `hidden`, `locked`, and `pickable`
+  flags of the mark with its key, and a mark whose key is new starts with none. A locked mark is still redrawn, since
+  its chart owns what it draws; refusing the edit was the alternative (apps.guide-stoat.src.steps.46-chart_1 D12).
+## Audit scour fix 1709 (2026-12-24): text measure and glyphs
+
+- 2026-12-24 (the ruling's direction, scour fix 1709): a grapheme cluster made only of default-ignorable code points
+  (a zero-width space, a word joiner, a BOM, a soft hyphen that has not drawn its hyphen) takes no letter spacing in the
+  2D, Markdown, and GL layouts, whichever tier serves it, as CSS letter-spacing skips zero-width formatting characters;
+  a visible cluster ending in one, `A` and a ZWJ, is still tracked. Tracking every cluster but a soft hyphen was the
+  alternative (text.measure D29).
+- 2026-12-24 (the ruling's direction, scour fix 1709): a tab on a canvas Markdown line takes its advance from the width
+  before it in logical order, the measure the wrap used, and only then is placed in visual order, as `breakLines` and
+  `placeLine` do on the GL tier: a tab is a segment separator at the paragraph's level, so its stops count from the
+  edge the paragraph starts at. Taking it from the visual pen was the alternative, and let a line overflow the width it
+  was wrapped to (text.glyphs D14, text.measure D26).
+- 2026-12-24 (the ruling's direction, scour fix 1709): `textLineBounds` cuts a shrink-to-fit text's bound to its box, grown
+  by what tracking tighter than a glyph may pull a line; a box with no width or height keeps the whole bound
+  (text.measure D32).
+- 2026-12-24 (the ruling's direction, scour fix 1709): a rotated or letter-spaced Markdown run on a context without
+  native letter spacing draws one letter at a time, at pens measured on prefixes of the whole run, and keeps a joined
+  letter's form with a U+200D on each side where it joins a neighbor (the join `joiningRuns` decides); a lam and the
+  alef after it stay one draw, since they form one mandatory ligature. Rotating a joined stretch rigidly was the
+  alternative, and breaks `rotate`'s promise to turn each glyph about its own pen. Letter-spaced Arabic so shows the
+  tracking the layout counted between its letters (text.glyphs D15).
+- 2026-12-24 (the ruling's direction, scour fix 1709): with no bidi engine, a tracked or rotated Markdown run steps
+  right to left when its strong characters are all right-to-left letters and it holds no digit, by the RTL block
+  tables in `bidiRegistry.ts`; the context's direction is not read, since a Latin run on a right-to-left context
+  still reads left to right. Text mixing directions stays in logical order, with the warning (text.glyphs D23).
+- 2026-12-24 (the ruling's direction, scour fix 1709): `renderLabel`'s `renderText` also takes a `SizedTextRenderer`,
+  `{ renderer, width, height }` as `createMarkdownRenderer` returns, which sizes the pill; explicit `width` and `height`
+  still win, and a bare function keeps the measured one-line default, documented as needing both where it draws
+  anything else (text.measure D27).

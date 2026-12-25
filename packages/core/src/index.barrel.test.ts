@@ -174,6 +174,23 @@ describe('draw command exports', () => {
   });
 });
 
+// The view guide says everything on its page comes from `@weasel-js/core`, so every function and constant it
+// names is an export of the entry. scripts/check-doc-imports.mjs reads only import statements, so a table row
+// naming a function the barrel dropped passes it.
+describe('the view guide page', () => {
+  /** Named on the page but not the entry's: a canvas handle's methods and a `viewport` option's callback. */
+  const NOT_ENTRY_EXPORTS = new Set(['clientToWorld', 'getView', 'setView', 'subscribeView', 'recenter']);
+
+  it('names only exports of the entry', () => {
+    const page = readFileSync(join(ROOT, '../../../docs/guide/content/reference/04-drawing/07-the-view.md'), 'utf8');
+    const calls = [...page.matchAll(/`([a-z][A-Za-z0-9]*)\(/g)].map((m) => m[1]!);
+    const constants = [...page.matchAll(/`([A-Z][A-Z0-9_]{2,})`/g)].map((m) => m[1]!);
+    const names = new Set([...calls, ...constants].filter((n) => !NOT_ENTRY_EXPORTS.has(n)));
+    expect(names.size).toBeGreaterThan(10);
+    expect([...names].filter((n) => !(n in Barrel))).toEqual([]);
+  });
+});
+
 describe('test seams', () => {
   it('keeps them off the package barrel', () => {
     expect(Object.keys(Barrel).filter((k) => k.endsWith('ForTests'))).toEqual([]);

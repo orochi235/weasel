@@ -6,7 +6,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ThemeDefinition } from '../src/definition';
+import type { ThemeDefinition } from '../src/model/definition';
 import { generateTokens } from '../src/engine';
 import { cli } from '../../../scripts/lib/help.mjs';
 

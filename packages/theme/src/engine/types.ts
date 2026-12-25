@@ -1,4 +1,4 @@
-import type { FlatTokens, RawToken } from '../dtcg/types.ts';
+import type { FlatTokens, RawToken } from '../model/dtcg/types.ts';
 
 /** The definition layer that produced a token. */
 export type Layer = 'ramps' | 'scales' | 'semantics' | 'components' | 'pins';

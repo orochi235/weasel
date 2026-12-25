@@ -5,6 +5,7 @@ import { setXyValue, xyValueAt } from './edit';
 import { handlesOf } from '../editing/editors';
 import { xyEditor } from './editor';
 import type { XyChartData } from './types';
+import type { Scale } from '@weasel-js/scale';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
 const SIZE = { width: 600, height: 400 };
@@ -92,6 +93,13 @@ describe('compileXyChart', () => {
     const [a, b, c] = ranged.layout.slots;
     expect(b! - a!).toBeCloseTo(c! - b!);
     expect(ranged.get('axis:category:label:0')!.data.text).toBe('0');
+  });
+
+  it('widens a range axis whose ends are equal to a unit, so its ticks spread as its marks do', () => {
+    const flat: XyChartData = { kind: 'xychart', x: { kind: 'range', min: 10, max: 10 }, series: [{ kind: 'bar', values: [1, 2, 3] }] };
+    const category = xyScales(flat, [0, 1], [0, 300]).category as Scale<number>;
+    expect(category.position(10)).toBe(0);
+    expect(category.position(11)).toBe(300);
   });
 
   it('numbers the rows past the last category, and gives a repeated category a band of its own', () => {

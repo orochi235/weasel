@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ThemeDefinition } from '../definition';
+import type { ThemeDefinition } from '../model/definition';
 import { THEME_SOURCES } from '../generated/themes';
-import { defineTheme, type ThemeInput, weaselTheme } from '../theme';
+import { defineTheme, type ThemeInput, weaselTheme } from '../model/theme';
 import { BUILT_IN_PAIRINGS, gateFailures } from './themeGate';
 
 const lookup = (name: string) => (name === 'weasel' ? THEME_SOURCES.weasel : undefined);

@@ -52,7 +52,9 @@ export const blameStep = (text, step) => {
 };
 
 /** vitest run through `onto adapt` where onto is on PATH, so onto's bar counts tests rather than time (2026-11-27). */
-const VITEST = '$(command -v onto >/dev/null && echo onto adapt vitest -- node_modules/.bin/vitest || echo npx vitest)';
+// CI=1, as `.onto/tests` runs the suite: alpo then resolves the libraries npm installed rather than a node's own
+// checkout of them, which a stale ~/src/blits on a node turned into a red verify of every area (run 1693, 2026-12-24).
+const VITEST = 'env CI=1 $(command -v onto >/dev/null && echo onto adapt vitest -- node_modules/.bin/vitest || echo npx vitest)';
 
 /** ci.yml's checks as vitest tests, three at once (the `gate` project's `maxConcurrency`). */
 // Tests that read core's exports through the compiler rather than importing them, so `related` never reaches them
@@ -81,7 +83,8 @@ const config = {
   partition: {
     roots: ['packages/*/src', 'apps/*'],
     extensions: ['ts', 'tsx', 'mts', 'mjs', 'js', 'jsx', 'css', 'less'],
-    exclude: [/\.test\.[^/]+$/, /\.pbt\.fixture\.ts$/, /\.d\.ts$/, /(^|\/)(fixtures|vendor|__tests__)\//],
+    // `generated/` is build output (theme's token emitter): a reviewer finds nothing to fix at its source.
+    exclude: [/\.test\.[^/]+$/, /\.pbt\.fixture\.ts$/, /\.d\.ts$/, /(^|\/)(fixtures|vendor|__tests__|generated)\//],
     maxFiles: 50,
     minFiles: 10,
     // `packages/core/src/canvas` → `core.canvas`; `apps/draw/src` → `apps.draw.src`.
@@ -142,6 +145,8 @@ const config = {
     // steps), so the fleet gate runs only tests (2026-11-22). Last, `check:unnameable` on the packages the changes are
     // in, built first: it reads `dist`, so it otherwise first ran at the gate's full build (2026-11-23).
     verify: {
+      // In front of every verify command and the GUI probe, so the probe resolves libraries as the verify does.
+      env: { CI: '1' },
       // The checks are skipped where the fixer's own `checks:gate`, the same checks, passed at this commit (2026-11-24).
       // `check:size` is advisory and no longer fails the verify (Mike, 2026-12-03).
       command: `WEASEL_RELATED_AS_SOURCE=1 ${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files} ${READS_EXPORTS.join(' ')}; s=$?; if [ -n "$VERIFY_PROVEN" ]; then echo "skulkr: checks:gate passed at this commit in the fixer's own run; not run again"; else ${CHECKS} || s=1; fi; npm run -s check:unnameable -- --build {files} || { echo "skulkr: failed step: check:unnameable"; s=1; }; exit $s`,
@@ -170,10 +175,10 @@ const config = {
     // test files outside the browser projects (and its browser ones in a GUI job beside it); the reporter prints the gate's `fleet-fail:` lines. The gate is then
     // told the checks ran (`test:fleet --no-checks`).
     preflight: {
-      command: `npx vitest run --maxWorkers=4 --reporter=default --reporter=./scripts/vitest-fleet-fail.mjs ${BROWSER_PROJECTS.map((p) => `--project='!${p}'`).join(' ')} scripts/ci-checks.gate.ts {tests}`,
+      command: `env CI=1 npx vitest run --maxWorkers=4 --reporter=default --reporter=./scripts/vitest-fleet-fail.mjs ${BROWSER_PROJECTS.map((p) => `--project='!${p}'`).join(' ')} scripts/ci-checks.gate.ts {tests}`,
       // The last red gate's browser tests, at once on a GUI node.
       gui: {
-        command: `npx vitest run --reporter=default --reporter=./scripts/vitest-fleet-fail.mjs ${BROWSER_PROJECTS.map((p) => `--project='${p}'`).join(' ')} {tests}`,
+        command: `env CI=1 npx vitest run --reporter=default --reporter=./scripts/vitest-fleet-fail.mjs ${BROWSER_PROJECTS.map((p) => `--project='${p}'`).join(' ')} {tests}`,
         project: '^(browser|forge-stories)',
       },
       gateArgs: ['--no-checks'],

@@ -38,6 +38,14 @@ export interface ShapedGlyph {
   rtl: boolean;
 }
 
+/** The text on either side of a stretch being shaped, which its letters join to and which is not shaped itself. */
+export interface ShapingContext {
+  /** What comes before it, in logical order. */
+  before?: string;
+  /** What comes after it. */
+  after?: string;
+}
+
 /** A shaping engine for weasel's text layout: what `registerShaper` takes.
  *  Keep the bytes of each face buffer unchanged after first use. Pass a fresh
  *  buffer when the font bytes change. */
@@ -50,11 +58,17 @@ export interface TextShaper {
    * for that language: Serbian Cyrillic italics, Urdu digits. Absent, the
    * face's default forms are drawn. A tag holding NUL or anything outside ASCII is refused.
    *
+   * `context` is the text around `text`, for a stretch cut out of a longer one: a letter at either end takes the
+   * form that joins it to its neighbor there. It adds no glyph, and `cluster` and a feature's range still count from
+   * the start of `text`. The nearest 5 characters on each side are read, as many as HarfBuzz looks at.
+   *
    * Glyphs come in logical order: clusters by ascending `cluster`, and a
    * cluster's own glyphs in the order they are drawn, left to right. The array
    * may be shared with later calls asking the same; never mutate it.
    */
-  shape(face: ArrayBuffer, text: string, features?: readonly string[], language?: string): readonly ShapedGlyph[];
+  shape(
+    face: ArrayBuffer, text: string, features?: readonly string[], language?: string, context?: ShapingContext,
+  ): readonly ShapedGlyph[];
   /** Em-space SVG path data for glyph `gid` of `face`, moved by `(dx, dy)`
    *  ems; y grows downward and the origin is the pen on the baseline. Null for
    *  a missing glyph or a glyph with no contours. Throws a `RangeError` for
@@ -101,6 +115,16 @@ const fmt = (v: number): string => {
   return Math.abs(r) < 1e21 ? String(r) : BigInt(r).toString();
 };
 
+/** Characters of context HarfBuzz reads on each side. */
+const CONTEXT_LIMIT = 5;
+
+/** The {@link CONTEXT_LIMIT} characters of `text` nearest its end (`side` -1) or its start (1). */
+function nearest(text: string, side: 1 | -1): string {
+  const units = 2 * CONTEXT_LIMIT;
+  const chars = [...(side === 1 ? text.slice(0, units) : text.slice(-units))];
+  return (side === 1 ? chars.slice(0, CONTEXT_LIMIT) : chars.slice(-CONTEXT_LIMIT)).join('');
+}
+
 class HarfBuzzShaper implements TextShaper {
   readonly #hb: HarfBuzz;
   readonly #faces = new WeakMap<ArrayBuffer, FaceRecord>();
@@ -143,7 +167,7 @@ class HarfBuzzShaper implements TextShaper {
   }
 
   shape(
-    bytes: ArrayBuffer, text: string, features: readonly string[] = [], language?: string,
+    bytes: ArrayBuffer, text: string, features: readonly string[] = [], language?: string, context?: ShapingContext,
   ): readonly ShapedGlyph[] {
     const rec = this.#face(bytes);
     const lang = language || undefined;
@@ -151,21 +175,30 @@ class HarfBuzzShaper implements TextShaper {
       throw new Error(`weasel shape: "${lang}" is not a BCP 47 language tag; a tag is ASCII letters, digits, and hyphens, such as "sr-Latn"`);
     }
     // Refused before the cache is read, so a bad setting is refused whatever was shaped before.
-    const hbFeatures = features.map((tag) => this.#feature(tag));
+    let hbFeatures = features.map((tag) => this.#feature(tag));
+    const before = nearest(context?.before ?? '', -1);
+    const after = nearest(context?.after ?? '', 1);
     // Length-prefixed, so no feature, language, or text can run into the next and answer another's key.
-    let key = `${features.length};`;
+    let key = before || after ? `c${before.length}:${before}${after.length}:${after}` : '';
+    key += `${features.length};`;
     for (const f of [...features, lang ?? '']) key += `${f.length}:${f}`;
     key += text;
     const held = rec.shapes.get(key);
     if (held) return held;
     const out: ShapedGlyph[] = [];
     if (text.length > 0) {
-      const pieces = scriptPieces(text);
-      this.#hb.withBuffer((buffer) => this.#hb.withBufferText(text, (add) => {
-        for (const { start, end, rtl } of pieces) {
+      const whole = before + text + after;
+      const from = before.length;
+      const to = from + text.length;
+      if (from > 0) hbFeatures = hbFeatures.map((f) => this.#shifted(f, from));
+      this.#hb.withBuffer((buffer) => this.#hb.withBufferText(whole, (add) => {
+        for (const piece of scriptPieces(whole)) {
+          const start = Math.max(piece.start, from);
+          const end = Math.min(piece.end, to);
+          if (start >= end) continue;
           buffer.reset();
           add(buffer, start, end);
-          this.#piece(buffer, rec, rtl, hbFeatures, lang, out);
+          this.#piece(buffer, rec, piece.rtl, hbFeatures, lang, from, out);
         }
       }));
     }
@@ -181,10 +214,17 @@ class HarfBuzzShaper implements TextShaper {
     return out;
   }
 
-  /** Shape the buffered run and append its glyphs in logical order. */
+  /** `f` with its range, which counts from the start of the text, moved past `by` units of context. */
+  #shifted(f: HbFeature, by: number): HbFeature {
+    const { Feature } = this.#hb;
+    if (f.start === Feature.GLOBAL_START && f.end === Feature.GLOBAL_END) return f;
+    return new Feature(f.tag, f.value, f.start + by, Math.min(f.end + by, Feature.GLOBAL_END));
+  }
+
+  /** Shape the buffered run and append its glyphs in logical order, their clusters counted from `from`. */
   #piece(
     buffer: HbBuffer, rec: FaceRecord, rtl: boolean, features: HbFeature[], lang: string | undefined,
-    out: ShapedGlyph[],
+    from: number, out: ShapedGlyph[],
   ): void {
     const hb = this.#hb;
     buffer.setDirection(rtl ? hb.Direction.RTL : hb.Direction.LTR);
@@ -200,7 +240,7 @@ class HarfBuzzShaper implements TextShaper {
     const em = rec.upem;
     const glyphs: ShapedGlyph[] = infos.map((info, i) => ({
       gid: info.codepoint,
-      cluster: info.cluster,
+      cluster: info.cluster - from,
       advance: positions[i].xAdvance / em,
       dx: positions[i].xOffset / em,
       dy: -positions[i].yOffset / em,

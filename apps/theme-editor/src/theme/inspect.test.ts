@@ -138,4 +138,50 @@ describe('tokensReadAt', () => {
     expect(read(() => true)).toEqual(['field-height', 'space-sm']);
     expect(read((t) => t !== 'field-height')).toEqual(['field-height', 'toolbar-height', 'space-sm']);
   });
+
+  it("counts a pseudo-element after a descendant combinator for the descendants, not the ancestor", () => {
+    document.head.innerHTML = `<style>
+      .preview ::before { color: var(--wzl-accent); }
+      .preview > ::after { border-color: var(--wzl-border); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><div class="preview" id="p"><span id="t">x</span></div></div>';
+    const pane = document.querySelector('.pane')!;
+    expect(tokensReadAt(document.getElementById('t')!, pane, documentSheets())).toEqual(['accent', 'border']);
+    expect(tokensReadAt(document.getElementById('p')!, pane, documentSheets())).toEqual([]);
+  });
+
+  it('skips a disabled sheet and one whose media the page does not match', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q !== 'print' }));
+    document.head.innerHTML = `<style>.btn { color: var(--wzl-fg); }</style>
+      <style media="print">.btn { color: var(--wzl-accent); }</style>
+      <style>.btn { color: var(--wzl-danger); }</style>`;
+    document.styleSheets[2]!.disabled = true;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg']);
+  });
+
+  it('reads a var() whose function name is not lowercase', () => {
+    document.head.innerHTML = '<style>.btn { color: VAR(--wzl-fg); border-color: Var(--edge, var(--wzl-border)); }</style>';
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'border']);
+  });
+
+  it('follows an alias the pane or an ancestor of it sets, but not a token the theme aliases there', () => {
+    document.head.innerHTML = `<style>
+      .pane { --control-fg: var(--wzl-fg); --wzl-surface: var(--wzl-gray-800); }
+      .btn { color: var(--control-fg); background-color: var(--wzl-surface); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'surface']);
+  });
+
+  it('follows the fallback of a property set to initial, or to a var() that is itself invalid', () => {
+    document.head.innerHTML = `<style>
+      .btn { --wzl-tint: initial; color: var(--wzl-tint, var(--wzl-fg)); --a: var(--gone); border-color: var(--a, var(--wzl-border)); }
+      .wrap { --b: var(--wzl-accent); }
+      .btn { --b: inherit; outline-color: var(--b, var(--wzl-danger)); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><div class="wrap"><button class="btn" id="t">x</button></div></div>';
+    expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['tint', 'fg', 'border', 'accent']);
+  });
 });

@@ -6,11 +6,12 @@
  * has no waypoints or still has the ones layout last wrote (`laidOut`), and
  * is not an `avoid` connector, which only gets its ports named; a
  * label's place is its own while the label sits at the default middle or at a
- * `{ near }`, and its edge's route is layout's.
+ * `{ near }` a layout chose, and its edge's route is one layout writes
+ * (`layoutRoomsLabelOf`, the rule the graph keeps room by).
  */
 import type { Vec2 } from '@weasel-js/core/math';
 import { diagramEdgeOf, layoutOwnsPort, layoutWritesRoute, type DiagramEdge, type EdgeEnd } from './edgeTrait';
-import { labelFollowsLayout, type Graph } from './graph';
+import { labelFollowsLayout, labelTakingRoom, type Graph } from './graph';
 import { diagramLabelOf, type DiagramLabel } from './labelTrait';
 import type { LayoutPlan, LayoutPorts } from './layout';
 
@@ -59,6 +60,8 @@ export function routesOf(graph: Graph, plan: LayoutPlan): LayoutRoutes {
 export interface RoutedScene {
   get(id: never): { data: unknown } | undefined;
   isLocked(id: never): boolean;
+  /** Read when `LayoutRoutes.labelIds` is absent, to choose a label as `buildGraph` does. */
+  isHidden?(id: never): boolean;
   renderOrderNodes(): readonly { id: string; data: unknown; dependsOn?: readonly string[] | 'children' }[];
 }
 
@@ -83,19 +86,25 @@ export function routeWrites(scene: RoutedScene, routes: LayoutRoutes): Map<strin
     if (from !== edge.from || to !== edge.to) next = { ...next, from, to };
     if (next !== edge) out.set(id, withTrait(node.data, next));
   }
-  // Callers supplying routes directly can omit label ids to use scene order.
-  const stationed = new Set<string>();
+  // Each owned edge's labels, in render order, for the one the graph chose; callers supplying routes directly can omit
+  // label ids, and the choice is then made here by the graph's own rule.
+  const labelsOf = new Map<string, { node: { id: string; data: unknown }; label: DiagramLabel; at: DiagramLabel['at']; hidden?: boolean; locked?: boolean }[]>();
   for (const node of scene.renderOrderNodes()) {
     const label = diagramLabelOf(node);
     const deps = node.dependsOn;
     if (label === null || !Array.isArray(deps) || deps.length !== 1 || !owned.has(deps[0]!)) continue;
-    if (!labelFollowsLayout(label.at) || stationed.has(deps[0]!)) continue;
-    if (routes.labelIds !== undefined && routes.labelIds.get(deps[0]!) !== node.id) continue;
-    stationed.add(deps[0]!);
-    const near = routes.labels?.get(deps[0]!);
+    const hidden = scene.isHidden?.(node.id as never) === true;
+    const locked = scene.isLocked(node.id as never);
+    labelsOf.set(deps[0]!, [...(labelsOf.get(deps[0]!) ?? []), { node, label, at: label.at, ...(hidden ? { hidden } : {}), ...(locked ? { locked } : {}) }]);
+  }
+  for (const [edgeId, labels] of labelsOf) {
+    const chosen = routes.labelIds === undefined
+      ? labelTakingRoom(labels)
+      : labels.find((l) => l.node.id === routes.labelIds!.get(edgeId) && l.locked !== true && labelFollowsLayout(l.at));
+    if (chosen === undefined) continue;
+    const near = routes.labels?.get(edgeId);
     const at: DiagramLabel['at'] = near === undefined ? 'mid' : { near, laidOut: true };
-    if (sameAt(label.at, at) || scene.isLocked(node.id as never)) continue;
-    out.set(node.id, withTrait(node.data, { ...label, at }, 'label'));
+    if (!sameAt(chosen.label.at, at)) out.set(chosen.node.id, withTrait(chosen.node.data, { ...chosen.label, at }, 'label'));
   }
   return out;
 }

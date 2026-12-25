@@ -1,12 +1,12 @@
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
-import { enumerateAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice, type Varying } from '../../axes.ts';
-import { tokenAt } from '../../chainTokens.ts';
-import type { SerializableColorList } from '../../colorListItems.ts';
-import { AXES_EXT, overrideKey, RAMPS_EXT, TINTS_EXT, type DtcgAxesExtension } from '../../dtcg/axesExtension.ts';
-import { refTarget } from '../../dtcg/resolve.ts';
-import { ALPHA_EXT, SCOPE_EXT, type RawToken, type TokenValue } from '../../dtcg/types.ts';
-import { themeAxes, themeChain } from '../../resolveTheme.ts';
-import type { Theme } from '../../theme.ts';
+import { enumerateAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice, type Varying } from '../../model/axes.ts';
+import { tokenAt } from '../../model/chainTokens.ts';
+import type { SerializableColorList } from '../../values/colorListItems.ts';
+import { AXES_EXT, overrideKey, RAMPS_EXT, TINTS_EXT, type DtcgAxesExtension } from '../../model/dtcg/axesExtension.ts';
+import { refTarget } from '../../model/dtcg/resolve.ts';
+import { ALPHA_EXT, SCOPE_EXT, type RawToken, type TokenValue } from '../../model/dtcg/types.ts';
+import { themeAxes, themeChain } from '../../model/resolveTheme.ts';
+import type { Theme } from '../../model/theme.ts';
 
 /** A DTCG group: tokens of one `$type`, by name. */
 export type DtcgGroup = Record<string, unknown> & { $type: string };

@@ -7,8 +7,8 @@
  */
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { AxisChoice } from '../axes';
-import type { ThemeDefinition } from '../definition';
+import type { AxisChoice } from '../model/axes';
+import type { ThemeDefinition } from '../model/definition';
 import { outcome, runs, tally, timeoutFor } from '../pbt.fixture';
 import { bake } from './bake';
 import { AXES, DOCUMENTED_THROW, NAMES } from './definition.fixture';

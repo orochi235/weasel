@@ -73,7 +73,7 @@ persistence, and Export. A region is a **target**:
 | `id` | The target's name, in the Marks panel and an export's file name. | `route` |
 | `canvas` | Makes the instrument's own canvas the target: the part of its world that a mark's position is stored as fractions of, so a mark stays on its feature at any size, and that an export shows. | A world box around both boxes. |
 | `ground` | The color an export lays under the canvas's layers. | The lab's dark ground. |
-| `positionDependsOn` | The config paths whose change means a mark no longer points at the same thing. | Every lever that moves the route. |
+| `positionDependsOn` | The config paths whose change means a mark no longer points at the same thing. | The levers that move the route in the style it has. |
 | `positionValues` | What else the picture's position was worked out from, as values by name. | The two boxes. |
 
 labkit covers the canvas with the overlay and draws the marks through the trial's own camera, so they pan and zoom
@@ -92,12 +92,15 @@ without anyone drawing it again.
 
 **Staleness.** As a mark is made, labkit keeps the values of the target's `positionDependsOn` paths beside it, and
 its `positionValues`. When one of them changes, the mark draws dashed, the Marks panel says "stale", and
-`useAnnotations().isStale(mark, config)` answers true. labkit compares the values without knowing what they mean,
-so choosing them is the instrument's judgment. The corner radius is left out: it rounds an elbow's corners,
-which stay where they were, so a mark on a corner still marks it. An auto lever counts at the value the instrument
-reported for it, so dragging a box sideways, which changes the Stub the route works out, makes the mark stale too.
-The paths name config only, and dragging a box straight up moves the route without changing a lever, so the target
-hands over the boxes themselves as `positionValues`. Dragged back where it was, the box leaves the mark solid again.
+`useAnnotations().isStale(mark, config)` answers true. labkit compares the values without knowing what they mean, so
+choosing them is the instrument's judgment. `targets` is handed the config, and names the levers the current style
+reads: Stub only for an elbow, Tension only for a curve. A mark on a straight route stays solid through a change of
+Tension, and goes stale through `style` once the route is a curve. The corner radius is left out: it rounds an
+elbow's corners, which stay where they were, so a mark on a corner still marks it. An auto lever counts at the value
+the instrument reported for it, so dragging a box sideways, which changes the Stub the route works out, makes the
+mark stale too. The paths name config only, and dragging a box straight up moves the route without changing a lever,
+so the target hands over the boxes themselves as `positionValues`. Dragged back where it was, the box leaves the
+mark solid again.
 
 **Undo.** A mark's drawing, moving, restyling, and removal are each an undo step, kept on a weasel history per
 target. The trial's Undo takes back the most recent change, mark or setting, so the two histories read as one, and

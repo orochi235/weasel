@@ -10,6 +10,7 @@
   "packages/text/src/layout/engineGeneration.ts",
   "packages/text/src/layout/engineSlot.ts",
   "packages/text/src/layout/glyphQuads.ts",
+  "packages/text/src/layout/inkReach.ts",
   "packages/text/src/layout/layoutCache.ts",
   "packages/text/src/layout/layoutColumns.ts",
   "packages/text/src/layout/layoutEntries.ts",
@@ -18,6 +19,7 @@
   "packages/text/src/layout/layoutRuns.ts",
   "packages/text/src/layout/lineBreak/lineBreakTable.ts",
   "packages/text/src/layout/lineBreak/lineBreaks.ts",
+  "packages/text/src/layout/lineBreak/wordBreaks.ts",
   "packages/text/src/layout/lineBreak/wrapLines.ts",
   "packages/text/src/layout/mirrorEntries.ts",
   "packages/text/src/layout/paintCache.ts",
@@ -110,6 +112,62 @@
    "at": "2026-11-30T00:49:48.139Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.14205720000000002,
+   "minutes": 0.15611666666666665,
+   "at": "2026-12-24T04:09:07.826Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.49095410000000006,
+   "minutes": 1.7656,
+   "at": "2026-12-24T04:11:29.464Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.44282160000000004,
+   "minutes": 1.47735,
+   "at": "2026-12-24T04:13:03.975Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5057748,
+   "minutes": 1.8799000000000001,
+   "at": "2026-12-24T04:15:09.016Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.41943980000000003,
+   "minutes": 1.3755666666666668,
+   "at": "2026-12-24T04:16:35.273Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -416,22 +474,423 @@
    "id": "D14",
    "claim": "A line broken at a soft hyphen can exceed the wrap width once the visible hyphen is drawn",
    "where": "packages/text/src/layout/lineBreak/wrapLines.ts:135",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A line wraps at a soft hyphen; with the drawn hyphen added, the line is wider than its configured width, which could clip in a fixed-width text box (untested)",
    "fix": [
     "packages/text/src/layout/lineBreak/wrapLines.ts"
    ],
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    9,
+    10,
+    11,
+    12
    ],
    "sources": {
     "codex": [
-     7
+     7,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "cause": "first segment bypasses hyphen width check",
+   "size": "function"
+  },
+  {
+   "id": "D15",
+   "claim": "Mixed-direction kerning can leave a line box wider or narrower than its cells",
+   "where": "packages/text/src/layout/layoutLines.ts:309 (placeLine)",
+   "severity": "medium",
+   "scenario": "Use a face with a nonzero pair across the LTR/RTL boundary in text such as `Aאב`. Measurement includes the A–alef pair, but visual order A–bet–alef drops it. The line still aligns and reports its right edge using the logically kerned width, so the closing edge disagrees with the placed cells.",
+   "size": "design",
+   "cause": "measurement and placement use different pairs",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Glyph positioning that changes only the advance is discarded on atlas faces",
+   "where": "packages/text/src/layout/shapedRuns.ts:107 (isPlain)",
+   "severity": "medium",
+   "scenario": "Register an atlas and its matching sfnt and shape a kerned pair such as AV with the OpenType feature `kern=0`. With unchanged glyph IDs and zero offsets, both slots fall back to ordinary atlas measurement, which reapplies the atlas's kerning and ignores the feature. Positioning that changes the first glyph's advance without an offset is likewise lost when the atlas does not supply that adjustment.",
+   "fix": [
+    "packages/text/src/layout/layoutEntries.ts"
+   ],
+   "size": "design",
+   "cause": "glyph identity is used as a proxy for positioning equality",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A text stroke can disappear when the outline threshold is omitted",
+   "where": "packages/text/src/layout/paintRuns.ts:148 (glyphOutlineD)",
+   "severity": "medium",
+   "scenario": "Set a stroked run in an atlas face whose outline is available, then call `paintRuns` with its default options. The omitted threshold bypasses outline lookup before the stroke is checked. The atlas cannot draw the stroke, so stroke-only text disappears. Setting any numeric threshold enables the stroke, despite the group contract saying a stroke pulls the run onto the outline tier at any size.",
+   "fix": [
+    "packages/text/src/layout/paintCache.ts"
+   ],
+   "size": "function",
+   "cause": "threshold absence is checked before stroke eligibility",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A terminal hard break loses the empty line after it",
+   "where": "packages/text/src/layout/lineBreak/wrapLines.ts:160 (wrapAt)",
+   "severity": "medium",
+   "scenario": "Lay out editable text `hello\\n` or `hello\\r\\n`. The hard break emits the line before it, then advances start to the sequence length. The final condition skips the empty line after it, leaving the layout without a line box or closing caret position at the source offset after the break.",
+   "fix": [
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "function",
+   "cause": "final span is emitted only when nonempty",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A nested layout from a registered engine overwrites the outer layout",
+   "where": "packages/text/src/layout/layoutRuns.ts:245 (layoutRuns)",
+   "severity": "medium",
+   "scenario": "Supply a documented custom bidi engine that measures a diagnostic label using layoutRuns with a separate bidi engine inside its analyze callback. The outer call has already filled its entries and code points. The nested call rewrites those same arrays and entry objects, so the outer wrap proceeds with the diagnostic label's data and can use the wrong run indices or text. The engine contract permits synchronous callbacks without a restriction on calling layout.",
+   "fix": [
+    "packages/text/src/layout/layoutEntries.ts",
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "design",
+   "cause": "shared scratch is borrowed across consumer callbacks",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A long sequence of flag emoji makes line-break analysis quadratic",
+   "where": "packages/text/src/layout/lineBreak/lineBreaks.ts:257 (decide)",
+   "severity": "low",
+   "scenario": "Paste a long repeated string of flag emoji into wrapping text. Each flag contributes two regional indicators, and every boundary inside the sequence rescans to its beginning to determine parity. A pasted sequence of 50,000 indicators performs over a billion scans on the synchronous layout path.",
+   "size": "function",
+   "cause": "regional-indicator parity is recomputed for every boundary",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A long paste of bidi formatting characters can throw during layout",
+   "where": "packages/text/src/layout/bidiLines.ts:121 (restoreRemoved)",
+   "severity": "low",
+   "scenario": "With bidi enabled, paste one letter followed by a long uninterrupted stretch of soft hyphens into unwrapped text. The engine drops those positions and restoration pushes the entire stretch as arguments to one call, exceeding the JavaScript argument limit. Layout should restore the positions without throwing.",
+   "size": "function",
+   "cause": "variadic push on an unbounded sequence",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/text/src/layout/bidiLines.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Dictionary segmentation retains every language tag seen for the process lifetime",
+   "where": "packages/text/src/layout/lineBreak/wordBreaks.ts:21 (wordSegmenter)",
+   "severity": "low",
+   "scenario": "A document service repeatedly lays out imported Thai content with distinct language tags, including valid private-use variants. Each raw tag gets a permanent Segmenter entry even when the locale resolves identically and the document has been discarded.",
+   "size": "function",
+   "cause": "unbounded process-wide segmenter cache",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/text/src/layout/lineBreak/wordBreaks.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Justification shifts later text off its tab stops",
+   "where": "packages/text/src/layout/layoutLines.ts:318 (placeLine)",
+   "severity": "medium",
+   "scenario": "A justified wrapped line contains a word gap followed by a tab and another word, as in \"one two\\tthree four\" when the final word wraps. The tab advance is fixed before the earlier gap is widened, so the word after the tab moves by the gap's added width and no longer starts at the stop specified by tabSize.",
+   "size": "function",
+   "cause": "tab advances computed before justification",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A discretionary hyphen changes line metrics when it falls back to another face",
+   "where": "packages/text/src/layout/layoutLines.ts:155 (breakLines)",
+   "severity": "low",
+   "scenario": "Wrap a word at a soft hyphen in a face that has neither hyphen glyph, with a fallback face supplying one and having a higher ascent. Hyphenation replaces the entry's metrics before the line ascent is computed, so the invisible marker and the visible fallback hyphen give the surrounding word different baselines. The line should take its inline strut from the run and position the fallback glyph on that baseline.",
+   "fix": [
+    "packages/text/src/layout/layoutEntries.ts"
+   ],
+   "size": "design",
+   "cause": "glyph metrics also used as inline strut metrics",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Rejoining an earlier paint group changes overlap order",
+   "where": "packages/text/src/layout/paintGroups.ts:54 (groupFor)",
+   "severity": "medium",
+   "scenario": "Paint three successive glyphs in red, blue and red with enough negative tracking for them to overlap. The third glyph rejoins the first group and is drawn before the blue glyph. The blue glyph then covers part of the third glyph, reversing the visual traversal's paint order at the overlap.",
+   "size": "function",
+   "cause": "batching merges nonconsecutive glyphs",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Tight line heights can produce a taller line box than requested",
+   "where": "packages/text/src/layout/layoutLines.ts:179 (breakLines)",
+   "severity": "medium",
+   "scenario": "Use a font whose descent exceeds its ascent, such as a custom symbol face with ascent 0.2 em and descent 0.8 em, with lineHeight 0.5. The calculated baseline lies 0.05 em above the line top. The nonempty line clamps that ascent to zero, increasing the line height to 0.55 em. A blank line in the same face keeps the calculated ascent and the requested height.",
+   "size": "line",
+   "cause": "maximum ascent starts at zero",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A caller can corrupt later outline bounds by mutating the returned box",
+   "where": "packages/text/src/layout/inkReach.ts:42 (outlineReach)",
+   "severity": "medium",
+   "scenario": "Measure an upright glyph and scale the returned InkReach in place to world units. Its fields are writable in the public type. Measuring the same outline again returns the modified cache entry as ems, including through the renderer's text bounds calculation. Italic glyphs instead receive a copy.",
+   "size": "line",
+   "cause": "writable cache entry escapes through public API",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Changing only a letter's color can break Arabic joining",
+   "where": "packages/text/src/layout/layoutEntries.ts:135 (measureRuns)",
+   "severity": "medium",
+   "scenario": "With a registered shaper and a font with Arabic outlines, highlight one letter of a joined word such as “سلام” by assigning it another fill. The letter and its neighbors now enter shaping as separate strings and acquire disconnected forms, although a fill change should preserve the word’s joining context.",
+   "fix": [
+    "packages/text/src/layout/shapedRuns.ts",
+    "packages/text/src/layout/runsKey.ts"
+   ],
+   "size": "design",
+   "cause": "shaping context ends at every paint run boundary",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Wrapping tabular text repeatedly scans tabs on earlier lines",
+   "where": "packages/text/src/layout/tabStops.ts:45 (widthWithTabs)",
+   "severity": "medium",
+   "scenario": "Paste thousands of tab-separated rows and lay them out with wrapping. Width checks on each later row start from the first tab in the document and skip all previous rows. The total work is quadratic in the number of rows even when each row fits and has the same small number of columns.",
+   "size": "function",
+   "cause": "each range query scans the sorted tab list from zero",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Soft hyphens interrupt visible kerning between their neighbours even when they stay invisible",
+   "where": "packages/text/src/layout/layoutLines.ts:309 (placeLine)",
+   "severity": "low",
+   "scenario": "Lay out unwrapped `A\\u00adV` without a shaper in a face that kerns AV. The measured kerning precedes V, and placement applies it after the zero-width soft hyphen. The hyphen's cell remains at the pre-kerning pen while V starts earlier under negative kerning. The cell now lies inside V and differs from the shared boundary of A and V.",
+   "fix": [
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "function",
+   "cause": "transparent cell positioned before the kerning gap",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
     ]
    }
   }
  ],
- "lines": 4610
+ "lines": 4610,
+ "reviewAt": "89feceba60b06329a83badaa623558ab759c89a7",
+ "fixMoves": [
+  {
+   "run": 134,
+   "after": 7,
+   "from": "471ca1528c407484acdf7c57c5ade381f11336f3",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "89feceba60b06329a83badaa623558ab759c89a7",
+   "kept": 0.987,
+   "gained": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 12,
+   "from": "89feceba60b06329a83badaa623558ab759c89a7",
+   "to": "89feceba60b06329a83badaa623558ab759c89a7",
+   "changed": false
+  }
+ ]
 }

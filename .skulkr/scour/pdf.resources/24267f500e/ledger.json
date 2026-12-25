@@ -1,0 +1,457 @@
+{
+ "area": "pdf.resources",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/pdf/src/pdfCheck.fixture.ts",
+  "packages/pdf/src/pdfReader.fixture.ts",
+  "packages/pdf/src/regionsPdf.ts",
+  "packages/pdf/src/resources.ts",
+  "packages/pdf/src/shading.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14096920000000002,
+   "minutes": 0.07706666666666667,
+   "at": "2026-12-24T07:44:13.188Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2645264,
+   "minutes": 0.8385,
+   "at": "2026-12-24T07:45:05.030Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3067122,
+   "minutes": 1.0076,
+   "at": "2026-12-24T07:46:06.503Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3379494,
+   "minutes": 1.3523500000000002,
+   "at": "2026-12-24T07:47:28.761Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3229565,
+   "minutes": 1.1039666666666665,
+   "at": "2026-12-24T07:48:36.303Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Gradients with transparent stops change hue in PDF because the color ramp is interpolated straight rather than premultiplied",
+   "where": "packages/pdf/src/shading.ts:60",
+   "severity": "medium",
+   "scenario": "RGB gradient from opaque red to transparent blue; renderer stays red through the fade, PDF shows purple at half opacity at the midpoint",
+   "cause": "straight DeviceRGB ramp instead of premultiplied interpolation",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "pdf",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "PDF export blurs hard stops in OKLab and OKLCH gradients because evenly spaced samples replace the original stops and omit the two sides of a hard stop",
+   "where": "packages/pdf/src/shading.ts:103",
+   "severity": "medium",
+   "scenario": "Exporting a non-RGB (OKLab or OKLCH) gradient with a hard stop to PDF: the PDF interpolates across the color break and can show a blended stripe where the scene shows a sharp boundary",
+   "cause": "even resampling drops the original stop positions",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/pdf/src/shading.ts",
+    "packages/pdf/src/shading.test.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "Nearby gradient stops can serialize to the same stitching bound",
+   "where": "packages/pdf/src/shading.ts:186 (rampFunction)",
+   "severity": "medium",
+   "scenario": "Interior stops at 0.5 and 0.50001 stay distinct when building segments, then both serialize as 0.5 at the default four decimal places. The PDF stitching function has a zero-width interval instead of two strictly increasing boundaries.",
+   "fix": [
+    "packages/pdf/src/shading.ts",
+    "packages/pdf/src/pdfCheck.fixture.ts",
+    "packages/pdf/src/shading.test.ts"
+   ],
+   "size": "function",
+   "cause": "bounds rounded after segment construction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The PDF checker accepts collapsed stitching intervals",
+   "where": "packages/pdf/src/pdfCheck.fixture.ts:64 (checkFunction)",
+   "severity": "low",
+   "scenario": "Checking an exported gradient whose nearby stops both serialize at 0.5 passes the bounds check. A stitching function requires strictly increasing interior bounds.",
+   "fix": [
+    "packages/pdf/src/pdfCheck.fixture.ts"
+   ],
+   "size": "line",
+   "cause": "inclusive bound comparisons",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A hard stop at offset 1 loses its end color beyond the gradient",
+   "where": "packages/pdf/src/shading.ts:164 (rampSegments)",
+   "severity": "medium",
+   "scenario": "Fill a 200-unit rectangle with an RGB linear gradient running from x=0 to x=100, with red stops at 0 and 1 followed by a blue stop at 1. The paint sampler chooses blue at and beyond the end. PDF drops the zero-width red-to-blue piece and extends the last surviving piece's red across the right half.",
+   "fix": [
+    "packages/pdf/src/shading.ts"
+   ],
+   "size": "design",
+   "cause": "extension uses the interior limit instead of the endpoint color",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The PDF reader ignores xref entry generations",
+   "where": "packages/pdf/src/pdfReader.fixture.ts:225 (readPdf)",
+   "severity": "low",
+   "scenario": "A writer regression emits an in-use xref entry with generation 00001 while the object header and references still use generation 0. The fixture reads the object at the offset and accepts the inconsistent file because it checks the header against a hardcoded generation while discarding the table generation.",
+   "fix": [
+    "packages/pdf/src/pdfReader.fixture.ts"
+   ],
+   "size": "line",
+   "cause": "parsed xref generation discarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The fixture reader can throw on a long ASCII text string",
+   "where": "packages/pdf/src/pdfReader.fixture.ts:271 (textOf)",
+   "severity": "low",
+   "scenario": "A caller writes a long pasted ASCII block as PDF text metadata and reads it back with the fixture's PdfText round-trip helper. The writer emits a literal string and the lexer reads its bytes, but spreading a sufficiently long byte array into one fromCharCode call exceeds the engine's argument limit. The helper should return the text.",
+   "size": "function",
+   "cause": "unbounded byte spread into function arguments",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/pdf/src/pdfReader.fixture.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A rounded-up page axis can clip content on the other axis",
+   "where": "packages/pdf/src/regionsPdf.ts:74 (pagesOf)",
+   "severity": "medium",
+   "scenario": "A 101-by-103 world-unit region produces a 75.75-by-77.25 point page. The pixel planner rounds that to 76-by-77 and adds a clip because the width rounded up. The clip also clamps the height to 77, cutting off the bottom quarter point of artwork.",
+   "fix": [
+    "packages/core/src/canvas/renderSceneToPixels.ts",
+    "packages/pdf/src/regionsPdf.ts"
+   ],
+   "size": "function",
+   "cause": "pixel output clip reused for a fractional vector page",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "PDF export can miss omissions introduced after warm-up",
+   "where": "packages/pdf/src/regionsPdf.ts:99 (writeRegions)",
+   "severity": "medium",
+   "scenario": "A custom painter registration changes while an image loads and the replacement painter references a picture that is unavailable. The document's content revision can stay the same, so the final plan runs the replacement painter. If the painter omits the picture command while the image is unavailable, the writer has nothing to report and strict export can succeed with missing artwork. The final plan should report the image it attempted to read, as PNG export does.",
+   "size": "function",
+   "cause": "diagnostics only inspect the warm-up plan and writer skips",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The PDF checker accepts text-showing operators before any font has been selected",
+   "where": "packages/pdf/src/pdfCheck.fixture.ts:227 (checkOps)",
+   "severity": "low",
+   "scenario": "A text emission regression removes the first Tf from a page's first BT/TJ/ET sequence. TJ still passes its operand and nesting checks although the stream has no current font to show the glyphs.",
+   "fix": [
+    "packages/pdf/src/pdfCheck.fixture.ts"
+   ],
+   "size": "function",
+   "cause": "text validation tracks nesting but omits font state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Color matrices clamp gradient endpoint colors before PDF interpolation, so the ramp between them is wrong",
+   "where": "packages/pdf/src/shading.ts:111 (stopsOf)",
+   "severity": "medium",
+   "scenario": "Apply a group color matrix doubling the red channel to an opaque black-to-red RGB gradient. The renderer interpolates first and then doubles and clamps red, reaching full red halfway through. PDF clamps the transformed red endpoint to 1 and interpolates from 0 to 1 across the entire fill, leaving the midpoint half as bright.",
+   "fix": [
+    "packages/pdf/src/shading.ts",
+    "packages/pdf/src/shading.test.ts"
+   ],
+   "size": "function",
+   "cause": "clamping and interpolation are applied in reverse order",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Small positive radial gradient radii are enlarged before export",
+   "where": "packages/pdf/src/shading.ts:205 (geometryOf)",
+   "severity": "low",
+   "scenario": "Render a local radial gradient of radius 0.00005 inside a group scaled up 100,000 times. The renderer uses the positive radius and the ramp ends 5 points from the center. PDF floors that radius to 0.0001 before writing the coordinates, so the ramp ends at 10 points even when the transform allows sufficient coordinate precision.",
+   "fix": [
+    "packages/pdf/src/shading.ts",
+    "packages/pdf/src/shading.test.ts"
+   ],
+   "size": "line",
+   "cause": "positive radii are floored instead of using the fallback only for nonpositive values",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The PDF fixture reader drops a leading U+FEFF from written names",
+   "where": "packages/pdf/src/pdfReader.fixture.ts:64 (Lexer.name)",
+   "severity": "low",
+   "scenario": "Serialize a dictionary with keys \"Layer\" and \"\\uFEFFLayer\" through PdfObjects → the writer emits two distinct names, but the fixture's UTF-8 decoder strips the leading BOM and rejects the second key as a duplicate.",
+   "fix": [
+    "packages/pdf/src/objects.pbt.test.ts"
+   ],
+   "size": "line",
+   "cause": "BOM stripping during name decoding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The PDF checker skips every direct shading after the first",
+   "where": "packages/pdf/src/pdfCheck.fixture.ts:71 (checkShading)",
+   "severity": "low",
+   "scenario": "A writer regression emits multiple inline axial shading dictionaries in page resources and forgets the second one's coordinates → the checker assigns both the same synthetic object ID, counts only the first, and misses the malformed second shading.",
+   "fix": [
+    "packages/pdf/src/writePdf.pbt.test.ts"
+   ],
+   "size": "function",
+   "cause": "shared deduplication key for direct dictionaries",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "pdf",
+ "carried": {
+  "area": "pdf",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17037839999999999,
+    "minutes": 0.13675,
+    "at": "2026-11-26T05:17:29.240Z",
+    "findings": 2
+   }
+  ],
+  "lines": 3543
+ },
+ "firstArea": "pdf_3",
+ "reviewAt": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
+ "fixMoves": [
+  {
+   "run": 765,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.989
+  }
+ ],
+ "lines": 1033,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
+   "changed": true
+  }
+ ]
+}

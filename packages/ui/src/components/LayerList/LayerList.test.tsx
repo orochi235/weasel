@@ -48,6 +48,18 @@ describe('LayerList rows', () => {
 });
 
 describe('LayerList selection', () => {
+  it('makes rows selectable only with both selectedIds and onSelectionChange', () => {
+    const onSelectionChange = vi.fn();
+    const { rerender } = list({ onSelectionChange });
+    click('Beta');
+    rerender(<LayerList items={FLAT} selectedIds={['a']} />);
+    click('Beta');
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    rerender(<LayerList items={FLAT} selectedIds={[]} onSelectionChange={onSelectionChange} />);
+    click('Beta');
+    expect(onSelectionChange).toHaveBeenLastCalledWith(['b']);
+  });
+
   it('selects the clicked row', () => {
     const onSelectionChange = vi.fn();
     list({ selectedIds: [], onSelectionChange });

@@ -225,10 +225,13 @@ The connect action is an ongoing action, in Chapter 14's form, that reads the pr
 ```
 
 `ctx.drag.affordance` is the hit the press carried, and its `payload` is the scratch the handle's `bind` returned.
-While the drag runs, the handle proposes a `polyline` overlay with the role `connector`, the kind of overlay
-Chapter 14 described for a marquee, since a link that does not exist yet has no node to ghost. On release it picks
-with the `nodeAtPoint` dep and accepts the topmost hit only if it is another box. Let go over empty page, a group's
-border, or the source itself, and nothing is written. The link is added in one batch, at index 0 so every box
+While the drag runs, the handle proposes a `polyline` overlay with the role `connector`, the kind of overlay Chapter
+14 described for a marquee, since a link that does not exist yet has no node to ghost. On release it picks with the
+`nodeAtPoint` dep and accepts the topmost hit only if it is another box. Let go over empty page, a group's border,
+or the source itself, and nothing is written. The scene can also change while the drag runs: an undo, or a file that
+finishes opening. So the action keeps the source's `scene.incarnation`, a token that changes whenever an id enters
+the scene again, and shows no line and writes nothing once it differs; until then it reads the source's center
+afresh, so a box moved mid-drag is linked from where it is. The link is added in one batch, at index 0 so every box
 paints over it:
 
 ```ts
@@ -245,9 +248,10 @@ link stays where it was drawn. Chapter 25 makes links that follow.
 --8<-- "stoat/src/steps/18-picking/Stoat.browser.test.tsx"
 ```
 
-The first test selects Start from the list, waits for the handle's color to appear off Start's right edge, rests
-the pointer on it, and reads the canvas's cursor: an image with the crosshair fallback, so the region's authored
-cursor reached the screen. The second switches to Box, drags from the handle to Work, and checks for one "Connect"
-entry and the link's gray between the two boxes, which pins that the exclusive claim kept the box tool's drag off
-the press. Both run in a real browser because the canvas needs WebGL, the handle's hit radius is measured on the
-canvas's rect, and the cursor is written to the canvas element's style.
+The first test selects Start from the list, waits for the handle's color to appear off Start's right edge, rests the
+pointer on it, and reads the canvas's cursor: an image with the crosshair fallback, so the region's authored cursor
+reached the screen. The second switches to Box, drags from the handle to Work, and checks for one "Connect" entry
+and the link's gray between the two boxes, which pins that the exclusive claim kept the box tool's drag off the
+press. The rest mount Stoat in narrow frames, as Chapter 17's do. All run in a real browser because the canvas needs
+WebGL, the handle's hit radius is measured on the canvas's rect, and the cursor is written to the canvas element's
+style.

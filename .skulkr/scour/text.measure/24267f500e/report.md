@@ -1,11 +1,11 @@
 # text.measure: saturation
 
-Repeated blind reviews of the area `text.measure` (9 files, 841 lines) at the frozen commit
+Repeated blind reviews of the area `text.measure` (10 files, 841 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.07. `skulkr scour report text.measure` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: the next defect would cost about $0.35, over the limit of $0.34 (4× the $0.08 going rate). The next defect should cost about $0.35. `skulkr scour report text.measure` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       11 |   5 |       14 |   8 |   5 |       18.3 |    4.3 |    23.4% | $0.24 |    $0.04 |     1.8 |
 |   4 | codex  |       10 |   2 |       16 |   8 |   2 |       28.0 |   12.0 |    22.1% | $0.28 |    $0.05 |     2.1 |
 |   5 | codex  |       14 |   6 |       22 |  12 |   4 |       36.4 |   14.4 |    22.9% | $0.34 |    $0.05 |     2.6 |
+|   6 | codex  |        7 |   7 |       29 |  19 |   4 |       66.6 |   37.6 |    33.7% | $0.56 |    $0.06 |     3.1 |
+|   7 | codex  |        6 |   2 |       31 |  17 |   8 |       46.5 |   15.5 |    25.3% | $0.45 |    $0.07 |     2.5 |
+|   8 | codex  |        4 |   0 |       31 |  16 |   6 |       49.7 |   18.7 |    23.3% | $0.41 |    $0.08 |     2.0 |
+|   9 | codex  |        6 |   1 |       32 |  15 |   7 |       46.3 |   14.3 |    19.8% | $0.45 |    $0.09 |     2.3 |
 
 ## Estimates
 
@@ -28,7 +32,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         6 |       22 |        5.0 |   15.0 |    23.5% |       – |
+| codex       | Chao2     |         4 |       10 |       11.1 |    1.1 |     7.8% |       – |
+| all sources | Chao2     |        10 |       32 |        9.0 |   14.5 |    20.0% |       – |
 
 ## Defects
 
@@ -58,3 +63,13 @@ Each source's column counts the occasions that found the defect.
 | D20 | Rotated Markdown runs are measured with kerning but painted at unkerned pen positions.                                           | packages/text/src/markdownText.ts:182 (layoutCanvasRuns)              |     5 |     1 | medium   |
 | D21 | Invisible discretionary hyphens contribute tracking to 2D wrap widths.                                                           | packages/text/src/measure/measureText.ts:39 (measuredWidth)           |     5 |     1 | low      |
 | D22 | Plain canvas measurement computes line breaks from the source case instead of the requested display case.                        | packages/text/src/measure/measureText.ts:78 (measureText)             |     5 |     1 | medium   |
+| D23 | A face's cheap bounds can retain every requested font weight                                                                     | packages/text/src/measure/lineBounds.ts:60 (advancesOf)               |     6 |     4 | medium   |
+| D24 | Cheap bounds can underestimate positive kerning                                                                                  | packages/text/src/measure/lineBounds.ts:239 (textLineBounds)          |     6 |     3 | medium   |
+| D25 | Cheap bounds can measure a different discretionary hyphen from the one painted                                                   | packages/text/src/measure/lineBounds.ts:83 (measure)                  |     6 |     2 | medium   |
+| D26 | RTL Markdown tabs can overflow a line that passed wrapping                                                                       | packages/text/src/markdownText.ts:171 (layoutCanvasRuns)              |     6 |     4 | medium   |
+| D27 | A pill's default dimensions can disagree with its custom text renderer                                                           | packages/text/src/renderLabel.ts:44 (renderLabel)                     |     6 |     1 | low      |
+| D28 | A separately styled newline changes the height of preceding Markdown text                                                        | packages/text/src/markdownText.ts:180 (layoutCanvasRuns)              |     6 |     2 | medium   |
+| D29 | Standalone zero-width break markers receive tracking in 2D measurement                                                           | packages/text/src/measure/measureText.ts:40 (measuredWidth)           |     6 |     1 | medium   |
+| D30 | CRLF pastes inflate cheap line bounds by a row per newline                                                                       | packages/text/src/measure/lineBounds.ts:180 (addText)                 |     7 |     2 | low      |
+| D31 | Measuring consecutive tabbed lines rescans earlier lines' tabs                                                                   | packages/text/src/measure/measureText.ts:103 (measureText)            |     7 |     3 | medium   |
+| D32 | Cheap bounds use the original size of shrink-to-fit text                                                                         | packages/text/src/measure/lineBounds.ts:235 (textLineBounds)          |     9 |     1 | medium   |

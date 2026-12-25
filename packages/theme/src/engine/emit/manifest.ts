@@ -1,8 +1,8 @@
 import { getOwn } from '@weasel-js/registry';
-import { fullAxisChoice, pickAll } from '../../axes.ts';
-import { resolveTokens } from '../../dtcg/resolve.ts';
+import { fullAxisChoice, pickAll } from '../../model/axes.ts';
+import { resolveTokens } from '../../model/dtcg/resolve.ts';
 import { TOKEN_HOOKS } from '../../hooks.ts';
-import { tokenGroupOf } from '../../tokenGroup.ts';
+import { tokenGroupOf } from '../../model/tokenGroup.ts';
 import type { EmitInput } from './css.ts';
 
 const row = (

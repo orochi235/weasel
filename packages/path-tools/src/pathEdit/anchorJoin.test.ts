@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PathBuilder, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
+import { PathBuilder, pathToAnchors, spiroControlPath, type AnchorSet, type PolygonPath, type SpiroPoint } from '@weasel-js/geom';
 import type { ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { createEditAnchorsDepForTests as makeEditAnchorsDep } from '@weasel-js/core/test-seams';
 import { averageAnchorsAction, joinAnchorsAction } from './anchorJoin';
+import { anchorEditWouldChange, commitAnchorEdit } from './anchorEditing';
+import { spiroNodeData } from '../spiro/spiroShape';
+import { spiroExtension } from '../spiro/spiroRepresentation';
 
 /** Two open lines in one path: (0,0)→(10,0) and (20,10)→(30,10). Flat 0..3. */
 function twoLines(): PolygonPath {
@@ -102,5 +105,64 @@ describe('joinAnchorsAction', () => {
     const open = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).build();
     expect(joinAnchorsAction.enabled!(setup(open, [0, 1]).deps)).toBe(ActionDisabledReason.NotApplicable);
     expect(joinAnchorsAction.enabled!(setup(open, [0]).deps)).toBe(ActionDisabledReason.SelectionRequired);
+  });
+});
+
+describe('join availability agrees with its commit', () => {
+  it('is off where an extension refuses the reversed origins the commit would carry', () => {
+    // Joining the two starts turns one line around.
+    const refusesReversal = {
+      id: 'no-reverse',
+      finishEdit: (_node: unknown, path: unknown, origins?: readonly ({ reversed?: true } | null)[]) =>
+        (origins?.some((o) => o?.reversed) ? null : { path }),
+    };
+    const commits: unknown[] = [];
+    const dep = makeEditAnchorsDep({
+      editingId: 'p1',
+      getEditablePath: () => twoLines(),
+      finishEdit: (_id, path, origins) => (refusesReversal.finishEdit(null, path, origins) ? { path, others: [] } : null),
+      applyEdit: (...a) => { commits.push(a); },
+    });
+    dep.setSelectedAnchors([0, 2]);
+    expect(joinAnchorsAction.enabled?.({ editAnchors: dep } as never)).toBe(ActionDisabledReason.NotApplicable);
+    run(joinAnchorsAction, { editAnchors: dep } as never);
+    expect(commits).toEqual([]);
+  });
+});
+
+describe('an anchor edit the node would store as it is', () => {
+  // A spiro solves only through its points' positions, so a handle an edit adds is dropped by storing it.
+  const contour = {
+    closed: false,
+    points: [{ x: 0, y: 0, kind: 'corner' }, { x: 100, y: 100, kind: 'smooth' }, { x: 200, y: 0, kind: 'corner' }] as SpiroPoint[],
+  };
+  const spiro = () => {
+    const { path, representation } = spiroNodeData([contour]);
+    const commits: unknown[] = [];
+    const dep = makeEditAnchorsDep({
+      editingId: 'n',
+      extensions: [spiroExtension],
+      getNodeShape: () => ({ pose: path, data: { representation } }),
+      getEditablePath: () => spiroControlPath([contour]),
+      applyEdit: (...a) => { commits.push(a); },
+    });
+    dep.setSelectedAnchors([1]);
+    return { dep, deps: { editAnchors: dep } as never, commits };
+  };
+  const addHandle = (set: AnchorSet) => {
+    set.anchors[0]![1]!.outHandle = { x: 130, y: 100 };
+    return true;
+  };
+
+  it('is disabled, and commits nothing, under the spiro extension', () => {
+    const { dep, deps, commits } = spiro();
+    expect(anchorEditWouldChange(deps, addHandle)).toBe(false);
+    expect(commitAnchorEdit(dep, 'Add handle', addHandle)).toBe(false);
+    expect(commits).toEqual([]);
+  });
+
+  it('still counts an edit that moves a point', () => {
+    const { deps } = spiro();
+    expect(anchorEditWouldChange(deps, (set) => { set.anchors[0]![1]!.y = 120; return true; })).toBe(true);
   });
 });

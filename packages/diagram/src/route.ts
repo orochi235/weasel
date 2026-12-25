@@ -154,7 +154,9 @@ export interface PlannedRoutes {
 }
 
 /** Each edge's ports and waypoints: the author's where given, else the
- *  plan's. */
+ *  plan's. A label point goes only to an edge on the plan's waypoints, and
+ *  only where `plan.labels` holds one: a caller keeps there only the edges
+ *  that asked for room. */
 export function authoredOver(
   edges: readonly (RouteEdge & LayeredRoute)[],
   plan: PlannedRoutes,
@@ -164,9 +166,11 @@ export function authoredOver(
     const planned = plan.waypoints?.get(e.id);
     const fromPort = e.fromPort ?? ports?.from;
     const toPort = e.toPort ?? ports?.to;
-    const waypoints = e.waypoints ?? (planned !== undefined && planned.length > 0 ? planned : undefined);
+    // No waypoints at all is no route of the author's: layout owns it (`layoutOwnsRoute`).
+    const own = e.waypoints !== undefined && e.waypoints.length > 0 ? e.waypoints : undefined;
+    const waypoints = own ?? (planned !== undefined && planned.length > 0 ? planned : e.waypoints);
     // The room is beside layout's waypoints, not the author's.
-    const labelAt = e.waypoints === undefined && waypoints !== undefined ? plan.labels?.get(e.id) : undefined;
+    const labelAt = own === undefined && planned !== undefined && planned.length > 0 ? plan.labels?.get(e.id) : undefined;
     return [e.id, {
       ...(fromPort ? { fromPort } : {}),
       ...(toPort ? { toPort } : {}),

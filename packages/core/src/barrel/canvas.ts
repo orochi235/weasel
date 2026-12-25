@@ -142,16 +142,14 @@ export type { CanvasHelpers, CanvasViewHelpers, CanvasSurfaceHelpers } from '../
 export type { StandardSlotName, CustomLayerEntry } from '../canvas/layerSlots';
 export type { CanvasExtensionApi, CanvasIdReadOptions, CanvasViewHandle, SceneCanvasApi, ViewAt } from '../canvas/canvasExtension';
 // The in-flight gesture seam behind `CanvasHelpers.getGestureBounds()` /
-// `subscribeGestures()`. `<SceneCanvas>` wires it from its dispatcher; the types
-// are exported because `CanvasProps.gestureSource` names them.
+// `subscribeGestures()`. Exported because `CanvasProps.gestureSource` names them.
 export type { GestureSource, GesturePreviewSource } from '../canvas/gestureBounds';
 export { resolvePreviews, flattenPreviews } from '../interactions/actions/resolvePreviews';
 export type { PreviewNode } from '../interactions/actions/resolvePreviews';
 export { publishPreviews } from '../canvas/publishPreviews';
 // The overlay half of the same seam: what an in-flight gesture paints beside
-// the scene, resolved to world geometry — every variant of it, with no
-// `DrawCommand` and no style, so a renderer that is not core's can read them
-// all. `OverlayRole` is the whole of what an action says about appearance.
+// the scene, as data with no `DrawCommand` and no style, so a renderer that is
+// not core's can read it. Each variant's coordinates are on `ResolvedOverlay`.
 export { createPathOverlay, pathOverlayRoleStyle } from '../canvas/pathOverlay';
 export type { PathOverlay, PathOverlayOptions, PathOverlayStyle, TransientPath } from '../canvas/pathOverlay';
 export { resolveOverlays } from '../interactions/actions/resolveOverlays';
@@ -165,12 +163,11 @@ export type {
 } from '../canvas/insertPreviewExtent';
 
 // ─── External-content ingestion ──────────────────────────────────────────────
-// OS file drop / clipboard paste / file picker → content-handler registry.
-// A canvas routes arrivals through `<SceneCanvas ingestion={…}>` and
-// `SceneCanvasApi.ingest`; the kit's handlers come with `@weasel-js/editing`'s
-// `presets.ingest`. `contentHandlerRegistry` lists and watches what is
-// registered. The pipeline itself (`runIngest`, `handlersFor`, `couldClaim`) is
-// on this entry too, from `editingSeams`, for actions that route an arrival.
+// Content arriving by OS drop, clipboard paste, or the file picker, and the
+// content-handler registry it is routed to. What routing needs is on
+// `SceneCanvasIngestion.handlers` and `SceneCanvasApi.ingest`. The pipeline
+// itself (`runIngest`, `handlersFor`, `couldClaim`) is on this entry too, from
+// `editingSeams`, for actions that route an arrival.
 export {
   registerContentHandler,
   contentHandlerRegistry,

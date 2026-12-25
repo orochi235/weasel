@@ -6,14 +6,13 @@ import { Bar, type BarOrientation } from '@weasel-js/ui/components/Bar';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
 import { ColorModeControl } from '@weasel-js/ui/components/ColorModeControl';
 import { Field } from '@weasel-js/ui/components/Field';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import type { DockBar } from '@weasel-js/ui/components/ToolbarDock';
 import { icon } from '../../icons.gen';
 import { ActionButton } from './ActionButton';
+import { BoxColorSlider } from './BoxColorSlider';
 import type { StoatLayer } from './Stoat';
 import { ID } from './document';
 import type { StoatData } from './drawBox';
-import { BOX_COLORS, colorIndexOf, setBoxColor } from './edits';
 import { GridField } from './GridField';
 import type { StoatPrefs } from './prefs';
 import { DOCKS, TOOLBARS, type ToolbarId } from './shell';
@@ -85,9 +84,8 @@ export function EditBar({ orientation, color, onColor }: EditBarProps) {
   );
 }
 
-/** Undo and redo, and a slider whose drag is one entry of the history. */
+/** Undo and redo, and Start's color slider, whose drag is one entry of the history. */
 export function HistoryBar({ orientation, scene }: { orientation: BarOrientation; scene: StoatScene }) {
-  const color = Math.max(colorIndexOf(scene, ID.start), 0);
   return (
     <Toolbar id="history" orientation={orientation}>
       <Bar.Group>
@@ -95,14 +93,7 @@ export function HistoryBar({ orientation, scene }: { orientation: BarOrientation
         <ActionButton id="redo" />
       </Bar.Group>
       <Field orientation="row" label="Start's color">
-        {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
-        <Slider
-          className="stoat-color"
-          min={0} max={BOX_COLORS.length - 1} step={1}
-          thumbs={[{ value: color, valueText: BOX_COLORS[color] }]}
-          onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-          onChange={() => scene.history.seal()}
-        />
+        <BoxColorSlider scene={scene} id={ID.start} />
       </Field>
     </Toolbar>
   );

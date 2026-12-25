@@ -215,7 +215,8 @@ function retain(hold: FaceHold): () => void {
  * permission prompt requires one, and without it the call rejects.
  *
  * Rejects when the API is missing or the user denies; neither leaves the
- * registry in a partial state.
+ * registry in a partial state. Guard the call with {@link canQueryLocalFonts}
+ * where the browser may lack the API.
  */
 export async function enableLocalFontOutlines(
   opts: LocalFontOutlinesOptions = {},

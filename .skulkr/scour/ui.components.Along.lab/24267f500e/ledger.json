@@ -1,0 +1,401 @@
+{
+ "area": "ui.components.Along.lab",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/Along/Along.module.css",
+  "packages/ui/src/components/Along/Along.stories.module.css",
+  "packages/ui/src/components/Along/Along.stories.tsx",
+  "packages/ui/src/components/Along/Along.tsx",
+  "packages/ui/src/components/Along/CurvedLabel.module.css",
+  "packages/ui/src/components/Along/CurvedLabel.stories.module.css",
+  "packages/ui/src/components/Along/CurvedLabel.stories.tsx",
+  "packages/ui/src/components/Along/CurvedLabel.tsx",
+  "packages/ui/src/components/Along/alongContext.ts",
+  "packages/ui/src/components/Along/arcInBox.ts",
+  "packages/ui/src/components/Along/boxPoint.ts",
+  "packages/ui/src/components/Along/index.ts",
+  "packages/ui/src/components/Along/layoutWidth.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1476492,
+   "minutes": 0.1203,
+   "at": "2026-12-23T23:36:55.806Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2450122,
+   "minutes": 1.0404,
+   "at": "2026-12-23T23:38:04.093Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.29706240000000006,
+   "minutes": 1.2693999999999999,
+   "at": "2026-12-23T23:39:28.024Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2756214,
+   "minutes": 1.0495333333333332,
+   "at": "2026-12-23T23:40:32.509Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.28463479999999997,
+   "minutes": 1.0951,
+   "at": "2026-12-23T23:41:46.655Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.27701600000000004,
+   "minutes": 1.0559166666666668,
+   "at": "2026-12-23T23:42:51.754Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Grapheme spans advance by rounded integer offsetWidth, accumulating spacing error along the arc",
+   "where": "packages/ui/src/components/Along/CurvedLabel.tsx:47",
+   "severity": "low",
+   "scenario": "A repeated grapheme with a 7.4px advance gets 7px per span, losing 0.4px of spacing for each span",
+   "fix": [
+    "packages/ui/src/components/Along/CurvedLabel.tsx"
+   ],
+   "size": "line",
+   "cause": "integer offsetWidth used for fractional advances",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Along",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Curved label glyph spacing accumulates integer rounding because each span's integer width is used as its advance on the track",
+   "where": "packages/ui/src/components/Along/CurvedLabel.tsx:47",
+   "severity": "",
+   "scenario": "A long curved label whose glyphs have fractional widths is spaced visibly tighter or looser than its glyphs require",
+   "cause": "integer span widths used as track advances",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A mounted curved label keeps its old bidi ordering after the bidi engine is registered or replaced, because visual order is memoized from only text and direction",
+   "where": "packages/ui/src/components/Along/CurvedLabel.tsx:38",
+   "severity": "low",
+   "scenario": "A bidi engine is registered late or replaced after mount; the label stays in the previous order even when it rerenders with the same text and direction",
+   "cause": "memo dependencies omit the bidi engine",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D4",
+   "claim": "Along makes ordinary child controls unclickable",
+   "where": "packages/ui/src/components/Along/Along.module.css:4 (.along)",
+   "severity": "medium",
+   "scenario": "Render a native button inside Along. It inherits pointer-events: none and a mouse click passes through it, although Along documents that controls that do not follow the shape behave as they do outside Along. The overlay should pass through empty space while the button remains clickable.",
+   "size": "design",
+   "cause": "overlay hit-test exclusion inherits into arbitrary children",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Along/Along.tsx",
+    "packages/ui/src/components/Along/Along.module.css"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A full-turn span can produce an almost zero-length track",
+   "where": "packages/ui/src/components/Along/arcInBox.ts:12 (arcInBox)",
+   "severity": "medium",
+   "scenario": "Set at to 180.1 and span to '360deg' on a clockwise arc. The wrapped start is approximately 0.09999999999999432 and the wrapped end approximately 0.10000000000002274. arcShape treats the tiny positive difference as the sweep of an open arc. The requested track should be a closed circle with its seam opposite at.",
+   "size": "line",
+   "cause": "independently rounded full-turn endpoints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Along/arcInBox.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "SVG controls in a same-origin iframe lose rotated pointer mapping",
+   "where": "packages/ui/src/components/Along/boxPoint.ts:10 (boxPoint)",
+   "severity": "medium",
+   "scenario": "Portal a curved Slider from the main window into a same-origin iframe, as the UI package supports for its overlays, and rotate an ancestor in the iframe. The slider's SVG band belongs to the iframe's realm and fails the main window's instanceof check. Drag coordinates use the axis-aligned bounding box fallback and map to the wrong point on the track. They should use the band's inverse screen matrix.",
+   "size": "line",
+   "cause": "SVG detection uses the caller's realm",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Along/boxPoint.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "CurvedLabel leaves the circle when its offset moves text across a full turn's seam",
+   "where": "packages/ui/src/components/Along/CurvedLabel.tsx:62 (CurvedLabel)",
+   "severity": "medium",
+   "scenario": "In the label story, select 360 degrees, start alignment, and a positive 80 px offset with the default box. Characters shifted before the seam go straight along the endpoint tangent, so the label visibly breaks away from the circle. The offset should move text along the closed track across the seam.",
+   "size": "line",
+   "cause": "placement uses open-end extension on a closed run",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Along/CurvedLabel.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "CurvedLabel can render upside-down text even at zero offset",
+   "where": "packages/ui/src/components/Along/CurvedLabel.tsx:66 (CurvedLabel)",
+   "severity": "medium",
+   "scenario": "In the story, choose a full turn centered at 0 degrees with start alignment. The run picks upright orientation at the top, but the first letters near the bottom get rotations near 180 degrees. The span uses the base placement class, which ignores the upright correction provided for those positions.",
+   "size": "design",
+   "cause": "span does not apply the per-position upright rotation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Along/CurvedLabel.tsx"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Border or padding changes can leave CurvedLabel's character widths stale",
+   "where": "packages/ui/src/components/Along/CurvedLabel.tsx:53 (CurvedLabel)",
+   "severity": "low",
+   "scenario": "Use the label's className to add horizontal padding to each character span in a highlighted state. The content width remains unchanged while the border box grows. The observer watches the content box, and changing the class alone does not rerun measurement, so character spacing and alignment still use the old widths.",
+   "size": "line",
+   "cause": "observer watches a different box from the one measured",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Widths below half a CSS pixel are rounded to zero before computed style is checked",
+   "where": "packages/ui/src/components/Along/layoutWidth.ts:10 (layoutWidth)",
+   "severity": "low",
+   "scenario": "Set the gap of a 300 px run row to 0.1%. The existing percentage-gap probe in useRunGap creates a block with width about 0.3 px. Its offsetWidth rounds to zero, so layoutWidth returns zero without reading the computed width. This drops the gap along the curved row while the straight CSS row can retain it.",
+   "size": "line",
+   "cause": "early zero return conflates a missing layout box with a fractional width",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "CurvedLabel's story allows an inset that collapses the label's arc",
+   "where": "packages/ui/src/components/Along/CurvedLabel.stories.tsx:27 (Default)",
+   "severity": "low",
+   "scenario": "Set Box to 160px and Inset to 80px using the story controls. The fitted radius is zero and the label still takes its curved placement path. There is no arc to follow, so glyphs run along tangents at the center. The story should constrain the inset to a range that leaves an arc to demonstrate.",
+   "fix": [
+    "packages/ui/src/components/Along/CurvedLabel.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "independent size and inset ranges",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "ui.components.Along",
+ "carried": {
+  "area": "ui.components.Along",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2129236,
+    "minutes": 0.11806666666666667,
+    "at": "2026-11-27T00:17:48.575Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ],
+  "lines": 2713
+ },
+ "firstArea": "ui.components.Along_1",
+ "reviewAt": "231a95a17b7ef3dd58bfcb7aaf8ae7a0bd7bd20b",
+ "fixMoves": [
+  {
+   "run": 515,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "to": "231a95a17b7ef3dd58bfcb7aaf8ae7a0bd7bd20b",
+   "kept": 0.98,
+   "gained": 1,
+   "lost": 19
+  }
+ ],
+ "lines": 333
+}

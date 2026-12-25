@@ -4,6 +4,34 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Prefs options that follow a parent (2026-12-24, pw account, from ~15:55 EST)
+
+Mike, word for word, in order:
+
+- "also add a p1 todo to add skulkr-style grouping and inheritance to prefs if we don't already have it"
+- "actually let's design that p1"
+- "ok. show me an example of an implementation, presuming A" (A: options have parents and storage stays flat)
+- "write the spec", then "approved" (the spec), then "hand off and then do subagents" (his go on the plan)
+
+**Plan:** `docs/superpowers/plans/2026-12-24-prefs-lineage.md`, six tasks in order. **Spec:**
+`docs/superpowers/specs/2026-12-24-prefs-lineage-design.md`. Run it with superpowers:subagent-driven-development, a fresh agent per
+task and a fresh reviewer after each.
+
+- **Nothing is built:** no branch or worktree yet. It goes on `prefs-lineage` in `.worktrees/prefs-lineage`, its install from
+  `node scripts/link-workspaces.mjs`, never `npm ci`.
+- **Done when** a pref resolves through three levels in the store, and the `StopGates` story has skulkr's Gates tab behavior from
+  `PrefsForm` with no inheritance code of its own.
+- **Stop for Mike after Task 5:** he sees the story, light and dark, before the branch merges. The dashed row and the notes are a
+  proposed look he has only seen as text.
+- **Told to Mike in the plan message, not objected to:** `store.resetReading`, which the spec lacks and the form needs.
+- **`ramps` is open at the same time** (next section) and touches paint and enum `ramp` swatches; this one adds `parent` and `groups` beside
+  them in `packages/prefs-schema/src/schema.ts`, so expect a small conflict there.
+- kouhai: t-1470 #build-prefs-lineage. Settle it when it lands.
+
+**Also open on this account:** `fix/stroke-tiny-dash` is ready but unmerged. 1689 has landed, so what's left is to reapply the stroke half of
+1917df7704 (the dash merge, taken out in f830f5d50e) on a new branch, then batch both. Not started, and Mike hasn't been asked to
+rank it.
+
 ## One ramp under gradients, color ramps, and data scales (2026-12-24, msb account, from ~14:55 EST)
 
 Mike, word for word, in order:
@@ -21,28 +49,24 @@ superpowers:subagent-driven-development, a fresh agent per task and a fresh revi
 `.worktrees/ramps/.superpowers/sdd/2026-12-24-ramps/progress.md` holds the pre-flight table, the rulings, and each task's state.
 Read it before dispatching anything; the next task is the first one it has no "complete" line for.
 
-- **Branch `ramps`, worktree `.worktrees/ramps`** (blits' `ramps` is merged and released). Its install comes from
-  `node scripts/link-workspaces.mjs`, never `npm ci`, and it is already done.
-- **Task 1 is done and on npm in blits 3.1.0**, with everything on blits' `main` and the companion packages on it. The type is
-  called `Ease`, which blits already had, not the plan's `RampEase`. The DevTools extension's build in `~/src/blits` still needs
-  redoing for 3.1.0 (`npm run build -w @blits/devtools`): the release ran in a clone, whose copy nobody loads.
-- **blits 3.1.0 copies a plain object that goes through `last()`,** so `scene.overrides.read` answered a new pose and path each
-  time, and caches keyed on them missed. Fixed on the branch (6e2bdf2400) by giving those channels a `copy` of their own.
-  **The published 2.1.0 packages have this fault with 3.1.0,** since their peer range admits it, until weasel's next release.
-- **weasel passes against blits' `main` as of f8f3bd1f2 with that fix**: typecheck, all of core, and the editing, kernel3d,
-  renderer, ui, diagram, and rig tests. The site, draw, forge, and browser projects have not run against it.
-- **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp, and OKLab and
-  OKLCH gradients may shift slightly, since the byte rounding goes.
-- **Next:** move the branch to blits 3.1.0 (peers `^3.1.0` where paint's new code needs it, dev pins exact, the lockfile by
-  `npm install --package-lock-only --ignore-scripts`), then Task 2. `~/src/blits`, which weasel is subscribed to, had a `dist`
-  from 2026-12-18 with no `sampler`, so a local test that needs it wants 3.1.0 unpacked into
-  `.worktrees/ramps/node_modules/@msb235/blits` and `CI=1`.
-- **Another session edits `~/src/blits` directly** ("Handoff status check"). Leave that tree alone; it was told to merge
-  `origin/main` after the release.
-- **To check after the merge:** `ColorRamp`'s `colors` becomes `stops`, so any project subscribed to weasel's checkout that writes
-  one (skulkr) breaks when `main` moves. Fix it in the same pass.
-- **skulkr:** done, a P2 in its `docs/TODO.md` (`ab62cc53`): size classes apart from their colors, which can be done now, and heat
-  schemes as `ColorRamp`s once weasel ships them.
+- **Branch `ramps`, worktree `.worktrees/ramps`.** Its install comes from `node scripts/link-workspaces.mjs`, never `npm ci`, and is
+  done, with blits 3.1.0 unpacked into its `node_modules/@msb235/blits`. A local test there needs `CI=1`, or it reads an old blits.
+- **Tasks 1 to 3 are done and reviewed clean:** `Ramp` in blits 3.1.0 (released), `ColorRamp` and the one color blend in paint, and
+  the renderer drawing from it. The branch is on blits 3.1.0: core, animator, and paint take `^3.1.0` as a peer.
+- **Next: merge `main` into `ramps`** (main has moved theme's files into `src/apply` and `src/engine`, which Task 5's file list
+  predates), then Task 4 (SVG, PDF, and the gradient editor), Task 5 (`rampScale`, `themeColorRamp`, the demo), and Task 6 (landing).
+  Each is a fresh implementer and then a fresh reviewer. The ledger lists what Task 4 owes beyond its brief.
+- **`.superpowers/sdd/2026-12-24-ramps/agent-rules.md`** is the rules file every brief points to: this machine, the fleet, commits.
+- Mike, 2026-12-24 ~19:45 EST, word for word: "pass the baton as needed between steps". So hand off between tasks without asking.
+- **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp; OKLab and OKLCH
+  gradients may shift slightly (only a clear-to-translucent OKLCH one did, by up to 4 of 255); mesh gradients ignore `hue` and
+  `ease`; one OKLCH blend alone is dearer (about 0.36 to 0.63 us, rough); gradient frame time is unchanged within noise.
+- **The published 2.1.0 packages have a fault with blits 3.1.0,** whose `last()` copies a plain object, so `scene.overrides.read` answers
+  a new pose each time. Fixed on the branch (6e2bdf2400), and out with weasel's next release.
+- **Not run yet on blits 3.1.0:** the site, draw, and forge projects. The batch run covers them.
+- **Pushing `main` needs Mike's word.** Merging to `main` goes through a batch whose fleet run is green.
+- Done elsewhere: skulkr has its TODO entry (`ab62cc53`); its code uses no `ColorRamp` as of 2026-12-24, so nothing breaks there when
+  `main` moves. `~/src/blits` belongs to another session ("Handoff status check"): leave that tree alone.
 - kouhai: t-1450 #build-the-ramps is this arc. Settle it when it lands.
 
 ## Shared source for Stoat's guide steps, and subscribe-blits (2026-12-24, msb account, from ~13:05 EST)
@@ -91,14 +115,45 @@ then a `--since` run over `main`'s later commits), at 0cc5523686; recorded at 78
 showed subscribe-blits was green on msb5 only because studio has no `~/src/blits`: subscribed, alpo's vite plugin writes tsconfig
 paths at each vitest start, and `ALPO=npm` left an earlier run's paths in place, so teitou's October `~/src/blits` (0.11) reached
 the gate's typecheck. `.onto/tests` now runs `env CI=1` (33bc7b2a1c), and onto reads `CI=` on a suite's run line as alpo does
-(onto 2943e27). A node's stale library checkout can no longer fail a weasel run, but teitou's is still stale.
+(onto 2943e27). Skulkr's verify and preflight run vitest under `CI=1` too, since run 1693's verify went red on teitou's and msb-uai's
+stale `~/src/blits` (both fast-forwarded to cdd9122fd on 2026-12-24).
 
 **Guided drives, this account's.** Mike (~15:55 EST): "let's start running guided fixes again". 1688 (gestures.recognizer)
 landed and pushed at 580528db00; its D10 changeset is `patch`, because Mike said "that doesn't need a major bump" and "don't
 change the signature if it's worse that way" (`ClickMemory.last.pointerType` stays required). **1689** (stroke.ribbon and
-stroke.trim, 17 defects) was landing via `skulkr scour drive 1689 --land` at the handoff, log
-`/private/tmp/claude-501/s/926210032702/scratchpad/land-1689.log`: check `skulkr scour drive ls`; not landed means fix
-by the log and `--land` again (a `--land` stopped midway removes the run's worktree; the branch survives, so re-add it).
+stroke.trim, 17 defects) landed and pushed at a3f68d221a. 1692 (plot.xychart with radar, timeline and sankey, 9 defects) landed and pushed at a8d73a2957; its
+D24/D31 binning is slower on a line that leaves the plot at every sample (100k samples: 31.9 → 57.9 ms, teitou,
+runs in `/private/tmp/claude-501/s/914385021829/scratchpad/bench1692/`), the price of not joining pieces, stated in
+its commit. 1693 (ui.components.LayerList with Along.lab, 18 defects) was landing again at the handoff after its
+first verify went red on stale node blits; check `skulkr scour drive ls`. Not landed means take the area up again with `skulkr scour drive <area>` and `--land`.
+`fix/stroke-tiny-dash` is unblocked now that 1689 landed (reapply the stroke half of 1917df7704 on a new branch);
+asked Mike whether this account takes it or leaves it for the pw account.
+**Standing order (Mike, 2026-12-24 evening): "we should be running multiple parallel guided fix rounds and passing the
+baton until the queue is empty", then "keep the fix runs going, 4 at a time. landing doesn't count" and "kill the
+landing drain, we'll land them from here".** The automatic fix drain (was pid 19347) is stopped, and so are its four
+guide-chapter fix runs (Mike: "Stop the fix runs"; their branches are kept). Fixers no longer land: each subagent stops
+green on its branch, and this session runs `skulkr scour drive <N> --land --tenant weasel` (detached, log to
+scratchpad), several at once (they share landing trains). Keep four drives FIXING; landings don't count against that.
+The fixer brief is `/private/tmp/claude-501/s/914385021829/scratchpad/fixer-brief.md` (copy it forward: `env CI=1` on
+fleet test runs, the core-exports inventory trap, no `--land`, plain `git commit` with `Defect:` trailers).
+
+State at the baton pass (check `skulkr scour drive ls`; landing logs are `land-<N>.log` in the scratchpad above):
+- Landed from here: 1689, 1692, 1693, 1699, 1700, 1701, 1703, 1706, 1707, 1709. Since 1706 skulkr HOLDS each landing's push,
+  because main carries this session's unpushed 2f04d32cc7 (README untangle) and handoff commits: asked Mike whether to
+  push main; nothing reaches origin until someone does.
+- Landing (detached `--land`, may have finished): 1710, 1713 (second try), 1714 (theme.engine, one `major`), 1715
+  (second try), 1717 (actions.deps+viewport, two `major`), 1718 (labkit controls). A `--land` whose verify goes red: hand
+  the failures to a fresh fixer subagent with the brief, then `--land` again.
+- 1716 (minimap): verify red on one `ci-checks.gate.ts` step; its fixer was finding it at the pass. If that subagent is
+  gone, take the drive back up (`skulkr scour drive minimap.canvas`) and fix.
+- 1719 (devtools registry+dispatch, 21 fixed, one `major`): green on scour1719-group-b1 at c31429f904, land it.
+- Fixing (subagents that die with this session; their committed work survives, take each up with
+  `skulkr scour drive <area>` and a new fixer): labkit.annotations.part1, Along.textRuns.
+- Waiting on Mike: push main?; 1709's unexplained +13-15% on wrapped non-kerning `textLineBounds` (landed); whether this
+  account takes `fix/stroke-tiny-dash`; 1717's asked D4 (rehomedFollowers under landed roots changes seven callers in
+  core and editing; run it as its own drive over core.core.pages plus editing's move/swap/group commits?).
+- skulkr main has ae74c501 (environmental verifies) and 7c6dbe6e (landing holds its push when main holds others'
+  unpushed commits); weasel's config sets `checks.verify.env` CI=1 (ab9546a975).
 Next drives: pick non-guide areas from `skulkr scour fix ls --tenant weasel` that no run holds (`hybrid.mjs --plan`
 offers only guide chapters, still off until `guide-shared` lands), `skulkr scour drive <area>`, one subagent per drive
 (at most two at once), then `drive --land`. A fixer brief: no local vitest/tsc/build/install, one `onto do --kind test`
@@ -109,8 +164,8 @@ should be split into several pieces, no?". Splitting means moving files into top
 step 2). **theme:** branch `theme-topics` (`.worktrees/theme-topics`) moves `packages/theme/src` into `model/`, `values/`,
 `apply/` (2f2a5f6649, its `test:fleet` green) and drops `generated/` from skulkr's partition (da1b579539; the only
 `generated/` under the roots). Areas become theme 2,288, theme.engine 3,526, theme.model 1,200, theme.values 857 lines.
-To do: batch it (merge `main`, `test:fleet -- HEAD --since 2f2a5f6649`, then `test:batch`), fast-forward, then
-`skulkr scour carry` for theme.dtcg's ledger. Not done, Mike's call: `minFiles: 10` folds apply/hooks/prefs into `theme`;
+Landed at 80f4557f72 (`test:batch` green at 16af2973d9, then `--since` green over 1686/1687), not pushed;
+`skulkr scour carry` retired theme.dtcg, theme.prefs and theme.themes into the new areas. Not done, Mike's call: `minFiles: 10` folds apply/hooks/prefs into `theme`;
 4 would split them but takes the repo from 327 areas to 516. **text.layout** (4,872 lines) waits for its drain fix run to
 land (kouhai t-1448).
 
@@ -128,8 +183,8 @@ The windease 3 upgrade is landed and pushed (labkit and ui take `^3.0.0`).
 ## This account's guided rounds (2026-12-24, pw account, from 12:25 EST): 1686 and 1687
 
 Mike: "let's start doing guided fix sessions, making sure we're not stepping on the other account's". 1678 and 1679 landed and are
-recorded (968c8fbd69), not pushed by this session. This session holds 1686 (pdf.objects, pdf.resources) and 1687 (labkit.undo,
-labkit.dragging). `skulkr scour drive ls --json` names each run's holder. `hybrid.mjs --open` offers guide chapters first, which
+recorded (968c8fbd69). 1686 (pdf.objects, pdf.resources) and 1687 (labkit.undo, labkit.dragging) landed and are recorded
+(8e559514fd). This account holds no guided run. `skulkr scour drive ls --json` names each run's holder. `hybrid.mjs --open` offers guide chapters first, which
 the msb account is unifying on `guide-shared`, so pick areas by hand with `group.sh`. To record a hand-landed guided run:
 `record-guided.mjs <session> <run>:<first area>` (path under "Open" below), then `skulkr scour land --hand`.
 

@@ -1,4 +1,5 @@
 /** Edits to a timeline, as plain data in and out. Periods are counted flat, left to right across every section. */
+import { withOptional } from '../editing/lists';
 import type { TimelineData, TimelinePeriod, TimelineSection } from './types';
 
 /** Where the `period`th period, counted flat, sits: its section and its place in it; `null` past the last. */
@@ -30,13 +31,15 @@ function withPeriod(data: TimelineData, at: { section: number; index: number }, 
   };
 }
 
-/** `data` with section `section` named `name`, trimmed. An empty name changes nothing. Throws on a section it does not hold. */
-export function setTimelineSectionName(data: TimelineData, section: number, name: string): TimelineData {
+/** `data` with section `section` named `name`, trimmed. An empty name drops the first section's name, leaving the
+ *  periods before any heading, and changes nothing on a later section, which always has one. Throws on a section it
+ *  does not hold. */
+export function setTimelineSectionName(data: TimelineData, section: number, name: string | undefined): TimelineData {
   const target = data.sections[section];
   if (target === undefined) throw new Error(`setTimelineSectionName: the timeline holds no section ${section}`);
-  const text = name.trim();
-  if (text === '' || text === target.name) return data;
-  return { ...data, sections: data.sections.map((s, i) => (i === section ? { ...s, name: text } : s)) };
+  const next = name?.trim() || undefined;
+  if ((section !== 0 && next === undefined) || target.name === next) return data;
+  return { ...data, sections: data.sections.map((s, i) => (i === section ? withOptional(s, 'name', next) : s)) };
 }
 
 /** `data` with period `period`'s label set to `label`, trimmed. An empty label changes nothing. */

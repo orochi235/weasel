@@ -1,12 +1,12 @@
-import { enumerateAxisChoices, axisChoiceKey } from '../axes.ts';
-import type { ThemeDefinition } from '../definition.ts';
+import { enumerateAxisChoices, axisChoiceKey } from '../model/axes.ts';
+import type { ThemeDefinition } from '../model/definition.ts';
 import { hexToRgb } from '../engine/color/oklch.ts';
 import { contrastOver, type Rgba } from './computedColor.ts';
 import { derive } from '../engine/derive.ts';
 import type { Lookup } from '../engine/merge.ts';
-import { resolveTheme, themeAxes } from '../resolveTheme.ts';
-import type { Theme } from '../theme.ts';
-import { GRADE_TOKENS, GRADES } from '../appearance.ts';
+import { resolveTheme, themeAxes } from '../model/resolveTheme.ts';
+import type { Theme } from '../model/theme.ts';
+import { GRADE_TOKENS, GRADES } from '../values/appearance.ts';
 
 /** Text, or a line, that has to read on every ground it is drawn on. Names are tokens, without the prefix. */
 export interface Pairing {

@@ -2,7 +2,7 @@
  * Edits to a radar's axes and curves as collections, their ids, and the chart's options, as plain data in and out.
  * Every curve holds a value on each axis, so an axis that comes, goes, or moves takes a value of each curve with it.
  */
-import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
+import { checkDistinctEnds, freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
 import type { RadarAxis, RadarCurve, RadarData } from './types';
 
 /** A curve's values stretched with zeros to the chart's axes. */
@@ -66,12 +66,14 @@ export function setRadarCurveId(data: RadarData, curve: number, id: string): Rad
   return curves === data.curves ? data : { ...data, curves };
 }
 
-/** `data` with option `key` set to `value`; `undefined` drops it, for its default. */
+/** `data` with option `key` set to `value`; `undefined` drops it, for its default. Throws a RangeError when `min` or
+ *  `max` would equal the other, explicit end. */
 export function setRadarOption<K extends 'min' | 'max' | 'ticks' | 'graticule' | 'showLegend'>(
   data: RadarData, key: K, value: RadarData[K] | undefined,
 ): RadarData {
   if (key === 'ticks' && value !== undefined && (!Number.isInteger(value) || (value as number) < 1)) {
     throw new Error(`setRadarOption: ticks is a whole number at least 1, and ${String(value)} is not`);
   }
+  if (key === 'min' || key === 'max') checkDistinctEnds(value as number | undefined, data[key === 'min' ? 'max' : 'min'], 'radar');
   return data[key] === value ? data : withOptional(data, key, value);
 }

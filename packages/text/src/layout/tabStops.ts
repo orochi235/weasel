@@ -21,6 +21,18 @@ export function tabAdvance(x: number, stop: number, min: number): number {
   return toNext < min ? toNext + stop : toNext;
 }
 
+/** Index in `tabs`, ascending entry indices, of the first at or past `at`; `tabs.length` for none. */
+export function firstTabFrom(tabs: readonly number[], at: number): number {
+  let lo = 0;
+  let hi = tabs.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (tabs[mid] < at) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
 /**
  * Width of entries `[start, end)` set on a line opening at `start`, with each
  * tab among them (`tabs`, ascending entry indices) run out to its stop.
@@ -42,9 +54,8 @@ export function widthWithTabs(
     piece?.(from, to, x);
     x += flatWidth(from, to);
   };
-  for (const t of tabs) {
-    if (t < start) continue;
-    if (t >= end) break;
+  for (let i = firstTabFrom(tabs, start); i < tabs.length && tabs[i] < end; i++) {
+    const t = tabs[i];
     lay(t);
     const { stop, min } = stopOf(t);
     x += tabAdvance(x, stop, min);

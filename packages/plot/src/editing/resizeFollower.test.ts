@@ -83,3 +83,21 @@ it.each([
   }
   expect(painted).toEqual(scene.childrenOf(root).map((id) => plotMarkKeyOf(scene.get(id)) ?? id));
 });
+
+it.each(['in place', 'reordered'])('keeps a hidden, locked title %s through a resize, previewed and committed', (where) => {
+  const { scene, follower, pose } = setup();
+  const title = scene.childrenOf(root).find((id) => plotMarkKeyOf(scene.get(id)) === 'title')!;
+  if (where === 'reordered') scene.reorder(title, scene.childrenOf(root).length - 1);
+  scene.setHidden(title, true);
+  scene.setLocked(title, true);
+  for (const node of follower.preview(new Map([[root, pose]]), new Map())) {
+    if ('index' in node && plotMarkKeyOf({ id: node.id, data: node.data }) === 'title') expect(node.hidden).toBe(true);
+  }
+  const writes = [ops.setPose({ id: root, from: scene.get(root)!.pose, to: pose })];
+  scene.applyBatch(follower.finish(writes, 'Resize')!, 'Resize', defaultCommitAdapter(scene as never));
+  expect(scene.get(root)!.pose.width).toBe(600);
+  expect(scene.get('p/title' as NodeId)).toMatchObject({ hidden: true, locked: true });
+  scene.undo();
+  expect(scene.get(title)).toMatchObject({ hidden: true, locked: true });
+  expect(scene.get(root)!.pose.width).toBe(400);
+});

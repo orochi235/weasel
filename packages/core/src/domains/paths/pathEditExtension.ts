@@ -21,6 +21,9 @@ export interface PathEditMark {
   owner: string;
   /** Which of its marks, in the extension's own numbering. */
   index: number;
+  /** What the mark stood for when it was selected, as its owner's {@link PathEditExtension.markIdentity} answered.
+   *  Path edit fills it in; a mark whose owner answers otherwise for `index` now reads as no mark selected. */
+  identity?: unknown;
 }
 
 /** The open path as an extension's marks and parts read it. */
@@ -175,6 +178,11 @@ export interface PathEditExtension {
    *  overlay's screen space) lands on, or -1. Asked when a click misses
    *  every anchor. */
   markAt?(target: PathEditTarget, toScreen: PathEditMarksCtx['toScreen'], screen: { x: number; y: number }): number;
+  /** What mark `index` of `node` stands for, undefined where `index` names none. A selected mark keeps it, and is
+   *  dropped once the answer for its index no longer equals it (`deepEqual`), as after an undo or another writer
+   *  changes the list it numbers: Delete then acts on nothing rather than on whatever now holds the index. Without
+   *  it a mark is its index alone. */
+  markIdentity?(node: PathEditTarget['node'], index: number): unknown;
   /** Remove mark `index` of the node `target` names, committing through
    *  `store`, or through `edit` where the change has to be finished by every
    *  extension as a path edit is. Delete in path edit calls it on the selected mark. */

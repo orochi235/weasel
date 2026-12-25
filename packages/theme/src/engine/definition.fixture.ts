@@ -4,8 +4,8 @@
  * some names are `Object.prototype` members. Test-only: nothing in the package imports it.
  */
 import * as fc from 'fast-check';
-import type { AxisDefs, Varying } from '../axes';
-import type { PinValue, SemanticRule, ThemeDefinition } from '../definition';
+import type { AxisDefs, Varying } from '../model/axes';
+import type { PinValue, SemanticRule, ThemeDefinition } from '../model/definition';
 
 export const AXES: AxisDefs = {
   mode: { default: 'dark', values: { dark: { scheme: 'dark' }, light: { scheme: 'light' } } },

@@ -4,6 +4,7 @@
  "files": [
   "packages/text/src/markdownText.ts",
   "packages/text/src/measure/graphemes.ts",
+  "packages/text/src/measure/lineBounds.ts",
   "packages/text/src/measure/lineBoxes.ts",
   "packages/text/src/measure/measureText.ts",
   "packages/text/src/measure/measureTextBounds.ts",
@@ -68,6 +69,50 @@
    "at": "2026-12-06T02:41:58.613Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5622122,
+   "minutes": 3.094666666666667,
+   "at": "2026-12-24T00:03:44.970Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4494498,
+   "minutes": 2.5076166666666664,
+   "at": "2026-12-24T00:06:18.735Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.40510690000000005,
+   "minutes": 1.9823,
+   "at": "2026-12-24T00:08:19.334Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.44970679999999996,
+   "minutes": 2.3214333333333332,
+   "at": "2026-12-24T00:10:41.936Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -566,6 +611,235 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "A face's cheap bounds can retain every requested font weight",
+   "where": "packages/text/src/measure/lineBounds.ts:60 (advancesOf)",
+   "severity": "medium",
+   "scenario": "A variable-font editor previews fractional weights while a text node is in the scene. Each distinct numeric weight allocates and retains another roughly 4.6 KiB Latin advance table, even when the requests resolve to the same registered face. Removing the node leaves the tables reachable until the process-wide font generation changes.",
+   "size": "function",
+   "cause": "unbounded cache keyed by requested face",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Cheap bounds can underestimate positive kerning",
+   "where": "packages/text/src/measure/lineBounds.ts:239 (textLineBounds)",
+   "severity": "medium",
+   "scenario": "Register a BMFont with half-em advances and a quarter-em positive kern on a pair such as A–B. A label containing six repetitions of AB has at least 7.5 em of advance in the exact layout, while the cheap bound allows 7.1 em. The right end can be excluded from the broad-phase hit test in the text painter. BMFont pair adjustments are used directly by layoutEntries, with no ceiling corresponding to the cheap bound's margin.",
+   "size": "design",
+   "cause": "fixed heuristic margin in place of a kerning bound",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Cheap bounds can measure a different discretionary hyphen from the one painted",
+   "where": "packages/text/src/measure/lineBounds.ts:83 (measure)",
+   "severity": "medium",
+   "scenario": "Wrap 'Sil\\u00adbe' at 1.8 em with half-em letters, a 1.2 em baked ASCII hyphen, no baked U+2010, and a 0.2 em fallback U+2010. The first line ends at the soft hyphen and extends to 2.7 em with the baked glyph. The cheap bound uses the fallback glyph and estimates 2.37 em for the longest word.",
+   "fix": [
+    "packages/text/src/layout/layoutEntries.ts"
+   ],
+   "size": "function",
+   "cause": "different native-versus-fallback glyph priority",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "RTL Markdown tabs can overflow a line that passed wrapping",
+   "where": "packages/text/src/markdownText.ts:171 (layoutCanvasRuns)",
+   "severity": "medium",
+   "scenario": "With a bidi engine, lay out 'אבגדהו\\tזח' at 110 px with 10 px letters and spaces and an eight-space tab stop. The logical-order width test fits both words at 100 px. In visual order, the two-letter word goes first, the tab advances to 80 px, and the six-letter word ends at 140 px. There is a valid break after the tab, so this overflow is avoidable.",
+   "fix": [
+    "packages/text/src/markdownLines.ts"
+   ],
+   "size": "design",
+   "cause": "tab widths computed in different orders for wrapping and placement",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A pill's default dimensions can disagree with its custom text renderer",
+   "where": "packages/text/src/renderLabel.ts:44 (renderLabel)",
+   "severity": "low",
+   "scenario": "Pass the renderer from createMarkdownRenderer for a two-line label such as 'Name\\nValue', without overriding the pill's height. The renderer paints two lines, but the pill uses one font size for its content height, so the second line falls outside the background.",
+   "size": "design",
+   "cause": "drawing callback supplies no dimensions to automatic background sizing",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A separately styled newline changes the height of preceding Markdown text",
+   "where": "packages/text/src/markdownText.ts:180 (layoutCanvasRuns)",
+   "severity": "medium",
+   "scenario": "Lay out runs [{ text: 'First' }, { text: '\\n', fontSize: 48 }, { text: 'Second' }] at the inherited size 16. The Markdown path includes the 48 px break in the first nonempty line's height and pushes the second line down. GL uses the break's size only for an empty line and holds the first line at 16 px. The same styled content gets different line spacing.",
+   "fix": [
+    "packages/text/src/markdownLines.ts"
+   ],
+   "size": "function",
+   "cause": "line-height span includes the terminating hard break on nonempty lines",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Standalone zero-width break markers receive tracking in 2D measurement",
+   "where": "packages/text/src/measure/measureText.ts:40 (measuredWidth)",
+   "severity": "medium",
+   "scenario": "Measure a string such as 'a\\u200bb' with positive tracking and a face with no glyph for the zero-width space. Canvas gives the marker zero glyph advance, but the count adds a tracking unit for it. GL leaves the missing glyph's slot untracked. The difference can push the following text to another line at the marker in 2D while GL keeps it on the first line.",
+   "size": "function",
+   "cause": "tracking is charged for a breakpoint with no glyph advance",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "CRLF pastes inflate cheap line bounds by a row per newline",
+   "where": "packages/text/src/measure/lineBounds.ts:180 (addText)",
+   "severity": "low",
+   "scenario": "Paste a multiline Windows text snippet into a top-aligned node. A two-line `A\\r\\nB` produces three rows of cheap bounds, and every additional CRLF adds another surplus row. The spatial index receives the oversized box even though layout recognizes CRLF as a single break.",
+   "size": "function",
+   "cause": "hard breaks counted by code point",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Measuring consecutive tabbed lines rescans earlier lines' tabs",
+   "where": "packages/text/src/measure/measureText.ts:103 (measureText)",
+   "severity": "medium",
+   "scenario": "Measure a pasted TSV with thousands of short rows, even at infinite width. Every row's span emission calls `widthWithTabs` with the entire document's tab list, and that helper walks all earlier tabs before the first tab on this row. Doubling the row count roughly quadruples the aggregate scan, delaying measurement on the UI thread.",
+   "fix": [
+    "packages/text/src/layout/tabStops.ts"
+   ],
+   "size": "function",
+   "cause": "per-line tab iteration restarts at document start",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Cheap bounds use the original size of shrink-to-fit text",
+   "where": "packages/text/src/measure/lineBounds.ts:235 (textLineBounds)",
+   "severity": "medium",
+   "scenario": "Set a long, unwrapped headline in a small box with fit 'shrink'. textLineBoxes lays it out at the fitted size, but textLineBounds returns the original headline's much larger extent. textPainter uses that extent for overflow, so a fitted headline can be treated as overflowing far outside its box.",
+   "size": "line",
+   "cause": "fit mode ignored",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -585,17 +859,25 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4235
  },
  "lines": 841,
  "firstArea": "text_2",
- "reviewAt": "5b5f2ee0badc43306cf9c80f25d51c98abb96076",
+ "reviewAt": "2aa809f10f5c244f6035cb33fb2850cf1befa294",
  "fixMoves": [
   {
    "run": 759,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "9d73d01a88e0d397777d74011712d7ed72b6130d",
+   "changed": true
+  },
+  {
+   "run": 765,
+   "after": 5,
+   "from": "5b5f2ee0badc43306cf9c80f25d51c98abb96076",
+   "to": "d4d995f81233ff71b786a43a318831b75710de2c",
    "changed": true
   }
  ],
@@ -608,6 +890,15 @@
    "from": "9d73d01a88e0d397777d74011712d7ed72b6130d",
    "to": "5b5f2ee0badc43306cf9c80f25d51c98abb96076",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "to": "2aa809f10f5c244f6035cb33fb2850cf1befa294",
+   "kept": 0.734,
+   "gained": 1
   }
  ]
 }

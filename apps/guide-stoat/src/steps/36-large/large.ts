@@ -27,11 +27,13 @@ export const GROUP_SIZE = {
   width: 2 * LARGE.groupPad + (LARGE.boxesAcross - 1) * LARGE.boxPitch.x + LARGE.box.width,
   height: 2 * LARGE.groupPad + (LARGE.boxesDown - 1) * LARGE.boxPitch.y + LARGE.box.height,
 };
-/** One page's size: its groups and the margin around them. It fits the canvas at about 11%. */
+/** One page's size: its groups and the margin around them. It fits the canvas at about 11%, at its full width. */
 export const LARGE_PAGE_SIZE = {
   width: 2 * LARGE.pageMargin + (LARGE.groupsAcross - 1) * LARGE.groupPitch.x + GROUP_SIZE.width,
   height: 2 * LARGE.pageMargin + (LARGE.groupsDown - 1) * LARGE.groupPitch.y + GROUP_SIZE.height,
 };
+/** How far out the main canvas may zoom: 2%. A page this size fits the narrowest canvas the panels leave just above it. */
+export const LEAST_ZOOM = 0.02;
 const BOXES_PER_GROUP = LARGE.boxesAcross * LARGE.boxesDown;
 const GROUPS_PER_PAGE = LARGE.groupsAcross * LARGE.groupsDown;
 

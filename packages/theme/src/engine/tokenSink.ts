@@ -1,5 +1,5 @@
 import { setOwn } from '@weasel-js/registry';
-import type { RawToken } from '../dtcg/types.ts';
+import type { RawToken } from '../model/dtcg/types.ts';
 import { listedSteps } from './steps.ts';
 import type { Issue, Layer, Provenance } from './types.ts';
 

@@ -1,7 +1,14 @@
-import { type PrefLeaf, prefAutoValue, prefCanAuto, prefStartsAuto } from '@weasel-js/prefs';
+import {
+  type PrefGroup,
+  type PrefLeaf,
+  prefAutoValue,
+  prefCanAuto,
+  prefStartsAuto,
+} from '@weasel-js/prefs';
+import { createPart } from '@weasel-js/registry';
 import type { ConfigAsker } from './asker';
 import { isAuto } from './auto';
-import { type ConfigLeafSchema, configLeafAt, configLeaves } from './leaves';
+import { type ConfigLeafSchema, configLeaves } from './leaves';
 import {
   configPathJoin,
   configValueAt,
@@ -77,6 +84,11 @@ export function resolveAutoConfig<TC>(
 
   const inFlight = new Set<string>();
   const done = new Set<string>();
+  const readable = new Set<string>();
+  for (const [path, resolve] of resolvers) {
+    if (resolve !== undefined || prefAutoValue(leaves.get(path) as PrefLeaf) !== undefined)
+      readable.add(path);
+  }
 
   const need = (path: string): void => {
     if (done.has(path)) return;
@@ -94,7 +106,7 @@ export function resolveAutoConfig<TC>(
       // Read `out` only after the resolver has run: it forces its own
       // dependencies, and each of those replaced `out`.
       const computed = resolve?.(
-        demand(() => out, { resolvers, need, resolving: inFlight, self: path }),
+        demand(() => out, { readable, need, self: path }),
         resolved.asker,
       );
       const value = prefAutoValue(leaf, computed);
@@ -110,67 +122,72 @@ export function resolveAutoConfig<TC>(
 }
 
 interface Demand {
-  resolvers: ReadonlyMap<string, Resolver | undefined>;
+  /** Every auto path a resolver may read, each with a resolver or an `auto.value`: one with neither reads as nothing,
+   *  so a view leaves it out. */
+  readable: ReadonlySet<string>;
   need: (path: string) => void;
-  resolving: ReadonlySet<string>;
-  /** The path whose resolver reads this config: its own key reads as absent, as `in` says, never as a cycle. */
+  /** The path whose resolver reads this config: it is left out, as `in` says, never a cycle. */
   self: string;
 }
 
 /**
- * The config a resolver reads. A key that is itself unpinned is forced before it is handed back, at any depth: a
- * group holding unpinned leaves comes back as a view of its own that forces them the same way. That is what makes
- * declaration order irrelevant and turns a genuine loop into a named error. Enumerating the config or testing a key
- * with `in` forces every such key first, except one already being resolved, which reads as absent. The resolver's
- * own key always reads as absent, so it can fall back on something else.
+ * The config a resolver reads: a plain object with no prototype, built from the schema's auto paths rather than from
+ * how far resolution has got. A pinned value is an own data property. An auto leaf is an own enumerable getter that
+ * forces it first, at any depth, and a group holding one is a getter for a view of the same sort, whether or not the
+ * stored config holds that group. The resolver's own path is left out, so it can fall back on something else.
+ *
+ * So `in` and `Object.keys` answer from the schema and force nothing, while reading a value, a spread, JSON or
+ * `structuredClone` forces what it reads. Declaration order never changes an answer: a read that reaches a path
+ * still being resolved is a real cycle, and throws naming it.
  */
 function demand(read: () => Record<string, unknown>, d: Demand, at = ''): Record<string, unknown> {
   const pathOf = (key: string): string => (at === '' ? key : `${at}.${key}`);
-  const settle = (key: string | symbol): void => {
-    if (typeof key !== 'string') return;
+  const prefix = at === '' ? '' : `${at}.`;
+  const group = (): Record<string, unknown> => {
+    const held = at === '' ? read() : configValueAt(read(), at);
+    return isRecord(held) ? held : {};
+  };
+  // What each key under `at` is: an auto leaf to force, or a group holding one.
+  const autoKeys = new Map<string, 'leaf' | 'group'>();
+  for (const path of d.readable) {
+    if (path === d.self || !path.startsWith(prefix)) continue;
+    const rest = path.slice(prefix.length);
+    const dot = rest.indexOf('.');
+    if (dot === -1) autoKeys.set(rest, 'leaf');
+    else if (!autoKeys.has(rest.slice(0, dot))) autoKeys.set(rest.slice(0, dot), 'group');
+  }
+
+  const out = Object.create(null) as Record<string, unknown>;
+  const define = (key: string, how: 'leaf' | 'group'): void => {
     const path = pathOf(key);
-    if (d.resolvers.has(path) && !d.resolving.has(path)) d.need(path);
+    let nested: Record<string, unknown> | undefined;
+    Object.defineProperty(out, key, {
+      enumerable: true,
+      get:
+        how === 'leaf'
+          ? () => {
+              d.need(path);
+              return ownAt(group(), key);
+            }
+          : () => {
+              nested ??= demand(read, d, path);
+              return nested;
+            },
+    });
   };
-  const holdsAuto = (path: string): boolean => {
-    for (const p of d.resolvers.keys()) if (p.startsWith(`${path}.`)) return true;
-    return false;
-  };
-  /** `value`, read at `key`, as the resolver sees it: a group holding unpinned leaves as a view forcing them. */
-  const view = (key: string | symbol, value: unknown): unknown => {
-    if (typeof key !== 'string' || !isRecord(value) || !holdsAuto(pathOf(key))) return value;
-    const group = (): Record<string, unknown> => {
-      const held = ownAt(read(), key);
-      return isRecord(held) ? held : {};
-    };
-    return demand(group, d, pathOf(key));
-  };
-  // A target of its own, never the config: every trap reads `read()`, and a frozen config as the target would
-  // make reporting a key a resolver has since written break the proxy's invariants.
-  return new Proxy({} as Record<string, unknown>, {
-    get(_target, key) {
-      if (typeof key === 'string' && pathOf(key) !== d.self && d.resolvers.has(pathOf(key))) {
-        d.need(pathOf(key));
-      }
-      return view(key, Reflect.get(read(), key));
-    },
-    has(_target, key) {
-      settle(key);
-      return Reflect.has(read(), key);
-    },
-    ownKeys() {
-      const prefix = at === '' ? '' : `${at}.`;
-      for (const path of d.resolvers.keys()) {
-        const rest = path.slice(prefix.length);
-        if (path.startsWith(prefix) && !rest.includes('.')) settle(rest);
-      }
-      return Reflect.ownKeys(read());
-    },
-    getOwnPropertyDescriptor(_target, key) {
-      settle(key);
-      const found = Reflect.getOwnPropertyDescriptor(read(), key);
-      return found && { ...found, value: view(key, found.value), configurable: true };
-    },
-  });
+  const stored = group();
+  for (const key of Object.keys(stored)) {
+    const how = autoKeys.get(key);
+    if (how !== undefined) define(key, how);
+    else
+      Object.defineProperty(out, key, {
+        value: ownAt(stored, key),
+        enumerable: true,
+        writable: true,
+      });
+  }
+  for (const [key, how] of autoKeys) if (!Object.hasOwn(out, key)) define(key, how);
+  return out;
 }
 
 /** A copy of `config` with the dotted path removed, copying every record on
@@ -187,18 +204,31 @@ function dropAtPath(config: Record<string, unknown>, path: string): Record<strin
   return { ...config, [head]: dropAtPath(child, rest.join('.')) };
 }
 
+/** What the schema `applyConfigWrite` writes under says: its leaves, and who asks a resolver seeding a pinned value. */
+export type ConfigWriteSchema = ConfigLeafSchema & { asker?: ConfigAsker };
+
+/** The leaves of a schema's group that can be auto, by path: those `resolveAutoConfig` honors. An object leaf's field
+ *  is no setting of its own, and a leaf that never opted in stays pinned. */
+const autoLeavesOf = createPart((group: PrefGroup): ReadonlyMap<string, PrefLeaf> => {
+  const map = new Map<string, PrefLeaf>();
+  for (const [path, leaf] of configLeaves(group)) if (prefCanAuto(leaf)) map.set(path, leaf);
+  return map;
+});
+
 /**
  * What writing `value` at `path` makes of a trial's raw config and its set of
- * unpinned paths. A write pins every leaf at or under `path`, except where it
- * holds the `AUTO` sentinel: that leaf joins the set and keeps what it last
+ * unpinned paths. A write pins every auto leaf at, under or above `path`, except where it
+ * holds the `AUTO` sentinel: a leaf that can be auto joins the set and keeps what it last
  * held, so a group's value can unpin some leaves and pin the rest in one write
- * (a reset). `AUTO` where `schema` has a group, or nothing, changes nothing
- * there: write it at each leaf, or a record of them. With no `schema`, every
+ * (a reset). `AUTO` anywhere else (a group, a leaf that never opted into auto, an
+ * object's field, or nothing) changes nothing there: write it at each leaf, or a record of them.
+ * Writing a field of an auto object pins the object from the value it reads while auto,
+ * so its other fields keep what its control showed. With no `schema`, every
  * path is taken as a leaf's. Both the store and the chrome go through this, so
  * they cannot disagree about what a write meant.
  */
 export function applyConfigWrite<TC>(
-  schema: ConfigLeafSchema | undefined,
+  schema: ConfigWriteSchema | undefined,
   config: TC,
   autoPaths: readonly string[],
   path: string,
@@ -206,29 +236,67 @@ export function applyConfigWrite<TC>(
 ): { config: TC; autoPaths: readonly string[] } {
   const sentinels: string[] = [];
   const held = configValueAt(config as Record<string, unknown>, path);
-  const stored = withoutAuto(value, path, held, sentinels);
-  const isLeaf = (p: string): boolean => !schema || configLeafAt(schema, p) !== undefined;
-  const left = sentinels.filter((p) => !isLeaf(p));
+  const stored = withoutAuto(value, path, held, sentinels, new Set());
+  const autoLeaves = schema && autoLeavesOf(schema.group);
+  const canAuto = (p: string): boolean => !autoLeaves || autoLeaves.has(p);
+  const left = sentinels.filter((p) => !canAuto(p));
+  // An auto leaf above the write, which a value written into it pins; `AUTO` written there pins nothing.
+  const above = isAuto(value)
+    ? []
+    : autoPaths.filter((p) => p !== path && isConfigPathUnder(path, p));
   const next = [
     ...autoPaths.filter(
-      (p) => !isConfigPathUnder(p, path) || left.some((at) => isConfigPathUnder(p, at)),
+      (p) =>
+        !above.includes(p) &&
+        (!isConfigPathUnder(p, path) || left.some((at) => isConfigPathUnder(p, at))),
     ),
-    ...sentinels.filter(isLeaf),
+    ...sentinels.filter(canAuto),
   ];
   const same = next.length === autoPaths.length && next.every((p) => autoPaths.includes(p));
+  if (isAuto(value)) return { config, autoPaths: same ? autoPaths : next };
+  let base = config;
+  for (const at of above) base = seededAt(schema, base, autoPaths, at);
   return {
-    config: isAuto(value) ? config : withConfigValueAt(config, path, stored),
+    config: withConfigValueAt(base, path, stored),
     autoPaths: same ? autoPaths : next,
   };
 }
 
-/** `value` with each `AUTO` sentinel in it replaced by what `held` has there, its path added to `sentinels`. */
-function withoutAuto(value: unknown, at: string, held: unknown, sentinels: string[]): unknown {
+/** `config` with the auto leaf at `at` holding what it reads while auto, where its resolver or `auto.value` gives a
+ *  value; as it was where none does, or with no schema to ask. */
+function seededAt<TC>(
+  schema: ConfigWriteSchema | undefined,
+  config: TC,
+  autoPaths: readonly string[],
+  at: string,
+): TC {
+  if (!schema) return config;
+  let reads: unknown;
+  try {
+    const resolving = { group: schema.group, asker: schema.asker } as ResolvedConfig;
+    reads = configValueAt(resolveAutoConfig(resolving, config, new Set(autoPaths)), at);
+  } catch {
+    // A cycle among the resolvers: the write still lands, over the raw value.
+    return config;
+  }
+  return reads === undefined ? config : withConfigValueAt(config, at, reads);
+}
+
+/** `value` with each `AUTO` sentinel in it replaced by what `held` has there, its path added to `sentinels`. A record
+ *  met again inside itself is left as it is, so a cyclic value is written rather than walked without end. */
+function withoutAuto(
+  value: unknown,
+  at: string,
+  held: unknown,
+  sentinels: string[],
+  walking: Set<object>,
+): unknown {
   if (isAuto(value)) {
     sentinels.push(at);
     return held;
   }
-  if (!isRecord(value)) return value;
+  if (!isRecord(value) || walking.has(value)) return value;
+  walking.add(value);
   let out: Record<string, unknown> | undefined;
   for (const [key, child] of Object.entries(value)) {
     const next = withoutAuto(
@@ -236,10 +304,12 @@ function withoutAuto(value: unknown, at: string, held: unknown, sentinels: strin
       configPathJoin(at, key),
       isRecord(held) ? ownAt(held, key) : undefined,
       sentinels,
+      walking,
     );
     if (next === child) continue;
     out ??= { ...value };
     setOwn(out, key, next);
   }
+  walking.delete(value);
   return out ?? value;
 }

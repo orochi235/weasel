@@ -5,8 +5,8 @@
  */
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { enumerateAxisChoices, isByAxis, pick, type AxisDefs, type Varying } from '../axes';
-import type { PinValue, ThemeDefinition } from '../definition';
+import { enumerateAxisChoices, isByAxis, pick, type AxisDefs, type Varying } from '../model/axes';
+import type { PinValue, ThemeDefinition } from '../model/definition';
 import { runs, tally, tokenName } from '../pbt.fixture';
 import { mergeChain } from './merge';
 
