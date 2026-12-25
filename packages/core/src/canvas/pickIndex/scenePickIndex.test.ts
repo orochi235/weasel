@@ -9,13 +9,13 @@ import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
 import { asNodeId } from 'core/scene/types';
-import { rectPath } from '@weasel-js/geom';
+import { rectPath, translate } from '@weasel-js/geom';
 import { applyOpsTo, createSetPoseOp } from 'core/ops';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { registerNodeShape } from 'canvas/NodeShape';
 import { pickWalk, scenePickSource, type PickQuery } from 'canvas/pickWalk';
 import { pointPick, regionPick } from './pickIndexFixture';
-import { pickIndexBuildCount } from './scenePickIndex';
+import { indexedCopies, pickIndexBuildCount } from './scenePickIndex';
 import { addOutsideSource, noteOutsideRead } from 'core/scene/outsideReads';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -215,6 +215,37 @@ describe('scenePickIndex freshness', () => {
       expect(indexed(scene, at(i * 10 + 5, 5))).toEqual(['a']);
     }
     expect(pickIndexBuildCount()).toBe(before);
+  });
+
+  it('stops counting a copying group once it is deleted, and counts it again on undo', () => {
+    const scene = sceneWith({ x: 0, y: 0, width: 20, height: 20 });
+    const g = asNodeId('g');
+    scene.add({ id: g, kind: 'group', layer: 'main', pose: { x: 200, y: 0, width: 20, height: 20 }, data: null, copiesFromPose: () => [translate(100, 0)] } as never);
+    pick(scene, at(10, 10));
+    expect(indexedCopies(scene, AUTO_POSE_DESCRIPTOR)).toBe(true);
+    const before = pickIndexBuildCount();
+    scene.remove(g);
+    expect(pick(scene, at(10, 10))).toEqual(['a']);
+    expect(indexedCopies(scene, AUTO_POSE_DESCRIPTOR)).toBe(false);
+    scene.history.undo();
+    pick(scene, at(10, 10));
+    expect(indexedCopies(scene, AUTO_POSE_DESCRIPTOR)).toBe(true);
+    expect(pickIndexBuildCount()).toBe(before);
+  });
+
+  it('forgets a copying group removed by a change it is not told the nodes of, once it builds again', () => {
+    const scene = sceneWith({ x: 0, y: 0, width: 20, height: 20 });
+    const g = asNodeId('g');
+    scene.add({ id: g, kind: 'group', layer: 'main', pose: { x: 200, y: 0, width: 20, height: 20 }, data: null, copiesFromPose: () => [translate(100, 0)] } as never);
+    pick(scene, at(10, 10));
+    expect(indexedCopies(scene, AUTO_POSE_DESCRIPTOR)).toBe(true);
+    const before = pickIndexBuildCount();
+    scene.remove(g);
+    scene.registerOp<null>('app:noop', { apply: () => {}, revert: () => {} });
+    scene.recordOp({ kind: 'app:noop', payload: null });
+    pick(scene, at(10, 10));
+    expect(pickIndexBuildCount()).toBe(before + 1);
+    expect(indexedCopies(scene, AUTO_POSE_DESCRIPTOR)).toBe(false);
   });
 
   it('a source with a custom getPose gets no candidates', () => {
