@@ -34,10 +34,14 @@ interface Room {
    *  what has baked again. */
   emptied: boolean;
   reclaimScheduled: boolean;
+  /** The glyphs the scheduled emptying is for. One whose bake is dropped before it runs no longer needs the room,
+   *  and an emptying left with none is not run. */
+  reclaimFor: Set<BmFontChar>;
 }
 
 const newRoom = (): Room => ({
   packer: new ShelfPacker(PAGE_SIZE, MAX_PAGES), settled: true, emptied: false, reclaimScheduled: false,
+  reclaimFor: new Set(),
 });
 const emptiedRoom = (): Room => ({ ...newRoom(), settled: false, emptied: true });
 
@@ -126,7 +130,10 @@ function roomOf(job: PendingBake): Room {
 /** Abandon the bakes still waiting for any of `chars`. */
 export function dropBakes(chars: ReadonlySet<BmFontChar>): void {
   pending = pending.filter((job) => !chars.has(job.char));
-  for (const char of chars) starved.delete(char);
+  for (const char of chars) {
+    starved.delete(char);
+    for (const room of [fieldRoom, colorRoom, sharpRoom]) room.reclaimFor.delete(char);
+  }
 }
 
 function bake(char: BmFontChar, raster: Raster, sharp: boolean, retried = false): void {
@@ -166,11 +173,17 @@ function noRoom(room: Room, job: PendingBake, empty: () => void): void {
     warnOnce(
       `weasel DynamicGlyphAtlas: more glyphs are in use at once than its pages hold ` +
       `(${MAX_PAGES} × ${PAGE_SIZE}²); the rest will not render.`);
-  } else if (!room.reclaimScheduled) {
+  } else {
+    room.reclaimFor.add(job.char);
+    if (room.reclaimScheduled) return;
     room.reclaimScheduled = true;
     if (job.retried) starvedRetry = 'emptying';
-    // An emptying that ran first has already replaced this room.
-    later(() => { if (roomOf(job) === room) empty(); });
+    later(() => {
+      // An emptying that ran first has already replaced this room.
+      if (roomOf(job) !== room) return;
+      room.reclaimScheduled = false;
+      if (room.reclaimFor.size > 0) empty();
+    });
   }
 }
 

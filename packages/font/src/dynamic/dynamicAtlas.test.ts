@@ -381,6 +381,33 @@ describe('full pages', () => {
     expect(warn.mock.calls.at(-1)?.[0]).toMatch(/more glyphs/);
   });
 
+  it('does not empty the pages for a glyph whose family is taken out before the emptying runs', () => {
+    const notified = vi.fn();
+    const kept = getDynamicFace('Big', 400, 'normal');
+    for (let i = 0; i < 4; i++) kept.requestGlyph(65 + i);
+    registerCanvasFont('Transient');
+    const transient = getDynamicFace('Transient', 400, 'normal');
+    expect(transient.requestGlyph(65).page).toBe(-1);
+    unregisterCanvasFont('Transient');
+    subscribeGlyphReady(notified);
+    vi.runAllTimers();
+    expect(kept.font.charMap.size).toBe(4);
+    expect(kept.requestGlyph(65).page).toBe(0);
+    expect(notified).not.toHaveBeenCalled();
+  });
+
+  it('empties the pages again for a later glyph once a cancelled emptying has passed', () => {
+    const kept = getDynamicFace('Big', 400, 'normal');
+    for (let i = 0; i < 4; i++) kept.requestGlyph(65 + i);
+    registerCanvasFont('Transient');
+    getDynamicFace('Transient', 400, 'normal').requestGlyph(65);
+    unregisterCanvasFont('Transient');
+    vi.runAllTimers();
+    expect(kept.requestGlyph(69).page).toBe(-1);
+    vi.runAllTimers();
+    expect(kept.font.charMap.size).toBe(0);
+  });
+
   it('does not empty the pages for a glyph no page could hold', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     __setGlyphRasterizerForTests({
