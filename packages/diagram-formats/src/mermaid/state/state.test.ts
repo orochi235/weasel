@@ -275,4 +275,3 @@ describe('writing what a Mermaid state pool holds outside its lanes', () => {
     expect(back.data.containers?.some((k) => (k.members ?? []).includes('s1') || (k.members ?? []).includes('inner'))).toBe(false);
   });
 });
-});
