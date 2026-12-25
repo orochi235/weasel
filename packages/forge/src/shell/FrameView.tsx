@@ -2,7 +2,7 @@ import { breadcrumb } from './breadcrumb';
 import './shell.css';
 import { useLatest } from '@weasel-js/core';
 import { type RenderContext, TrialIdContext, useLabContext } from '@weasel-js/labkit';
-import { type Dispatch, type RefObject, type SetStateAction, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type Dispatch, type RefObject, type SetStateAction, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
 import { useNearViewport } from '@weasel-js/react';
 import { IN_VIEW_MARGIN } from './inViewMargin';
@@ -132,8 +132,12 @@ export function FrameView(props: FrameViewProps) {
   const inView = useNearViewport(hostRef, IN_VIEW_MARGIN);
   const latestRef = useLatest({ ...props, ctx, globals, overrides, pool, lab, title });
   const [fault, setFault] = useState<Fault | null>(null);
-  // A loaded document stays hidden until its story has rendered, so a new trial never shows the blank page.
-  const [pending, setPending] = useState(true);
+  // A loaded document stays hidden until its story has rendered, so a new trial never shows the blank page. What is
+  // held is which frame rendered, not a flag for the view: a reload's or a new src's frame is another one, and pending
+  // from its first moment in the slot, in the commit that mounts it too.
+  const [renderedFrame, setRenderedFrame] = useState<HTMLIFrameElement | null>(null);
+  const setPending = useCallback((pending: boolean) => setRenderedFrame(pending ? null : iframeRef.current), []);
+  const pending = renderedFrame === null;
 
   const { connect, adopt, link } = useFrameLink({
     latest: latestRef,
@@ -170,8 +174,9 @@ export function FrameView(props: FrameViewProps) {
   );
 
   useEffect(() => {
-    iframeRef.current?.toggleAttribute('data-pending', pending && !fault);
-  }, [pending, fault, inView, src, generation]);
+    const frame = iframeRef.current;
+    frame?.toggleAttribute('data-pending', frame !== renderedFrame && !fault);
+  }, [renderedFrame, fault, inView, src, generation]);
 
   useEffect(() => {
     if (iframeRef.current) iframeRef.current.title = title;
