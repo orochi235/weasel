@@ -16,6 +16,20 @@ const sameRead = (a: Read, b: Read) =>
   a.writingMode === b.writingMode && a.direction === b.direction && a.decorationBreak === b.decorationBreak
   && a.vars.size === b.vars.size && [...a.vars].every(([key, value]) => b.vars.get(key) === value);
 
+/**
+ * What the lone `var()` `ref` holds at `cs`: the property's computed value, else its fallback, followed while that
+ * is itself one `var()`. A computed value is already substituted and each fallback is shorter than the reference
+ * holding it, so this ends. `''` where the chain ends with nothing set.
+ */
+export function substitute(ref: string, cs: Pick<CSSStyleDeclaration, 'getPropertyValue'>): string {
+  let value = ref;
+  for (let at = varReference(value); at; at = varReference(value)) {
+    value = cs.getPropertyValue(at.name).trim() || at.fallback;
+    if (!value) return '';
+  }
+  return value;
+}
+
 /** What {@link useResolvedPadding} answers. */
 export interface ResolvedPadding {
   padding: Padding;
@@ -50,8 +64,7 @@ export function useResolvedPadding(
     const vars = new Map<string, string>();
     const cs = refs.length > 0 || readMode ? getComputedStyle(el) : null;
     for (const ref of refs) {
-      const { name, fallback } = varReference(ref)!;
-      const value = cs!.getPropertyValue(name).trim() || fallback;
+      const value = substitute(ref, cs!);
       if (value) vars.set(ref, value);
     }
     const next: Read = {
