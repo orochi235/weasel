@@ -268,6 +268,47 @@ describe('pin.addPin', () => {
   });
 });
 
+describe('pin.addPin over several selected paths', () => {
+  function twoSquares(): S {
+    const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();
+    return createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      initial: [['a', 0], ['b', 150]].map(([id, x]) => ({
+        id: asNodeId(id as string), kind: 'mark' as const, layer: 'main' as const,
+        pose: { x: x as number, y: 0, width: 100, height: 100 }, data: { path },
+      })),
+    }) as unknown as S;
+  }
+  const pinAt = (scene: S, operands: string[], press: { x: number; y: number }) =>
+    (createAddPinAction().invoker as ImmediateInvoker).run(
+      { scene, operands: { get: () => operands, set: () => {}, clear: () => {} } } as never, { press },
+    );
+  const pinsOf = (scene: S, id: string) => {
+    const held = heldPathWarpOf(scene.get(asNodeId(id))!.data);
+    return held?.warp.kind === 'pin' ? held.warp.pins.length : 0;
+  };
+
+  it('adds the pin only to the separately warped path the click lands in', () => {
+    const scene = twoSquares();
+    pinAt(scene, ['a'], { x: 50, y: 50 });
+    pinAt(scene, ['b'], { x: 200, y: 50 });
+    expect(heldPathWarpOf(scene.get(asNodeId('a'))!.data)!.id).not.toBe(heldPathWarpOf(scene.get(asNodeId('b'))!.data)!.id);
+    pinAt(scene, ['a', 'b'], { x: 20, y: 20 });
+    expect([pinsOf(scene, 'a'), pinsOf(scene, 'b')]).toEqual([2, 1]);
+    // Inside neither: the nearest outline's warp, b's.
+    pinAt(scene, ['a', 'b'], { x: 140, y: 50 });
+    expect([pinsOf(scene, 'a'), pinsOf(scene, 'b')]).toEqual([2, 2]);
+  });
+
+  it('adds the pin to every path sharing the warp clicked', () => {
+    const scene = twoSquares();
+    pinAt(scene, ['a', 'b'], { x: 50, y: 50 });
+    expect(heldPathWarpOf(scene.get(asNodeId('a'))!.data)!.id).toBe(heldPathWarpOf(scene.get(asNodeId('b'))!.data)!.id);
+    pinAt(scene, ['a', 'b'], { x: 200, y: 80 });
+    expect([pinsOf(scene, 'a'), pinsOf(scene, 'b')]).toEqual([2, 2]);
+  });
+});
+
 describe('paths warped together', () => {
   /** Two 100×100 squares on `data.path`, `a` at the origin and `b` at (150, 0), both selected. */
   function pairScene(): S {

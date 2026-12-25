@@ -208,6 +208,25 @@ describe('a warp over selected text', () => {
     }
   });
 
+  it('converts the text for a pin only when the click picks the warp the text would join', () => {
+    const { scene, deps } = textScene();
+    scene.add({ id: asNodeId('p'), kind: 'mark', layer: 'default', pose: { x: 400, y: 0, width: 100, height: 100 }, data: { path: square(400) } } as never);
+    const pin = (ids: string[], press: { x: number; y: number }) =>
+      (createAddPinAction().invoker as ImmediateInvoker).run({ ...(deps as object), operands: createOperandList(ids.map(asNodeId)) } as never, { press } as never);
+    pin(['p'], { x: 450, y: 50 });
+    const pins = () => {
+      const held = heldPathWarpOf(scene.get(asNodeId('p'))!.data);
+      return held?.warp.kind === 'pin' ? held.warp.pins.length : 0;
+    };
+    expect(pins()).toBe(1);
+    pin(['p', 't'], { x: 420, y: 20 });
+    expect(pins()).toBe(2);
+    expect(scene.get(asNodeId('t'))?.data.text).toBe('Hi');
+    pin(['p', 't'], { x: 50, y: 50 });
+    expect(pins()).toBe(2);
+    expect(scene.get(asNodeId('t'))).toBeUndefined();
+  });
+
   it('converts the text when a pin is placed on it', () => {
     const { scene, deps } = textScene();
     (createAddPinAction().invoker as ImmediateInvoker).run(deps, { press: { x: 50, y: 50 } } as never);
