@@ -13,7 +13,6 @@ import { appendOverlayText } from './overlayBreaks';
 import { BREAK_ATTR, SHOWS_ATTR, walkOverlayNodes } from './overlayLines';
 import { docOf, isHtmlElement, isText } from './ownDocument';
 import { endsInHolder } from './overlayHolder';
-import { appendHung, HANG_ATTR, hungSpans, isHangPiece } from './overlayHang';
 import { cssFontVariant, cssTextTransform, EMPTY_STYLE, isSmallCapsPiece, styleStateFromElement, toRun, type StyleState } from './runStyle';
 
 /** What a run inherits from its node, for the overlay's small caps: which
@@ -105,10 +104,11 @@ function shownStandIn(doc: Document, source: string, shows: readonly Sized[]): H
   return stand;
 }
 
-/** Append `text` to `span`, its small-caps letters in pieces. */
+/** Replace `span`'s children with `text`, its small-caps letters in pieces. */
 export function writeSmallCaps(
-  span: Node, text: string, transform: TextTransform, lang: string | undefined, before: string, next: number,
+  span: HTMLElement, text: string, transform: TextTransform, lang: string | undefined, before: string, next: number,
 ): void {
+  span.replaceChildren();
   const doc = docOf(span);
   const pieces = smallCapsPieces(text, transform, lang, before);
   for (const [i, p] of pieces.entries()) {
@@ -121,15 +121,15 @@ export function writeSmallCaps(
   }
 }
 
-/** Whether a run's child holds only text: a text node, a `<br>`, a small-caps piece, a hang piece, a shown stand-in,
- *  or a break stand-in holding no element but a `<br>`. One an edit put styled text in is walked as any other element is, keeping
+/** Whether a run's child holds only text: a text node, a `<br>`, a small-caps piece, a shown stand-in, or a break
+ *  stand-in holding no element but a `<br>`. One an edit put styled text in is walked as any other element is, keeping
  *  that style. */
 function isFlat(n: ChildNode): boolean {
   if (isText(n)) return true;
   if (!isHtmlElement(n)) return false;
   if (n.tagName === 'BR' || n.hasAttribute(SHOWS_ATTR)) return true;
   if (n.hasAttribute(BREAK_ATTR)) return Array.from(n.children).every((c) => c.tagName === 'BR');
-  return isSmallCapsPiece(n) || isHangPiece(n);
+  return isSmallCapsPiece(n);
 }
 
 /** An overlay's source text, and where each text node and each `<br>` that reads as a line feed sits in it. */
@@ -172,18 +172,14 @@ function shapeOf(nodes: Iterable<ChildNode>, map: SourceMap): string[] {
     if (!el) { plain += isText(n) ? n.data : map.at.has(n) ? '\n' : ''; continue; }
     if (plain) out.push(`t${plain}`);
     plain = '';
-    out.push(
-      el.hasAttribute(BREAK_ATTR) ? `b${el.getAttribute(BREAK_ATTR)}:${el.innerHTML}`
-        : isHangPiece(el) ? `h${el.getAttribute(HANG_ATTR)}:${el.innerHTML}`
-          : `s${el.innerHTML}`,
-    );
+    out.push(el.hasAttribute(BREAK_ATTR) ? `b${el.getAttribute(BREAK_ATTR)}:${el.innerHTML}` : `s${el.innerHTML}`);
   }
   if (plain) out.push(`t${plain}`);
   return out;
 }
 
 /**
- * Put every run span's small-caps pieces, hang pieces and break stand-ins back where its text now needs them.
+ * Put every run span's small-caps pieces and break stand-ins back where its text now needs them.
  * Returns whether anything was rewritten, which moves the DOM selection: the
  * caller restores it by character offset. `base` is the node's style, whose
  * face a run naming none of its own is set in.
@@ -194,7 +190,6 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
   const map = mapSource(parent);
   // The caret holder follows no CR as the LF of a CRLF: it is written apart, and the text before it ends there.
   const source = endsInHolder(parent, map.text) ? map.text.slice(0, -1) : map.text;
-  const hung = hungSpans(source);
   /** Rewrite `nodes`, a stretch of text-only children, as the pieces its face and caps need: in a run span of its
    *  own when they sit outside one. */
   const normalizeText = (
@@ -205,14 +200,12 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
     const text = map.text.slice(start, end);
     const face = resolveRunFace(toRun(text, own), base);
     const synth = v === 'small-caps' && !hasOwnSmallCaps(face.fontFamily, face.fontWeight, face.fontStyle);
+    const next = source.charCodeAt(end);
     const holds = end > source.length;
     const shown = holds ? text.slice(0, -1) : text;
     let scratch = doc.createElement('span');
-    appendHung(scratch, shown, start, hung, (into, stretch, at) => {
-      const after = source.charCodeAt(at + stretch.length);
-      if (synth) writeSmallCaps(into, stretch, t, lang, map.text.slice(0, at), after);
-      else appendOverlayText(into, stretch, after);
-    });
+    if (synth) writeSmallCaps(scratch, shown, t, lang, map.text.slice(0, start), next);
+    else appendOverlayText(scratch, shown, next);
     if (holds) scratch.append('\n');
     if (synth) {
       let run = nodes[0].parentElement!;
@@ -238,7 +231,7 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
     el: HTMLElement, v: FontVariantCaps, t: TextTransform, lang: string | undefined, own: StyleState,
   ): void => {
     for (const piece of Array.from(el.children)) {
-      if (isHtmlElement(piece) && (isSmallCapsPiece(piece) || isHangPiece(piece)) && piece.children.length > 0) {
+      if (isHtmlElement(piece) && isSmallCapsPiece(piece) && piece.children.length > 0) {
         piece.replaceWith(...piece.childNodes);
         changed = true;
       }

@@ -1,8 +1,8 @@
 /**
  * DOM ↔ `StyledRun[]` serializers for the contenteditable overlay: a flat
  * sequence of `<span data-run>` elements, one per run, with hard breaks in
- * stand-ins (`overlayBreaks.ts`), small-caps letters in pieces
- * (`overlaySmallCaps.ts`), and the white space a line ends in hung (`overlayHang.ts`).
+ * stand-ins (`overlayBreaks.ts`) and small-caps letters in pieces
+ * (`overlaySmallCaps.ts`).
  */
 
 import { isSolidPaint, paintChipColor, resolveFill, tryParseColor, type Fill, type Paint, type ScreenLength } from '@weasel-js/paint';
@@ -19,7 +19,6 @@ import { appendOverlayText } from './overlayBreaks';
 import { walkOverlayNodes } from './overlayLines';
 import { docOf } from './ownDocument';
 import { endsInHolder } from './overlayHolder';
-import { appendHung, hungSpans } from './overlayHang';
 import { SMALL_CAPS_SCALE_PROPERTY, writeSmallCaps, type OverlayRunBase } from './overlaySmallCaps';
 
 export { charOffsetToDomPosition, domPositionToCharOffset } from './domOffsets';
@@ -92,22 +91,22 @@ export function writeRuns(
   const all = runs.map((r) => r.text).join('');
   // The caret holder follows no CR as the LF of a CRLF: it is written apart, and the text before it ends there.
   const source = held ? all.slice(0, -1) : all;
-  const hung = hungSpans(source);
   for (const run of runs) {
     const span = docOf(parent).createElement('span');
     span.setAttribute('data-run', '');
+    const next = source.charCodeAt(before.length + run.text.length);
     // An empty run after the holder's holds nothing of it.
     const holds = run.text !== '' && before.length + run.text.length > source.length;
     const text = holds ? run.text.slice(0, -1) : run.text;
     const face = resolveRunFace(run, base);
-    const synth = (run.fontVariantCaps ?? base.fontVariantCaps) === 'small-caps'
-      && !hasOwnSmallCaps(face.fontFamily, face.fontWeight, face.fontStyle);
-    if (synth) span.style.setProperty(SMALL_CAPS_SCALE_PROPERTY, String(smallCapsScaleFor(face.fontFamily, face.fontWeight, face.fontStyle)));
-    appendHung(span, text, before.length, hung, (into, stretch, at) => {
-      const next = source.charCodeAt(at + stretch.length);
-      if (synth) writeSmallCaps(into, stretch, run.textTransform ?? base.textTransform, run.lang ?? base.lang, all.slice(0, at), next);
-      else appendOverlayText(into, stretch, next);
-    });
+    if ((run.fontVariantCaps ?? base.fontVariantCaps) === 'small-caps'
+      && !hasOwnSmallCaps(face.fontFamily, face.fontWeight, face.fontStyle)) {
+      const scale = smallCapsScaleFor(face.fontFamily, face.fontWeight, face.fontStyle);
+      span.style.setProperty(SMALL_CAPS_SCALE_PROPERTY, String(scale));
+      writeSmallCaps(span, text, run.textTransform ?? base.textTransform, run.lang ?? base.lang, before, next);
+    } else {
+      appendOverlayText(span, text, next);
+    }
     if (holds) span.append('\n');
     before += run.text;
     // CSS as well as the pieces: it is what pasted markup says, and it gives a
