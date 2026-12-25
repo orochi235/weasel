@@ -24,14 +24,34 @@ describe('folding', () => {
     expect(container.firstElementChild).not.toHaveAttribute('data-collapsed');
   });
 
-  it('draws no twisty and no wrapper on a panel not asked to fold', () => {
-    const { container } = render(
+  it('draws no twisty on a panel not asked to fold, and an inert body', () => {
+    render(
       <PropertyPanel title="Shape">
         <input aria-label="Width" />
       </PropertyPanel>,
     );
     expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByLabelText('Width').parentElement).toBe(container.firstElementChild);
+    expect(screen.getByLabelText('Width').parentElement).not.toHaveAttribute('hidden');
+  });
+
+  it('keeps its children when disclosure is turned on and off', () => {
+    const panel = (collapsible: boolean) => (
+      <PropertyPanel title="Shape" collapsible={collapsible}>
+        <input aria-label="Width" />
+      </PropertyPanel>
+    );
+    const { rerender } = render(panel(false));
+    const input = screen.getByLabelText<HTMLInputElement>('Width');
+    fireEvent.change(input, { target: { value: 'typed' } });
+    input.focus();
+    rerender(panel(true));
+    expect(screen.getByLabelText('Width')).toBe(input);
+    expect(input).toHaveValue('typed');
+    expect(input).toHaveFocus();
+    rerender(panel(false));
+    expect(screen.getByLabelText('Width')).toBe(input);
+    expect(input).toHaveValue('typed');
+    expect(input).toHaveFocus();
   });
 
   it('leaves a controlled panel as it was told and reports the toggle', () => {

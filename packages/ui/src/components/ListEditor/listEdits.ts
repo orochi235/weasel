@@ -2,13 +2,13 @@ import { useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { activeNear, focusIsNowhere } from '../../focusNear';
 import type { useEntryDraft } from './entryDraft';
-import type { EntryId, EntryList, WriteEntries } from './entryIds';
-import type { useListFocus } from './listEntries';
+import type { EntryId, EntryList, WriteEntries } from '../../entryIds';
+import type { PendingFocus, useListFocus } from './listEntries';
 
 /** Adding, removing, and rewriting a list's entries, and the add menu as Enter in an entry opens it. */
 export function useListEdits<T>({ entries, write, draft, focus, canAdd, canRemove }: {
-  entries: EntryList<T>;
-  write: WriteEntries<T>;
+  entries: EntryList<T, PendingFocus>;
+  write: WriteEntries<T, PendingFocus>;
   draft: ReturnType<typeof useEntryDraft<T>>;
   focus: ReturnType<typeof useListFocus>;
   canAdd: boolean;

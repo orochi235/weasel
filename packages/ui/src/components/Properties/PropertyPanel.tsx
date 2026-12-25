@@ -20,7 +20,9 @@ export interface PropertyPanelProps extends PropertyMetricProps, AppearanceProps
    * Lets text inside the panel be selected and copied. A panel is chrome by
    * default, so a drag across it moves a slider rather than painting a
    * selection; a `debug` panel defaults to selectable, since what it shows —
-   * ids, keys, traces — is there to be copied.
+   * ids, keys, traces — is there to be copied. Unset, a panel nested in
+   * another takes the outer one's; set either way, it decides for its own
+   * contents.
    */
   selectable?: boolean;
   children: ReactNode;
@@ -28,6 +30,12 @@ export interface PropertyPanelProps extends PropertyMetricProps, AppearanceProps
 }
 
 const PanelNesting = createContext(false);
+
+/** Explicit either way, or a debug panel's default; unset, a panel inherits from the one around it. */
+function selectableAttr(selectable: boolean | undefined, stance: PropertyPanelProps['stance']): 'true' | 'false' | undefined {
+  if (selectable !== undefined) return selectable ? 'true' : 'false';
+  return stance === 'debug' ? 'true' : undefined;
+}
 
 /**
  * A titled panel holding property rows — the sidebar container the rest of
@@ -61,7 +69,9 @@ export function PropertyPanel(props: PropertyPanelProps) {
   const nested = useContext(PanelNesting);
   const fold = useTitledCollapse({ collapsible, defaultCollapsed, collapsed, onCollapsedChange, twisty: twistyShown }, title);
   // Hidden while open, a titled panel's twisty trails the header: the title sits where it does with no twisty.
+  // Beside actions it keeps its room after them, so showing it covers and moves none of them.
   const trailing = twistyShown === 'folded' && drawn(title);
+  const twistyClassName = trailing ? (drawn(actions) ? `${s.foldTwistyTrailing} ${s.foldTwistyBesideActions}` : s.foldTwistyTrailing) : undefined;
   const body = <PanelNesting.Provider value>{holdScope(props, children)}</PanelNesting.Provider>;
   return (
     <MotifFrame
@@ -70,11 +80,11 @@ export function PropertyPanel(props: PropertyPanelProps) {
       motif={motif}
       actions={actions}
       twistyAt={trailing ? 'end' : 'start'}
-      twisty={foldTwisty(fold, title, 'this panel', trailing ? s.foldTwistyTrailing : undefined)}
+      twisty={foldTwisty(fold, title, 'this panel', twistyClassName)}
       className={propertyMetricClass(s.panel, { spacing, align }, className)}
       attrs={{
         'data-nested': nested ? 'true' : undefined,
-        'data-selectable': (selectable ?? stance === 'debug') ? 'true' : undefined,
+        'data-selectable': selectableAttr(selectable, stance),
         'data-collapsed': fold.folded ? 'true' : undefined,
       }}
       stance={stance}
@@ -82,12 +92,11 @@ export function PropertyPanel(props: PropertyPanelProps) {
       emphasis={emphasis}
       tint={tint}
     >
-      {/* Folded contents stay mounted, so a control's local state survives. */}
-      {fold.folds ? (
-        <div className={s.panelBody} {...fold.body}>
-          {body}
-        </div>
-      ) : body}
+      {/* Folded contents stay mounted, so a control's local state survives. The body is always wrapped, so turning
+          disclosure on or off keeps its children's identity too. */}
+      <div className={s.panelBody} {...fold.body}>
+        {body}
+      </div>
     </MotifFrame>
   );
 }

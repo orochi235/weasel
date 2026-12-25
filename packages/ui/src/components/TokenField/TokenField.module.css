@@ -49,6 +49,9 @@
   text-transform: none;
   letter-spacing: normal;
   max-inline-size: 100%;
+  /* An unbroken label wraps inside the chip, its remove button on the last line, rather than overflowing the field:
+     an ellipsis would hide part of the value. */
+  overflow-wrap: anywhere;
 }
 
 .field .slot .token:not([data-grade]) {

@@ -55,6 +55,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1753): a `SpanStrip` or `SpanStrips` stays horizontal in a vertical
   page: `.strip` and `.stack` set `writing-mode: horizontal-tb` (direction stays inherited) and take the width
   their container gives them (`width: stretch`). Turning the strip to run time down the page was the alternative.
+## Audit scour fix 1754 (2026-12-25): TokenField
+
+- 2026-12-25 (the ruling's direction, scour fix 1754): a `TokenField`'s open editor holds its token by the entry ids
+  `ListEditor` uses (`useEntryIds`, now `packages/ui/src/entryIds.ts`), so a host's change around it, such as removing
+  an earlier token or remaking equal records, leaves it open on the same token, and its setter writes into the list
+  as it is when called. It closes when its token is gone, or when the change leaves it known only by place while
+  another entry is too. Closing on any change elsewhere (9a877be975, 2026-12-07) was the alternative; it lost the
+  edit on every refresh.
 
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
@@ -7528,8 +7536,10 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): in a map's editor, a stored row whose key is retyped to one that cannot be stored
   stands for its old entry while the owner refuses the write, so that entry gets no second row. A write the owner takes
   late, after drawing once with the old record, brings back the rows as they were typed.
-- 2026-12-23 (the fixer's call): in a `TokenField` with a `maxLength`, a paste holding commas is split first, and a token
-  past the limit stays in the field to be shortened, as text `create` refuses does. Any other paste is cut by the field.
+- 2026-12-23 (the fixer's call, rewritten 2026-12-25 by scour fix 1754's ruling): in a `TokenField` with a `maxLength`,
+  pasted, dropped or composed text is split at its commas, and a token past the limit stays in the field to be
+  shortened, as text `create` refuses does, a single pasted token included. The limit holds each token, not the
+  field: typing cannot grow a token past it.
 - 2026-12-23 (the fixer's call): a settings rail's resize handle runs from 120px to the widest rail its layout draws, at
   most 360px. A narrow form draws the owner's `railWidth` cut to that and reports nothing; a drag or a key there reports
   the narrower width, and one given up leaves `railWidth` as it was.

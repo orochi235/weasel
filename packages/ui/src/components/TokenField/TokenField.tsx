@@ -1,5 +1,7 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useLatest } from '@weasel-js/react';
 import { imeKey } from '@weasel-js/ui-input';
+import { type EntryId, useEntryIds } from '../../entryIds';
 import { inlineDirection } from '../../useRovingTabIndex';
 import f from '../Field/Field.module.css';
 import { useOpenToken } from './openToken';
@@ -36,8 +38,8 @@ export interface TokenFieldProps<T = string> extends HoldProps {
   maxItems?: number;
   /** Shown in the empty text field, whether or not there are tokens, to mark where a new one is typed. */
   placeholder?: string;
-  /** The most characters a typed token takes, counted as an `<input>`'s `maxLength` counts them. A longer one in
-   *  pasted text makes no token and stays in the field. */
+  /** The most characters a token takes, counted as an `<input>`'s `maxLength` counts them. Typing stops there; a
+   *  longer one pasted, dropped or composed makes no token and stays in the field. */
   maxLength?: number;
   /** Whether the token at `index` opens no editor. It can still be moved and removed. */
   locked?: (index: number) => boolean;
@@ -84,24 +86,41 @@ export function TokenField<T>({
   // Read-only, the chips still take focus so their values can be read.
   const reachable = hold.access.state !== 'disabled';
   const focus = useTokenFocus();
+  // Each chip's slot, which an open editor anchors to: unlike the badge, it is not replaced as removal comes and goes.
+  const slots = useRef<(HTMLElement | null)[]>([]);
+  // Each token's id, carried through the field's own edits and the host's changes, so an open editor follows its token.
+  const { entries, write } = useEntryIds<T>(value, onChange);
+  const { ids } = entries;
   const movable = reorder && !disabled;
   const removable = !disabled && value.length > minItems;
   const editable = (at: number): boolean => !disabled && at < value.length && locked?.(at) !== true;
-  const { open, edit, close } = useOpenToken(value, editable);
+  const { open, id: openId, edit, close } = useOpenToken(entries, editable);
   // A drag begun before the field was held drops nothing.
-  const { drag, ref, idOf } = useTokenDrag(value, (next, at) => { if (!movable) return; onChange(next); focus.request(at); }, edit);
-  const { draft, full, commit, type, paste, composition } = useTokenDraft({ value, onChange, create, maxItems, maxLength, focusChip: focus.request, held: disabled });
+  const { drag, ref, idOf } = useTokenDrag(value, (move, at) => { if (!movable) return; write(move(value), move(ids)); focus.request(at); }, edit, !movable);
+  const append = (made: T[]): void => write([...value, ...made], [...ids, ...made.map(() => null)]);
+  const { draft, full, commit, type, blur, composition } = useTokenDraft({
+    value, append, create, maxItems, maxLength, focusChip: focus.request, held: disabled, input: focus.input,
+  });
 
   const remove = (at: number): void => {
     if (!removable) return;
-    onChange(value.filter((_, i) => i !== at));
+    write(value.filter((_, i) => i !== at), ids.filter((_, i) => i !== at));
     focus.request(value.length === 1 ? 'input' : Math.max(0, at - 1));
   };
-  const set = (at: number, next: T): void => { if (editable(at)) onChange(value.map((v, i) => (i === at ? next : v))); };
+  // An editor may call its setter long after the render that gave it, on a list, a hold or a lock that has changed
+  // since: it writes into the list as it is now, and only while its token is still there and still editable.
+  const latest = useLatest({ entries, write, editable });
+  const set = (id: EntryId, next: T): void => {
+    const { entries: now, write: report, editable: allows } = latest.current;
+    const at = now.ids.indexOf(id);
+    if (at >= 0 && allows(at)) report(now.value.map((v, i) => (i === at ? next : v)), now.ids);
+  };
 
   const onInputKey = (e: KeyboardEvent<HTMLInputElement>): void => {
     const act = imeKey(e.nativeEvent) ? null : fieldKey(e, draft, inlineDirection(e.currentTarget));
     if (act === null || (act === 'back' && value.length === 0)) return;
+    // Held, Enter adds nothing, so it stays with the form around the field.
+    if (act === 'add' && disabled) return;
     e.preventDefault();
     if (act === 'add') commit(true);
     else if (act === 'back') focus.request(value.length - 1);
@@ -109,6 +128,8 @@ export function TokenField<T>({
   const onChipKey = (e: KeyboardEvent<HTMLElement>, at: number): void => {
     const act = e.target === e.currentTarget && reachable ? chipKey(e, inlineDirection(e.currentTarget)) : null;
     if (act === null) return;
+    // Full, the text field is disabled, so there is nowhere past the last chip: the key is left alone.
+    if (act.kind === 'focus' && at + act.by >= value.length && full) return;
     e.preventDefault();
     if (act.kind === 'remove') remove(at);
     else if (act.kind === 'move') { if (movable && drag.nudge(idOf(at), at, act.by)) focus.request(at + act.by); }
@@ -125,9 +146,8 @@ export function TokenField<T>({
       onClick={(e) => { if (e.target === e.currentTarget) focus.request('input'); }}
     >
       {value.map((token, i) => (
-        // Tokens have no identity beyond their position, and two may be equal.
         <TokenChip
-          key={i}
+          key={ids[i]}
           text={label(token)}
           problem={problem?.(value, i)}
           tooltip={tooltip?.(token)}
@@ -136,6 +156,7 @@ export function TokenField<T>({
           count={value.length}
           drag={drag.state}
           chipRef={(el) => { focus.chips.current[i] = el; }}
+          slotRef={(el) => { slots.current[i] = el; }}
           onEdit={editable(i) ? () => edit(i) : undefined}
           onRemove={removable ? () => remove(i) : undefined}
           reachable={reachable}
@@ -152,26 +173,27 @@ export function TokenField<T>({
         aria-label={ariaLabel ? `Add to ${ariaLabel}` : 'Add'}
         value={draft}
         placeholder={placeholder}
-        maxLength={maxLength}
         {...hold.attrs}
         disabled={hold.attrs.disabled === true || full}
         readOnly={disabled}
-        onChange={(e) => type(e.target.value, (e.nativeEvent as Partial<InputEvent>).isComposing === true)}
-        onPaste={paste}
+        onChange={(e) => {
+          const native = e.nativeEvent as Partial<InputEvent>;
+          type(e.target.value, { preedit: native.isComposing === true, typed: native.inputType === 'insertText', caret: e.target.selectionStart });
+        }}
         {...composition}
         onKeyDown={onInputKey}
-        onBlur={() => commit(false)}
+        onBlur={blur}
       />
-      {open !== null && (
+      {open !== null && openId !== null && (
         <TokenEdit
           token={value[open]!}
           index={open}
-          anchor={focus.chips.current[open] ?? null}
+          anchor={slots.current[open] ?? null}
           label={label}
           create={create}
           maxLength={maxLength}
           renderEditor={renderEditor}
-          set={(next) => set(open, next)}
+          set={(next) => set(openId, next)}
           onClose={() => { close(); focus.request(open); }}
         />
       )}

@@ -1,8 +1,9 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, expect, it } from 'vitest';
-import { divider, notch, plaque, rule, stereo, tab, titlebar, well } from '@weasel-js/ui/components/MotifFrame';
+import { afterEach, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { divider, notch, plaque, rule, sheet, stereo, tab, titlebar, well } from '@weasel-js/ui/components/MotifFrame';
 import { PropertyGroup, PropertyPanel, Subpanel } from '@weasel-js/ui/components/Properties';
 
 // `twisty="folded"` hides an open container's twisty until the keyboard reaches it. Whether the title
@@ -127,4 +128,51 @@ it.each(['left', 'right'] as const)('shows a panel\'s hidden twisty at the inlin
   // Across the bar it stands on the bar, not beside it.
   expect(shown.left).toBeLessThan(bar.right);
   expect(shown.right).toBeGreaterThan(bar.left);
+});
+
+const overlaps = (a: DOMRect, b: DOMRect) =>
+  a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+
+it.each([
+  ['sheet', sheet()],
+  ['titlebar', titlebar()],
+  ['stereo', stereo({ side: 'top' })],
+  ['tab', tab()],
+  ['well', well()],
+  ['plaque', plaque()],
+  ['notch', notch()],
+  ['rule', rule()],
+  ['divider', divider()],
+  ['stereo left', stereo({ side: 'left' })],
+  ['stereo right', stereo({ side: 'right' })],
+] as const)('shows a panel\'s hidden twisty beside its actions in a %s header, covering and moving none of them', (_, motif) => {
+  render(
+    <div style={{ width: 320 }}>
+      <PropertyPanel title="Fill" motif={motif} twisty="folded" collapsible actions={<button type="button">Clear</button>}>
+        <div style={{ height: 200 }} />
+      </PropertyPanel>
+    </div>,
+  );
+  const action = screen.getByRole('button', { name: 'Clear' });
+  const twisty = screen.getByRole('button', { name: /Fill/ });
+  const before = action.getBoundingClientRect();
+  twisty.focus({ focusVisible: true } as FocusOptions);
+  expect(getComputedStyle(twisty).opacity).toBe('1');
+  const shown = twisty.getBoundingClientRect();
+  const after = action.getBoundingClientRect();
+  expect(overlaps(shown, after)).toBe(false);
+  // A press on the action blurs the twisty at pointerdown; the action has to be where it was for the press to land.
+  expect(after.toJSON()).toEqual(before.toJSON());
+});
+
+it('lands a pointer press on an action while the panel\'s hidden twisty holds focus', async () => {
+  const onPress = vi.fn();
+  render(
+    <PropertyPanel title="Fill" twisty="folded" collapsible actions={<button type="button" onClick={onPress}>Clear</button>}>
+      rows
+    </PropertyPanel>,
+  );
+  screen.getByRole('button', { name: /Fill/ }).focus({ focusVisible: true } as FocusOptions);
+  await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+  expect(onPress).toHaveBeenCalledTimes(1);
 });

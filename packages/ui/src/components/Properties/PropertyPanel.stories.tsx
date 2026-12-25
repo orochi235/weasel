@@ -41,6 +41,13 @@ export default meta;
 
 type Story = StoryObj<DemoArgs>;
 
+/** For a story whose example is fixed: none of the shared controls reach it. */
+const FIXED_EXAMPLE: Story['argTypes'] = {
+  title: { table: { disable: true } },
+  pack: { table: { disable: true } },
+  width: { table: { disable: true } },
+};
+
 function Demo({ title, pack, width }: DemoArgs) {
   const [opacity, setOpacity] = useState(0.65);
   const [radius, setRadius] = useState(12);
@@ -229,6 +236,7 @@ const STANCE_CELLS: readonly StanceCell[] = [
 
 /** No stance and every stance, each grade, high and low emphasis, tints 0–3 on `clarify`, then a panel nested in each stance and a danger one in `clarify`. */
 export const Stances: Story = {
+  argTypes: FIXED_EXAMPLE,
   render: () => (
     <Sequence aria-label="Panel stances" sweep={valuesSweep(STANCE_CELLS, (c) => c.nestIn?.title ?? c.title)} caption={false}>
       {({ title, look, nestIn }) => {
@@ -244,6 +252,7 @@ export const Stances: Story = {
 /** `actions` sits on the title row's trailing edge. A `debug` panel is
  *  selectable by default, so the ids below can be dragged over and copied. */
 export const HeaderActionsAndSelection: Story = {
+  argTypes: FIXED_EXAMPLE,
   render: function Render() {
     const [unhandled, setUnhandled] = useState(false);
     return (
@@ -436,6 +445,7 @@ function ShadowPanel() {
 /** Panels stacked as an editor's sidebar: units on the readouts, a color with
  *  alpha, `pack="pairs"` bodies, and a checkbox spanning a paired grid. */
 export const Sidebar: Story = {
+  argTypes: FIXED_EXAMPLE,
   render: () => (
     <div className={s.sidebar}>
       <BodyPanel />
@@ -453,6 +463,7 @@ export const Sidebar: Story = {
  * parameters a `Subpanel`.
  */
 export const TintList: Story = {
+  argTypes: FIXED_EXAMPLE,
   render: () => (
     <div className={s.wide}>
       <Tails />

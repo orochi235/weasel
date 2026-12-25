@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTextDraft } from '../../useTextDraft';
-import type { EntryId, EntryList, WriteEntries } from './entryIds';
+import type { EntryId, EntryList, WriteEntries } from '../../entryIds';
+import type { PendingFocus } from './listEntries';
 
 /**
  * The draft of the text entry being typed in, held like every other typed field's until blur, Enter or a rest.
@@ -10,7 +11,7 @@ import type { EntryId, EntryList, WriteEntries } from './entryIds';
  * with its entry, and drops it when the entry is gone, was rewritten, or cannot be told from others like it.
  * `held`, the list takes no typing, and a draft from before neither shows nor commits.
  */
-export function useEntryDraft<T>(entries: EntryList<T>, write: WriteEntries<T>, settleWhenIdle?: boolean, held?: boolean) {
+export function useEntryDraft<T>(entries: EntryList<T, PendingFocus>, write: WriteEntries<T, PendingFocus>, settleWhenIdle?: boolean, held?: boolean) {
   const { value, ids } = entries;
   const [id, setId] = useState<EntryId | null>(null);
   const at = id === null ? -1 : ids.indexOf(id);
@@ -53,6 +54,6 @@ export function useEntryDraft<T>(entries: EntryList<T>, write: WriteEntries<T>, 
     write: ((next, nextIds, focus) => {
       edit.drop();
       write(next, nextIds, focus);
-    }) satisfies WriteEntries<T>,
+    }) satisfies WriteEntries<T, PendingFocus>,
   };
 }

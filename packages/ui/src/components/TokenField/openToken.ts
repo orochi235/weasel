@@ -1,26 +1,29 @@
 import { useState } from 'react';
+import type { EntryId, EntryList } from '../../entryIds';
 
-/** Whether `next` differs from `prev` anywhere but at index `at`. */
-function changedBesides<T>(prev: readonly T[], next: readonly T[], at: number): boolean {
-  return prev.length !== next.length || prev.some((t, i) => i !== at && !Object.is(t, next[i]));
-}
-
-/** Which token's editor is open, by index. `editable` says whether the one at an index may have one now: an open
- *  editor it no longer allows closes and stays closed. */
-export function useOpenToken<T>(value: readonly T[], editable: (at: number) => boolean) {
-  const [editing, setEditing] = useState<number | null>(null);
-  const [seen, setSeen] = useState(value);
-  // An editor follows its token by index, so a list change made elsewhere would move it onto another token: it closes.
+/**
+ * Which token's editor is open, held by the token's entry id so it follows the token wherever the host moves it.
+ * It closes when the token is gone, and when the host's change leaves it known only by its place while another
+ * entry is too, since a list rewritten wholesale does not say which token is which. `editable` says whether the
+ * token at an index may have an editor now: an open editor it no longer allows closes and stays closed.
+ */
+export function useOpenToken<T>(entries: EntryList<T>, editable: (at: number) => boolean) {
+  const [editing, setEditing] = useState<EntryId | null>(null);
+  const [seen, setSeen] = useState(entries.value);
   let current = editing;
-  if (seen !== value) {
-    setSeen(value);
-    if (current !== null && changedBesides(seen, value, current)) current = null;
+  if (seen !== entries.value) {
+    setSeen(entries.value);
+    if (current !== null && entries.byPlace.has(current) && entries.byPlace.size > 1) current = null;
   }
-  const open = current !== null && editable(current) ? current : null;
+  const at = current === null ? -1 : entries.ids.indexOf(current);
+  const open = at >= 0 && editable(at) ? at : null;
   if (editing !== null && open === null) setEditing(null);
   return {
+    /** The open token's index in this render, or `null`. */
     open,
-    edit: (at: number): void => { if (editable(at)) setEditing(at); },
+    /** The open token's entry id, or `null`. */
+    id: open === null ? null : current,
+    edit: (index: number): void => { if (editable(index)) setEditing(entries.ids[index] ?? null); },
     close: (): void => setEditing(null),
   };
 }

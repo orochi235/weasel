@@ -1,47 +1,49 @@
 import { useState } from 'react';
 import { deepEqual } from '@weasel-js/registry';
-import type { PendingFocus } from './listEntries';
 
 /** Tells an entry apart for as long as it is in the list, wherever it moves. The public value has none. */
 export type EntryId = number;
 
 /** An edit reported to the owner and not yet seen in its value. An entry the edit adds has a `null` id until then. */
-interface Write<T> {
+interface Write<T, F> {
   value: readonly T[];
   ids: readonly (EntryId | null)[];
-  focus: PendingFocus | null;
+  focus: F | null;
 }
 
-/** The owner's list and which entry each position holds. */
-export interface EntryList<T> {
+/** The owner's list and which entry each position holds. `F` is what an edit asks of focus once it lands. */
+export interface EntryList<T, F = never> {
   value: readonly T[];
   ids: readonly EntryId[];
   /** Entries the owner's last change left known by their position alone, their content no proof they are the same. */
   byPlace: ReadonlySet<EntryId>;
   /** The focus asked for by the edit this value landed, if it did. */
-  focus: PendingFocus | null;
+  focus: F | null;
 }
 
-interface Kept<T> extends EntryList<T> {
+interface Kept<T, F> extends EntryList<T, F> {
   nextId: EntryId;
-  write: Write<T> | null;
+  write: Write<T, F> | null;
 }
 
 /** Reports `value` to the owner, with the id of the entry at each position. */
-export type WriteEntries<T> = (value: T[], ids: readonly (EntryId | null)[], focus?: PendingFocus) => void;
+export type WriteEntries<T, F = never> = (value: T[], ids: readonly (EntryId | null)[], focus?: F) => void;
 
 /**
  * An id for each entry of `value`, carried through the editor's own edits as `write` maps them and through the owner's
- * changes by what the entries hold.
+ * changes by what the entries hold. A list editor keyed by these follows an entry wherever the owner moves it.
  */
-export function useEntryIds<T>(value: readonly T[], onChange: (next: T[]) => void): { entries: EntryList<T>; write: WriteEntries<T> } {
-  const [kept, setKept] = useState<Kept<T>>(() => withIds({ value: [], ids: [], byPlace: NONE, focus: null, nextId: 0, write: null }, value, value.map(() => null)));
+export function useEntryIds<T, F = never>(
+  value: readonly T[],
+  onChange: (next: T[]) => void,
+): { entries: EntryList<T, F>; write: WriteEntries<T, F> } {
+  const [kept, setKept] = useState<Kept<T, F>>(() => withIds<T, F>({ value: [], ids: [], byPlace: NONE, focus: null, nextId: 0, write: null }, value, value.map(() => null)));
   let entries = kept;
   if (kept.value !== value) {
     entries = landed(kept, value) ?? changed(kept, value);
     setKept(entries);
   }
-  const write: WriteEntries<T> = (next, ids, focus) => {
+  const write: WriteEntries<T, F> = (next, ids, focus) => {
     // Before the report, which an owner may commit on the spot.
     setKept((k) => ({ ...k, write: { value: next, ids, focus: focus ?? null } }));
     onChange(next);
@@ -52,13 +54,13 @@ export function useEntryIds<T>(value: readonly T[], onChange: (next: T[]) => voi
 const NONE: ReadonlySet<EntryId> = new Set();
 
 /** `kept` on `value`, a position with no id given a new one. */
-function withIds<T>(kept: Kept<T>, value: readonly T[], ids: readonly (EntryId | null)[]): Kept<T> {
+function withIds<T, F>(kept: Kept<T, F>, value: readonly T[], ids: readonly (EntryId | null)[]): Kept<T, F> {
   let { nextId } = kept;
   return { ...kept, value, ids: ids.map((id) => id ?? nextId++), byPlace: NONE, focus: null, nextId };
 }
 
 /** The last edit coming back as `value`, by content since an owner may hand back a copy; `null` when it is not that. */
-function landed<T>(kept: Kept<T>, value: readonly T[]): Kept<T> | null {
+function landed<T, F>(kept: Kept<T, F>, value: readonly T[]): Kept<T, F> | null {
   const { write } = kept;
   if (write === null || !deepEqual(value, write.value)) return null;
   return { ...withIds(kept, value, write.ids), focus: write.focus, write: null };
@@ -69,7 +71,7 @@ function landed<T>(kept: Kept<T>, value: readonly T[]): Kept<T> | null {
  * or fewer than before, nothing says which came or went. What is left unmatched at the same place of a list as long
  * as it was counts as rewritten there.
  */
-function changed<T>(kept: Kept<T>, value: readonly T[]): Kept<T> {
+function changed<T, F>(kept: Kept<T, F>, value: readonly T[]): Kept<T, F> {
   const before = placesOf(kept.value);
   const after = placesOf(value);
   const ids = value.map((entry, i): EntryId | null => {
