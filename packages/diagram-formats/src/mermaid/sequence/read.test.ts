@@ -156,4 +156,13 @@ describe('naming a Mermaid sequence page', () => {
     expect(declared("'type': queue, alias: 'It''s, here'")).toEqual({ id: 'A', outline: 'queue', label: "It's, here" });
     expect(() => dataOf('sequenceDiagram\nparticipant A@{ database }')).toThrow('Mermaid, line 2: cannot read "database" as participant metadata');
   });
+
+  it('reads a declaration as its id, then its metadata, then an as label, so a quoted value may hold " as " or a brace', () => {
+    const declared = (rest: string) => dataOf(`sequenceDiagram\nparticipant ${rest}`).participants[0];
+    expect(declared('A@{ "type": "database", "alias": "Storage as a Service" }')).toEqual({ id: 'A', outline: 'cylinder', label: 'Storage as a Service' });
+    expect(declared('A@{ "type": "queue", "alias": "a } b" }')).toEqual({ id: 'A', outline: 'queue', label: 'a } b' });
+    expect(declared('A@{ "type": "queue", "alias": "Jobs" } as Work as usual')).toEqual({ id: 'A', outline: 'queue', label: 'Work as usual' });
+    expect(declared('A as B as C')).toEqual({ id: 'A', label: 'B as C' });
+    expect(() => dataOf('sequenceDiagram\nparticipant A@{ "type": "queue" junk')).toThrow('Mermaid, line 2: the metadata of "A" is never closed with }');
+  });
 });

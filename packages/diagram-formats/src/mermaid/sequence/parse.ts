@@ -5,7 +5,7 @@
  */
 import { lineError } from '../../lineError';
 import { frontTitle, sourceText } from '../common/header';
-import { metaOf } from '../common/meta';
+import { metaEnd, metaOf } from '../common/meta';
 import { ARROWS, type Arrow } from './syntax';
 import { bagOf, hasOwnKey, vocabulary, type Warnings } from '@weasel-js/registry';
 
@@ -50,16 +50,20 @@ function idAt(text: string, line: number, shown = text): string {
   return text;
 }
 
-/** A declaration's id, its `@{ ... }` type and alias, and its `as` label. */
+/** A declaration's id, its `@{ ... }` type and alias, and its `as` label, read in that order, so a ` as ` or a `}` inside a
+ *  quoted metadata value is text. The `as` label wins over an alias. */
 function declaration(rest: string, word: string, create: boolean, line: number, warnings: Warnings): SeqStmt {
-  const as = /\s+as\s+(.+)$/is.exec(rest);
-  const head = (as === null ? rest : rest.slice(0, as.index)).trim();
-  const typed = /^([^@\s]+)\s*@\{(.*)\}$/s.exec(head);
-  const meta = typed && bagOf(PARTICIPANT_KEYS, metaOf(typed[2]!, line, 'participant metadata'), (v) => v, warnings, 'Mermaid participant metadata a diagram does not hold was dropped');
-  const id = idAt(typed === null ? head : typed[1]!, line, head);
+  const id = /^\S+?(?=@\{|\s|$)/.exec(rest)![0];
+  const typed = rest.startsWith('@{', id.length);
+  const close = typed ? metaEnd(rest, id.length + 2) : id.length - 1;
+  if (close < 0) throw lineError('Mermaid', line, `the metadata of "${id}" is never closed with }`);
+  const meta = typed ? bagOf(PARTICIPANT_KEYS, metaOf(rest.slice(id.length + 2, close), line, 'participant metadata'), (v) => v, warnings, 'Mermaid participant metadata a diagram does not hold was dropped') : null;
+  const tail = rest.slice(close + 1);
+  const as = (meta === null ? /^\s+as\s+(.+)$/is : /^\s*as\s+(.+)$/is).exec(tail);
+  if (as === null && tail.trim() !== '') idAt(rest.trim(), line);
   const type = meta?.get('type') ?? word.toLowerCase();
   const label = as?.[1]!.trim() ?? meta?.get('alias');
-  return { kind: 'participant', id, type, ...(label !== undefined ? { label } : {}), create, line };
+  return { kind: 'participant', id: idAt(id, line), type, ...(label !== undefined ? { label } : {}), create, line };
 }
 
 /** One line's statement, or `null` for a blank or a comment. */
