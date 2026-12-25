@@ -108,7 +108,8 @@ export const NumberField = forwardRef(function NumberField(
         className={[f.frame, s.frame, ghost && s.ghost].filter(Boolean).join(' ')}
         data-stepper-side={stepperSide}
       >
-        <RACInput ref={ref} {...hold.focus} placeholder={mixed ? MIXED_HINT : placeholder} />
+        {/* The form the value submits with also validates and resets the input React Aria reads. */}
+        <RACInput ref={ref} {...hold.focus} form={rest.form} placeholder={mixed ? MIXED_HINT : placeholder} />
         {!hideSteppers && (
           <div className={s.steppers}>
             <Stepper slot="increment" label={labels.increase} own={rest.incrementAriaLabel} labelledBy={field['aria-labelledby']} fieldLabel={rest['aria-label']} glyph="▲" />

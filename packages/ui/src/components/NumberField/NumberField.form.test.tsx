@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
+import { NumberField } from './NumberField';
+
+const inputOf = (c: HTMLElement, name = 'Width') => c.querySelector(`input[aria-label="${name}"]`) as HTMLInputElement;
+const type = (input: HTMLInputElement, text: string) => {
+  fireEvent.change(input, { target: { value: text } });
+  fireEvent.blur(input);
+};
+
+// A field naming a form by `form` belongs to it whole: the value it submits, the check that keeps an empty required one
+// from submitting, and the reset.
+describe('NumberField in a form it names', () => {
+  it('keeps that form from submitting while required and empty', () => {
+    const { container } = render(
+      <>
+        <form id="settings" />
+        <NumberField aria-label="Width" name="width" form="settings" required />
+      </>,
+    );
+    const form = container.querySelector('form')!;
+    expect(form.checkValidity()).toBe(false);
+    type(inputOf(container), '4');
+    expect(form.checkValidity()).toBe(true);
+    expect(new FormData(form).get('width')).toBe('4');
+  });
+
+  it('goes back to its default when that form resets', async () => {
+    const { container } = render(
+      <>
+        <form id="settings" />
+        <NumberField aria-label="Width" name="width" form="settings" defaultValue={5} />
+      </>,
+    );
+    const form = container.querySelector('form')!;
+    type(inputOf(container), '7');
+    expect(inputOf(container).value).toBe('7');
+    fireEvent.reset(form);
+    await Promise.resolve();
+    expect(inputOf(container).value).toBe('5');
+  });
+
+  it('belongs to the form it names, not the one it sits in', () => {
+    const { container } = render(
+      <>
+        <form id="outer"><NumberField aria-label="Width" name="width" form="other" required /></form>
+        <form id="other" />
+      </>,
+    );
+    const [outer, other] = container.querySelectorAll('form');
+    expect(outer!.checkValidity()).toBe(true);
+    expect(new FormData(outer!).has('width')).toBe(false);
+    expect(other!.checkValidity()).toBe(false);
+    expect(new FormData(other!).get('width')).toBe('');
+  });
+});
