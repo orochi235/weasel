@@ -8,11 +8,12 @@ import type {
   GpuProgram, GpuSampling, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
 import { ShaderStage } from './flags';
-import { reflectWgsl } from './wgslReflect';
+import { reflectWgsl, type WgslBinding, type WgslReflection } from './wgslReflect';
 import { createUniformBlock, uniformElements, type UniformBlock } from './wgslUniforms';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
 import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
+import { NDC_BINDING } from './wgsl/common';
 import type { PipelineSlot } from './wgpuPipelines';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
@@ -21,7 +22,7 @@ import { ID_MAP_UNIFORM, ID_UNIFORM } from '../../shaders/idOutput';
 import { ShaderCompileError } from '../../shaders/ShaderProgram';
 
 /** The group the viewport fold binds, which the device fills. */
-export const NDC_GROUP = 2;
+export const NDC_GROUP = NDC_BINDING.group;
 
 const VISIBILITY = ShaderStage.VERTEX | ShaderStage.FRAGMENT;
 
@@ -115,6 +116,10 @@ export class WgpuProgram implements GpuProgram {
     let usesNdc = false;
     for (const b of reflection.bindings) {
       if (b.group === NDC_GROUP) {
+        if (!isNdcBinding(b, reflection)) {
+          throw new Error(`weasel: WGSL binding ${b.name} is in group ${NDC_GROUP}, which is reserved for the kit's viewport fold`
+            + ` (@group(${NDC_GROUP}) @binding(${NDC_BINDING.binding}) var<uniform> ${NDC_BINDING.name}: vec4f)`);
+        }
         usesNdc = true;
         continue;
       }
@@ -393,4 +398,12 @@ function layoutEntry(b: Binding): GPUBindGroupLayoutEntry {
   }
   if (b.kind === 'texture') return { binding: b.binding, visibility: VISIBILITY, texture: { sampleType: 'float' } };
   return { binding: b.binding, visibility: VISIBILITY, sampler: { type: 'filtering' } };
+}
+
+/** Whether `b` is the viewport fold as `NDC_WGSL` declares it: its name, its binding, and a lone `vec4f` uniform. */
+function isNdcBinding(b: WgslBinding, reflection: WgslReflection): boolean {
+  if (b.name !== NDC_BINDING.name || b.binding !== NDC_BINDING.binding || b.kind !== 'uniform') return false;
+  const members = reflection.structs.get(b.struct!)?.members;
+  const t = members?.length === 1 ? members[0].type : undefined;
+  return t?.kind === 'vector' && t.scalar === 'f32' && t.n === 4;
 }

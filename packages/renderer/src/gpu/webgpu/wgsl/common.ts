@@ -24,6 +24,10 @@ fn weasel_clip(p: vec4f) -> vec4f {
 }
 `;
 
+/** The one binding group 2 may hold, as {@link NDC_WGSL} declares it: a program declaring anything else there is
+ *  refused, since the kit binds the fold to whatever it finds. */
+export const NDC_BINDING = { group: 2, binding: 0, name: 'weasel_ndc' } as const;
+
 /**
  * `struct Uniforms` at `@group(0) @binding(0)` as `u`, holding `members`
  * (`name: type` each, the GLSL uniform names) and, where `ids` is on,

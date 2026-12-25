@@ -4,6 +4,7 @@ import { WebGPUDevice } from './WebGPUDevice';
 import type { WgpuProgram } from './wgpuProgram';
 import type { WgpuTarget } from './wgpuTargets';
 import { KIT_WGSL } from './wgsl/kitPrograms';
+import { NDC_WGSL } from './wgsl/common';
 import { WeaselRenderer } from '../../WeaselRenderer';
 import { fakeGpuDevice } from '../../testing/fakeGpuDevice';
 
@@ -595,6 +596,37 @@ describe('a WGSL program given a texture by a bracketed sampler element', () => 
     expect(() => program.setTexture('u_layers[1]', tex, 1)).toThrow(RangeError);
     program.setTexture('u_ripples', tex);
     program.setTexture('u_ripples', tex, 5);
+  });
+});
+
+describe('a full WGSL module declaring group 2', () => {
+  const module = (decl: string, use: string): string => [
+    decl,
+    `@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return ${use}; }`,
+    '@fragment fn fs() -> @location(0) vec4f { return vec4f(1.0); }',
+  ].join('\n');
+  const device = (): WebGPUDevice => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    return new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+  };
+
+  it("is refused for a uniform of its own there, which would read the kit's viewport fold", () => {
+    expect(() => device().createProgram({
+      wgsl: module('@group(2) @binding(0) var<uniform> u_tint: vec4f;', 'vec4f(a_position, 0.0, 1.0) * u_tint'),
+    })).toThrow(/reserved for the kit's viewport fold/);
+  });
+
+  it('is refused for a second binding beside the fold', () => {
+    expect(() => device().createProgram({
+      wgsl: module(`${NDC_WGSL}\n@group(2) @binding(1) var<uniform> u_more: vec4f;`, 'weasel_clip(vec4f(a_position, 0.0, 1.0)) * u_more'),
+    })).toThrow(/reserved for the kit's viewport fold/);
+  });
+
+  it("is accepted for the kit's own declaration", () => {
+    expect(() => device().createProgram({
+      wgsl: module(NDC_WGSL, 'weasel_clip(vec4f(a_position, 0.0, 1.0))'),
+    })).not.toThrow();
   });
 });
 
