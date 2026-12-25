@@ -82,6 +82,54 @@ describe('tileGrid cells', () => {
     expect(layout.arrive!(box, [inserted], new Set(['d']))!.poses.get('d')).toEqual({ x: 50, y: 0, width: 50, height: 50, rotation: 90 });
   });
 
+  it('maps an arrival inserted at its cell's center to the cell, size and all', () => {
+    const layout = tileGrid<P>({ cols: 1, rows: 1 });
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 100 } };
+    expect(layout.arrive!(box, [at('d', 40, 40, 20, 20)], new Set(['d']))!.poses.get('d')).toEqual({ x: 0, y: 0, width: 100, height: 100 });
+    expect(layout.arrive!(box, [at('d', 0, 0, 100, 100)], new Set(['d']))!.poses.has('d')).toBe(false);
+  });
+
+  it('leaves an arrival a drop put in a turned container's cell alone, and maps one that only shares its center', () => {
+    type R = P & { rotation: number };
+    // The cell writes the container's turn over the child's: x, y, width, height and rotation are all the cell's.
+    const layout = tileGrid<R>({ cols: 2, rows: 1, cellToPose: (cell, d) => ({ ...d, ...cell, rotation: 30 }) });
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 50 } };
+    expect(layout.arrive!(box, [{ id: 'd', pose: { x: 50, y: 0, width: 50, height: 50, rotation: 30 } }], new Set(['d']))!.poses.has('d')).toBe(false);
+    const unturned = { id: 'd', pose: { x: 50, y: 0, width: 50, height: 50, rotation: 0 } };
+    expect(layout.arrive!(box, [unturned], new Set(['d']))!.poses.get('d')).toEqual({ x: 50, y: 0, width: 50, height: 50, rotation: 30 });
+  });
+
+  it('offers an overflowing drop every cell of the line it starts, and an arrival there keeps it', () => {
+    const cases = [
+      { flow: 'row' as const, cols: 2, rows: 1, resident: (i: number) => at(`r${i}`, i * 50, 0, 50, 100), pose: { x: 50, y: 100, width: 50, height: 100 } },
+      { flow: 'column' as const, cols: 1, rows: 2, resident: (i: number) => at(`r${i}`, 0, i * 50, 100, 50), pose: { x: 100, y: 50, width: 100, height: 50 } },
+    ];
+    for (const overflow of ['scroll', 'grow'] as const) {
+      for (const { flow, cols, rows, resident, pose } of cases) {
+        const layout = tileGrid<P>({ cols, rows, flow, overflow });
+        const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 100 } };
+        const residents = [resident(0), resident(1)];
+        const drop = dropOf({ id: 'd', originPose: { ...pose, x: 900 }, pose, sourceContainerId: null });
+        const target = layout.getDropTargets(box, residents, drop).find((t) => {
+          const m = t.meta as { col: number; row: number };
+          return m.col === 1 && m.row === 1;
+        });
+        expect(target, `${overflow} ${flow}`).toBeDefined();
+        const got = layout.arrive!(box, [...residents, { id: 'd', pose: target!.pose }], new Set(['d']))!;
+        expect(got.poses.get('d') ?? target!.pose, `${overflow} ${flow}`).toEqual(pose);
+      }
+    }
+  });
+
+  it('keeps each child in its row when the container collapses to zero width', () => {
+    const layout = tileGrid<P>({ cols: 2, rows: 2 });
+    const flat = { id: 'C', bounds: { x: 0, y: 0, width: 0, height: 100 } };
+    // Both sat in the second row, one in each column, which the collapse puts at one place.
+    const got = layout.childPoses(flat, [at('p', 0, 50, 0, 50), at('q', 0, 50, 0, 50)]);
+    expect(got.get('p')).toEqual({ x: 0, y: 50, width: 0, height: 50 });
+    expect(got.get('q')).toEqual({ x: 0, y: 50, width: 0, height: 50 });
+  });
+
   it('reports a scrolling extent that reaches a child already sitting past the rows its count fills', () => {
     const layout = tileGrid<P>({ cols: 2, rows: 2, overflow: 'scroll' });
     const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 100 } };

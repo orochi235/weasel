@@ -33,6 +33,9 @@ export interface TileGrid<TPose> {
    *  children in it: the declared grid when it refuses overflow, and otherwise
    *  every whole line the children reach. */
   cells: number;
+  /** Whether its cells sit at one place along an axis, the container being collapsed to nothing on it: then several
+   *  cells hold the same point, and `indexOf` answers the first. */
+  collapsed: boolean;
   /** The container bounds that hold `lineCount` lines at this pitch. */
   boundsFor(lineCount: number): ContainerBounds;
   /** The cells among the first `slots` within 64 lines of `at` on each axis — every one of them in a grid no
@@ -42,6 +45,10 @@ export interface TileGrid<TPose> {
 
 /** Lines either side of a point, on each axis, that a grid too big to list whole offers around it. */
 const CELL_REACH = 64;
+
+/** The line, fractional, that `v` sits at on an axis of lines every `pitch` from `start`: 0 when every line is at
+ *  `start`, which also keeps a zero pitch from making it `NaN`. */
+const lineNear = (v: number, start: number, pitch: number): number => (pitch === 0 ? 0 : (v - start) / pitch);
 
 /** The lines `[lo, hi)` of `count` that one axis offers around line `at`: every one when there are few enough. */
 function windowOf(count: number, at: number): [number, number] {
@@ -55,6 +62,12 @@ export function linesFor(shape: TileShape<unknown>, n: number): number {
   return Math.max(shape.minLines, Math.ceil(n / shape.perLine));
 }
 
+/** The cells a grid offers `n` children: the declared grid when it refuses overflow, and otherwise every whole line
+ *  they reach, so a child past the declared grid may take any cell of the line it starts. */
+export function cellCountFor(shape: TileShape<unknown>, n: number): number {
+  return shape.overflow === 'reject' ? shape.cols * shape.rows : linesFor(shape, n) * shape.perLine;
+}
+
 /** The gap between `n` cells across `length`: `gap`, or less where those gaps alone would overrun `length`, so a cell never goes below zero size. */
 function gapWithin(gap: number, length: number, n: number): number {
   return n > 1 ? Math.min(gap, Math.max(0, length) / (n - 1)) : gap;
@@ -64,6 +77,8 @@ function gapWithin(gap: number, length: number, n: number): number {
  *  gap. Read against `start + k * pitch`, the edges `rectAt` places, so a cell's own corner falls in it however
  *  the division rounds; a cell squeezed to zero size holds the point it sits on. */
 function lineAt(v: number, start: number, size: number, pitch: number): number | null {
+  // Every line sits at `start`, so dividing by the pitch would read even a cell's own corner as in none.
+  if (pitch === 0) return (size > 0 ? v >= start && v < start + size : v === start) ? 0 : null;
   let k = Math.floor((v - start) / pitch);
   if (start + k * pitch > v) k--;
   else if (start + (k + 1) * pitch <= v) k++;
@@ -105,7 +120,8 @@ export function tileGridOf<TPose>(
       if (byColumn ? row >= rows : col >= cols) return null;
       return byColumn ? col * rows + row : row * cols + col;
     },
-    cells: overflow === 'reject' ? cols * rows : linesFor(shape, n) * perLine,
+    cells: cellCountFor(shape, n),
+    collapsed: cw + gx === 0 || ch + gy === 0,
     boundsFor(lineCount) {
       return byColumn
         ? { ...bounds, width: lineCount * cw + gx * (lineCount - 1) }
@@ -113,8 +129,8 @@ export function tileGridOf<TPose>(
     },
     cellsAround(at, slots) {
       const lines = Math.ceil(slots / perLine);
-      const [c0, c1] = windowOf(byColumn ? lines : perLine, (at.x - bounds.x) / (cw + gx));
-      const [r0, r1] = windowOf(byColumn ? perLine : lines, (at.y - bounds.y) / (ch + gy));
+      const [c0, c1] = windowOf(byColumn ? lines : perLine, lineNear(at.x, bounds.x, cw + gx));
+      const [r0, r1] = windowOf(byColumn ? perLine : lines, lineNear(at.y, bounds.y, ch + gy));
       const out: number[] = [];
       // Counted from 0, since `i++` from an index past a safe integer never moves.
       for (let dr = 0; dr < r1 - r0; dr++) {
@@ -166,10 +182,11 @@ export function packTiles<TPose>(
 
 /**
  * Every child a cell of `into`: the one it sits in on `from` while that is one
- * of the grid's cells and nobody earlier in cell order holds it, and otherwise
- * the first free one, so gaps a drop or an arrival left stay open. `from` is
- * the grid the children were last arranged on, which differs from `into` once
- * the container is resized.
+ * of the grid's cells and nobody earlier in cell order holds it, then a free
+ * cell at the same place as that one (a collapsed grid stacks several), and
+ * otherwise the first free one, so gaps a drop or an arrival left stay open.
+ * `from` is the grid the children were last arranged on, which differs from
+ * `into` once the container is resized.
  */
 export function settleTiles<TPose>(
   from: TileGrid<TPose>,
@@ -178,18 +195,32 @@ export function settleTiles<TPose>(
   cellToPose: (cell: Rect, dragged: TPose) => TPose,
 ): Map<string, TPose> {
   const taken = new Set<number>();
-  const strays: LayoutChild<TPose>[] = [];
+  // Each kept with its place in cell order, which is the order strays take the free cells in.
+  const strays: [number, LayoutChild<TPose>][] = [];
+  const stacked: [number, LayoutChild<TPose>, number][] = [];
   const out = new Map<string, TPose>();
-  for (const { c, cell } of byCell(from, children)) {
-    if (cell !== null && cell < into.cells && !taken.has(cell)) {
+  byCell(from, children).forEach(({ c, cell }, rank) => {
+    if (cell === null || cell >= into.cells) strays.push([rank, c]);
+    else if (!taken.has(cell)) {
       taken.add(cell);
       out.set(c.id, cellToPose(into.rectAt(cell), c.pose));
-    } else {
-      strays.push(c);
+    } else if (into.collapsed) stacked.push([rank, c, cell]);
+    else strays.push([rank, c]);
+  });
+  for (const [rank, c, cell] of stacked) {
+    const own = into.rectAt(cell);
+    const twin = nearestFreeCell(into, into.cells, taken, { x: own.x + own.width / 2, y: own.y + own.height / 2 });
+    const r = twin < 0 ? null : into.rectAt(twin);
+    if (r === null || r.x !== own.x || r.y !== own.y) {
+      strays.push([rank, c]);
+      continue;
     }
+    taken.add(twin);
+    out.set(c.id, cellToPose(r, c.pose));
   }
+  strays.sort((a, b) => a[0] - b[0]);
   let next = 0;
-  for (const c of strays) {
+  for (const [, c] of strays) {
     while (taken.has(next)) next++;
     taken.add(next);
     out.set(c.id, cellToPose(into.rectAt(next), c.pose));
