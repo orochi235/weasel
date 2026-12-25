@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { bidiClassOf, pairedBracket } from '@weasel-js/bidi';
 import { scriptPieces, SCRIPT_NAMES } from './scripts';
-import { mixedText, runs, tally, timeoutFor } from './pbt.fixture';
+import { mixedText, PAIRS, runs, tally, timeoutFor } from './pbt.fixture';
 
 const RUNS = 500;
 
@@ -38,6 +38,14 @@ function chars(text: string, from = 0, to = text.length): [number, string][] {
 }
 
 describe('scriptPieces, property', () => {
+  it('brackets its text only with real bidi bracket pairs', () => {
+    // Mirrored punctuation without a pair (guillemets) would never reach the branch restoring an opener's script.
+    for (const [o, c] of PAIRS) {
+      expect(pairedBracket(o.codePointAt(0)!)?.kind).toBe('open');
+      expect(pairedBracket(c.codePointAt(0)!)?.kind).toBe('close');
+    }
+  });
+
   it('tiles the text exactly, cutting only between code points', async () => {
     const t = tally();
     await fc.assert(fc.property(mixedText, (text) => {

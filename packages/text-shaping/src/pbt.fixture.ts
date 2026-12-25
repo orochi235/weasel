@@ -52,7 +52,8 @@ export function textOf(max = 24): fc.Arbitrary<string> {
   return fc.array(piece, { maxLength: max }).map((s) => s.join(''));
 }
 
-const PAIRS = [['(', ')'], ['[', ']'], ['{', '}'], ['〈', '〉'], ['«', '»']] as const;
+/** Unicode bidi bracket pairs (Bidi_Paired_Bracket), the ones `scriptPieces` restores a script across. */
+export const PAIRS = [['(', ')'], ['[', ']'], ['{', '}'], ['〈', '〉'], ['\u27E8', '\u27E9']] as const;
 
 /** Text around one or two bracketed stretches, so a closing bracket often lands in another script's run. */
 export const bracketed: fc.Arbitrary<string> = fc.tuple(
