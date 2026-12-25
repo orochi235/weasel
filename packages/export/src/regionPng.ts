@@ -1,6 +1,7 @@
 import { holdImageBitmaps, imageReadsDuring } from '@weasel-js/renderer';
 import {
-  createRasterSession, planPixelRender, rasterToPng, reportCommandLosses, warmRender, type PixelRenderPlan, type RenderDiagnosticSink,
+  createRasterSession, planPixelRender, rasterToPng, reportCommandLosses, warmRender, type PixelRenderPlan, type RasterImage,
+  type RenderDiagnosticSink,
 } from '@weasel-js/core';
 import { captureExport, regionsOfOne } from './captureExport';
 import { exportReporter } from './exportDiagnostics';
@@ -56,19 +57,23 @@ export function capturePngRegion(
  * of one revision of the document: see `captureExport`. What it draws
  * without goes to `onDiagnostic`, and a `strict` export rejects with
  * `ExportIncompleteError` rather than write it. `opts` is read when it is
- * called. Needs WebGL2.
+ * called. Needs WebGL2, which it lets go of before the PNG is encoded.
  */
 export async function exportRegionPng(scene: ExportScene, region: ExportRegionSource, opts: ExportRegionPngOptions): Promise<Blob> {
-  const given = pngOptionsOf(opts);
-  const reporter = exportReporter(given);
-  // The plan's pictures stay open until it is drawn.
+  return rasterToPng(await rasterOfRegion(scene, region, pngOptionsOf(opts)));
+}
+
+/** The pixels of {@link exportRegionPng}'s image, read back: the plan's pictures and the WebGL2 context it is drawn
+ *  in are held only until then, never through the encode. */
+async function rasterOfRegion(scene: ExportScene, region: ExportRegionSource, opts: ExportRegionPngOptions): Promise<RasterImage> {
+  const reporter = exportReporter(opts);
   const release = holdImageBitmaps();
   try {
-    const plan = await capturePngRegion(scene, region, given, reporter.report);
+    const plan = await capturePngRegion(scene, region, opts, reporter.report);
     reporter.settle();
     const session = createRasterSession();
     try {
-      return await rasterToPng(session.renderPlan(plan));
+      return session.renderPlan(plan);
     } finally {
       session.dispose();
     }
