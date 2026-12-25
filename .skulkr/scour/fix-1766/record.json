@@ -1,0 +1,490 @@
+{
+ "run": 1766,
+ "areas": [
+  {
+   "area": "diagram-formats.mermaid.common",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 19,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bbdb0a2fcfbefc0f2bde5d0134d693edde5ce898",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/er/write.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/er/parse.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/er/write.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/er/parse.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/er/write.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/styles.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/styles.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/styles.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/styles.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/header.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/meta.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/header.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/setting.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/setting.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/setting.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/text.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/common/text.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/flowchart/write.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/mermaid/flowchart/write.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 0b8a6ac755 (guided)",
+       "sha": "0b8a6ac755"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 0b8a6ac755 (guided)",
+       "sha": "0b8a6ac755"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 0b8a6ac755 (guided)",
+       "sha": "0b8a6ac755"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 261c491b9d (guided)",
+       "sha": "261c491b9d"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed a2a5ec14f8 (guided)",
+       "sha": "a2a5ec14f8"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 88999942da (guided)",
+       "sha": "88999942da"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 80356b17d2 (guided)",
+       "sha": "80356b17d2"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 31a3cc73d0 (guided)",
+       "sha": "31a3cc73d0"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 31a3cc73d0 (guided)",
+       "sha": "31a3cc73d0"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 24dbdbc763 (guided)",
+       "sha": "24dbdbc763"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 24dbdbc763 (guided)",
+       "sha": "24dbdbc763"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed e71a00ad4e (guided)",
+       "sha": "e71a00ad4e"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed b8d7512b3d (guided)",
+       "sha": "b8d7512b3d"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed b8d7512b3d (guided)",
+       "sha": "b8d7512b3d"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed b8d7512b3d (guided)",
+       "sha": "b8d7512b3d"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed c5289aa1f1 (guided)",
+       "sha": "c5289aa1f1"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed d71cd4bd27 (guided)",
+       "sha": "d71cd4bd27"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 0f4f938e1c (guided)",
+       "sha": "0f4f938e1c"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed c197245f5d (guided)",
+       "sha": "c197245f5d"
+      }
+     ],
+     "commits": 34,
+     "branch": "scour1766-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 58.873533333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram-formats_1",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bbdb0a2fcfbefc0f2bde5d0134d693edde5ce898",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/graphRead.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/graphRead.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/graphRead.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/graphRead.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/graphWrite.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/graphWrite.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/graphWrite.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/graphWrite.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/fromScene.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/fromScene.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/fromScene.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/document.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/embeds.ts",
+        "packages/diagram-formats/src/document.ts",
+        "packages/diagram-formats/src/jsonFields.ts",
+        "packages/diagram-formats/src/jsonPageData.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/diagram-formats/src/toScene.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 510a4d4b92 (guided)",
+       "sha": "510a4d4b92"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 510a4d4b92 (guided)",
+       "sha": "510a4d4b92"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed bada4643ed (guided)",
+       "sha": "bada4643ed"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 0154e264a2 (guided)",
+       "sha": "0154e264a2"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 6bf51575f3 (guided)",
+       "sha": "6bf51575f3"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 92000e5272 (guided)",
+       "sha": "92000e5272"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 775a88def5 (guided)",
+       "sha": "775a88def5"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed bce12387c8 (guided)",
+       "sha": "bce12387c8"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed acf9555a40 (guided)",
+       "sha": "acf9555a40"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 9326b9f555 (guided)",
+       "sha": "9326b9f555"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed d59bdd9f2e (guided)",
+       "sha": "d59bdd9f2e"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 83640524ca (guided)",
+       "sha": "83640524ca"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 041b4a6f05 (guided)",
+       "sha": "041b4a6f05"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 60d4c0ec0d (guided)",
+       "sha": "60d4c0ec0d"
+      }
+     ],
+     "commits": 34,
+     "branch": "scour1766-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 58.873733333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "bbdb0a2fcfbefc0f2bde5d0134d693edde5ce898",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T08:38:48.203Z",
+ "landing": "main merged 92a8a0241d by hand",
+ "landedAt": "2026-12-25T09:16:23.000Z"
+}

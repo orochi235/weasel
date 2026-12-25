@@ -1,0 +1,631 @@
+{
+ "run": 1767,
+ "areas": [
+  {
+   "area": "core.canvas.renderWorker",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 26,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4ea29e39c2b1c59f4486626d6682f82f520a87a6",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts",
+        "packages/core/src/canvas/sceneViewRender.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodState.ts",
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/sampleScene.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/sampleScene.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/sampleScene.ts",
+        "packages/core/src/canvas/layerSample.ts",
+        "packages/core/src/canvas/renderSceneToPixels.ts",
+        "packages/core/src/canvas/renderSceneToPixelsTypes.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/foldAnimationOp.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/workerAnimations.ts",
+        "packages/core/src/canvas/renderWorker/workerAnimator.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/foldAnimationOp.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/workerAnimations.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/workerAnimator.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/cloneable.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts",
+        "packages/core/src/canvas/renderWorker/protocol.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts",
+        "packages/core/src/canvas/renderWorker/protocol.ts",
+        "packages/core/src/canvas/lod/lodSkips.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/sceneMirror.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/frameSync.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/workerHealth.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/workerImages.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/useWorkerStack.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/workerStack.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed bcb172cb28 (guided)",
+       "sha": "bcb172cb28"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed bcb172cb28 (guided)",
+       "sha": "bcb172cb28"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed bcb172cb28 (guided)",
+       "sha": "bcb172cb28"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed bcb172cb28 (guided)",
+       "sha": "bcb172cb28"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed bcb172cb28 (guided)",
+       "sha": "bcb172cb28"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed bcb172cb28 (guided)",
+       "sha": "bcb172cb28"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed bcb172cb28 (guided)",
+       "sha": "bcb172cb28"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed bf87332fb3 (guided)",
+       "sha": "bf87332fb3"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed a9dad3687d (guided)",
+       "sha": "a9dad3687d"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed a9dad3687d (guided)",
+       "sha": "a9dad3687d"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed c25cfb0e66 (guided)",
+       "sha": "c25cfb0e66"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed c25cfb0e66 (guided)",
+       "sha": "c25cfb0e66"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 18e0627033 (guided)",
+       "sha": "18e0627033"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed a9dad3687d (guided)",
+       "sha": "a9dad3687d"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 0ab40edd28 (guided)",
+       "sha": "0ab40edd28"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed eb165e0b2a (guided)",
+       "sha": "eb165e0b2a"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 0d23fc117a (guided)",
+       "sha": "0d23fc117a"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 0d23fc117a (guided)",
+       "sha": "0d23fc117a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed c8db1a35e0 (guided)",
+       "sha": "c8db1a35e0"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed dabf3d130b (guided)",
+       "sha": "dabf3d130b"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed a5a08fdb04 (guided)",
+       "sha": "a5a08fdb04"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed c8db1a35e0 (guided)",
+       "sha": "c8db1a35e0"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 7ba739a61b (guided)",
+       "sha": "7ba739a61b"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 3135c8d9e7 (guided)",
+       "sha": "3135c8d9e7"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 2b4efd2740 (guided)",
+       "sha": "2b4efd2740"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 2b4efd2740 (guided)",
+       "sha": "2b4efd2740"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1767-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 52.922783333333335,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.part2_1",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 17,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4ea29e39c2b1c59f4486626d6682f82f520a87a6",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layerHover.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/Canvas.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layerHover.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts",
+        "packages/core/src/canvas/renderWorker/sampleScene.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/ghostTree.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/ghostTree.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/kitRequirements.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/kitRequirements.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/fade.ts",
+        "packages/core/src/canvas/buildSceneTree.ts",
+        "packages/core/src/canvas/lod/lodState.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodSkips.ts",
+        "packages/core/src/canvas/lod/lodState.ts",
+        "packages/core/src/canvas/renderWorker/protocol.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/rungsNow.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/nodeShapeRegistry.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapeTypes.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/paintCull.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/pickIndex/scenePickIndex.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 34e9e061ad (guided)",
+       "sha": "34e9e061ad"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 34e9e061ad (guided)",
+       "sha": "34e9e061ad"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 34e9e061ad (guided)",
+       "sha": "34e9e061ad"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed bcb172cb28 (guided)",
+       "sha": "bcb172cb28"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 0fb187c83b (guided)",
+       "sha": "0fb187c83b"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 0fb187c83b (guided)",
+       "sha": "0fb187c83b"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 775918be4f (guided)",
+       "sha": "775918be4f"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 775918be4f (guided)",
+       "sha": "775918be4f"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 4de5000c6d (guided)",
+       "sha": "4de5000c6d"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 2cd19884bb (guided)",
+       "sha": "2cd19884bb"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 044d062e7f (guided)",
+       "sha": "044d062e7f"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 0d23fc117a (guided)",
+       "sha": "0d23fc117a"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 0d23fc117a (guided)",
+       "sha": "0d23fc117a"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 92bd76831b (guided)",
+       "sha": "92bd76831b"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 21be7bcf96 (guided)",
+       "sha": "21be7bcf96"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 903541aed5 (guided)",
+       "sha": "903541aed5"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed e482c250ed (guided)",
+       "sha": "e482c250ed"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1767-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 52.92301666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "4ea29e39c2b1c59f4486626d6682f82f520a87a6",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T08:44:45.396Z",
+ "landing": "main merged 9e1b5a8a6f by hand",
+ "landedAt": "2026-12-25T09:10:28.000Z"
+}

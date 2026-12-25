@@ -2,20 +2,41 @@
  "area": "core.canvas.part2_1",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/core/src/canvas/drawnItems.fixture.ts",
+  "packages/core/src/canvas/drawnScene.fixture.ts",
+  "packages/core/src/canvas/gestureBounds.ts",
+  "packages/core/src/canvas/ghostTree.ts",
+  "packages/core/src/canvas/hostAnchor.ts",
+  "packages/core/src/canvas/hud.module.css",
+  "packages/core/src/canvas/inheritedPaints.ts",
+  "packages/core/src/canvas/inkBoxes.ts",
+  "packages/core/src/canvas/insertPreviewExtent.ts",
+  "packages/core/src/canvas/kitRequirements.ts",
+  "packages/core/src/canvas/lateContent.ts",
+  "packages/core/src/canvas/layerHover.ts",
+  "packages/core/src/canvas/layerOrder.ts",
+  "packages/core/src/canvas/layerRaster.ts",
+  "packages/core/src/canvas/layerSample.ts",
   "packages/core/src/canvas/layerSlots.ts",
+  "packages/core/src/canvas/lod/fade.ts",
   "packages/core/src/canvas/lod/ladder.ts",
   "packages/core/src/canvas/lod/lodBox.ts",
+  "packages/core/src/canvas/lod/lodSkips.ts",
   "packages/core/src/canvas/lod/lodState.ts",
   "packages/core/src/canvas/lod/lodWalk.ts",
+  "packages/core/src/canvas/lod/rungsNow.ts",
   "packages/core/src/canvas/mountedCanvases.ts",
   "packages/core/src/canvas/nodeOutline.ts",
   "packages/core/src/canvas/nodeShapeRegistry.ts",
   "packages/core/src/canvas/nodeShapeTypes.ts",
+  "packages/core/src/canvas/onDemand.ts",
   "packages/core/src/canvas/overChildren.ts",
+  "packages/core/src/canvas/overlaidLabel.ts",
   "packages/core/src/canvas/overlayRoleStrokes.ts",
   "packages/core/src/canvas/ownClip.ts",
   "packages/core/src/canvas/paintCull.ts",
   "packages/core/src/canvas/paintOverrides.ts",
+  "packages/core/src/canvas/paintPlace.ts",
   "packages/core/src/canvas/paintStandIns.ts",
   "packages/core/src/canvas/paintedCursorLayer.ts",
   "packages/core/src/canvas/pasteOnPages.ts",
@@ -24,8 +45,7 @@
   "packages/core/src/canvas/pbt.fixture.ts",
   "packages/core/src/canvas/pickIndex/nodeBroadBox.ts",
   "packages/core/src/canvas/pickIndex/pickIndexFixture.ts",
-  "packages/core/src/canvas/pickIndex/scenePickIndex.ts",
-  "packages/core/src/canvas/pickReach.ts"
+  "packages/core/src/canvas/pickIndex/scenePickIndex.ts"
  ],
  "occasions": [
   {
@@ -51,6 +71,62 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1776732,
+   "minutes": 0.16285,
+   "at": "2026-12-24T05:39:21.846Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.47234370000000003,
+   "minutes": 1.4051833333333335,
+   "at": "2026-12-24T05:40:50.142Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5497352999999999,
+   "minutes": 1.7417333333333334,
+   "at": "2026-12-24T05:42:37.412Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5977877,
+   "minutes": 1.9311166666666666,
+   "at": "2026-12-24T05:44:35.492Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5684514,
+   "minutes": 1.99005,
+   "at": "2026-12-24T05:46:37.435Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -243,9 +319,15 @@
    "id": "D12",
    "claim": "satisfiesRange rejects an empty range as invalid, where npm reads it as '*'",
    "where": "packages/core/src/canvas/kitRequirements.ts:139 (satisfiesRange)",
-   "severity": "",
-   "sightings": [],
-   "sources": {},
+   "severity": "low",
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
    "carried": {
     "area": "core.canvas.part2",
     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
@@ -256,7 +338,12 @@
      10,
      12
     ]
-   }
+   },
+   "firstOccasion": 4,
+   "scenario": "A contribution uses `requires: { core: '' }`, npm's empty range for any version. Negotiation reports invalid-range for a normal version such as 1.8.0, even though the documented range grammar follows npm's everyday subset.",
+   "cause": "empty alternative treated as a syntax error",
+   "size": "line",
+   "confidence": "sure"
   },
   {
    "id": "D13",
@@ -363,6 +450,434 @@
      12,
      13,
      14
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A fitted insert extent reports lands' full size on an axis where its geometry has no extent",
+   "where": "packages/core/src/canvas/insertPreviewExtent.ts:64 (fitted)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part1_2",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D3",
+     "sightings": [
+      2,
+      3,
+      5,
+      6,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Replacing a built-in painter in a registry created with createNodeShapes({ parent: null }) splices it out of the shared builtins/fallback arrays, so it disappears from unrelated canvases and stays missing after the replacement is disposed",
+   "where": "packages/core/src/canvas/nodeShapeRegistry.ts:124",
+   "severity": "medium",
+   "scenario": "Replacing kit:rect-fallback with replace: true in a parentless registry leaves ordinary rectangles in unrelated scenes without their fallback painter, even after the replacement is disposed",
+   "cause": "parent === null is taken to mean the registry owns the shared built-in arrays",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D20",
+   "claim": "A group ladder declaring a none rung without children: 'skip' hides the group and its children, but the children stay pickable",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:48 (resolve)",
+   "severity": "medium",
+   "scenario": "A group painter whose ladder declares a none rung and omits children vanishes at low zoom, while its children still respond to selection at their authored positions",
+   "cause": "resolve records skip: true only for an explicit children: 'skip', while the render walk exits on none before visiting children",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A marquee selects a partially clipped node when the only part of the node inside the marquee is clipped away, because the clip is tested against node and marquee independently",
+   "where": "packages/core/src/canvas/pickReach.ts:46 (reaches)",
+   "severity": "medium",
+   "scenario": "With a clip of two disjoint islands, one meets the node outside the marquee and the other meets the marquee outside the node, so all checks pass though no visible part of the node is covered",
+   "cause": "The clip is tested against the node and the marquee independently, never for a shared overlap of all three",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Sampling a worker frame during an LOD fade returns the destination color",
+   "where": "packages/core/src/canvas/lod/lodState.ts:81 (readingLodState)",
+   "severity": "medium",
+   "scenario": "Zoom a worker canvas so a gray box rung fades into a colored full rung, then sample an opaque part of the box at the start of the fade. The frame being displayed still has the gray box. The sampler redraws the destination rung immediately and reads its color because the read-only record exposes only the destination pick and drops all fade state.",
+   "fix": [
+    "packages/core/src/canvas/lod/lodWalk.ts",
+    "packages/core/src/canvas/renderWorker/sampleScene.ts"
+   ],
+   "size": "design",
+   "cause": "replay record omits transition progress",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A supported null pose can throw before its painter's culling callback runs",
+   "where": "packages/core/src/canvas/paintCull.ts:64 (poseWithin)",
+   "severity": "medium",
+   "scenario": "A custom scene uses null as a valid pose, a case explicitly supported by snapshotShape.ts. Its painter can supply bounds from node data. When paint culling is enabled, destructuring the null pose throws before the painter's bounds are consulted, so the node cannot be rendered through that path.",
+   "size": "line",
+   "cause": "upright-box shortcut assumes a non-null pose",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A worker's old collapsed rung can suppress children after their container moves to a hidden layer",
+   "where": "packages/core/src/canvas/lod/rungsNow.ts:59 (rungsNow)",
+   "severity": "medium",
+   "scenario": "A worker drew a group at a children-skipping rung. Hide the group's layer while a child stays on a visible layer and pick before the worker sends its next record. The worker's old rung is accepted before checking the current layer gate. The live scene walk lets the visible child through a container whose own layer is off, while the fallback pick still treats the container as collapsed.",
+   "size": "function",
+   "cause": "worker rung bypasses current scene gates",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Deleted copying groups accumulate in the pick index",
+   "where": "packages/core/src/canvas/pickIndex/scenePickIndex.ts:147 (PickIndex.source)",
+   "severity": "medium",
+   "scenario": "Repeatedly add and pick a group with copies, then delete it and pick again. Each group ID stays in copiers because only boxing a live non-copying node clears its ID. Even rebuilding the tree keeps the set, so it grows with deleted groups and indexedCopies keeps reporting copies after the last copying group is gone.",
+   "size": "design",
+   "cause": "copier membership has no removal lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A single full rung cannot replace its children",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:182 (createLodWalk)",
+   "severity": "medium",
+   "scenario": "Register a container painter with one rung, { id: 'full', fromPx: 0, children: 'skip' }, to draw the container in place of its children at every zoom. The walk returns null for the single full rung and visits its children anyway. Its keeps callback is also lost.",
+   "size": "line",
+   "cause": "single-rung shortcut ignores child policy",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Hidden layers still receive pointer leave events",
+   "where": "packages/core/src/canvas/layerHover.ts:34 (layerHover)",
+   "severity": "low",
+   "scenario": "Mount a custom layer with both uncaptured pointer callbacks, and hide it through layerVisibility before the pointer enters the canvas. Moving across the canvas correctly skips the hidden layer, but crossing the canvas boundary still calls its leave handler, even though the layer never participated in that hover.",
+   "size": "line",
+   "cause": "visibility gate applied only to move",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A wildcard lower bound in a version range rejects the first prerelease",
+   "where": "packages/core/src/canvas/kitRequirements.ts:104 (parseComparator)",
+   "severity": "low",
+   "scenario": "A contribution requiring core `>=*` is refused by a build reporting `0.0.0-beta.1`, while `*` accepts it. The wildcard supplies no lower bound.",
+   "size": "line",
+   "cause": "wildcard converted to release floor",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Reversing a rung fade partway can abruptly swap an opaque surface",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:124 (fadeNow)",
+   "severity": "medium",
+   "scenario": "Zoom into a group that fades from a solid box to its detailed drawing, then zoom back halfway through. Reversing mirrors the elapsed time and swaps the two paints. At the midpoint both paints are opaque, so swapping their stacking order immediately replaces the top drawing in their overlap.",
+   "fix": [
+    "packages/core/src/canvas/lod/fade.ts",
+    "packages/core/src/canvas/buildSceneTree.ts",
+    "packages/core/src/canvas/lod/lodState.ts"
+   ],
+   "size": "design",
+   "cause": "reversal swaps compositing order",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Ghost painters lose their view identity",
+   "where": "packages/core/src/canvas/ghostTree.ts:170 (ghostCommands)",
+   "severity": "medium",
+   "scenario": "Drag a node whose custom rung caches its summary by `ctx.viewKey`. The normal scene walk supplies the view key, but the ghost for that same view receives no key and takes the detached-render path. Two views with different per-view summaries cannot get their own summary when painting ghosts.",
+   "size": "function",
+   "cause": "ghost paint context omits view key",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A collapsed group's ghost drops the selected child that its rung keeps",
+   "where": "packages/core/src/canvas/ghostTree.ts:82 (sceneGhostCtx)",
+   "severity": "medium",
+   "scenario": "A group's coarse rung uses `keeps` to draw a selected child alongside its summary. The normal slot passes the view's selection to the ladder. Dragging or cloning the group into a ghost gives the same ladder an empty selection, so the selected child vanishes from the preview.",
+   "size": "line",
+   "cause": "ghost walk omits selection",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A painter's box rung can draw live children over the stand-in box",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:67 (resolve)",
+   "severity": "medium",
+   "scenario": "A custom painter declares a two-rung ladder with `box` and `full`, relying on the documented built-in box behavior. Zoom out to `box`. The default painter draws the box, but the walk still visits the children unless the custom rung repeats `children: 'skip'`. The same box rung in a node's threshold list suppresses children when it comes from the built-in ladder.",
+   "size": "line",
+   "cause": "reserved box behavior depends on rung source",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A malformed prerelease requirement is accepted as a valid range",
+   "where": "packages/core/src/canvas/kitRequirements.ts:79 (parseComparator)",
+   "severity": "low",
+   "scenario": "A contribution declares `requires: { core: '^1.2.3-rc..1' }`. The parser accepts the empty prerelease identifier and can enable the contribution on 1.2.3. It should report an invalid range.",
+   "size": "function",
+   "cause": "unchecked prerelease identifiers",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A worker-backed pick can use a different custom rung from the one painted",
+   "where": "packages/core/src/canvas/lod/rungsNow.ts:63 (rungsNow)",
+   "severity": "medium",
+   "scenario": "A custom ladder has a coarse rung that walks children and draws a compact title. After zooming just above the full rung's threshold, the worker stays on the coarse rung inside the hysteresis band. Since neither rung skips children, its delta omits the choice. The page recomputes the rung without hysteresis and uses the full rung's paint to test over-child hits.",
+   "fix": [
+    "packages/core/src/canvas/lod/lodSkips.ts",
+    "packages/core/src/canvas/lod/lodState.ts",
+    "packages/core/src/canvas/renderWorker/protocol.ts"
+   ],
+   "size": "design",
+   "cause": "worker synchronization only carries skipping rungs",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The draw callback contract promises one call per node, which is wrong during a two-paint fade",
+   "where": "packages/core/src/canvas/nodeShapeTypes.ts:73 (SceneViewDrawOne)",
+   "severity": "low",
+   "scenario": "A consumer wraps `defaultDrawOne` with paint accounting that assumes the documented single call. With a custom ladder fading between two rungs that walk children, `paintAt` invokes the callback for both rungs in one visit. The callback contract should describe both calls.",
+   "size": "line",
+   "cause": "callback documentation predates rung fades",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Hiding an already-hovered HUD layer leaves its widget hovered",
+   "where": "packages/core/src/canvas/layerHover.ts:29 (layerHover)",
+   "severity": "medium",
+   "scenario": "Hover a widget in a HUD layer, hide the layer with the pointer still on the canvas, then move away from the widget within the canvas. The layer receives neither the new move nor a leave, so its hover state and consumer hover effects remain active. Removing the layer can prevent even the later canvas leave from reaching it.",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx"
+   ],
+   "size": "function",
+   "cause": "hover delivery has no visibility or removal transition",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "With an explicit layer order, a duplicate layer ID receives hover on both instances",
+   "where": "packages/core/src/canvas/layerHover.ts:28 (layerHover)",
+   "severity": "low",
+   "scenario": "Supply two layer instances with the same ID and put that ID in the explicit order. The paint resolver selects the last instance, while the hover loop accepts both and can trigger the first instance's hover side effects even though its content is absent.",
+   "size": "line",
+   "cause": "membership tested per instance instead of resolving the painted stack",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }
@@ -513,7 +1028,28 @@
     "at": "2026-11-25T11:23:44.262Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 3822
  },
- "lines": 2425
+ "lines": 2425,
+ "reviewAt": "bc17992758a090647a9e170c2f2de59454aab8fc",
+ "fixMoves": [
+  {
+   "run": 480,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "to": "bc17992758a090647a9e170c2f2de59454aab8fc",
+   "kept": 0.678,
+   "gained": 21,
+   "lost": 1
+  }
+ ]
 }

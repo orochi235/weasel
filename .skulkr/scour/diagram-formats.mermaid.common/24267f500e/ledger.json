@@ -6,11 +6,15 @@
   "packages/diagram-formats/src/mermaid/common/lines.ts",
   "packages/diagram-formats/src/mermaid/common/meta.ts",
   "packages/diagram-formats/src/mermaid/common/number.ts",
+  "packages/diagram-formats/src/mermaid/common/setting.ts",
+  "packages/diagram-formats/src/mermaid/common/spellings.ts",
   "packages/diagram-formats/src/mermaid/common/styles.ts",
   "packages/diagram-formats/src/mermaid/common/text.ts",
+  "packages/diagram-formats/src/mermaid/er/coverage.ts",
   "packages/diagram-formats/src/mermaid/er/parse.ts",
   "packages/diagram-formats/src/mermaid/er/read.ts",
-  "packages/diagram-formats/src/mermaid/er/write.ts"
+  "packages/diagram-formats/src/mermaid/er/write.ts",
+  "packages/diagram-formats/src/mermaid/flowchart/coverage.ts"
  ],
  "occasions": [
   {
@@ -24,6 +28,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.27686459999999996,
+   "minutes": 1.0967,
+   "at": "2026-12-24T07:30:55.440Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2933352,
+   "minutes": 1.1861666666666666,
+   "at": "2026-12-24T07:32:08.056Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2839379,
+   "minutes": 1.0618166666666666,
+   "at": "2026-12-24T07:33:12.995Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3312849,
+   "minutes": 1.4363666666666666,
+   "at": "2026-12-24T07:34:40.396Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3181102,
+   "minutes": 1.3446833333333335,
+   "at": "2026-12-24T07:36:02.260Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -93,6 +152,492 @@
     "id": "D21",
     "sightings": [
      7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Configuration values in unrelated sections override Mermaid diagram settings",
+   "where": "packages/diagram-formats/src/mermaid/common/setting.ts:27 (settingOf)",
+   "severity": "medium",
+   "scenario": "A packet diagram has front matter with `config.packet.bitsPerRow: 32` and later an init directive with `bitsPerRow: 16` under an unrelated section. The importer uses 16 because it searches by key alone. A similarly named directive key such as `otherBitsPerRow` with a matching suffix also has no left token boundary in the search when the suffix case matches.",
+   "size": "function",
+   "cause": "key extraction ignores configuration nesting and token boundaries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "YAML comments become part of front matter titles",
+   "where": "packages/diagram-formats/src/mermaid/common/header.ts:23 (frontTitle)",
+   "severity": "medium",
+   "scenario": "Front matter with `title: Checkout # shown on the page` names the imported page `Checkout # shown on the page`. YAML gives the title `Checkout`. A quoted title followed by the same comment retains its surrounding quotes as well.",
+   "size": "function",
+   "cause": "scalar extraction includes YAML comments",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "YAML-escaped metadata quotes can truncate a node label at a brace",
+   "where": "packages/diagram-formats/src/mermaid/common/meta.ts:21 (metaEnd)",
+   "severity": "medium",
+   "scenario": "Flowchart metadata `A@{ label: \"She said \\\"use }\\\"\" }` is cut at the brace inside the label because the scanner closes the quoted value at the escaped quote. A YAML single-quoted value such as `'It''s ready'` also retains both interior apostrophes in metaOf instead of decoding one apostrophe.",
+   "size": "function",
+   "cause": "metadata scanner and parser ignore YAML quote escapes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Whitespace within a class assignment list loses styles on later nodes",
+   "where": "packages/diagram-formats/src/mermaid/common/styles.ts:169 (StyleSheet.statement)",
+   "severity": "medium",
+   "scenario": "In an ER diagram, `class A, B important` assigns the literal class name `B important` to A and never assigns important to B. With a classDef for important, both nodes should get its colors.",
+   "size": "function",
+   "cause": "the ID list is read as one whitespace-delimited token",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Escaped commas in dash arrays truncate the dash pattern",
+   "where": "packages/diagram-formats/src/mermaid/common/styles.ts:17 (splitTop)",
+   "severity": "medium",
+   "scenario": "A Mermaid style with `stroke-dasharray:5\\,3` uses Mermaid's escaped-comma spelling for a two-length dash. The property splitter cuts at the escaped comma, leaving `5\\` as the dash value and `3` as a separate property. The numeric reader then drops the dash.",
+   "size": "function",
+   "cause": "style splitting ignores escaped separators",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Quoted ER entity names are rejected in declarations and relationships",
+   "where": "packages/diagram-formats/src/mermaid/er/parse.ts:33 (parseErDiagram)",
+   "severity": "medium",
+   "scenario": "An ER diagram declaring `\"Order Item\" {` with attributes, or relating `ORDER ||--|{ \"Order Item\" : contains`, fails to import. Mermaid permits double-quoted entity names containing spaces, but both regexes require bare word characters or hyphens.",
+   "size": "design",
+   "cause": "entity tokens are restricted to bare ASCII names",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An ER export consumes the first field as the entity name when rows have no name row",
+   "where": "packages/diagram-formats/src/mermaid/er/write.ts:23 (entityParts)",
+   "severity": "medium",
+   "scenario": "A typed graph node with ID `customer` and rows starting with `{ kind: 'field', label: 'string', value: 'email' }` exports with the alias `string email` and no email attribute. The ID can supply the entity name and the field can be written intact as an attribute.",
+   "size": "function",
+   "cause": "the first field is consumed unconditionally as a name row",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Flowchart coverage misses silently replaced explicit edge IDs",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/coverage.ts:20 (FLOWCHART_COVERAGE)",
+   "severity": "medium",
+   "scenario": "A graph with nodes `a` and `b` and an edge explicitly named `checkout complete` exports without that name. The writer omits IDs that mermaidIds would change and reimport mints `a-b`. Coverage marks every edge ID kept, so this replacement has no loss warning.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/flowchart/write.ts"
+   ],
+   "size": "function",
+   "cause": "coverage assumes edge ID preservation even when the writer suppresses the ID",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A directive can set packet width through a different key",
+   "where": "packages/diagram-formats/src/mermaid/common/setting.ts:36 (settingOf)",
+   "severity": "medium",
+   "scenario": "An init directive containing {\"packet\":{\"maxbitsPerRow\":16}} sets bitsPerRow to 16 despite never setting it. The value extraction also accepts bitsPerRow under any section or directive name.",
+   "size": "function",
+   "cause": "unanchored text search bypasses the parsed directive",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Escaped quotes truncate GitGraph's initial branch name",
+   "where": "packages/diagram-formats/src/mermaid/common/setting.ts:36 (settingOf)",
+   "severity": "medium",
+   "scenario": "An init directive containing {\"gitGraph\":{\"mainBranchName\":\"team\\\"blue\"}} assigns the branch name team followed by a backslash instead of team\"blue. The parsed directive can still suppress the loss warning.",
+   "size": "function",
+   "cause": "value extraction stops at escaped quote",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A UTF-8 BOM hides Mermaid front matter",
+   "where": "packages/diagram-formats/src/mermaid/common/header.ts:30 (frontMatter)",
+   "severity": "low",
+   "scenario": "A UTF-8-with-BOM Mermaid file beginning with a title block makes header detection see --- as the diagram kind. The same file without its BOM imports with the intended title.",
+   "size": "line",
+   "cause": "first delimiter must begin at character zero",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Entity-like text with digits changes on export and reimport",
+   "where": "packages/diagram-formats/src/mermaid/common/text.ts:107 (mermaidEscaped)",
+   "severity": "medium",
+   "scenario": "A flowchart node label containing the literal text '&sup2;' exports that substring unchanged and imports it as '²'. A label documenting HTML syntax should keep the literal entity text.",
+   "size": "line",
+   "cause": "ampersand escaping disallows digits in named references",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Markdown labels lose literal double underscores inside code",
+   "where": "packages/diagram-formats/src/mermaid/common/text.ts:8 (textLines)",
+   "severity": "medium",
+   "scenario": "A Mermaid markdown label whose content includes an inline code span containing __init__ reads that identifier as init. Literal text inside the span should retain its underscores.",
+   "size": "function",
+   "cause": "global removal of emphasis delimiters without Markdown context",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Flowchart cluster rows return as part of the title",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/coverage.ts:25 (FLOWCHART_COVERAGE)",
+   "severity": "medium",
+   "scenario": "A labeled cluster with a separate field row exports its label and field text together in the subgraph title. The reader puts all of it in the container label and supplies no rows. Coverage marks rows kept, so the structural loss is silent.",
+   "size": "line",
+   "cause": "coverage treats flattened subgraph title text as preserved rows",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "ER import rejects the documented single-line attribute block",
+   "where": "packages/diagram-formats/src/mermaid/er/parse.ts:34 (parseErDiagram)",
+   "severity": "medium",
+   "scenario": "The package README documents `A { type name PK, FK \"comment\" }`. On an entity line under `erDiagram`, this throws because the entity regex only permits an opening brace or an empty block.",
+   "size": "function",
+   "cause": "attribute parsing is only entered for lines following an opening brace",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "ER coverage promises separate header fields that export merges",
+   "where": "packages/diagram-formats/src/mermaid/er/coverage.ts:11 (ER_COVERAGE)",
+   "severity": "low",
+   "scenario": "A node with a header whose text is Customer and whose aside is CRM exports their concatenation as the entity name and imports a single label row with text Customer CRM. Coverage marks both fields kept so the loss of structure is silent.",
+   "size": "line",
+   "cause": "header coverage treats flattening into one label as preservation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Flowchart coverage does not report that page-wide edge width is lost on export",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/coverage.ts:21 (FLOWCHART_COVERAGE)",
+   "severity": "medium",
+   "scenario": "A page with a default edge width of 2 px and edges inheriting it receives no width declaration. Its edges use the same operator as 1 px edges, and the default linkStyle has only stroke and label colors. The reader cannot recover 2 px, despite coverage declaring width kept.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/flowchart/write.ts"
+   ],
+   "size": "line",
+   "cause": "default link style omits width while per-edge overrides omit inherited values",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "ER imports reject accented and other non-ASCII entity identifiers",
+   "where": "packages/diagram-formats/src/mermaid/er/parse.ts:33 (parseErDiagram)",
+   "severity": "medium",
+   "scenario": "Import `ÉTUDIANT ||--o{ COURS : suit` under `erDiagram`. The relationship and entity alternatives both reject the identifier, so a diagram with localized entity names fails to import. Both alternatives should accept the names Mermaid allows.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/er/write.ts"
+   ],
+   "size": "function",
+   "cause": "ASCII-only identifier patterns",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A node cannot clear an inherited dash with stroke-dasharray none",
+   "where": "packages/diagram-formats/src/mermaid/common/styles.ts:59 (dashOf)",
+   "severity": "low",
+   "scenario": "Import a graph whose nodes use a theme with dashed outlines and where one node explicitly sets `stroke-dasharray:none`. The importer discards the override as a nonnumeric length, so the node stays dashed. The CSS keyword should read as an explicit empty dash array.",
+   "size": "line",
+   "cause": "valid solid-line keyword handled as an invalid length",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Flowchart export silently drops collapsed state on nodes without header rows",
+   "where": "packages/diagram-formats/src/mermaid/flowchart/coverage.ts:12 (FLOWCHART_COVERAGE)",
+   "severity": "low",
+   "scenario": "Export a node with two label rows and `collapsed: true`. The writer emits an ordinary shape containing both rows, and readback has no collapsed flag. The coverage table says the flag is preserved, while the folded-row warning only fires for nodes with a header and hidden rows.",
+   "size": "line",
+   "cause": "coverage claims preservation for a flag the format never writes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "ER export silently renames IDs read from Mermaid",
+   "where": "packages/diagram-formats/src/mermaid/er/coverage.ts:8 (ER_COVERAGE)",
+   "severity": "low",
+   "scenario": "Read an ER entity declared as `order--item`, then export and read it again. The parser accepts the ID, but the writer changes it to `order_item` and coverage declares it kept. The display name survives as an alias, but callers looking up the original node ID lose it without a warning.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/er/write.ts"
+   ],
+   "size": "line",
+   "cause": "different identifier rules on import and export",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A class statement with multiple classes applies none of them",
+   "where": "packages/diagram-formats/src/mermaid/common/styles.ts:175 (StyleSheet.statement)",
+   "severity": "medium",
+   "scenario": "With styles defined for red and thick, import ER with `class Customer red,thick`. The lookup uses one class name `red,thick` and loses both styles.",
+   "size": "line",
+   "cause": "class list stored as one lookup key",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
@@ -233,8 +778,28 @@
     "at": "2026-11-26T11:03:13.692Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4066
  },
  "lines": 784,
- "firstArea": "diagram-formats.mermaid.part1_3"
+ "firstArea": "diagram-formats.mermaid.part1_3",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 629,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "446c83fc16c928210ae42521d9b7e25db2e05d25",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "446c83fc16c928210ae42521d9b7e25db2e05d25",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.81,
+   "gained": 4
+  }
+ ]
 }
