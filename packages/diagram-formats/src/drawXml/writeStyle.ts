@@ -4,7 +4,7 @@ import {
   type DataEdge, type DataLane, type DataNode, type DiagramTheme, type NodeStyle, type Row, type RowTextStyle,
 } from '@weasel-js/diagram';
 import { ROLE_KEY } from './cells';
-import { rowLines } from '../rowLines';
+import { drawnRows, rowLines } from '../rowLines';
 import { SHAPES, STADIUM_ARC, markerStyle } from './mapping';
 import type { Warn } from './readStyle';
 import { writeStyle, type StylePart } from './style';
@@ -77,7 +77,7 @@ const VERTICAL: Readonly<Record<string, string>> = { top: 'top', center: 'middle
 export function nodeStyle(node: DataNode, theme: DiagramTheme, warn: Warn): string {
   return writeStyle([
     ...outlineParts(node, warn), ['whiteSpace', 'wrap'],
-    ...colorParts(dataNodeStyle(node, theme), true), ...fontParts(node.rows, warn),
+    ...colorParts(dataNodeStyle(node, theme), true), ...fontParts(node.rows === undefined ? undefined : drawnRows(node), warn),
     ['verticalAlign', node.verticalAlign === undefined ? undefined : VERTICAL[node.verticalAlign]],
   ]);
 }

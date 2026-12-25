@@ -4,12 +4,12 @@ import type { Vec2 } from '@weasel-js/core/math';
 import { unionRects, type Rect } from '@weasel-js/geom';
 import { freshId } from '@weasel-js/registry';
 import {
-  diagramScene, type ContainerHeader, type DataContainer, type DiagramData, type DiagramTheme,
+  diagramScene, type ContainerHeader, type DataContainer, type DataNode, type DiagramData, type DiagramTheme,
 } from '@weasel-js/diagram';
 import type { GraphPage } from '../document';
 import { laidOutPage, needsLayout } from '../pageLayout';
 import { pageLosses } from '../graphWrite';
-import { rowText } from '../rowLines';
+import { isFolded, rowText } from '../rowLines';
 import { DRAW_COVERAGE } from './coverage';
 import { DIRECTION_ATTR, UNNAMED_ATTR } from './cells';
 import type { Warn } from './readStyle';
@@ -70,6 +70,9 @@ function parentsOf(data: DiagramData, known: ReadonlySet<string>, warn: Warn): M
 
 const regionLabel = (c: { label?: string }): string => c.label ?? '';
 
+/** The height a node states, which it is written at; a folded node is drawn as its header band, which the scene sizes. */
+const statedHeight = (node: DataNode | undefined): number | undefined => (node === undefined || isFolded(node) ? undefined : node.height);
+
 function vertices(data: DiagramData, theme: DiagramTheme, headerOf: (id: string) => ContainerHeader | undefined, warn: Warn): Vertex[] {
   const out: Vertex[] = [];
   const pools: DataContainer[] = [];
@@ -123,7 +126,7 @@ export function writePage(page: GraphPage, index: number, theme: DiagramTheme, w
       const node = nodes.get(v.id);
       const box = v.group === true ? unionRects((children.get(v.id) ?? []).map(boxOf).filter((b): b is Rect => b !== undefined)) ?? undefined
         : pose === undefined ? undefined
-          : { x: pose.x, y: pose.y, width: node?.width ?? pose.width, height: node?.height ?? pose.height };
+          : { x: pose.x, y: pose.y, width: node?.width ?? pose.width, height: statedHeight(node) ?? pose.height };
       if (box !== undefined) boxes.set(v.id, box);
     }
     return boxes.get(v.id);
