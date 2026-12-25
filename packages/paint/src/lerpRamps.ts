@@ -64,22 +64,22 @@ const seenOf = ([[, a0, a1], [, b0, b1]]: Ways): number =>
  *  and what some leave over goes to those that need more. One that needs more still takes even places instead, since places
  *  that follow its colors would crowd into turns too thin to be drawn. */
 function sampledAcross(ways: readonly Ways[], most: number): RampSample<Both>[][] {
-  const out = ways.map((way) => (way.some((one) => widthOf(one) > 0) ? evenWay(way, 0) : []));
+  const broken = ways.map((way) => (way.some((one) => widthOf(one) > 0) ? brokenWay(way) : null));
   // Its own stops and breaks may be too many already.
-  if (out.reduce((sum, own) => sum + Math.max(0, own.length - 1), 0) >= most) return out;
-  let open = ways.map((_, i) => i).filter((i) => out[i]!.length > 0), left = most;
+  if (broken.reduce((sum, way) => sum + (way ? way.kept.length - 1 : 0), 0) >= most) return broken.map((way) => (way ? ownWay(way) : []));
+  const out: RampSample<Both>[][] = ways.map(() => []);
+  let open = ways.map((_, i) => i).filter((i) => broken[i] !== null), left = most;
   while (open.length > 0) {
     const seen = open.reduce((sum, i) => sum + seenOf(ways[i]!), 0);
-    const shareOf = (i: number) => Math.max(1, Math.floor((left * seenOf(ways[i]!)) / (seen || 1)));
     const over: number[] = [];
     let used = 0;
     for (const i of open) {
-      const samples = sampledWay(ways[i]!, shareOf(i));
+      const samples = sampledWay(ways[i]!, Math.max(1, Math.floor((left * seenOf(ways[i]!)) / (seen || 1))));
       if (samples === null) over.push(i);
       else used += (out[i] = samples).length - 1;
     }
     if (over.length === open.length) {
-      for (const i of open) out[i] = evenWay(ways[i]!, shareOf(i));
+      for (const i of open) out[i] = evenWay(broken[i]!);
       break;
     }
     left -= used;
@@ -98,25 +98,46 @@ function sampledWay([a, b]: Ways, most: number): RampSample<Both>[] | null {
 /** Whether either ramp's color jumps at a sample. Sides less than a level apart are no jump: a steep run has those too. */
 const isHard = ({ before, after }: RampSample<Both>): boolean => before.some((side, i) => apart(side, after[i]!) > LEVEL);
 
-/** Two ways at their ends, at each break in either, and at up to `most` even places between, which are those a canvas reads
- *  a ramp at and even steps from each to the next. */
-function evenWay([a, b]: Ways, most: number): RampSample<Both>[] {
+/** Two ways not followed any closer than their easings' own breaks. */
+interface BrokenWay {
+  /** Their ends, and each break where either jumps. */
+  readonly kept: readonly RampSample<Both>[];
+  /** Every other break: a corner, or a step too small to see by itself. */
+  readonly rest: readonly RampSample<Both>[];
+  /** The places inside that a canvas reads a ramp at, and even steps from each to the next. */
+  readonly even: readonly number[];
+  readonly at: (t: number) => Both;
+}
+
+function brokenWay([a, b]: Ways): BrokenWay {
   const [x, y] = [readWay(a, 1, 0), readWay(b, 1, 0)];
-  const own = together(x, y).flatMap((sample) => {
-    if (isHard(sample)) return [sample];
-    return sample.t === 0 || sample.t === 1 ? [{ ...sample, after: sample.before }] : [];
-  });
+  const all = together(x, y), last = all.length - 1;
+  // The last sample is an end wherever it is: a break a hair before 1 has taken 1's place.
+  const isEnd = (i: number): boolean => i === 0 || i === last;
+  const kept = all.flatMap((sample, i) => (isHard(sample) ? [sample] : isEnd(i) ? [{ ...sample, after: sample.before }] : []));
   const [from, to] = [lerp(a[1].offset, b[1].offset, 0.5), lerp(a[2].offset, b[2].offset, 0.5)];
-  const first = Math.ceil(clamp01(from) * MOST_PLACES), count = Math.floor(clamp01(to) * MOST_PLACES) - first + 1;
-  const stride = Math.max(1, Math.ceil(count / (most + 1)));
-  const even: RampSample<Both>[] = [];
-  for (let k = Math.ceil(first / stride) * stride; most > 0 && k < first + count; k += stride) {
+  const even: number[] = [];
+  for (let k = Math.ceil(clamp01(from) * MOST_PLACES); k <= clamp01(to) * MOST_PLACES; k++) {
     const t = (k / MOST_PLACES - from) / (to - from);
-    if (!(t > 0 && t < 1) || own.some((sample) => Math.abs(sample.t - t) <= NEAR)) continue;
-    const colors: Both = [x.at(t), y.at(t)];
-    even.push({ t, before: colors, after: colors });
+    if (t > 0 && t < 1 && !kept.some((sample) => Math.abs(sample.t - t) <= NEAR)) even.push(t);
   }
-  return [...own, ...even].sort((p, q) => p.t - q.t);
+  return { kept, rest: all.filter((sample, i) => !isEnd(i) && !isHard(sample)), even, at: (t) => [x.at(t), y.at(t)] };
+}
+
+const inOrder = (a: readonly RampSample<Both>[], b: readonly RampSample<Both>[]): RampSample<Both>[] => [...a, ...b].sort((p, q) => p.t - q.t);
+
+/** A way at what it has to keep and at every even place. */
+function evenWay({ kept, even, at }: BrokenWay): RampSample<Both>[] {
+  return inOrder(kept, even.map((t) => {
+    const colors = at(t);
+    return { t, before: colors, after: colors };
+  }));
+}
+
+/** A way at all of its breaks, or at even places where those take fewer stops than its lesser breaks would. */
+function ownWay(way: BrokenWay): RampSample<Both>[] {
+  const stops = way.rest.reduce((sum, { before, after }) => sum + (before === after ? 1 : 2), 0);
+  return stops > way.even.length ? evenWay(way) : inOrder(way.kept, way.rest);
 }
 
 /** `samples` of the way between two stops in each ramp as stops inside it. */

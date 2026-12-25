@@ -264,13 +264,41 @@ describe('lerpPaint', () => {
       expect(off).toEqual([]);
     });
 
+    /** The most the middle of `a` and `b` is off their mix, in levels, at the 256 places a canvas reads. */
+    const farthestRead = (a: GradientPaint, b: GradientPaint): number => {
+      const [from, to, got] = [a, b, between(a, b, 0.5)].map(colorSampler);
+      return 255 * Math.max(...Array.from({ length: 256 }, (_, i) => maxDiff(got!(i / 255), mixOklab(from!(i / 255), to!(i / 255), 0.5))));
+    };
+
     it('keeps to the ceiling, and its places, where every way of many runs too steep to follow', () => {
       const steep = (interpolate: 'rgb' | 'oklab', seed: number) => ramp({ interpolate, stops: brightStops(520, seed).map((s) => ({ ...s, ease: { bezier: [0.5, -1e4, 0.5, 1e4] } as const })) });
       const a = steep('rgb', 1), b = steep('oklab', 2);
-      const mid = between(a, b, 0.5), [from, to, got] = [a, b, mid].map(colorSampler);
-      expect(mid.stops.length).toBeLessThan(1020 + 2 * 520);
-      const off = Array.from({ length: 256 }, (_, i) => i / 255).filter((t) => 255 * maxDiff(got!(t), mixOklab(from!(t), to!(t), 0.5)) > 2);
-      expect(off).toEqual([]);
+      expect(between(a, b, 0.5).stops.length).toBeLessThan(1020 + 2 * 520);
+      expect(farthestRead(a, b)).toBeLessThan(1);
+    });
+
+    it('follows steps too small to see, however many larger ones there are', () => {
+      const eased = (interpolate: 'rgb' | 'oklab', count: number, seed: number, ease: GradStop['ease']) =>
+        ramp({ interpolate, stops: brightStops(count, seed, 0).map((s) => ({ ...s, ease })) });
+      for (const [count, steps] of [[16, 100], [12, 128], [24, 128]] as const) for (const seed of [1, 2, 3]) {
+        const a = eased('rgb', count, seed, { steps }), b = eased('oklab', count, seed + 100, { steps });
+        expect(farthestRead(a, b), `${count} stops of ${steps} steps, seed ${seed}`).toBeLessThan(1);
+        expect(between(a, b, 0.5).stops.length).toBeLessThanOrEqual(2 * (count - 1) * steps + count);
+      }
+    });
+
+    it('follows small steps past a crowd of stops that meets the ceiling by itself', () => {
+      const crowd = brightStops(1100, 5).map((s) => ({ ...s, offset: s.offset / 1000 }));
+      const stairs = (interpolate: 'rgb' | 'oklab', end: string) => ramp({ interpolate, stops: [...crowd, { offset: 0.002, color: '#506070' }, { offset: 1, color: end, ease: { steps: 100 } }] });
+      const a = stairs('rgb', '#a08060'), b = stairs('oklab', '#6a9a5a');
+      expect(farthestRead(a, b)).toBeLessThan(1);
+    });
+
+    it('keeps the last place it samples where an easing turns a hair before its end', () => {
+      const turns = Array.from({ length: 120 }, (_, i) => (i % 2 ? 1.5 : -0.5));
+      const saw = (interpolate: 'rgb' | 'oklab', seed: number) =>
+        ramp({ interpolate, stops: brightStops(24, seed).map((s) => ({ ...s, ease: { linear: [...turns, [0.999, 1 - 2e-9], 1] } as GradStop['ease'] })) });
+      expect(farthestRead(saw('rgb', 1), saw('oklab', 101))).toBeLessThan(1);
     });
 
     it('carries space, hue, and ease through where both sides share them', () => {

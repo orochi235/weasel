@@ -76,11 +76,12 @@ export const ROUGH_EASES: readonly Ease[] = [
 /** The easings that have names. */
 export const NAMED_EASES = [...Object.keys(penner) as PennerName[], 'ease', 'ease-in', 'ease-out', 'ease-in-out', 'linear'] as const;
 
-/** `count` bright stops at even places, always the same ones for one `seed`. */
-export function brightStops(count: number, seed = 1): GradStop[] {
+/** `count` bright stops at even places, always the same ones for one `seed`. Each channel is as likely as `pure` to be
+ *  none or all, and any level otherwise. */
+export function brightStops(count: number, seed = 1, pure = 0.6): GradStop[] {
   let state = seed;
   const next = (): number => (state = (state * 1664525 + 1013904223) >>> 0) / 2 ** 32;
-  const channel = (): string => (next() < 0.6 ? (next() < 0.5 ? 0 : 255) : Math.floor(next() * 256)).toString(16).padStart(2, '0');
+  const channel = (): string => (next() < pure ? (next() < 0.5 ? 0 : 255) : Math.floor(next() * 256)).toString(16).padStart(2, '0');
   return Array.from({ length: count }, (_, i) => ({ offset: i / (count - 1), color: `#${channel()}${channel()}${channel()}` }));
 }
 
