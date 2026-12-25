@@ -90,3 +90,12 @@ describe('scaleBar in a unit whose factor is inexact in binary', () => {
     expect(bar.label).toBe('500cm');
   });
 });
+
+describe('scaleBar in a mirrored frame', () => {
+  it('measures as the upright frame does', () => {
+    const upright = scaleBar({ pxPerUnit: 10, scopes: [INCHES, { ...INCHES, drawnAt: 1 }] });
+    const mirrored = scaleBar({ pxPerUnit: 10, scopes: [INCHES, { ...INCHES, drawnAt: -1 }] });
+    expect(mirrored).toEqual({ ...upright, magnification: -1 });
+    expect(mirrored).toMatchObject({ label: '1ft', px: 120 });
+  });
+});

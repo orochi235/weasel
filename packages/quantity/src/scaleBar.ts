@@ -64,7 +64,8 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
   const { system } = inner;
   const maxPx = opts.maxPx ?? 140;
   const magnification = magnificationOf(opts.scopes);
-  const pxPerBase = opts.pxPerUnit * Math.abs(lengthInRoot(opts.scopes)) * magnification;
+  // A magnitude: a mirrored frame (`drawnAt` or `scale` below zero) measures as long as an upright one.
+  const pxPerBase = Math.abs(opts.pxPerUnit * lengthInRoot(opts.scopes) * magnification);
   const units = Object.entries(system.units)
     .map(([unit, entry]) => plain(unit, entryScale(entry)))
     .filter((u) => u.offset === 0 && u.factor > 0)
