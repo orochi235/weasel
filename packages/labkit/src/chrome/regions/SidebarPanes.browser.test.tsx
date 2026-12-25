@@ -92,3 +92,27 @@ test('a filling section whose body brings its own scroller fits it, with no seco
   await expect.poll(() => own.scrollHeight > own.clientHeight).toBe(true);
   expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + 1);
 });
+
+test('a folded pane under a scaled ancestor is as tall as its bar in layout pixels', async () => {
+  const folded = { ...ctx, collapsedSections: { b: true } } as TrialChromeContext;
+  const { container } = renderWithIcons(
+    <div style={{ transform: 'scale(0.5)', transformOrigin: '0 0' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', width: 300, height: 400 }}>
+        <SidebarPanes
+          contributions={[
+            { id: 'a', region: 'sidebar', item: { title: 'Open', body: 'open' } },
+            { id: 'b', region: 'sidebar', item: { title: 'Folded', body: 'folded' } },
+          ]}
+          ctx={folded}
+          viewport={VIEWPORT}
+        />
+      </div>
+    </div>,
+  );
+  const bars = () => [...container.querySelectorAll<HTMLElement>('.lk-sidebar-section__bar')];
+  await expect.poll(() => bars().length).toBe(2);
+  const bar = bars()[1] as HTMLElement;
+  const pane = () => Number.parseFloat((bar.closest('.windease-panel')?.parentElement as HTMLElement).style.height);
+  await expect.poll(pane).toBe(bar.offsetHeight);
+  expect(bar.getBoundingClientRect().height).toBeCloseTo(bar.offsetHeight / 2, 0);
+});

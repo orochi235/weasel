@@ -24,6 +24,10 @@ const BAR = 32;
 
 const FREE = {};
 
+/** A bar's height in layout pixels, which the strip lays out in: its offset height, which an ancestor's transform does
+ *  not scale as it does the client rect. 0 where nothing lays out, as in jsdom. */
+const layoutHeight = (el: Element) => Math.round((el as HTMLElement).offsetHeight || 0);
+
 /**
  * The section bars' height, and the ref each bar takes. A bar is watched from the commit that mounts it to the one
  * that removes it: windease remounts panels on renders of its own, and an observer left on a removed bar reports
@@ -35,14 +39,15 @@ function useBarHeight(): [number, RefCallback<HTMLDivElement>] {
     typeof ResizeObserver === 'undefined'
       ? null
       : new ResizeObserver((entries) => {
-          const h = Math.round(entries.at(-1)?.target.getBoundingClientRect().height ?? 0);
+          const target = entries.at(-1)?.target;
+          const h = target ? layoutHeight(target) : 0;
           if (h) setBar(h);
         }),
   );
   const ref = useCallback(
     (el: HTMLDivElement | null) => {
       if (!el) return;
-      const h = Math.round(el.getBoundingClientRect().height);
+      const h = layoutHeight(el);
       if (h) setBar(h);
       observer?.observe(el);
       return () => observer?.unobserve(el);
