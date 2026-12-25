@@ -73,7 +73,8 @@ export interface BadgeOwnProps extends AppearanceProps {
    */
   tooltip?: ReactNode;
   /** Attributes for the element that takes the badge's action and focus: the label of a removable badge that has
-   *  an action, or else the root. Handlers that must see a press or a key on that element itself. */
+   *  an action, or else the root. Handlers that must see a press or a key on that element itself. Its `role` wins
+   *  over a tooltip badge's default `img`; the badge's own `aria-label`, `aria-labelledby` and `style` win over its. */
   labelProps?: HTMLAttributes<HTMLElement>;
 }
 
@@ -164,8 +165,9 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     onBlur,
     ...domProps
   } = usePowerlineProps(props);
-  const { element, tooltipOnPlainBadge, split, ariaLabel } = badgeRoles(props);
-  useUnnamedImageWarning({ tooltipOnPlainBadge, split, ariaLabel }, labelProps, domProps);
+  const roles = badgeRoles(props, labelProps, domProps);
+  const { element, split, focus: focusAttrs } = roles;
+  useUnnamedImageWarning(roles);
   const [focused, setFocusOwner] = useFocusOwner();
   const { shapeModule, resolvedShape, params } = resolveShape(shape, shapeParams);
 
@@ -194,25 +196,28 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     composeBase ? { effects: resolvedEffects, bloat: bloat ?? 0 } : undefined,
   );
   const rootRef = useObjectRef(ref);
-  const resolved = useResolvedPadding(rootRef, padding, styleOverride);
+  // Unsplit, the label's style is the root's, under the badge's own, so its padding lifts like any other.
+  const ownStyle = own?.style === undefined ? styleOverride : { ...own.style, ...styleOverride };
+  const resolved = useResolvedPadding(rootRef, padding, ownStyle);
   const style = badgeStyle(appearance.style, insets, resolved.padding, breakStyle, resolved.style, resolved.writingMode);
 
   const commonProps = {
     ...domProps,
     ...own,
     ...appearance,
-    ...(tooltipOnPlainBadge && !split && domProps.role === undefined && { role: 'img' }),
+    role: split ? domProps.role : focusAttrs.role,
     className: cls,
     style,
     'data-shape': compose.fromProp ? 'compose' : resolvedShape,
     'data-variant': variant,
     'data-size': size,
     // What the style resolves to, so the label's hit area follows a break set through `style` too.
-    'data-break': styleOverride?.boxDecorationBreak ?? styleOverride?.WebkitBoxDecorationBreak ?? breakStyle,
+    'data-break': ownStyle?.boxDecorationBreak ?? ownStyle?.WebkitBoxDecorationBreak ?? breakStyle,
     'data-focused': focused ? 'true' : undefined,
     onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(e.currentTarget); own?.onFocus?.(e); onFocus?.(e); },
     onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(null); own?.onBlur?.(e); onBlur?.(e); },
-    'aria-label': split ? undefined : ariaLabel ?? own?.['aria-label'],
+    'aria-label': split ? undefined : focusAttrs['aria-label'],
+    'aria-labelledby': split ? undefined : focusAttrs['aria-labelledby'],
   };
 
   const decoSvg = (
@@ -235,7 +240,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
       <PowerlineSlotContext.Provider value={null}>
         <span ref={contentRef} className={s.content}>
           {split ? (
-            <BadgeTarget element={element} href={href} onClick={onClick} aria-label={ariaLabel} tooltip={tooltip} onFocusChange={setFocusOwner} extra={labelProps}>
+            <BadgeTarget element={element} href={href} onClick={onClick} focus={focusAttrs} tooltip={tooltip} onFocusChange={setFocusOwner} extra={labelProps}>
               {children}
             </BadgeTarget>
           ) : <span>{children}</span>}
