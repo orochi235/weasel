@@ -20,6 +20,8 @@ export interface TransformPreviewNode {
 export interface TransformPreviewRemoval {
   id: string;
   remove: true;
+  pose?: never;
+  data?: never;
 }
 
 /**
@@ -97,6 +99,9 @@ interface FollowersPreview {
 
 const NOTHING_FOLLOWS: FollowersPreview = { others: new Map(), adds: [], removes: new Set() };
 
+const isRemoval = (node: TransformPreviewNode | TransformPreviewRemoval | ProposedNode): node is TransformPreviewRemoval =>
+  'remove' in node && node.remove === true;
+
 /** Every follower's preview of `frame`, each reading the frame with the poses and data the ones before it previewed. */
 function previewFollowers(followers: readonly TransformFollower[], frame: ReadonlyMap<string, unknown>, inScene: (id: string) => boolean): FollowersPreview {
   const out = new Map<string, TransformPreviewNode>();
@@ -114,13 +119,12 @@ function previewFollowers(followers: readonly TransformFollower[], frame: Readon
         continue;
       }
       if (removes.has(node.id)) continue;
-      if ('remove' in node && node.remove === true) {
+      if (isRemoval(node)) {
         removes.add(node.id);
         out.delete(node.id);
         data.delete(node.id);
         continue;
       }
-      if (!('pose' in node)) continue;
       const had = out.get(node.id);
       out.set(node.id, node.data === undefined && had?.data !== undefined ? { ...node, data: had.data } : node);
       if (node.data !== undefined) data.set(node.id, node.data);

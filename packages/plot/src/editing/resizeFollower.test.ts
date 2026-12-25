@@ -1,4 +1,4 @@
-import { createScene, type InvocationCtx, type OngoingHandle, type ProposedNode, type TransformPreviewNode, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, type InvocationCtx, type OngoingHandle, type ProposedNode, type TransformPreviewNode, type TransformPreviewRemoval, type NodeId, type RectPose } from '@weasel-js/core';
 import { defaultCommitAdapter } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
 import { expect, it } from 'vitest';
@@ -31,7 +31,7 @@ it.each([{}, undefined])('uses replacement data even when the plot trait is remo
   expect(follower.finish(writes, 'Resize')).toEqual(writes);
 });
 
-function previewOrder(scene: ReturnType<typeof setup>['scene'], preview: readonly (ProposedNode | TransformPreviewNode)[]) {
+function previewOrder(scene: ReturnType<typeof setup>['scene'], preview: readonly (ProposedNode | TransformPreviewNode | TransformPreviewRemoval)[]) {
   const children: string[] = [...scene.childrenOf(root)];
   const keys = new Map(children.map((id) => [id, plotMarkKeyOf(scene.get(id as NodeId)) ?? id]));
   for (const node of preview) {
