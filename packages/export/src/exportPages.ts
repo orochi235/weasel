@@ -35,11 +35,11 @@ export function pageRegionSource(page: PlacedPage): (doc: ExportScene) => Export
  * a region named for the page: `exportRegions` over {@link pageRegionsSource}. A
  * single-region format takes one page.
  */
-export function exportPages(
+export function exportPages<TOptions extends object>(
   scene: ExportScene,
   pages: readonly PlacedPage[],
   formatId: string,
-  opts: ExportOptions & Readonly<Record<string, unknown>> = {},
+  opts?: TOptions & ExportOptions,
 ): Promise<Blob> {
   return exportRegions(scene, pageRegionsSource(pages), formatId, opts);
 }

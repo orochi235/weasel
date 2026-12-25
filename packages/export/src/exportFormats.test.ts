@@ -7,7 +7,7 @@ import {
 import { exportPages } from './exportPages';
 import { exportBackgroundOf, type ExportFormat, type ExportOptions, type ExportRegion, type ExportScene } from './exportTypes';
 import { exportRegionsOf } from './captureExport';
-import { PNG_EXPORT } from './regionPng';
+import { PNG_EXPORT, type PngExportOptions } from './regionPng';
 import { selectionRegion } from './selectionRegion';
 
 const calls: { id: string; regions: readonly ExportRegion[]; opts: ExportOptions }[] = [];
@@ -246,5 +246,38 @@ describe('registerExportFormat', () => {
     const drop = registerExportFormat(PNG_EXPORT);
     expect(exportFormatRegistry.get('png')).toBe(PNG_EXPORT);
     drop();
+  });
+});
+
+describe('exportRegions and exportPages options', () => {
+  it('take a value typed as a format\'s own options interface, and refuse a shared option of the wrong type', () => {
+    // Never called: the types are what is checked (`npm run typecheck`).
+    const typed = (scene: ExportScene, pages: Parameters<typeof exportPages>[1]): void => {
+      const png: PngExportOptions = { scale: 2 };
+      const shared: ExportOptions = { strict: true };
+      void exportRegions(scene, [pages[0]!], 'png', png);
+      void exportRegions(scene, [pages[0]!], 'png', shared);
+      void exportRegions(scene, [pages[0]!], 'png', { scale: 2 });
+      void exportRegions(scene, [pages[0]!], 'png', {});
+      void exportRegions(scene, [pages[0]!], 'png');
+      // @ts-expect-error `strict` is a boolean.
+      void exportRegions(scene, [pages[0]!], 'png', { strict: 'x' });
+      void exportPages(scene, pages, 'png', png);
+      void exportPages(scene, pages, 'png', shared);
+      void exportPages(scene, pages, 'png', { scale: 2 });
+      void exportPages(scene, pages, 'png', {});
+      void exportPages(scene, pages, 'png');
+      // @ts-expect-error `strict` is a boolean.
+      void exportPages(scene, pages, 'png', { strict: 'x' });
+    };
+    expect(typeof typed).toBe('function');
+  });
+
+  it('hand a format the options interface value it was given', async () => {
+    const { scene, pages } = plainScene();
+    registerExportFormat(fake('one', false));
+    const opts: ExportOptions & { level?: number } = { level: 2 };
+    await exportRegions(scene, [pages[0]!], 'one', opts);
+    expect(calls[0]!.opts).toBe(opts);
   });
 });

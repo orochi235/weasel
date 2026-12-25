@@ -62,19 +62,22 @@ export function exportFormats(): readonly ExportFormat[] {
  * format that is not `multiRegion` (a multi-region format takes one or more),
  * and with whatever the format throws, synchronously or not. Regions given as
  * a function of the document are counted each time the export reads them.
+ * `opts` is any object carrying {@link ExportOptions}: the format's own
+ * options interface, `PngExportOptions` say, as it is.
  */
-export function exportRegions(
+export function exportRegions<TOptions extends object>(
   scene: ExportScene,
   regions: ExportRegions,
   formatId: string,
-  opts: ExportOptions & Readonly<Record<string, unknown>> = {},
+  given?: TOptions & ExportOptions,
 ): Promise<Blob> {
+  const opts: ExportOptions = given ?? {};
   const format = exportFormatRegistry.get(formatId);
   if (!format) {
     const known = exportFormats().map((f) => f.id).join(', ');
     return Promise.reject(new Error(`exportRegions: no export format "${formatId}" is registered (registered: ${known})`));
   }
-  warnUnreadOptions(format, opts);
+  warnUnreadOptions(format, opts as Readonly<Record<string, unknown>>);
   // Every failure rejects, a format's own synchronous throw included, so a caller has one channel to hear it on.
   try {
     if (typeof regions !== 'function') return Promise.resolve(format.export(scene, checkCount(format, regions), opts));

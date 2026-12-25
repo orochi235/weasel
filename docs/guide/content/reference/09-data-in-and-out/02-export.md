@@ -140,13 +140,13 @@ world units to the inch), labeled with the region's `name`.
 ## `exportRegions` and `exportPages`
 
 ```ts
-function exportRegions(
+function exportRegions<TOptions extends object>(
   scene: ExportScene, regions: ExportRegions, formatId: string,
-  opts?: ExportOptions & Readonly<Record<string, unknown>>,
+  opts?: TOptions & ExportOptions,
 ): Promise<Blob>
-function exportPages(
+function exportPages<TOptions extends object>(
   scene: ExportScene, pages: readonly PlacedPage[], formatId: string,
-  opts?: ExportOptions & Readonly<Record<string, unknown>>,
+  opts?: TOptions & ExportOptions,
 ): Promise<Blob>
 ```
 
@@ -154,7 +154,9 @@ function exportPages(
 is `exportRegions` over `pageRegionsSource(pages)`: each page a region named for the page, placed by id in the
 revision drawn. `opts` defaults to `{}`.
 
-Every format reads `ExportOptions`; the rest of `opts` goes to the format.
+Every format reads `ExportOptions`; the rest of `opts` goes to the format. `opts` is any object whose shared options
+have `ExportOptions`' types, so a value typed as a format's own options interface (`PngExportOptions`, or one of your
+own) is passed as it is.
 
 | Option | Default | Meaning |
 |---|---|---|
