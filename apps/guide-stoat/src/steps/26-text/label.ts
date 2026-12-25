@@ -21,3 +21,26 @@ const LABEL_PADDING = 6;
 export function labelData(text: string): LabelData {
   return { role: 'label', text, style: LABEL_STYLE, fill: LABEL_FILL, verticalAlign: 'center', padding: LABEL_PADDING };
 }
+
+/** A label as Chapters 11 to 25 saved it: its role and its text, with its look left to a painter of their own. */
+interface EarlierLabel {
+  role: 'label';
+  text?: unknown;
+}
+
+/** Whether a node's data is a label from before this chapter: one with neither a style nor a fill of its own. */
+const isEarlierLabel = (data: unknown): data is EarlierLabel => (
+  typeof data === 'object' && data !== null && (data as { role?: unknown }).role === 'label'
+  && !('style' in data) && !('fill' in data)
+);
+
+/** A saved scene with each label from before this chapter given the data `labelData` makes, so it opens painted and
+ *  editable as text. Every other node, and every label saved from here on, is left as it was. A scene it changes no
+ *  longer matches the fingerprint of the history saved beside it, so that history is reported mismatched. */
+export function withTextLabels<TSaved extends { readonly nodes: readonly { readonly data: unknown }[] }>(saved: TSaved): TSaved {
+  if (!saved.nodes.some((node) => isEarlierLabel(node.data))) return saved;
+  const nodes = saved.nodes.map((node) => (
+    isEarlierLabel(node.data) ? { ...node, data: labelData(typeof node.data.text === 'string' ? node.data.text : '') } : node
+  ));
+  return { ...saved, nodes } as TSaved;
+}

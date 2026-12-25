@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { asNodeId, createScene } from '@weasel-js/core';
+import { labelData } from '../26-text/label';
 import { STOAT_SCENE } from './document';
 import { addBox } from './edits';
 import type { StoatData, StoatLayer } from './model';
@@ -34,6 +35,20 @@ it('numbers added boxes from 1 whatever was drawn, and keeps the number of one m
   addBox(scene);
   expect(inLane(scene)).toEqual([['Box 1', '#dadaeb']]);
   scene.move(scene.childrenOf(asNodeId('lane'))[0], asNodeId('page-2'));
+  addBox(scene);
+  expect(inLane(scene)).toEqual([['Box 2', '#fdd0a2']]);
+});
+
+it("skips a number a copy's label still reads after its original is deleted", () => {
+  const scene = sceneOf();
+  addBox(scene);
+  // A pasted or duplicated copy of Box 1: an id of its own, and its original's label.
+  const copy = scene.add({
+    kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 120, height: 80 },
+    data: { role: 'box', fill: { paint: { color: '#000000' } }, stroke: { paint: { color: '#000000' }, width: 2 } },
+  });
+  scene.add({ parent: copy, kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 120, height: 80 }, data: labelData('Box 1') });
+  scene.remove(scene.childrenOf(asNodeId('lane'))[0]);
   addBox(scene);
   expect(inLane(scene)).toEqual([['Box 2', '#fdd0a2']]);
 });

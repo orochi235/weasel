@@ -12,7 +12,7 @@ import { ActionButton } from '../31-themes/ActionButton';
 import { BoxColorSlider } from './BoxColorSlider';
 import type { StoatLayer, StoatData } from '../36-large/model';
 import { ID } from './document';
-import { GridField } from '../30-kit/GridField';
+import { GridField } from '../20-schemas/GridField';
 import type { StoatPrefs } from './prefs';
 import { DOCKS, TOOLBARS, type ToolbarId } from '../31-themes/shell';
 

@@ -11,7 +11,7 @@ import { ActionButton } from './ActionButton';
 import { BoxColorSlider } from '../27-clipboard/BoxColorSlider';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { ID } from '../27-clipboard/document';
-import { GridField } from './GridField';
+import { GridField } from '../20-schemas/GridField';
 import { PREFS_ID } from './Preferences';
 import type { StoatPrefs } from './prefs';
 import { DOCKS, TOOLBARS, type ToolbarId } from './shell';

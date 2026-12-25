@@ -1,6 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
@@ -16,11 +16,11 @@ vi.mock('@weasel-js/storage', async (original) => ({
 /** What each copy would have put on the system clipboard, which every test on the machine shares: kept here. */
 const copies: ClipboardItem[][] = [];
 
-// A carry finds the canvas under the pointer by a hit test, which answers only inside the viewport.
-beforeAll(async () => {
+// A carry finds the canvas under the pointer by a hit test, which answers only inside the viewport. Wide enough, too,
+// for the canvas at its full 560 by 320 beside the sidebar, so its CSS pixels are the points below. The frame tests
+// set their own.
+beforeEach(async () => {
   await page.viewport(1200, 900);
-});
-beforeEach(() => {
   vi.spyOn(navigator.clipboard, 'write').mockImplementation(async (items) => { copies.push(items); });
 });
 afterEach(() => {
@@ -28,10 +28,13 @@ afterEach(() => {
   vi.restoreAllMocks();
   copies.length = 0;
   disk.file = null;
+  // The seam's width is a preference, kept in local storage, which a frame test sets.
+  localStorage.clear();
 });
 
 type At = { x: number; y: number };
 type Box = At & { width: number; height: number };
+type Mods = { shiftKey?: boolean; altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean };
 
 /** Held on a click of a list row to add it to the selection: Cmd on Apple platforms, Ctrl elsewhere. */
 const EXTEND = { metaKey: true, ctrlKey: true };
@@ -126,25 +129,25 @@ async function atHome() {
     const rect = canvas.getBoundingClientRect();
     return { x: rect.left + at.x, y: rect.top + at.y };
   };
-  const pointer = (type: string, at: At) => {
+  const pointer = (type: string, at: At, mods: Mods = {}) => {
     const { x, y } = client(at);
     canvas.dispatchEvent(new PointerEvent(type, {
-      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, ...mods,
       button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y,
     }));
   };
   /** Presses at `from`, moves in steps to `to`, and lets go there. */
-  const drag = (from: At, to: At) => {
-    pointer('pointerdown', from);
+  const drag = (from: At, to: At, mods: Mods = {}) => {
+    pointer('pointerdown', from, mods);
     for (let i = 1; i <= 10; i++) {
-      pointer('pointermove', { x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 });
+      pointer('pointermove', { x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 }, mods);
     }
-    pointer('pointerup', to);
+    pointer('pointerup', to, mods);
   };
   /** A press and release at one point. */
-  const click = (at: At) => {
-    pointer('pointerdown', at);
-    pointer('pointerup', at);
+  const click = (at: At, mods: Mods = {}) => {
+    pointer('pointerdown', at, mods);
+    pointer('pointerup', at, mods);
   };
   /** Keys and pastes go to the canvas last pressed. A middle press, let go where it went down, starts no gesture. */
   const takeKeys = () => {
@@ -215,7 +218,7 @@ async function atHome() {
   const selected = (name: string) => rows(name).map((row) => row.getAttribute('aria-selected') === 'true');
   const status = view.getByRole('status', { name: 'File status' });
   return {
-    canvas, button, refused, client, drag, click, takeKeys, drop, stencil, carry, letGo, ghost, entries, rows, selected,
+    view, canvas, button, refused, client, drag, click, takeKeys, drop, stencil, carry, letGo, ghost, entries, rows, selected,
     status,
   };
 }
@@ -401,4 +404,102 @@ it('adds nothing when a carry that came over the canvas is let go outside it', a
   expect(ghost()).toBeNull();
   expect(entries()).toEqual(before);
   expect(rows('Risk')).toHaveLength(0);
+});
+
+it.each([
+  ['the page', 'Show page-1 (page)', ['Page 2']],
+  ['the page run', /^Show .* \(page run\)$/, []],
+])("hides Page 1's caption with %s, and brings it back on undo", async (_name, row, left) => {
+  const { view, button } = await atHome();
+  const captions = () => [...view.container.querySelectorAll<HTMLElement>('.stoat-page-caption')].map((c) => c.textContent);
+  expect(captions()).toEqual(['Page 1', 'Page 2']);
+  fireEvent.click(view.getByRole('checkbox', { name: row }));
+  await expect.poll(captions).toEqual(left);
+  fireEvent.click(button('Undo'));
+  await expect.poll(captions).toEqual(['Page 1', 'Page 2']);
+});
+
+it.each<[string, Mods]>([
+  ['Shift', { shiftKey: true }], ['Alt', { altKey: true }], ['Ctrl', { ctrlKey: true }], ['Meta', { metaKey: true }],
+])('takes a press on a connection handle with %s held: a click links nothing, and a drag links', async (_key, mods) => {
+  const warn = vi.spyOn(console, 'warn');
+  const { view, canvas, click, drag, entries, rows } = await atHome();
+  fireEvent.click(rows('Start')[0]);
+  await expect.poll(() => colorAt(canvas, ON_HANDLE)).toBe(HANDLE);
+  const before = entries();
+  click(ON_HANDLE, mods);
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
+  await expect.poll(() => log.textContent).toContain('stoat.connect.grab');
+  expect(entries()).toEqual(before);
+  drag(ON_HANDLE, centerOf(WORK_POSE), mods);
+  await expect.poll(entries).toEqual([...before, 'Connect']);
+  expect(warn.mock.calls.flat().filter((text) => String(text).includes('exclusive claim'))).toEqual([]);
+});
+
+/** Stoat in a frame `width` wide, its seam sent to one end by `key`, once the canvas has the size its stage gives it. */
+async function inFrame(width: number, key: 'Home' | 'End') {
+  await page.viewport(width, 800);
+  const view = render(<div style={{ width, height: 800 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
+  const canvas = stage.querySelector('canvas')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  fireEvent.keyDown(view.getByRole('separator', { name: 'Resize panels' }), { key });
+  await expect.poll(() => canvas.getBoundingClientRect().width).toBe(stage.clientWidth);
+  // The canvas learns its new size from a resize observer, a frame after layout; Fit page fits the size it knows.
+  await expect.poll(() => canvas.width).toBe(Math.round(stage.clientWidth * devicePixelRatio));
+  return { view, app, stage, canvas, panels };
+}
+
+it.each([832, 420])('keeps the widest sidebar inside a %ipx frame, and fits the whole page beside it', async (width) => {
+  const { view, app, stage, canvas, panels } = await inFrame(width, 'End');
+  expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
+
+  // Just inside each of the first page's corners the canvas shows the paper, and in its margin it shows none.
+  fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
+  const { width: w, height: h } = canvas.getBoundingClientRect();
+  const scale = Math.min((w - 32) / 600, (h - 32) / 300);
+  const corners = [-1, 1].flatMap((x) => [-1, 1].map((y) => ({ x: w / 2 + x * (300 * scale - 4), y: h / 2 + y * (150 * scale - 4) })));
+  const onPage = () => corners.map((at) => colorAt(canvas, at) !== colorAt(canvas, { x: 4, y: h / 2 }));
+  await expect.poll(onPage).toEqual([true, true, true, true]);
+
+  // The chrome over the canvas sits on the narrowed stage: the keymap's keys and the first page's caption.
+  const inside = stage.getBoundingClientRect();
+  for (const selector of ['.stoat-keymap', '.stoat-page-caption']) {
+    const rect = view.container.querySelector(selector)!.getBoundingClientRect();
+    expect(rect.left).toBeGreaterThanOrEqual(inside.left);
+    expect(rect.right).toBeLessThanOrEqual(inside.right + 1);
+  }
+});
+
+it('keeps the whole overview in the sidebar at its narrowest', async () => {
+  const { panels } = await inFrame(832, 'Home');
+  expect(panels.clientWidth).toBeGreaterThanOrEqual(240);
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
+});
+
+it('keeps the log and the sidebar their height in a short frame, and scrolls to them', async () => {
+  await page.viewport(1000, 300);
+  const view = render(<div style={{ height: 300 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const canvas = view.container.querySelector('canvas')!;
+  for (let i = 0; i < 8; i++) {
+    const rect = canvas.getBoundingClientRect();
+    const at = { bubbles: true, pointerId: 1, isPrimary: true, button: 0, clientX: rect.left + 300, clientY: rect.top + 315 };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { ...at, buttons: 1 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { ...at, buttons: 0 }));
+  }
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
+  await expect.poll(() => log.children.length).toBe(5);
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  expect(log.getBoundingClientRect().height).toBeCloseTo(6 * rem, 0);
+  expect(log.scrollHeight).toBeGreaterThan(log.clientHeight);
+
+  const main = view.container.querySelector('.stoat-main')!.getBoundingClientRect();
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  expect(panels.getBoundingClientRect().height).toBeCloseTo(main.height, 0);
+  expect(panels.scrollHeight).toBeGreaterThan(panels.clientHeight);
+
+  app.scrollTop = app.scrollHeight;
+  expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(app.getBoundingClientRect().bottom);
 });
