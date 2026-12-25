@@ -158,8 +158,10 @@ export function objectRows<Cell>(children: PrefObject['children'], parts: Object
     if (drawn.kind === 'bar') {
       out.push(
         <Bar key={`bar:${drawn.key}`} framed label={drawn.section.name === '' ? undefined : drawn.section.name} overflow={drawn.section.overflow} lead={drawn.section.lead} icon={drawn.section.icon} off={drawn.off}>
-          {barNodeChildren(drawn.nodes, { cells: () => [], attrs: parts.barAttrs })}
-          {drawn.reset != null && <BarItem key="reset" id={`reset:${drawn.key}`}>{drawn.reset}</BarItem>}
+          {[
+            ...barNodeChildren(drawn.nodes, { cells: () => [], attrs: parts.barAttrs }),
+            ...(drawn.reset == null ? [] : [<BarItem key="reset" id={`reset:${drawn.key}`}>{drawn.reset}</BarItem>]),
+          ]}
         </Bar>,
       );
     } else if (drawn.kind === 'frame') {
