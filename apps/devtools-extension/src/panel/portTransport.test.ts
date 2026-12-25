@@ -138,6 +138,19 @@ describe('the panel’s port transport', () => {
     expect(heard).toEqual([{ type: 'error', protocol: PROTOCOL, requestId: 4, message: 'weasel devtools: the panel is disconnected from the page' }]);
   });
 
+  it('answers the requests in flight when it is closed', () => {
+    const { transport, backgrounds } = setup();
+    const heard: unknown[] = [];
+    transport.onMessage((m) => heard.push(m));
+    transport.send(yo);
+    transport.send({ type: 'get-state', protocol: PROTOCOL, requestId: 6, rootId: 'root-1' });
+    transport.close();
+    expect(heard).toEqual([
+      { type: 'error', protocol: PROTOCOL, requestId: 6, message: 'weasel devtools: the panel closed its connection to the page' },
+    ]);
+    expect(backgrounds).toHaveLength(1);
+  });
+
   it('stays closed once closed', () => {
     const { transport, backgrounds } = setup();
     transport.close();

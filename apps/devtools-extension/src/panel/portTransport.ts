@@ -133,6 +133,8 @@ export function createPortTransport(tabId: number, connect: (name: string) => Po
       const p = port;
       port = null;
       p?.disconnect();
+      // A port's own disconnect fires no onDisconnect on it, so what it carried is answered here.
+      answerAll('weasel devtools: the panel closed its connection to the page');
     },
   };
 }
