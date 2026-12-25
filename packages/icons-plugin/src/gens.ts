@@ -56,6 +56,11 @@ function genUses(parsed: ParseResult): GenUse[] {
   }
   walk(parsed.program, {
     ImportExpression: (node) => add(literalArg([node.source as unknown as Node]), 'dynamic import'),
+    // `import gen = require('./icons.gen')`, exported or not; `import type gen = require(…)` loads nothing.
+    TSImportEqualsDeclaration(node) {
+      const ref = node.moduleReference;
+      if (node.importKind !== 'type' && ref.type === 'TSExternalModuleReference') add(ref.expression.value, 'require');
+    },
   });
   unshadowedUses(parsed.program, new Set(['require']), (node) => add(literalArg(node.arguments as Node[]), 'require'), () => {}, true);
   return uses;

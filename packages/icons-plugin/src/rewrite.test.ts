@@ -139,6 +139,13 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     expect(lost(`export { ICON_GROUPS } from '@pkg/icons.gen';\n`)).toBe('');
   });
 
+  it('warns on an import-equals require of an icons.gen, exported or not, but not a type-only one', () => {
+    expect(warned(`import gen = require('./icons.gen');\ngen.icon('close');\n`)).toMatch(/w\.ts.*require/);
+    expect(warned(`export import gen = require('./icons.gen');\n`)).toMatch(/w\.ts.*require/);
+    expect(warned(`import type gen = require('./icons.gen');\nlet g: typeof gen;\n`)).toBe('');
+    expect(warned(`import other = require('./other');\n// icons.gen\n`)).toBe('');
+  });
+
   it('reads only a specifier whose last segment is icons.gen as an icons.gen module', () => {
     const src = (spec: string) => `import { icon } from '${spec}';\nicon('x');\n`;
     for (const spec of ['./menu-icons.gen', './menu-icons.gen.ts', '@app/my-icons.gen', './xicons.gen.js']) {
