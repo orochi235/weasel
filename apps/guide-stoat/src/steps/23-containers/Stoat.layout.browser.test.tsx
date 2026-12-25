@@ -46,16 +46,30 @@ it.each([1024, 832, 420])('keeps the widest sidebar inside a %ipx frame, and fit
   expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
 
-  // Just inside the first page's right-hand corners the canvas shows paper, and above the page it shows none.
+  // The first page's paper spans a row from its left edge to its right, and a column from its top to its bottom:
+  // world y 165 runs between the backdrop and the lane, and world x 590 right of both.
   fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
   const { width: w, height: h } = canvas.getBoundingClientRect();
   const scale = Math.min((w - 32) / 600, (h - 32) / 300);
-  const shown = () => [
-    colorAt(canvas, w / 2 + 300 * scale - 4, h / 2 + 150 * scale - 4) === PAPER,
-    colorAt(canvas, w / 2 + 300 * scale - 4, h / 2 - 150 * scale + 4) === PAPER,
-    colorAt(canvas, w / 2, h / 2 - 150 * scale - 6) === PAPER,
-  ];
-  await expect.poll(shown).toEqual([true, true, false]);
+  const at = (world: { x: number; y: number }) => ({ x: w / 2 + (world.x - 300) * scale, y: h / 2 + (world.y - 150) * scale });
+  const span = (points: readonly { x: number; y: number }[], axis: 'x' | 'y') => {
+    const paper = points.filter((p) => colorAt(canvas, p.x, p.y) === PAPER).map((p) => p[axis]);
+    return paper.length > 0 ? [Math.round(Math.min(...paper)), Math.round(Math.max(...paper))] : [];
+  };
+  const row = at({ x: 0, y: 165 }).y;
+  const column = at({ x: 590, y: 0 }).x;
+  const spans = () => ({
+    // Stopped halfway across the 40-unit gap to the second page, which a narrow canvas shows beside the first.
+    across: span(Array.from({ length: Math.floor(Math.min(w, at({ x: 620, y: 0 }).x)) }, (_, x) => ({ x, y: row })), 'x'),
+    down: span(Array.from({ length: Math.floor(h) }, (_, y) => ({ x: column, y })), 'y'),
+  });
+  const near = (a: number, b: number) => Math.abs(a - b) <= 2;
+  await expect.poll(() => {
+    const { across, down } = spans();
+    return across.length === 2 && down.length === 2
+      && near(across[0], at({ x: 0, y: 0 }).x) && near(across[1], at({ x: 600, y: 0 }).x)
+      && near(down[0], at({ x: 0, y: 0 }).y) && near(down[1], at({ x: 0, y: 300 }).y);
+  }).toBe(true);
 });
 
 it.each([200, 480])('holds a stored width of %ipx to the overview and the frame, and keeps the preference', async (stored) => {
