@@ -58,7 +58,7 @@ describe('useToolReflection', () => {
   it('serves a new tool object when only a function or its eligibility changed', () => {
     const withTarget = (kindOf: () => boolean): ToolsApi => ({
       registry: { rect: { id: 'rect', bindings: [{ spec: { kind: 'drag', target: { kindOf } }, actionId: 'insert' }] } },
-      ambient: [], active: 'rect', routed: 'rect',
+      ambient: [], active: 'rect', routed: 'rect', hotkeyStack: [],
     }) as unknown as ToolsApi;
     const second = () => false;
     const { result } = renderHook(() => useToolReflection());
@@ -70,7 +70,7 @@ describe('useToolReflection', () => {
   it('serves the new bindings when a tool keeps its id but rebinds', () => {
     const bound = (kind: string): ToolsApi => ({
       registry: { rect: { id: 'rect', bindings: [{ spec: { kind }, actionId: 'insert' }] } },
-      ambient: [], active: 'rect', routed: 'rect',
+      ambient: [], active: 'rect', routed: 'rect', hotkeyStack: [],
     }) as unknown as ToolsApi;
     const { result } = renderHook(() => useToolReflection());
     act(() => result.current.onToolsCreated(bound('drag')));
@@ -84,7 +84,7 @@ describe('routes and conflicts in force', () => {
   const keyed = (id: string, k: string): Tool =>
     ({ id, bindings: [{ spec: { kind: 'key', key: k }, actionId: `${id}.run` }] }) as unknown as Tool;
   const set = (registry: Tool[], ambient: Tool[]): ToolsApi =>
-    ({ registry: Object.fromEntries(registry.map((t) => [t.id, t])), ambient, active: null, routed: null }) as unknown as ToolsApi;
+    ({ registry: Object.fromEntries(registry.map((t) => [t.id, t])), ambient, active: null, routed: null, hotkeyStack: [] }) as unknown as ToolsApi;
 
   it('reports no tie between registry tools, which take turns in the active slot', () => {
     const { result } = renderHook(() => useToolReflection());
@@ -115,7 +115,7 @@ describe('the entry an id routes to', () => {
   it('routes an id in the registry and the ambient slot to its ambient entry', () => {
     const { result } = renderHook(() => useToolReflection());
     act(() => result.current.onToolsCreated({
-      registry: { hand: dragging('hand', 'primary') }, ambient: [dragging('hand', 'middle')], active: 'hand', routed: 'hand',
+      registry: { hand: dragging('hand', 'primary') }, ambient: [dragging('hand', 'middle')], active: 'hand', routed: 'hand', hotkeyStack: [],
     } as unknown as ToolsApi));
     expect(result.current.routes.map((r) => r.actionId)).toEqual(['hand.middle']);
     expect(result.current.bindingTools.map((t) => t.bindings![0]!.actionId)).toEqual(['hand.middle']);
@@ -126,7 +126,7 @@ describe('the entry an id routes to', () => {
   it('routes an id a preset brings and the ambient slot holds to its ambient entry', () => {
     const { result } = renderHook(() => useToolReflection());
     act(() => result.current.onToolsCreated(
-      { registry: {}, ambient: [dragging('move', 'middle')], active: null, routed: null } as unknown as ToolsApi,
+      { registry: {}, ambient: [dragging('move', 'middle')], active: null, routed: null, hotkeyStack: [] } as unknown as ToolsApi,
       [dragging('move', 'primary')],
     ));
     expect(result.current.routes.map((r) => r.actionId)).toEqual(['move.middle']);
@@ -147,7 +147,7 @@ describe('tool slots', () => {
 
   it('counts an id in both slots once, under registry', () => {
     const { result } = renderHook(() => useToolReflection());
-    act(() => result.current.onToolsCreated({ ...both, active: 'hand', routed: 'hand' } as unknown as ToolsApi));
+    act(() => result.current.onToolsCreated({ ...both, active: 'hand', routed: 'hand', hotkeyStack: [] } as unknown as ToolsApi));
     expect(result.current.slots).toEqual({ registry: ['hand'], ambient: ['resize'], contribution: [] });
   });
 });

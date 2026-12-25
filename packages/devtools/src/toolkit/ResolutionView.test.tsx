@@ -85,7 +85,7 @@ function choose(label: string, option: string): void {
 
 /** Opens the target combo box and picks the option named `option`. */
 function chooseTarget(option: string): void {
-  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Show options' })); });
+  act(() => { fireEvent.click(screen.getByRole('button', { name: /Show options/ })); });
   fireEvent.click(screen.getByRole('option', { name: option }));
 }
 
