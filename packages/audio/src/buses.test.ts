@@ -205,6 +205,34 @@ describe('createBusGraph bus names', () => {
     expect(sfx.holds.at(-1)).toEqual({ value: 0.2, at: 3.5 });
   });
 
+  it('cuts a fade to zero when the bus is muted or another bus soloed partway, and leaves a third bus ramping', () => {
+    for (const silence of ['mute', 'solo'] as const) {
+      const ctx = createFakeAudioContext();
+      ctx.state = 'running';
+      const graph = createBusGraph(ctx as never, ['sfx', 'music', 'ui']);
+      const sfx = (graph.node('sfx') as never as { gain: FakeParam }).gain;
+      const ui = (graph.node('ui') as never as { gain: FakeParam }).gain;
+      graph.bus('ui').setGain(0.5, 2000);
+      graph.bus('sfx').setGain(0, 1000);
+      ctx._advance(500);
+      if (silence === 'mute') graph.bus('sfx').mute(true);
+      else graph.bus('music').solo(true);
+      expect(graph.bus('sfx').audible()).toBe(false);
+      expect(sfx.cancels.at(-1)).toBe(0.5);
+      expect(sfx.holds.at(-1)).toEqual({ value: 0, at: 0.5 });
+      expect(sfx.ramps).toHaveLength(1);
+      if (silence === 'mute') {
+        expect(ui.cancels).toEqual([0]);
+      }
+    }
+  });
+
+  it('refuses a bad insert fade before wiring the master to the destination', () => {
+    const ctx = createFakeAudioContext();
+    expect(() => createBusGraph(ctx as never, ['sfx'], { fadeMs: -1 })).toThrow(RangeError);
+    expect(ctx.destination.connectedFrom).toEqual([]);
+  });
+
   it('refuses a name given twice', () => {
     const ctx = createFakeAudioContext();
     expect(() => createBusGraph(ctx as never, ['sfx', 'music', 'sfx'])).toThrow(/"sfx" is named twice/);

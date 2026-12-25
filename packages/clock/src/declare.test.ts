@@ -191,3 +191,67 @@ describe('declaredSpeed', () => {
     expect(declaredSpeed({})).toBe(1);
   });
 });
+
+describe('declare and override store what they take before anyone hears', () => {
+  /** Runs `fn` once, from the next notification. */
+  const once = (h: ClockHandle, fn: () => void) => {
+    const off = h.clock.subscribe(() => {
+      off();
+      fn();
+    });
+  };
+
+  it('a reset from a declaration subscriber opens at the declared rate', () => {
+    const h = createClock({ duration: 1000 });
+    h.clock.seek(500);
+    once(h, () => h.reset());
+    h.declare({ duration: 1000, rate: 2 });
+    expect(h.clock.elapsed).toBe(0);
+    expect(h.clock.rate).toBe(2);
+  });
+
+  it("a reset from a declaration subscriber opens at the declared run's 'end'", () => {
+    const h = createClock({ duration: 1000, start: 'end' });
+    // Endless since, so a reset opens at the declared run's end.
+    h.clock.loop = true;
+    once(h, () => h.reset());
+    h.declare({ duration: 500, start: 'end' });
+    expect(h.clock.elapsed).toBe(500);
+  });
+
+  it('a nested override is the one kept, and a later declare lays it again', () => {
+    const h = createClock({ duration: 100 });
+    once(h, () => h.override({ duration: 300 }));
+    h.override({ duration: 200 });
+    expect(h.clock.duration).toBe(300);
+    h.declare({ duration: 100 });
+    expect(h.clock.duration).toBe(300);
+  });
+
+  it('a nested declaration is the one kept, for a later override, reset and declare', () => {
+    const h = createClock({ duration: 100, loop: 2 });
+    once(h, () => h.declare({ duration: 300, rate: 3, loop: 4 }));
+    h.declare({ duration: 200, rate: 2, loop: 3 });
+    expect(h.clock.duration).toBe(300);
+    expect(h.clock.loop).toBe(4);
+    h.override({ origin: 10 });
+    expect(h.clock.duration).toBe(300);
+    h.override(null);
+    h.reset();
+    expect(h.clock.rate).toBe(3);
+    // Keeping the loop the last declaration gave leaves one set since alone.
+    h.clock.loop = 5;
+    h.declare({ duration: 300, loop: 4 });
+    expect(h.clock.loop).toBe(5);
+  });
+
+  it('keeps nothing of a declaration or override it refuses', () => {
+    const h = createClock({ duration: 100 });
+    expect(() => h.declare({ duration: -1, rate: 2 })).toThrow(RangeError);
+    expect(() => h.override({ duration: 0 })).toThrow(RangeError);
+    h.reset();
+    expect(h.clock.rate).toBe(0);
+    h.declare({ duration: 100 });
+    expect(h.clock.duration).toBe(100);
+  });
+});

@@ -12,11 +12,16 @@ export function statedDashScale(el: Element, shape: () => Path | null): number {
   return path ? pathLengthTable(path).total / stated.n : 1;
 }
 
+/** `T` as {@link withDashScale} returns it: every other field kept, and `dash` and `dashOffset` optional and widened,
+ *  since a scale changes their values and a scale of 0 drops them. */
+export type DashScaled<T> = Omit<T, 'dash' | 'dashOffset'> & { dash?: number[]; dashOffset?: number };
+
 /** `stroke` with its dashes and their offset times `scale`, a {@link statedDashScale}: `stroke` itself where that
  *  leaves them as they are, and a solid stroke at 0. */
-export function withDashScale<T extends { dash?: number[]; dashOffset?: number }>(stroke: T, scale: number): T {
-  if (scale === 1 || (!stroke.dash?.length && !stroke.dashOffset)) return stroke;
+export function withDashScale<T extends { dash?: number[]; dashOffset?: number }>(stroke: T, scale: number): DashScaled<T> {
+  // Left as it is, `T` already has the shape the widened type allows.
+  if (scale === 1 || (!stroke.dash?.length && !stroke.dashOffset)) return stroke as DashScaled<T>;
   const { dash, dashOffset, ...rest } = stroke;
-  if (scale === 0) return rest as T;
-  return { ...rest, ...(dash ? { dash: dash.map((d) => d * scale) } : {}), ...(dashOffset ? { dashOffset: dashOffset * scale } : {}) } as T;
+  if (scale === 0) return rest;
+  return { ...rest, ...(dash ? { dash: dash.map((d) => d * scale) } : {}), ...(dashOffset ? { dashOffset: dashOffset * scale } : {}) };
 }

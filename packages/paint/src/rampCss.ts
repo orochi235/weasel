@@ -52,14 +52,18 @@ function sampledStops(stops: readonly Placed[], space: ColorSpace, hue: HueInter
  * `ramp` as a CSS `linear-gradient` running low to high toward `to`, or `undefined` where it has no stops. The browser
  * does the blending, so a `var()` color follows its theme. A ramp CSS cannot blend, as one with an `ease` in it, is
  * written as many stops along each segment, and a color among them that only CSS can read is mixed by `color-mix()`.
+ * Going the longer way between two colors of one hue, `colorSampler` stays put where CSS goes a full turn, so such a
+ * ramp is written sampled; a `var()` whose hue cannot be read here still gets CSS's full turn beside a different color.
  */
 export function colorRampCss(ramp: ColorRamp, to: 'right' | 'left' | 'top' | 'bottom' = 'right'): string | undefined {
   const { space, hue } = rampBlend(ramp);
   const given = rampStops(ramp.stops, (color) => ({ color }));
   if (given.length === 0) return undefined;
-  // A lone color fills the strip, so it has no hue to go the long way around.
+  // A lone color fills the strip, so it has no hue to go the long way around; nor has one color written at every
+  // stop, though only CSS can read it, and however it is eased.
   const plain = (stops: readonly string[]): string => `linear-gradient(${methodOf(space, 'shorter')} to ${to}, ${stops.join(', ')})`;
-  if (given.length === 1) return plain([given[0].value.color, given[0].value.color]);
+  const first = given[0].value.color;
+  if (given.every(({ value }) => value.color === first)) return plain([first, first]);
   const stops = placeStops(given);
   if (stops.some((stop, i) => i > 0 && blendsUnlikeCss(stops[i - 1], stop, space, hue))) return plain(sampledStops(stops, space, hue));
   // CSS reads its stops as listed, so ones that were not in order are written with every place.

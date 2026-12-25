@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createBusGraph } from './buses';
 import {
   createCompressorEffect, createDelayEffect, createFilterEffect, createReverbEffect,
 } from './effects';
@@ -87,6 +88,19 @@ describe('createReverbEffect', () => {
   });
 });
 
+describe('createReverbEffect at another sample rate', () => {
+  it('resamples an impulse recorded at another rate to the context rate, keeping its length', () => {
+    const ctx = setup();
+    const impulse = ctx.createBuffer(2, 4410, 44100);
+    impulse.getChannelData(0)[100] = 1;
+    const fx = createReverbEffect(ctx as never, { impulse: impulse as never, normalize: false });
+    const buffer = (fx.convolver as never as FakeConvolver).buffer as { sampleRate: number; length: number; numberOfChannels: number };
+    expect(buffer.sampleRate).toBe(48000);
+    expect(buffer.length).toBe(4800);
+    expect(buffer.numberOfChannels).toBe(2);
+  });
+});
+
 describe('createDelayEffect', () => {
   it('feeds the delay back into itself through a feedback gain', () => {
     const ctx = setup();
@@ -122,6 +136,11 @@ describe('createDelayEffect', () => {
     expect(() => createDelayEffect(ctx as never, { feedback: 1 })).toThrow(RangeError);
     const fx = createDelayEffect(ctx as never, { time: 100 });
     expect(() => fx.setFeedback(-1.2)).toThrow(RangeError);
+    // Inside the range as a double, but the float32 param rounds both to the bound.
+    expect(() => fx.setFeedback(0.99999999)).toThrow(RangeError);
+    expect(() => createDelayEffect(ctx as never, { feedback: -0.99999999 })).toThrow(RangeError);
+    expect(fx.feedback()).toBe(0.35);
+    expect(() => fx.setFeedback(0.9999)).not.toThrow();
     expect(() => fx.setTime(5000)).toThrow(RangeError);
   });
 
@@ -137,12 +156,28 @@ describe('createDelayEffect', () => {
     expect(fx.delay.delayTime.value).toBeCloseTo(0.1);
   });
 
-  it('breaks its feedback loop on dispose', () => {
+  it('breaks its feedback loop on dispose, leaving the consumer\'s own wiring of the delay', () => {
     const ctx = setup();
     const fx = createDelayEffect(ctx as never);
     const d = fx.delay as never as FakeDelay;
+    const loop = d.connectedTo.find((n) => n.connectedTo.includes(d))!;
+    const analyser = ctx.createGain();
+    fx.delay.connect(analyser as never);
     fx.dispose();
-    expect(d.connectedTo).toEqual([]);
+    expect(d.connectedTo).not.toContain(loop);
+    expect(loop.connectedTo).toEqual([]);
+    expect(d.connectedTo).toContain(analyser);
+    expect(() => fx.dispose()).not.toThrow();
+  });
+
+  it('keeps an analyser on the delay wired after the slot holding the effect is removed', () => {
+    const ctx = createFakeAudioContext(); // not running: the slot's edits land at once
+    const graph = createBusGraph(ctx as never, ['sfx']);
+    const fx = createDelayEffect(ctx as never);
+    const analyser = ctx.createGain();
+    fx.delay.connect(analyser as never);
+    graph.bus('sfx').inserts.add(fx).remove();
+    expect((fx.delay as never as FakeDelay).connectedTo).toContain(analyser);
   });
 });
 

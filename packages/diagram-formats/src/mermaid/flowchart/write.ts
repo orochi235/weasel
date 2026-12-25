@@ -58,15 +58,20 @@ class MermaidWriter {
     }
   }
 
-  /** The edges a reader would give another id unless it is written, grown until every one left is minted its own. An id
-   *  Mermaid cannot hold as it is is never written, since it would read back renamed. */
+  /** The edges a reader would give another id unless it is written, grown until every one left is minted its own. Only
+   *  an edge the reader would then give its own id is written: never an id Mermaid cannot hold as it is, which would
+   *  read back renamed, nor one a node, a subgraph or an earlier edge holds, which the reader mints another for anyway. */
   namedEdges(taken: readonly string[]): Set<DataEdge> {
+    const held = new Set(taken);
+    const first = new Map<string, DataEdge>();
+    for (const e of this.out.edges) if (e.id !== undefined && !first.has(e.id)) first.set(e.id, e);
+    const writable = (e: DataEdge) => e.id !== undefined && this.id(e.id) === e.id && !held.has(e.id) && first.get(e.id) === e;
     const named = new Set<DataEdge>();
     for (;;) {
       const read = withEdgeIds(this.out.edges.map((e) => ({
         from: this.id(e.from), to: this.id(e.to), ...(named.has(e) ? { id: e.id! } : {}),
       })), taken);
-      const more = this.out.edges.filter((e, i) => e.id !== undefined && this.id(e.id) === e.id && !named.has(e) && read[i]!.id !== e.id);
+      const more = this.out.edges.filter((e, i) => writable(e) && !named.has(e) && read[i]!.id !== e.id);
       if (more.length === 0) return named;
       for (const e of more) named.add(e);
     }

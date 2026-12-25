@@ -20,9 +20,9 @@ export interface SequenceLayoutOptions {
 
 /** A head: at the top, or at its `create` row. */
 export interface SeqHeadPlace { id: string; box: Rect; created: boolean }
-/** A lifeline, from under its head to the foot, or to where it was destroyed: by the `destroy` mark at `destroyedBy`. */
-export interface SeqLifelinePlace { id: string; x: number; y0: number; y1: number; destroyed: boolean; destroyedBy?: StepPlace }
-/** A message's line from `x1` (its `from` end) to `x2`, at `y`; a self-message loops down to `loopY`. */
+/** A lifeline, from under its head to the foot, or to where it was destroyed: by the `destroy` marks at `destroyedBy`, every one that names it. */
+export interface SeqLifelinePlace { id: string; x: number; y0: number; y1: number; destroyed: boolean; destroyedBy?: readonly StepPlace[] }
+/** A message's line from `x1` (its `from` end) to `x2`, at `y`; a self-message loops right from `x1` and down to `loopY`, and returns to `x2`. */
 export interface SeqMessagePlace {
   id: string; y: number; x1: number; x2: number; loopY?: number; text?: Rect; number?: { n: number; box: Rect };
 }

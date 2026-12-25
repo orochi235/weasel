@@ -6,7 +6,7 @@
  */
 import type { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
-import { frontMatter, sourceText } from './header';
+import { accStatement, frontMatter, sourceText } from './header';
 
 /** One statement, trimmed. */
 export interface Statement {
@@ -71,23 +71,14 @@ export function statementsOf(text: string, claim?: LineClaim): MermaidSource {
       k = claimed.last;
       continue;
     }
-    const acc = /^acc(Title|Descr)\s*(?::\s*(.*)|\{\s*(.*))$/s.exec(trimmed);
-    if (acc !== null && acc[1] === 'Title' && acc[3] !== undefined) throw lineError('Mermaid', line, 'accTitle takes one line after a colon; only accDescr opens a block');
-    if (acc !== null && acc[3] === undefined) {
-      if (acc[1] === 'Title') accTitle = acc[2]!.trim();
-      else accDescr = acc[2]!.trim();
-      continue;
+    const acc = accStatement(raw, k);
+    if (acc !== undefined && 'error' in acc) {
+      throw lineError('Mermaid', line, acc.error === 'title block' ? 'accTitle takes one line after a colon; only accDescr opens a block' : 'an accDescr block is never closed');
     }
-    if (acc !== null && acc[3]!.includes('}')) {
-      accDescr = acc[3]!.slice(0, acc[3]!.indexOf('}')).trim();
-      continue;
-    }
-    if (acc !== null) {
-      const lines = [acc[3]!];
-      for (k++; k < raw.length && !raw[k]!.includes('}'); k++) lines.push(raw[k]!.trim());
-      if (k >= raw.length) throw lineError('Mermaid', line, 'an accDescr block is never closed');
-      lines.push(raw[k]!.slice(0, raw[k]!.indexOf('}')).trim());
-      accDescr = lines.filter((l) => l !== '').join('\n');
+    if (acc !== undefined) {
+      if (acc.of === 'Title') accTitle = acc.text;
+      else accDescr = acc.text;
+      k = acc.last;
       continue;
     }
     out.push({ text: trimmed, line, indent: widthOf(/^\s*/.exec(full)![0]) });

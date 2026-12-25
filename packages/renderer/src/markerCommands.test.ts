@@ -201,7 +201,7 @@ describe('markerReach', () => {
     }
   });
 
-  it('measures a head once across equal strokes when it declares what it reads', () => {
+  it('measures a head once per size across equal strokes when it declares what it reads', () => {
     let built = 0;
     const head = growingHead(['miterLimit']);
     const counted: MarkerEntry = { ...head, path: (ctx) => { built++; return head.path(ctx); } };
@@ -209,8 +209,10 @@ describe('markerReach', () => {
     try {
       markerReach(at(3));
       markerReach(at(3));
+      // A head is measured at the size it is drawn, so a wider stroke's head is built again, once.
       markerReach(at(3, 5));
-      expect(built).toBe(1);
+      markerReach(at(3, 5));
+      expect(built).toBe(2);
     } finally {
       dispose();
     }

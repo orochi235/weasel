@@ -2,7 +2,7 @@ import type { ClockHandle } from '@weasel-js/clock';
 import { resumeRateOf } from './transportHold';
 
 /** A clock that reaches a time by running there rather than seeking. */
-export type SteppedClock = ClockHandle & { step: number };
+export type SteppedClock = ClockHandle & { readonly step: number };
 
 /** Whether `handle`'s clock reaches a time by running there rather than seeking: not seekable, with a `step`. */
 export const runs = (handle: ClockHandle): handle is SteppedClock =>

@@ -31,6 +31,13 @@ describe('detectFormat', () => {
     expect(detectFormat('graph LR\n  A --> B')?.id).toBe(DIAGRAM_MERMAID.id);
   });
 
+  it('reads past DOT\'s block comments to the brace, and leaves a flowchart opening on a node with a brace shape Mermaid', () => {
+    expect(detectFormat('graph\n/* generated */\n{ a -- b }')?.id).toBe(DIAGRAM_DOT.id);
+    expect(detectFormat('graph\n/* generated\n   by hand */ { a -- b }')?.id).toBe(DIAGRAM_DOT.id);
+    expect(detectFormat('graph\n  A{Decision}')?.id).toBe(DIAGRAM_MERMAID.id);
+    expect(detectFormat('graph\n/* never closed\n{ a -- b }')?.id).toBe(DIAGRAM_MERMAID.id);
+  });
+
   it('prefers, among those whose content passes, one claiming the file extension', () => {
     expect(detectFormat('<a/>', 'chart.X2', formats)?.id).toBe('x2');
   });

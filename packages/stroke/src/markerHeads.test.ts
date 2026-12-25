@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { boundsOfPath, pathFromD } from '@weasel-js/geom';
+import { PathBuilder, boundsOfPath, pathFromD, rectPath } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import { markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerShape } from './markerHeads';
+import { markerReach } from './markerReach';
+import { registerMarker, type MarkerEntry } from './strokeMarkers';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
 
 const INK = { kind: 'solid', color: '#000' } as const;
@@ -68,5 +70,72 @@ describe('markerPlacements with an unknown key', () => {
     const stroke: Stroke = { paint: INK, width: 48, align: 'outer', markerEnd: 'arrow' };
     const ribbon = alignedRibbonStroke(stroke);
     expect(markerPolylines(curve, stroke, 48, undefined)).toEqual(markerPolylines(curve, ribbon, 96, undefined));
+  });
+});
+
+describe('markerShape with any Path the entry returns', () => {
+  const LINE = pathFromD('M0 0 L100 0');
+  const headOn = (entry: MarkerEntry) => {
+    const dispose = registerMarker(entry);
+    try {
+      const stroke: Stroke = { paint: INK, width: 2, markerEnd: entry.id };
+      const [head] = markerHeads(LINE, stroke, 2, undefined);
+      return { box: boundsOfPath(head.path), reach: markerReach(stroke).world, shape: markerShape(entry, 2, stroke) };
+    } finally {
+      dispose();
+    }
+  };
+  const triangle = (b: PathBuilder) => b.moveTo(0, 0).lineTo(-8, 2).lineTo(-8, -2).close().build();
+
+  it('converts a rectangle into its outline', () => {
+    const got = headOn({ id: 'app-rect-head', path: ({ size }) => rectPath(-4 * size, -size, 4 * size, 2 * size) });
+    expect(got.shape.kind).toBe('polygon');
+    expect(got.shape.commands.length).toBeGreaterThan(0);
+    expect(got.box).toMatchObject({ x: 92, y: -2, width: 8, height: 4 });
+    expect(got.reach).toBeCloseTo(Math.hypot(8, 2), 5);
+  });
+
+  it('adds a polygon\'s origin into its points, so the head is where the origin-free one is', () => {
+    const plain = headOn({ id: 'app-tri-plain', path: () => triangle(new PathBuilder()) });
+    const based = headOn({ id: 'app-tri-based', path: () => triangle(new PathBuilder().setOrigin(-8, 0)) });
+    expect(based.shape.origin).toBeUndefined();
+    expect(based.box).toEqual(plain.box);
+    // The tip sits on the line's end, and the reach covers the head.
+    expect(based.box.x + based.box.width).toBeCloseTo(100, 5);
+    expect(based.reach).toBeCloseTo(plain.reach, 5);
+    expect(based.reach).toBeGreaterThanOrEqual(Math.hypot(8, 2) - 1e-6);
+  });
+});
+
+describe('markerHeads hands a head its resolved width', () => {
+  it('passes the resolved number for a { px } stroke width', () => {
+    const seen: unknown[] = [];
+    const dispose = registerMarker({
+      id: 'app-width-reader',
+      path: ({ size, stroke }) => {
+        seen.push(stroke.width);
+        const len = typeof stroke.width === 'number' ? 4 * size : size;
+        return rectPath(-len, -size / 2, len, size);
+      },
+    });
+    try {
+      const stroke: Stroke = { paint: INK, width: { px: 4 }, markerEnd: 'app-width-reader' };
+      const [head] = markerHeads(pathFromD('M0 0 L100 0'), stroke, 2, undefined);
+      expect(seen).toEqual([2]);
+      expect(boundsOfPath(head.path).width).toBeCloseTo(8, 5);
+    } finally {
+      dispose();
+    }
+  });
+});
+
+describe('markerPlacements paint order', () => {
+  it('is start, mids, end whether or not the heads share a space', () => {
+    const path = pathFromD('M0 0 L10 4 L20 0');
+    const stroke: Stroke = { paint: INK, width: 2, markerStart: 'dot', markerMid: { key: 'dot', size: { px: 3 } }, markerEnd: 'dot' };
+    const stretch = { metric: { p: 2, q: 0, r: 0.5 }, pxPerUnit: 1 };
+    const roles = (spaces: object) => markerPlacements(path, stroke, 2, undefined, spaces).map((at) => at.role);
+    expect(roles({})).toEqual(['start', 'mid', 'end']);
+    expect(roles({ mid: stretch })).toEqual(['start', 'mid', 'end']);
   });
 });

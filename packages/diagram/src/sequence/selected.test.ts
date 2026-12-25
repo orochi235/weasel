@@ -123,4 +123,10 @@ describe('deleting what lifeline marks draw', () => {
       }),
     });
   });
+
+  it('removes every destroy mark a repeated destruction\'s one cross draws', () => {
+    const twice = insertMark(insertMark(data, { kind: 'destroy', participant: 'c' }, top(5)), { kind: 'destroy', participant: 'c' }, top(5));
+    const { edits } = sequenceDeletes(sceneOf(['seq'], twice) as never, ['seq/destroy:c']);
+    expect(edits[0]!.data).toEqual(data);
+  });
 });

@@ -120,7 +120,7 @@ function endPreview(p: Press, at: Vec2): ReadonlyMap<string, { pose: RectPose; d
   const x2 = p.scratch.end === 'to' ? local.x : line.x2;
   const lost = message.head === 'cross';
   const original = messagePaths(geometry, lost);
-  const next = messagePaths({ ...line, x1, x2, ...(x1 === x2 && loopY !== undefined ? { loopY } : {}) }, lost);
+  const next = messagePaths({ ...line, x1, x2, ...(x1 === line.x1 && x2 === line.x2 && loopY !== undefined ? { loopY } : {}) }, lost);
   for (const [index, part] of next.entries()) {
     const id = `${p.scratch.root}/msg:${message.id}${part.suffix}`;
     const pose = p.carried.get(id);

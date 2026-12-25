@@ -38,16 +38,24 @@ export interface SeqMessage {
   deactivate?: 'to' | 'from';
 }
 
+/** Where a note stands: beside exactly one lifeline, or over one or more. */
+export type SeqNoteAnchor = {
+  /** The one participant it stands beside. */
+  over: readonly [string];
+  /** Beside its participant rather than over it. */
+  side: 'left' | 'right';
+} | {
+  /** Participant ids, at least one. Over two, it spans from the first to the last. */
+  over: readonly [string, ...string[]];
+  side?: undefined;
+};
+
 /** A note beside one lifeline, or over one or more. */
-export interface SeqNote {
+export type SeqNote = {
   kind: 'note';
   id: string;
-  /** Participant ids. Over two, it spans from the first to the last. */
-  over: readonly string[];
-  /** Beside its participant rather than over it. */
-  side?: 'left' | 'right';
   text: string;
-}
+} & SeqNoteAnchor;
 
 /** A lifeline's activation starting or ending, its head created, or its lifeline ended. */
 export interface SeqMark {
@@ -94,7 +102,8 @@ export interface SequenceData {
   autonumber?: number;
 }
 
-/** A step with an id of its own: a message, a note, or a fragment. */
+/** A step with an id of its own: a message, a note, or a fragment. Step ids are one namespace: no two steps in a
+ *  sequence share one, whatever their kinds, so an id names one step wherever it is read. */
 export type SeqIdStep = SeqMessage | SeqNote | SeqFragment;
 
 /** Where a step stands: the list it is in (`null` the top level, else a fragment's section), and its place in it. */

@@ -111,6 +111,26 @@ function model(entries: readonly Entry[], s: Src, visiting: ReadonlySet<string>)
   return item === undefined ? null : model(entries, item, next);
 }
 
+/** A sequence entry whose factory resolves `probe` before giving its colors, and gives them reversed where that is
+ *  null: what a factory reads, its own entry included, decides what it yields. */
+type ProbingEntry = Entry | { name: string; colors: Src[]; probe: Src };
+const probingEntries = fc.uniqueArray(fc.oneof(
+  entry,
+  fc.record({ name: fc.constantFrom(...NAMES.slice(0, 4)), colors: fc.array(src, { maxLength: 3 }), probe: src }),
+), { selector: (e) => e.name, maxLength: 4 });
+
+function toProbingPalette(entries: readonly ProbingEntry[]): Palette {
+  return {
+    entries: entries.map((e): PaletteEntry => {
+      if (!('probe' in e)) return toPalette([e]).entries[0]!;
+      return { name: e.name, colors: (ctx) => {
+        const items = e.colors.map(toSource);
+        return ctx.resolve(toSource(e.probe)) === null ? items.reverse() : items;
+      } };
+    }),
+  };
+}
+
 describe('resolvePaletteColor, property', () => {
   const external = (r: { ref: string; index?: number }) => (r.ref === 'x' && (r.index ?? 0) === 0 ? externalLit : null);
 
@@ -126,8 +146,8 @@ describe('resolvePaletteColor, property', () => {
   }, timeoutFor(300, 0.3));
 
   it('lists an entry\'s colors as resolving each ref to it would', async () => {
-    await fc.assert(fc.property(paletteEntries, fc.constantFrom(...NAMES), (entries, name) => {
-      const palette = toPalette(entries);
+    await fc.assert(fc.property(probingEntries, fc.constantFrom(...NAMES), (entries, name) => {
+      const palette = toProbingPalette(entries);
       const listed = [...resolvePaletteColors(palette, name, external)];
       listed.forEach((c, index) => expect(c).toBe(resolvePaletteColor(palette, { ref: name, index }, external)));
       const e = entries.find((x) => x.name === name);

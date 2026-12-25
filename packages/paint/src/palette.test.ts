@@ -7,6 +7,7 @@ import {
   resolvePaletteColor,
   resolvePaletteColors,
   sequenceItemAt,
+  type ColorFn,
   type ColorLiteral,
   type ExternalColors,
   type Palette,
@@ -86,6 +87,15 @@ describe('resolvePaletteColor', () => {
     };
     expect(resolvePaletteColor(selfish, { ref: 'me' })).toBeNull();
   });
+
+  it('returns null for two functions that return each other', () => {
+    const ping: ColorFn = () => pong;
+    const pong: ColorFn = () => ping;
+    const mutual: Palette = { entries: [{ name: 'ping', color: ping }, { name: 'pong', color: pong }] };
+    expect(resolvePaletteColor(mutual, { ref: 'ping' })).toBeNull();
+    expect(resolvePaletteColor(mutual, ping)).toBeNull();
+    expect([...resolvePaletteColors(mutual, 'pong')]).toEqual([null]);
+  });
 });
 
 const gray = (L: number): ColorLiteral => ({ space: 'oklch', coords: [L, 0, 0] });
@@ -152,6 +162,44 @@ describe('sequence entries', () => {
   it('can refer to their own earlier items, but not to the item being resolved', () => {
     expect(resolvePaletteColor(sequences, { ref: 'chained', index: 1 })).toEqual({ ...red, alpha: 0.25 });
     expect(resolvePaletteColor(sequences, { ref: 'chained', index: 2 })).toBeNull();
+  });
+
+  it('read each earlier item once, however many later ones build on it', () => {
+    let steps = 0;
+    const tints: Palette = {
+      entries: [{
+        name: 'tint',
+        *colors({ resolve }) {
+          yield gray(0);
+          for (let i = 1; ; i++) {
+            steps++;
+            const prev = resolve({ ref: 'tint', index: i - 1 })!;
+            const before = i > 1 ? resolve({ ref: 'tint', index: i - 2 })! : prev;
+            yield gray((prev.coords[0]! + before.coords[0]!) / 2 + 0.01);
+          }
+        },
+      }],
+    };
+    expect(resolvePaletteColor(tints, { ref: 'tint', index: 30 })).not.toBeNull();
+    expect(steps).toBe(30);
+  });
+
+  it('read their own item at or past the one being produced as null, by index and in a list alike', () => {
+    const blue = { space: 'srgb', coords: [0, 0, 1] } as const;
+    const accent: Palette = { entries: [{ name: 'accent', colors: ({ resolve }) => [resolve({ ref: 'accent' }) ? blue : red] }] };
+    expect(resolvePaletteColor(accent, { ref: 'accent', index: 0 })).toBe(red);
+    expect([...resolvePaletteColors(accent, 'accent')]).toEqual([red]);
+    const ahead: Palette = {
+      entries: [{
+        name: 'ahead',
+        *colors({ resolve }) {
+          yield resolve({ ref: 'ahead', index: 1 }) ? blue : red;
+          yield blue;
+        },
+      }],
+    };
+    expect(resolvePaletteColor(ahead, { ref: 'ahead', index: 0 })).toBe(red);
+    expect([...resolvePaletteColors(ahead, 'ahead')]).toEqual([red, blue]);
   });
 });
 

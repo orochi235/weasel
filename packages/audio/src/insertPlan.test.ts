@@ -39,6 +39,16 @@ describe('nextStep', () => {
     expect(plan([y, x], [x, y])).toEqual(['out B', 'in B']);
   });
 
+  it('takes out two moved slots rather than one slot nobody moved', () => {
+    const [x, y, z] = [slot('A', 1), slot('B', 2), slot('C')];
+    expect(plan([z, x, y], [x, y, z])).toEqual(['out A', 'out B', 'in A', 'in B']);
+  });
+
+  it('keeps every unmoved slot of a longer chain on an adjacent swap', () => {
+    const [w, x, y, z] = [slot('A'), slot('B', 1), slot('C'), slot('D')];
+    expect(plan([w, y, x, z], [w, x, y, z])).toEqual(['out B', 'in B']);
+  });
+
   it('among moved slots, takes out the most recently moved', () => {
     const [x, y] = [slot('A', 2), slot('B', 1)];
     expect(plan([y, x], [x, y])).toEqual(['out A', 'in A']);

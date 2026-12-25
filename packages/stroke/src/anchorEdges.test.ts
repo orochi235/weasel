@@ -32,6 +32,14 @@ describe('strokeEdgesAtAnchors', () => {
     expect(edges[0]).toEqual({ left: 1, right: 1 });
   });
 
+  it('reads an anchor in a gap between dashes at its own widths', () => {
+    const line = new PathBuilder().moveTo(0, 0).lineTo(15, 0).lineTo(100, 0).build();
+    const at: AnchorNormal = { at: { x: 15, y: 0 }, normal: { x: 0, y: 1 } };
+    const edges = strokeEdgesAtAnchors(line, { ...stroke, dash: [10, 10], vertexWidths: [4, 20, 4] }, [null, at, null]);
+    expect(edges[1]!.left).toBeCloseTo(10, 5);
+    expect(edges[1]!.right).toBeCloseTo(10, 5);
+  });
+
   it('answers null for an anchor the trim leaves undrawn', () => {
     const ends: AnchorNormal[] = [0, 100].map((x) => ({ at: { x, y: 0 }, normal: { x: 0, y: 1 } }));
     const line = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
@@ -43,6 +51,15 @@ describe('strokeEdgesAtAnchors', () => {
     const inner = strokeEdgesAtAnchors(square, { ...stroke, align: 'inner' }, [null, AT, null, null])[1]!;
     expect(inner.left).toBe(0);
     expect(inner.right).toBeCloseTo(20 * Math.SQRT2, 5);
+  });
+
+  it('ends an aligned stroke\'s side where the fill cuts its ribbon', () => {
+    const thin = new PathBuilder().moveTo(0, 0).lineTo(50, 0).lineTo(100, 0).lineTo(100, 8).lineTo(0, 8).close().build();
+    const mid: AnchorNormal = { at: { x: 50, y: 0 }, normal: { x: 0, y: 1 } };
+    // A width of 12 doubles to 12 inward, which the fill ends 8 down at the far side.
+    const edges = strokeEdgesAtAnchors(thin, { ...stroke, width: 12, align: 'inner' }, [null, mid, null, null, null])[1]!;
+    expect(edges.left).toBe(0);
+    expect(edges.right).toBeCloseTo(8, 5);
   });
 
   it('measures a cut corner to the ink of its cut, from a path with an origin too', () => {

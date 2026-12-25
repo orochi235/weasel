@@ -20,30 +20,40 @@ function withStamp(xs: readonly number[], x: number): number[] {
   return out;
 }
 
+/** How good a run already in order is: unmoved slots it keeps first, then its length, then (by `olderFirst`) how long
+ *  ago the moved slots it keeps were moved. */
+interface Run { unmoved: number; len: number; kept: number[] }
+
+/** Whether run `a` beats run `b`. */
+function beats(a: Run, b: Run): boolean {
+  if (a.unmoved !== b.unmoved) return a.unmoved > b.unmoved;
+  if (a.len !== b.len) return a.len > b.len;
+  return olderFirst(a.kept, b.kept);
+}
+
 /**
- * The indices of a longest strictly rising subsequence of `xs`. Among the longest, the one keeping the least recently
- * moved slots by `stamps` (their kept stamps, sorted descending, compared in turn), so the slot a move takes out is
- * the one that was moved; then the earliest-ending.
+ * The indices of a strictly rising subsequence of `xs` to keep in the graph. Unmoved slots (stamp 0) are always in
+ * relative order already, so the best run keeps every one of them, and only moved slots that do not fit come out:
+ * the run keeping the most unmoved slots first, then the longest, then the one keeping the least recently moved slots
+ * by `stamps` (their kept stamps, sorted descending, compared in turn); then the earliest-ending.
  */
 function longestInOrder(xs: readonly number[], stamps: readonly number[]): Set<number> {
-  const len: number[] = [];
+  const runs: Run[] = [];
   const prev: number[] = [];
-  const kept: number[][] = [];
   let end = -1;
   for (let i = 0; i < xs.length; i += 1) {
-    len[i] = 1;
+    const own = stamps[i] === 0 ? 1 : 0;
+    runs[i] = { unmoved: own, len: 1, kept: [stamps[i]] };
     prev[i] = -1;
-    kept[i] = [stamps[i]];
     for (let j = 0; j < i; j += 1) {
       if (xs[j] >= xs[i]) continue;
-      const k = withStamp(kept[j], stamps[i]);
-      if (len[j] + 1 > len[i] || (len[j] + 1 === len[i] && olderFirst(k, kept[i]))) {
-        len[i] = len[j] + 1;
+      const r = { unmoved: runs[j].unmoved + own, len: runs[j].len + 1, kept: withStamp(runs[j].kept, stamps[i]) };
+      if (beats(r, runs[i])) {
+        runs[i] = r;
         prev[i] = j;
-        kept[i] = k;
       }
     }
-    if (end < 0 || len[i] > len[end] || (len[i] === len[end] && olderFirst(kept[i], kept[end]))) end = i;
+    if (end < 0 || beats(runs[i], runs[end])) end = i;
   }
   const keep = new Set<number>();
   for (let i = end; i >= 0; i = prev[i]) keep.add(i);
@@ -54,8 +64,8 @@ function longestInOrder(xs: readonly number[], stamps: readonly number[]): Set<n
 export function nextStep(order: readonly Slot[], live: readonly Slot[]): Step | null {
   const stale = live.find((s) => s.removed);
   if (stale) return { kind: 'out', slot: stale };
-  // Out now, back in at its place on a later step: every live slot outside the longest run already in
-  // `order`'s relative order, so a move takes out only the moved slot and the rest keep sounding.
+  // Out now, back in at its place on a later step: every live slot outside the run kept in `order`'s relative order,
+  // so a move takes out only moved slots and every slot nobody moved keeps sounding.
   const keep = longestInOrder(live.map((s) => order.indexOf(s)), live.map((s) => s.moved));
   const out = live.find((_, k) => !keep.has(k));
   if (out) return { kind: 'out', slot: out };

@@ -1,6 +1,7 @@
 import type { InsertEffect } from './inserts';
 import { initParam, writeParam } from './param';
 import { checkFilterType } from './patchCheck';
+import { resampleBuffer } from './resample';
 
 // Built-in insert effects. Each exposes its Web Audio nodes for anything its
 // options do not cover; times are ms, as everywhere else in the package.
@@ -83,7 +84,8 @@ function wetDry(
 
 /** Options for `createReverbEffect`. */
 export interface ReverbEffectOptions {
-  /** The room: an impulse response, loaded or synthesized like any buffer. */
+  /** The room: an impulse response, loaded or synthesized like any buffer, at any sample rate. One at another rate
+   *  than the context's is resampled to it, keeping its length and its level. */
   impulse: AudioBuffer;
   /** Default 0.3. */
   mix?: number;
@@ -101,7 +103,8 @@ export function createReverbEffect(ctx: BaseAudioContext, opts: ReverbEffectOpti
   const convolver = ctx.createConvolver();
   // Before the buffer: the node reads `normalize` when the buffer is set.
   convolver.normalize = opts.normalize ?? true;
-  convolver.buffer = opts.impulse;
+  // A convolver refuses a buffer at another rate than its context's, though a buffer source plays one.
+  convolver.buffer = resampleBuffer(ctx, opts.impulse);
   const m = wetDry(ctx, convolver, convolver, opts.mix ?? 0.3);
   return { input: m.input, output: m.output, convolver, mix: m.mix, setMix: m.setMix };
 }
@@ -132,9 +135,11 @@ export interface DelayEffect extends InsertEffect, WetDryMix {
   dispose(): void;
 }
 
-/** Throws on a feedback outside -1..1 exclusive; returns it. */
+/** Throws on a feedback outside -1..1 exclusive, as the float32 `AudioParam` will hold it; returns it. A value just
+ *  short of 1 that rounds to 1 there would repeat forever. */
 export const checkFeedback = (value: number): number => {
-  if (!(value > -1 && value < 1)) {
+  const held = Math.fround(value);
+  if (!(held > -1 && held < 1)) {
     throw new RangeError(`@weasel-js/audio: feedback ${value} must be inside -1..1, or the repeats grow`);
   }
   return value;
@@ -178,7 +183,9 @@ export function createDelayEffect(ctx: BaseAudioContext, opts: DelayEffectOption
       fb = value;
     },
     dispose() {
-      delay.disconnect();
+      // Targeted, not bare: `delay` is the consumer's, and may be wired to things besides this effect (an analyser
+      // watching the repeats). Guarded, since a second dispose finds the edge already cut.
+      try { delay.disconnect(loop); } catch { /* already cut */ }
       loop.disconnect();
     },
   };

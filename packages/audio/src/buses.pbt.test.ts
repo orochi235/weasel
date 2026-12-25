@@ -2,7 +2,8 @@
  * The bus graph's gain, mute, and solo against a model: after any sequence, each fader's last target is its gain
  * when the bus is audible (unmuted, and soloed if any bus is) and 0 otherwise; the bus whose gain was set is written
  * as asked; another bus heard again resumes its own ramp to the same end; and a bus whose target did not change is
- * not written, which would cancel a ramp in flight.
+ * not written, which would cancel a ramp in flight, unless its audibility did: a bus fading to 0 that is silenced
+ * steps to 0 at once.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -13,7 +14,7 @@ import { runs, tally, timeoutFor } from './pbt.fixture';
 const RUNS = 200;
 const NAMES = ['sfx', 'music', 'voice'];
 
-interface Bus { gain: number; muted: boolean; soloed: boolean; target: number; rampEnd: number }
+interface Bus { gain: number; muted: boolean; soloed: boolean; target: number; heard: boolean; rampEnd: number }
 type Model = Map<string, Bus>;
 interface Real { ctx: ReturnType<typeof createFakeAudioContext>; graph: BusGraph }
 
@@ -46,10 +47,10 @@ function apply(m: Model, r: Real, act: () => void, set?: { name: string; ms?: nu
       expect(p.ramps.length).toBe(was.ramps);
       expect(p.holds.slice(was.holds).map((x) => x.value)).toEqual([target]);
       seen.count('stepped');
-    } else if (target !== b.target && audible && b.rampEnd > now) {
+    } else if ((target !== b.target || audible !== b.heard) && audible && b.rampEnd > now) {
       expect(p.ramps.slice(was.ramps)).toEqual([{ value: target, at: expect.closeTo(b.rampEnd, 9) }]);
       seen.count('resumed');
-    } else if (target !== b.target) {
+    } else if (target !== b.target || audible !== b.heard) {
       expect(p.ramps.length).toBe(was.ramps);
       expect(p.holds.slice(was.holds).map((x) => x.value)).toEqual([target]);
       seen.count('stepped');
@@ -58,6 +59,7 @@ function apply(m: Model, r: Real, act: () => void, set?: { name: string; ms?: nu
       seen.count('left alone');
     }
     b.target = target;
+    b.heard = audible;
   }
 }
 
@@ -113,7 +115,7 @@ describe('createBusGraph', () => {
     await fc.assert(fc.property(commands, (cmds) => {
       const ctx = createFakeAudioContext();
       const graph = createBusGraph(ctx as never, NAMES);
-      const model: Model = new Map(NAMES.map((n) => [n, { gain: 1, muted: false, soloed: false, target: 1, rampEnd: 0 }]));
+      const model: Model = new Map(NAMES.map((n) => [n, { gain: 1, muted: false, soloed: false, target: 1, heard: true, rampEnd: 0 }]));
       fc.modelRun(() => ({ model, real: { ctx, graph } }), cmds);
     }), runs(RUNS));
     for (const what of ['ramped', 'stepped', 'left alone']) seen.atLeast(what, RUNS);

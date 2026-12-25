@@ -114,6 +114,56 @@ describe('insert chain wiring', () => {
     expect(h.order()).toEqual(['A', 'B']);
   });
 
+  it('takes out only the moved effect of a swap, whichever of the two moves', () => {
+    for (const mover of ['A', 'B'] as const) {
+      const h = harness();
+      const fx = { A: h.fx('A'), B: h.fx('B') };
+      const slots = { A: h.chain.add(fx.A), B: h.chain.add(fx.B) };
+      h.settle();
+      const still = mover === 'A' ? fx.B : fx.A;
+      slots[mover].moveTo(mover === 'A' ? 1 : 0);
+      for (let i = 0; i < 20 && h.timers.size > 0; i += 1) {
+        expect(allPaths(h.input, h.fader).some((p) => p.includes(still.input as never))).toBe(true);
+        h.step();
+      }
+      expect(h.order()).toEqual(['B', 'A']);
+    }
+  });
+
+  it('keeps an effect nobody moved sounding through two moves queued during one fade', () => {
+    const h = harness();
+    const fx = { A: h.fx('A'), B: h.fx('B'), C: h.fx('C') };
+    const a = h.chain.add(fx.A);
+    const b = h.chain.add(fx.B);
+    h.chain.add(fx.C);
+    h.settle();
+    a.moveTo(2);
+    b.moveTo(2);
+    for (let i = 0; i < 20 && h.timers.size > 0; i += 1) {
+      expect(allPaths(h.input, h.fader).some((p) => p.includes(fx.C.input as never))).toBe(true);
+      h.step();
+    }
+    expect(h.order()).toEqual(['C', 'A', 'B']);
+  });
+
+  it('forgets a move there and back, so a later move takes out only the slot it moves', () => {
+    const h = harness();
+    const fx = { A: h.fx('A'), B: h.fx('B') };
+    const a = h.chain.add(fx.A);
+    const b = h.chain.add(fx.B);
+    h.settle();
+    a.moveTo(1);
+    a.moveTo(0);
+    h.settle();
+    expect(h.order()).toEqual(['A', 'B']);
+    b.moveTo(0);
+    for (let i = 0; i < 20 && h.timers.size > 0; i += 1) {
+      expect(allPaths(h.input, h.fader).some((p) => p.includes(fx.A.input as never))).toBe(true);
+      h.step();
+    }
+    expect(h.order()).toEqual(['B', 'A']);
+  });
+
   it('never forms a cycle while a move is in flight', () => {
     const h = harness();
     const a = h.chain.add(h.fx('A'));

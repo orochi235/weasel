@@ -153,6 +153,17 @@ describe('writing Mermaid', () => {
     expect(back(pageOf(data)).data.edges.map((e) => e.id)).toEqual(['a-b', 'go', 'back', 'b-a', 'b-a-2']);
   });
 
+  it('writes no edge id a node, a subgraph or an earlier edge holds, which a reader would mint another for anyway', () => {
+    const data: DiagramData = {
+      nodes: [{ id: 'A' }, { id: 'B' }],
+      edges: [{ id: 'B', from: 'A', to: 'B' }, { id: 'S', from: 'B', to: 'A' }, { id: 'x', from: 'A', to: 'B' }, { id: 'x', from: 'B', to: 'A' }],
+      containers: [{ id: 'S', role: 'container', members: ['A'] }],
+    };
+    const { text } = writeFlowchart(pageOf(data));
+    expect(text).toContain('  A --> B\n  B --> A\n  A x@--> B\n  B --> A\n');
+    expect(text).not.toMatch(/[BS]@/);
+  });
+
   it('writes a dash other than a dotted link\'s own in its link style, so it reads back', () => {
     const data: DiagramData = {
       nodes: [{ id: 'a' }, { id: 'b' }],

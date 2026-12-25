@@ -1,5 +1,5 @@
 export type {
-  SeqBox, SeqFragment, SeqIdStep, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqParticipant, SeqSection, SeqStep, SeqTextTarget, SequenceData,
+  SeqBox, SeqFragment, SeqIdStep, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqNoteAnchor, SeqParticipant, SeqSection, SeqStep, SeqTextTarget, SequenceData,
   StepPlace,
 } from './types';
 export {

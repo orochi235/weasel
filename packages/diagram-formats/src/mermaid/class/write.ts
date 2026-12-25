@@ -3,13 +3,14 @@ import type { MarkerRef } from '@weasel-js/core';
 import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
-import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
+import { edgeStyleIn, graphOut, type Cluster, type GraphOut } from '../../graphWrite';
 import { warnPools } from '../common/coverage';
 import { readsAsStatement, titleLines } from '../common/lines';
-import { dashed, markerKey, styleProps, warnDash } from '../common/styles';
+import { MERMAID_DASH, dashed, markerKey, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, oneLine, spelledBreaks } from '../common/text';
-import { labelRows } from '../../rowLines';
+import { labelRows, rowText } from '../../rowLines';
 import { CLASS_COVERAGE, UNSTYLED } from './coverage';
+import { GENERIC_OPENER } from './read';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
 
@@ -31,7 +32,7 @@ export function classParts(node: DataNode): { annotations: string[]; name: strin
     else if (row.kind === 'field') sections.at(-1)!.push(`${row.label} ${row.value}`);
   }
   const [head = [], ...rest] = sections;
-  const shaped = (t: string) => /^<<.*>>$/.test(t);
+  const shaped = (t: string) => /^<<.*>>$/s.test(t);
   // The reader puts a class's name after its annotations, so a head that is all `<<…>>` ends with the name.
   const at = head.some((t) => !shaped(t)) ? head.findIndex((t) => !shaped(t)) : head.length - 1;
   const annotations = head.filter((t, i) => i !== at && shaped(t)).map((t) => t.slice(2, -2));
@@ -42,15 +43,19 @@ export function classParts(node: DataNode): { annotations: string[]; name: strin
   return { annotations, name: head[at] ?? node.id, attributes, methods };
 }
 
+/** What makes a generic's brackets read back other than as written: a character the declaration cannot hold, a `<`
+ *  whose tilde would read as closing, or a `>` whose tilde would read as opening. */
+const UNBALANCING = new RegExp(String.raw`[~[{"]|<(?!${GENERIC_OPENER})|>(?=${GENERIC_OPENER})`, 'u');
+
 /** Whether every `<` in `text` closes, in order, and nothing else does, and every tilde written for one reads back as
- *  it: the reader opens at a `~` before an ASCII word character and closes at any other. */
+ *  it: the reader opens at a `~` before a {@link GENERIC_OPENER} and closes at any other. */
 function balanced(text: string): boolean {
   let depth = 0;
   for (const c of text) {
     if (c === '<') depth += 1;
     else if (c === '>' && --depth < 0) return false;
   }
-  return depth === 0 && !/[~[{"]|<(?!\w)|>(?=\w)/.test(text);
+  return depth === 0 && !UNBALANCING.test(text);
 }
 
 /** A body line the reader takes as an annotation rather than a member. */
@@ -63,6 +68,19 @@ const NAMESPACE_ID = /^(?!.*--)[\w.-]+$/;
 const HEADS: Readonly<Record<string, readonly [string, string]>> = {
   'triangle-hollow': ['<|', '|>'], diamond: ['*', '*'], 'diamond-hollow': ['o', 'o'], arrow: ['<', '>'], 'arrow-open': ['<', '>'],
 };
+
+/** What a note connector loses when it is written as `note for`, which reads back as a plain dashed line. */
+const NOTE_CONNECTOR = 'Mermaid joins a class note to its class by a plain dashed line; note connectors\' labels, end labels, arrowheads, and other lines were dropped.';
+
+/** Whether `e`, a note's connector, is drawn as the one the reader makes of `note for`: dashed as Mermaid dashes, with no
+ *  end, label, or end label. */
+function readsAsNoteFor(out: GraphOut, e: DataEdge): boolean {
+  const style = edgeStyleIn(out, e);
+  const text = (t: string | undefined) => t !== undefined && t !== '';
+  return dashed(style.dash) && style.dash.length === MERMAID_DASH.length && style.dash.every((d, i) => d === MERMAID_DASH[i])
+    && style.markerStart == null && style.markerEnd == null
+    && !text(e.label) && !text(e.endLabels?.from) && !text(e.endLabels?.to);
+}
 
 /** The end of `e` that is not `id`. */
 const otherEnd = (e: DataEdge, id: string): string => (e.from === id ? e.to : e.from);
@@ -82,6 +100,7 @@ class ClassWriter {
       const to = own.length === 1 ? out.byId.get(otherEnd(own[0]!, n.id)) : undefined;
       const target = to !== undefined && to.outline !== 'note' ? own[0]! : null;
       if (own.length > (target !== null ? 1 : 0)) out.warnings.add('Mermaid notes join one class; their other connectors were dropped.');
+      if (target !== null && !readsAsNoteFor(out, target)) out.warnings.add(NOTE_CONNECTOR);
       this.notes.set(n.id, target);
     }
   }
@@ -98,10 +117,11 @@ class ClassWriter {
     const head = name === id ? id
       : generic !== null && generic[1] === id && balanced(generic[2]!) ? `${id}~${generic[2]!.replace(/[<>]/g, '~')}~`
         : `${id}["${spelled(name)}"]`;
-    const members = [...attributes, ...methods].map((m) => oneLine(m, 'class diagram member', (w) => this.out.warnings.add(w)).trim());
+    const warn = (w: string) => this.out.warnings.add(w);
+    const members = [...attributes, ...methods].map((m) => oneLine(m, 'class diagram member', warn).trim());
     const kept = members.filter((m) => m !== '}' && readsAsStatement(m) && !ANNOTATION.test(m));
     if (kept.length < members.length) this.out.warnings.add('Mermaid class members are lines of text; blank ones, and ones it reads as comments, a closing brace, or an annotation, were dropped.');
-    const body = [...annotations.map((a) => `<<${a}>>`), ...kept];
+    const body = [...annotations.map((a) => `<<${oneLine(a, 'class diagram annotation', warn)}>>`), ...kept];
     if (body.length === 0) {
       this.lines.push(`${indent}class ${head}`);
       return;
@@ -144,7 +164,9 @@ class ClassWriter {
 
   noteLines(): void {
     for (const [id, target] of this.notes) {
-      const text = nodeLines(this.out.byId.get(id)!, this.out.warnings, 'Mermaid').map((l) => spelled(l, /\\/g)).join('\\n');
+      // A collapsed note is written open, as the coverage says, so it writes every row, not only the header it shows.
+      const rows = labelRows(this.out.byId.get(id)!).map(rowText).filter((t) => t !== undefined);
+      const text = rows.map((l) => spelled(l, /\\/g)).join('\\n');
       this.lines.push(target === null ? `  note "${text}"` : `  note for ${this.id(otherEnd(target, id))} "${text}"`);
     }
   }
@@ -167,7 +189,7 @@ export function writeClassDiagram(doc: DiagramDocument, opts?: WriteOptions): Ex
   const w = new ClassWriter(out);
   const { page } = out;
   w.lines.push(...titleLines(page.name), 'classDiagram');
-  if (page.direction !== undefined && page.direction !== 'down') w.lines.push(`  direction ${HEADER[page.direction]}`);
+  if (page.direction !== undefined) w.lines.push(`  direction ${HEADER[page.direction]}`);
   for (const n of out.nodes) w.node(n, '  ');
   for (const c of out.clusters) w.cluster(c, '  ');
   const noteEdges = new Set([...w.notes.values()].filter((e) => e !== null));

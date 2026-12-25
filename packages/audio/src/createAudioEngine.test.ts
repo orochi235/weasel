@@ -462,6 +462,15 @@ describe('createAudioEngine', () => {
     expect(chainOf(ctx._sources[0]).bus.connectedTo).toHaveLength(1);
   });
 
+  it("keeps the bus list it was built with when the caller's array changes", () => {
+    const buses = ['sfx', 'music'];
+    const { engine } = engineHarness({ buses });
+    buses.sort();
+    expect(engine.busNames()).toEqual(['sfx', 'music']);
+    buses.length = 0;
+    expect(() => engine.graph()).not.toThrow();
+  });
+
   it('refuses an engine with no buses at all', () => {
     expect(() => engineHarness({ buses: [] })).toThrow(/at least one bus/);
   });

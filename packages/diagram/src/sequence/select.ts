@@ -89,7 +89,8 @@ export function sequenceDeletes(scene: AnyScene, ids: readonly string[]): { edit
 
 /** Options for {@link createSequenceDeleteAction}. */
 export interface SequenceDeleteOptions extends SequenceEditOptions {
-  /** Deletes the selected ids that are no sequence's part. Default core's `commitDeleteToScene`. */
+  /** Deletes the selected ids that are no sequence's part. Default core's `commitDeleteToScene`. The action empties
+   *  the selection itself afterward, so this need only remove its ids. */
   others?: (ids: readonly NodeId[], deps: ActionDeps) => void;
 }
 
@@ -110,7 +111,8 @@ export function createSequenceDeleteAction(opts: SequenceDeleteOptions = {}): Ac
         const { edits, rest } = sequenceDeletes(scene, ids);
         for (const edit of edits) commit({ ...edit, label: 'Delete' }, { deps });
         if (rest.length > 0) others(rest as NodeId[], deps);
-        else commitOps(deps, [], 'Delete', { select: [] });
+        // The operands Delete read are emptied whatever `others` did, and whether or not a host commit rebuilt the parts.
+        commitOps(deps, [], 'Delete', { select: [] });
       });
     },
   });

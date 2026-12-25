@@ -25,6 +25,8 @@ class MermaidLexer {
   title: string | undefined;
   frontConfig: string | undefined;
   directives = 0;
+  /** Whether the header's word has been read. */
+  headed = false;
 
   constructor(source: string) {
     this.text = sourceText(source);
@@ -127,7 +129,9 @@ class MermaidLexer {
     const word = this.sticky(WORD);
     if (word === null) throw fail(this.line, `cannot read "${c}"`);
     const start = this.atStart();
-    const header = this.tokens.length === 0;
+    // The header is the first statement but the accessibility statements Mermaid reads off before it too.
+    const header = !this.headed && start && word[0] !== 'accTitle' && word[0] !== 'accDescr';
+    if (header) this.headed = true;
     this.i += word[0].length;
     if (this.text[this.i] === '@' && this.linkAt(this.i + 1)) {
       this.i++;

@@ -72,7 +72,7 @@ export function writeErDiagram(doc: DiagramDocument, opts?: WriteOptions): Expor
   // `style` and `class` take no quoted name, so a quoted entity's colors go by a class of its own.
   const styled = new Map<string, string>();
   const lines = [...titleLines(page.name), 'erDiagram'];
-  if (page.direction !== undefined && page.direction !== 'down') lines.push(`  direction ${HEADER[page.direction]}`);
+  if (page.direction !== undefined) lines.push(`  direction ${HEADER[page.direction]}`);
   for (const n of page.data.nodes) {
     const { name, attributes } = entityParts(out, n);
     const id = ids.get(n.id)!;
