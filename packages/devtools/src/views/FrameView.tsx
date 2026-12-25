@@ -3,7 +3,7 @@
  * canvas measures only while its `fps` overlay is on and announces nothing, so
  * this polls while the tab is open: the overlay always, the frame while it is on.
  */
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { FrameStats } from '@weasel-js/core';
 import type { SerializedValue } from '../protocol';
@@ -50,26 +50,26 @@ export function FrameView({ client, rootId }: DevtoolsViewProps): ReactElement {
   const [read, setRead] = useState<FrameRead | null>(null);
   const runId = useLatest(run.id);
   const polling = useLatest(fps);
+  // The reader of the mounted view's client and root; a replaced or unmounted one starts nothing and keeps nothing.
+  const liveReader = useRef<object | null>(null);
   const frameReader = useMemo(() => {
-    let retired = false;
+    const self = {};
     const read = coalesced(() => {
       // A read queued behind a slow one starts only while this client's polling still runs.
-      if (retired || !polling.current) return Promise.resolve();
+      if (liveReader.current !== self || !polling.current) return Promise.resolve();
       const at = runId.current;
-      const keep = (next: FrameRead): void => { if (!retired && runId.current === at) setRead(next); };
+      const keep = (next: FrameRead): void => { if (liveReader.current === self && runId.current === at) setRead(next); };
       return client.request(rootId, { type: 'get-frame' }).then(
         (value) => keep({ run: at, value, error: null }),
         (err: Error) => keep({ run: at, value: null, error: err.message }),
       );
     });
-    // Live while mounted; StrictMode's replay retires it and starts it again.
-    const start = (): (() => void) => {
-      retired = false;
-      return () => { retired = true; };
-    };
-    return { read, start };
+    return { read, self };
   }, [client, rootId, runId, polling]);
-  useEffect(frameReader.start, [frameReader]);
+  useEffect(() => {
+    liveReader.current = frameReader.self;
+    return () => { if (liveReader.current === frameReader.self) liveReader.current = null; };
+  }, [frameReader]);
   usePoll(frameReader.read, REREAD_MS, fps);
   const current = read?.run === run.id ? read : null;
   const frame = current?.value ?? null;
