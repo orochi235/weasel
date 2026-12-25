@@ -162,6 +162,19 @@ describe('stepOf', () => {
     const grouped: ThemeDefinition = { name: 'grouped', extends: 'weasel', semantics: { surface: { ref: 'color.gray-100' } } };
     expect(stepOf('surface', derive(grouped, { mode: 'light' }, lookupOf(grouped)))).toBe('gray-100');
   });
+
+  it('follows a ramp step pinned to an alias to where the alias ends, as derive places an offset', () => {
+    const pinnedTo = (target: string): ThemeDefinition => ({
+      name: 'pinned',
+      extends: 'weasel',
+      semantics: { paper: { value: '#ffffff', type: 'color' }, fill: { ramp: 'accent', step: 'base', type: 'color' } },
+      pins: { 'accent-base': { value: `{${target}}`, type: 'color' } },
+    });
+    const at = (def: ThemeDefinition) => derive(def, { mode: 'dark' }, lookupOf(def));
+    expect(stepOf('fill', at(pinnedTo('paper')))).toBeUndefined();
+    expect(stepOf('fill', at(pinnedTo('gray-500')))).toBe('gray-500');
+    expect(stepOf('accent-base', at(pinnedTo('gray-500')))).toBe('gray-500');
+  });
 });
 
 describe('writeAt and clearAt', () => {

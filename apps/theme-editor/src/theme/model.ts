@@ -354,14 +354,17 @@ export function ruleSummary(rule: Varying<SemanticRule>): string {
   return String(r.value);
 }
 
-/** The ramp step a token's reference chain ends on; undefined when it ends on a literal. */
+/** The ramp step a token's reference chain ends on, as derive places an offset: the name holding the chain's final value,
+ *  pins applied, when a ramp made it. A step pinned to a literal keeps its place; one pinned to an alias moves to wherever
+ *  the alias ends. Undefined when the chain ends on anything else, or comes back on itself. */
 export function stepOf(name: string, result: DeriveResult): string | undefined {
   const seen = new Set<string>();
-  for (let n: string | undefined = name; n !== undefined && !seen.has(n); ) {
+  for (let n = name; !seen.has(n); ) {
     seen.add(n);
-    if (getOwn(result.provenance, n)?.layer === 'ramps') return n;
     const value: unknown = getOwn(result.tokens, n)?.value;
-    n = typeof value === 'string' ? (refTarget(value) ?? undefined) : undefined;
+    const next = typeof value === 'string' ? refTarget(value) : null;
+    if (next === null) return getOwn(result.provenance, n)?.layer === 'ramps' ? n : undefined;
+    n = next;
   }
   return undefined;
 }
