@@ -15,13 +15,20 @@ export type ScoreCueName = 'dread' | 'investigation' | 'wonder' | 'urgency';
 /** One named device: the mood that produces it, and what it does to a listener
  *  in words, for a consumer to show beside the score. */
 export interface ScoreCue {
-  name: ScoreCueName;
-  mood: ScoreMood;
-  device: string;
+  readonly name: ScoreCueName;
+  readonly mood: Readonly<ScoreMood>;
+  readonly device: string;
 }
 
-/** The built-in cues: each names a mood and the musical device that carries it. */
-export const SCORE_CUES: readonly ScoreCue[] = [
+/** `value` and everything under it frozen: a built-in table is read live by every score, so an edit to it would
+ *  change them all. */
+const frozen = <T extends object>(value: T): T => {
+  for (const inner of Object.values(value)) if (typeof inner === 'object' && inner !== null) frozen(inner);
+  return Object.freeze(value);
+};
+
+/** The built-in cues: each names a mood and the musical device that carries it. Frozen; copy an entry to edit it. */
+export const SCORE_CUES: readonly ScoreCue[] = frozen([
   {
     name: 'dread',
     mood: { valence: -1, tension: 1, urgency: 0 },
@@ -42,7 +49,7 @@ export const SCORE_CUES: readonly ScoreCue[] = [
     mood: { valence: 0, tension: 0.7, urgency: 1 },
     device: 'Driving sixteenths on stacked fourths and fifths, a new chord every bar.',
   },
-];
+]);
 
 /** Which cue a mood is applying: the nearest, and how much of each. */
 export interface ScoreCueReading {
@@ -91,14 +98,14 @@ export function readScoreCue(mood: ScoreMood): ScoreCueReading {
 /** The modes a score draws on, brightest first. */
 export type ScoreMode = 'lydian' | 'ionian' | 'dorian' | 'aeolian' | 'phrygian';
 
-/** Each mode's seven tones, in semitones above its tonic. */
-export const SCORE_MODES: Record<ScoreMode, readonly number[]> = {
+/** Each mode's seven tones, in semitones above its tonic. Frozen. */
+export const SCORE_MODES: Readonly<Record<ScoreMode, readonly number[]>> = frozen({
   lydian: [0, 2, 4, 6, 7, 9, 11],
   ionian: [0, 2, 4, 5, 7, 9, 11],
   dorian: [0, 2, 3, 5, 7, 9, 10],
   aeolian: [0, 2, 3, 5, 7, 8, 10],
   phrygian: [0, 1, 3, 5, 7, 8, 10],
-};
+});
 
 /** The musical settings a mood resolves to. Each follows one axis only. */
 export interface ScoreSettings {

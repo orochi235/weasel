@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scoreBar } from './scoreBar';
-import { checkScoreMood, readScoreCue, SCORE_CUES, SCORE_LAYERS, resolveScoreMood, type ScoreMood } from './scoreMood';
+import { checkScoreMood, readScoreCue, SCORE_CUES, SCORE_LAYERS, SCORE_MODES, resolveScoreMood, type ScoreCue, type ScoreMood } from './scoreMood';
 
 const home = (name: string): ScoreMood => SCORE_CUES.find((c) => c.name === name)!.mood;
 
@@ -90,5 +90,19 @@ describe('checkScoreMood', () => {
     }
     const top = resolveScoreMood({ valence: 0, tension: 1, urgency: 0.6 });
     expect(scoreBar({ ...top, layers: SCORE_LAYERS + 1 }, 0, {}, 100)).toEqual(scoreBar(top, 0, {}, 100));
+  });
+});
+
+describe('the built-in tables', () => {
+  it('refuse an edit, so no caller changes what every score reads', () => {
+    const before = readScoreCue(home('wonder'));
+    const cue = SCORE_CUES[2] as { mood: ScoreMood; device: string };
+    expect(() => { cue.mood.valence = -1; }).toThrow(TypeError);
+    expect(() => { cue.device = 'x'; }).toThrow(TypeError);
+    expect(() => { (SCORE_CUES as ScoreCue[]).push(cue as ScoreCue); }).toThrow(TypeError);
+    expect(readScoreCue(home('wonder'))).toEqual(before);
+    expect(() => { (SCORE_MODES.lydian as number[])[3] = 5; }).toThrow(TypeError);
+    expect(() => { (SCORE_MODES as Record<string, readonly number[]>).lydian = []; }).toThrow(TypeError);
+    expect(SCORE_MODES.lydian[3]).toBe(6);
   });
 });

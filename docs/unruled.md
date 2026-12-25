@@ -15,6 +15,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   layers `scoreBar` has, keeping the `1 + round(4 * tension)` curve below it, so no note any mood plays changes.
   Rescaling to `3 * tension` was the alternative, and would drop the urgency cue from 4 layers to 3.
 
+- 2026-12-25 (the ruling's direction, scour fix 1769): audio's `SCORE_CUES` and `SCORE_MODES` are frozen to the
+  bottom and typed readonly (`ScoreCue`'s fields and its `mood`), since `readScoreCue` and `scoreChord` read them live
+  and an edit changed every score. A private second copy for the engine to read was the alternative, and would let
+  the published cues and the ones in use disagree.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
