@@ -131,6 +131,7 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
   const { pass, into } = finite ? passOf(run) : { pass: 0, into: run.elapsed };
   // Moved by the change of origin alone, so an unchanged origin leaves the time within the pass exactly as it was.
   const within = into + (run.origin - origin);
+  const was = { elapsed: run.elapsed, duration: run.duration };
   run.duration = duration;
   run.loop = declared.loop;
   run.span = duration * passesOf(run.loop);
@@ -144,7 +145,8 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
     const to = clamp(run, run.seekable ? within : run.elapsed);
     run.refit();
     run.elapsed = to;
-    run.edge = false;
+    // The same time on the same pass line stands on the same side of it.
+    run.edge = run.edge && run.elapsed === was.elapsed && run.duration === was.duration;
   }
   commit();
   change(run, hub);

@@ -37,4 +37,17 @@ describe('a clock that is not seekable', () => {
     expect(h.clock.elapsed).toBe(2000);
     expect(h.clock.ended).toBe(true);
   });
+
+  it('keeps the pass end it stands at through a declaration or override that moves neither time nor duration', () => {
+    const spec = { duration: 400, loop: true, seekable: false, step: 30 } as const;
+    const h = createClock(spec);
+    h.runTo(800, { line: 'end' });
+    expect([h.clock.pass, h.clock.phase]).toEqual([1, 1]);
+    h.declare({ ...spec, speed: 2 });
+    expect([h.clock.pass, h.clock.phase]).toEqual([1, 1]);
+    h.override({ origin: 50 });
+    expect([h.clock.pass, h.clock.phase]).toEqual([1, 1]);
+    h.declare({ ...spec, duration: 200 });
+    expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([800, 4, 0]);
+  });
 });
