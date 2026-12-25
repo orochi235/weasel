@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## A round of delves by priority and what is left to find (2026-12-25, msb account, from 12:15 EST), start here
+## The round of delves by priority and what is left to find is done (2026-12-25, msb account, 12:55 to about 14:30 EST)
 
 Mike, word for word, 2026-12-25: ~12:15 "if we run out of work to do and this account is below 60% weekly usage, do a round of delves on the weasel codebase,
 ordered by priority * saturation, descending" (kouhai t-1492, settle it when the round is done); ~12:20, asked what that meant, they chose "Land guide-shared-2 first" and
@@ -18,12 +18,13 @@ are now off while the group is locked (a713f50a08), the TODO P2 is retired, the 
 Left there, given to the guided session for its guide pools: `ResizeHandle invert` hardcoded in most steps where 10, 30, and 36 use `invert={!rtl}`; steps 31 and 40's `StencilPalette` swallow the release
 click only after Escape, not a lost window focus; step 31's canvas and sidebar are a fixed width; `DispatchLog.tsx` in 13 to 17 may set state in an effect (25-followers_1 D5, D11).
 
-**The delves run on one drain, shared with the guided session** ("Weasel skulkr guided fix drives", pid 63148, uds:/tmp/cc-socks/63148.sock), agreed at ~12:46. Never start a second round: it would double the load on one account.
-- Drain pid 43031, 3 at a time, Claude opus medium on msb, from weasel's own agents row (`~/.local/state/weasel-skulkr/agents.json`, set by the guided session). That session's watcher checks `skulkr quota` every 10 minutes and pauses delves at 60% for MSB's week.
-- The round is twelve areas: storage, quantity.units, ui.components.Menu, animator.rig, forge.shell.tree, guides.guides, ui.components.GradientEditor, routing.interactions, clock, ui.components.part2_1, diagram-elk, and icons-plugin.
-  **The number to move:** how many of the twelve are done, from `grep started ~/.local/state/weasel-skulkr/scour/delve-drain.log` and `skulkr scour delve ls --tenant weasel` (those still above the cut). At 12:55, storage was started and eleven waited.
-- The guided session was asked to put the three `apps.guide-stoat.src.steps.36-large` areas back after the twelve, under their ids after the carry. Check that it did.
-- When all twelve have ended: report what each found, then settle t-1492. If the watcher pauses first, report how far it got and leave t-1492 owed.
+**All twelve areas ended** (kouhai t-1492, settled): 57 passes, 195 new defects, $110.45, and this account went from 22% to 27% of its week, everything else on it included. Every one stopped at the repeat gate (one defect found five times), not because
+it ran dry: about 480 defects are still estimated unseen across them, most in icons-plugin (73), quantity.units (71), routing.interactions (71, after one pass), and storage (64). Nothing delves them again on its own once they are fixed.
+New defects by area: forge.shell.tree 26, ui.components.Menu 20, ui.components.part2_1 19, icons-plugin 19, storage 18, ui.components.GradientEditor 18, clock 17, diagram-elk 15, quantity.units 13, animator.rig 13, guides.guides 11, and routing.interactions 6.
+- Fixing them is the guided session's ("Weasel skulkr guided fix drives", pid 63148): at 14:30 nine were in drives 1815, 1817, 1821, 1824, and 1827, clock and diagram-elk were on the fix queue, and icons-plugin was still in triage.
+- The drain (pid 43031) is that session's too, and went on to `apps.guide-stoat.src.steps.36-large`. Never start a second one.
+- Two of the round's defects wait on Mike. routing.interactions D54 (with D49 and D51): where a drag ends when its release was never seen; triage recommends the last point it was seen held, which departs from the spec approved 2026-12-15.
+  clock D42: a mix clock that grows keeps only its opening length of history; the fix triage recommends needs a blits transport whose history length can be raised while it runs, and 3.1.1's `Transport.history` is read-only.
 
 **Why the map changed color (q-1493, answered):** not the metric. A tile places the next defect's price between the going rate (0%) and four times it (100%), priced by the delve row's sources. Moving that row from Codex to Claude took the
 going rate from $0.08 to $0.64 a defect, and the median tile from 52% to 0%. The price and yield stop gates are judged at Claude's rates too until the row goes back (Codex is out until 2026-12-26 22:11 UTC). Mike was not asked whether to
@@ -32,7 +33,7 @@ change anything.
 **Waiting on Mike:** 1786's stroke.markers D7, 1797's labkit.canvas.camera D38, 1801's ui.components.Tree D33, and 1758's diagram.body D24, one question each; the ruling departures and breaking changes the next section lists. Triage has since ruled two that were on this list to fix:
 text-dom.overlay D14 (33a4f29a83) and 1770's drawXml D13, now diagram-formats.drawXml_1 D7 (d6e14e3e05).
 
-## Merging weasel by hand (2026-12-25, msb account): the twenty-third batch landed and none is open
+## Merging weasel by hand (2026-12-25, msb account): the twenty-third batch landed and the twenty-fourth is open
 
 Mike, word for word:
 
@@ -75,7 +76,8 @@ Guide step 28's right-click menu test was a race, fixed in 0e0f68f299: `page.vie
 A branch that merged or rebased onto `main` gets main's commits in its count: after `record.mjs --write`, set each batch's `commits` in its `record.json` to `git rev-list --count --no-merges <branch> --not <the merge>^1`.
 A ledger's "not fixed" for a guided run is harmless when the id has a `fixed` ruling in `.skulkr/scour/rulings.jsonl`: skulkr skips it. Check that each one has.
 
-**Next:** no batch is open. The next green call opens the twenty-fourth: a worktree from `main`, the scripts copied with `24` in the name, then the steps below. 1813 (theme-editor), 1815 (routing, core, and ui menus), 1817 (storage), and 1821 are being fixed, and one full run covers whichever are green together. 1813 carries changesets and majors: add its breaking changes to the list below. The calls come from the "Weasel skulkr guided fix drives" session (`uds:/tmp/cc-socks/63148.sock` since its ninth baton pass; older sessions share the name, so answer the address its messages come from).
+**Next:** the twenty-fourth batch is open in `.worktrees/batch-2026-12-25-hand24`, on `batch/2026-12-25-hand24`, with 1815 merged at 1905b45780 (ui menus and quantity.units, 32 fixed) 1813 at 7df8820d37 (theme-editor, 37 fixed), and 1817 at 1e4d978784 (storage and geom's typed-array JSON, 21 fixed), all frozen. Its jsdom, browser, and property preflight jobs ran on those three (`$S/hand24-*.exit`); the gate waits for 1821 (forge.shell.tree and animator.rig), due by about 14:50, so that one full run covers them; run without any that is more than about 20 minutes away. Its scripts are the ones ending in 24.
+`$S/extra24.txt` lists the test files that use what 1815 and 1813 changed: add those for 1821 (animator, core, forge, geom, and rig), and run `pbt` too, since 1815 changes `packages/menu/src/numberValues.pbt.test.ts`. 1815 brings 27 or so majors across ui, quantity, menu, hud, and core for the list below, asks quantity.units D79 (whether plain-text unit formatters write U+2212 for minus), which is Mike's, and leaves one cost unmeasured: an open color picker reads its position every frame. 1813 brings majors in theme (`parseTokenValue`, `declaredSteps`, and `alwaysDeclaredSteps`) and in ui's `TokenPanel`, and its inspector's cost is unmeasured too. 1817 brings 18 majors in storage and geom, and three departures its fixer recorded (D115 half done, D107 unverified in a real browser, and D110's hanging read untested). Run 1814 was opened by accident and halted with no commits: ignore it. The calls come from the "Weasel skulkr guided fix drives" session (`uds:/tmp/cc-socks/63148.sock` since its ninth baton pass; older sessions share the name, so answer the address its messages come from).
 
 **The preflight and full-run scripts:** `$S/pre21.sh` runs one preflight job and `$S/startpre21.sh` all four detached: give it `BASE`, and `EXTRA` with
 the tests in other packages that use what the branch changed, since all of 1784's failures were in files its fixer never ran. Keep `EXTRA` to direct users of what changed: a loose search for 1792 matched 1,206 files. To rerun a full half alone, copy `$S/start-full18.sh`; `FULL_NODE` and `POST_NODE` choose the nodes.
