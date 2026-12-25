@@ -177,9 +177,13 @@ export function effectiveGlobals(lab: StoryGlobals, pins: unknown, declarations?
  * the same, so a change to a pin or the playhead alone is not a change to the story's config.
  */
 export function storyConfig(config: unknown, previous?: unknown): unknown {
-  if (!isRecord(config) || !Object.keys(config).some((key) => FORGE_KEYS.has(key))) return config;
-  const rest = Object.fromEntries(Object.entries(config).filter(([key]) => !FORGE_KEYS.has(key)));
-  if (isRecord(previous)) {
+  if (!isRecord(config)) return config;
+  // A config holding no forge key is the story's as it is, but is still compared: removing the last pin leaves the
+  // same story entries in a new object.
+  const rest = Object.keys(config).some((key) => FORGE_KEYS.has(key))
+    ? Object.fromEntries(Object.entries(config).filter(([key]) => !FORGE_KEYS.has(key)))
+    : config;
+  if (isRecord(previous) && previous !== rest) {
     const keys = Object.keys(rest);
     const same = (key: string) => Object.hasOwn(previous, key) && Object.is(getOwn(rest, key), getOwn(previous, key));
     if (keys.length === Object.keys(previous).length && keys.every(same)) return previous;

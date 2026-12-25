@@ -172,6 +172,12 @@ describe('storyConfig', () => {
     expect(storyConfig({ label: 'hi', $globals: { mode: 'dark' } })).toEqual({ label: 'hi' });
   });
 
+  it('keeps the previous config when the last pin goes and the story entries stay the same', () => {
+    const previous = storyConfig({ label: 'hi', $globals: { mode: 'dark' } });
+    expect(storyConfig({ label: 'hi' }, previous)).toBe(previous);
+    expect(storyConfig({ label: 'bye' }, previous)).toEqual({ label: 'bye' });
+  });
+
   it('passes a config with no pins through as it is', () => {
     const config = { label: 'hi' };
     expect(storyConfig(config)).toBe(config);
