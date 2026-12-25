@@ -5,6 +5,7 @@ import { docOf, graphData, idText, oddText, outcome, runs, timeoutFor } from '..
 import type { DataNode } from '@weasel-js/diagram';
 import type { DiagramDocument, ImportResult } from '../document';
 import { DIAGRAM_MERMAID } from './format';
+import { trimmedLine } from '../graphRead';
 
 const RUNS = runs(100);
 const TIMEOUT = timeoutFor(100, 40);
@@ -39,7 +40,7 @@ describe('Mermaid graph kinds, property', () => {
       const page = read(write(docOf({ nodes, edges }, { notation: 'mindmap' }))).pages[0]!;
       if (page.kind !== 'graph') throw new Error('not a graph page');
       expect(page.data.nodes.map((n) => [n.lines, n.outline])).toEqual(
-        nodes.map((n) => [n.lines!.every((l) => l.trim() === '') ? [] : n.lines!.map((l) => l.trim()), n.outline]),
+        nodes.map((n) => [n.lines!.every((l) => trimmedLine(l) === '') ? [] : n.lines!.map(trimmedLine), n.outline]),
       );
       const kept = nodes.filter((n) => n.outline !== undefined && /^[\w-]+$/.test(n.id)).map((n) => n.id);
       for (const id of kept) expect(page.data.nodes.map((n) => n.id)).toContain(id);
