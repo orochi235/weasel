@@ -9098,3 +9098,10 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, scour fix 1800): a map entry that the item's own condition disables keeps its
   remove button enabled while its key field is disabled, as a list's disabled entry can still be removed
   (ui.components.Prefs.leaves D58).
+## Audit scour fix 1815 (2026-12-25): menus
+
+- 2026-12-25 (the ruling's direction, scour fix 1815): a resize no longer closes an open menu while a field of it is
+  being edited, so a value row can be typed into where the on-screen keyboard resizes the page
+  (`interactive-widget=resizes-content`). The DOM menu reads the focused element at the resize (`useDismiss`); the HUD
+  answers `attachMenuDismiss`'s new `keepOnResize` from whether a text row is being typed into. A resize with no
+  field being edited still closes, and the panel re-places itself on one (ui.components.Menu D98).

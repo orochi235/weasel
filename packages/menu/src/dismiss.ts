@@ -13,17 +13,20 @@ export interface MenuDismissOptions<E> {
   press?: boolean;
   /** Whether a window blur leaves the menu open, read at the blur. */
   keepOnBlur?(): boolean;
+  /** Whether a resize leaves the menu open, read at the resize: true while a field of the menu is being edited, as
+   *  an on-screen keyboard opening for it resizes the page. */
+  keepOnResize?(): boolean;
 }
 
 /**
- * Close a menu on a press or wheel outside it, on `target` losing focus, and on a resize: the triggers every weasel
- * menu shares. Press and wheel listen in the capture phase. Returns a detach.
+ * Close a menu on a press or wheel outside it, on `target` losing focus, and on a resize unless a field of it is
+ * being edited: the triggers every weasel menu shares. Press and wheel listen in the capture phase. Returns a detach.
  */
 export function attachMenuDismiss<E>(target: MenuDismissTarget<E>, opts: MenuDismissOptions<E>): () => void {
-  const { outside, close, press = true, keepOnBlur } = opts;
+  const { outside, close, press = true, keepOnBlur, keepOnResize } = opts;
   const away = (e: E) => { if (outside(e)) close(); };
   const blur = () => { if (!keepOnBlur?.()) close(); };
-  const resize = () => close();
+  const resize = () => { if (!keepOnResize?.()) close(); };
   if (press) target.addEventListener('pointerdown', away, true);
   target.addEventListener('wheel', away, { capture: true, passive: true });
   target.addEventListener('blur', blur);

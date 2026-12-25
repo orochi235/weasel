@@ -100,6 +100,8 @@ export interface MenuWidget extends Widget {
    *  typed, each on the row with the same `key` in the same submenu (`MenuController.setEntries`). With `menu`,
    *  the menu is called its label from now on. */
   setEntries(entries: readonly MenuEntry[], menu?: Pick<OpenMenu, 'label'>): void;
+  /** Whether a text row is being typed into. */
+  editing?(): boolean;
 }
 
 /** A key pressed while the menu is open: the text row being typed into takes it first, then the menu, after which
@@ -195,6 +197,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     get bounds() { return union(rects()); },
     hidden: false,
     get disposed() { return disposed; },
+    editing: () => typing.current() !== null,
     claims: CLAIMS,
     focusable: true,
     focusRing: false,
