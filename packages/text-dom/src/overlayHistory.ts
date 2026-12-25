@@ -18,8 +18,9 @@ export interface OverlayState {
 }
 
 /** How a change joins the one before it: typing and deleting each join a run of their own kind that the caret
- *  has not left, one composition joins itself, a drop joins the drag that took its text out wherever it lands, and
- *  anything else is a step alone. A `history` change is an undo or redo of the browser's that could not be canceled. */
+ *  has not left, one composition joins itself, a drop joins the drag that took its text out wherever it lands (the
+ *  overlay seals the history as each drop gesture opens, so only the two halves of one move meet), and anything
+ *  else is a step alone. A `history` change is an undo or redo of the browser's that could not be canceled. */
 export type ChangeKind = 'type' | 'delete' | 'compose' | 'drag' | 'drop' | 'history' | 'other';
 
 /** The kind of change an `InputEvent` of `inputType` makes. A script's plain `beforeinput` `Event` has none. */

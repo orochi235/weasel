@@ -16,7 +16,7 @@ export interface OverlayListenerHost {
   readonly optsRef: { readonly current: Pick<UseTextEditOptions, 'escape' | 'isEditorChrome'> };
   commit(): void;
   cancel(): void;
-  readonly history: Pick<OverlayHistory, 'undo' | 'redo' | 'moved'>;
+  readonly history: Pick<OverlayHistory, 'undo' | 'redo' | 'moved' | 'seal'>;
   toggleStyle(toggle: StyleToggle): void;
   readonly typing: ReturnType<typeof typingHandlers>;
   syncSelection(): void;
@@ -69,6 +69,10 @@ export function listenToOverlay(
     commit();
   };
 
+  // A drop reaches the overlay ahead of the inputs it makes: the deletion of a move within the overlay and the
+  // insertion after it join one step, and a drag out of it that came before starts no step this drop's text joins.
+  const onDrop = () => history.seal();
+
   const onSelectionChange = () => {
     history.moved(readSelectionOffsets(overlay));
     syncSelection();
@@ -76,7 +80,7 @@ export function listenToOverlay(
 
   const listeners = Object.entries({
     keydown: onKeyDown, blur: onBlur, input: typing.onInput, beforeinput: typing.onBeforeInput,
-    compositionstart: typing.onCompositionStart, compositionend: typing.onCompositionEnd,
+    compositionstart: typing.onCompositionStart, compositionend: typing.onCompositionEnd, drop: onDrop,
   }) as Array<[string, EventListener]>;
   for (const [type, fn] of listeners) overlay.addEventListener(type, fn);
   const doc = overlay.ownerDocument;

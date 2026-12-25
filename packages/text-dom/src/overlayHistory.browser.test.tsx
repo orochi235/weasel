@@ -96,3 +96,22 @@ describe('undo inside the edit overlay', () => {
     expect(committed().runs).toEqual([{ text: 'abc' }, { text: 'XY', bold: true }]);
   });
 });
+
+describe('undo across a drag within the edit overlay', () => {
+  it('hears the drop ahead of the two inputs the move makes, and undoes the move as one step', async () => {
+    const overlay = await open({ text: 'ab cd', runs: [{ text: 'ab', bold: true }, { text: ' cd' }], caret: 'all' });
+    const [moved, rest] = Array.from(overlay.querySelectorAll<HTMLElement>('[data-run]'));
+    window.getSelection()!.selectAllChildren(moved!);
+    const order: string[] = [];
+    const note = (e: Event) => order.push(e.type === 'beforeinput' ? (e as InputEvent).inputType : e.type);
+    overlay.addEventListener('drop', note);
+    overlay.addEventListener('beforeinput', note);
+    await userEvent.dragAndDrop(moved!, rest!);
+    overlay.removeEventListener('drop', note);
+    overlay.removeEventListener('beforeinput', note);
+    expect(order).toEqual(['drop', 'deleteByDrag', 'insertFromDrop']);
+    expect(overlay.textContent).not.toBe('ab cd');
+    await userEvent.keyboard(UNDO);
+    expect(overlay.textContent).toBe('ab cd');
+  });
+});
