@@ -16,8 +16,9 @@
   border-radius: var(--wzl-radius-sm);
   background: var(--wzl-surface-sunken);
   user-select: none;
-  /* An open span's label measures the room left on its stripe in this box's `cqw`. */
-  container-type: inline-size;
+  /* An open span's label measures the room left on its stripe in this box's `cqw`, and each stripe's text its height
+     in `cqh`: the box's real interior, whatever its box-sizing, border or height. */
+  container-type: size;
 }
 
 .strip[data-seekable] {
@@ -45,7 +46,7 @@
   color: var(--span-ink, var(--wzl-fg));
   /* Black or white, whichever reads on the span's color: the fill's ink, and a focused label's over it. */
   --wzl-ink-ground: var(--span-color, var(--wzl-accent));
-  --span-stripe-height: calc((var(--span-strip-height, 22px) - 2px) * var(--span-track-span, 1) / var(--span-tracks, 1));
+  --span-stripe-height: calc(100cqh * var(--span-track-span, 1) / var(--span-tracks, 1));
   /* A stripe's text shrinks to fit its stripe when the strip's tracks leave it less room than the strip's text needs. */
   font-size: min(var(--span-strip-text, var(--wzl-font-size-2xs)), calc(var(--span-stripe-height) * 0.8));
   font-weight: var(--wzl-font-weight-bold);
