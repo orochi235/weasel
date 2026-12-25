@@ -119,7 +119,8 @@
   cursor: not-allowed;
 }
 
-.segment:hover:not(:disabled, [data-disabled]):not(.segmentSelected) {
+/* A curved well marks a selected segment with `data-state` rather than the class, and keeps its on-accent label. */
+.segment:hover:not(:disabled, [data-disabled]):not(.segmentSelected, [data-state='on']) {
   color: var(--wzl-fg);
 }
 

@@ -2,6 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { Along, type RunAlign } from '@weasel-js/ui/components/Along';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { layoutWidth } from '../Along/layoutWidth';
@@ -104,3 +105,14 @@ test('a flat bar on an arc keeps every segment where the run placed it, with no 
   await settle();
   for (const w of WORDS) expect(getComputedStyle(screen.getByRole('radio', { name: w })).marginInlineStart, w).toBe('0px');
 });
+
+test('a hovered selected segment of a default curved bar keeps its on-accent label', async () => {
+  render(<Bar c={{ align: 'center', direction: 'cw', span: 180, lit: 'first' }} />);
+  await settle();
+  const on = screen.getByRole('radio', { name: WORDS[0]! });
+  const resting = getComputedStyle(on).color;
+  await userEvent.hover(on);
+  expect(on.matches(':hover')).toBe(true);
+  expect(getComputedStyle(on).color).toBe(resting);
+});
+
