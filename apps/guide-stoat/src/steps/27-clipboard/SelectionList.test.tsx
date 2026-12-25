@@ -26,7 +26,7 @@ function mount() {
   });
   scene.setLocked(asNodeId('locked'), true);
   scene.setHidden(asNodeId('hidden'), true);
-  const group = scene.add({ id: asNodeId('crew'), kind: 'group', layer: 'boxes', pose });
+  const group = scene.add({ id: asNodeId('crew'), kind: 'group', layer: 'boxes', pose, data: { role: 'group' } });
   scene.add({ id: asNodeId('member'), parent: group, kind: 'mark', layer: 'boxes', pose, data: box });
   scene.setLocked(group, true);
   let selected: readonly NodeId[] = [];

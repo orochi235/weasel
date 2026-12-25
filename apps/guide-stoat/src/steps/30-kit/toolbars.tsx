@@ -9,7 +9,7 @@ import { ActionButton } from './ActionButton';
 import { BoxColorSlider } from '../27-clipboard/BoxColorSlider';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { ID } from '../27-clipboard/document';
-import { GridField } from './GridField';
+import { GridField } from '../21-surfaces/GridField';
 import { PREFS_ID } from './Preferences';
 import { DOCKS, TOOLBARS, type ToolbarId } from './shell';
 
