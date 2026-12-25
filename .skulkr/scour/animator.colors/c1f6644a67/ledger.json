@@ -15,10 +15,7 @@
   "packages/animator/src/loop.ts",
   "packages/animator/src/observe.ts",
   "packages/animator/src/pbt.fixture.ts",
-  "packages/animator/src/react.ts",
-  "packages/animator/src/rig/autoSkin.ts",
-  "packages/animator/src/rig/mirrorPose.ts",
-  "packages/animator/src/rig/resolveSkeleton.ts"
+  "packages/animator/src/react.ts"
  ],
  "occasions": [
   {
@@ -111,6 +108,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
    "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.28425580000000006,
+   "minutes": 0.9863333333333334,
+   "at": "2026-12-24T05:45:40.781Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3167228,
+   "minutes": 1.14175,
+   "at": "2026-12-24T05:46:51.161Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.29369409999999996,
+   "minutes": 1.1171666666666666,
+   "at": "2026-12-24T05:48:01.772Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2720008,
+   "minutes": 0.8583333333333334,
+   "at": "2026-12-24T05:48:56.754Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.33487240000000007,
+   "minutes": 1.4383166666666667,
+   "at": "2026-12-24T05:50:27.313Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -247,7 +299,11 @@
      5
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "animator.rig",
+    "id": "D55"
+   }
   },
   {
    "id": "D5",
@@ -421,6 +477,377 @@
      8
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A subscriber can remove a newly installed cycle's override before the cycle starts watching it, so the cycle misses the removal",
+   "where": "packages/animator/src/colorCycle.ts:81 (cycleVertexColors)",
+   "severity": "medium",
+   "scenario": "A color registry subscriber clears the new override synchronously when it is set, for example when the node is removed in response to an update. The cycle subscribes after that notification and starts a keep-alive for a cycle that no longer paints. With no subsequent registry change it keeps the frame loop running indefinitely.",
+   "fix": [
+    "packages/animator/src/colorCycle.ts"
+   ],
+   "size": "function",
+   "cause": "ownership checked only on later notifications",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The cycle reads period from the caller's live options object, so changing a reused options object changes an already installed cycle",
+   "where": "packages/animator/src/colorCycle.ts:58 (cycleVertexColors)",
+   "severity": "low",
+   "scenario": "Start a cycle with an options object whose period is 1200 ms, then reuse that object for a second node after changing its period to 2400 ms. The first node also slows down and can jump phase. Its period should stay at the validated 1200 ms, just as its direction and easing stay at their initial values.",
+   "fix": [
+    "packages/animator/src/colorCycle.ts"
+   ],
+   "size": "line",
+   "cause": "callback reads period from mutable options",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A resize notification fired while resolving a target can invalidate that target before it is returned",
+   "where": "packages/animator/src/colorRegistry.ts:138 (ColorOverrideRegistry.target)",
+   "severity": "medium",
+   "scenario": "A path has held colors from a canceled tween. Change its anchor count and start a new tween. A registry subscriber clearing overrides on that change can release the newly installed inactive row during the synchronous notification. The outer target call then throws looking up the removed row, or returns another node's target if the subscriber reused that row.",
+   "fix": [
+    "packages/animator/src/colorRegistry.ts"
+   ],
+   "size": "function",
+   "cause": "row lookup after synchronous notification",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "ElementTargetOptions accepts incomplete and conflicting storage modes",
+   "where": "packages/animator/src/elementTarget.ts:31 (ElementTargetOptions)",
+   "severity": "low",
+   "scenario": "A caller migrating from an internally held value to a state getter can supply only the getter, which typechecks and throws on construction. Supplying value plus a getter and setter also typechecks, and the initial value is silently ignored. The documented storage modes should be enforced by the options type.",
+   "fix": [
+    "packages/animator/src/elementTarget.ts"
+   ],
+   "size": "design",
+   "cause": "independent optional fields for alternative storage modes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A loop canceled during its child's start leaves that child running",
+   "where": "packages/animator/src/loop.ts:110 (createLoop)",
+   "severity": "medium",
+   "scenario": "A watch listener cancels the loop by key when its first tween emits start. The loop's cancel callback sees current as null because the factory has not returned. Once the factory returns, tracked() is true because the loop was canceled, so the tween keeps running and producing updates after cancellation.",
+   "fix": [
+    "packages/animator/src/loop.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation during child registration drops the returned handle",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "staggerVertexColors passes interpolators individual colors instead of complete color arrays",
+   "where": "packages/animator/src/colorHelpers.ts:205 (staggerVertexColors)",
+   "severity": "medium",
+   "scenario": "A custom color interpolator uses the anchor index to choose a color space, using RGB for the first anchor and OKLab for the remaining anchors. It works with a two-anchor tween. On a stagger, the same interpolator receives two four-component slices on every call, so both anchors take the first anchor's RGB branch. The stagger options expose the same ColorInterpolate contract, which describes flat arrays and gives callers no way to recover the anchor index.",
+   "fix": [
+    "packages/animator/src/colorInterpolate.ts",
+    "packages/animator/src/colorHelpers.ts"
+   ],
+   "size": "design",
+   "cause": "whole-array and per-anchor callbacks share one contract",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Deferred disposal cancellation in a hosted animator leaves a color override painted",
+   "where": "packages/animator/src/createHostedAnimator.ts:49 (createHostedAnimator)",
+   "severity": "medium",
+   "scenario": "A cancel watcher starts a replacement vertex-color tween as the host is disposed, such as a hover controller restoring its base colors. The synchronous registry clear skips the replacement's active target. The deferred sweep cancels the replacement with the default commit behavior, leaving its committed override in the disposed animator. Reading or reusing the registry still sees stale paint after disposal.",
+   "size": "function",
+   "cause": "deferred cancellation does not clear paint after targets stop",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   },
+   "fix": [
+    "packages/animator/src/createHostedAnimator.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Clearing a channel can delete a replacement override that a subscriber installed during the clear",
+   "where": "packages/animator/src/colorRegistry.ts:70 (ColorOverrideRegistry.clear)",
+   "severity": "medium",
+   "scenario": "A painted, resting target and a static override coexist on the same channel. A subscriber responds to the clear notification by installing a replacement for the current theme. Releasing the resting target notifies the subscriber while the old static override still exists, then the outer clear retrieves and deletes the newly installed override. Listeners should see the channel cleared before their update runs.",
+   "size": "function",
+   "cause": "intermediate notification before clear completes",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "packages/animator/src/colorRegistry.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Clearing a color target inside a function override can throw during paint",
+   "where": "packages/animator/src/colorRegistry.ts:200 (ColorOverrideRegistry.resolve)",
+   "severity": "low",
+   "scenario": "A caller commits colors through a bare registry target, then installs a same-length function override that calls release for that node and channel when a view mode changes. The release removes the resting row. Resolve still uses the captured painted slot and asks the table for its removed row, which throws instead of returning the override's colors.",
+   "fix": [
+    "packages/animator/src/colorRegistry.ts"
+   ],
+   "size": "line",
+   "cause": "slot captured across a caller callback",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Staggered colors pass overshooting progress to interpolators that accept only normalized progress",
+   "where": "packages/animator/src/colorHelpers.ts:204 (staggerVertexColors)",
+   "severity": "medium",
+   "scenario": "Use easeOutBack and a custom interpolator that selects a sample from a 256-entry lookup using Math.round(t * 255). Near 80% of an anchor's duration, easing returns more than 1 and the interpolator reads outside the lookup even though ColorInterpolate promises progress in 0..1.",
+   "fix": [
+    "packages/animator/src/colorHelpers.ts",
+    "packages/animator/src/colorInterpolate.ts"
+   ],
+   "size": "function",
+   "cause": "local progress clamped before an overshooting easing",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Element targets leave old inline properties behind when the style mapping changes keys",
+   "where": "packages/animator/src/elementTarget.ts:67 (writeStyle)",
+   "severity": "medium",
+   "scenario": "Animate a value with a style mapping that includes a transform while the value is positive and returns an empty style at rest. The target reaches rest but the element keeps its last nonzero inline transform. The mapping for the current value should release properties that the target previously wrote and has since dropped.",
+   "fix": [
+    "packages/animator/src/elementTarget.ts"
+   ],
+   "size": "function",
+   "cause": "writes track only the current set of style keys",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Calling next again from an old loop pass starts overlapping children",
+   "where": "packages/animator/src/loop.ts:79 (createLoop)",
+   "severity": "medium",
+   "scenario": "A pass forwards next to both its completion and a skip control. Skip advances to pass 1. When pass 0 completes, its callback advances again, overwriting the handle to pass 1 with pass 2. Canceling the loop then leaves pass 1 running.",
+   "fix": [
+    "packages/animator/src/loop.ts"
+   ],
+   "size": "function",
+   "cause": "shared continuation has no pass identity",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Loop ownership check can accept another animator's handle that has a matching id",
+   "where": "packages/animator/src/loop.ts:105 (createLoop)",
+   "severity": "low",
+   "scenario": "Two hosted animators issue the same numeric id. A loop factory accidentally returns the second animator's tween whose id the first animator already issued. The ownership check accepts it and watches an unrelated local entry, so the loop can cancel early or wait on the wrong animation.",
+   "fix": [
+    "packages/animator/src/loop.ts",
+    "packages/animator/src/supervisor.ts"
+   ],
+   "size": "design",
+   "cause": "ownership inferred from animator-local numeric id",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A loop can wait forever on its own handle or on another loop in a cycle",
+   "where": "packages/animator/src/loop.ts:105 (createLoop)",
+   "severity": "medium",
+   "scenario": "A later factory pass returns the already assigned outer loop handle by mistake. It belongs to the same animator, so the ownership check passes and the loop waits for its own retirement. Nothing can advance the pass, and the supervisor keeps requesting frames until externally canceled.",
+   "fix": [
+    "packages/animator/src/loop.ts"
+   ],
+   "size": "function",
+   "cause": "missing cycle check on loop dependencies",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A stagger with step-start easing changes anchors before their delay expires",
+   "where": "packages/animator/src/colorHelpers.ts:204 (staggerVertexColors)",
+   "severity": "medium",
+   "scenario": "Use two anchors, anchorMs 100, perAnchorDelay 100, and the supported easing { steps: 4, jump: 'start' }. At 50 ms the second anchor has not started, but its negative local time is clamped to zero and eased to one quarter. It should still show its from color.",
+   "fix": [
+    "packages/animator/src/colorHelpers.ts"
+   ],
+   "size": "line",
+   "cause": "easing applied to anchors before their start time",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -483,8 +910,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 6
    }
-  ]
+  ],
+  "lines": 4153
  },
  "lines": 1384,
- "firstArea": "animator_1"
+ "firstArea": "animator_1",
+ "reviewAt": "90acdd07c75d0c3cd75efd83792f8e3277d57d78",
+ "fixMoves": [
+  {
+   "run": 751,
+   "after": 8,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "9c6fe69c90c7b0e589e7cf31fee96ca591cf7c9a",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "9c6fe69c90c7b0e589e7cf31fee96ca591cf7c9a",
+   "to": "90acdd07c75d0c3cd75efd83792f8e3277d57d78",
+   "kept": 0.979,
+   "lost": 3
+  }
+ ]
 }

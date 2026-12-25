@@ -2,9 +2,13 @@
  "area": "diagram-formats.mermaid.charts",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/diagram-formats/src/mermaid/journey/read.ts",
+  "packages/diagram-formats/src/mermaid/journey/write.ts",
+  "packages/diagram-formats/src/mermaid/kanban/coverage.ts",
   "packages/diagram-formats/src/mermaid/kanban/parse.ts",
   "packages/diagram-formats/src/mermaid/kanban/read.ts",
   "packages/diagram-formats/src/mermaid/kanban/write.ts",
+  "packages/diagram-formats/src/mermaid/mindmap/coverage.ts",
   "packages/diagram-formats/src/mermaid/mindmap/parse.ts",
   "packages/diagram-formats/src/mermaid/mindmap/read.ts",
   "packages/diagram-formats/src/mermaid/mindmap/write.ts",
@@ -12,6 +16,7 @@
   "packages/diagram-formats/src/mermaid/packet/write.ts",
   "packages/diagram-formats/src/mermaid/pie/read.ts",
   "packages/diagram-formats/src/mermaid/pie/write.ts",
+  "packages/diagram-formats/src/mermaid/plotCoverage.ts",
   "packages/diagram-formats/src/mermaid/plots.fixture.ts",
   "packages/diagram-formats/src/mermaid/quadrant/parse.ts",
   "packages/diagram-formats/src/mermaid/quadrant/read.ts",
@@ -19,6 +24,7 @@
   "packages/diagram-formats/src/mermaid/radar/parse.ts",
   "packages/diagram-formats/src/mermaid/radar/read.ts",
   "packages/diagram-formats/src/mermaid/radar/write.ts",
+  "packages/diagram-formats/src/mermaid/requirement/coverage.ts",
   "packages/diagram-formats/src/mermaid/requirement/parse.ts",
   "packages/diagram-formats/src/mermaid/requirement/read.ts",
   "packages/diagram-formats/src/mermaid/requirement/write.ts",
@@ -36,6 +42,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4235215,
+   "minutes": 2.1367833333333333,
+   "at": "2026-12-24T07:07:49.095Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3913931,
+   "minutes": 1.83365,
+   "at": "2026-12-24T07:09:41.696Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4056845,
+   "minutes": 2.071266666666667,
+   "at": "2026-12-24T07:11:48.551Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3822987,
+   "minutes": 2.1344833333333333,
+   "at": "2026-12-24T07:14:01.010Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3595154,
+   "minutes": 2.6214833333333334,
+   "at": "2026-12-24T07:16:42.714Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -107,6 +168,575 @@
      1
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "Journey export sanitizes actor names independently, collapsing distinct actors (e.g. \"Design, QA\" vs \"Design QA\") into one name",
+   "where": "packages/diagram-formats/src/mermaid/journey/write.ts:56",
+   "severity": "",
+   "scenario": "A journey with actors \"Design, QA\" and \"Design QA\" exports both as the same actor name, so the two actors can no longer be told apart across steps",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/journey/write.ts"
+   ],
+   "cause": "per-name sanitizing with no uniqueness check",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.gantt",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Journey writer checks a title or section name for emptiness before stripping its syntax characters, so a name that is empty after stripping is still written",
+   "where": "packages/diagram-formats/src/mermaid/journey/write.ts:47 (writeMermaidJourney; also :49)",
+   "severity": "low",
+   "scenario": "`data.title` is `\"#;\"` or a section is named `\":\"`. The guard (`data.title?.trim()`, `section.name.trim() !== ''`) tests the raw text, then `plain` strips every character, so the writer emits a bare `  title ` or `  section ` line. Mermaid's journey grammar needs text after `title`/`section`, so the file fails to parse there. The local reader accepts it, which hides the problem. Step names avoid this because `stepName` runs after `plain` and falls back to `(untitled)`. The emptiness test should run on the stripped text, as it does for steps and actors.",
+   "size": "line",
+   "cause": "emptiness checked before `plain`, not after",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram-formats.mermaid.gantt",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "diagram-formats.mermaid.part1",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D29",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A journey can import an unnamed section, which the exporter then silently merges into the preceding section",
+   "where": "packages/diagram-formats/src/mermaid/journey/write.ts:53 (writeMermaidJourney)",
+   "severity": "medium",
+   "scenario": "Import a journey containing `section Planning`, `Plan: 4`, a bare `section`, then `Ship: 5`. The reader creates two sections. Export warns and writes both tasks under Planning, although the reader already accepts the bare section marker that preserves the boundary.",
+   "size": "function",
+   "cause": "writer assumes unnamed sections can only occur first",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Mind map export drops reachable shapes when a cycle claims an incoming edge first",
+   "where": "packages/diagram-formats/src/mermaid/mindmap/write.ts:29 (writeMindmap)",
+   "severity": "medium",
+   "scenario": "With connectors ordered B → A, A → B, Root → A, B claims A first. Export emits Root alone and reports that A and B are outside its tree. Retaining Root → A and A → B would preserve every shape and require dropping only the cycle edge.",
+   "size": "function",
+   "cause": "parent edges selected before traversal from the root",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A card listed in two kanban columns silently loses one placement on export",
+   "where": "packages/diagram-formats/src/mermaid/kanban/write.ts:47 (KanbanWriter constructor)",
+   "severity": "medium",
+   "scenario": "Two lanes list the same card ID. Only the first column gets the card, and the final check for unwritten cards passes. The export should warn about the discarded placement, as it does for other unrepresentable board contents.",
+   "size": "line",
+   "cause": "duplicate memberships skipped without a warning",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/kanban/write.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "An empty front matter title overrides the pie's accessible page name",
+   "where": "packages/diagram-formats/src/mermaid/pie/read.ts:46 (readMermaidPie)",
+   "severity": "medium",
+   "scenario": "An empty YAML `title: \"\"` and `accTitle: Regional sales` give the chart an empty page name even though readPageName selects Regional sales. Journey, packet and quadrant repeat the same override, while radar and sankey preserve the accessible name.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/journey/read.ts",
+    "packages/diagram-formats/src/mermaid/packet/read.ts",
+    "packages/diagram-formats/src/mermaid/quadrant/read.ts"
+   ],
+   "size": "line",
+   "cause": "empty title resurrected after resolving the page name",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Quadrant export drops a high axis label that its parser can represent",
+   "where": "packages/diagram-formats/src/mermaid/quadrant/write.ts:17 (axisLine)",
+   "severity": "medium",
+   "scenario": "Import `x-axis \"\" --> Expensive`. axisOf stores the high label and omits the empty low label. Export drops the axis statement entirely, despite being able to emit the original syntax and recover the same axis.",
+   "size": "design",
+   "cause": "writer requires a low label while parser makes each label optional",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/quadrant/write.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Repeated radar axis IDs are accepted, so keyed curves silently reuse one value for several axes",
+   "where": "packages/diagram-formats/src/mermaid/radar/parse.ts:88 (resolve)",
+   "severity": "medium",
+   "scenario": "`axis cost[\"Fixed\"], cost[\"Variable\"]` followed by `curve budget{cost: 4}` imports as a two-axis curve with values [4, 4]. The input supplies one keyed value for an ambiguous identifier. Reject the duplicate axis declaration with its line, consistent with rejecting duplicate value keys.",
+   "size": "function",
+   "cause": "keyed lookup assumes unique axis IDs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/radar/parse.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Requirement fields named accTitle or accDescr are swallowed as accessibility metadata",
+   "where": "packages/diagram-formats/src/mermaid/requirement/parse.ts:34 (parseRequirementDiagram)",
+   "severity": "medium",
+   "scenario": "A requirement with a field row labeled accTitle and valued Checkout exports an `accTitle: Checkout` line inside its block. On import statementsOf removes that line and uses it to name the whole page. The requirement loses the field and the page acquires an unrelated name.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/common/lines.ts",
+    "packages/diagram-formats/src/mermaid/requirement/write.ts",
+    "packages/diagram-formats/src/mermaid/requirement/parse.ts"
+   ],
+   "size": "function",
+   "cause": "accessibility preprocessing ignores block scope",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Sankey import breaks quoted CSV fields that span physical lines",
+   "where": "packages/diagram-formats/src/mermaid/sankey/read.ts:45 (readMermaidSankey)",
+   "severity": "medium",
+   "scenario": "A pasted CSV row with the source name `\"North\\nAmerica\"`, target Retail and value 3 fails with an unclosed quoted field at the first physical line. A quoted newline belongs to the same CSV field.",
+   "size": "function",
+   "cause": "CSV parsed as independently trimmed physical lines",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram-formats/src/mermaid/sankey/read.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Requirement export mistakes a sole angle-bracket label for a block kind",
+   "where": "packages/diagram-formats/src/mermaid/requirement/write.ts:49 (nameRow)",
+   "severity": "low",
+   "scenario": "A graph node with ID `approval` and one label `<<Approved>>` exports as a requirement named approval. The visible label is interpreted as a block kind even though Approved is outside the recognized kinds. The node should retain its sole label as its name.",
+   "size": "function",
+   "cause": "block-kind detection accepts any bracketed word",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A Sankey link whose source begins with accTitle is swallowed as accessibility metadata",
+   "where": "packages/diagram-formats/src/mermaid/sankey/read.ts:42 (readMermaidSankey)",
+   "severity": "medium",
+   "scenario": "An unquoted CSV row `accTitle: Intake,Retail,3` is a link from accTitle: Intake to Retail. Preprocessing consumes the entire row as accessibility metadata. The imported chart is empty and the page name becomes Intake,Retail,3.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/common/lines.ts",
+    "packages/diagram-formats/src/mermaid/sankey/read.ts"
+   ],
+   "size": "design",
+   "cause": "accessibility syntax takes precedence over complete CSV rows",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Kanban lane ID renaming can consume a later lane's original ID",
+   "where": "packages/diagram-formats/src/mermaid/kanban/write.ts:55 (KanbanWriter.constructor)",
+   "severity": "medium",
+   "scenario": "A card has ID todo and the lanes have IDs todo and todo_2 in that order. The first lane takes todo_2, forcing the second lane off its otherwise valid ID. Reloading assigns todo_2 to the wrong lane.",
+   "size": "function",
+   "cause": "future lane IDs are unreserved during collision resolution",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Packet export silently turns an empty-labeled field into a gap",
+   "where": "packages/diagram-formats/src/mermaid/packet/write.ts:35 (writeMermaidPacket)",
+   "severity": "medium",
+   "scenario": "Clear the label of an existing packet field using the plot label editor. The plot still draws the field's box. Mermaid export emits the same empty quoted label used for gaps, and importing that export removes the field with no warning.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/packet/read.ts"
+   ],
+   "size": "function",
+   "cause": "empty field labels share the gap representation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Pie slice labels containing literal digit-bearing entities can merge on reload",
+   "where": "packages/diagram-formats/src/mermaid/pie/write.ts:17 (writeMermaidPie)",
+   "severity": "medium",
+   "scenario": "Export slices named literal &frac12; and ½. Both labels pass the writer's duplicate check. The shared quoting helper leaves &frac12; unescaped, import decodes it to ½, and the reader drops the second slice. The two distinct input labels should stay distinct.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/common/text.ts"
+   ],
+   "size": "line",
+   "cause": "entity escape matcher excludes digits in named references",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Requirement export silently renames distinct blocks after a duplicate consumes their name",
+   "where": "packages/diagram-formats/src/mermaid/requirement/write.ts:70 (blockNames)",
+   "severity": "medium",
+   "scenario": "Export requirements with name rows Login, Login, and Login 2. The second Login takes Login 2, and the third block becomes Login 2 2. Export changes the visible name of a block whose label was unique, without warning.",
+   "size": "function",
+   "cause": "duplicate names are numbered without reserving original names or reporting changes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Mind map export silently rewrites a bracketed node's non-ASCII ID",
+   "where": "packages/diagram-formats/src/mermaid/mindmap/write.ts:55 (writeMindmap)",
+   "severity": "medium",
+   "scenario": "Export an ellipse with ID café and label Café. Its written ID is caf, so re-import changes its identity. Coverage marks IDs as kept and the writer only reports ID loss for plain nodes.",
+   "size": "line",
+   "cause": "shaped node ID sanitization bypasses loss reporting",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Journey section headings lose colons on export",
+   "where": "packages/diagram-formats/src/mermaid/journey/write.ts:51 (writeMermaidJourney)",
+   "severity": "low",
+   "scenario": "Read a journey with `section Phase 1: Setup` and export it. The reader accepts the full heading, but the writer changes it to `Phase 1 Setup` even though the colon is unambiguous on a section line.",
+   "size": "line",
+   "cause": "task delimiter filtering applied to section headings",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Explicit downward requirement direction disappears on export",
+   "where": "packages/diagram-formats/src/mermaid/requirement/write.ts:83 (writeRequirementDiagram)",
+   "severity": "low",
+   "scenario": "Import a requirement diagram with direction TB. The page has direction down. Export omits the statement and reimport leaves direction undefined, losing the explicit layout choice that coverage marks kept.",
+   "size": "line",
+   "cause": "explicit down treated as an absent setting",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Kanban export silently changes column and card IDs",
+   "where": "packages/diagram-formats/src/mermaid/kanban/write.ts:54 (KanbanWriter)",
+   "severity": "low",
+   "scenario": "Export a pool with a lane named review and a card whose node ID is also review. The writer renames the lane to review_2 to satisfy the shared Mermaid namespace. Reimport changes the lane ID without a warning despite lane coverage marking it kept. IDs sanitized by mermaidIds also change silently.",
+   "size": "function",
+   "cause": "no loss warning for ID remapping",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Kanban round trip drops blank lines and explicit text row boundaries in card labels",
+   "where": "packages/diagram-formats/src/mermaid/kanban/write.ts:84 (KanbanWriter.card)",
+   "severity": "medium",
+   "scenario": "Export a card with two short label rows, Design and Review. The writer joins them with a space and reimport makes one row Design Review. This changes the card's text layout even though coverage marks label text and rows kept.",
+   "size": "function",
+   "cause": "label rows flattened before automatic wrapping",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Requirement export drops styling on a block renamed to resolve a name collision",
+   "where": "packages/diagram-formats/src/mermaid/requirement/write.ts:65 (blockNames)",
+   "severity": "low",
+   "scenario": "Export two requirement nodes labeled Safety, with a fill on the second. Its export name becomes Safety 2, which the style emitter refuses, dropping the fill even though the original name was a single word. Duplicate renaming itself is silent.",
+   "size": "function",
+   "cause": "collision suffix forces a name outside style syntax",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Mind map export misdiagnoses regenerated IDs when a shaped node reserves a positional ID",
+   "where": "packages/diagram-formats/src/mermaid/mindmap/write.ts:46 (writeMindmap)",
+   "severity": "low",
+   "scenario": "Export plain root n1_2 with shaped child n1. Both IDs round-trip because readMindmap reserves n1 before minting the root ID, yet export warns that the plain root's ID was dropped.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/mindmap/write.ts"
+   ],
+   "size": "function",
+   "cause": "export predicts generated IDs without explicit reservations",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Packet export discards an explicit row-width setting of 32",
+   "where": "packages/diagram-formats/src/mermaid/packet/write.ts:12 (bitsPerRow)",
+   "severity": "low",
+   "scenario": "Set Bits per row to 32 through packetSchema or import a packet with bitsPerRow: 32 in its configuration. Export and reimport clears the explicit setting, so the editor shows an unset field despite the chosen value.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/packet/write.ts"
+   ],
+   "size": "line",
+   "cause": "explicit value collapsed into renderer default",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Requirement export silently renames boxes with matching visible names",
+   "where": "packages/diagram-formats/src/mermaid/requirement/write.ts:65 (blockNames)",
+   "severity": "low",
+   "scenario": "Export two boxes with different IDs whose name rows both say Login. The second reimports with a displayed name of Login 2 and export provides no warning of the label change.",
+   "fix": [
+    "packages/diagram-formats/src/mermaid/requirement/write.ts"
+   ],
+   "size": "line",
+   "cause": "collision suffix changes visible names without warning",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -125,8 +755,35 @@
     "at": "2026-11-25T21:16:00.618Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2802
  },
  "lines": 1412,
- "firstArea": "diagram-formats.mermaid.part2_1"
+ "firstArea": "diagram-formats.mermaid.part2_1",
+ "reviewAt": "8a4bee0215acf9a692d036d200c1b565d22bcbf4",
+ "fixMoves": [
+  {
+   "run": 628,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "446c83fc16c928210ae42521d9b7e25db2e05d25",
+   "changed": true
+  },
+  {
+   "run": 758,
+   "after": 1,
+   "from": "446c83fc16c928210ae42521d9b7e25db2e05d25",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "8a4bee0215acf9a692d036d200c1b565d22bcbf4",
+   "kept": 0.844,
+   "gained": 6
+  }
+ ]
 }

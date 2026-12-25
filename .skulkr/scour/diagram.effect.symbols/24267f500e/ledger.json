@@ -45,6 +45,61 @@
    "at": "2026-12-20T04:56:09.783Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.30313809999999997,
+   "minutes": 1.0813333333333333,
+   "at": "2026-12-24T02:09:37.431Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.39867199999999997,
+   "minutes": 1.6432833333333332,
+   "at": "2026-12-24T02:11:19.433Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3140928,
+   "minutes": 1.2313,
+   "at": "2026-12-24T02:12:36.321Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2894542,
+   "minutes": 1.0131166666666667,
+   "at": "2026-12-24T02:13:40.776Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.35601799999999995,
+   "minutes": 1.2802666666666669,
+   "at": "2026-12-24T02:15:02.090Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -266,6 +321,263 @@
      3
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Runner seeks publish a result for the requested time before the attached clock can clamp it",
+   "where": "packages/diagram/src/effect/runner/useEffectRunner.ts:53 (bridgeClock)",
+   "severity": "medium",
+   "scenario": "With a paused one-second clock, call runner.seek(2). The evaluator runs at 2 seconds and publishes that run while the clock is still at its old time. Only the publication notifies the bridge, which then clamps the clock to 1 second and schedules another evaluation. A runner seek should evaluate the clock's accepted time and work even if evaluation at the requested time would hang.",
+   "fix": [
+    "packages/diagram/src/effect/runner/runner.ts"
+   ],
+   "size": "design",
+   "cause": "clock synchronization driven by run publication",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Reset can restart playback on a non-seekable clock",
+   "where": "packages/diagram/src/effect/runner/useEffectRunner.ts:42 (bridgeClock)",
+   "severity": "medium",
+   "scenario": "Attach a non-seekable clock declared with opening rate 1, let it advance, and call runner.reset(). The bridge pauses the clock and then calls clock.reset(), which restores rate 1 and synchronously notifies follow(). The runner resumes inside that notification, so the subsequent pause check sees it playing and leaves both playing. Reset should leave the runner paused at the clock's start.",
+   "size": "function",
+   "cause": "clock reset notification overwrites runner play state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Downward bars can draw the stage title over the cut value",
+   "where": "packages/diagram/src/effect/symbols.ts:40 (bar)",
+   "severity": "low",
+   "scenario": "Draw a two-band bar for a stage titled Threshold with one control input, direction down and controlSide right. The only cut label is centered 10 px above the bar's top edge, and the title occupies the same horizontal midpoint with its bottom 4 px above the edge. Ordinary text overlaps.",
+   "size": "function",
+   "cause": "turned title and cut labels share the same edge",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Cut labels can still overlap an inlet after being moved",
+   "where": "packages/diagram/src/effect/symbolParts.ts:138 (cutLabels)",
+   "severity": "low",
+   "scenario": "Draw a two-band 72 px bar with three signal inlets plus a separate steering input. The signal inlets are at 18, 36 and 54 px and the cut is at 36 px. The centered label hits the middle inlet and the upper placement hits the first, so the code chooses the lower placement, whose box spans 38–55 px and crosses the third inlet's wire.",
+   "size": "function",
+   "cause": "unchecked final label placement",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A diamond can put a signal inlet and a control inlet at the same point",
+   "where": "packages/diagram/src/effect/symbolParts.ts:95 (diamond)",
+   "severity": "medium",
+   "scenario": "Draw a decision with two image inlets and three control inlets arriving from below. The lower signal anchor is (0, 2/3), and the first control anchor is (1/8, 5/8). Relative to the center they give proportional rays, so port resolution puts both on the same lower-left outline point. Their wire endpoints and connection targets should be distinct.",
+   "size": "function",
+   "cause": "signal and control placements share the same projected diamond edge",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Turned band symbols can draw adjacent cut labels on top of each other",
+   "where": "packages/diagram/src/effect/symbolParts.ts:132 (cutLabels)",
+   "severity": "medium",
+   "scenario": "Draw a three-band bar or crossover down a column with frequency cuts displayed as 10000.25 and 12000.25. After transposition, the horizontal text labels share a baseline and their centers are only 30 px apart for the bar or 28 px for the crossover. The labels are wider than that spacing and overlap. The column should leave room for the horizontal labels.",
+   "fix": [
+    "packages/diagram/src/effect/symbolFlow.ts",
+    "packages/diagram/src/effect/symbols.ts",
+    "packages/diagram/src/effect/glyphs.ts",
+    "packages/diagram/src/effect/symbolParts.ts"
+   ],
+   "size": "function",
+   "cause": "band spacing accounts for row label height before transposition and ignores column label width",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Abandoning a step on a pipeline change leaves its evaluator's abort signal live",
+   "where": "packages/diagram/src/effect/runner/types.ts:19 (EffectEvalContext.signal)",
+   "severity": "medium",
+   "scenario": "Start a step whose evaluator is awaiting abortable image work, then replace the pipeline through the hook. setPipeline drops the old pass, but its evaluator received the runner-wide signal. That signal survives the change, and stepRun waits for the obsolete evaluator before it can retry on the replacement pipeline. An evaluator relying on the documented abandonment signal cannot cancel the obsolete work.",
+   "fix": [
+    "packages/diagram/src/effect/runner/runner.ts",
+    "packages/diagram/src/effect/runner/pass.ts"
+   ],
+   "size": "design",
+   "cause": "evaluator cancellation follows the runner rather than the pass lifetime",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Downward symbols skip transposing registered overrides of built-in outlines",
+   "where": "packages/diagram/src/effect/symbolFlow.ts:24 (outline)",
+   "severity": "low",
+   "scenario": "Register an asymmetric override under the name 'rect', as the outline registry allows, then draw a switch downwards. Its marks and ports transpose, while its outline keeps the original orientation. The outline and its content geometry should turn with the symbol, as they do for an override of 'trapezoid'.",
+   "size": "function",
+   "cause": "symmetry is inferred from the name before registry resolution",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Reset can start a new run on a clock with a nonzero opening position",
+   "where": "packages/diagram/src/effect/runner/useEffectRunner.ts:43 (bridgeClock)",
+   "severity": "low",
+   "scenario": "Reset a runner attached to a nonseekable clock configured to open at a nonzero elapsed time. The runner clears its run, then the bridge resets the clock and sees that the clock did not land at zero. It calls runner.seek at the opening time, which queues an evaluation and fills the run again while paused. Reset should leave the run cleared while synchronizing time to the clock's opening position.",
+   "fix": [
+    "packages/diagram/src/effect/runner/runner.ts"
+   ],
+   "size": "design",
+   "cause": "reset synchronization uses evaluating seek",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Turning a banded symbol can put a cut label across an inlet wire",
+   "where": "packages/diagram/src/effect/symbolFlow.ts:63 (flowing)",
+   "severity": "medium",
+   "scenario": "Draw a downward bar with one signal inlet and six bands. Its 180 px row height puts the nearest cuts 15 px on either side of the centered inlet. A cut such as 0.125 clears the row's 17 px label-height test and stays centered. After transposition the label remains horizontal, so any measured width over 30 px crosses the vertical signal wire. Clearance should use the label's horizontal extent when the symbol flows down.",
+   "fix": [
+    "packages/diagram/src/effect/symbolParts.ts",
+    "packages/diagram/src/effect/symbols.ts",
+    "packages/diagram/src/effect/glyphs.ts"
+   ],
+   "size": "function",
+   "cause": "row clearance uses label height before transposing unrotated text",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Output ports accept the input-only many setting",
+   "where": "packages/diagram/src/effect/types.ts:53 (EffectPort)",
+   "severity": "low",
+   "scenario": "Put many: true on a mixer output when authoring an EffectStage or palette entry. The declaration accepts it, but the runner reads many solely on destination inputs, so the setting has no effect on any downstream connection. Output declarations should reject the setting and let the author put it on each receiving input.",
+   "fix": [
+    "packages/diagram/src/effect/stageTypes.ts"
+   ],
+   "size": "design",
+   "cause": "shared input and output port declaration exposes input cardinality on outputs",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -289,13 +601,28 @@
  },
  "lines": 718,
  "firstArea": "diagram.effect.part2_3",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "eb2e90034d9ffbab4729837ecaf5a4d3cd601b42",
  "drifts": [
   {
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.997
+  },
+  {
+   "after": 3,
+   "from": "447c7824adf3ae16a031b024e180bf2ddc7e67fc",
+   "to": "eb2e90034d9ffbab4729837ecaf5a4d3cd601b42",
+   "kept": 0.996
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 778,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "447c7824adf3ae16a031b024e180bf2ddc7e67fc",
+   "changed": true
   }
  ]
 }

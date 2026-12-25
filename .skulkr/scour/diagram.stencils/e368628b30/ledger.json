@@ -49,6 +49,83 @@
    "minutes": 0.8783,
    "at": "2026-12-20T06:20:27.626Z",
    "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3204312,
+   "minutes": 1.1128333333333333,
+   "at": "2026-12-24T02:34:33.126Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3450649,
+   "minutes": 1.1940833333333334,
+   "at": "2026-12-24T02:35:46.564Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3591829,
+   "minutes": 1.2499,
+   "at": "2026-12-24T02:37:05.176Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.389938,
+   "minutes": 1.4204166666666667,
+   "at": "2026-12-24T02:38:31.612Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3335883,
+   "minutes": 1.2253,
+   "at": "2026-12-24T02:39:48.558Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.33242340000000004,
+   "minutes": 1.0719333333333334,
+   "at": "2026-12-24T02:40:53.990Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4213137,
+   "minutes": 1.6211,
+   "at": "2026-12-24T02:42:32.858Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -111,16 +188,269 @@
      3
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "Manual operation stencil inserts a sideways demultiplexer",
+   "where": "packages/diagram/src/stencils/flowchart.ts:11 (FLOWCHART_STENCILS)",
+   "severity": "medium",
+   "scenario": "Choose Manual from the flowchart palette and click to insert it. The figure narrows toward the left, matching the demultiplexer outline and its sideways palette icon. A manual operation narrows toward the bottom.",
+   "fix": [
+    "packages/diagram/src/outlines/flowchart.ts",
+    "packages/diagram-formats/src/mermaid/flowchart/read.ts",
+    "packages/diagram-formats/src/mermaid/flowchart/write.ts",
+    "packages/diagram/src/outlines/table.ts"
+   ],
+   "size": "design",
+   "cause": "manual operation shares the sideways trapezoid outline",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Abstract class stencil puts the Mermaid abstract marker before the return type",
+   "where": "packages/diagram/src/stencils/uml.ts:41 (UML_STENCILS)",
+   "severity": "medium",
+   "scenario": "Place the default Abstract class and export its Mermaid class diagram. The authored-notation test confirms the writer emits `+ draw()* void`. Mermaid's operation classifier belongs at the end of the member when a return type is present, as in `+ draw() void*`, so the exported operation loses its abstract classification.",
+   "fix": [
+    "packages/diagram-formats/src/authoredNotations.test.ts"
+   ],
+   "size": "line",
+   "cause": "abstract classifier stored before the return type",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "UML Package stencil cannot contain classes or export as a namespace",
+   "where": "packages/diagram/src/stencils/uml.ts:44 (UML_STENCILS)",
+   "severity": "medium",
+   "scenario": "Place Package, name it and place a class inside its visible bounds → Package is an ordinary diagram body, so the class has no package membership and the Mermaid class writer emits the package itself as a class. A UML package should group its classes and export as a namespace, which the writer already does for containers.",
+   "size": "design",
+   "cause": "package represented as a folder-shaped node with no container role",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The stencil fixture rejects correctly fitted multiline labels",
+   "where": "packages/diagram/src/stencils/stencils.fixture.ts:73 (expectStencilBuilds)",
+   "severity": "low",
+   "scenario": "Check a stencil with a default label of two eight-character lines in a 90 px rectangular body → the builder measures the lines separately and fits them in the 74 px padded width, but the fixture passes the entire string to its single-line measure and asserts a width of 115 px.",
+   "size": "line",
+   "cause": "width assertion bypasses multiline row measurement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/stencils/stencils.fixture.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The stencil fixture ignores letter spacing when checking text fit",
+   "where": "packages/diagram/src/stencils/stencils.fixture.ts:19 (measure)",
+   "severity": "low",
+   "scenario": "Check a fixed-width stencil with a tracked heading → the fixture gives the heading the same advance as an untracked heading, so it can report that the click size accommodates the heading even though the production canvas measurement includes tracking and grows the body.",
+   "size": "line",
+   "cause": "fixture measure drops the declared tracking",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The Architecture junction's visible dot lands above the placement point",
+   "where": "packages/diagram/src/stencils/architecture.ts:17 (ARCHITECTURE_STENCILS)",
+   "severity": "low",
+   "scenario": "Click at (100, 100) to place a junction on the line between two services. The centered 12×24 pose starts at y=88, and the start outline draws the dot in its top 12 pixels, so the dot is centered at y=94. The lower half is reserved for a label the stencil explicitly omits. A junction placed on the line should have its dot centered at the click.",
+   "fix": [
+    "packages/diagram/src/outlines/states.ts",
+    "packages/diagram-formats/src/mermaid/architecture/coverage.ts"
+   ],
+   "size": "function",
+   "cause": "unlabelled junction uses an outline with a label strip",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "State start and end dots are drawn above their placement point",
+   "where": "packages/diagram/src/stencils/state.ts:13 (STATE_STENCILS)",
+   "severity": "low",
+   "scenario": "Click along a row of states to add a start or end dot. Both stencils place a centered 20×40 box, but the visible circle occupies only the top 20 pixels, making its center 10 pixels above the clicked row. Both stencils suppress text, so the lower half is empty.",
+   "fix": [
+    "packages/diagram/src/outlines/states.ts"
+   ],
+   "size": "function",
+   "cause": "textless pseudostates retain a label strip",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Dropping an org chart card on a Department leaves it outside the department",
+   "where": "packages/diagram/src/stencils/org.ts:33 (ORG_STENCILS)",
+   "severity": "medium",
+   "scenario": "Insert a Department and then drop a Person on it. Department builds as an ordinary rectangular body, so the stencil insertion path cannot select it as a container parent. Moving the department leaves the person's card behind, even though the stencil group describes departments as holding people.",
+   "fix": [
+    "packages/diagram/src/stencils/org.ts"
+   ],
+   "size": "line",
+   "cause": "department uses a shape stencil instead of a container stencil",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The shared stencil build check skips the board, boundaries, and composite states",
+   "where": "packages/diagram/src/stencils/stencils.fixture.ts:40 (expectStencilsBuild)",
+   "severity": "low",
+   "scenario": "The notation test calls this helper to verify that every stencil builds. Its filter removes the Kanban Board, C4 boundaries, Architecture Group, and State Composite and Concurrent stencils before attempting any insert. A regression in a board's initial lanes or a boundary's title can pass the shared check without exercising the entry.",
+   "fix": [
+    "packages/diagram/src/stencils/notations.test.ts"
+   ],
+   "size": "function",
+   "cause": "build assertions cover only shape stencils",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A theme change removes the Vacancy stencil's dashed border",
+   "where": "packages/diagram/src/stencils/org.ts:30 (ORG_STENCILS)",
+   "severity": "medium",
+   "scenario": "Place a Vacancy card in an org chart and switch from Paper to another built-in theme. The card starts with its explicit [6, 4] dash. The theme rewrite removes it because the stencil insertion stores the stroke without an own-line entry and the new theme supplies a solid default. The Vacancy card should keep its distinctive dashed border across theme changes.",
+   "fix": [
+    "packages/diagram/src/stencil.ts"
+   ],
+   "size": "function",
+   "cause": "stencil stroke override has no ownership metadata",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "lines": 460,
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
  "drifts": [
   {
    "after": 2,
    "from": "e368628b3040756c18b348d5f430643e730b71cb",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.991
+  },
+  {
+   "after": 3,
+   "from": "76d9017df3f8c0f7c56de5ef8cf7908cc15d4617",
+   "to": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
+   "kept": 1
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 848,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "76d9017df3f8c0f7c56de5ef8cf7908cc15d4617",
+   "changed": true
   }
  ]
 }

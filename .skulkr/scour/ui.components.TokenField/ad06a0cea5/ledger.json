@@ -1,0 +1,982 @@
+{
+ "area": "ui.components.TokenField",
+ "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+ "files": [
+  "packages/ui/src/components/TokenField/TokenChip.tsx",
+  "packages/ui/src/components/TokenField/TokenEditor.tsx",
+  "packages/ui/src/components/TokenField/TokenField.module.css",
+  "packages/ui/src/components/TokenField/TokenField.stories.tsx",
+  "packages/ui/src/components/TokenField/TokenField.tsx",
+  "packages/ui/src/components/TokenField/index.ts",
+  "packages/ui/src/components/TokenField/openToken.ts",
+  "packages/ui/src/components/TokenField/tokenDraft.ts",
+  "packages/ui/src/components/TokenField/tokenDrag.ts",
+  "packages/ui/src/components/TokenField/tokenFocus.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2738005,
+   "minutes": 1.0748666666666666,
+   "at": "2026-12-24T03:28:23.528Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.25703129999999996,
+   "minutes": 1.04345,
+   "at": "2026-12-24T03:29:27.239Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3161079,
+   "minutes": 1.3192833333333331,
+   "at": "2026-12-24T03:30:53.077Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.28560749999999996,
+   "minutes": 1.0654833333333333,
+   "at": "2026-12-24T03:31:58.810Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.27398009999999995,
+   "minutes": 0.9629333333333333,
+   "at": "2026-12-24T03:32:58.294Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A focused token chip can consume Meta- or Control-modified horizontal arrow shortcuts and move chip focus.",
+   "where": "packages/ui/src/components/TokenField/tokenFocus.ts:17",
+   "severity": "low",
+   "scenario": "Pressing a Meta- or Control-modified horizontal arrow while a token chip is focused can move chip focus and suppress the browser or application shortcut.",
+   "cause": "The arrow-key handler ignores Meta and Control, and TokenField.tsx:108 prevents the default when the handler returns a command.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenField.tsx"
+   ],
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D1",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Focus requests miss tokens rendered as native buttons.",
+   "where": "packages/ui/src/components/TokenField/tokenFocus.ts:9 (labelOf)",
+   "severity": "medium",
+   "scenario": "With two tokens and minItems={1}, delete the second by keyboard. The remaining chip becomes a native button. The focus effect searches its descendants for a role or explicit tab index, misses the button itself, and focuses the text field instead of the remaining chip.",
+   "size": "function",
+   "cause": "focus lookup assumes the target is a descendant with explicit attributes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D6",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Replacing the controlled list mid-drag can cause the reorder to move a different token.",
+   "where": "packages/ui/src/components/TokenField/tokenDrag.ts:20 (useTokenDrag)",
+   "severity": "medium",
+   "scenario": "Start dragging B in [A, B, C], then let the parent insert X at the head before dropping at the end. The drag remembers id \"1\", which now names A. The drop moves A instead of B or canceling the stale drag.",
+   "fix": [
+    "packages/ui/src/useReorderDragList.ts",
+    "packages/ui/src/components/TokenField/TokenField.tsx"
+   ],
+   "size": "design",
+   "cause": "positional ids reused across list updates during a drag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D23",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Keyboard navigation and pointer reordering stop working at the TokenField minimum.",
+   "where": "packages/ui/src/components/TokenField/TokenChip.tsx:44 (TokenChip)",
+   "severity": "medium",
+   "scenario": "With reorder enabled, two tokens and minItems={2}, focus the first chip and press Right or Alt+Right, or drag it to the right. Nothing moves. At the minimum there is no remove button, so Badge renders a native button and drops labelProps, which carry both the keyboard and pointer handlers.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx",
+    "packages/ui/src/components/TokenField/TokenField.tsx",
+    "packages/ui/src/components/TokenField/tokenFocus.ts"
+   ],
+   "size": "function",
+   "cause": "label event props are forwarded only to a split badge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D106",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D5",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A TokenField editor stays writable after the field becomes read-only.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:114 (TokenField)",
+   "severity": "medium",
+   "scenario": "Open a token editor, then switch the field to readOnly or disabled while keeping its value. The editor stays open and typing still calls onChange. A token that becomes locked after opening has the same problem. The current hold and lock should govern an already open editor.",
+   "size": "function",
+   "cause": "edit permission checked only when opening",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D107",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D7",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A removed token's editor can reopen on a later addition.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:114 (TokenField)",
+   "severity": "medium",
+   "scenario": "Open the last chip's editor in a controlled field, then have the host remove that last chip. The dialog disappears, but editing retains the index. When the host appends a different token at that index, the editor opens on it without a press.",
+   "size": "function",
+   "cause": "an invalid edit index is hidden without clearing edit state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D108",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D8",
+     "sightings": [
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Removing an earlier token can make the editor overwrite a neighboring token.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:114 (TokenField)",
+   "severity": "medium",
+   "scenario": "Open 'b' in ['a', 'b', 'c'], then have the host remove 'a'. The dialog retargets to 'c' at index 1, and the default editor retains the draft for 'b'. The next keystroke writes that draft over 'c'. A list update that invalidates the edited position should close the editor or preserve its target.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenEditor.tsx"
+   ],
+   "size": "design",
+   "cause": "editor identity follows the array index and its draft survives retargeting",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D109",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D9",
+     "sightings": [
+      2,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The add input treats IME preedit commas as committed delimiters.",
+   "where": "packages/ui/src/components/TokenField/tokenDraft.ts:38 (useTokenDraft)",
+   "severity": "medium",
+   "scenario": "An input method emits an intermediate input value containing an ASCII comma while composing. TokenField ignores the composition state on change, so the text before the comma immediately becomes a token, even if the user cancels or replaces the composition. Only committed text should be split.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenField.tsx",
+    "packages/ui/src/components/TokenField/tokenDraft.ts"
+   ],
+   "size": "function",
+   "cause": "composition state is checked for keydown only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D110",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D10",
+     "sightings": [
+      2,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The TokenField input overflows a field narrower than seven rem.",
+   "where": "packages/ui/src/components/TokenField/TokenField.module.css:59 (.input)",
+   "severity": "low",
+   "scenario": "Put a TokenField in a sidebar grid cell with 100px of available width at a 16px root font size. The add input has a 112px minimum and a zero flex shrink factor. Even after wrapping to its own line it extends past the field's right edge.",
+   "size": "line",
+   "cause": "fixed minimum and nonshrinking flex basis",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D111",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D11",
+     "sightings": [
+      2,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The default token editor displays an empty draft while keeping the old token.",
+   "where": "packages/ui/src/components/TokenField/TokenEditor.tsx:52 (TokenText)",
+   "severity": "medium",
+   "scenario": "Open an ordinary string token, select its full text, delete it and close the editor → the field still contains the old token even though empty tokens are supported and the default string factory accepts an empty string.",
+   "size": "line",
+   "cause": "editor silently filters empty strings before calling the token factory",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D115",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D17",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The documented token placeholder behavior disagrees with the rendered field.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:35 (TokenFieldProps)",
+   "severity": "low",
+   "scenario": "Set `placeholder=\"Add a tag\"` and add a token → the placeholder remains in the empty add input. The prop documents it as shown while there are no tokens, but the component passes it unconditionally and its test expects it to remain.",
+   "size": "line",
+   "cause": "stale placeholder contract",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D116",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D18",
+     "sightings": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A read-only TokenField makes its values inaccessible by keyboard.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:150 (TokenField)",
+   "severity": "medium",
+   "scenario": "Tab through a read-only field with ordinary tokens and no tooltips → the add input is natively disabled and the chips are plain spans, so the field offers no keyboard focus target for inspecting its values. The shared read-only contract keeps values focusable.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenChip.tsx"
+   ],
+   "size": "function",
+   "cause": "disabled and read-only access are collapsed into the same render state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D117",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D19",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A reorder already in progress can commit after the field is disabled.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:83 (TokenField)",
+   "severity": "medium",
+   "scenario": "Start dragging a token, then have the host disable the field before pointer release → removing the row's pointer-down handler leaves the active container drag alive, and its drop callback still calls `onChange`.",
+   "size": "function",
+   "cause": "access is checked when starting a drag but omitted at commit",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/TokenField/tokenDrag.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D118",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D20",
+     "sightings": [
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Locked tokens advertise an edit button that does nothing.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:135 (TokenField)",
+   "severity": "low",
+   "scenario": "Set `locked={() => true}` on a field → each chip label remains an enabled edit button, but invoking it has no effect because only the edit callback checks the lock. The label is still presented as an actionable button to keyboard and assistive technology users.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenChip.tsx"
+   ],
+   "size": "function",
+   "cause": "the lock is applied to the callback but omitted from the rendered affordance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D119",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D21",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The text editor can overwrite a newer controlled token value with stale text.",
+   "where": "packages/ui/src/components/TokenField/TokenEditor.tsx:44 (TokenText)",
+   "severity": "medium",
+   "scenario": "Open a token labeled `red` and have the host update its value to `blue` while leaving the editor open → the title reflects `blue`, but the input retains `red`. Typing `s` at the end writes `reds` over the newer value.",
+   "size": "function",
+   "cause": "local text only reads its controlled value at mount",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D120",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D22",
+     "sightings": [
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "TokenField hides the reason it is held.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:77 (TokenField)",
+   "severity": "medium",
+   "scenario": "Set readOnly with readOnlyReason=\"Managed by your workspace\". The field collapses access to a boolean and disables its input. A keyboard user can neither focus the field nor discover the reason through its description or tooltip, which the kit specifies for controls held with a reason.",
+   "size": "function",
+   "cause": "access reason and reachability discarded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D124",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D29",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Pasting one overlength token silently shortens the token",
+   "where": "packages/ui/src/components/TokenField/tokenDraft.ts:56 (useTokenDraft)",
+   "severity": "medium",
+   "scenario": "With maxLength=4, paste \"purple\" into an empty field and press Enter. The native input can truncate the paste to \"purp\", which gets added. The prop promises that an overlength pasted token stays in the field and makes no token.",
+   "size": "function",
+   "cause": "paste interception requires a comma",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenField.tsx",
+    "packages/ui/src/components/TokenField/tokenDraft.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "The default token editor commits unfinished IME composition text",
+   "where": "packages/ui/src/components/TokenField/TokenEditor.tsx:57 (TokenText)",
+   "severity": "medium",
+   "scenario": "Use a Japanese IME in a string chip editor. Each preedit change reaches create and onChange, so a consumer that saves or records history sees provisional text even if the composition is canceled. The editor should commit the composed result.",
+   "size": "function",
+   "cause": "live commits are unguarded during composition",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Tabbing out of the add input during IME composition can add provisional text as a token",
+   "where": "packages/ui/src/components/TokenField/tokenDraft.ts:39 (useTokenDraft)",
+   "severity": "medium",
+   "scenario": "Move focus away during an IME composition whose preedit has reached the draft while the composition is still active. Blur calls commit with that draft, which can add provisional text or split a provisional comma before the IME resolves it.",
+   "size": "function",
+   "cause": "blur commit ignores the composition state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A disabled chip with a tooltip still joins the tab order",
+   "where": "packages/ui/src/components/TokenField/TokenChip.tsx:32 (TokenChip)",
+   "severity": "medium",
+   "scenario": "Disable a field with a tooltip or a problem on a chip. The field passes reachable=false, but the chip still passes its tooltip to Badge, whose plain tooltip trigger makes the chip focusable. Tab can therefore reach a chip that the field marks unreachable.",
+   "size": "function",
+   "cause": "tooltip focus behavior bypasses reachability",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A typed comma ignores the input's current selection",
+   "where": "packages/ui/src/components/TokenField/tokenFocus.ts:39 (fieldKey)",
+   "severity": "medium",
+   "scenario": "Type \"redblue\", move the caret between red and blue, then press comma. The key path adds \"redblue\" and clears the input. The text-change path for the same insertion would add red and keep blue as the draft. Selecting text before pressing comma likewise fails to replace the selection.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenField.tsx",
+    "packages/ui/src/components/TokenField/tokenDraft.ts",
+    "packages/ui/src/components/TokenField/tokenFocus.ts"
+   ],
+   "size": "function",
+   "cause": "comma uses whole-draft commit",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A plain locked chip can capture presses on its remove button",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:144 (TokenField)",
+   "severity": "medium",
+   "scenario": "Enable reorder and lock a removable chip with no tooltip or problem. Badge puts the label pointer handler on its root, which also contains the remove button. Pressing the × bubbles into the row drag and can capture the pointer and swallow the click, so the locked token cannot be removed by clicking its ×.",
+   "size": "line",
+   "cause": "drag starts from a nested remove control",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Right Arrow at capacity tries to focus the disabled add input",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:115 (TokenField)",
+   "severity": "low",
+   "scenario": "At maxItems, press the forward arrow on the last chip. The handler consumes the arrow and requests input focus even though the input is disabled. Focus stays on the chip and the key cannot perform the requested navigation.",
+   "fix": [
+    "packages/ui/src/components/TokenField/tokenFocus.ts"
+   ],
+   "size": "line",
+   "cause": "navigation includes an unfocusable destination",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An asynchronous editor update can restore an obsolete token list",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:100 (TokenField)",
+   "severity": "medium",
+   "scenario": "A custom editor passes its setter to an asynchronous picker. While the picker is pending, the parent updates a different token or makes the field read-only. When the picker resolves, the captured setter still checks the old editability and maps the old value, so it can undo the intervening update or report an edit while held.",
+   "size": "design",
+   "cause": "editor setter captures an old list and permission state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/TokenField/openToken.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Modified comma shortcuts (comma pressed with a modifier key) commit the draft as a token",
+   "where": "packages/ui/src/components/TokenField/tokenFocus.ts:39 (fieldKey)",
+   "severity": "low",
+   "scenario": "Type \"red\" and press Meta+Comma on macOS in an app with a preferences shortcut. The key matches the comma separator before the modifier check. TokenField adds \"red\" and prevents the shortcut's default instead of leaving the shortcut to the app.",
+   "size": "line",
+   "cause": "separator check precedes modifier filtering",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The Default story ignores its reorder argument",
+   "where": "packages/ui/src/components/TokenField/TokenField.stories.tsx:15 (Strings)",
+   "severity": "low",
+   "scenario": "Supply reorder=true in the Default story's args. The explicit reorder={reorder} overwrites the spread arg with undefined because Default only passes args. The field stays non-reorderable even with the argument enabled.",
+   "size": "line",
+   "cause": "absent story override shadows supplied args",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A long unbroken token label can overflow the field",
+   "where": "packages/ui/src/components/TokenField/TokenField.module.css:46 (.field .token)",
+   "severity": "low",
+   "scenario": "Put a long unbroken identifier into a narrow settings row. The slot and badge are capped at the row width, but the badge content can retain its minimum content width. The identifier and remove control can extend outside the field.",
+   "size": "line",
+   "cause": "width cap does not provide a break or overflow rule for badge content",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Revalidating or refreshing another record can dismiss an active token editor",
+   "where": "packages/ui/src/components/TokenField/openToken.ts:4 (changedBesides)",
+   "severity": "medium",
+   "scenario": "A host with object tokens rebuilds its list from a server response after a custom editor saves the first record, recreating all the record objects in the same order. Even with identities and positions unchanged, the second record's new reference closes the first record's editor while the user is still editing. The field needs enough identity information to distinguish a replacement of the edited token from a refresh that preserves it.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenField.tsx"
+   ],
+   "size": "design",
+   "cause": "reference changes at other positions stand in for token identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A rejected pasted token puts the input past its own typing limit",
+   "where": "packages/ui/src/components/TokenField/tokenDraft.ts:50 (type)",
+   "severity": "medium",
+   "scenario": "With maxLength={3}, paste \"abcd, x\". The controlled input shows \"abcd, x\", but typing y after x cannot extend the valid one-character tail because native maxlength applies to the entire retained draft. The limit is documented per token.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenField.tsx"
+   ],
+   "size": "function",
+   "cause": "native maxlength counts retained rejected segments",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A held field can swallow Enter from its containing form",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:105 (onInputKey)",
+   "severity": "low",
+   "scenario": "Type a draft and have the host switch the field to read-only. Focus the still-focusable text input and press Enter in a form. The draft still selects the add action, preventDefault cancels form submission, and commit refuses to add. Enter should remain available to the form when adding is disabled.",
+   "size": "line",
+   "cause": "keyboard add consumes the event before checking hold",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The open editor can keep a detached anchor when removal becomes unavailable",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:169 (TokenField)",
+   "severity": "medium",
+   "scenario": "Open an editor with two tokens and minItems={1}, then raise minItems to 2. The selected chip's Badge switches from a split span to a button. The editor stays open and receives the old span from the ref during render. The ref updates during commit without triggering a render, leaving the popover anchored to a detached node until another field render.",
+   "size": "function",
+   "cause": "editor anchor is read from a ref before the chip commits",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Dismissing the editor can pull focus away from the clicked control",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:175 (TokenField onClose)",
+   "severity": "medium",
+   "scenario": "Click a focusable control outside the open editor. Outside interaction dismisses the popover, and the unconditional focus request can move focus back to the chip after the clicked control receives it. Dismissal should leave focus with the control the user chose.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "all dismissals request focus restoration",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A drag can survive a temporary read-only transition",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:92 (TokenField)",
+   "severity": "low",
+   "scenario": "Start dragging a chip, switch the field to read-only while the pointer remains down, then re-enable it and release. The same list generation and drag stay active, and the release sees movable=true and reorders. Entering read-only should invalidate the active drag.",
+   "fix": [
+    "packages/ui/src/components/TokenField/tokenDrag.ts"
+   ],
+   "size": "function",
+   "cause": "move permission is checked at release only",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "carried": {
+  "area": "ui.components.part9_2",
+  "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+  "reviewAt": "838ea90c483570f2a9a0d3736703f2e3e4a13226",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.0086828,
+    "minutes": 0.13426666666666667,
+    "at": "2026-12-06T03:59:32.163Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2772368,
+    "minutes": 2.57585,
+    "at": "2026-12-06T04:02:09.239Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2364232,
+    "minutes": 2.0479333333333334,
+    "at": "2026-12-06T04:04:13.046Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.2998676,
+    "minutes": 2.56165,
+    "at": "2026-12-06T04:06:47.342Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3947968,
+    "minutes": 2.7151833333333335,
+    "at": "2026-12-06T04:09:30.661Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 20
+   }
+  ],
+  "after": 5,
+  "lines": 1199
+ },
+ "reviewAt": "ed9b0f4d71b1452f7eafd4246c31422d4295926c",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+   "to": "ed9b0f4d71b1452f7eafd4246c31422d4295926c",
+   "kept": 1
+  }
+ ],
+ "lines": 677
+}

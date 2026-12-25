@@ -337,6 +337,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D40"
    }
   },
   {
@@ -456,6 +460,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D41"
    }
   },
   {
@@ -795,6 +803,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D42"
    }
   },
   {
@@ -953,6 +965,10 @@
     "sightings": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D43"
    }
   },
   {
@@ -973,6 +989,10 @@
     "sightings": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D44"
    }
   },
   {
@@ -993,6 +1013,10 @@
     "sightings": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D45"
    }
   },
   {
@@ -1013,6 +1037,10 @@
     "sightings": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D46"
    }
   },
   {
@@ -1209,6 +1237,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part4_1",
+    "id": "D20"
    }
   },
   {
@@ -1232,6 +1264,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part4_1",
+    "id": "D21"
    }
   },
   {
@@ -1323,6 +1359,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part4_1",
+    "id": "D22"
    }
   },
   {
@@ -1843,6 +1883,10 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part4_1",
+    "id": "D23"
    }
   },
   {
@@ -1904,6 +1948,10 @@
     "codex": [
      13
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D47"
    }
   },
   {
@@ -1943,6 +1991,736 @@
      13
     ]
    }
+  },
+  {
+   "id": "D79",
+   "claim": "A contained Dialog drops `isEntering`/`isExiting` without warning: the CSS pins its opacity at 1",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:24 (.overlay[data-contained])",
+   "severity": "low",
+   "scenario": "`<Dialog isEntering>` in a contained root. ContainedModal sets `data-entering` on the overlay. `.overlay[data-entering]` (opacity 0) and `.overlay[data-contained]` (opacity 1) have equal specificity, and the contained rule comes later, so the scrim never starts at 0 and never fades in or out. The portaled path does fade, through `[data-rac]:not([data-entering])`. Dialog.tsx:96 warns about the props a contained overlay cannot honor (`CONTAINED_UNHELD_OVERLAY_PROPS`), but `isEntering`/`isExiting` are passed through as if they were honored, so they are silently dropped on this path. The fix is either to scope the contained `opacity: 1` to `:not([data-entering]):not([data-exiting])`, or to add both props to the warning list.",
+   "fix": [
+    "packages/ui/src/components/Dialog/Dialog.module.css",
+    "packages/ui/src/overlays/portalHost.tsx",
+    "packages/ui/src/components/Dialog/Dialog.tsx"
+   ],
+   "size": "function",
+   "cause": "selector order at equal specificity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D48"
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "`--wzl-dialog-left` is applied as `inset-inline-start`, so on a right-to-left page it offsets the box from the right edge",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:34 (.overlay > .modal)",
+   "severity": "low",
+   "scenario": "a consumer sets `--wzl-dialog-left: 120px` (named and documented in the commit as the left edge) in a `dir=\"rtl\"` document → the modal sits 120px from the right edge instead. Either the property should be `left` or the variable should be named for the inline start.",
+   "size": "line",
+   "cause": "physical name, logical property",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D10",
+    "sightings": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "A short dialog viewport can make footer actions unreachable by scrolling.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:254 (.header, .footer)",
+   "severity": "medium",
+   "scenario": "Open a confirmation with a heading and footer in a shallow contained viewport, or zoom until both chrome rows together are taller than the modal's height cap. The body can shrink to zero, but the header and footer cannot shrink and only the body scrolls. The footer can end up outside the visible viewport with no way to scroll to it.",
+   "size": "design",
+   "cause": "the only scroll container excludes the fixed-height header and footer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D16",
+    "sightings": [
+     9,
+     10,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D50"
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A long unbroken dialog title can push the close button outside the modal.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:263 (.title)",
+   "severity": "medium",
+   "scenario": "Use an unbroken generated filename as the title of a dialog with a close button in a narrow viewport. The title is a flex item with its automatic min-content width and no fallback word breaking. The modal width is capped, but the heading can still push the close button beyond that cap and offscreen. The heading should wrap or truncate while the close button stays reachable.",
+   "size": "line",
+   "cause": "the title's flex minimum is its longest unbreakable content",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D17",
+    "sightings": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D51"
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Explicitly centering a dialog removes its maximum width and height constraints.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:46 (modal max-width and max-height)",
+   "severity": "medium",
+   "scenario": "Set the placement hooks to their documented default value of auto to recenter a dialog whose ancestor sets a placement. The insets center the dialog but auto inside calc makes the size caps invalid. A long dialog can now extend outside the overlay instead of scrolling within it.",
+   "size": "function",
+   "cause": "placement keyword substituted into size arithmetic",
+   "confidence": "sure",
+   "fix": [
+    "packages/theme/src/hooks/panels.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D18",
+    "sightings": [
+     10,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D52"
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A wide footer can push dialog actions beyond the viewport.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:287 (.footer)",
+   "severity": "medium",
+   "scenario": "Open a confirm dialog on a phone-sized viewport with three localized action buttons whose minimum widths total more than the capped dialog width. The footer stays on one flex line, and end alignment sends the first actions beyond the inline-start edge. Users should be able to reach the actions when they cannot fit on one line.",
+   "size": "line",
+   "cause": "the action row neither wraps nor provides its own scroll area",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D24",
+    "sightings": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D53"
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "The dialog body can collapse out of reach in a shallow dialog",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:319 (.body)",
+   "severity": "medium",
+   "scenario": "Resize a contained dialog's viewport until its nonshrinking header and wrapped footer together exceed the available height. The body flex item shrinks to zero content height and retains its own overflow scroller. The outer dialog can scroll the header and footer into view, but scrolling it cannot expose the form inside the collapsed inner scrollport.",
+   "size": "design",
+   "cause": "independently scrolling body has no minimum visible content height",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D39",
+    "sightings": [
+     16
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D54"
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Foundation color swatches overflow narrow viewports.",
+   "where": "packages/ui/src/components/Foundations/Foundations.module.css:227 (.colorsRow)",
+   "severity": "medium",
+   "scenario": "Open the Colors story in a 320px-wide preview → the fixed 220px token column, two 12px gaps, and 24px row padding leave at most 52px for both theme columns combined. Even the two chips alone need 56px before borders, gaps, or values, so the day column overflows instead of fitting in the preview.",
+   "size": "function",
+   "cause": "fixed token track plus unshrinkable swatch contents",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D11",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "The font weight specimen can push its italic sample outside the card.",
+   "where": "packages/ui/src/components/Foundations/Foundations.module.css:162 (.weightRow)",
+   "severity": "low",
+   "scenario": "Use the Text story in a 320px-wide pane and turn the sample size up to 48px. In the mono specimen, a single five-letter sample word is about 144px wide. The fixed 130px label, two gaps, and the separate italic column take the minimum row width beyond the card's usable width, pushing the italic sample past the card. The specimens should remain readable at the offered sample size.",
+   "size": "function",
+   "cause": "specimen columns cannot reflow at large sample sizes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D16",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "On narrow viewports, Lines samples shrink until their line tokens are invisible.",
+   "where": "packages/ui/src/components/Foundations/Foundations.module.css:391 (.borderRow.lineRow)",
+   "severity": "low",
+   "scenario": "Open Foundations Lines in a narrow story pane → the stage padding, fixed 200-pixel token column, two 16-pixel gaps, and caption's minimum width consume the row. The middle column can shrink to zero, and its width:100% line has no visible length. A narrow layout should still show the line sample.",
+   "size": "function",
+   "cause": "sample track has a zero minimum beside fixed and intrinsic tracks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D19",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "The font picker can hide that a registered font family has been substituted.",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:55 (fontFamilyOptions)",
+   "severity": "medium",
+   "scenario": "Register a normal 400 outline for family A and a usable default family B, then request A at 700 italic → outline lookup requires an exact variant, so the resolver can substitute B. Since A is present in the family list, the picker labels it simply A and skips the supplied weight and style. The current entry should identify B when B is what paints.",
+   "size": "function",
+   "cause": "family membership used as a proxy for variant resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part4_1",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D9",
+      "sightings": [
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Rendering font options can evict a font face and notify subscribers during render.",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:33 (unregisteredLabel)",
+   "severity": "medium",
+   "scenario": "Render a picker for a new, unregistered font while the canvas fallback policy is active and the dynamic face cache is full → the label lookup creates a face and evicts an existing one. Eviction synchronously calls notifyGlyphReady, which can schedule updates on other mounted pickers while React is rendering this picker. A label read should leave the face cache and other subscribers undisturbed.",
+   "fix": [
+    "packages/font/src/resolveFontVariant.ts"
+   ],
+   "size": "design",
+   "cause": "render-time label lookup invokes the mutating paint resolver",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part4_1",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D10",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Mounted font pickers can keep stale family options after canvas auto-enrollment.",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:100 (useFaceGeneration)",
+   "severity": "medium",
+   "scenario": "Mount a font picker, then render text in another family for the first time under the canvas fallback policy. Resolving the text adds that family to listCanvasFonts, but auto-enrollment does not advance faceGeneration or notify the picker. Even a glyph-bake notification leaves its snapshot unchanged. The new family should appear without an unrelated rerender.",
+   "fix": [
+    "packages/font/src/dynamic/dynamicAtlas.ts",
+    "packages/font/src/registerFont.ts"
+   ],
+   "size": "function",
+   "cause": "catalog changes are missing from the subscription signal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part4_1",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D15",
+      "sightings": [
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A pending registered font is shown as though its face were already available",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:41 (listedLabel)",
+   "severity": "low",
+   "scenario": "Open the family picker for the current family while its newly registered outline is still loading. The family enters the list because only failed outlines are filtered. resolveFontVariant returns no face and no substitution while pending, and listedLabel uses the bare name. The current option should indicate the face is still loading, just as the family picker distinguishes a missing face from one that paints.",
+   "fix": [
+    "packages/ui/src/components/FontOptions/fontOptions.ts"
+   ],
+   "size": "function",
+   "cause": "listed name only checks substitution and ignores unresolved faces",
+   "confidence": "sure",
+   "recurs": "D46",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D73",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "The typography story renders the UI face for the display face sample",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:141 (TextView)",
+   "severity": "low",
+   "scenario": "Choose a distinct Display face in Forge, keeping the UI face at Oswald. The specimen is labeled with both `--wzl-font-ui` and `--wzl-font-display`, but its samples always read the first token and remain Oswald. The text identifying the families is also hard-coded, so changing the UI, Body, or Mono face can make its description disagree with the sample.",
+   "fix": [
+    "packages/ui/src/components/Foundations/Foundations.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "combined specimen uses one token and static font descriptions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D10",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "The Foundations color readout drops transparency",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:345 (ThemedSwatch)",
+   "severity": "low",
+   "scenario": "Override `--wzl-accent` with `#ff000080`. The chip paints translucent red, but the displayed and copyable value is `#ff0000` because the color-input conversion explicitly discards alpha.",
+   "fix": [
+    "packages/ui/src/components/Foundations/Foundations.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "opaque color-input formatter reused for a token readout",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D11",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "The Foundations color gallery omits semantic tokens it claims to show",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:300 (COLOR_TOKEN_GROUPS)",
+   "severity": "low",
+   "scenario": "Open Colors to compare `--wzl-surface-popover` or `--wzl-line-strong` across modes. The gallery says it shows every semantic and primitive color token, but the hard-coded rows omit both. In themes such as Platinum that define a distinct popover surface, the raised-surface row cannot serve as its specimen.",
+   "fix": [
+    "packages/ui/src/components/Foundations/Foundations.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "partial token list presented as exhaustive",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D12",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "The Colors story displays Weasel mode values when another theme is selected.",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:333 (ThemedSwatch)",
+   "severity": "medium",
+   "scenario": "Pick a different theme in Forge and compare --wzl-accent-base in Colors. The built-in mode rules declare fixed Weasel accent values directly on the two swatch wrappers. The story rereads those values on theme changes and continues to show Weasel's accents instead of the selected theme's.",
+   "size": "design",
+   "cause": "nested mode scopes lack the selected theme",
+   "confidence": "sure",
+   "fix": [
+    "apps/forge/forge.frame.tsx",
+    "packages/ui/src/components/Icon/Icon.gallery.stories.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D15",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "The font story labels Win9x font samples as Oswald and Inter.",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:65 (FONT_FAMILIES)",
+   "severity": "low",
+   "scenario": "Choose Win9x and open Text. Its UI and body samples read the active font tokens, which now specify the MS Sans Serif stack, but their descriptions still identify the samples as Oswald and Inter and describe Weasel's weight choices.",
+   "size": "function",
+   "cause": "hardcoded font descriptions for theme-dependent samples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D17",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "After a Forge variable edit, Foundations color chips update while their hex captions retain the previous value.",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:324 (useThemeEdits)",
+   "severity": "medium",
+   "scenario": "In the Color tokens story, change --wzl-accent in Forge's CSS Variables panel. Forge writes the override into a style element's stylesheet, which repaints the chip without changing any of the observed attributes. The caption retains the previous value until an unrelated matching attribute changes.",
+   "size": "function",
+   "cause": "invalidation watches only attribute mutations",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D21",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "The forced-mode swatches can read their labels before the theme is applied",
+   "where": "packages/ui/src/components/Foundations/colors.story.tsx:24 (ThemedSwatch)",
+   "severity": "medium",
+   "scenario": "Open Colors under a runtime theme whose stylesheet is first applied at mount → the swatch samples its computed style in a child layout effect before the enclosing ThemeProvider applies the theme. The chip updates with CSS, but the label retains the earlier value because the edit observer starts in a passive effect after those theme writes.",
+   "fix": [
+    "packages/ui/src/components/Foundations/themeEdits.story.ts",
+    "packages/ui/src/components/Foundations/colors.story.tsx",
+    "packages/ui/src/components/Foundations/fontFamilies.story.tsx"
+   ],
+   "size": "function",
+   "cause": "initial sample precedes theme application and observation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D27",
+    "sightings": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "The typography story's size scale ignores the active theme's font-size tokens",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:96 (TextView)",
+   "severity": "low",
+   "scenario": "Change density in the Foundations Text story → the Size scale still shows the same seven hard-coded sizes. For example, the default theme's medium size is 15px at normal density and 18px at its larger density, neither of which the scale shows.",
+   "size": "function",
+   "cause": "samples use fixed pixel sizes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D29",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Current-color swatches show the formula in both mode columns instead of the rendered colors",
+   "where": "packages/ui/src/components/Foundations/colors.story.tsx:29 (ThemedSwatch)",
+   "severity": "low",
+   "scenario": "Open Colors and inspect the default theme's foreground-muted swatches → the chip resolves `rgb(from currentColor r g b / 0.7)` against the local text color, but the caption reads the raw custom property and falls back to that same formula in both columns. The captions should report the resolved night and day colors, including alpha.",
+   "size": "function",
+   "cause": "readout prefers unresolved custom-property text to computed background",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/Foundations/colors.story.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D33",
+    "sightings": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Both-mode galleries lose the selected Forge theme inside each mode scope",
+   "where": "packages/ui/src/components/Foundations/modeScope.story.tsx:14 (ModeScope)",
+   "severity": "medium",
+   "scenario": "Select Interstellar in Forge and open Foundations Colors or Icon BothModes. The frame applies Interstellar through applyTrialTheme without a ThemeProvider, so ModeScope takes its bare data-wzl-mode path. Its children get built-in mode declarations where those match and inherit other values from the frame's single mode. Neither panel is guaranteed to show the selected theme resolved for its own mode.",
+   "fix": [
+    "apps/forge/forge.frame.tsx",
+    "packages/ui/src/components/Foundations/modeScope.story.tsx"
+   ],
+   "size": "design",
+   "cause": "Forge applies a DOM theme without publishing the context the mode scopes consume.",
+   "confidence": "sure",
+   "recurs": "D14",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D34",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Disclosure inside a ReadOnly scope describes itself with the read-only reason, though read-only does not hold it",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.tsx:86 (Disclosure)",
+   "severity": "low",
+   "scenario": "`<ReadOnly reason=\"Shared document\"><DisclosureRow …/></ReadOnly>`. `useNativeHold` calls `useControlAccess`, which reads the ReadOnly context too, so `access.state` is `readOnly` with reason \"Shared document\". `useHoldReason(access.reason)` then adds `aria-describedby` and a hover/focus tooltip saying \"Shared document\" to a twisty that still folds normally. Every twisty in a read-only property panel pops a tooltip and is announced with a reason for a hold it does not have. It should take only the disabled hold, as `ReorderHandle` does through `useDisabled`.",
+   "fix": [
+    "packages/ui/src/components/Disclosure/Disclosure.tsx",
+    "packages/ui/src/components/Disabled/nativeHold.ts"
+   ],
+   "size": "function",
+   "cause": "hold hook reads read-only scope for a control that read-only does not hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D5",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "DisclosureRow's disabled prop leaves its child controls enabled",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.tsx:120 (DisclosureRow)",
+   "severity": "medium",
+   "scenario": "Render the facet-tree pattern with disabled on DisclosureRow and a Checkbox as its child → the twisty refuses presses while the checkbox still changes. DisableableProps documents that a container disables everything inside it.",
+   "size": "function",
+   "cause": "row forwards the hold only to its twisty",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D10",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "In the FacetTree story, closed disclosures point aria-controls at panels that are not rendered",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.stories.tsx:57 (FacetTree)",
+   "severity": "low",
+   "scenario": "Open the story with Plates shut, or close Brackets → the button exposes an aria-controls ID whose element is absent. The relationship should continue to identify its hidden panel.",
+   "size": "line",
+   "cause": "controlled element unmounted on collapse",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D26",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Reusing a facet tree story creates duplicate control targets",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.stories.tsx:56 (FacetTree)",
+   "severity": "low",
+   "scenario": "Render two FacetTree examples in one document → both Brackets buttons reference the same ID and both Brackets panels declare it. The second button's aria-controls can resolve to the first tree's panel.",
+   "size": "function",
+   "cause": "panel IDs lack an instance prefix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D76",
+     "sightings": [
+      13
+     ]
+    }
+   }
   }
  ],
  "target": null,
@@ -1965,9 +2743,27 @@
    "from": "facaf2f8f3bdde39457431aaec0a61768af45da7",
    "to": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
    "changed": true
+  },
+  {
+   "id": "D57",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "to": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "changed": false
+  },
+  {
+   "id": "D61",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "to": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "changed": false
   }
  ],
- "reviewAt": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+ "reviewAt": "17caf3cdad65820d57d73ac9e4bae1776831271a",
  "fixMoves": [
   {
    "run": 536,
@@ -1995,6 +2791,13 @@
    "after": 13,
    "from": "3c597d2cad1cc600437634b0ce34a95a686c564a",
    "to": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "changed": true
+  },
+  {
+   "run": 963,
+   "after": 13,
+   "from": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "to": "17caf3cdad65820d57d73ac9e4bae1776831271a",
    "changed": true
   }
  ],

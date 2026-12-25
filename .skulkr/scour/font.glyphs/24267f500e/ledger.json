@@ -17,7 +17,8 @@
   "packages/font/src/glyphReady.ts",
   "packages/font/src/glyphWarnings.ts",
   "packages/font/src/heldFontUrls.ts",
-  "packages/font/src/index.ts"
+  "packages/font/src/index.ts",
+  "packages/font/src/machineFonts.ts"
  ],
  "occasions": [
   {
@@ -31,6 +32,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2847886,
+   "minutes": 0.9469000000000001,
+   "at": "2026-12-24T02:51:06.512Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2726906,
+   "minutes": 0.9767333333333333,
+   "at": "2026-12-24T02:52:09.738Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3220281,
+   "minutes": 1.2792166666666667,
+   "at": "2026-12-24T02:53:29.182Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3181076,
+   "minutes": 1.0805833333333332,
+   "at": "2026-12-24T02:54:35.395Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3165398,
+   "minutes": 1.2304666666666666,
+   "at": "2026-12-24T02:55:50.982Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -55,6 +111,398 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "A family the browser swaps for another counts as installed, so the menu lists a face it can't draw",
+   "where": "apps/draw/src/fonts.ts:74 (isInstalled)",
+   "severity": "low",
+   "scenario": "on Windows, Chromium maps `Helvetica` to Arial. `72px \"Helvetica\", serif` measures as Arial, which differs from the `serif` baseline, so `isInstalled` returns true. `registerAvailableFonts` then enrolls \"Helvetica\" and the font menu shows it next to Arial. Picking it draws Arial, and a saved document names a face the machine does not have. The probe can only tell \"some face other than the generic\", not \"this family\".",
+   "fix": [
+    "apps/draw/src/fonts.ts"
+   ],
+   "size": "function",
+   "cause": "width probe can't tell an alias from the family itself",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.document",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D2",
+    "sightings": [
+     1,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Enabling machine-font outlines also fetches local outlines for families a document auto-enrolled, not just the families in the menu",
+   "where": "apps/draw/src/fonts.ts:124 (enableMachineFontOutlines)",
+   "severity": "low",
+   "scenario": "Under the `'canvas'` fallback policy, a document that names a family which is not a candidate (say \"Avenir Next\") gets that family auto-enrolled. `listCanvasFonts()` then returns it with `enrollment: 'auto'` (`dynamicAtlas.ts:165`). `enableMachineFontOutlines` passes every family from `listCanvasFonts()`, so it also upgrades that one, although its doc says it is \"scoped to the families already in the menu\". `disableMachineFontOutlines` reads the same list, so an auto-enrollment that has lapsed by then leaves that family's outline registrations behind. Both functions should read the families `registerAvailableFonts` enrolled (its `families`), or filter for `enrollment === 'explicit'`.",
+   "fix": [
+    "apps/draw/src/fonts.ts"
+   ],
+   "size": "function",
+   "cause": "listCanvasFonts includes auto-enrolled families",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.document",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D5",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Keycap sequences without the optional variation selector are not detected as emoji presentation",
+   "where": "packages/font/src/emojiCluster.ts:1 (hasEmojiPresentation)",
+   "severity": "low",
+   "scenario": "Paste a keycap such as `1\\u20E3` into text. The classifier returns false because it requires FE0F before the enclosing keycap, although this sequence also has emoji presentation and should be eligible for the color glyph path.",
+   "size": "line",
+   "cause": "keycap detection requires FE0F",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/font/src/emojiCluster.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Zooming out discards a ready sharp emoji bake while its replacement is still pending",
+   "where": "packages/font/src/dynamic/sharpColor.ts:106 (sharperColorGlyph)",
+   "severity": "medium",
+   "scenario": "Render an emoji at 8× until level 3 is baked, then zoom out to 3× with the bake budget exhausted for the frame. Level 2 is queued, and the lookup ignores the ready level 3 and returns null. The emoji falls back to its much softer base bitmap even though the existing level 3 can cover the requested scale until level 2 lands.",
+   "size": "function",
+   "cause": "fallback search excludes higher ready levels",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/font/src/dynamic/sharpColor.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Disabling machine outlines while a permission request is pending leaves outlines enabled once it resolves",
+   "where": "packages/font/src/machineFonts.ts:138 (enableMachineFontOutlines)",
+   "severity": "medium",
+   "scenario": "Start enabling machine outlines, call disableMachineFontOutlines while the query is pending, then grant permission. Disable drains only the holds already recorded. The pending enable subsequently registers and retains faces, so the canvas still switches to outlines after disable.",
+   "size": "function",
+   "cause": "disable does not invalidate pending enable calls",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/font/src/machineFonts.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Installed-font probing enrolls a nonexistent family when the family name contains a double quote",
+   "where": "packages/font/src/machineFonts.ts:70 (isInstalled)",
+   "severity": "low",
+   "scenario": "Pass a custom candidate whose literal family name contains a double quote, such as `Studio \"Display\"`. The CSS font assignment is invalid, so Canvas retains the last baseline font (sans-serif). On the first comparison against monospace the stale width differs, marking the nonexistent family installed. Both probe strings need to serialize the literal name as a CSS string.",
+   "size": "function",
+   "cause": "unescaped CSS string interpolation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/font/src/machineFonts.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A failed first atlas registration leaves an empty URL map behind",
+   "where": "packages/font/src/heldFontUrls.ts:72 (releaseFontUrls)",
+   "severity": "low",
+   "scenario": "An app loads external font assets under per-asset family names and encounters missing metrics files. Each failed first registration deletes the variant but leaves a family key and an empty map in held for the rest of the process. The last failed variant should release the family map too.",
+   "size": "line",
+   "cause": "empty parent map retained after deletion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Fallback warning deduplication keeps every distinct missing family or glyph forever (unbounded growth)",
+   "where": "packages/font/src/fallback.ts:61 (claimFallbackWarning)",
+   "severity": "low",
+   "scenario": "A long-lived editor opens successive imported documents with unavailable family names. The cross-family warnings and missing-glyph warnings accumulate keys for those documents in one process-wide Set and closing a document never releases its keys. Deduplication needs bounded retention.",
+   "size": "design",
+   "cause": "unbounded process-wide warning set",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/font/src/fallback.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Alias detection treats a distinct family whose regular face matches another's as an alias and hides it",
+   "where": "packages/font/src/machineFonts.ts:93 (withoutAliases)",
+   "severity": "medium",
+   "scenario": "A machine has two installed font families that share regular Latin glyphs, but have different italic or bold faces, as in a separately named local family with custom companion styles. Both pass the installed-width probe. The same regular probe pixels make the first disappear from the available font menu, so the caller cannot enroll its distinct variants through registerAvailableFonts.",
+   "fix": [
+    "packages/font/src/machineFonts.ts"
+   ],
+   "size": "design",
+   "cause": "one regular sample treated as family-wide identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A malformed faceMetrics array is accepted as if the metrics block were absent instead of being rejected",
+   "where": "packages/font/src/faceMetrics.ts:157 (parseFaceMetrics)",
+   "severity": "low",
+   "scenario": "A caller loads atlas JSON containing `\"faceMetrics\": []`, for example an empty collection serialized by an atlas generator. The object guard accepts the array, all the named fields read as absent, and the atlas silently uses fallback metrics. The parser promises to reject a malformed block.",
+   "fix": [
+    "packages/font/src/faceMetrics.ts"
+   ],
+   "size": "line",
+   "cause": "object guard includes arrays",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A failed large color bake never requests a smaller sharp bake, so the glyph stays without a sharp bake",
+   "where": "packages/font/src/dynamic/sharpColor.ts:101 (sharperColorGlyph)",
+   "severity": "low",
+   "scenario": "A wide color glyph is first viewed at the highest zoom. Its 8× raster is wider than an atlas page, though its 4× raster fits. Only 8× is requested, and the loop merely inspects lower levels. The glyph keeps drawing from its base bitmap until somebody happens to view it at a lower zoom.",
+   "fix": [
+    "packages/font/src/dynamic/sharpColor.ts",
+    "packages/font/src/dynamic/bakeQueue.ts"
+   ],
+   "size": "function",
+   "cause": "lower levels are read but never requested on permanent failure",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "familyKey doesn't normalize escaped font-family names, so a web-font load notification for an escaped family can be missed",
+   "where": "packages/font/src/dynamic/fontLoads.ts:8 (familyKey)",
+   "severity": "low",
+   "scenario": "Register a canvas family using the CSS spelling \"A\\26 B\" and load a web FontFace for \"A&B\". The load event refresh can compare the same name, but an event face that retains the escaped descriptor spelling is keyed as the literal escape while refreshFamilies decodes the canvas spelling. Glyphs measured before the load keep the fallback metrics and bitmaps.",
+   "fix": [
+    "packages/font/src/dynamic/fontLoads.ts"
+   ],
+   "size": "function",
+   "cause": "load event normalization drops quotes without decoding CSS escapes",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Wrapped atlas URLs come back truncated when atlasUrlsOf reads them",
+   "where": "packages/font/src/heldFontUrls.ts:40 (atlasUrlsOf)",
+   "severity": "low",
+   "scenario": "Register an atlas with a metrics URL copied with its trailing newline. Fetch accepts that URL by stripping the newline, and the registration succeeds. Reading atlasUrlsOf then returns an empty atlas URL because splitting on each newline treats the next field as empty.",
+   "fix": [
+    "packages/font/src/heldFontUrls.ts"
+   ],
+   "size": "function",
+   "cause": "URL pair uses a delimiter allowed in URL input",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "pathBounds mis-measures SVG outlines that use horizontal/vertical (H/V) commands, so a valid glyph bakes blank",
+   "where": "packages/font/src/dynamic/glyphRasterizer.ts:81 (pathBounds)",
+   "severity": "medium",
+   "scenario": "Supply a custom shaped outline such as `M0 0H1V-1H0Z` through the documented em-space SVG path interface. Path2D can fill the square, but the bounds pass groups the single operands into coordinate pairs and drops the final operand. Here it derives zero height, so rasterizePath returns a blank glyph.",
+   "size": "function",
+   "cause": "bounds calculation assumes every path operand is in an absolute coordinate pair",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Installed-font probing counts a web font the page loaded as an installed machine font",
+   "where": "packages/font/src/machineFonts.ts:68 (isInstalled)",
+   "severity": "medium",
+   "scenario": "Load a web font named Georgia on a machine without Georgia before calling registerAvailableFonts. The canvas uses the loaded face and the widths differ from the generic baselines, so Georgia is offered as an installed machine font even though local outline access cannot find it.",
+   "size": "design",
+   "cause": "canvas probe conflates document fonts and installed fonts",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "pathBounds misparses numbers with positive exponents (e.g. 1e+2) in SVG path data, corrupting the measured glyph bounds",
+   "where": "packages/font/src/dynamic/glyphRasterizer.ts:83 (pathBounds)",
+   "severity": "low",
+   "scenario": "Call the canvas rasterizer with the absolute em-space outline `M1e+0 0L2e+0 0L2e+0 1L1e+0 1Z` → the bounds scanner splits the exponents into separate numbers and returns an x minimum of 0, so the bitmap includes a full em of unnecessary width on the left. Path2D reads those same coordinates as x=1 through x=2.",
+   "size": "line",
+   "cause": "SVG number scanner omits positive exponent signs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -73,8 +521,35 @@
     "at": "2026-11-25T21:17:42.536Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 4163
  },
  "lines": 1320,
- "firstArea": "font_2"
+ "firstArea": "font_2",
+ "reviewAt": "57e30013e7c14d16bfe180500ff0d115a8e9eab0",
+ "fixMoves": [
+  {
+   "run": 750,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "5ad92a096fa1ebcf6d330c921b6d331186f8b68e",
+   "changed": true
+  },
+  {
+   "run": 767,
+   "after": 1,
+   "from": "5ad92a096fa1ebcf6d330c921b6d331186f8b68e",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "57e30013e7c14d16bfe180500ff0d115a8e9eab0",
+   "kept": 0.982,
+   "gained": 1
+  }
+ ]
 }

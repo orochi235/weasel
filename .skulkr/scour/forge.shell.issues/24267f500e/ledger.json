@@ -2,6 +2,7 @@
  "area": "forge.shell.issues",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/forge/src/shell/issues/IssuesPanel.tsx",
   "packages/forge/src/shell/issues/TrackedIssues.tsx",
   "packages/forge/src/shell/issues/issues.css",
   "packages/forge/src/shell/issues/issuesSection.tsx",
@@ -19,8 +20,10 @@
   "packages/forge/src/shell/routedTrial.ts",
   "packages/forge/src/shell/shell.css",
   "packages/forge/src/shell/storyChanges.ts",
+  "packages/forge/src/shell/storyFileLoads.ts",
   "packages/forge/src/shell/storyHosts.ts",
-  "packages/forge/src/shell/storyInstrument.tsx"
+  "packages/forge/src/shell/storyInstrument.tsx",
+  "packages/forge/src/shell/storyLoadStates.ts"
  ],
  "occasions": [
   {
@@ -78,6 +81,61 @@
    "at": "2026-12-05T21:09:19.157Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.37708260000000005,
+   "minutes": 1.4572500000000002,
+   "at": "2026-12-24T05:12:46.866Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3652033,
+   "minutes": 1.7252666666666667,
+   "at": "2026-12-24T05:14:45.417Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3888981,
+   "minutes": 1.62,
+   "at": "2026-12-24T05:16:28.574Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3789625,
+   "minutes": 1.6268833333333332,
+   "at": "2026-12-24T05:18:16.978Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3554701,
+   "minutes": 1.53745,
+   "at": "2026-12-24T05:19:58.243Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -595,6 +653,440 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Submitting an issue draft unmounts the form and discards title and description even when the browser blocks the GitHub tab, with no fallback link",
+   "where": "packages/forge/src/shell/issues/IssuesPanel.tsx (ReportForm.submit) / TrackedIssues.tsx (report)",
+   "severity": "low",
+   "scenario": "Browser popup blocker stops the new tab opened by report; the form has already unmounted and the title and description are gone",
+   "fix": [
+    "packages/forge/src/shell/issues/IssuesPanel.tsx",
+    "packages/forge/src/shell/issues/TrackedIssues.tsx"
+   ],
+   "cause": "form discarded without checking the tab opened",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.shell.info",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Switching between trials of the same story silently retargets an open issue draft",
+   "where": "packages/forge/src/shell/issues/IssuesPanel.tsx:114 (IssuesPanel)",
+   "severity": "medium",
+   "scenario": "Open two trials of one story with different configs, write an issue against the first, and focus the second while the form is open. The surrounding Issues section keys the panel by story ID, so the draft survives, but TrackedIssues reads the second trial on submit and links to its config. The draft should stay bound to the trial it describes or reset when its target changes.",
+   "fix": [
+    "packages/forge/src/shell/issues/issuesSection.tsx",
+    "packages/forge/src/shell/issues/TrackedIssues.tsx"
+   ],
+   "size": "function",
+   "cause": "report state is scoped to the story ID while its submission target follows trial focus",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.shell.info",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D16",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The report form tells isolated-story users to use mark tools that are unavailable",
+   "where": "packages/forge/src/shell/issues/IssuesPanel.tsx:84 (ReportForm)",
+   "severity": "low",
+   "scenario": "Start a report on an isolated story. Its frame instrument has no annotations capability, so holding Marks cannot make the mark rail available. The form still tells the reporter to draw on the trial with that rail. The instructions should match what the focused trial supports.",
+   "fix": [
+    "packages/forge/src/shell/issues/issuesSection.tsx",
+    "packages/forge/src/shell/issues/TrackedIssues.tsx"
+   ],
+   "size": "function",
+   "cause": "report instructions assume all instruments support annotations",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.shell.info",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D17",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A malformed date throws and takes down the issue list and report form",
+   "where": "packages/forge/src/shell/issues/IssuesPanel.tsx:49 (IssueList)",
+   "severity": "low",
+   "scenario": "The dev endpoint forwards an issue whose createdAt is an empty string, which passes its string-only validation. Intl.DateTimeFormat.format receives an invalid Date and throws during render. The panel should keep the issue link and reporting available when its date cannot be displayed.",
+   "size": "function",
+   "cause": "date formatting assumes a valid timestamp",
+   "confidence": "sure",
+   "fix": [
+    "packages/forge/src/shell/issues/IssuesPanel.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.shell.info",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D18",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Reporting can use the stale checkout metadata that the refresh was meant to replace",
+   "where": "packages/forge/src/shell/issues/TrackedIssues.tsx:51 (TrackedIssues)",
+   "severity": "medium",
+   "scenario": "List issues on branch A, switch to branch B, open Report and submit while the refresh is pending → the body still names branch A and its commit. Report should wait for the checkout lookup triggered by opening the form.",
+   "size": "function",
+   "cause": "answer identity omits refresh generation",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/issues/IssuesPanel.tsx",
+    "packages/forge/src/shell/issues/TrackedIssues.tsx"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "The fallback GitHub link submits an earlier draft after the form is edited",
+   "where": "packages/forge/src/shell/issues/IssuesPanel.tsx:121 (ReportForm)",
+   "severity": "medium",
+   "scenario": "Block the new tab, change the title or description and click the displayed GitHub link → GitHub receives the previous draft. The link should track the current draft or be invalidated by editing.",
+   "size": "function",
+   "cause": "fallback URL retained across edits",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/issues/IssuesPanel.tsx"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "An inline HTML comment in the report text can hide the report's reopen link",
+   "where": "packages/forge/src/shell/issues/tracker.ts:76 (closeBlocks)",
+   "severity": "low",
+   "scenario": "Write a description ending in a paragraph such as `Steps: <!-- notes` → the scanner misses the inline opener and GitHub treats the story, reopen link and checkout as part of the comment up to the screenshot placeholder's closing delimiter.",
+   "size": "function",
+   "cause": "only line-leading comment openers are recognized",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The Keys panel drops alternate keycaps from ordinary bindings",
+   "where": "packages/forge/src/shell/keys/keyRows.ts:86 (RowChips.addSpec)",
+   "severity": "medium",
+   "scenario": "The editing Delete action in packages/editing/src/actions/delete/delete.ts binds both Delete and Backspace on one spec → Keys shows only Delete for the direct binding, although either key works. The keymap path already emits a chip per keycap.",
+   "size": "function",
+   "cause": "single-key formatter used for a multi-key spec",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The Keys panel advertises a held Escape binding that cannot run inside a keymap",
+   "where": "packages/forge/src/shell/keys/keyRows.ts:72 (keymapChips)",
+   "severity": "low",
+   "scenario": "Install a keymap with the held Escape binding shape exercised in packages/routing/src/keymaps/createKeymapContribution.test.tsx → Keys advertises the hold as an action trigger, while plain Escape is reserved for closing the keymap. The gesture labels should use the same runnable bindings as the shortcut labels.",
+   "fix": [
+    "packages/routing/src/keymaps/describeKeymap.ts"
+   ],
+   "size": "function",
+   "cause": "fallback chips bypass reserved-key filtering",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The shared file load can reuse outcomes after an entry changes export",
+   "where": "packages/forge/src/shell/storyFileLoads.ts:20 (FileLoad)",
+   "severity": "medium",
+   "scenario": "Supply a new index for the same file and explicit story ID with a different export name, keeping the importer and setup stable → sourceKeys drops the old result, but requestFile in storyLoads.ts rejoins the shared load keyed only by the unchanged ID list. The cached outcome contains the ID so it reports no fault, and its previous publication never repeats. The trial stays pending instead of loading the new export.",
+   "fix": [
+    "packages/forge/src/shell/storyLoads.ts"
+   ],
+   "size": "function",
+   "cause": "shared preparation identity omits story source fields",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Invisible pending stories can still take keyboard focus",
+   "where": "packages/forge/src/shell/shell.css:43 (.fg-story[data-pending])",
+   "severity": "medium",
+   "scenario": "Tab through the workshop while an in-document trial with a button is mounted and awaiting readiness → its opacity is zero and pointer events are disabled, yet Tab can land on the invisible button and Enter can activate it. Pending controls need to stay out of keyboard interaction while preserving the visibility check required at mount.",
+   "fix": [
+    "packages/forge/src/shell/TrialHost.tsx"
+   ],
+   "size": "function",
+   "cause": "visual and pointer hiding leaves sequential keyboard focus enabled",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Existing index pages retain an obsolete page directory",
+   "where": "packages/forge/src/shell/storyFileLoads.ts:89 (sourceKeys)",
+   "severity": "low",
+   "scenario": "Add or rename an ordinary component without an explicit meta ID while a different component page is loaded. Its IndexBundle pages map keeps the old directory, because sourceKeys only incorporates non-default page IDs and the open page's own members. The existing page should receive the current directory for cross-component links.",
+   "size": "line",
+   "cause": "invalidation omits default page mappings",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Shelving a second frame under the same key strands the first iframe",
+   "where": "packages/forge/src/shell/keptFrame.ts:72 (shelve)",
+   "severity": "low",
+   "scenario": "Two workshop mounts restore the same trial ID and display the same story URL and generation. Unmount both under a shared React root in one commit in a browser supporting frame moves. The second cleanup overwrites the first shelf entry. The first microtask returns without removing its iframe or closing its channel, leaving a live iframe in the shelf.",
+   "fix": [
+    "packages/forge/src/shell/FrameView.tsx"
+   ],
+   "size": "design",
+   "cause": "module-wide slot keyed by workshop-local trial identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Ready keys equate shared and independent custom defaults",
+   "where": "packages/forge/src/shell/readyKey.ts:28 (readyKey)",
+   "severity": "low",
+   "scenario": "A custom control's default contains two fields pointing at one shared object. Edit it so the fields point at separate objects with equal contents. The ready key expands both fields independently in either case, so useStoryRegistry retains the old schema and the exposed default can preserve the old aliasing even after the new frame reports.",
+   "size": "function",
+   "cause": "graph identity discarded by ordered serialization",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Ready keys collapse distinct cyclic schema defaults into the same key",
+   "where": "packages/forge/src/shell/readyKey.ts:12 (orderedKey)",
+   "severity": "low",
+   "scenario": "Start with the cyclic list-item default exercised in packages/forge/src/protocol/schema.test.ts, where the second link points back to the item. Change that link to point to the links array itself. Both back edges become the same cycle tag, so the ready comparison treats the changed schema like the existing one even though consumers following the second link get a different object.",
+   "size": "function",
+   "cause": "cycle marker does not encode its target",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Keys classifies an ambient held key as a keystroke",
+   "where": "packages/forge/src/shell/keys/keyRows.ts:87 (RowChips.addSpec)",
+   "severity": "low",
+   "scenario": "The lab's snapshot chord is declared with `kind: 'keyHeld'` in `labChords.ts`. Its formatted text says Hold, but the row puts it among keystrokes and gives it the keystroke chip treatment. The same held spec inside a keymap goes in the gesture group.",
+   "size": "line",
+   "cause": "shortcut conversion accepts held keys as well as presses",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/keys/keyRows.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "An unfinished HTML block in the report text can hide the report's reopen link",
+   "where": "packages/forge/src/shell/issues/tracker.ts:61 (closeBlocks)",
+   "severity": "low",
+   "scenario": "Paste a reproduction snippet starting with a line containing <pre> and omit its closing tag. GitHub Markdown keeps the appended Story and Reopen lines inside the raw HTML block, so the Reopen line does not become a clickable Markdown link.",
+   "fix": [
+    "packages/forge/src/shell/issues/tracker.ts"
+   ],
+   "size": "function",
+   "cause": "block termination handles fences and comments only",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A report for a trial without annotations still enables the lab's marks",
+   "where": "packages/forge/src/shell/issues/IssuesPanel.tsx:87 (ReportForm)",
+   "severity": "low",
+   "scenario": "Open a report on an isolated story without marks in a lab that also has annotatable trials. The form tells the user to take a screenshot without drawing, but it forces the lab-wide marks on and exposes mark overlays on the other trials until the form closes.",
+   "fix": [
+    "packages/forge/src/shell/issues/IssuesPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "marks hold ignores the trial capability",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -613,8 +1105,39 @@
     "at": "2026-11-25T21:18:18.173Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2633
  },
  "lines": 1288,
- "firstArea": "forge.shell.part2_1"
+ "firstArea": "forge.shell.part2_1",
+ "reviewAt": "d04d9f4a36180a0e31b6fd72a494d18d54480e05",
+ "fixMoves": [
+  {
+   "run": 351,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "d9adc5b9c393d6e66591a2a9c9b565786f48c3c7",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d9adc5b9c393d6e66591a2a9c9b565786f48c3c7",
+   "to": "bdc31ec508f1c8d332a131d481998dd11a5b0c16",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bdc31ec508f1c8d332a131d481998dd11a5b0c16",
+   "to": "d04d9f4a36180a0e31b6fd72a494d18d54480e05",
+   "kept": 0.988,
+   "gained": 3
+  }
+ ]
 }

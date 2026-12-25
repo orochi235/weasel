@@ -4,6 +4,7 @@
  "files": [
   "packages/core/src/domains/paths/anchorData.ts",
   "packages/core/src/domains/paths/anchorMarkers.ts",
+  "packages/core/src/domains/paths/anchorSelectionOp.ts",
   "packages/core/src/domains/paths/anchorUnder.ts",
   "packages/core/src/domains/paths/editablePath.ts",
   "packages/core/src/domains/paths/index.ts",
@@ -24,6 +25,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.33198059999999996,
+   "minutes": 1.3061833333333333,
+   "at": "2026-12-24T04:55:35.831Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3610671,
+   "minutes": 1.4673166666666666,
+   "at": "2026-12-24T04:57:21.589Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3295593,
+   "minutes": 1.27525,
+   "at": "2026-12-24T04:58:45.891Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4162248,
+   "minutes": 1.8041666666666667,
+   "at": "2026-12-24T05:00:44.610Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3889094,
+   "minutes": 1.6281333333333332,
+   "at": "2026-12-24T05:02:28.300Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -48,6 +104,368 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "Selected anchor fill ignores the configured anchor stroke default",
+   "where": "packages/core/src/domains/paths/anchorMarkers.ts:55 (pathOverlayStyleOf)",
+   "severity": "low",
+   "scenario": "Set only anchorStroke to red and select an anchor. Its border is red, but its fill still uses the theme anchor color even though anchorFillSelected defaults to the anchor stroke color.",
+   "size": "line",
+   "cause": "selected fill defaults before the stroke override is applied",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/paths/anchorMarkers.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Splitting a variable-width stroke loses the interpolated width when the base width is omitted",
+   "where": "packages/core/src/domains/paths/anchorData.ts:54 (carryWidths)",
+   "severity": "medium",
+   "scenario": "Insert an anchor halfway along a segment between a width-5 anchor and an anchor inheriting the default stroke width of 1. The new anchor should have width 3 to preserve the taper. The blend instead uses NaN as the inherited width and the new anchor renders at width 1.",
+   "size": "line",
+   "cause": "width remapping uses a different fallback than vertexWidthFallbackOf",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/paths/anchorData.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "The anchor overlay can combine previews that the node renderer keeps separate",
+   "where": "packages/core/src/domains/paths/editablePath.ts:152 (previewedShape)",
+   "severity": "medium",
+   "scenario": "Two ongoing handles list the edited node in previewIds. The first supplies a moved pose and the second supplies data with a different path. publishPreviews.collect keeps the first handle's pose and committed data. The anchor overlay takes the first pose and second path, so its anchors mark geometry the renderer never draws.",
+   "fix": [
+    "packages/core/src/canvas/publishPreviews.ts",
+    "packages/core/src/domains/paths/editablePath.ts"
+   ],
+   "size": "function",
+   "cause": "independent first-answer searches for pose and data",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A path-edit extension can return a removal that silently discards its updates",
+   "where": "packages/core/src/domains/paths/pathEditExtension.ts:117 (PathEditOther)",
+   "severity": "low",
+   "scenario": "An extension builds an update for another node and adds remove: true when that node becomes redundant. Its return value can still include path and data. pathEditCommits applies only the deletion and ignores both updates. The type should express removal and update as mutually exclusive variants.",
+   "fix": [
+    "packages/core/src/canvas/deps/pathEditCommits.ts"
+   ],
+   "size": "design",
+   "cause": "deletion and update fields are independent optional properties",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Host-driven target changes reuse the previous path's anchor selection",
+   "where": "packages/core/src/domains/paths/pathEditState.ts:104 (createPathEditState)",
+   "severity": "medium",
+   "scenario": "Supply a PathEditHost that owns the editing id and leaves anchor selection to the canvas, as the host contract allows. Select anchor 2 on A, then have the host switch directly to selected node B and notify subscribers. The overlay and edit dep read B's id with A's anchor indices, so Delete can remove anchor 2 on B without selecting it there.",
+   "size": "design",
+   "cause": "canvas-owned selection is not associated with the host target id",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Path-only preview omits extension data changes and removals",
+   "where": "packages/core/src/domains/paths/pathEditExtension.ts:132 (FinishedPathEdit)",
+   "severity": "medium",
+   "scenario": "A finishEdit extension returns an others entry that changes a dependent node's paint data, or removes a dependent node whose constraint no longer applies. The edit commits that change, but the drag preview filters others to entries with a path and discards removals and data, despite FinishedPathEdit promising that the other changes are previewed with the edit.",
+   "fix": [
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/core/src/interactions/actions/editAnchorsDep.ts"
+   ],
+   "size": "design",
+   "cause": "the anchor edit preview only carries replacement paths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Inserting an anchor discards a blend of world and screen stroke widths",
+   "where": "packages/core/src/domains/paths/anchorData.ts:54 (carryWidths)",
+   "severity": "medium",
+   "scenario": "At a scale of 2, split a straight segment with stroke.width set to { px: 2 } and vertex widths 5 and unset. The old segment is 6 screen pixels wide at its midpoint, halfway between 10 and 2. The new midpoint inherits the 2-pixel base width because blending with the unresolved fallback produces NaN.",
+   "fix": [
+    "packages/core/src/domains/paths/anchorData.ts",
+    "packages/paint/src/vertexWidth.ts",
+    "packages/stroke/src/tessellate/vertexWidths.ts"
+   ],
+   "size": "design",
+   "cause": "mixed-unit interpolation is stored as an unset width",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A painter registered in another scene can disable editing of a plain rectangle",
+   "where": "packages/core/src/domains/paths/editablePath.ts:37 (drawsPoseAlone)",
+   "severity": "medium",
+   "scenario": "Open two canvases. Install a scene-scoped painter matching rect marks in the first, and leave the second using the rect fallback. A pose-only mark in the second still renders as a rectangle but classifyPathStorage refuses it because scopedShapeClaims examines the first canvas's painter too. The scene-backed edit lookup has the scene available and should use its painter order.",
+   "fix": [
+    "packages/core/src/domains/paths/editablePath.ts",
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/core/src/domains/paths/usePathEdit.ts"
+   ],
+   "size": "design",
+   "cause": "scene-backed classification uses a global conservative painter check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Reopening the same path with selected anchors can leave an extension mark selected",
+   "where": "packages/core/src/domains/paths/pathEditState.ts:137 (setSelectedAnchors)",
+   "severity": "medium",
+   "scenario": "Select an extension mark on a path, then call the canvas handle's setPathEdit with the same id and anchors [0]. useSceneCanvasPathEdit clears the mark only for a changed id, and the state accepts the anchor set alongside the mark. Delete prioritizes the still-selected mark over anchor 0.",
+   "fix": [
+    "packages/core/src/domains/paths/pathEditState.ts",
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts"
+   ],
+   "size": "function",
+   "cause": "mark exclusivity is enforced by one setter caller only",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Removing an extension leaves its invisible mark selected",
+   "where": "packages/core/src/domains/paths/pathEditState.ts:154 (setExtensions)",
+   "severity": "low",
+   "scenario": "Select an extension mark and update the canvas presets so its owner is removed while path edit remains open. The overlay stops drawing the mark, but Delete still takes the selected-mark branch and is disabled because the owner cannot be resolved. Reinstalling the preset revives that old selection. Dropping the owner should clear its mark selection.",
+   "fix": [
+    "packages/core/src/domains/paths/pathEditState.ts"
+   ],
+   "size": "function",
+   "cause": "extension replacement retains a selection owned by a removed extension",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A dense Spiro curve loses its point-kind markers",
+   "where": "packages/core/src/domains/paths/anchorMarkers.ts:137 (anchorMarkerCommands)",
+   "severity": "low",
+   "scenario": "Open a Spiro curve with adjacent points of different kinds and zoom out until their markers are less than 8 px apart. Every unselected point in the cluster becomes the same dot, even where the representation expressly supplied a point-kind shape. The public marker contract gives the representation control of those shapes.",
+   "size": "line",
+   "cause": "dense marker fallback takes precedence over representation shapes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Rounded paths gain editable anchors when their pose is stretched or skewed",
+   "where": "packages/core/src/domains/paths/editablePath.ts:82 (resolveEditablePathOf)",
+   "severity": "medium",
+   "scenario": "Open a data.path rounded rectangle under an affine skew and edit an anchor. pathInWorld uses pathThroughPoseFrame, which expands corner specs into drawn curve segments before path edit reads its anchors. This exposes the tangent endpoints of each fillet in place of the original corner and changes anchor numbering. An edit with tracked origins then remaps any original four-entry paint data using indices from the expanded outline.",
+   "fix": [
+    "packages/core/src/domains/paths/editablePath.ts",
+    "packages/core/src/canvas/deps/editAnchors.ts"
+   ],
+   "size": "design",
+   "cause": "editable anchor geometry is decoded from a topology-changing draw projection",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Document-space path reads include the view's scroll offset",
+   "where": "packages/core/src/domains/paths/nodeFrame.ts:98 (shownNodeOf)",
+   "severity": "medium",
+   "scenario": "Scroll a frame containing a rect-backed path and read it with reading set to document. The result shifts with the scroll because sceneViewPoseAdapter applies the offset. Consumers such as the finish-transform context's before reader get a different supposedly committed path when only the view scroll has changed.",
+   "fix": [
+    "packages/core/src/domains/paths/nodeFrame.ts",
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/core/src/canvas/deps/pathEditCommits.ts"
+   ],
+   "size": "design",
+   "cause": "document pose selection still composes through the view's child frame",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Shown path reads ignore the data portion of scene overrides",
+   "where": "packages/core/src/domains/paths/nodeFrame.ts:94 (shownNodeOf)",
+   "severity": "medium",
+   "scenario": "A rect-posed path node has a scene override that replaces its data.path while leaving its pose fixed. Painting reads the override through nodeAsShown, but the path-edit dep's getOutlinePath resolves shownNodeOf using the committed path. Outline-based interactions therefore inspect the old contour while the replacement is visible.",
+   "size": "function",
+   "cause": "shown read resolves pose overrides only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Extension mark callbacks miss the screen scale promised by their target contract",
+   "where": "packages/core/src/domains/paths/pathEditExtension.ts:39 (PathEditTarget.scale)",
+   "severity": "low",
+   "scenario": "A preset uses target.scale to suppress a mark when its gap to an anchor falls below a screen-pixel threshold. On a zoomed canvas, the marks callback receives a view and markAt receives a projection, but neither call supplies the promised scale field. The preset's fallback scale is used at every zoom.",
+   "fix": [
+    "packages/core/src/domains/paths/pathEditingOverlayLayer.ts",
+    "packages/path-tools/src/pathEdit/pathEditMarks.ts"
+   ],
+   "size": "line",
+   "cause": "callback targets omit the available view scale",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -66,8 +484,28 @@
     "at": "2026-11-25T21:14:50.895Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2282
  },
  "lines": 1198,
- "firstArea": "core.domains.paths_1"
+ "firstArea": "core.domains.paths_1",
+ "reviewAt": "2b458564b4cb8c1a88774153345e24c3e9dd16e6",
+ "fixMoves": [
+  {
+   "run": 572,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "to": "2b458564b4cb8c1a88774153345e24c3e9dd16e6",
+   "kept": 0.944,
+   "gained": 1
+  }
+ ]
 }

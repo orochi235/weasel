@@ -9,6 +9,7 @@
   "packages/ui/src/components/CurveEditor/functionCurve.ts",
   "packages/ui/src/components/CurveEditor/functionLayerTypes.ts",
   "packages/ui/src/components/CurveEditor/functionMarks.tsx",
+  "packages/ui/src/components/CurveEditor/gestureTarget.ts",
   "packages/ui/src/components/CurveEditor/hitTest.ts",
   "packages/ui/src/components/CurveEditor/index.ts"
  ],
@@ -67,6 +68,61 @@
    "minutes": 1.6596166666666667,
    "at": "2026-12-06T03:05:21.736Z",
    "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3131412,
+   "minutes": 1.1333,
+   "at": "2026-12-24T03:14:17.593Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2867999,
+   "minutes": 0.9954166666666667,
+   "at": "2026-12-24T03:15:21.877Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3072387,
+   "minutes": 1.0042833333333334,
+   "at": "2026-12-24T03:16:23.496Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.32037550000000004,
+   "minutes": 1.2134666666666667,
+   "at": "2026-12-24T03:17:38.132Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3308034,
+   "minutes": 1.2852000000000001,
+   "at": "2026-12-24T03:18:56.440Z",
+   "matcher": "claude-opus-5-6",
    "findings": 8
   }
  ],
@@ -537,6 +593,329 @@
      5
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "Grabbing a Bézier handle off center makes the handle jump toward the pointer instead of keeping the grab offset.",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:114 (handleGesture)",
+   "severity": "medium",
+   "scenario": "Press a few pixels above a handle on a rising segment and move one pixel horizontally. The handle also moves vertically to the pointer's y, changing the easing despite zero vertical travel. It should retain the initial grab offset, as the key drag does.",
+   "size": "function",
+   "cause": "absolute pointer position used as the handle center",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+    "packages/ui/src/components/CurveEditor/keyframeCurve.ts",
+    "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A drag already in progress can move over to a point that replaced the dragged one in the collection.",
+   "where": "packages/ui/src/components/CurveEditor/gestureTarget.ts:7 (trackedIndex)",
+   "severity": "medium",
+   "scenario": "During a key drag, a controlled timeline removes the grabbed key and inserts another at the same index in one update, keeping the other key objects. The missing identity falls back to the same index because the length stayed the same, and releasing applies the pending move to the replacement. The deleted target's gesture should edit nothing.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+    "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx",
+    "packages/ui/src/components/CurveEditor/gestureTarget.ts"
+   ],
+   "size": "design",
+   "cause": "unchanged list length treated as evidence of target continuity",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An upper function layer's curve hit test catches presses meant to delete an anchor on a lower layer.",
+   "where": "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx:115 (hitTest)",
+   "severity": "medium",
+   "scenario": "Right-click an unlocked lower-layer anchor that lies on an upper editable curve, away from its anchors, where a new upper anchor could be inserted. The upper layer reports a curve hit, so context-menu dispatch stops there. Its deletion handler ignores the curve hit, leaving the lower anchor in place. The insertion-only hit should leave the deletion event available to the lower anchor.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/layerDispatch.ts",
+    "packages/ui/src/components/CurveEditor/layerTypes.ts"
+   ],
+   "size": "design",
+   "cause": "insertion hit reused as context-menu ownership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Dragging an endpoint with a pinned x can move it past its neighbor.",
+   "where": "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:108 (withAnchorMoved)",
+   "severity": "medium",
+   "scenario": "An ordered layer has x positions [0.39, 0.395, 1], xClamp [0.39, 1], and a plot window [0.4, 1]. On a 300-pixel plot the first anchor is five pixels outside the window and can be grabbed at the edge. Drag it vertically, far enough to initiate a drag. Its x becomes 0.4, crossing its neighbor and leaving the list out of order. A pinned-x endpoint should retain its x here.",
+   "size": "function",
+   "cause": "endpoint pin clamped to the viewport ahead of ordering",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "When the layer sits outside the plot window, clicking empty space adds anchors that cannot be seen.",
+   "where": "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:191 (withEmptyInsert)",
+   "severity": "medium",
+   "scenario": "A 2D click-empty layer has xClamp [0, 0.3] and the editor pans to [0.5, 1]. Clicking x=0.7 inserts an anchor at x=0.3, outside the visible plot, and may consume the layer's last available point. With no intersection between its bounds and the plot, the layer should decline the insertion.",
+   "size": "function",
+   "cause": "sequential clamps without intersection validation",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Returning a key drag to its starting point can still change the key's time.",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:156 (keyGesture)",
+   "severity": "medium",
+   "scenario": "With a 100-pixel plot showing time 0–1, a key at 0.48, and snapX [0.5], drag the key away and release back at the exact press position. Release is still a move, so the snap commits time 0.5 even though the pointer returned to the start. Dropping where the drag started should leave the key untouched.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "snapping reapplied at zero displacement",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A strict function layer whose x clamp has zero width accepts an empty-space insert at an x that an existing anchor already has.",
+   "where": "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:199 (withEmptyInsert)",
+   "severity": "medium",
+   "scenario": "In a plot showing 0–1, set constrain to function and xClamp to [0.5, 0.5], then click twice at different y values on a newly empty layer. The default click-curve mode bootstraps through empty insertion, which creates two anchors at x=0.5 with different y values. The second insert should be rejected because the span cannot hold a second distinct x.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+   ],
+   "size": "function",
+   "cause": "strict insertion checks skipped when the computed gap is zero",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Returning the pointer to the press position during a handle drag previews the handle on the wrong segment.",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:125 (handleGesture)",
+   "severity": "medium",
+   "scenario": "Grab the handle on the segment into key B, insert a key before both segment endpoints while keeping B by identity, then move away and back to the press. The away move previews at B's new index, but returning restores a drag at the old index and previews the easing on the preceding key. Release retargets B again.",
+   "size": "function",
+   "cause": "the reset branch restores a stale segment index",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "When the layer's x clamp and the plot range don't overlap, dragging can move an anchor outside the plot.",
+   "where": "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:106 (withAnchorMoved)",
+   "severity": "medium",
+   "scenario": "Pan a plot to show x from 0 to 1 while a function layer is constrained to x from 2 to 3. In the default unordered mode, dragging a previously visible anchor as the window pans sends it to x=2, and clicking to insert in the window also creates an invisible anchor at x=2. No x satisfies both bounds, so the edit should leave x alone or decline insertion. Ordered curve presses already decline empty intersections.",
+   "size": "function",
+   "cause": "inverted intersection is fed to the clamp and empty insertion clamps ranges in sequence",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "When a clipped key re-sorts out of view, focus is left on a different key.",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:108 (followFocus)",
+   "severity": "medium",
+   "scenario": "Enable clip in a plot showing times 0 through 10 with keys at 2 and 5. Focus the first key and nudge it right with step.x=10. It sorts after the second key and is clipped, so the old focused index now names the key at 5. The next arrow edits that unrelated key. Focus should move to a stable editor target when the edited mark disappears.",
+   "size": "function",
+   "cause": "positional mark reuse and no focus fallback for a missing destination",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A 1D curve press can insert an anchor whose x duplicates that of a segment endpoint.",
+   "where": "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:132 (crowdedNeighbor)",
+   "severity": "low",
+   "scenario": "Set domain to '1d', use linear interpolation and draw a steep segment from plot (50,90) to (60,10). Click at (49,50), inside the curve radius and outside both anchor radii. The press clamps x to the left endpoint and inserts there because the non-strict gap is zero and the crowding comparison is strictly less than zero. The press should grab the existing neighbor per the crowding rule.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+   ],
+   "size": "line",
+   "cause": "zero gap excludes exact equality",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A clipped keyframe curve still selects segments when pressed in the hidden area outside the clip.",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:269 (buildKeyframeLayer)",
+   "severity": "medium",
+   "scenario": "Render a clipped timeline window beside another layer with a segment continuing beyond the plot's right edge. A press over the hidden continuation in the SVG can select that segment and claim the press from the layer beneath. The clipped curve should only take segment presses on its visible portion.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/keyframeCurve.ts"
+   ],
+   "size": "function",
+   "cause": "clipping applied to key and handle hit tests only",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A second arrow press before the next frame edits the wrong key after a reorder, because focus has not yet followed the moved key.",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:104 (followFocus)",
+   "severity": "medium",
+   "scenario": "Focus the first key at t=400 with a neighboring key at t=450 and a keyboard step of 100. Press Right to move the focused key to t=500. If a second Right event arrives after React renders but before the scheduled animation frame, the index-keyed DOM node still has focus at index 0 and now represents t=450. The second event nudges that other key instead of continuing to move the originally focused key.",
+   "size": "function",
+   "cause": "focus transfer deferred past the committed reorder",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -556,8 +935,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 3193
  },
  "lines": 999,
- "firstArea": "ui.components.CurveEditor_2"
+ "firstArea": "ui.components.CurveEditor_2",
+ "reviewAt": "6aaa862b3c93b12b52d1e28b90dbeff692a88515",
+ "fixMoves": [
+  {
+   "run": 364,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "569ac0fca503c05d4435c620e9bc7a28f7a0b137",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "569ac0fca503c05d4435c620e9bc7a28f7a0b137",
+   "to": "6aaa862b3c93b12b52d1e28b90dbeff692a88515",
+   "kept": 0.896,
+   "gained": 1
+  }
+ ]
 }

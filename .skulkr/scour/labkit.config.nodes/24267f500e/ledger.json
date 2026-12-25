@@ -6,8 +6,10 @@
   "packages/labkit/src/config/curveNode.ts",
   "packages/labkit/src/config/declarationEmit.fixture.ts",
   "packages/labkit/src/config/drawsOwn.ts",
+  "packages/labkit/src/config/enableFunctions.ts",
   "packages/labkit/src/config/fieldSweep.ts",
   "packages/labkit/src/config/fromPrefs.ts",
+  "packages/labkit/src/config/fromPrefsConditions.ts",
   "packages/labkit/src/config/headingLeaf.ts",
   "packages/labkit/src/config/index.ts",
   "packages/labkit/src/config/leaves.ts",
@@ -70,6 +72,61 @@
    "at": "2026-12-05T22:09:58.670Z",
    "matcher": "gpt-6.2-sol",
    "findings": 15
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3224831,
+   "minutes": 1.2158499999999999,
+   "at": "2026-12-24T02:11:05.179Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.291103,
+   "minutes": 1.13325,
+   "at": "2026-12-24T02:12:17.974Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.330202,
+   "minutes": 1.159,
+   "at": "2026-12-24T02:13:31.114Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.324241,
+   "minutes": 1.4597833333333334,
+   "at": "2026-12-24T02:15:03.308Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6451099,
+   "minutes": 2.94725,
+   "at": "2026-12-24T02:18:09.531Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -560,6 +617,349 @@
      5
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "A custom-rendered heading candidate blocks a later eligible candidate from filling the heading",
+   "where": "packages/labkit/src/config/headingLeaf.ts:30 (headingLeaf)",
+   "severity": "medium",
+   "scenario": "Mark two booleans as headings and give the first a custom renderer. The first passes prefFitsHeading but fails fits, so neither checkbox goes into the heading even though the second has a built-in compact control. The warning for the second incorrectly says the first took the heading.",
+   "fix": [
+    "packages/labkit/src/config/headingLeaf.ts"
+   ],
+   "size": "function",
+   "cause": "selection and final eligibility use different predicates",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Merging a prefs section can blend two map values instead of replacing one with the other",
+   "where": "packages/labkit/src/config/over.ts:63 (withOverValues)",
+   "severity": "medium",
+   "scenario": "Give an over PrefSection a colors map, with trial colors { a: 'red' } and lab colors { b: 'blue' }. The section is discarded for lookup and beside merges the records so the trial reads the extra b entry. The same declared map in a PrefGroup keeps the trial's map whole.",
+   "fix": [
+    "packages/labkit/src/config/over.ts"
+   ],
+   "size": "function",
+   "cause": "schema lookup only initialized for groups",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Copy settings drops over values declared with dotted section keys",
+   "where": "packages/labkit/src/config/over.ts:91 (overValuesIn)",
+   "severity": "medium",
+   "scenario": "An instrument is drawn over a PrefSection with the member 'view.grid', and the lab has stored { view: { grid: false } }. Copy settings as JSON drops view.grid because heldBy looks up the segment 'view' among members keyed by whole paths. The exported settings should include the stored false.",
+   "fix": [
+    "packages/labkit/src/config/over.ts"
+   ],
+   "size": "function",
+   "cause": "whole-path section members treated as segment-keyed children",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Importing prefs disables an outer section's switch when that switch sits in a nested section",
+   "where": "packages/labkit/src/config/fromPrefsConditions.ts:153 (sectionLeaves)",
+   "severity": "medium",
+   "scenario": "Give a section enableIf { path: 'on' } and put its false on checkbox in a nested section with no conditions. Prefs keeps the checkbox enabled so it can turn the outer section on. After configFromPrefs the outer condition is in above, and seated applies it to the checkbox without testing whether it reads that path.",
+   "fix": [
+    "packages/labkit/src/config/fromPrefsConditions.ts",
+    "packages/labkit/src/config/fromPrefs.ts"
+   ],
+   "size": "design",
+   "cause": "flattening preserves switch exceptions only for the immediate owner",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Prefs round-tripping adds valueless rows to config defaults",
+   "where": "packages/labkit/src/config/fromPrefs.ts:226 (configFromPrefs)",
+   "severity": "low",
+   "scenario": "Round-trip f.schema({ run: f.action(() => {}), on: f.boolean(false) }) through prefsFromConfig and configFromPrefs. The original defaults have only on, whereas the imported defaults also have an own run key with value undefined. Code checking for configured paths or enumerating the defaults now sees the button as a setting.",
+   "fix": [
+    "packages/labkit/src/config/fromPrefs.ts"
+   ],
+   "size": "line",
+   "cause": "default collection filters encoding but ignores valueless leaves",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Auto writes recognize object fields locally but miss them in the over schema",
+   "where": "packages/labkit/src/config/leaves.ts:47 (configLeafAt)",
+   "severity": "medium",
+   "scenario": "An instrument drawn over a prefs group containing an auto-capable object field style.width applies AUTO at style.width. applyConfigWrite drops the sentinel from its auto paths because prefLeafAt stops at the style object. The same object field in the local schema is found by schemaNodeAt and joins the auto paths.",
+   "fix": [
+    "packages/labkit/src/config/leaves.ts"
+   ],
+   "size": "function",
+   "cause": "local and over lookups descend to different depths",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Schema-scoped snapshots strip extra fields from object leaf values",
+   "where": "packages/labkit/src/config/over.ts:107 (heldBy)",
+   "severity": "medium",
+   "scenario": "An over schema describes an object leaf `style` with a `color` control, and its app stores `{ color: 'red', opacity: 0.5 }` for that leaf. The snapshot drops opacity even though the projection promises to keep leaf values whole.",
+   "size": "line",
+   "cause": "presence of children conflates object leaves with structural groups",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/config/over.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Auto writes register display-only rows as settings",
+   "where": "packages/labkit/src/config/leaves.ts:46 (configLeafAt)",
+   "severity": "low",
+   "scenario": "A config has a label keyed `note`. A config writer given `note` and the AUTO sentinel uses configLeafAt to decide whether to unpin a setting. It records `note` in autoPaths even though there is no value to resolve there. The same happens for a button or separator.",
+   "fix": [
+    "packages/labkit/src/config/leaves.ts"
+   ],
+   "size": "function",
+   "cause": "checks for a leaf rather than a value-holding leaf",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A sweep omits the slider's declared infinity stop",
+   "where": "packages/labkit/src/config/fieldSweep.ts:44 (fieldSweep)",
+   "severity": "medium",
+   "scenario": "Sweep f.number(0).range(0, 10).step(5).endless('never'). The slider can write Infinity at its extra stop, but the field sweep produces only 0, 5 and 10. A sweep over the field's offered values misses its explicitly declared 'never' setting.",
+   "size": "function",
+   "cause": "sweep construction ignores endless bounds",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A dotted union tag is written to the wrong property in the default",
+   "where": "packages/labkit/src/config/compound.ts:220 (compound.union)",
+   "severity": "medium",
+   "scenario": "Build `f.union('paint.type', { solid: f.object({ opacity: f.number(1) }) })`. The default contains a literal `'paint.type': 'solid'` property. Prefs looks at `paint.type` as a nested path, so it cannot identify the default variant, and switching variants writes a different object shape.",
+   "size": "design",
+   "cause": "literal tag assignment and value type disagree with prefs path semantics",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Hydrating a split setting replaces all of its choices with the scalar default",
+   "where": "packages/labkit/src/config/leaves.ts:34 (repairedConfig)",
+   "severity": "high",
+   "scenario": "Use the documented rail write adapter, `tree.configValueFor(value)`, to store separate widths by mode for `f.number(1).per('mode')`. A saved width such as `{ $by: 'mode', $in: { a: 2, b: 4 } }` reaches hydration. The repair treats the whole object as an invalid number and replaces it with 1. The prefs storage path instead repairs each choice within the scope.",
+   "size": "function",
+   "cause": "scalar repair applied to the stored scope wrapper",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A hidden alias still runs its enable predicate",
+   "where": "packages/labkit/src/config/enableFunctions.ts:31 (withEnableFunctions)",
+   "severity": "medium",
+   "scenario": "Give a target row a data `.showIf({ path: 'hasSelection', is: true })`, then add an alias whose enable predicate reads the selected object's lock state. With no selection the target hides the alias, but the condition fold checks only the alias node's own visibility and calls its enable predicate before prefs narrows the alias by the target. Building the rail or querying the alias can throw while that control is hidden.",
+   "fix": [
+    "packages/labkit/src/config/visible.ts",
+    "packages/labkit/src/config/railConditions.ts"
+   ],
+   "size": "function",
+   "cause": "visibility guard omits alias target conditions",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Importing a section with a switch inside a union leaves other variant fields enabled",
+   "where": "packages/labkit/src/config/fromPrefsConditions.ts:110 (sparedToward)",
+   "severity": "medium",
+   "scenario": "In a prefs section gated by `{ path: 'paint.on', is: true }`, put a union leaf `paint` whose current variant has an `on` checkbox and an `opacity` field. With `on` false, prefs spares the switch and disables opacity. The import exempts the union from the section's condition to reach its switch, but applies that condition to none of the variant's other fields.",
+   "size": "function",
+   "cause": "distributing a condition around a nested switch only handles object leaves",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Changing the suffix on a class-based number unit loses its conversion methods",
+   "where": "packages/labkit/src/config/numberNode.ts:45 (NumberNode.suffix)",
+   "severity": "medium",
+   "scenario": "Pass a class instance implementing `PrefFunctionUnit` with prototype methods for `toDisplay` and `fromDisplay`, then call `.suffix('°')`. Prefs explicitly supports prototype methods when resolving units. Spreading the instance to change its suffix removes both methods, so prefs treats the result as a linear unit without a scale and displays an invalid number. The same spread occurs when a suffix was set before `.unit(instance)` and the instance supplies none.",
+   "size": "function",
+   "cause": "spreading a unit discards its prototype",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -578,8 +978,39 @@
     "at": "2026-11-26T05:09:28.275Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3418
  },
  "lines": 928,
- "firstArea": "labkit.config_2"
+ "firstArea": "labkit.config_2",
+ "reviewAt": "69df338817197d63b1373cead6cab4bf20b9150f",
+ "fixMoves": [
+  {
+   "run": 393,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "cc4e70052fe572131f4c5bd60ea5a7a5f9fe515b",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "cc4e70052fe572131f4c5bd60ea5a7a5f9fe515b",
+   "to": "204927c806b346079aa8e466af7964d907280982",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "204927c806b346079aa8e466af7964d907280982",
+   "to": "69df338817197d63b1373cead6cab4bf20b9150f",
+   "kept": 0.91,
+   "gained": 2
+  }
+ ]
 }

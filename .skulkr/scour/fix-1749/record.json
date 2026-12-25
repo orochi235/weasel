@@ -1,0 +1,355 @@
+{
+ "run": 1749,
+ "areas": [
+  {
+   "area": "forge.shell.issues",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "774fafaf00e5e2d665694697a8714491da187751",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/issues/IssuesPanel.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/issues/IssuesPanel.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/issues/IssuesPanel.tsx",
+        "packages/forge/src/shell/issues/TrackedIssues.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/describeKeymap.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/keys/keyRows.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/keys/keyRows.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/issues/tracker.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/issues/tracker.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/readyKey.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/readyKey.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/FrameView.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/storyLoads.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed cdd23c6fdf (guided)",
+       "sha": "cdd23c6fdf"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 4ec2f480a7 (guided)",
+       "sha": "4ec2f480a7"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed df31787565 (guided)",
+       "sha": "df31787565"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 1bc56561a8 (guided)",
+       "sha": "1bc56561a8"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 1bc56561a8 (guided)",
+       "sha": "1bc56561a8"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 1bc56561a8 (guided)",
+       "sha": "1bc56561a8"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed c8ebcf8ae4 (guided)",
+       "sha": "c8ebcf8ae4"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed c8ebcf8ae4 (guided)",
+       "sha": "c8ebcf8ae4"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 64616162e6 (guided)",
+       "sha": "64616162e6"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 64616162e6 (guided)",
+       "sha": "64616162e6"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 29362eedb2 (guided)",
+       "sha": "29362eedb2"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 27be09a454 (guided)",
+       "sha": "27be09a454"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1749-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 165.91721666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "forge.shell.story",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "774fafaf00e5e2d665694697a8714491da187751",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyInstrument.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/StoryTrial.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/IndexTrial.tsx",
+        "packages/forge/src/shell/useRoute.ts",
+        "packages/forge/src/shell/Workshop.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/RouteKnobs.tsx",
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/Workshop.tsx",
+        "packages/forge/src/shell/StoryTrial.tsx",
+        "packages/forge/src/shell/RouteKnobs.tsx",
+        "packages/forge/src/shell/documentInstrument.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/StoryTrial.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/FrameView.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/FrameView.tsx",
+        "packages/forge/src/shell/frameActions.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/Crumbs.tsx",
+        "packages/forge/src/shell/Crumbs.css",
+        "packages/labkit/src/trial/Trial.less"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/frameLink.ts",
+        "packages/forge/src/story/forgeKeys.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 2729b800ce (guided)",
+       "sha": "2729b800ce"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 2729b800ce (guided)",
+       "sha": "2729b800ce"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 9752cf03e3 (guided)",
+       "sha": "9752cf03e3"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed aecc78206a (guided)",
+       "sha": "aecc78206a"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 603d79b877 (guided)",
+       "sha": "603d79b877"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 208fdafd44 (guided)",
+       "sha": "208fdafd44"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed f5f6ea52f4 (guided)",
+       "sha": "f5f6ea52f4"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 053d70b64e (guided)",
+       "sha": "053d70b64e"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed e1f58febaf (guided)",
+       "sha": "e1f58febaf"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 260fb32e2d (guided)",
+       "sha": "260fb32e2d"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1749-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 165.91793333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "774fafaf00e5e2d665694697a8714491da187751",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T06:36:04.657Z",
+ "landing": "main merged e34165c1b6 by hand",
+ "landedAt": "2026-12-25T07:08:43.000Z"
+}

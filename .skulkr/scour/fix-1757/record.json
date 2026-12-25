@@ -1,0 +1,461 @@
+{
+ "run": 1757,
+ "areas": [
+  {
+   "area": "audio.graph",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 17,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ec9896e3b186a2f54425d27af704012c3b65057e",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/graph/validate.ts",
+        "packages/audio/src/graph/wrapper.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/graph/validate.ts",
+        "packages/audio/src/graph/edits.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/createAudioGraph.ts",
+        "packages/audio/src/graph/edits.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/validate.ts",
+        "packages/audio/src/graph/edits.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/replace.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/replace.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/wrapper.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/wrapper.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/wrapper.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/edits.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/replace.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/transport.ts",
+        "packages/audio/src/graph/edits.ts",
+        "packages/audio/src/graph/wrapper.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/graph/edits.ts",
+        "packages/audio/src/graph/validate.ts",
+        "packages/audio/src/graph/createAudioGraph.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/validate.ts",
+        "packages/audio/src/graph/types.ts",
+        "packages/audio/src/graph/processors.ts",
+        "packages/audio/src/graph/edits.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/sources.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/playhead.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/graph/sources.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 35ce70ab14 (guided)",
+       "sha": "35ce70ab14"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed dd39a5d347 (guided)",
+       "sha": "dd39a5d347"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed dd39a5d347 (guided)",
+       "sha": "dd39a5d347"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed dd39a5d347 (guided)",
+       "sha": "dd39a5d347"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 57ebc99b40 (guided)",
+       "sha": "57ebc99b40"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 9ff8b92ff8 (guided)",
+       "sha": "9ff8b92ff8"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 54f5518dbf (guided)",
+       "sha": "54f5518dbf"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 54f5518dbf (guided)",
+       "sha": "54f5518dbf"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 54f5518dbf (guided)",
+       "sha": "54f5518dbf"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 54f5518dbf (guided)",
+       "sha": "54f5518dbf"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 54f5518dbf (guided)",
+       "sha": "54f5518dbf"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 54f5518dbf (guided)",
+       "sha": "54f5518dbf"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed f7dea2c0ce (guided)",
+       "sha": "f7dea2c0ce"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 54425be334 (guided)",
+       "sha": "54425be334"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 7f4a1f90fa (guided)",
+       "sha": "7f4a1f90fa"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 7f4a1f90fa (guided)",
+       "sha": "7f4a1f90fa"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 6105cdffb1 (guided)",
+       "sha": "6105cdffb1"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1757-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 118.82631666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "audio.inserts",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ec9896e3b186a2f54425d27af704012c3b65057e",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/inserts.ts",
+        "packages/audio/src/insertSlot.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/inserts.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/inserts.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/scheduler.ts",
+        "packages/audio/src/createAudioEngine.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/scheduler.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/scheduler.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/patternPlayer.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/patternPlayer.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/insertPlan.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/insertPump.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/oscillator.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/patternLoad.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/resumeWatch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 60101d80cd (guided)",
+       "sha": "60101d80cd"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 0723460b2d (guided)",
+       "sha": "0723460b2d"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 0723460b2d (guided)",
+       "sha": "0723460b2d"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 7c49ed9843 (guided)",
+       "sha": "7c49ed9843"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 7c49ed9843 (guided)",
+       "sha": "7c49ed9843"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 7c49ed9843 (guided)",
+       "sha": "7c49ed9843"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed f466dda50b (guided)",
+       "sha": "f466dda50b"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed f466dda50b (guided)",
+       "sha": "f466dda50b"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed a420b99b65 (guided)",
+       "sha": "a420b99b65"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 12598404a3 (guided)",
+       "sha": "12598404a3"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed a304491845 (guided)",
+       "sha": "a304491845"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 9ffba0fd92 (guided)",
+       "sha": "9ffba0fd92"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 5e798f1acb (guided)",
+       "sha": "5e798f1acb"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1757-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 118.82651666666666,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "ec9896e3b186a2f54425d27af704012c3b65057e",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T07:23:11.918Z",
+ "landing": "main merged b63f652741 by hand",
+ "landedAt": "2026-12-25T07:48:09.000Z"
+}

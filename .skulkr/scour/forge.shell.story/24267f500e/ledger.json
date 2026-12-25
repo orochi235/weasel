@@ -46,6 +46,61 @@
    "at": "2026-12-20T06:07:20.766Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2950354,
+   "minutes": 1.0509666666666666,
+   "at": "2026-12-24T03:18:03.524Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4322344,
+   "minutes": 2.0512166666666665,
+   "at": "2026-12-24T03:20:09.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4054182,
+   "minutes": 1.78935,
+   "at": "2026-12-24T03:22:02.798Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4616681,
+   "minutes": 1.8267166666666665,
+   "at": "2026-12-24T03:23:54.647Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5064411,
+   "minutes": 2.52045,
+   "at": "2026-12-24T03:26:28.908Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -186,6 +241,323 @@
      3
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "A generation change can briefly show an empty replacement iframe",
+   "where": "packages/forge/src/shell/FrameView.tsx:172 (FrameView)",
+   "severity": "low",
+   "scenario": "Reload a story after its frame has rendered while the view stays mounted. The generation change drops the old frame and inserts its replacement with data-pending, but the following effect runs in the same commit with pending=false from the previous document and removes the attribute. The replacement should stay hidden until it renders or faults.",
+   "fix": [
+    "packages/forge/src/shell/FrameView.tsx"
+   ],
+   "size": "function",
+   "cause": "pending state belongs to the view instead of the mounted document",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Narrow trial titles can hide the story name and breadcrumb controls",
+   "where": "packages/forge/src/shell/Crumbs.css:6 (.fg-crumbs)",
+   "severity": "medium",
+   "scenario": "Open a story with a long folder breadcrumb in a narrow trial and tab through its folder controls. The flex row clips at its end, with no wrapping or story-name priority, so the story name can disappear and the buttons can still receive focus while clipped. The title should identify the story and show any focused control.",
+   "fix": [
+    "packages/forge/src/shell/Crumbs.tsx",
+    "packages/forge/src/shell/Crumbs.css",
+    "packages/labkit/src/trial/Trial.less"
+   ],
+   "size": "design",
+   "cause": "clipping the whole interactive breadcrumb row",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Third-level globals never get a toolbar control",
+   "where": "packages/forge/src/shell/GlobalsToolbar.tsx:83 (GlobalsToolbar)",
+   "severity": "low",
+   "scenario": "Declare mode at the top level, contrast under mode, and palette under contrast. All three declarations participate in global resolution, but the toolbar only opens popovers for top-level parents and palette disappears from its lab-wide controls. Each valid parent should expose its children, or the declaration API should reject deeper nesting.",
+   "fix": [
+    "packages/forge/src/shell/globals.ts"
+   ],
+   "size": "design",
+   "cause": "the declaration allows nesting that the toolbar does not traverse",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Story answers receive different globals from the story they describe",
+   "where": "packages/forge/src/shell/StoryTrial.tsx:69 (StoryTrial)",
+   "severity": "medium",
+   "scenario": "Run a loaded story declaring dark mode inside a light workshop with an answers implementation that holds the supplied globals. TrialHost renders the story dark, but the answers implementation is sent light. The frame session sends its merged globals to answers, so the same story should receive its effective globals on the in-document path too.",
+   "fix": [
+    "packages/forge/src/shell/StoryTrial.tsx"
+   ],
+   "size": "line",
+   "cause": "the answer effect skips the story's own globals",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A comparison copy reports its render failure as the primary story's",
+   "where": "packages/forge/src/shell/StoryTrial.tsx:110 (StoryTrial)",
+   "severity": "medium",
+   "scenario": "Open a live comparison whose alternate mode or args throw while the main render succeeds. StoryCopy receives the same onError callback as the main StoryBody, so a caller monitoring the main trial receives an error with no way to distinguish the lens failure. Keep the copy's error in its own boundary.",
+   "fix": [
+    "packages/forge/src/shell/StoryTrial.tsx"
+   ],
+   "size": "line",
+   "cause": "the copy inherits the primary render's error reporter",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Framed story actions can be pressed before there is a story to receive them",
+   "where": "packages/forge/src/shell/FrameView.tsx:186 (FrameView)",
+   "severity": "medium",
+   "scenario": "Open an isolated trial whose instrument schema is already loaded, then immediately press an action in its params while its new iframe is still starting. The action callback is installed even when the link is null, so the press silently disappears. While the frame cannot handle a press, the control should be unavailable or the press should be delivered once it can handle it.",
+   "fix": [
+    "packages/forge/src/shell/FrameView.tsx",
+    "packages/forge/src/shell/frameActions.ts"
+   ],
+   "size": "design",
+   "cause": "action availability is independent of frame readiness",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Back can leave a trial on the story that replaced its index",
+   "where": "packages/forge/src/shell/IndexTrial.tsx:30 (IndexTrial)",
+   "severity": "medium",
+   "scenario": "Open an index in two trials, then click a story in one index while the URL names that index. The click replaces that trial, and its history entry records only an in-place swap. On Back, RouteOpener sees that the other trial still shows the index and returns without restoring the swapped trial. Back should restore the index in the trial the click changed.",
+   "fix": [
+    "packages/forge/src/shell/IndexTrial.tsx",
+    "packages/forge/src/shell/useRoute.ts",
+    "packages/forge/src/shell/Workshop.tsx"
+   ],
+   "size": "design",
+   "cause": "in-place history lacks a trial identity",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "URL reads discard JSON knob changes involving explicit undefined fields",
+   "where": "packages/forge/src/shell/RouteKnobs.tsx:54 (KnobSync)",
+   "severity": "medium",
+   "scenario": "A story uses a custom JSON knob whose default is an empty object and whose options distinguish an omitted field from an own field with value undefined. A link carrying the knob with that own field is valid and decodes with the field present. KnobSync compares it equal to the current empty object, skips the write, and rewrites the URL without the explicit field. The URL writer already preserves this distinction for JSON knobs.",
+   "fix": [
+    "packages/forge/src/shell/RouteKnobs.tsx",
+    "packages/forge/src/route/url.ts"
+   ],
+   "size": "function",
+   "cause": "URL reader and writer use different JSON equality",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A loaded story that initializes to null is initialized twice",
+   "where": "packages/forge/src/shell/StoryTrial.tsx:38 (StoryTrial)",
+   "severity": "low",
+   "scenario": "Open a loaded document instrument whose initializer returns null as its legitimate empty state. Labkit runs documentInstrument.initialState before mounting the trial, then StoryTrial treats that same null as evidence of an unseeded trial and calls the initializer again. An initializer may allocate or read external state even when its result is null. The trial should distinguish a provisional trial that needs seeding from one that has already initialized.",
+   "fix": [
+    "packages/forge/src/shell/StoryTrial.tsx",
+    "packages/forge/src/shell/documentInstrument.tsx"
+   ],
+   "size": "design",
+   "cause": "null conflates a valid state with missing initialization",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A story state intentionally cleared to null is seeded again when its trial body remounts",
+   "where": "packages/forge/src/shell/StoryTrial.tsx:38 (StoryTrial)",
+   "severity": "medium",
+   "scenario": "Use the Counter fixture's Clear button, which writes null, then remount the trial body over the same lab record. StoryTrial treats that stored null as an uninitialized provisional trial and writes the opening count back. The explicit clear should survive the remount.",
+   "fix": [
+    "packages/forge/src/shell/documentInstrument.tsx"
+   ],
+   "size": "design",
+   "cause": "null doubles as stored state and initialization sentinel",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Story initializers run before the knobs from a deep link are applied",
+   "where": "packages/forge/src/shell/RouteKnobs.tsx:55 (KnobSync)",
+   "severity": "medium",
+   "scenario": "Open the Counter fixture through a route with label=taps. A ready instrument opens with its default config and seeds the count from clicks. A provisional instrument likewise captures the config for its seed during the first StoryTrial render. The route changes the label to taps afterward, leaving an opening count of 6 where the initializer run with the linked config would give 4.",
+   "fix": [
+    "packages/forge/src/shell/Workshop.tsx",
+    "packages/forge/src/shell/StoryTrial.tsx",
+    "packages/forge/src/shell/RouteKnobs.tsx",
+    "packages/forge/src/shell/documentInstrument.tsx"
+   ],
+   "size": "design",
+   "cause": "route knobs applied as edits after trial initialization",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Replacing a story's config clears the trial's global pins",
+   "where": "packages/forge/src/shell/StoryTrial.tsx:60 (StoryTrial)",
+   "severity": "medium",
+   "scenario": "With a trial pinned to Dark, a story resets its own settings by calling setConfig with the empty path and a new config object. Labkit documents the empty path as replacing the whole config, and Forge's LiveCopies tests exercise that form. The guard allows it through and Labkit replaces the trial's config, dropping the pin along with the old story settings. The trial should keep its pin.",
+   "size": "function",
+   "cause": "reserved-key guard misses writes to the config root",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/frameLink.ts",
+    "packages/forge/src/story/forgeKeys.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A framed lens copy can paint two different themes",
+   "where": "packages/forge/src/shell/FrameView.tsx:192 (FrameView)",
+   "severity": "low",
+   "scenario": "Open a live lens over an isolated story that declares Dark while the lens globals request Light. The frame session applies the story's declaration, so the inner story renders Dark. The outer copy host gets Light through the same setup, so backgrounds or other host styling can disagree with the story. In-document copies merge the story declaration before styling their host.",
+   "fix": [
+    "packages/forge/src/shell/storyInstrument.tsx"
+   ],
+   "size": "function",
+   "cause": "outer frame host omits story-declared globals",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -209,13 +581,28 @@
  },
  "lines": 747,
  "firstArea": "forge.shell.part1_1",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
  "drifts": [
   {
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.948
+  },
+  {
+   "after": 3,
+   "from": "7952af4d1e7e8bd61fd3ecbccea6470104ac494c",
+   "to": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
+   "kept": 0.985
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 844,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "7952af4d1e7e8bd61fd3ecbccea6470104ac494c",
+   "changed": true
   }
  ]
 }

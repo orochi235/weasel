@@ -1,0 +1,403 @@
+{
+ "run": 1751,
+ "areas": [
+  {
+   "area": "ui.components.CurveEditor.functions",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "09eb78043fda02145a52cf946c083a0462d1486e",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+        "packages/ui/src/components/CurveEditor/keyframeCurve.ts",
+        "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeCurve.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+        "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx",
+        "packages/ui/src/components/CurveEditor/gestureTarget.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/layerDispatch.ts",
+        "packages/ui/src/components/CurveEditor/layerTypes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed eec1f1cb77 (guided)",
+       "sha": "eec1f1cb77"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 631d788df5 (guided)",
+       "sha": "631d788df5"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 631d788df5 (guided)",
+       "sha": "631d788df5"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 3b67fc8428 (guided)",
+       "sha": "3b67fc8428"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed dded4d0dca (guided)",
+       "sha": "dded4d0dca"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed aa92b2b22d (guided)",
+       "sha": "aa92b2b22d"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 158153eb6e (guided)",
+       "sha": "158153eb6e"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 158153eb6e (guided)",
+       "sha": "158153eb6e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed f37e380999 (guided)",
+       "sha": "f37e380999"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 4d81020980 (guided)",
+       "sha": "4d81020980"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 4d81020980 (guided)",
+       "sha": "4d81020980"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed d278699d35 (guided)",
+       "sha": "d278699d35"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1751-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 163.10825,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.InlineRange",
+   "ledgerCommit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "09eb78043fda02145a52cf946c083a0462d1486e",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.module.css",
+        "packages/ui/src/components/InlineRange/rangeDirection.ts",
+        "packages/ui/src/components/InlineRange/InlineRange.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.module.css"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 8f300ea4aa (guided)",
+       "sha": "8f300ea4aa"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 8f300ea4aa (guided)",
+       "sha": "8f300ea4aa"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 8f300ea4aa (guided)",
+       "sha": "8f300ea4aa"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed e010abac45 (guided)",
+       "sha": "e010abac45"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed e010abac45 (guided)",
+       "sha": "e010abac45"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed e010abac45 (guided)",
+       "sha": "e010abac45"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed e010abac45 (guided)",
+       "sha": "e010abac45"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed e7aeeb0ba2 (guided)",
+       "sha": "e7aeeb0ba2"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed aee3ce1da1 (guided)",
+       "sha": "aee3ce1da1"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed aee3ce1da1 (guided)",
+       "sha": "aee3ce1da1"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 0be89160b5 (guided)",
+       "sha": "0be89160b5"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 808b0f7a92 (guided)",
+       "sha": "808b0f7a92"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 808b0f7a92 (guided)",
+       "sha": "808b0f7a92"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 5f36725f41 (guided)",
+       "sha": "5f36725f41"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1751-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 163.10845,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "09eb78043fda02145a52cf946c083a0462d1486e",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T06:38:53.528Z",
+ "landing": "main merged fd44107689 by hand",
+ "landedAt": "2026-12-25T07:00:38.000Z"
+}

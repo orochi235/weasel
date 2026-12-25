@@ -1,0 +1,345 @@
+{
+ "run": 1746,
+ "areas": [
+  {
+   "area": "core.interactions.actions.deps",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "30d2555826b00775643615a2e210190c268e3870",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pagePlacement.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 2e4f0f983c (guided)",
+       "sha": "2e4f0f983c"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1746-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 209.4497,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.interactions.actions.part2",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "30d2555826b00775643615a2e210190c268e3870",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/selectionSubtree.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/selectionSubtree.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/selectionSubtree.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/interactions/actions/transformFinish.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transformFinish.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/planeInput.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/resizeOptions.ts",
+        "packages/editing/src/deps/resizePolicy.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/resolveOverlays.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/proposedNodes.ts",
+        "packages/core/src/interactions/actions/resolvePreviews.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/useActionSet.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed e84b0b7cec (guided)",
+       "sha": "e84b0b7cec"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed e84b0b7cec (guided)",
+       "sha": "e84b0b7cec"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed d2ebb5cc6a (guided)",
+       "sha": "d2ebb5cc6a"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 4b03cd9edb (guided)",
+       "sha": "4b03cd9edb"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 4b03cd9edb (guided)",
+       "sha": "4b03cd9edb"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 89dedab0a9 (guided)",
+       "sha": "89dedab0a9"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 3270637cef (guided)",
+       "sha": "3270637cef"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed e0a1b8b8ad (guided)",
+       "sha": "e0a1b8b8ad"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 8184d280db (guided)",
+       "sha": "8184d280db"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed f4aac7e804 (guided)",
+       "sha": "f4aac7e804"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1746-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 209.45003333333332,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.interactions.gestures.shared",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "30d2555826b00775643615a2e210190c268e3870",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/types.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/types.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/session.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/interactions/gestures/types.ts",
+        "docs/guide/content/reference/05-input/08-behaviors.md"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "docs/guide/content/reference/05-input/08-behaviors.md"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/resizeHandles.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/resizeHandles.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/geometry/autoPoseDescriptor.ts",
+        "packages/core/src/interactions/gestures/shared/originProjection.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/transform.ts",
+        "packages/core/src/interactions/gestures/shared/originProjection.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 4a64c7e8fb (guided)",
+       "sha": "4a64c7e8fb"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 4a64c7e8fb (guided)",
+       "sha": "4a64c7e8fb"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 4a64c7e8fb (guided)",
+       "sha": "4a64c7e8fb"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed e12f7b11b1 (guided)",
+       "sha": "e12f7b11b1"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed e12f7b11b1 (guided)",
+       "sha": "e12f7b11b1"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 7c9d7b474c (guided)",
+       "sha": "7c9d7b474c"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed e8f5a44f89 (guided)",
+       "sha": "e8f5a44f89"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed d724f0c1c6 (guided)",
+       "sha": "d724f0c1c6"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed d724f0c1c6 (guided)",
+       "sha": "d724f0c1c6"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1746-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 209.45035,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "30d2555826b00775643615a2e210190c268e3870",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T05:52:32.142Z",
+ "landing": "main merged 39850d000d by hand",
+ "landedAt": "2026-12-25T06:35:35.000Z"
+}

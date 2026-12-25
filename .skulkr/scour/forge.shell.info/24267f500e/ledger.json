@@ -11,8 +11,7 @@
   "packages/forge/src/shell/info/StoryInfoDialog.tsx",
   "packages/forge/src/shell/info/dossier.ts",
   "packages/forge/src/shell/info/infoItem.ts",
-  "packages/forge/src/shell/instrumentCache.ts",
-  "packages/forge/src/shell/issues/IssuesPanel.tsx"
+  "packages/forge/src/shell/instrumentCache.ts"
  ],
  "occasions": [
   {
@@ -70,6 +69,61 @@
    "at": "2026-12-05T15:13:38.800Z",
    "matcher": "claude-opus-5-5",
    "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3598725,
+   "minutes": 1.5332333333333334,
+   "at": "2026-12-24T06:09:57.115Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.33501380000000003,
+   "minutes": 1.3125333333333333,
+   "at": "2026-12-24T06:11:19.511Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3635144,
+   "minutes": 1.4579000000000002,
+   "at": "2026-12-24T06:12:50.069Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.40742110000000004,
+   "minutes": 1.8221166666666666,
+   "at": "2026-12-24T06:14:40.941Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.36004840000000005,
+   "minutes": 1.4545166666666667,
+   "at": "2026-12-24T06:16:10.300Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -129,6 +183,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D23"
    }
   },
   {
@@ -490,6 +548,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D24"
    }
   },
   {
@@ -513,6 +575,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D25"
    }
   },
   {
@@ -539,7 +605,11 @@
    },
    "fix": [
     "packages/forge/src/shell/issues/IssuesPanel.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D26"
+   }
   },
   {
    "id": "D19",
@@ -706,6 +776,326 @@
      5
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "Get Info hides arguments that the trial controls show after auto resolution",
+   "where": "packages/forge/src/shell/info/dossier.ts:97 (storyDossier)",
+   "severity": "medium",
+   "scenario": "An unpinned layout resolves to wide while the saved layout is compact. An argument with showIf testing for wide appears in the trial controls, which evaluate visibility against the resolved config. Get Info evaluates visibility against the saved config and omits the argument even though it prints wide for layout.",
+   "size": "line",
+   "cause": "visibility reads the unresolved config",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/info/dossier.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "A trial keeps using a pinned global option after the workshop disables it",
+   "where": "packages/forge/src/shell/globals.ts:152 (effectiveGlobals)",
+   "severity": "medium",
+   "scenario": "Pin a palette, then update the declarations so that palette is disabled while still listed. The lab selection falls back and the pin control forbids choosing the palette, but the stored pin still sends that palette to the story. The disabled pin should follow the lab.",
+   "size": "line",
+   "cause": "pin validation checks membership only",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A global can settle on a value the toolbar hides despite an enabled fallback",
+   "where": "packages/forge/src/shell/globals.ts:122 (labGlobals)",
+   "severity": "low",
+   "scenario": "Declare light and dark with light as the default. Let shows always admit dark and admit light only while the effective mode is dark. Starting at light, the first pass falls back to dark. The next pass retries light from the original offered value. The two-pass cap returns light, which the toolbar hides under the final globals. Keeping dark would yield an enabled selection.",
+   "size": "function",
+   "cause": "every pass reintroduces the original candidate",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Get Info reports encoded enum strings as the story's argument values",
+   "where": "packages/forge/src/shell/info/dossier.ts:104 (storyDossier)",
+   "severity": "medium",
+   "scenario": "A CSF story declares a numeric select with options 1 and 2. Labkit stores a string for the selected option, and the CSF renderer restores the number through restoreArg. Get Info takes the stored enum string and its encoded default directly from the schema. Both cells should reflect the corresponding numeric arguments.",
+   "fix": [
+    "packages/forge/src/csf/loadCsfModule.tsx",
+    "packages/forge/src/protocol/schema.ts"
+   ],
+   "size": "design",
+   "cause": "the dossier has no access to the story's argument decoding",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Get Info prints populated maps and sets as empty objects",
+   "where": "packages/forge/src/shell/info/StoryDossier.tsx:13 (printed)",
+   "severity": "low",
+   "scenario": "A story declares a native custom-config default containing a populated Map or Set. Forge can carry the collection through its schema, but JSON.stringify succeeds with {} for both populated and empty collections, so the dossier conceals their contents.",
+   "size": "function",
+   "cause": "structured formatting runs only when JSON serialization throws",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Removing the last Forge-only config key changes the story config identity",
+   "where": "packages/forge/src/shell/globals.ts:164 (storyConfig)",
+   "severity": "low",
+   "scenario": "A trial clears its last globals pin by removing the reserved group, leaving the same story-owned entries in a new config object. The early return skips comparison with the previous projected config and gives the story a new object for a Forge-only change.",
+   "size": "function",
+   "cause": "early return bypasses equality check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A replacement frame can inherit the previous frame's arg answers",
+   "where": "packages/forge/src/shell/instrumentCache.ts:110 (buildInstruments)",
+   "severity": "low",
+   "scenario": "Change the frame URL or reload an isolated story whose frame hid an arg for the focused trial. The instrument rebuilds, but its answer book still has the old hidden, disabled, and resolved values for that trial and config. When the replacement reports its schema, that schema can consult the old answers before the replacement reports its own.",
+   "size": "function",
+   "cause": "answer book keyed only by entry id",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Get Info displays no kind for inferred args",
+   "where": "packages/forge/src/shell/info/dossier.ts:101 (storyDossier)",
+   "severity": "low",
+   "scenario": "Open Get Info for a story declaring a numeric arg as f.value(3). The trial has a number control because resolveConfigSchema infers its kind. The dossier reads the original node's null kind and prints a dash in the Kind column.",
+   "size": "function",
+   "cause": "reads raw nodes after resolving schema",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/info/dossier.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "A dotted global key breaks the trial's config schema",
+   "where": "packages/forge/src/shell/globals.ts:183 (withGlobals)",
+   "severity": "medium",
+   "scenario": "Declare a global under the key theme.mode. The toolbar and Globals menu accept the key, but the pin schema installs it as a single leaf segment under $globals. Labkit's resolveShape rejects dotted segments and throws when the trial resolves the config schema.",
+   "size": "design",
+   "cause": "global key doubles as unchecked config path segment",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A global option named lab cannot be pinned",
+   "where": "packages/forge/src/shell/globals.ts:185 (withGlobals)",
+   "severity": "low",
+   "scenario": "Declare a theme with studio and lab options, with studio selected in the lab toolbar. The trial pin control adds a second option with the same lab value. Choosing the declared lab theme leaves the trial using studio because effectiveGlobals interprets that value as follow-the-lab.",
+   "size": "design",
+   "cause": "pin sentinel shares the option value namespace",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Get Info shows the default value for an auto arg that the story actually receives as undefined",
+   "where": "packages/forge/src/shell/info/dossier.ts:103 (storyDossier)",
+   "severity": "medium",
+   "scenario": "Declare a number arg with a default of 1 and `.auto()` without a resolver or auto value, as in Forge's schema tests, and unpin it. Labkit removes that path so the story can compute its own value from undefined. Get Info sees the missing path and prints 1 in the Value column.",
+   "fix": [
+    "packages/forge/src/shell/info/dossier.ts"
+   ],
+   "size": "function",
+   "cause": "an intentionally absent auto value is treated as a missing stored value",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "CSS variable reports can stay stale after a global change that only alters a stylesheet",
+   "where": "packages/forge/src/shell/hostConditions.ts:75 (useHostConditions)",
+   "severity": "medium",
+   "scenario": "Apply light and dark token values using the documented `target.style` API, with a mounted story whose DOM remains unchanged. Switch the global mode while the CSS variables panel is open. The CSS changes in the document head, but the watcher observes the host subtree, and the globals effect never requests a scan. The panel retains the old values until a later observed event.",
+   "fix": [
+    "packages/forge/src/shell/hostConditions.ts",
+    "packages/forge/src/shell/TrialHost.tsx"
+   ],
+   "size": "function",
+   "cause": "stylesheet updates occur outside the CSS variable watcher's observation scope",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An explicitly chosen app option is replaced by the chrome value",
+   "where": "packages/forge/src/shell/globals.ts:90 (followApp)",
+   "severity": "low",
+   "scenario": "A global that follows chrome also offers an explicit `app` mode. The lab control lists the generated App choice and the authored choice with the same value, and selecting the authored choice sends the chrome mode instead of `app`.",
+   "size": "design",
+   "cause": "chrome sentinel shares the option value namespace",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Get Info lists an alias arg whose target is hidden",
+   "where": "packages/forge/src/shell/info/dossier.ts:70 (shownAt)",
+   "severity": "low",
+   "scenario": "An in-document story config gives a conditional control an alias elsewhere in the panel. When the target's showIf fails, Labkit hides the alias too. Get Info still lists the alias because the node-only visibility check never visits the target.",
+   "size": "function",
+   "cause": "visibility check skips alias targets",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Closing Get Info leaves its schema evaluation and answer subscription active",
+   "where": "packages/forge/src/shell/info/StoryInfoDialog.tsx:39 (StoryInfoDialog)",
+   "severity": "low",
+   "scenario": "Close Get Info on a framed story, then edit its config or change its frame answers. The closed dialog still subscribes to the answer book, resolves the schema again, and evaluates the focused trial's automatic values and visibility. The same work occurs before the user has ever opened Info.",
+   "size": "function",
+   "cause": "dossier computation and subscription ignore open state",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -724,8 +1114,28 @@
     "at": "2026-11-25T21:18:09.344Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3015
  },
  "lines": 831,
- "firstArea": "forge.shell.part1_4"
+ "firstArea": "forge.shell.part1_4",
+ "reviewAt": "cf9ba8c266c9b045217273fcbd69c8a1278416e1",
+ "fixMoves": [
+  {
+   "run": 221,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "cf9ba8c266c9b045217273fcbd69c8a1278416e1",
+   "kept": 0.942,
+   "lost": 1
+  }
+ ]
 }

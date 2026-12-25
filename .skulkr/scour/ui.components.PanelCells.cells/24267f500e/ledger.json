@@ -1,0 +1,537 @@
+{
+ "area": "ui.components.PanelCells.cells",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/PanelCells/LabeledRow.tsx",
+  "packages/ui/src/components/PanelCells/ObjectLeaf.tsx",
+  "packages/ui/src/components/PanelCells/PanelCells.module.css",
+  "packages/ui/src/components/PanelCells/cells.tsx",
+  "packages/ui/src/components/PanelCells/conditions.ts",
+  "packages/ui/src/components/PanelCells/index.ts",
+  "packages/ui/src/components/PanelCells/model.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14354920000000002,
+   "minutes": 0.15783333333333333,
+   "at": "2026-12-23T23:03:47.664Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3613575,
+   "minutes": 1.6900833333333334,
+   "at": "2026-12-23T23:05:35.535Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.41809260000000004,
+   "minutes": 1.9954333333333332,
+   "at": "2026-12-23T23:07:46.579Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3326764,
+   "minutes": 1.2936833333333333,
+   "at": "2026-12-23T23:09:14.649Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3229936,
+   "minutes": 1.2974833333333333,
+   "at": "2026-12-23T23:10:46.005Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.34904959999999996,
+   "minutes": 1.4582,
+   "at": "2026-12-23T23:12:16.945Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Path writer clones arrays with iterable spread, so editing one index fills holes in a sparse array (and in nested arrays along the path) with own undefined entries",
+   "where": "packages/ui/src/components/PanelCells/model.ts:268 (path writer)",
+   "severity": "low",
+   "scenario": "Editing index 1 of [ , 'old'] creates an own property with value undefined at index 0; consumers that tell absent entries from explicit undefined see a change outside the edited property",
+   "fix": [
+    "packages/ui/src/components/PanelCells/model.ts"
+   ],
+   "size": "line",
+   "cause": "iterable spread used to clone arrays",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.PanelCells",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A fused flag cell is marked hidden only when all its flags are hidden and its per-segment properties carry no hidden state, so a hidden flag shown for inspection loses its hidden indicator when paired with a visible flag",
+   "where": "packages/ui/src/components/PanelCells/cells.tsx:116",
+   "severity": "low",
+   "scenario": "In the mode that keeps hidden preferences visible for inspection, a run mixing a conditionally hidden flag with a visible one presents the hidden flag like an ordinary visible flag, while the same flag on its own retains its hidden status",
+   "cause": "hidden state is computed for the whole fused cell and not passed per segment",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Multi-kind intersection can write an alias to the wrong path",
+   "where": "packages/ui/src/components/PanelCells/model.ts:252 (effectiveSections)",
+   "severity": "medium",
+   "scenario": "Two selected kinds expose an alias named `size` with identical number settings, one targeting `data.width` and the other `data.radius`. The intersection matches their alias keys and resolved leaf definitions, then hands the first kind's target path to the selection source for every record. Editing Size writes width on the radius-based node. The shared row needs a common target path or per-kind routing.",
+   "size": "line",
+   "cause": "intersection drops resolved target paths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PanelCells/model.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Root-level pairs can cross a section boundary",
+   "where": "packages/ui/src/components/PanelCells/model.ts:164 (flatten)",
+   "severity": "low",
+   "scenario": "Put a number leaf declaring a pair with a second number leaf at the root, with a named section between them in member order. Flattening collects both leaves into the same untitled run and pairs them. The same layout nested in a section keeps them separate because panelItems flushes at the intervening section.",
+   "size": "function",
+   "cause": "root leaves pooled across section boundaries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PanelCells/model.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Fusing toggle flags drops each flag's disabled reason",
+   "where": "packages/ui/src/components/PanelCells/cells.tsx:170 (FlagBar)",
+   "severity": "medium",
+   "scenario": "Pair two toggle booleans and disable just the second through `enableIf`, with its own `disabledReason`. The pair stays enabled overall, and the second segment receives only `disabled`. It loses its explanation and becomes unreachable from the keyboard, although the same field by itself stays focusable and explains the restriction. SegmentedBar accepts a reason per item.",
+   "size": "line",
+   "cause": "per-item disabled reason omitted",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Moving an object field into a heading removes its selection target",
+   "where": "packages/ui/src/components/PanelCells/ObjectLeaf.tsx:97 (ObjectLeaf)",
+   "severity": "medium",
+   "scenario": "Mark a boolean field as the heading control of a named section inside an object. The row is removed and the heading wrapper carries no selection attributes. In the schema preview, focusing or pressing that control can resolve to the enclosing object instead of the field, and selecting the field externally leaves its control unmarked. A panel's top-level heading control preserves the leaf's selection attributes.",
+   "size": "function",
+   "cause": "lifted control wrapper omits field attributes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Object bars lose selection marks for flags after the first",
+   "where": "packages/ui/src/components/PanelCells/ObjectLeaf.tsx:80 (ObjectLeaf)",
+   "severity": "low",
+   "scenario": "Place a paired Bold and Italic run in an object's bar section, then select Italic by its schema path in the preview. The bar cell uses just the run's first path, and barAttrs checks selection against only that path. The shared control receives no selection mark for Italic despite drawing it.",
+   "size": "function",
+   "cause": "fused cell discards member paths before marking",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PrefsBar/barNodes.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A shared action is pressed when only one kind's active condition holds",
+   "where": "packages/ui/src/components/PanelCells/conditions.ts:63 (conditionedSections)",
+   "severity": "medium",
+   "scenario": "Two selected kinds expose the same action at the same key. One schema declares it active while `data.armed` is true, the other while `data.busy` is true. Both records are armed and neither is busy. The action survives the intersection because activeIf is excluded from sameMeaning, and the union of active keys draws it pressed. The panel's all-record rule should account for both declarations.",
+   "size": "function",
+   "cause": "per-schema active keys are unioned",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PanelCells/conditions.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Resettable sections inside an object offer no section reset",
+   "where": "packages/ui/src/components/PanelCells/ObjectLeaf.tsx:100 (ObjectLeaf)",
+   "severity": "medium",
+   "scenario": "Set `resettable: true` on a named section containing two editable numbers inside an object leaf. After changing both values, the panel heading contains its title and any lifted heading control, with no reset for the section. Moving that same section outside the object gives it a heading reset through the panel's section renderer.",
+   "size": "design",
+   "cause": "object section rendering omits reset handling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Long unbroken row labels overlap the controls",
+   "where": "packages/ui/src/components/PanelCells/PanelCells.module.css:45 (.rowLabel)",
+   "severity": "low",
+   "scenario": "Use a localized label such as `Hintergrundfarbe` on a normal labeled text field. The label column is fixed at 64px. The single word can exceed the column and gap, and the label has no word-breaking or clipping behavior, so text extends into the controls column instead of staying readable in its own column.",
+   "size": "line",
+   "cause": "fixed label track lacks wrapping for long words",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Paired toggles can edit a readout object",
+   "where": "packages/ui/src/components/PanelCells/cells.tsx:89 (isFlagCell)",
+   "severity": "medium",
+   "scenario": "A schema puts two paired toggle booleans under a readout object. The field context inherits readout into ctx.pref, but flag detection and FlagBar use the original child schema. The fused bar therefore offers writes that the same fields drawn as ordinary controls would refuse.",
+   "size": "function",
+   "cause": "flag rendering uses the raw child schema",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PanelCells/objectField.tsx"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Canceling a flag sweep replaces mixed values with false",
+   "where": "packages/ui/src/components/PanelCells/cells.tsx:177 (FlagBar)",
+   "severity": "medium",
+   "scenario": "Select one underlined and one plain text node. Sweep across the mixed Underline segment so both become underlined, then cancel. SegmentedBar's multiple selection restores the initial set of on keys, which excluded Underline. FlagBar interprets its removal as a write of false to both nodes. Cancel should restore each node's original value.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentSweep.tsx"
+   ],
+   "size": "design",
+   "cause": "sweep rollback stores only aggregate on keys",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A kind's condition reads other kinds' records with its own defaults",
+   "where": "packages/ui/src/components/PanelCells/conditions.ts:60 (conditionedSections)",
+   "severity": "medium",
+   "scenario": "Two kinds share a Radius field with enableIf on data.editable. Both have absentIsDefault on Editable, with defaults true and false respectively. The first record omits Editable and the second stores true explicitly. Editable reads as true for both records under their respective schemas, but Radius is disabled because the second kind's judge applies its false default to the first record. Each condition read needs the schema of the record it reads.",
+   "fix": [
+    "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "schema and record selection crossed independently",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Soloing a flag leaves siblings with mixed values on in part of the selection instead of turning them off everywhere",
+   "where": "packages/ui/src/components/PanelCells/cells.tsx:180 (FlagBar)",
+   "severity": "medium",
+   "scenario": "Select two records with different Underline settings and Alt-click Strikethrough in their paired flag bar. Underline is missing from both the old on-list and the solo result, so the write loop never turns it off on the record that had it enabled. Solo should turn every other editable flag off on both records.",
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+   ],
+   "size": "function",
+   "cause": "binary membership diff loses mixed-to-off edits",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An object field lifted into a section heading loses its hidden mark",
+   "where": "packages/ui/src/components/PanelCells/ObjectLeaf.tsx:97 (ObjectLeaf)",
+   "severity": "medium",
+   "scenario": "With hidden fields exposed, a named object subsection has a heading toggle whose showIf is false. Its normal field row would use the rendered cell's hidden state to show a badge and hidden attributes. Lifting the same toggle into the title drops that state, so it looks like a normally visible field.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/ObjectLeaf.tsx"
+   ],
+   "size": "function",
+   "cause": "heading wrapper discards rendered cell metadata",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Conditions miss the defaults shown by nested object fields, so a condition is judged against a missing value while the panel displays the field's default",
+   "where": "packages/ui/src/components/PanelCells/conditions.ts:18 (selectionJudge)",
+   "severity": "medium",
+   "scenario": "A node holds an object with its weight field omitted, and weight declares default 1 and absentIsDefault true, as in the SelectionPanel absence coverage. The object control shows 1. A showIf comparing that same field to 1 fails because prefLeafAt does not resolve fields inside object leaves, so the condition receives undefined.",
+   "size": "function",
+   "cause": "default lookup only resolves top-level leaves",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Hidden fields fused into an object's bar lose their hidden marker",
+   "where": "packages/ui/src/components/PanelCells/ObjectLeaf.tsx:80 (ObjectLeaf)",
+   "severity": "medium",
+   "scenario": "Turn on the panel's keep-hidden mode with a field in an object bar hidden by showIf. renderCells reports the field hidden, but the bar adapter discards that flag and supplies only selection attributes. A hidden control appears as an ordinary visible control.",
+   "size": "function",
+   "cause": "object bar conversion drops hidden state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Keep-hidden mode marks a shared field hidden even when a selected kind shows it",
+   "where": "packages/ui/src/components/PanelCells/conditions.ts:62 (conditionedSections)",
+   "severity": "low",
+   "scenario": "Two kinds declare the same numeric field with different showIf predicates. Across the selected records the first predicate holds and the second fails. In keep-hidden mode the field survives the intersection but gets a hidden badge from the second kind, although the first selected kind shows it. This disagrees with the any-match policy used for entry visibility in the same function.",
+   "size": "function",
+   "cause": "hidden paths union across kinds despite any-match visibility",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.PanelCells",
+ "carried": {
+  "area": "ui.components.PanelCells",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2140516,
+    "minutes": 0.23343333333333333,
+    "at": "2026-11-27T00:30:42.157Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ],
+  "lines": 1860
+ },
+ "firstArea": "ui.components.PanelCells_1",
+ "reviewAt": "a750d5df73b496c37f81372a180e7c37eb734be3",
+ "fixMoves": [
+  {
+   "run": 467,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "5c9f421c6b71d8e82d3c10dba7a3f8af1e3c42c9",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "5c9f421c6b71d8e82d3c10dba7a3f8af1e3c42c9",
+   "to": "a750d5df73b496c37f81372a180e7c37eb734be3",
+   "kept": 0.935
+  }
+ ],
+ "lines": 900
+}
