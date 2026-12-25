@@ -49,13 +49,17 @@
   flex-direction: row;
 }
 
+/* Spelled out rather than in a :where(), so each outranks the :dir(rtl) side rules above, as it must: the block
+   direction does not turn with the line's. */
 .stereo[data-writing='rl'][data-side='left'],
-.stereo:where([data-writing='lr'], [data-writing='lr-up'])[data-side='right'] {
+.stereo[data-writing='lr'][data-side='right'],
+.stereo[data-writing='lr-up'][data-side='right'] {
   flex-direction: column-reverse;
 }
 
 .stereo[data-writing='rl'][data-side='right'],
-.stereo:where([data-writing='lr'], [data-writing='lr-up'])[data-side='left'] {
+.stereo[data-writing='lr'][data-side='left'],
+.stereo[data-writing='lr-up'][data-side='left'] {
   flex-direction: column;
 }
 
