@@ -8,7 +8,7 @@ import type { ToolOptionsSpec } from './toolOptions';
 
 const num = (over: object = {}) => ({ kind: 'number', name: 'N', description: '', default: 20, min: 0, max: 100, ...over }) as PrefNumber;
 const minimum = (read: PrefBoundReader) => read('minimum') as number;
-const tool = (id: string, children: PrefGroup['children'], share: Record<string, string> = {}) =>
+const tool = (id: string, children: PrefGroup['children'], share: Record<string, string | null> = {}) =>
   ({ id, options: { actionId: 'paint', prefs: { name: id, children }, share } satisfies ToolOptionsSpec });
 
 /** The leaf at `path` in the schema of `tools` mounted at `tools`, bounded as a form holding `values` bounds it. */
@@ -58,5 +58,26 @@ describe('a condition that tests another option', () => {
 
   it('goes from a shared option where it tests one a tool keeps', () => {
     expect(at([showing({ path: 'on' }, { size: 'size' })], 'shared.size')).toBeUndefined();
+  });
+});
+
+describe('an option shared apart from its group', () => {
+  const tipped = (showIf?: PrefCondition) => tool('brush', {
+    tip: { name: 'Tip', children: { size: num({ minAt: minimum, ...(showIf ? { showIf } : {}) }), on: num() } },
+    minimum: num(),
+  }, { 'tip.size': 'size' });
+
+  it('reads a bound from where the schema keeps the option it names', () => {
+    expect(boundedAt([tipped()], 'tools.shared.size', { tools: { brush: { minimum: 10 } } }).min).toBe(0);
+    const both = ['a', 'b'].map((id) => ({ ...tipped(), id, options: { ...tipped().options, share: { 'tip.size': 'size', minimum: 'floor' } } }));
+    expect(boundedAt(both, 'tools.shared.size', { tools: { shared: { floor: 10 } } }).min).toBe(10);
+  });
+
+  it('tests a sibling of its group where the schema keeps it, and drops one each tool keeps', () => {
+    const schema = (share: Record<string, string | null>) =>
+      prefLeaves(toolOptionsPrefs([{ ...tipped({ from: 'group', path: 'on' }), options: { ...tipped({ from: 'group', path: 'on' }).options, share } }], { base: 'tools' }));
+    expect(schema({ 'tip.size': 'size', 'tip.on': 'on' }).get('shared.size')!.showIf).toEqual({ from: 'group', path: 'on' });
+    expect(schema({ 'tip.size': 'size', tip: 'tip' }).get('shared.size')!.showIf).toEqual({ path: 'tools.shared.tip.on' });
+    expect(schema({ 'tip.size': 'size' }).get('shared.size')!.showIf).toBeUndefined();
   });
 });

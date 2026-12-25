@@ -181,8 +181,77 @@ function placeToolGroup(children: Record<string, PrefLeaf | PrefGroup>, toolId: 
   setOwn(at, last, placed);
 }
 
-/** A tool naming a shared key, by the option it names it for. */
-interface SharingTool { id: string; options: ToolOptionsSpec; key: string }
+/** A tool naming a shared key, by the path of the option it names it for. */
+interface SharingTool { id: string; options: ToolOptionsSpec; path: string }
+
+/** A node one tool keeps under a shared key with no dot, by its path among the tool's options. */
+interface SharedNode { key: string; node: PrefLeaf | PrefGroup; path: string }
+
+/** `toolId`'s options split by where each is kept: `own`, the group of those the tool keeps (`undefined` for none), and
+ *  `shared`, each node it keeps under a shared key. A group a share names goes whole, unless an entry names an option
+ *  inside it: then it is split, that option lifted out to its own key (or kept the tool's own, for `null`), the rest
+ *  kept where the group goes, and a group the split leaves empty dropped. */
+function splitToolOptions(toolId: string, options: ToolOptionsSpec): { own: PrefGroup | undefined; shared: SharedNode[] } {
+  const entries = Object.keys(options.share ?? {});
+  const inside = (path: string) => entries.some((entry) => entry.startsWith(`${path}.`));
+  const made = new Set<PrefGroup>();
+  const shared: SharedNode[] = [];
+  const root: PrefGroup = { ...options.prefs, children: {} };
+  const ownGroups = new Map<string, PrefGroup>([['', root]]);
+  const sharedGroups = new Map<string, PrefGroup>();
+  const parentOf = (key: string): [string, string] => {
+    const dot = key.lastIndexOf('.');
+    return [dot < 0 ? '' : key.slice(0, dot), key.slice(dot + 1)];
+  };
+  const keep = (node: PrefLeaf | PrefGroup, path: string): void => {
+    const slot = toolOptionSlot(toolId, options, path);
+    if (slot.owner !== toolId && Object.hasOwn(options.share ?? {}, path) && slot.key.includes('.')) {
+      throw new Error(`toolOptionsPrefs: ${toolId}'s option "${path}" is kept under "${slot.key}", and a prefs store reads a "." there as a group`);
+    }
+    const [parent, last] = parentOf(slot.key);
+    if (slot.owner === toolId) setOwn(ownGroups.get(parent)!.children, last, node);
+    else if (parent === '') shared.push({ key: slot.key, node, path });
+    else setOwn(sharedGroups.get(parent)!.children, last, node);
+  };
+  const walk = (group: PrefGroup, prefix: string): void => {
+    for (const [key, node] of Object.entries(group.children)) {
+      const path = prefix + key;
+      if (key.includes('.')) {
+        throw new Error(`toolOptionsPrefs: ${toolId}'s option "${path}" has a "." in its key, and a prefs store reads a "." there as a group`);
+      }
+      if (!isGroup(node) || !inside(path)) {
+        keep(node, path);
+        continue;
+      }
+      // Split: the group goes both where the tool keeps its own options and where its share puts it, each copy taking
+      // the options kept there.
+      const own: PrefGroup = { ...node, children: {} };
+      made.add(own);
+      ownGroups.set(path, own);
+      const [parent, last] = parentOf(path);
+      setOwn(ownGroups.get(parent)!.children, last, own);
+      const slot = toolOptionSlot(toolId, options, path);
+      if (slot.owner !== toolId) {
+        const there: PrefGroup = { ...node, children: {} };
+        made.add(there);
+        keep(there, path);
+        sharedGroups.set(slot.key, there);
+      }
+      walk(node, `${path}.`);
+    }
+  };
+  walk(options.prefs, '');
+  const pruned = (group: PrefGroup): boolean => {
+    for (const [key, child] of Object.entries(group.children)) {
+      if (isGroup(child) && made.has(child) && pruned(child)) Reflect.deleteProperty(group.children, key);
+    }
+    return Object.keys(group.children).length === 0;
+  };
+  return {
+    own: pruned(root) ? undefined : root,
+    shared: shared.filter(({ node }) => !(isGroup(node) && made.has(node) && pruned(node))),
+  };
+}
 
 /** Where `toolId`'s option at a path is kept under `base`. */
 const ownPlace = (toolId: string, options: ToolOptionsSpec, base: string) => (path: string): string => {
@@ -234,22 +303,15 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
     if (prior && deepEqual(prior, options)) continue;
     if (prior) throw new Error(`toolOptionsPrefs: two tools named "${tool.id}" declare different options`);
     seen.set(tool.id, options);
-    const own: Record<string, PrefLeaf | PrefGroup> = {};
-    for (const [key, leaf] of Object.entries(options.prefs.children)) {
-      const slot = toolOptionSlot(tool.id, options, key);
-      if (slot.key.includes('.')) {
-        throw new Error(`toolOptionsPrefs: ${tool.id}'s option "${key}" is kept under "${slot.key}", and a prefs store reads a "." there as a group`);
-      }
-      if (slot.owner === tool.id) setOwn(own, key, leaf);
-      else {
-        setOwn(shared, slot.key, Object.hasOwn(shared, slot.key) ? widened(slot.key, getOwn(shared, slot.key)!, leaf) : leaf);
-        declared.set(slot.key, [...(declared.get(slot.key) ?? []), leaf]);
-        naming.set(slot.key, [...(naming.get(slot.key) ?? []), { id: tool.id, options, key }]);
-      }
+    const split = splitToolOptions(tool.id, options);
+    for (const { key, node, path } of split.shared) {
+      setOwn(shared, key, Object.hasOwn(shared, key) ? widened(key, getOwn(shared, key)!, node) : node);
+      declared.set(key, [...(declared.get(key) ?? []), node]);
+      naming.set(key, [...(naming.get(key) ?? []), { id: tool.id, options, path }]);
     }
-    if (Object.keys(own).length > 0) {
+    if (split.own) {
       const place = { at: ownPlace(tool.id, options, base), group: '', placed: joinedPath(base, tool.id) };
-      placeToolGroup(children, tool.id, placedGroup({ ...options.prefs, children: own }, place), places);
+      placeToolGroup(children, tool.id, placedGroup(split.own, place), places);
     }
   }
   for (const [key, value] of Object.entries(spec.shared ?? {})) {
@@ -258,8 +320,11 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
     setOwn(shared, key, withHostDefault(key, leaf, declared.get(key) ?? [], value));
   }
   for (const [key, tools] of naming) {
-    const place = { at: sharedPlace(tools, base), group: '', placed: joinedPath(base, SHARED_TOOL_OPTIONS) };
-    setOwn(shared, key, placedNode(getOwn(shared, key)!, place, tools[0]!.key, key));
+    // A node lifted out of a group reads the options of that group as its siblings.
+    const path = tools[0]!.path;
+    const dot = path.lastIndexOf('.');
+    const place = { at: sharedPlace(tools, base), group: dot < 0 ? '' : path.slice(0, dot), placed: joinedPath(base, SHARED_TOOL_OPTIONS) };
+    setOwn(shared, key, placedNode(getOwn(shared, key)!, place, path.slice(dot + 1), key));
   }
   if (Object.keys(shared).length > 0) {
     children[SHARED_TOOL_OPTIONS] = { name: 'Shared', description: 'Settings every tool naming them uses.', children: shared };

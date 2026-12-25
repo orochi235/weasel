@@ -338,7 +338,7 @@ their values; the canvas tunes the actions from them while the tool is live. Sha
 |---|---|---|
 | `actionId` | `string | readonly string[]` | The actions the options are params of. A leaf is the param of its key; a leaf in a group, the param nested at its path (`{ tip: { size } }`). |
 | `prefs` | `PrefGroup` | The options with their bounds and defaults. |
-| `share` | `ToolOptionShare` | For some top-level options, a shared key every tool naming it reads and writes, or `null` for one kept per tool. |
+| `share` | `ToolOptionShare` | For some options, by path, a shared key every tool naming it reads and writes, or `null` for one kept per tool. A group's leaves go with it unless a longer entry names one (`tip.size`), which lifts it out to its own key or keeps it the tool's own. |
 | `size` | `ToolOptionStep` | The option `[` and `]` step. |
 | `strength` | `ToolOptionStep` | The option Shift+`[` and Shift+`]` step. |
 

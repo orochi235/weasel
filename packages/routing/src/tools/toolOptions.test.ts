@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PrefNumber } from '@weasel-js/prefs-schema';
 import type { ImmediateInvoker } from '../interactions/actions/invoker';
 import { defineTool } from './defineTool';
-import { createToolOptionValues, heldToolOptions, keepToolOptions, setToolOption, steppedOption, toolOptionParams, withToolOptionDefault, type ToolOptionsSpec } from './toolOptions';
+import { createToolOptionValues, heldToolOptions, keepToolOptions, setToolOption, SHARED_TOOL_OPTIONS, steppedOption, toolOptionParams, toolOptionSlot, withToolOptionDefault, type ToolOptionsSpec } from './toolOptions';
 import { toolOptionSteps, WHEEL_SIZE_BURST_MS, WHEEL_SIZE_STEP_PX } from './toolOptionSteps';
 
 const OPTIONS: ToolOptionsSpec = {
@@ -186,7 +186,7 @@ describe('a label among the options', () => {
 });
 
 describe('an option in a group', () => {
-  const tipped = (share?: Record<string, string>): ToolOptionsSpec => ({
+  const tipped = (share?: Record<string, string | null>): ToolOptionsSpec => ({
     actionId: 'brush',
     prefs: {
       name: 'Brush',
@@ -235,6 +235,27 @@ describe('an option in a group', () => {
     keepToolOptions('b', options, values, { tip: { size: 7 } });
     expect(values.get('shared')).toEqual({ tip: { size: 7 } });
     expect(toolOptionParams('other', options, values).tip).toEqual({ size: 7 });
+  });
+
+  it('is shared apart from its group by an entry at its path, the group’s other options kept the tool’s own', () => {
+    const options = tipped({ 'tip.size': 'size' });
+    expect(toolOptionSlot('b', options, 'tip.size')).toEqual({ owner: SHARED_TOOL_OPTIONS, key: 'size' });
+    expect(toolOptionSlot('b', options, 'tip')).toEqual({ owner: 'b', key: 'tip' });
+    expect(toolOptionSlot('b', options, 'flow')).toEqual({ owner: 'b', key: 'flow' });
+    const values = createToolOptionValues();
+    keepToolOptions('b', options, values, { flow: 2, tip: { size: 7 } });
+    expect(values.get('shared')).toEqual({ size: 7 });
+    expect(values.get('b')).toEqual({ flow: 2 });
+  });
+
+  it('decides by the longest entry naming it or a group holding it, a `null` keeping it the tool’s own', () => {
+    const options = tipped({ tip: 'brush', 'tip.size': null });
+    expect(toolOptionSlot('b', options, 'tip.size')).toEqual({ owner: 'b', key: 'tip.size' });
+    expect(toolOptionSlot('b', options, 'tip.width')).toEqual({ owner: SHARED_TOOL_OPTIONS, key: 'brush.width' });
+    expect(toolOptionSlot('b', options, 'tipx')).toEqual({ owner: 'b', key: 'tipx' });
+    const lifted = tipped({ tip: 'brush', 'tip.size': 'size' });
+    expect(toolOptionSlot('b', lifted, 'tip.size')).toEqual({ owner: SHARED_TOOL_OPTIONS, key: 'size' });
+    expect(toolOptionSlot('b', lifted, 'tip.size.x')).toEqual({ owner: SHARED_TOOL_OPTIONS, key: 'size.x' });
   });
 });
 
