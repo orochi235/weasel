@@ -1,24 +1,55 @@
 import { nodeGates, type Bounds, type NodeId, type SceneNode, type SnapCollect, type AnyScene } from '@weasel-js/core';
-import { siblingIds } from '../guides/alignment/sceneBounds';
-
-function visibleRoots(scene: AnyScene): readonly NodeId[] {
-  const gates = nodeGates(scene);
-  return scene.roots.filter((id) => !gates.hidden(id));
-}
 
 /** Which nodes may be targets; one that fails offers no lines or gaps. */
 export type TargetFilter = (node: SceneNode<unknown, string, unknown>) => boolean;
 
-/** The nodes a gesture's subject lines up with: its siblings when it is
- *  nodes, else the scene's visible top-level nodes, as for a point gesture or
- *  a guide being moved. */
-function targetIds(scene: AnyScene, exclude: readonly string[], filter?: TargetFilter): readonly NodeId[] {
-  const nodes = exclude.filter((id) => scene.get(id as NodeId) !== undefined) as NodeId[];
-  const ids = nodes.length > 0
-    ? siblingIds(scene, nodes)
-    : visibleRoots(scene).filter((id) => !exclude.includes(id));
-  if (!filter) return ids;
-  return ids.filter((id) => {
+/** What of a query decides its targets. */
+type TargetQuery = Pick<SnapCollect, 'ids' | 'parent' | 'exclude'>;
+
+/** The nodes a gesture lines up with before exclusion: the siblings of its
+ *  subject when that is nodes (`q.ids`), else the children of the container
+ *  an insert lands in (`q.parent`), else the scene's top-level nodes, as for a
+ *  point gesture or a guide being moved, whose id is no node. */
+function scopeOf(scene: AnyScene, q: TargetQuery): readonly NodeId[] {
+  const parents = new Set<NodeId | null>();
+  for (const id of q.ids ?? []) {
+    const node = scene.get(id as NodeId);
+    if (node !== undefined) parents.add(node.parent);
+  }
+  if (parents.size === 0 && q.parent !== undefined && scene.get(q.parent as NodeId) !== undefined) parents.add(q.parent as NodeId);
+  if (parents.size === 0) return scene.roots;
+  const out: NodeId[] = [];
+  for (const parent of parents) out.push(...(parent === null ? scene.roots : scene.childrenOf(parent)));
+  return out;
+}
+
+/** What offers no targets: everything `exclude` names with its subtree as it
+ *  stands now, and the containers holding any of it, whose boxes move with it. */
+function excludedOf(scene: AnyScene, exclude: readonly string[]): Set<NodeId> {
+  const out = new Set<NodeId>();
+  const named = exclude.filter((id) => scene.get(id as NodeId) !== undefined) as NodeId[];
+  const stack = [...named];
+  while (stack.length > 0) {
+    const id = stack.pop()!;
+    if (out.has(id)) continue;
+    out.add(id);
+    stack.push(...scene.childrenOf(id));
+  }
+  for (const id of named) {
+    for (let at = scene.get(id)?.parent ?? null; at !== null && !out.has(at); at = scene.get(at)?.parent ?? null) out.add(at);
+  }
+  return out;
+}
+
+/** The nodes a gesture's subject lines up with ({@link scopeOf}), less the
+ *  excluded ({@link excludedOf}) and the hidden. Excluding a node only removes
+ *  targets: it never moves the scope. */
+function targetIds(scene: AnyScene, q: TargetQuery, filter?: TargetFilter): readonly NodeId[] {
+  const excluded = excludedOf(scene, q.exclude);
+  const gates = nodeGates(scene);
+  return scopeOf(scene, q).filter((id) => {
+    if (excluded.has(id) || gates.hidden(id)) return false;
+    if (!filter) return true;
     const node = scene.get(id);
     return node !== undefined && filter(node);
   });
@@ -28,12 +59,12 @@ function targetIds(scene: AnyScene, exclude: readonly string[], filter?: TargetF
  *  none from a host that measures no boxes. */
 export function targetBoxes(q: SnapCollect, scene: AnyScene, filter?: TargetFilter): Bounds[] {
   const drawn = q.drawnBox;
-  return drawn ? targetIds(scene, q.exclude, filter).flatMap((id) => (q.drawnAs?.(id) === null ? [] : drawn(id) ?? [])) : [];
+  return drawn ? targetIds(scene, q, filter).flatMap((id) => (q.drawnAs?.(id) === null ? [] : drawn(id) ?? [])) : [];
 }
 
 /**
  * `derive` over the query's target boxes, kept while the scene's version, the
- * excluded ids, what the view draws and the session's `drawnBox` stand still: a drag asks every
+ * subject, the container, the excluded ids, what the view draws and the session's `drawnBox` stand still: a drag asks every
  * frame, and nothing it reads changes until it commits. Each session measures
  * its boxes through a `drawnBox` of its own, at the zoom and stroke setting it
  * began with, so a later gesture never reuses boxes an earlier one measured.
@@ -41,17 +72,17 @@ export function targetBoxes(q: SnapCollect, scene: AnyScene, filter?: TargetFilt
 export function cachedPerScene<T>(
   derive: (boxes: readonly Bounds[]) => T, filter?: TargetFilter,
 ): (q: SnapCollect) => T | null {
-  let key: { scene: AnyScene; version: number; exclude: string; drawnBox: SnapCollect['drawnBox']; drawn: number | undefined } | null = null;
+  let key: { scene: AnyScene; version: number; scope: string; drawnBox: SnapCollect['drawnBox']; drawn: number | undefined } | null = null;
   let value: T | null = null;
   return (q) => {
     const scene = q.scene;
     if (!scene) return null;
     const version = scene.getVersion();
-    const exclude = q.exclude.join('\n');
-    if (key === null || key.scene !== scene || key.version !== version || key.exclude !== exclude
+    const scope = `${q.exclude.join('\n')}\0${(q.ids ?? []).join('\n')}\0${q.parent ?? ''}`;
+    if (key === null || key.scene !== scene || key.version !== version || key.scope !== scope
       || key.drawnBox !== q.drawnBox || key.drawn !== q.drawnGeneration) {
       value = derive(targetBoxes(q, scene, filter));
-      key = { scene, version, exclude, drawnBox: q.drawnBox, drawn: q.drawnGeneration };
+      key = { scene, version, scope, drawnBox: q.drawnBox, drawn: q.drawnGeneration };
     }
     return value;
   };
