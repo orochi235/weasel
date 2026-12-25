@@ -35,6 +35,13 @@ describe('mainChain', () => {
     expect(mainChain({ stages, wires }).length).toBeGreaterThan(1);
   });
 
+  it('walks a linear chain of 15,000 stages, deeper than a recursive walk fits', () => {
+    const ids = Array.from({ length: 15_000 }, (_, i) => `s${i}`);
+    const stages = ids.map((id) => ({ id, title: id, inputs: [{ id: 'in', type: 'image' }], outputs: [{ id: 'out', type: 'image' }] }));
+    const wires = ids.slice(1).map((b, i) => ({ from: { stage: ids[i]!, port: 'out' }, to: { stage: b, port: 'in' } }));
+    expect(mainChain({ stages, wires })).toEqual(ids);
+  });
+
   it('is empty for an empty pipeline', () => {
     expect(mainChain({ stages: [], wires: [] })).toEqual([]);
   });

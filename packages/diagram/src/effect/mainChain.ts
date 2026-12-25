@@ -6,6 +6,29 @@ import type { EffectPipeline, EffectStage } from './types';
 /** How many stages `mainChain` walks before it stops looking past a loop. */
 const WALK_BUDGET = 20_000;
 
+/** A path as a list: its first stage, then the path on from there. */
+interface Path {
+  id: string;
+  rest: Path | null;
+  length: number;
+}
+
+/** A stage the walk is in: what it leads to, how many of those it has walked, and the longest path found on from it. */
+interface Step {
+  id: string;
+  next: readonly string[];
+  k: number;
+  tail: Path | null;
+  cut: boolean;
+}
+
+const lengthOf = (p: Path | null): number => p?.length ?? 0;
+
+function holds(p: Path | null, id: string): boolean {
+  for (let at = p; at !== null; at = at.rest) if (at.id === id) return true;
+  return false;
+}
+
 /** Stage ids of the longest path over data wires, sources first. */
 export function mainChain(pipeline: EffectPipeline): string[] {
   const next = new Map<string, string[]>();
@@ -17,34 +40,55 @@ export function mainChain(pipeline: EffectPipeline): string[] {
   // it is kept; one cut short by a loop depends on the walk and is found again
   // from each, until `budget` stages have been walked, after which every path
   // is kept, so a dense loop answers a long path rather than the longest.
-  const best = new Map<string, string[]>();
+  // The walk keeps its own stack, so a chain of any length fits in it, and a
+  // path is a list sharing the tail it was built on rather than a copy.
+  const best = new Map<string, Path>();
   const walking = new Set<string>();
   let budget = WALK_BUDGET;
-  const from = (id: string): { path: string[]; cut: boolean } => {
-    const known = best.get(id);
-    if (known !== undefined) return { path: known, cut: false };
-    // A stage already on the path closes a loop; the path stops there.
-    if (walking.has(id)) return { path: [], cut: true };
-    budget--;
-    walking.add(id);
-    let tail: string[] = [];
-    let cut = false;
-    for (const to of next.get(id) ?? []) {
-      const step = from(to);
-      cut ||= step.cut;
-      if (step.path.length > tail.length && !step.path.includes(id)) tail = step.path;
+  const from = (root: string): { path: Path | null; cut: boolean } => {
+    const stack: Step[] = [];
+    let answer: { path: Path | null; cut: boolean } | undefined;
+    const enter = (id: string) => {
+      const known = best.get(id);
+      // A stage already on the path closes a loop; the path stops there.
+      if (known !== undefined || walking.has(id)) {
+        answer = known !== undefined ? { path: known, cut: false } : { path: null, cut: true };
+        return;
+      }
+      budget--;
+      walking.add(id);
+      stack.push({ id, next: next.get(id) ?? [], k: 0, tail: null, cut: false });
+    };
+    enter(root);
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1]!;
+      if (answer !== undefined) {
+        top.cut ||= answer.cut;
+        // Only a path kept past the budget can hold a stage still being walked:
+        // short of it, a path through a loop is cut and never kept.
+        if (lengthOf(answer.path) > lengthOf(top.tail) && (budget > 0 || !holds(answer.path, top.id))) top.tail = answer.path;
+        answer = undefined;
+      }
+      if (top.k < top.next.length) {
+        enter(top.next[top.k++]!);
+        continue;
+      }
+      stack.pop();
+      walking.delete(top.id);
+      const path: Path = { id: top.id, rest: top.tail, length: lengthOf(top.tail) + 1 };
+      if (!top.cut || budget <= 0) best.set(top.id, path);
+      answer = { path, cut: top.cut };
     }
-    walking.delete(id);
-    const path = [id, ...tail];
-    if (!cut || budget <= 0) best.set(id, path);
-    return { path, cut };
+    return answer!;
   };
-  let longest: string[] = [];
+  let longest: Path | null = null;
   for (const stage of uniqueStages(pipeline)) {
     const { path } = from(stage.id);
-    if (path.length > longest.length) longest = path;
+    if (lengthOf(path) > lengthOf(longest)) longest = path;
   }
-  return longest;
+  const out: string[] = [];
+  for (let p = longest; p !== null; p = p.rest) out.push(p.id);
+  return out;
 }
 
 export interface Skip {
