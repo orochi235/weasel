@@ -5,6 +5,7 @@ import type { ThemeDefinition } from '@weasel-js/theme';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeWorkbench, type WorkbenchProps } from './ThemeWorkbench';
 import type { ThemeApi } from './theme/api';
+import { download } from './theme/exportFiles';
 import { weasel } from './theme/fixtures';
 import { removePin, setPin } from './theme/model';
 import type { PutResult, StoredTheme } from '@weasel-js/theme/engine';
@@ -73,6 +74,15 @@ describe('<ThemeWorkbench>', () => {
       expect(rows[0]).toHaveTextContent('named in the error');
       expect(within(rows[0]!).getByRole('textbox', { name: 'fg' })).toHaveValue('{nope}');
       expect(rows[1]).not.toHaveTextContent('named in the error');
+    });
+
+    it('can still export the draft as its definition', async () => {
+      broken();
+      await userEvent.click(screen.getByRole('button', { name: 'Export' }));
+      const dialog = await screen.findByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Definition' }));
+      expect(download).toHaveBeenCalled();
+      expect(within(dialog).queryByRole('status')).toBeNull();
     });
 
     it('opens the editor on the same draft once the pin at fault is removed', () => {

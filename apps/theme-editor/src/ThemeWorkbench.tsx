@@ -221,12 +221,38 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
     return runtimeTheme(adoptGenerated(draft, lookup, focusRamp), lookup, `draft-${draft.name}-generated`);
   }, [focusRamp, draft, lookup, error]);
 
+  // Reachable from the repair screen too: a draft that does not derive can still be exported as its definition.
+  const exportDialog = (
+    <Dialog open={exporting} onOpenChange={setExporting} title={`Export ${draft.name}`} footer={<Button onClick={() => setExporting(false)}>Done</Button>}>
+      <p>The draft as it stands, saved or not.</p>
+      <div className={styles.statusActions}>
+        {EXPORTS.map(({ kind, label }) => (
+          <Button
+            key={kind}
+            size="sm"
+            onClick={() => {
+              try {
+                download(exportFile(kind, draft, lookup));
+                setExportError(null);
+              } catch (e) {
+                setExportError((e as Error).message);
+              }
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+      {exportError && <p role="status">{exportError}</p>}
+    </Dialog>
+  );
+
   const themePick = (
     <Select aria-label="Theme" width="fit" options={themes.map((t) => ({ value: t.name, label: t.name }))} selectedKey={stored.name} onSelectionChange={onPick} />
   );
   if (!derived) {
     return (
-      <Lab title="Theme editor" pages={LABS} path={THEME_EDITOR_LAB.href} labChrome={[headerPart('pick', themePick)]}>
+      <Lab title="Theme editor" pages={LABS} path={THEME_EDITOR_LAB.href} labChrome={[headerPart('pick', themePick), ...contributions.filter((c) => c.id === 'export')]}>
         <HistorySlot history={history.history} />
         <div className={styles.deadDraft}>
           <div role="alert" className={styles.status}>
@@ -244,6 +270,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
           {reloadError && <p role="status" className={styles.status}>{reloadError}</p>}
           <PinRepair draft={draft} fault={fault} onChange={history.update} />
         </div>
+        {exportDialog}
       </Lab>
     );
   }
@@ -375,28 +402,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
           <ThemePreview variants={previewVariants} selection={axisValues} inspecting={inspecting} onInspect={inspect} />
         </aside>
       </div>
-      <Dialog open={exporting} onOpenChange={setExporting} title={`Export ${draft.name}`} footer={<Button onClick={() => setExporting(false)}>Done</Button>}>
-        <p>The draft as it stands, saved or not.</p>
-        <div className={styles.statusActions}>
-          {EXPORTS.map(({ kind, label }) => (
-            <Button
-              key={kind}
-              size="sm"
-              onClick={() => {
-                try {
-                  download(exportFile(kind, draft, lookup));
-                  setExportError(null);
-                } catch (e) {
-                  setExportError((e as Error).message);
-                }
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-        {exportError && <p role="status">{exportError}</p>}
-      </Dialog>
+      {exportDialog}
       <Dialog
         open={creating}
         onOpenChange={setCreating}
