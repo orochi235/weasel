@@ -65,6 +65,26 @@
   align-self: center;
 }
 
+/* An inline color row's readout sits on the label line after the swatch, in a third column that only a row with
+   a readout gets. The opacity track widens to keep its own readout at the row's trailing edge. */
+.rowColor:not(.rowBlock):has(> .readoutAfter) {
+  grid-template-columns: 1fr auto auto;
+}
+
+.rowColor:not(.rowBlock) > .readoutAfter {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: var(--wzl-prop-row-align, center);
+}
+
+.rowColor:not(.rowBlock):has(> .readoutAfter) > .colorField > input[type='range'] {
+  grid-column: 1 / 3;
+}
+
+.rowColor:not(.rowBlock):has(> .readoutAfter) > .colorField > :last-child:not(:first-child):not(input) {
+  grid-column: 3;
+}
+
 /* `layout="block"` stacks the color row: label, then swatch, then alpha. */
 .rowColor.rowBlock {
   grid-template-columns: 1fr;
