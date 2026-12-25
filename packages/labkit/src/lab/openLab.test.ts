@@ -97,6 +97,29 @@ function lateWrites(): StorageAdapter {
   };
 }
 
+describe('presenting with an empty opening and no seeded instrument', () => {
+  it('opens no trial', () => {
+    const { store } = openUnstoredLab({ instruments, opening: [] }, {});
+    expect(store.getState().trials).toEqual([]);
+  });
+
+  it('drops a trial stored under another seed', async () => {
+    const storage = createMemoryAdapter();
+    const first = await openStoredLab(base, 'lab', storage, { config: { n: 2 } });
+    expect(first.store.getState().trials).toHaveLength(1);
+    await first.close();
+    const second = await openStoredLab({ instruments, opening: [] }, 'lab', storage, {});
+    expect(second.store.getState().trials).toEqual([]);
+    await second.close();
+  });
+
+  it('still throws for a seed naming an unknown instrument', () => {
+    expect(() => openUnstoredLab({ instruments, opening: [] }, { instrument: 'Gone' })).toThrow(
+      /Gone/,
+    );
+  });
+});
+
 describe('a seed that gives `state` as undefined', () => {
   it('is a different seed from one that leaves it out', async () => {
     const storage = createMemoryAdapter();

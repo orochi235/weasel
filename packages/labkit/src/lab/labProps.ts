@@ -28,7 +28,8 @@ export interface LabBaseProps {
    *  `useTrialHistory` gets the lab's Undo and Redo and their keys. */
   instruments?: InstrumentList;
   /** The instruments a lab with no trials opens, a trial of each, in order. Default: the first of
-   *  `instruments`. A presented lab whose `seed` names no instrument opens the first of these. */
+   *  `instruments`. A presented lab whose `seed` names no instrument opens the first of these, and
+   *  given an empty list, presents no trial. */
   opening?: readonly string[];
   /** The lab's own clock: one time that every trial whose instrument declares
    *  `clock: 'lab'` plays on, and that `useTrialClock` falls back to outside
@@ -150,7 +151,8 @@ export interface LabBaseProps {
   present?: boolean;
   /** The trial a lab that starts presenting opens on. A store that already
    *  holds a trial opened on this same seed keeps it; a changed seed replaces
-   *  it. Ignored unless the lab starts presenting. */
+   *  it. Naming no instrument where `opening` is empty, it opens no trial. Ignored unless the lab
+   *  starts presenting. */
   seed?: PresentationSeed;
   /** Gestures every trial's camera takes, over its instrument's own one by
    *  one — `{ wheel: false, drag: false }` lets the page scroll past an embed. */

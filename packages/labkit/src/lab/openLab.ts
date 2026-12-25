@@ -64,11 +64,17 @@ function seedPresentedTrial(
   { instruments, opening }: OpenLabOptions,
   seed: PresentationSeed,
 ): void {
-  const instrument = seed.instrument ?? opening[0] ?? '';
-  const fingerprint = seedFingerprint({ ...seed, instrument });
+  const instrument = seed.instrument ?? opening[0];
+  const fingerprint = seedFingerprint(instrument === undefined ? seed : { ...seed, instrument });
   const trials = store.getState().trials;
   if (instruments.length === 0 || (trials.length > 0 && records.get(SEED_RECORD) === fingerprint))
     return;
+  // An empty `opening` and a seed naming no instrument open nothing, as an unpresented lab's empty `opening` does.
+  if (instrument === undefined) {
+    store.setState({ trials: [] });
+    records.set(SEED_RECORD, fingerprint);
+    return;
+  }
   const record = addTrialOp([], instruments, instrument, { config: seed.config })[0];
   if (!record) return;
   store.setState({ trials: [] });
