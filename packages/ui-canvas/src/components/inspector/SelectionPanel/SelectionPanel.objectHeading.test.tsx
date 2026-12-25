@@ -41,17 +41,22 @@ const holder = (el: Element): Element => el.closest('[data-pref-path]')!;
 
 describe('a field an object leaf lifts into a section heading', () => {
   it('is its own selection target: pressed, focused, and selected from outside', () => {
-    const onMark = vi.fn();
-    const container = panel({ onMark, marked: ['data.box.cast'] });
-    const cast = screen.getByRole('switch', { name: 'Shadow' });
-    expect(holder(cast).getAttribute('data-pref-path')).toBe('data.box.cast');
-    expect(holder(cast)).toHaveAttribute('data-selected');
+    const container = panel({ marked: ['data.box.cast'] });
+    const marked = screen.getByRole('switch', { name: 'Shadow' });
+    expect(holder(marked).getAttribute('data-pref-path')).toBe('data.box.cast');
+    expect(holder(marked)).toHaveAttribute('data-selected');
     expect([...container.querySelectorAll('[data-selected]')].map((el) => el.getAttribute('data-pref-path'))).toEqual(['data.box.cast']);
+    cleanup();
+    const onMark = vi.fn();
+    panel({ onMark });
+    const cast = screen.getByRole('switch', { name: 'Shadow' });
     fireEvent.pointerDown(cast);
     expect(onMark).toHaveBeenLastCalledWith('data.box.cast', expect.anything());
-    onMark.mockClear();
-    fireEvent.focus(cast);
-    expect(onMark).toHaveBeenLastCalledWith('data.box.cast', expect.anything());
+    cleanup();
+    const onFocus = vi.fn();
+    panel({ onMark: onFocus });
+    fireEvent.focus(screen.getByRole('switch', { name: 'Shadow' }));
+    expect(onFocus).toHaveBeenLastCalledWith('data.box.cast', expect.anything());
   });
 
   it('keeps its hidden mark', () => {

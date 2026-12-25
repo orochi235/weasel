@@ -36,8 +36,10 @@ describe('paired toggles of a readout object', () => {
       const { container, style } = panel(inBar);
       const controls = [...container.querySelectorAll<HTMLElement>('button, input')]
         .filter((el) => /Bold|Italic/.test(`${el.getAttribute('aria-label') ?? ''} ${el.textContent ?? ''}`));
-      expect(controls.length).toBeGreaterThan(0);
-      for (const el of controls) fireEvent.click(el);
+      // Each is drawn as the readout it is, and nothing that takes a press.
+      expect(controls).toHaveLength(0);
+      expect(container.querySelectorAll('output').length).toBeGreaterThanOrEqual(2);
+      for (const el of container.querySelectorAll<HTMLElement>('button')) fireEvent.click(el);
       expect(style()).toEqual({ bold: false, italic: true });
     });
   }

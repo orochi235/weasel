@@ -11,9 +11,10 @@ const routing: NodeRoutingEntry[] = [{ name: 'thing', matches: () => true }];
 const flag = (name: string, extra: Extra = {}): PrefLeaf =>
   ({ kind: 'boolean', control: 'toggle', name, description: '', default: false, ...extra }) as PrefLeaf;
 
-/** Bold and Italic paired, Italic shown only while `on`, and disabled with a reason while `locked`. */
-const pairOf = (prefix: string) => ({
-  [`${prefix}bold`]: flag('Bold', { pair: { with: [`${prefix}italic`], label: 'Style' } }),
+/** Bold and Italic paired, Italic shown only while `on`, and disabled with a reason while `locked`. A pair names its
+ *  partner by where it lives, `at`. */
+const pairOf = (prefix: string, at = prefix) => ({
+  [`${prefix}bold`]: flag('Bold', { pair: { with: [`${at}italic`], label: 'Style' } }),
   [`${prefix}italic`]: flag('Italic', { showIf: { path: 'data.on' }, enableIf: { not: { path: 'data.locked' } }, disabledReason: 'Locked' }),
 });
 
@@ -22,7 +23,7 @@ const layouts: Record<string, PrefSection['members']> = {
   'a bar section': { 'data.on': flag('On'), 'data.locked': flag('Locked'), line: { name: 'Line', as: 'bar', members: pairOf('data.') } },
   'an object leaf': {
     'data.on': flag('On'), 'data.locked': flag('Locked'),
-    'data.style': { kind: 'object', name: 'Look', description: '', default: {}, children: pairOf('') } as PrefLeaf,
+    'data.style': { kind: 'object', name: 'Look', description: '', default: {}, children: pairOf('', 'data.style.') } as PrefLeaf,
   },
 };
 
