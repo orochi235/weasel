@@ -286,6 +286,40 @@ describe('paths warped together', () => {
   });
 });
 
+describe('paths warped together far from the origin', () => {
+  it('part once one moves five units alone, and stay joined unmoved', () => {
+    const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      initial: ['a', 'b'].map((id, i) => ({
+        id: asNodeId(id), kind: 'mark' as const, layer: 'main' as const,
+        pose: { x: 10000 + 150 * i, y: 0, width: 100, height: 100 }, data: { path },
+      })),
+    }) as unknown as S;
+    const deps = { scene, operands: { get: () => ['a', 'b'], set: () => {}, clear: () => {} } } as unknown as InvocationCtx['deps'];
+    const from = { x: 10250, y: 100 }, to = { x: 10270, y: 120 };
+    const d = (at: { x: number; y: number }) => ({
+      start: from, current: at, delta: { x: at.x - from.x, y: at.y - from.y },
+      affordance: { kind: 'layer:warp-plane', payload: { warpId: null, index: 2 } },
+    });
+    const c = (at: { x: number; y: number }): InvocationCtx => ({
+      world: at, modifiers: { alt: false, ctrl: false, meta: false, shift: false }, deps, drag: d(at),
+    });
+    const handle = (createWarpDragAction('plane').invoker as OngoingInvoker).start(c(from), { params: {} });
+    handle.onMove?.(c(to));
+    handle.onEnd?.(c(to), 'commit');
+    const groupIds = () => new Map(splitByWarp(operandPathNodes(deps), 'plane').held.map((t) => [String(t.node.id), t.held.id]));
+    const joined = groupIds();
+    expect(joined.get('a')).toBe(joined.get('b'));
+
+    const a = scene.get(asNodeId('a'))!;
+    const moved = { ...(a.pose as RectPose), x: (a.pose as RectPose).x + 5 };
+    commitOps(deps, [ops.setPose({ id: a.id, from: a.pose, to: moved, label: 'Move' })], 'Move');
+    const parted = groupIds();
+    expect(parted.get('a')).not.toBe(parted.get('b'));
+  });
+});
+
 describe('Warp Settings form', () => {
   it('is disabled until a selected path holds a warp', () => {
     const scene = makeScene();
