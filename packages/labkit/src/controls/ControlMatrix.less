@@ -179,6 +179,12 @@
   line-height: calc(var(--wzl-control-h-sm) - 2px);
 }
 
+.lk-control-matrix__switch {
+  // The track centers in the whole cell, so a column narrower than the switch keeps it inside its own button.
+  min-width: 0;
+  padding-inline: 0;
+}
+
 .lk-control-matrix__value.is-number {
   .numeric();
   text-align: end;
@@ -198,11 +204,14 @@
   outline-offset: -1px;
 }
 
-// A small switch, drawn with the same parts as weasel-ui's.
+// A small switch, drawn with the same parts as weasel-ui's. It narrows with its column down to the thumb's width,
+// and the thumb travels whatever width it has.
 .lk-control-matrix__track {
   position: relative;
-  flex: 0 0 auto;
+  box-sizing: border-box;
+  flex: 0 1 20px;
   width: 20px;
+  min-width: 10px;
   height: 12px;
   background: var(--wzl-surface-sunken);
   border: 1px solid var(--wzl-border-strong);
@@ -218,7 +227,7 @@
   height: 8px;
   background: var(--wzl-fg);
   border-radius: 50%;
-  transition: transform var(--wzl-motion-fast);
+  transition: inset-inline-start var(--wzl-motion-fast);
 }
 
 .lk-control-matrix__switch[aria-checked='true'] .lk-control-matrix__track {
@@ -227,12 +236,9 @@
 }
 
 .lk-control-matrix__switch[aria-checked='true'] .lk-control-matrix__thumb {
-  transform: translateX(8px);
+  // The inline end, less the thumb and its 1px inset: right to left too.
+  inset-inline-start: calc(100% - 9px);
   background: var(--wzl-fg-on-accent);
-}
-
-.lk-control-matrix__switch[aria-checked='true']:dir(rtl) .lk-control-matrix__thumb {
-  transform: translateX(-8px);
 }
 
 @media (prefers-reduced-motion: reduce) {

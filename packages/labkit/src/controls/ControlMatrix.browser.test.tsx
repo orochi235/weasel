@@ -119,6 +119,42 @@ test('a switch turned on moves its thumb to the inline end, right to left too', 
   expect(on).toBeLessThan(0);
 });
 
+test('a switch in a column narrower than it stays inside its own cell', () => {
+  const keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const seven = resolveConfigSchema(
+    f.schema({
+      looks: f.group(Object.fromEntries(keys.map((k) => [k, f.group(look())]))),
+    }),
+    [],
+  );
+  render(
+    <div className="lk-root" style={{ width: 200 }}>
+      <ControlMatrix
+        schema={seven}
+        columns={keys.map((k) => ({ key: `looks.${k}`, label: k }))}
+        rows={[{ key: 'background' }]}
+        config={{
+          looks: Object.fromEntries(keys.map((k, i) => [k, { background: i % 2 === 0 }])),
+        }}
+        auto={new Set()}
+        setConfig={() => {}}
+      />
+    </div>,
+  );
+  const switches = [...document.querySelectorAll('.lk-control-matrix__switch')];
+  expect(switches).toHaveLength(keys.length);
+  for (const sw of switches) {
+    const cell = (sw.closest('td') as Element).getBoundingClientRect();
+    for (const part of ['track', 'thumb']) {
+      const r = (
+        sw.querySelector(`.lk-control-matrix__${part}`) as Element
+      ).getBoundingClientRect();
+      expect(r.left).toBeGreaterThanOrEqual(cell.left - 0.5);
+      expect(r.right).toBeLessThanOrEqual(cell.right + 0.5);
+    }
+  }
+});
+
 test('under forced colors a switch draws its thumb apart from its track', async () => {
   await commands.forcedColors('active');
   try {
