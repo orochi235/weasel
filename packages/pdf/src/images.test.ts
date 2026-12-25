@@ -137,10 +137,13 @@ describe('an image under a color matrix that clips between its texels', () => {
   });
   const sprites = (size: number): DrawCommand => ({ kind: 'sprites', image: img, sprites: new Float32Array([0, 0, size, size, 0, 0, 2, 1, 1]) });
 
-  const draw = async (cmd: DrawCommand, colorMatrix: number[], hooked = true) => {
+  /** A black texel and a white one: doubling takes white past 1, where it clamps. */
+  const blackWhite = (): RasterPixels => ({ width: 2, height: 1, data: Uint8ClampedArray.from([0, 0, 0, 255, 255, 255, 255, 255]) });
+
+  const draw = async (cmd: DrawCommand, colorMatrix: number[], hooked = true, texels = blackWhite) => {
     const rasterize = vi.fn(async () => pixels(1, 1));
     const { bytes, skipped } = await writePdf([{ width: 200, height: 100, commands: [{ kind: 'group', colorMatrix, children: [cmd] }] }], {
-      fonts: NO_FONTS, compress: false, readPixels: (i) => pixels(i.width, i.height), ...(hooked ? { rasterize } : {}),
+      fonts: NO_FONTS, compress: false, readPixels: texels, ...(hooked ? { rasterize } : {}),
     });
     return { s: latin1(bytes), skipped: skipped.map((k) => k.detail), rasters: rasterize.mock.calls.length };
   };
@@ -160,6 +163,16 @@ describe('an image under a color matrix that clips between its texels', () => {
       expect(await draw(cmd, double)).toMatchObject(own);
     }
     for (const cmd of [image(img), sprites(30), tiled(20)]) expect(await draw(cmd, half)).toMatchObject(own);
+  });
+
+  it('keeps its own pixels where the matrix could clip but none of its texels reaches a clamp', async () => {
+    // Every channel of these texels is at most 60/255, so doubling them stays inside 0..1.
+    const dark = () => pixels(2, 1);
+    for (const cmd of [image(img), sprites(30), tiled(20)]) {
+      const { s, ...seen } = await draw(cmd, double, true, dark);
+      expect(seen).toEqual({ rasters: 0, skipped: [] });
+      expect(s).toContain('/Interpolate true');
+    }
   });
 });
 

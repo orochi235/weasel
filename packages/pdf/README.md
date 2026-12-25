@@ -58,10 +58,13 @@ masks for transparency), strokes (native, or outlined where PDF cannot express
 them) with their markers, images, sprites, tiling patterns, text as Type0 fonts
 with a ToUnicode map, color matrices, and isolated groups. A color matrix applies to an isolated group's finished
 surface and to an image as sampled, so where it clips, reads alpha, or changes alpha other than by fading an
-isolated group, that group, or an image drawn larger than its pixels, goes to the hook below.
+isolated group, that group goes to the hook below. So does an image, sprite, or texture fill drawn larger than
+a raster's pixels and smoothed, under a matrix that reads or changes alpha or maps one of its texels' channels
+outside 0 to 1; one whose texels the matrix keeps inside 0 to 1, or drawn with `nearest` sampling, stays an image.
 
 Handed to the `rasterize` hook: effects groups, shader commands, fills in a
-registered paint kind, what a color matrix cannot be drawn on natively (above), and groups
+registered paint kind, what a color matrix cannot be drawn on natively (above: an isolated group, and an
+enlarged smoothed image, sprite, or texture fill whose texels it clamps), and groups
 with a Porter-Duff `composite` other than `source-over`, which PDF has no operator for. Without a hook the first three are
 skipped, a color matrix is approximated, and a composite is drawn source-over.
 
@@ -104,5 +107,6 @@ Each entry is `{ kind: 'glyph' | 'command' | 'font', detail }`. It reports:
 - A `vertexColors` stroke uses a single paint, and a `vertexColors` fill its solid fill, gradient, or texture; a
   fill in a registered paint kind is rasterized with its vertex colors.
 - With no `rasterize` hook, a color matrix an isolated group cannot carry applies to its children one by one, and
-  one that clips between an enlarged image's pixels applies to the pixels before they are smoothed. A bitmap drawn
+  one that clamps an enlarged image's, sprite's, or texture fill's texels applies to them before they are smoothed,
+  so a band between a clamped texel and its neighbor shows a color the renderer does not. A bitmap drawn
   smaller than its pixels has them put through its matrix first, hook or none.

@@ -8976,3 +8976,13 @@ Calls the lanes made without a ruling:
   `TOptions` requires a key, since `exportRegions` looks a format up by id and hands it whatever its caller passed,
   `{}` included. A way for a format to declare required options, checked against the caller's, was the alternative;
   the caller's options cannot be checked against a format named by a run-time id.
+
+## Audit scour fix 1795 (2026-12-25): PDF fonts and texel color matrices
+
+- 2026-12-25 (the ruling's direction, scour fix 1795): an enlarged, smoothed image, sprite, or texture fill under a
+  color matrix stays an embedded image, its texels put through the matrix, wherever the matrix leaves alpha alone
+  and maps none of its texels' channels outside 0 to 1, since an affine map commutes with linear filtering unless it
+  clamps. One whose texels it does clamp, drawn larger than a raster's pixel, goes to `rasterize` inside a group
+  carrying the matrix; with no hook it keeps the folded image and is reported. The renderer samples first and maps
+  after (`PATTERN_PAINT_GLSL`), and this picks its order. Deciding on the matrix alone, whatever the texels, was the
+  alternative, and rasterized images the matrix never clamps (pdf.fonts D28).
