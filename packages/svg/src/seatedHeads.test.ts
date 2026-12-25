@@ -90,6 +90,30 @@ describe('svg export seats an inset head on the cut shaft', () => {
     expect(pathToD(node.path)).toBe(pathToD(pathFromD('M0 0L50 50')));
   });
 
+  it('reads a d that CSS gives the cut shaft over the authored path', () => {
+    const svg = serializeSvg([arc({ paint: INK, width: 4, markerEnd: 'arrow' })]);
+    const styled = svg.replace(/<path (?=[^>]* wzl:d=)/, `<path style="d: path('M0 0 L30 20')" `);
+    const ruled = svg.replace(/<path (?=[^>]* wzl:d=)/, '<path class="re" ').replace(/<defs>/, `<style>.re { d: path('M0 0 L30 20') }</style><defs>`);
+    for (const edited of [styled, ruled]) {
+      expect(edited).not.toBe(svg);
+      const [node] = parseSvg(edited).nodes as SvgPathNode[];
+      expect(pathToD(node.path)).toBe(pathToD(pathFromD('M0 0 L30 20')));
+    }
+  });
+
+  it('draws nothing for a cut shaft CSS sets to d: none', () => {
+    const svg = serializeSvg([arc({ paint: INK, width: 4, markerEnd: 'arrow' })]);
+    const edited = svg.replace(/<path (?=[^>]* wzl:d=)/, '<path style="d: none" ');
+    expect(parseSvg(edited).nodes).toHaveLength(0);
+  });
+
+  it('reads an unstamped file\'s wzl:d unless CSS replaces its d', () => {
+    const svg = serializeSvg([arc({ paint: INK, width: 4, markerEnd: 'arrow' })]).replace(/ wzl:cut="[^"]*"/, '');
+    expect(pathToD((parseSvg(svg).nodes[0] as SvgPathNode).path)).toBe(pathToD(pathFromD(ARC)));
+    const edited = svg.replace(/<path (?=[^>]* wzl:d=)/, `<path style="d: path('M0 0 L30 20')" `);
+    expect(pathToD((parseSvg(edited).nodes[0] as SvgPathNode).path)).toBe(pathToD(pathFromD('M0 0 L30 20')));
+  });
+
   it("reads a seated def it has no entry for with its tip at the origin and its inset", () => {
     const dispose = registerMarker({
       id: 'seat-probe',
