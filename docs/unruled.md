@@ -8341,3 +8341,6 @@ Calls the lanes made without a ruling:
   the chart is not written: where even one of a gantt's or an xychart's axis labels cannot be, none is, its tick and
   grid line stay, and the range is left uninset rather than pushed past the chart for it. A gantt tries each tick count
   for one whose labels fit before settling for none (plot.gantt D50).
+- 2026-12-25 (the fixer's call, scour fix 1768): a gantt duration's fraction of a month is that share of the way from
+  the whole months before it to the next whole month on the calendar, where it used to be 30 days a month, so from
+  January 31 `0.99M` ended after `1M`'s February 28 (plot.gantt D49).
