@@ -42,4 +42,17 @@ describe('Select stylesheets', () => {
     expect(rule(sheet('Select.module.css'), '.popover')).toMatch(/max-inline-size: calc\(100vw - 24px\)/);
     expect(rule(sheet('listbox.module.css'), '.list:has(.optionIcon)')).toContain('grid-template-columns: auto auto minmax(0, 1fr)');
   });
+
+  it.each([
+    ['listbox.module.css', '.option[data-focused]'],
+    ['../CommandPalette/CommandPalette.module.css', '.rowActive'],
+  ])('draws %s\'s highlighted row in the system highlight under forced colors', (file, selector) => {
+    const css = sheet(file);
+    const media = css.slice(css.indexOf('@media (forced-colors: active)'));
+    expect(media.length).toBeLessThan(css.length);
+    const body = rule(media, selector);
+    expect(body).toContain('background: Highlight');
+    expect(body).toContain('color: HighlightText');
+    expect(body).toContain('--wzl-fg-subtle: HighlightText');
+  });
 });

@@ -55,6 +55,17 @@
   --wzl-fg-muted: var(--wzl-fg-muted-on-accent);
   --wzl-fg-subtle: var(--wzl-fg-subtle-on-accent);
 }
+/* Forced colors drop the background above, and focus stays in the input: the highlight takes the system's colors, the
+   row's tag and reason with it. */
+@media (forced-colors: active) {
+  .rowActive {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    --wzl-fg-muted: HighlightText;
+    --wzl-fg-subtle: HighlightText;
+  }
+}
 .row[data-grade]:not(.rowActive) {
   color: var(--wzl-grade);
 }

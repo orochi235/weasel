@@ -25,7 +25,7 @@ import type { HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
 import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
-import type { ListOption } from '../listOption';
+import type { ListOption, RowSource } from '../listOption';
 import { Caret } from '../Caret';
 import { FitSizer } from './optionLabels';
 import { CollectionRows } from './collectionRows';
@@ -68,12 +68,6 @@ export type SelectProps<T extends OptionKey = string> = Omit<RACSelectProps<obje
    *  and the trigger reads `Mixed` in place of `placeholder`. Given at all, even `false`, a `width='fit'` select
    *  keeps room for `Mixed`. */
   mixed?: boolean;
-  /**
-   * Either pass `options` for a quick render, or `children` for full control.
-   * An entry with `title` and `options` of its own is a titled section.
-   */
-  options?: ReadonlyArray<ListOption<T> | SelectOptionGroup<T>>;
-  children?: ReactNode;
   selectedKey?: T | null;
   defaultSelectedKey?: T;
   onSelectionChange?: (key: T) => void;
@@ -104,12 +98,12 @@ export type SelectProps<T extends OptionKey = string> = Omit<RACSelectProps<obje
   /** Receives the trigger `<button>`, to move focus to it. */
   ref?: Ref<HTMLButtonElement>;
   className?: string;
-} & TooltipFields & OverlayPortalProps;
+} & RowSource<ListOption<T> | SelectOptionGroup<T>> & TooltipFields & OverlayPortalProps;
 
 /**
  * Form select wrapping React Aria's Select. Pass either `options` for a
  * quick declarative render or `children` of `<SelectItem>` for control over
- * each row; `<SelectSection>` (or an `options` entry with a `title`) groups
+ * each row, never both; `<SelectSection>` (or an `options` entry with a `title` and `options` of its own) groups
  * rows under a heading.
  *
  * The selection key type is parameterized so consumers with a string-literal
@@ -185,6 +179,8 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
       {...rest}
       {...racHeld}
       {...field}
+      // A disabled select submits nothing, as a native one does, held for a reason too; read-only still submits.
+      name={hold.access.state === 'disabled' ? undefined : rest.name}
       // React Aria's native select reads a chosen `''` as its own empty placeholder, which `required` refuses.
       {...(shownKey === '' && !mixed ? { isRequired: false } : {})}
       isOpen={opened.isOpen}
@@ -312,7 +308,7 @@ function selectClass({ orientation, width, variant, indicator, className }: Pick
 function SelectList<T extends OptionKey>({ options, children }: Pick<SelectProps<T>, 'options' | 'children'>) {
   if (options !== undefined) assertDistinctValues('Select', options.flatMap((e) => (isGroup(e) ? e.options : [e])).map((o) => o.value));
   return (
-    <RACListBox className={listbox.list}>
+    <RACListBox className={`${listbox.panel} ${listbox.list}`}>
       {options !== undefined
         ? options.map((entry, i) =>
             isGroup(entry) ? (

@@ -79,3 +79,19 @@ describe('what a ComboBox commits', () => {
     expect(onCommit).toHaveBeenCalledWith({ source: 'text', text: 'bl' });
   });
 });
+
+describe('a disabled ComboBox in a form', () => {
+  it.each([
+    ['disabled', { disabled: true }],
+    ['disabled for a reason', { disabled: true, disabledReason: 'Locked' }],
+  ])('submits nothing when %s, with or without custom values, and submits when read-only', (_, hold) => {
+    const form = () => new FormData(document.querySelector('form')!);
+    const at = (props: object) => <form><ComboBox label="Color" name="color" options={OPTIONS} defaultSelectedKey="r" {...props} /></form>;
+    const { rerender } = render(at(hold));
+    expect(form().has('color')).toBe(false);
+    rerender(at({ ...hold, allowsCustomValue: true }));
+    expect(form().has('color')).toBe(false);
+    rerender(at({ readOnly: true }));
+    expect(form().get('color')).toBe('r');
+  });
+});

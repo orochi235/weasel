@@ -1,6 +1,10 @@
-/* Select's and ComboBox's option list: `list` on the listbox, `option` on each row. */
-.list {
+/* Select's and ComboBox's option list: `list` on the listbox, `option` on each row, and `panel` on what wears the
+   popover's surface, the list itself in a Select and a box holding a load error above it in a ComboBox. */
+.panel {
   composes: surface from '../Popover/Popover.module.css';
+}
+
+.list {
   padding: var(--wzl-space-2);
   max-height: 280px;
   overflow: auto;
@@ -19,6 +23,18 @@
 
 .option[data-focused] {
   background: var(--wzl-surface-hover);
+}
+
+/* Forced colors drop the background above, and focus stays on the trigger or the input: the focused row takes the
+   system's highlight, its note with it. */
+@media (forced-colors: active) {
+  .option[data-focused] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    --wzl-fg-muted: HighlightText;
+    --wzl-fg-subtle: HighlightText;
+  }
 }
 
 .option[data-selected] {

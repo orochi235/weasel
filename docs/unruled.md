@@ -9201,3 +9201,24 @@ Calls the lanes made without a ruling:
   equal gap or run the box into a target it stood clear of (overlapping it on both axes where it lands), one snap is
   dropped and the other kept: the one that lost its gap when only one did, else the one with the smaller |delta|, x on
   a tie. The spacing snap source's `holds` makes the same collision check from `q.box` (guides.guides D35, D36).
+
+## Audit scour fix 1827 (2026-12-25): ComboBox and ColorField
+
+- 2026-12-25 (the ruling's direction, scour fix 1827): `ComboBox` takes none of React Aria's `items`, `defaultItems`,
+  `value`, `defaultValue`, `onChange` or `selectionMode`, in its type or at run time, rather than supporting them:
+  `options` or `children` and `selectedKey`/`onSelectionChange` are the kit's names for those jobs, and `children` is
+  no row renderer for `items` (ui.components.part2_1 D54, D65).
+- 2026-12-25 (the ruling's direction, scour fix 1827): a `ComboBox`'s rows come from `options` or `children`, and the
+  type refuses both at once rather than merging them, since nothing says what order merged rows would take. `options`
+  still wins at run time. `Select` takes the same `RowSource` type (ui.components.part2_1 D67).
+- 2026-12-25 (the ruling's direction, scour fix 1827): a `ComboBox` option, and a `ComboBoxItem`, whose label is not a
+  string or number must give `textValue`, through the `ComboBoxOption` type and `ComboBoxItemProps`, since a combo
+  box's text is also its filter key and what its input shows. Text is never scraped out of elements, and the shared
+  `ListOption` stays as it was for `Select` and `MenuButton` (ui.components.part2_1 D69).
+- 2026-12-25 (the ruling's direction, scour fix 1827): a `ComboBox` shuts its list with React Aria's toggle when a hold
+  arrives, not its close, which would commit the selection or the typed text; a selection change React Aria reports
+  while held is dropped, and an uncontrolled key put back (ui.components.part2_1 D51).
+- 2026-12-25 (the ruling's direction, scour fix 1827): a `ColorField` whose `value` is omitted reads as `unset`, drawn
+  and locked that way, rather than as black, and `value` stays optional rather than a union with `mixed`/`unset`, which
+  could not take `value={color} mixed={color === undefined}`. A value it cannot read is a placeholder too, but a held
+  color: not `data-unset`, its clear button live (ui.components.part2_1 D57).
