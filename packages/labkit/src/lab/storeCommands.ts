@@ -15,7 +15,7 @@ import {
 } from '../trial/trialOps';
 import { markTrialReset } from '../trial/trialResets';
 import type { LabCommands } from './LabContext';
-import { snapshotCommands, useLoadHolds } from './snapshotCommands';
+import { snapshotCommands } from './snapshotCommands';
 import type { TrialLayout } from './Workspace';
 import { trialLayoutKey } from './workspaceStore';
 
@@ -49,7 +49,6 @@ export function useStoreCommands(
 ): LabCommands {
   const savedSnapshots = useStore(store, (s) => s.savedSnapshots);
   const mode = useStore(store, (s) => s.mode);
-  const loadHolds = useLoadHolds(store);
   const { shown, switched, set, hold } = marks;
   return useMemo<LabCommands>(() => {
     const replaceTrials = (next: TrialRecord[]): void => {
@@ -108,7 +107,7 @@ export function useStoreCommands(
         if (handle !== clocks.shared) handle?.reset();
       },
       savedSnapshots,
-      ...snapshotCommands(store, clocks, loadHolds),
+      ...snapshotCommands(store, clocks),
       deleteSnapshot: (snapshotId) => {
         store.getState().deleteSnapshot(snapshotId);
       },
@@ -125,7 +124,6 @@ export function useStoreCommands(
     };
   }, [
     clocks,
-    loadHolds,
     instruments,
     focusedTrialId,
     focusedNow,

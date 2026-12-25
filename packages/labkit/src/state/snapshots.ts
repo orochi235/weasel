@@ -37,7 +37,12 @@ export function loadedFrom(
     : snapshot.state;
   // A loaded trial starts a fresh undo history, as a reset or cloned one does.
   const loaded: TrialRecord = { ...withoutUndo(trial), state, config: snapshot.config };
-  if (snapshot.clock) loaded.clock = { ...snapshot.clock };
+  // The clock is the snapshot's exactly, none included; it comes back paused where it stood.
+  delete loaded.clock;
+  if (snapshot.clock) {
+    const { ramp: _ramp, ...at } = snapshot.clock;
+    loaded.clock = { ...at, rate: 0 };
+  }
   if (snapshot.auto === undefined) return loaded;
   delete loaded.auto;
   if (snapshot.auto.length > 0) loaded.auto = [...snapshot.auto];

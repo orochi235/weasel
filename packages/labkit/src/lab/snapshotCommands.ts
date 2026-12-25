@@ -1,26 +1,19 @@
-import {
-  type ClockRegistry,
-  clockPosition,
-  holdPosition,
-  type PlayheadHold,
-} from '@weasel-js/clock';
+import { type ClockRegistry, clockPosition } from '@weasel-js/clock';
 import { freshId } from '@weasel-js/registry';
-import { useEffect, useState } from 'react';
 import { trialClockDeclarations } from '../clock/trialDeclarations';
+import { markTrialLoaded } from '../clock/trialLoads';
 import type { LabStore } from '../state/store';
 import type { LabCommands } from './LabContext';
 
 /**
  * A lab's snapshot save and load, which also carry a trial's own clock: a save
- * records where the clock stands now, and a load holds it at the saved
- * `elapsed`, in the pass it stood in.
- * `holds` keeps each trial's load hold, released by the next load or once
- * the trial is gone ({@link useLoadHolds}).
+ * records where the clock stands now, and a load has the trial reopen its clock
+ * where the snapshot's stood, paused, in the pass it stood in, or fresh for a
+ * snapshot with none.
  */
 export function snapshotCommands(
   store: LabStore,
   clocks: ClockRegistry,
-  holds: Map<string, PlayheadHold>,
 ): Pick<LabCommands, 'saveSnapshot' | 'loadSnapshot'> {
   const ownClock = (trialId: string) => {
     const handle = clocks.get(trialId);
@@ -51,36 +44,8 @@ export function snapshotCommands(
       const before = store.getState().trials.find((w) => w.id === trialId);
       store.getState().loadSnapshot(snapshotId, trialId);
       const after = store.getState().trials.find((w) => w.id === trialId);
-      const position = store.getState().savedSnapshots.find((s) => s.id === snapshotId)?.clock;
-      const handle = ownClock(trialId);
-      if (after === before) return;
-      holds.get(trialId)?.release();
-      holds.delete(trialId);
-      if (position && handle) holds.set(trialId, holdPosition(handle, position));
+      // The trial reopens its clock from the record the load wrote, in the commit that renders it.
+      if (after !== before) markTrialLoaded(store, trialId);
     },
   };
-}
-
-/** The load holds `snapshotCommands` keeps, each released and dropped once
- *  its trial leaves `store`, and all of them on unmount. */
-export function useLoadHolds(store: LabStore): Map<string, PlayheadHold> {
-  const [holds] = useState(() => new Map<string, PlayheadHold>());
-  useEffect(() => {
-    const off = store.subscribe(() => {
-      if (holds.size > 0) pruneLoadHolds(holds, new Set(store.getState().trials.map((w) => w.id)));
-    });
-    return () => {
-      off();
-      pruneLoadHolds(holds, new Set());
-    };
-  }, [store, holds]);
-  return holds;
-}
-
-function pruneLoadHolds(holds: Map<string, PlayheadHold>, live: ReadonlySet<string>): void {
-  for (const [id, hold] of holds) {
-    if (live.has(id)) continue;
-    hold.release();
-    holds.delete(id);
-  }
 }
