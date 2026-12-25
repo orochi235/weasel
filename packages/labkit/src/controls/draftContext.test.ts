@@ -51,7 +51,9 @@ const italic = {
     write: (on: boolean) => (on ? 'italic' : 'normal'),
   },
 } as unknown as PrefLeaf;
-const resolved = resolvedOf({ box: { name: 'Box', children: { width, height: width, gap, italic } } });
+const resolved = resolvedOf({
+  box: { name: 'Box', children: { width, height: width, gap, italic } },
+});
 
 const input = (config: Record<string, unknown>, extra: Partial<LabConfigInput> = {}) => {
   const setConfig = vi.fn();
@@ -59,7 +61,15 @@ const input = (config: Record<string, unknown>, extra: Partial<LabConfigInput> =
   return {
     setConfig,
     setRowAuto,
-    input: { resolved, config, shown: config, setConfig, setRowAuto, auto: new Set<string>(), ...extra },
+    input: {
+      resolved,
+      config,
+      shown: config,
+      setConfig,
+      setRowAuto,
+      auto: new Set<string>(),
+      ...extra,
+    },
   };
 };
 

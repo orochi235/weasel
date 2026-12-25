@@ -38,7 +38,12 @@ export function draftLeafContext(ctx: LeafContext, draft: DialogDraft): LeafCont
   const valueAt = (p: string): LeafReading => {
     if (!mine(p)) return live.valueAt(p);
     const value = p === path ? shown() : configValueAt(draft.value, below(p));
-    return { value, mixed: false, each: [value], ...(canAuto && p === path ? { auto: draft.auto } : {}) };
+    return {
+      value,
+      mixed: false,
+      each: [value],
+      ...(canAuto && p === path ? { auto: draft.auto } : {}),
+    };
   };
   const write = (p: string, value: unknown): void => {
     if (p !== path) draft.update((prev) => withConfigValueAt(prev, below(p), value));
@@ -63,7 +68,11 @@ export function draftLeafContext(ctx: LeafContext, draft: DialogDraft): LeafCont
       else if (p === path) draft.update((prev) => fn(prev, siblings));
       else
         draft.update((prev) =>
-          withConfigValueAt(prev, below(p), fn(configValueAt(prev, below(p)), siblingsAt(prev, below(p)))),
+          withConfigValueAt(
+            prev,
+            below(p),
+            fn(configValueAt(prev, below(p)), siblingsAt(prev, below(p))),
+          ),
         );
     },
     autoAt: (p) => (p === path ? (canAuto ? draft.auto : undefined) : live.autoAt(p)),

@@ -106,7 +106,11 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
       const leaf = leafOf(path);
       const unpinned = autoAt(path);
       if (!leaf || unpinned === undefined) return;
-      setRowAuto?.(path, next, unpinned ? autoRowValue(leaf, shown, path) : leafValueAt(config, path, leaf));
+      setRowAuto?.(
+        path,
+        next,
+        unpinned ? autoRowValue(leaf, shown, path) : leafValueAt(config, path, leaf),
+      );
     },
     // Conditions read the values in effect, an auto setting's resolved one.
     stateAt: (path): PrefLeafStatus => ({

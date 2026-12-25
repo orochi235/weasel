@@ -221,7 +221,10 @@ describe('createLabConfigSource resetting a group that holds aliases', () => {
 
   it("resets the target of an alias into another group by a write of the target's own", () => {
     const { calls, atReset } = reset(
-      { g: { name: 'G', children: { own: num(1), show: alias('other.x') } }, other: { name: 'O', children: { x: num(5) } } },
+      {
+        g: { name: 'G', children: { own: num(1), show: alias('other.x') } },
+        other: { name: 'O', children: { x: num(5) } },
+      },
       { g: { own: 2 }, other: { x: 9 } },
       ['g'],
     );
@@ -245,7 +248,7 @@ describe('createLabConfigSource resetting a group that holds aliases', () => {
     expect(calls).toEqual([['other.x', 5]]);
   });
 
-  it('writes a target under another reset path only in that path\'s write', () => {
+  it("writes a target under another reset path only in that path's write", () => {
     const { calls } = reset(
       {
         g: { name: 'G', children: { a: alias('other.x') } },
@@ -277,7 +280,7 @@ describe('createLabConfigSource resetting a group that holds aliases', () => {
       },
       { on: false, other: { x: 9 } },
       ['g'],
-      { },
+      {},
     );
     expect(atReset).toBe(true);
     expect(calls).toEqual([]);
