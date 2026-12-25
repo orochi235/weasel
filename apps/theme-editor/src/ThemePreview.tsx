@@ -19,12 +19,18 @@ export interface PreviewVariant {
   readonly theme: Theme;
 }
 
+export interface InspectedPane {
+  readonly variant: string;
+  readonly mode: string | undefined;
+}
+
 export interface ThemePreviewProps {
   readonly variants: readonly PreviewVariant[];
   /** Every axis but `mode`, which the preview shows all of. */
   readonly selection: AxisChoice;
   readonly inspecting?: boolean;
-  readonly onInspect?: (target: Element, pane: Element) => void;
+  /** `at` names the pane: which variant, and its mode (undefined where the theme has no mode axis). */
+  readonly onInspect?: (target: Element, pane: Element, at: InspectedPane) => void;
 }
 
 const ALIGN = [
@@ -64,16 +70,16 @@ export function ThemePreview({ variants, selection, inspecting = false, onInspec
     e.preventDefault();
     e.stopPropagation();
   };
-  const capture = (e: MouseEvent<HTMLDivElement>) => {
+  const capture = (at: InspectedPane) => (e: MouseEvent<HTMLDivElement>) => {
     swallow(e);
-    onInspect?.(e.target as Element, e.currentTarget);
+    onInspect?.(e.target as Element, e.currentTarget, at);
   };
   // The keyboard inspects as a click does: Enter or Space inspects the focused control, Tab still moves focus, and
   // no other key reaches a component, so an arrow cannot move a slider unseen.
-  const keyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+  const keyDown = (at: InspectedPane) => (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Tab') return;
     swallow(e);
-    if (e.key === 'Enter' || e.key === ' ') onInspect?.(e.target as Element, e.currentTarget);
+    if (e.key === 'Enter' || e.key === ' ') onInspect?.(e.target as Element, e.currentTarget, at);
   };
   const keyUp = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Tab') swallow(e);
@@ -97,8 +103,8 @@ export function ThemePreview({ variants, selection, inspecting = false, onInspec
                     className={inspecting ? styles.inspecting : undefined}
                     onPointerDownCapture={inspecting ? swallow : undefined}
                     onMouseDownCapture={inspecting ? swallow : undefined}
-                    onClickCapture={inspecting ? capture : undefined}
-                    onKeyDownCapture={inspecting ? keyDown : undefined}
+                    onClickCapture={inspecting ? capture({ variant: variant.id, mode }) : undefined}
+                    onKeyDownCapture={inspecting ? keyDown({ variant: variant.id, mode }) : undefined}
                     onKeyUpCapture={inspecting ? keyUp : undefined}
                   >
                     <Specimen caption={mode ?? 'default'} />

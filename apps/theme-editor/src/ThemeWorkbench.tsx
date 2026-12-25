@@ -2,7 +2,7 @@ import { Lab, type LabContribution } from '@weasel-js/labkit';
 import { LABS, THEME_EDITOR_LAB } from '@shared/labs';
 import { fullAxisChoice, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
 import { deepEqual, getOwn } from '@weasel-js/registry';
-import { ThemeReferenceError, type IssueReport, type Lookup, type PutResult, type StoredTheme } from '@weasel-js/theme/engine';
+import { ThemeReferenceError, derive, type IssueReport, type Lookup, type PutResult, type StoredTheme } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Dialog } from '@weasel-js/ui/components/Dialog';
 import { Input } from '@weasel-js/ui/components/Input';
@@ -13,7 +13,7 @@ import { RampsLayer } from './layers/RampsLayer';
 import { ScalesLayer } from './layers/ScalesLayer';
 import { SemanticsLayer } from './layers/SemanticsLayer';
 import styles from './ThemeEditor.module.css';
-import { ThemePreview, type PreviewVariant } from './ThemePreview';
+import { ThemePreview, type InspectedPane, type PreviewVariant } from './ThemePreview';
 import { TokenLayer } from './TokenLayer';
 import type { ThemeApi } from './theme/api';
 import { PinRepair } from './PinRepair';
@@ -22,7 +22,7 @@ import { clearDraft, draftHistory, persistDraft, type StoredDraft } from './them
 import { EXPORTS, download, exportFile } from './theme/exportFiles';
 import { describeIssue } from './theme/issues';
 import { documentSheets, tokensReadAt } from './theme/inspect';
-import { LAYERS, adoptGenerated, countTokens, jumpLayerFor, runtimeTheme, type LayerId } from './theme/model';
+import { LAYERS, adoptGenerated, countTokens, jumpLayerFor, layerNames, runtimeTheme, type LayerId } from './theme/model';
 import { HistorySlot } from './HistorySlot';
 import { useLabHistory } from './useLabHistory';
 import { icon } from './icons.gen';
@@ -100,7 +100,8 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
   const [axisValues, setAxisValues] = useState<AxisChoice>({});
   const [highlight, setHighlight] = useState<readonly string[]>([]);
   const [inspecting, setInspecting] = useState(false);
-  const [reads, setReads] = useState<readonly string[]>([]);
+  // Each token the inspected element reads, and the page whose row shows it; null where no page lists it.
+  const [reads, setReads] = useState<readonly { readonly token: string; readonly layer: LayerId | null }[]>([]);
   const [focusRamp, setFocusRamp] = useState<string | null>(null);
   const [reloadError, setReloadError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -304,16 +305,33 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
   };
 
   const counts = countTokens(draft, derived.primary.result, derived.merged, derived.primary.selection);
-  const jump = (tokens: readonly string[]) => {
-    if (tokens.length === 0) return;
-    setLayer(jumpLayerFor(draft, derived.primary.result, tokens[0], derived.primary.selection));
+  const jump = (to: LayerId, tokens: readonly string[]) => {
+    setLayer(to);
     setHighlight(tokens);
   };
-  const inspect = (target: Element, pane: Element) => {
-    const set = (t: string) => Object.hasOwn(derived.primary.result.tokens, t);
+  // What the clicked pane reads: its mode's derive, and for the Generated variant the adopted definition's at that mode.
+  const inspect = (target: Element, pane: Element, at: InspectedPane) => {
+    const view = derived.views.find((v) => v.mode === at.mode) ?? derived.primary;
+    let result = view.result;
+    if (at.variant === 'generated' && comparing !== null) {
+      try {
+        result = derive(adoptGenerated(draft, lookup, comparing), view.selection, lookup);
+      } catch {
+        return;
+      }
+    }
+    const set = (t: string) => Object.hasOwn(result.tokens, t);
     const known = tokensReadAt(target, pane, documentSheets(), set).filter(set);
-    setReads(known);
-    jump(known);
+    // The pages list tokens at the default mode, so a token read only in another mode may have no row to go to.
+    const rows = new Map<LayerId, readonly string[]>();
+    const rowsOf = (l: LayerId) => rows.get(l) ?? rows.set(l, layerNames(l, draft, derived.primary.result, derived.primary.selection, derived.merged)).get(l)!;
+    const found = known.map((token) => {
+      const l = jumpLayerFor(draft, result, token, view.selection);
+      return { token, layer: rowsOf(l).includes(token) ? l : null };
+    });
+    setReads(found);
+    const first = found.find((r) => r.layer !== null);
+    if (first) jump(first.layer!, found.filter((r) => r.layer !== null).map((r) => r.token));
   };
   const liveIssues: IssueReport[] = derived.views.flatMap((v) => v.result.issues.map((issue) => ({ selection: v.selection, issue })));
   const layerLabel = LAYERS.find((l) => l.id === layer)!.label;
@@ -405,11 +423,15 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
             {inspecting && reads.length === 0 && <span className={styles.metric}>Click a component to see the tokens it reads.</span>}
             {reads.length > 0 && (
               <ul className={styles.reads} aria-label="Tokens read">
-                {reads.map((t) => (
-                  <li key={t}>
-                    <button type="button" className={styles.linkButton} onClick={() => jump([t])}>
-                      {t}
-                    </button>
+                {reads.map(({ token, layer: to }) => (
+                  <li key={token}>
+                    {to === null ? (
+                      <span>{token}</span>
+                    ) : (
+                      <button type="button" className={styles.linkButton} onClick={() => jump(to, [token])}>
+                        {token}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
