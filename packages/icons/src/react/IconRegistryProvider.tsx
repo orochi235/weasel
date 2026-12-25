@@ -42,10 +42,25 @@ function useOwnedRegistry(
     };
   }, [registry, takeSeed, holding, icons]);
   const provided = useRef(variants);
+  // Teardown waits a microtask: StrictMode's rehearsal and a new `variants` set up again at once and cancel it,
+  // so a load in flight survives them; a real unmount drops every variant, and a load in flight with it.
+  const generation = useRef(0);
+  const dropped = useRef(false);
   useEffect(() => {
-    if (provided.current === variants) return;
-    provided.current = variants;
-    registry.provideVariants(variants ?? {}, { replace: true });
+    generation.current++;
+    if (dropped.current || provided.current !== variants) {
+      dropped.current = false;
+      provided.current = variants;
+      registry.provideVariants(variants ?? {}, { replace: true });
+    }
+    return () => {
+      const at = ++generation.current;
+      queueMicrotask(() => {
+        if (generation.current !== at) return;
+        dropped.current = true;
+        registry.provideVariants({}, { replace: true });
+      });
+    };
   }, [registry, variants]);
   return { registry, held };
 }
