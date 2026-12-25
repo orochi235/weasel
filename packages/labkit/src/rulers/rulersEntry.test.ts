@@ -25,10 +25,10 @@ function setup(part: 'top' | 'guide' | 'corner' = 'top') {
     now = { ...now, ...next };
     changes.emit();
   };
-  const wrapped = entry.actions?.[0] as Action;
-  if (wrapped.invoker.timing !== 'ongoing') throw new Error('not ongoing');
+  const invoker = entry.actions?.[0]?.invoker;
+  if (invoker?.timing !== 'ongoing') throw new Error('not ongoing');
   const ctx = { drag: { affordance: { payload: { part } } } } as unknown as InvocationCtx;
-  const handle = wrapped.invoker.start(ctx);
+  const handle = invoker.start(ctx);
   return { handle, ctx, onMove, onEnd, show, changes };
 }
 

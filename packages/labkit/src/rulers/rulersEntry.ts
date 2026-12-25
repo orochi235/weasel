@@ -3,6 +3,7 @@ import type {
   ContributionDeps,
   InvocationCtx,
   OngoingHandle,
+  OngoingInvoker,
   RenderLayer,
   SurfaceContribution,
 } from '@weasel-js/core';
@@ -41,41 +42,40 @@ function gated(layer: RenderLayer<unknown>, shown: ShownRulers): RenderLayer<unk
  *  cancel drops the draft and commits nothing. */
 function endedWhenHidden(action: Action, shown: ShownRulers): Action {
   const { invoker } = action;
-  if (invoker.timing !== 'ongoing') return action;
-  return {
-    ...action,
-    invoker: {
-      ...invoker,
-      start(start: InvocationCtx): OngoingHandle {
-        const handle = invoker.start(start);
-        // An empty handle hands the press on; it must stay empty.
-        if (Object.keys(handle).length === 0) return handle;
-        const part = (start.drag?.affordance as { payload?: RulerHit } | null | undefined)?.payload
-          ?.part;
-        let last = start;
-        let over = false;
-        let off = (): void => {};
-        const end = (ctx: InvocationCtx, reason: 'commit' | 'cancel'): void => {
+  if (invoker?.timing !== 'ongoing') return action;
+  const ongoing: OngoingInvoker = {
+    ...invoker,
+    start(start, opts) {
+      const handle = invoker.start(start, opts);
+      // An empty handle hands the press on; it must stay empty.
+      if (Object.keys(handle).length === 0) return handle;
+      const part = (start.drag?.affordance as { payload?: RulerHit } | null | undefined)?.payload
+        ?.part;
+      let last = start;
+      let over = false;
+      let off = (): void => {};
+      const end = (ctx: InvocationCtx, reason: 'commit' | 'cancel'): void => {
+        if (over) return;
+        over = true;
+        off();
+        handle.onEnd?.(ctx, reason);
+      };
+      off = shown.subscribe(() => {
+        if (!allows(shown.now(), part)) end(last, 'cancel');
+      });
+      const wrapped: OngoingHandle = {
+        ...handle,
+        onMove: (ctx) => {
           if (over) return;
-          over = true;
-          off();
-          handle.onEnd?.(ctx, reason);
-        };
-        off = shown.subscribe(() => {
-          if (!allows(shown.now(), part)) end(last, 'cancel');
-        });
-        return {
-          ...handle,
-          onMove: (ctx) => {
-            if (over) return;
-            last = ctx;
-            return handle.onMove?.(ctx);
-          },
-          onEnd: end,
-        };
-      },
+          last = ctx;
+          return handle.onMove?.(ctx);
+        },
+        onEnd: end,
+      };
+      return wrapped;
     },
   };
+  return { ...action, invoker: ongoing };
 }
 
 /**
