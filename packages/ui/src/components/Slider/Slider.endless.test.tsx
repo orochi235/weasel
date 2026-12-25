@@ -201,4 +201,21 @@ describe('Slider endless', () => {
     fireEvent.pointerDown(container.querySelector('[data-slider-track]')!, { clientX: 9, clientY: 12, button: 0 });
     expect(onInput).toHaveBeenLastCalledWith([{ value: 1 }]);
   });
+
+  it.each(['min', 'max', 'both'] as const)('renders a log track whose finite range collapsed, endless %s, its infinity stop distinct and reachable', endless => {
+    const onInput = vi.fn();
+    const { getByRole } = render(<Slider min={0.1} max={0.1} endless={endless} scale={logScale} thumbs={[{ value: 0.1 }]} onInput={onInput} />);
+    const thumb = getByRole('slider');
+    const [lo, hi] = ['aria-valuemin', 'aria-valuemax'].map(a => Number(thumb.getAttribute(a)));
+    if (endless !== 'max') {
+      expect(lo).toBeCloseTo(0.095, 9);
+      fireEvent.keyDown(thumb, { key: 'Home' });
+      expect(onInput).toHaveBeenLastCalledWith([{ value: -Infinity }]);
+    } else expect(lo).toBe(0.1);
+    if (endless !== 'min') {
+      expect(hi).toBeCloseTo(0.105, 9);
+      fireEvent.keyDown(thumb, { key: 'End' });
+      expect(onInput).toHaveBeenLastCalledWith([{ value: Infinity }]);
+    } else expect(hi).toBe(0.1);
+  });
 });

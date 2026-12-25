@@ -46,9 +46,16 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
     () => (endless !== undefined && scale && !span.even ? scale({ domain: [span.min, span.max], range: [0, 1] }) : undefined),
     [endless, scale, span.even, span.min, span.max],
   );
+  // A collapsed range under a `scale` inverts every position to its one value: the gap is then a twentieth of the
+  // end's own size, so the added stop keeps the end's sign and stays in a log scale's domain.
+  const scaledGap = (sign: 1 | -1) => {
+    const end = sign > 0 ? span.max : span.min;
+    const d = Math.abs(unit!.invert(sign > 0 ? 21 / 20 : -1 / 20) - end);
+    return d > 0 ? d : end === 0 ? 1 : Math.abs(end) / 20;
+  };
   const gap = (a: number, b: number, sign: 1 | -1) =>
     span.even ? Math.abs(stopList[a].value - stopList[b].value)
-    : unit ? Math.abs(unit.invert(sign > 0 ? 21 / 20 : -1 / 20) - (sign > 0 ? span.max : span.min))
+    : unit ? scaledGap(sign)
     : props.step;
   const last = stopList.length - 1;
   const lower = endlessTrack(span.min, span.max, gap(0, Math.min(1, last), -1), endless);
