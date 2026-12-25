@@ -8,14 +8,13 @@ import type { ReactNode } from 'react';
 import { arrowMove } from '@weasel-js/quantity';
 import { dlog } from '../../dlog';
 import type {
-  CurveLayer, LayerCtx, LayerGesture, LayerRenderCtx, ModelPoint, PlotPoint,
+  CurveLayer, LayerCtx, LayerGesture, LayerHit, LayerRenderCtx, ModelPoint, PlotPoint,
   EmptyDownArgs, KeyDownArgs,
 } from './layerTypes';
 import type {
   ControlPoint, CurveDomain, EndpointMode, AddPointMode, AnchorRenderCtx, CurveSettings, FillSettings, FunctionLayerOptions, FunctionLayerState,
 } from './functionLayerTypes';
-import { isElement, isPrimaryPress } from '@weasel-js/gestures';
-import { fromKeyboard } from '../Menu/useContextMenu';
+import { isPrimaryPress } from '@weasel-js/gestures';
 import { functionHitAt, interpolationFor } from './functionCurve';
 import { anchorLookFor, functionMarks } from './functionMarks';
 import {
@@ -79,12 +78,9 @@ function deleteFromMenu(
   extra: EmptyDownArgs<FunctionLayerState>,
   rules: AnchorRules,
 ): boolean | void {
-  const index = fromKeyboard(e)
-    ? (isElement(e.target) ? e.target.closest('[data-anchor-index]')?.getAttribute('data-anchor-index') : null)
-    : hit.kind === 'anchor' ? (hit.payload as { index: number }).index : null;
-  if (index == null) return false;
+  if (hit.kind !== 'anchor') return false;
   e.preventDefault();
-  const next = withoutAnchor(state, Number(index), rules);
+  const next = withoutAnchor(state, (hit.payload as { index: number }).index, rules);
   if (next) extra.commit(next);
 }
 
@@ -168,19 +164,25 @@ export function buildFunctionLayer(
     if (next) extra.commit(next);
   }
 
+  /** The anchor `el` is, or sits in. */
+  function hitOf(state: FunctionLayerState, el: Element): LayerHit | null {
+    const index = interactive ? el.closest('[data-anchor-index]')?.getAttribute('data-anchor-index') : null;
+    return index == null || !state.points[Number(index)] ? null : { kind: 'anchor', payload: { index: Number(index) } };
+  }
+
   function onKeyDown(
     state: FunctionLayerState,
     e: KeyboardEvent,
     ctx: LayerCtx,
     extra: KeyDownArgs<FunctionLayerState>,
   ): void {
-    if (!interactive) return;
-    const el = keyTargetIn(e, extra.group)?.closest('[data-anchor-index]');
-    if (!el) return;
+    const target = keyTargetIn(e, extra.group);
+    const hit = target ? hitOf(state, target) : null;
+    if (!hit) return;
     const move = arrowMove(e.key, e.shiftKey);
     if (move === null) return;
     e.preventDefault();
-    const next = withAnchorNudged(state, Number(el.getAttribute('data-anchor-index')), move, ctx.modelRange, rules);
+    const next = withAnchorNudged(state, (hit.payload as { index: number }).index, move, ctx.modelRange, rules);
     if (next) extra.commit(next);
   }
 
@@ -192,6 +194,7 @@ export function buildFunctionLayer(
     onContextMenu(state, hit, event, _ctx, extra) {
       return interactive ? deleteFromMenu(state, hit, event, extra, rules) : undefined;
     },
+    hitOf,
     onEmptyPointerDown,
     onKeyDown,
   };

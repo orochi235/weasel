@@ -317,5 +317,19 @@ export function buildKeyframeLayer(
     }
   }
 
-  return { id, render, hitTest: (state, plot, ctx) => keyframeHitAt(state, plot, ctx, clip), onPointerDown, onKeyDown };
+  /** The key, segment, or handle `el` is, or sits in. */
+  function hitOf(state: KeyframeLayerState, el: Element): LayerHit | null {
+    const at = (attr: string): number | null => {
+      const v = el.closest(`[${attr}]`)?.getAttribute(attr);
+      return v == null ? null : Number(v);
+    };
+    const key = at('data-keyframe-index');
+    if (key !== null) return state.keys[key] ? { kind: 'key', payload: { index: key } } : null;
+    const segment = at('data-segment-index');
+    if (segment !== null) return segment >= 1 && state.keys[segment] ? { kind: 'segment', payload: { segment } } : null;
+    const handle = at('data-handle-index');
+    return handle !== null && activeBezier(state) ? { kind: 'handle', payload: { handle } } : null;
+  }
+
+  return { id, render, hitTest: (state, plot, ctx) => keyframeHitAt(state, plot, ctx, clip), hitOf, onPointerDown, onKeyDown };
 }
