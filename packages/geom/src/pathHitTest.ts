@@ -289,7 +289,10 @@ export function polygonContainsPath(
   if (anyEdge(open, false, leaves)) return false;
   if (opts.filled === false) return !anyEdge(closed, true, leaves);
   if (path.kind === 'rect') return regionContains(outer, rectRegion(path));
-  return fillComponents(path, opts).every((piece) => regionContains(outer, compoundRegion(piece)));
+  const components = fillComponents(path, opts);
+  // A fill that resolves to nothing (a collapsed contour, coincident squares under evenodd) still has its outline.
+  if (components.length === 0) return !anyEdge(closed, true, leaves);
+  return components.every((piece) => regionContains(outer, compoundRegion(piece)));
 }
 
 /**
