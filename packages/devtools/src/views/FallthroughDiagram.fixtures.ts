@@ -16,7 +16,7 @@ export const escapeInPathEdit: DispatchRecord = {
   kind: 'dispatch',
   ts: 53527310,
   input: { eventKind: 'key', key: 'Escape', modifiers: NO_MODS, viewId: 'main', mode: 'path-edit' },
-  matched: [escape, leavePathEdit, resetToDefault],
+  matched: [escape, resetToDefault, leavePathEdit],
   dropped: [],
   ranked: [
     { candidate: escape, placedBy: { step: 'first' }, walk: { kind: 'declined', reason: 'not-applicable' } },
