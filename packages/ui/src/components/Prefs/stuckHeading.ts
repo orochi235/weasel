@@ -1,4 +1,4 @@
-import { watchResize } from '@weasel-js/react';
+import { borderBoxOf, watchResize } from '@weasel-js/react';
 
 /** The section's custom property holding its sticky heading's height, which rows under it read as their `scroll-margin-top`. */
 const HEIGHT = '--pref-stuck-height';
@@ -11,7 +11,8 @@ export function trackStuckHeading(heading: HTMLElement): (() => void) | undefine
   const section = heading.parentElement;
   if (!section) return undefined;
   const stop = watchResize(heading, ([entry]) => {
-    const height = entry?.borderBoxSize?.[0]?.blockSize ?? heading.offsetHeight;
+    // The physical height: a vertical heading's block size is its width.
+    const height = entry?.borderBoxSize?.[0] ? borderBoxOf(entry).height : heading.offsetHeight;
     section.style.setProperty(HEIGHT, `${height}px`);
   }, { box: 'border-box' });
   return () => {
