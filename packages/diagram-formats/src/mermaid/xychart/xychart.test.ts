@@ -36,14 +36,14 @@ describe('reading a Mermaid xychart', () => {
     expect(plotOf('---\ntitle: Up top\n---\nxychart-beta\n  bar [1]').data.title).toBe('Up top');
   });
 
-  it('warns on what it drops: directives, accessibility text, values past the last category', () => {
+  it('warns on what it drops: directives and accessibility text, but not values past the last category, which are drawn', () => {
     const { document, warnings } = readMermaidXychart('%%{init: {}}%%\nxychart-beta\n  accTitle: A\n  accDescr {\n  long\n  }\n  x-axis [a]\n  bar [1, 2]');
     expect(warnings).toEqual([
       'Mermaid configuration directives were dropped.',
       'Mermaid accessible descriptions were dropped.',
-      '1 value(s) past the last category are not drawn.',
     ]);
     expect(document.pages[0]!.name).toBe('A');
+    expect((document.pages[0] as PlotPage).data).toMatchObject({ x: { categories: ['a'] }, series: [{ values: [1, 2] }] });
   });
 
   it('names the chart by its front matter title where its title statement is blank, as it names the page', () => {

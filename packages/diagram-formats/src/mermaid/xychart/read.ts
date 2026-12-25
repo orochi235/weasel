@@ -12,7 +12,6 @@ export const XYCHART_PAGE = { width: 800, height: 500 } as const;
 export function readMermaidXychart(text: string): ImportResult {
   const parsed = parseXyChart(text);
   const warnings = new Warnings();
-  const warn = (message: string) => warnings.add(message);
   let own: string | undefined;
   let x: XyChartData['x'];
   let y: XyChartData['y'];
@@ -37,10 +36,6 @@ export function readMermaidXychart(text: string): ImportResult {
   const named = readPageName(parsed.source, warnings, own);
   // A blank title statement leaves the front matter's title to name the chart, as it names the page.
   const title = own || parsed.source.title;
-  if (x?.kind === 'band' && x.categories.length > 0) {
-    const longest = series.reduce((m, s) => Math.max(m, s.values.length), 0);
-    if (longest > x.categories.length) warn(`${longest - x.categories.length} value(s) past the last category are not drawn.`);
-  }
   const data: XyChartData = {
     kind: 'xychart',
     ...(title !== undefined && title !== '' ? { title } : {}),
