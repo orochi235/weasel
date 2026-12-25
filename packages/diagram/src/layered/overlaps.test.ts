@@ -51,4 +51,13 @@ describe('overlaps', () => {
     };
     expect(crossingPairs(diagramScene(shared, { layout: 'none' }))).toBe(0);
   });
+
+  it('reads cluster membership the way the diagram build does, a cluster naming itself included', () => {
+    const data: DiagramData = {
+      nodes: [{ id: 'a', lines: ['a'] }, { id: 'b', lines: ['b'] }],
+      edges: [{ from: 'a', to: 'b' }],
+      clusters: [{ id: 'g', members: ['a', 'g'] }],
+    };
+    expect(wiresThroughBoxes(data, diagramScene(data))).toEqual([]);
+  });
 });

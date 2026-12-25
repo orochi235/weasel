@@ -3,6 +3,7 @@ import { pointAlongPath, type Path, type Vec2 } from '@weasel-js/core';
 import { drawnEdgeRouter, edgeRouteOptionsOf } from '../edge';
 import { diagramEdgeOf } from '../edgeTrait';
 import { LABEL_DERIVE_POSE } from '../label';
+import { nestClusters } from '../clusterTree';
 import type { DiagramData, DiagramSpec } from '../dataTypes';
 import type { Rect } from '@weasel-js/geom';
 import { lerp } from '@weasel-js/geom';
@@ -117,12 +118,23 @@ function segmentThrough(p: Vec2, q: Vec2, r: Rect, inset: number): boolean {
 const runsThrough = (wire: Wire, r: Rect, inset: number) =>
   wire.runs.some((run) => run.points.some((p, i) => i > 0 && segmentThrough(run.points[i - 1]!, p, r, inset)));
 
+/** Each cluster's nodes and nested clusters, settled the way the diagram build settles them. */
+function clusterContents(data: DiagramData): Map<string, Set<string>> {
+  const nodeIds = new Set(data.nodes.map((n) => n.id));
+  const nested = nestClusters(data.clusters ?? [], (id) => nodeIds.has(id));
+  const out = new Map(nested.map((g) => [g.id, new Set<string>(g.members)]));
+  for (const g of nested) {
+    for (let up = g.parent; up !== undefined; up = nested.find((x) => x.id === up)?.parent) out.get(up)?.add(g.id);
+  }
+  return out;
+}
+
 /** Ids of the wires that pass through a node's box they do not join, or a
  *  cluster's box when neither end is inside that cluster. */
 export function wiresThroughBoxes(data: DiagramData, specs: readonly DiagramSpec[]): string[] {
   const byId = new Map(specs.map((s) => [s.id as string, s]));
   const boxOf = (id: string) => byId.get(id)?.pose as Rect | undefined;
-  const members = new Map((data.clusters ?? []).map((g) => [g.id, new Set(membersOf(data, g.id))]));
+  const members = clusterContents(data);
   const out: string[] = [];
   for (const wire of routedWires(specs)) {
     const obstacles: Rect[] = [];
@@ -168,12 +180,6 @@ export function labelsInTheWay(data: DiagramData, specs: readonly DiagramSpec[])
 
 const overlap = (a: Rect, b: Rect, inset: number) =>
   a.x + inset < b.x + b.width && b.x + inset < a.x + a.width && a.y + inset < b.y + b.height && b.y + inset < a.y + a.height;
-
-function membersOf(data: DiagramData, cluster: string): string[] {
-  const g = (data.clusters ?? []).find((x) => x.id === cluster);
-  if (g === undefined) return [];
-  return g.members.flatMap((m) => [m, ...membersOf(data, m)]);
-}
 
 const EPS = 1e-9;
 
