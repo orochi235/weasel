@@ -8,7 +8,7 @@
   gap: var(--wzl-space-3);
 }
 
-.rowInline .rowLabel {
+.rowInline > .rowLabel {
   /* The label never gives: shrinking it breaks a name like `silhouette_width`
      mid-word, since it carries no break opportunity of its own. The field is
      what yields as the column narrows. */
