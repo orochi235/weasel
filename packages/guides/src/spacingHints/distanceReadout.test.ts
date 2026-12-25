@@ -37,7 +37,7 @@ function fixture(opts?: Parameters<typeof createDistanceReadoutContribution>[0],
   const detach = r.attach!({ element: el } as unknown as CanvasExtensionApi, {} as never);
   const run = (params: Record<string, unknown>) => r.actions![0].invoker!.timing === 'immediate'
     && (r.actions![0].invoker as { run: (d: ActionDeps, p: unknown) => void }).run(deps, params);
-  return { r, run, store, heard, el, detach, select: (ids: NodeId[]) => { selected = ids; }, a, b };
+  return { r, run, deps, store, heard, el, detach, select: (ids: NodeId[]) => { selected = ids; }, a, b };
 }
 
 describe('createDistanceReadoutContribution', () => {
@@ -88,6 +88,27 @@ describe('createDistanceReadoutContribution', () => {
     el.dispatchEvent(new Event('pointerdown'));
     expect(r.read().gaps).toEqual([]);
     expect(store.get()).toEqual([]);
+  });
+
+  it('refuses a second canvas while one is attached, and takes one again once detached', () => {
+    const { r, detach } = fixture();
+    const other = { element: document.createElement('div') } as unknown as CanvasExtensionApi;
+    expect(() => r.attach!(other, {} as never)).toThrow(/one canvas/);
+    (detach as () => void)();
+    expect(() => r.attach!(other, {} as never)).not.toThrow();
+  });
+
+  it('leaves the marks another readout wrote last when it detaches', () => {
+    const first = fixture();
+    const second = createDistanceReadoutContribution({ id: 'second', color: '#e0397f' });
+    second.attach!({ element: document.createElement('div') } as unknown as CanvasExtensionApi, {} as never);
+    first.run({ show: true, world: { x: 35, y: 5 } });
+    // A second readout on the same store measures the same pair, and its marks cover the first's.
+    (second.actions![0].invoker as { run: (d: ActionDeps, p: unknown) => void }).run(first.deps, { show: true, world: { x: 35, y: 5 } });
+    (first.detach as () => void)();
+    expect(second.read().gaps.length).toBeGreaterThan(0);
+    expect(first.store.get().length).toBeGreaterThan(0);
+    expect(first.store.get().every((m) => m.color === '#e0397f')).toBe(true);
   });
 
   it('binds a hover with the modifier held, one without it, and the pointer leaving', () => {

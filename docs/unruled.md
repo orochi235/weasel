@@ -15,6 +15,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   of the placed guide a rulers drag is moving. `settled` filters by it rather than by `draft?.id`, so a guide dragged
   over a ruler (where `draft` is `null`) stays out of the settled guides until the drag ends, and a change to it
   repaints the canvas as a draft change does (guides D7).
+- 2026-12-25 (the ruling's direction, scour fix 1784): `createSpacingHintsPreset` builds its Alt-hover distance readout
+  in `build`, once per canvas, rather than in `contributions`, so one preset on two canvases keeps two readouts.
+  `createDistanceReadoutContribution` throws on a second attach while one canvas holds it, as `createRulers` does. A
+  breaking change, made because a shared readout cleared the wrong canvas's marks (guides D22).
 
 ## Audit scour fix 1774 (2026-12-25): labkit lens routing
 

@@ -366,7 +366,8 @@ Rules of `matchSpacing`:
 ## Spacing hints
 
 `createSpacingHintsPreset(opts?)` is spacing hints as one `<SceneCanvas features>` preset: a `spacingSnapSource`,
-an `alignmentSnapSource` if asked, and the Alt-hover distance readout. The canvas's snap readout draws the marks.
+an `alignmentSnapSource` if asked, and the Alt-hover distance readout, which its `build` makes once for each canvas
+it runs on. The canvas's snap readout draws the marks.
 
 | `SpacingHintsOptions` field | Default | Meaning |
 |---|---|---|
@@ -383,7 +384,8 @@ modifier is held over a shape, the distances from the selection's box to that sh
 separate. It runs on `hover` bindings, so it claims no input; a press hides it, and so does leaving the canvas with
 the key still held. It measures through the canvas's `drawnBoxes` dep, the boxes its spacing snap measures, and
 writes `distance` marks (each value divided by the magnification its ends are drawn at, `sceneMagnification`) and
-`line` marks for leaders to the canvas's `snapReadout` store.
+`line` marks for leaders to the canvas's `snapReadout` store. One instance serves one canvas: attaching it to a
+second while the first holds it throws.
 
 | `DistanceReadoutOptions` field | Default | Meaning |
 |---|---|---|
