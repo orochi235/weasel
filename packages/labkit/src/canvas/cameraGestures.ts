@@ -59,11 +59,12 @@ export function resolveGestures(
 /**
  * What a camera's element hands the browser's own touch handling, as the
  * `data-lk-touch` value the stylesheet keys `touch-action` off: `none` when a
- * finger drags the camera, `scroll` when one finger scrolls the page and two
- * pinch the camera, `auto` when the camera takes no touch at all.
+ * finger drags the camera and two pinch it, `pinch` when one finger drags the
+ * camera and two pinch-zoom the page, `scroll` when one finger scrolls the
+ * page and two pinch the camera, `auto` when the camera takes no touch at all.
  */
-export function touchMode(gestures: ResolvedCameraGestures): 'none' | 'scroll' | 'auto' {
-  if (gestures.drag) return 'none';
+export function touchMode(gestures: ResolvedCameraGestures): 'none' | 'pinch' | 'scroll' | 'auto' {
+  if (gestures.drag) return gestures.touchPinch ? 'none' : 'pinch';
   return gestures.touchPinch ? 'scroll' : 'auto';
 }
 

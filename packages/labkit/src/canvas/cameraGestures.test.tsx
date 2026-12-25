@@ -158,6 +158,12 @@ describe('camera gestures', () => {
     expect(seen).toEqual([]);
   });
 
+  it('hands the browser the pinch of a camera that pans but takes no touch pinch', () => {
+    expect(touchOf(mountStage({ drag: true, pinch: false }).host)).toBe('pinch');
+    expect(touchOf(mountStage({ pinch: 'trackpad' }).host)).toBe('pinch');
+    expect(touchOf(mountStage({ pinch: 'touch' }).host)).toBe('none');
+  });
+
   it('hands the browser one-finger scrolling once the camera does not pan', () => {
     expect(touchOf(mountStage({ drag: false }).host)).toBe('scroll');
     expect(touchOf(mountStage({ drag: false, pinch: false }).host)).toBe('auto');
