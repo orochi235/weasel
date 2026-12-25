@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyKeyframeDrag, keyframeLayerState, nudgedKey, snappedTime, withHandleAt } from './keyframeEdits';
+import { activeBezier, applyKeyframeDrag, keyframeLayerState, nudgedBezier, nudgedKey, snappedTime, withHandleAt } from './keyframeEdits';
 
 describe('keyframe bounds given high end first', () => {
   const state = keyframeLayerState([{ t: 0, value: 0 }, { t: 500, value: 5 }, { t: 1000, value: 10 }]);
@@ -54,5 +54,25 @@ describe('a key drag snapping inside xClamp', () => {
 
   it('snaps to the reachable time where a nearer one lies past the bound', () => {
     expect(snappedTime(20, [19, 24], 6, [20, 80])).toBe(24);
+  });
+});
+
+describe('a bezier easing with an x control outside 0..1', () => {
+  const keys = [{ t: 0, value: 0 }, { t: 500, value: 5, easing: { bezier: [-0.2, 0.25, 0.8, 1] as const } }];
+  const state = { ...keyframeLayerState(keys), selectedSegment: 1 };
+
+  it('shows its handles where playback puts them', () => {
+    expect(activeBezier(state)).toEqual([0, 0.25, 0.8, 1]);
+  });
+
+  it('commits nothing for a handle pressed and released in place', () => {
+    const drag = { kind: 'handle' as const, segment: 1, bezier: activeBezier(state)! };
+    expect(applyKeyframeDrag({ ...state, drag }).keys).toBe(keys);
+  });
+
+  it('moves a handle only up on an Up arrow', () => {
+    const next = nudgedBezier(activeBezier(state)!, 0, { dx: 0, dy: 1 }, keys[0], keys[1]);
+    expect(next[0]).toBe(0);
+    expect(next[1]).toBeCloseTo(0.26);
   });
 });

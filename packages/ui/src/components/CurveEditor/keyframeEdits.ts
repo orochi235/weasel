@@ -1,5 +1,5 @@
-import type { Keyframe } from '@weasel-js/animator';
-import { clamp } from '@weasel-js/geom';
+import { isBlitsEasing, type Keyframe } from '@weasel-js/animator';
+import { clamp, easingBezier } from '@weasel-js/geom';
 import { attract } from '@weasel-js/ui-input';
 import type { ModelRange } from '../Plot2D/geometry';
 
@@ -35,9 +35,11 @@ export function keyframeLayerState(keys: readonly Keyframe<number>[]): KeyframeL
   return { keys, selectedKey: null, selectedSegment: null, drag: null };
 }
 
+/** The control points `key`'s easing plays, its x controls held to 0..1 as playback holds them, or null for an easing
+ *  with none. Handles are drawn, pressed, and edited from these. */
 export function bezierOf(key: Keyframe<number> | undefined): Bezier | null {
   const e = key?.easing;
-  return typeof e === 'object' && e !== null && 'bezier' in e && e.bezier !== undefined ? e.bezier : null;
+  return e === undefined || isBlitsEasing(e) ? null : easingBezier(e);
 }
 
 /** Where the key at `index` sits after the key at `from` moved to `to`. */
