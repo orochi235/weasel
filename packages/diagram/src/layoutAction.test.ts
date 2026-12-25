@@ -150,12 +150,19 @@ describe('which nodes a layout holds, and where a named node lands', () => {
   }
   const worldOf = (scene: Scene<Data, 'under' | 'main', Rect>, id: string) => scenePoseFrame(scene as never).world(id as never) as Rect;
 
-  it('places an unlocked child against the frame its locked group really keeps', () => {
+  it('places a free child against the frame its held group really keeps', () => {
+    const scene = framed();
+    const out = layoutPoses(scene, new Map([['g', { x: 100, y: 0 }], ['k', { x: 300, y: 300 }]]), undefined, (id) => id === 'g');
+    expect(out.has('g')).toBe(false);
+    expect(out.get('k')).toMatchObject({ x: 300, y: 300 });
+  });
+
+  it('moves neither a group on a locked layer nor the child it holds', () => {
     const scene = framed();
     scene.setLayerLocked('under', true);
-    applyLayout(scene, new Map([['g', { x: 100, y: 0 }], ['k', { x: 300, y: 300 }]]));
+    expect(applyLayout(scene, new Map([['g', { x: 100, y: 0 }], ['k', { x: 300, y: 300 }]]))).toBe(0);
     expect(worldOf(scene, 'g')).toMatchObject({ x: 0, y: 0 });
-    expect(worldOf(scene, 'k')).toMatchObject({ x: 300, y: 300 });
+    expect(worldOf(scene, 'k')).toMatchObject({ x: 10, y: 10 });
   });
 
   it('lands a child named at its own place there, rather than letting it ride its moved group', () => {
