@@ -149,6 +149,73 @@
    "at": "2026-12-01T16:52:48.606Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.1519692,
+   "minutes": 0.16355,
+   "at": "2026-12-24T01:11:34.954Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2693349,
+   "minutes": 1.1159166666666667,
+   "at": "2026-12-24T01:12:50.118Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.2661167,
+   "minutes": 0.9894,
+   "at": "2026-12-24T01:14:07.968Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.26159089999999996,
+   "minutes": 0.9373166666666666,
+   "at": "2026-12-24T01:15:06.743Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.24069619999999997,
+   "minutes": 0.85585,
+   "at": "2026-12-24T01:16:05.050Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.2643751,
+   "minutes": 0.9286666666666668,
+   "at": "2026-12-24T01:17:02.715Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -434,6 +501,249 @@
      12
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "markLayers' silhouette rewrite matches only double-quoted attribute spellings, so a glyph with single-quoted fill='none' or stroke='none' keeps its hollow fill or disabled stroke in the cut layer",
+   "where": "packages/icons/src/mark.ts (markLayers)",
+   "severity": "medium",
+   "scenario": "A custom glyph written with single-quoted SVG attributes is used as a mark: its cut layer keeps the hollow fill or disabled stroke, so the subject shows through the mark or lacks the intended clearance, though the glyph draws normally by itself",
+   "fix": [
+    "packages/icons/src/mark.ts"
+   ],
+   "cause": "rewrite recognizes only exact double-quoted attribute spellings",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     17
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D14",
+   "claim": "A nested scope that switches to an empty table list keeps using the parent registry",
+   "where": "packages/icons/src/react/IconRegistryProvider.tsx:40 (useOwnedRegistry)",
+   "severity": "medium",
+   "scenario": "Mount a nested scope without props, then set its icons prop to a stable empty array to give it an empty registry. The update renders with held still undefined, then the effect updates the ref and calls add([]), which emits no notice. With no further updates the children keep seeing the parent's glyphs instead of using the empty registry.",
+   "size": "function",
+   "cause": "readiness depends on a registry notification for a no-op registration",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/icons/src/react/IconRegistryProvider.tsx"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "The provider retains its original icon tables after they are replaced",
+   "where": "packages/icons/src/react/IconRegistryProvider.tsx:22 (useOwnedRegistry)",
+   "severity": "low",
+   "scenario": "Mount with a dynamically assembled icon table, then replace it while keeping the provider mounted. The effect releases the original registration, but the permanent state object still holds seed.icons and seed.release, keeping the original table and registration closures reachable for the provider's lifetime.",
+   "size": "function",
+   "cause": "the initial table seed stays in state after being consumed",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   },
+   "fix": [
+    "packages/icons/src/react/IconRegistryProvider.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A registry retains removed glyphs in memory through its cached entries",
+   "where": "packages/icons/src/registry.ts:72 (createIconRegistry)",
+   "severity": "low",
+   "scenario": "Read entries while a large variant is loaded, close the picker, and remove the variant. The registry releases the glyphs from its underlying store but retains the former entries and reflected stacks indefinitely if the rest of the app only calls get. Removing the variant should allow those glyphs to be collected once external references are gone.",
+   "size": "function",
+   "cause": "the projected entries cache is invalidated only on a subsequent read",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Replacing variants exposes a partially applied loader set to subscribers",
+   "where": "packages/icons/src/variants.ts:34 (provide)",
+   "severity": "medium",
+   "scenario": "With variant A loaded, replace the loader set with B. Releasing A's tables synchronously notifies subscribers while A is already unknown and B is still unknown. A subscriber asking to load B in response to A disappearing gets a resolved no-op, even though B is part of the same replacement.",
+   "fix": [
+    "packages/icons/src/registry.ts",
+    "packages/icons/src/variants.ts"
+   ],
+   "size": "function",
+   "cause": "releasing tables publishes changes before applying the new loader set",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "add accepts an empty table whose name can never qualify an icon, so it claims an unusable namespace",
+   "where": "packages/icons/src/registry.ts:89 (add)",
+   "severity": "low",
+   "scenario": "Register an empty table for a custom pack with namespace `my pack`, for example while initializing its glyph list. Registration succeeds and owner('my pack') reports a claim. As soon as the pack adds its first glyph, registration rejects the same namespace. Namespace validity should be independent of whether the table has glyphs yet.",
+   "size": "line",
+   "cause": "namespace syntax validated only inside the glyph loop",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/icons/src/registry.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A provide call nested inside another provide's replacement can leave loaders from both replacements installed",
+   "where": "packages/icons/src/variants.ts:29 (provide)",
+   "severity": "low",
+   "scenario": "With a loaded `all` variant, replace the loaders with `{ compact }`. A registry subscriber reacts once to removal of the old glyphs by replacing the loaders with `{ full }`. The release notifies synchronously before the outer replacement has installed `compact`, so the nested replacement installs `full` and the outer call then installs `compact`. Both names end up idle even though neither replacement supplied both.",
+   "fix": [
+    "packages/icons/src/registry.ts"
+   ],
+   "size": "function",
+   "cause": "replacement publishes table releases before updating all loader state",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A variant load started by a provider can finish after the provider unmounts and still register its glyphs",
+   "where": "packages/icons/src/react/IconRegistryProvider.tsx:47 (useOwnedRegistry)",
+   "severity": "low",
+   "scenario": "A child uses useIconRegistry to hand the registry to an external inspector and starts a lazy variant load. Unmount the provider while the import is pending. Its base tables are released, but the import still installs variant tables in the retained registry. Already loaded variant tables likewise survive the provider's teardown.",
+   "fix": [
+    "packages/icons/src/react/IconRegistryProvider.tsx"
+   ],
+   "size": "function",
+   "cause": "variant effect has no teardown",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Removing a variant before its loader starts still invokes the loader",
+   "where": "packages/icons/src/variants.ts:59 (load)",
+   "severity": "low",
+   "scenario": "Call `loadVariant('all')` and synchronously remove it with `provideVariants({}, { replace: true })`. The dynamic import still runs in the next microtask even though the variant was removed before any loader work began. The stale-run check only prevents installing the resulting tables, so a discarded variant can still fetch and evaluate the full icon module.",
+   "fix": [
+    "packages/icons/src/variants.ts"
+   ],
+   "size": "function",
+   "cause": "the pending-run guard comes after loader invocation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Invalid positive run counts select default coverage with a fresh seed",
+   "where": "packages/icons/src/pbt.fixture.ts:9 (runs)",
+   "severity": "low",
+   "scenario": "Set `WEASEL_PBT_RUNS=1.5` when invoking the icons property suite. The fixture correctly falls back to its normal count because the override is fractional, but `scripts/vitest-pbt-seed.setup.ts` treats the same value as a deep run and skips the normal fixed seed. An invalid deep-run setting should preserve both default run count and default reproducibility.",
+   "fix": [
+    "scripts/vitest-pbt-seed.setup.ts"
+   ],
+   "size": "line",
+   "cause": "unequal validity checks for the same environment setting",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "lines": 713,
@@ -447,5 +757,22 @@
    "to": "504b66bbdd41a191e146a34b7f705d78be8b6074"
   }
  ],
- "reviewAt": "504b66bbdd41a191e146a34b7f705d78be8b6074"
+ "reviewAt": "f0d5667c645d5b4a352e14b2f7f9482180462b95",
+ "fixMoves": [
+  {
+   "run": 136,
+   "after": 12,
+   "from": "504b66bbdd41a191e146a34b7f705d78be8b6074",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "f0d5667c645d5b4a352e14b2f7f9482180462b95",
+   "kept": 0.999
+  }
+ ]
 }

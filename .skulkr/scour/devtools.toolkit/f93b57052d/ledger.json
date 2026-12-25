@@ -32,6 +32,61 @@
    "at": "2026-12-05T00:27:31.541Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3767361,
+   "minutes": 1.5932166666666667,
+   "at": "2026-12-23T22:14:57.956Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3440324,
+   "minutes": 1.4090833333333332,
+   "at": "2026-12-23T22:16:25.467Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3743071,
+   "minutes": 1.5314833333333333,
+   "at": "2026-12-23T22:17:59.045Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3209054,
+   "minutes": 1.1030666666666666,
+   "at": "2026-12-23T22:19:06.375Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.396705,
+   "minutes": 1.7664166666666667,
+   "at": "2026-12-23T22:20:53.653Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 18
   }
  ],
  "defects": [
@@ -498,13 +553,21 @@
    "id": "D20",
    "claim": "Actions table's binding label shows only required or optional modifiers, so a forbidden modifier reads as unconstrained",
    "where": "apps/draw/src/dev/toolkit/ActionsWidget.tsx:68 (renderSpec)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A binding `{ kind: 'drag', mods: { shift: false } }` (Shift must not be held) and one with no `mods` render the same: `drag`. The column hides the distinction that decides whether shift+drag reaches the action.",
    "size": "line",
    "cause": "`held === false` branch missing",
-   "confidence": "likely",
-   "sightings": [],
-   "sources": {},
+   "confidence": "sure",
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   },
    "carried": {
     "area": "apps.draw.src.dev.toolkit",
     "commit": "ae5848da645aa15409fd84a308a31561f3076584",
@@ -512,7 +575,11 @@
     "sightings": [
      9
     ]
-   }
+   },
+   "firstOccasion": 3,
+   "fix": [
+    "packages/devtools/src/toolkit/ActionTable.tsx"
+   ]
   },
   {
    "id": "D21",
@@ -645,11 +712,575 @@
      17
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "Action Table's binding label drops alternative keyboard shortcuts of a key binding",
+   "where": "packages/devtools/src/toolkit/ActionTable.tsx:83 (renderSpec)",
+   "severity": "medium",
+   "scenario": "Register an action with a key binding for both Delete and Backspace. The chip shows Delete alone, although either key fires the action. The shortcut projection already produces both chips.",
+   "size": "function",
+   "cause": "singular shortcut projection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/devtools/src/toolkit/ActionTable.tsx",
+    "packages/devtools/src/toolkit/ActionTable.module.css"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Action Table displays held and one-shot key bindings identically",
+   "where": "packages/devtools/src/toolkit/ActionTable.tsx:83 (renderSpec)",
+   "severity": "medium",
+   "scenario": "Compare an action with a keyHeld binding for Space and one with a key binding for Space. Both display the same chip, although the former is engaged while the key is held and the latter handles a keystroke.",
+   "size": "line",
+   "cause": "shortcut projection drops gesture kind",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Action Table's binding label omits the direction of wheel bindings",
+   "where": "packages/devtools/src/toolkit/ActionTable.tsx:95 (renderSpec)",
+   "severity": "low",
+   "scenario": "Give zoom-in and zoom-out actions opposite wheel directions. Both appear as wheel with identical modifiers, so the binding column fails to distinguish the inputs that invoke them.",
+   "size": "function",
+   "cause": "wheel direction omitted from fallback label",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Default resolution story has no ambient pan candidate",
+   "where": "packages/devtools/src/toolkit/ResolutionView.stories.tsx:14 (Default)",
+   "severity": "low",
+   "scenario": "Open the default story, which promises an ambient pan below the move. The picker starts at primary drag and the fixture binds pan exclusively to middle drag, so the pan row never appears in the advertised initial case.",
+   "fix": [
+    "packages/devtools/src/toolkit/toolkit.fixtures.ts",
+    "packages/devtools/src/toolkit/ResolutionView.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "fixture button disagrees with story input",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Live resolution keeps stale verdicts after canvas-only state changes",
+   "where": "packages/devtools/src/toolkit/ResolutionView.tsx:99 (ResolutionView)",
+   "severity": "medium",
+   "scenario": "In ToolkitBuilder, resolve a selection-dependent action and then change selection on the canvas without changing tool or binding declarations. The canvas resolver reads the current deps when called, but the view caches its previous answer until a picker or listed effect dependency changes.",
+   "fix": [
+    "apps/draw/src/dev/ToolkitBuilder.tsx",
+    "packages/devtools/src/toolkit/ResolutionView.tsx",
+    "packages/core/src/canvas/SceneCanvas/useCanvasDispatcher.ts"
+   ],
+   "size": "design",
+   "cause": "live query has no invalidation for dispatch context changes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Route and conflict reflection use the losing entry when two slots share a tool id",
+   "where": "packages/devtools/src/toolkit/useToolReflection.ts:164 (useToolReflection)",
+   "severity": "medium",
+   "scenario": "Mount a registry tool and an ambient entry with the same id and different drag bindings. The live canvas uses the ambient entry through routedEntries. The reflection builds routes and conflicts from the registry entry instead, omitting the binding that actually routes and treating its replacement as an active-slot tool.",
+   "size": "function",
+   "cause": "display slot deduplication reused for dispatcher reflection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/devtools/src/toolkit/useToolReflection.ts",
+    "packages/devtools/src/toolkit/RouteTable.tsx",
+    "packages/devtools/src/toolkit/ToolTable.tsx"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Standalone resolution gives a tool id shared by two slots to the wrong slot",
+   "where": "packages/devtools/src/toolkit/ResolutionView.tsx:113 (ResolutionView)",
+   "severity": "medium",
+   "scenario": "Pass reflection.bindingTools for a canvas with an ambient tool and preset contribution sharing an id. The reflection lists the contribution after the ambient tool, so the Map keeps the contribution. The live canvas registers ambient last and resolves the ambient binding.",
+   "fix": [
+    "packages/devtools/src/toolkit/useToolReflection.ts",
+    "packages/devtools/src/toolkit/ResolutionView.tsx"
+   ],
+   "size": "design",
+   "cause": "flat entry list loses slot precedence",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Resolution never simulates physical key codes, so bindings matched by code cannot resolve",
+   "where": "packages/devtools/src/toolkit/resolutionInput.ts:95 (synthesizeInput)",
+   "severity": "medium",
+   "scenario": "Inspect Draw's Shift+Digit3 grid shortcut alongside a logical Shift+3 binding. A real US Shift+Digit3 event reports key '#' and code 'Digit3', so it matches the grid binding by code. The picker can synthesize only key '3', which would also match the logical binding, and cannot show the real event's candidates.",
+   "fix": [
+    "packages/devtools/src/toolkit/ResolutionControls.tsx",
+    "packages/devtools/src/toolkit/ResolutionView.tsx",
+    "packages/devtools/src/toolkit/resolutionInput.ts"
+   ],
+   "size": "design",
+   "cause": "input model represents only logical key strings",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Resolution offers no held-key gesture, so keyHeld bindings cannot be inspected",
+   "where": "packages/devtools/src/toolkit/resolutionInput.ts:26 (RESOLUTION_GESTURES)",
+   "severity": "medium",
+   "scenario": "Inspect a tool switch declared with a held Space hotkey. The key picker excludes keyHeld specs, and even if another binding offers Space, the synthesized key event cannot match the held binding, which requires keyHeld with phase down.",
+   "fix": [
+    "packages/devtools/src/toolkit/ResolutionControls.tsx",
+    "packages/devtools/src/toolkit/ResolutionView.tsx",
+    "packages/devtools/src/toolkit/resolutionInput.ts"
+   ],
+   "size": "design",
+   "cause": "held-key events omitted from picker and synthesis",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Action Table can mislabel an action disabled by ineligibility as disabled by its predicate",
+   "where": "packages/devtools/src/toolkit/ActionTable.tsx:31 (ActionTable)",
+   "severity": "medium",
+   "scenario": "Render the table beside a canvas under their shared actions provider, with an active canvas scope whose rule rejects an action and no dep provider around the table. useActionStates returns disabled from the active scope's eligibility check. The separate nearest-dep check treats eligibility as true and the cell says disabled instead of ineligible.",
+   "fix": [
+    "packages/ui/src/components/ActionBar/useActionStates.ts",
+    "packages/devtools/src/toolkit/ActionTable.tsx"
+   ],
+   "size": "function",
+   "cause": "verdict and fallback reason query different scopes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Held-hotkey story starts with no held-tool match",
+   "where": "packages/devtools/src/toolkit/ResolutionView.stories.tsx:19 (HotkeyHeld)",
+   "severity": "low",
+   "scenario": "Open HotkeyHeld. On the initial selected-body drag, the pen's anchor predicate rejects the hit, so select's move still wins. The initial state fails to demonstrate the advertised hotkey precedence.",
+   "fix": [
+    "packages/devtools/src/toolkit/toolkit.fixtures.ts",
+    "packages/devtools/src/toolkit/ResolutionView.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "held tool has no binding for the story's starting input",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "ToolTable omits alternate tool switch keys",
+   "where": "packages/devtools/src/toolkit/ToolTable.tsx:30 (ToolTable)",
+   "severity": "medium",
+   "scenario": "ToolsApi.shortcuts supplies two keys that switch to the same tool. The Switch column displays only the first even though both remain in force.",
+   "fix": [
+    "packages/devtools/src/toolkit/ToolTable.tsx"
+   ],
+   "size": "function",
+   "cause": "first shortcut selected from array",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The resolution target picker cannot exercise chrome named only by a predicate",
+   "where": "packages/devtools/src/toolkit/resolutionInput.ts:162 (targetOptionsFor)",
+   "severity": "medium",
+   "scenario": "Inspect the selection resize binding or path edit bendSegment binding, which declares its chrome target through kindOf. Without another binding naming that chrome as a string, the picker can never synthesize a hit for it. The row also never appears to carry the approximation badge.",
+   "fix": [
+    "packages/devtools/src/toolkit/resolutionInput.ts",
+    "packages/devtools/src/toolkit/ResolutionControls.tsx"
+   ],
+   "size": "design",
+   "cause": "selectable chrome kinds come solely from literal targets",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "RouteTable renders routes to different actions and views as identical",
+   "where": "packages/devtools/src/toolkit/RouteTable.tsx:31 (RouteTable)",
+   "severity": "medium",
+   "scenario": "A tool declares an otherwise identical drag for a minimap view and for the main surface, with different actions. RegistryEntry carries both actionId and views, but the rendered table hides both. The duplicate-looking rows cannot explain which action each route fires or where it applies.",
+   "fix": [
+    "packages/devtools/src/toolkit/RouteTable.tsx"
+   ],
+   "size": "function",
+   "cause": "row projection drops action and view",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The PenActive resolution story opens on an input that does not show its advertised candidates",
+   "where": "packages/devtools/src/toolkit/ResolutionView.stories.tsx:14 (PenActive)",
+   "severity": "low",
+   "scenario": "Default synthesizes a primary drag, so the fixture's middle-button ambient pan never appears below move. PenActive and HotkeyHeld also open on selected-body with no affordance, so the pen's anchor predicate cannot match and neither story demonstrates the pen winning on load.",
+   "fix": [
+    "packages/devtools/src/toolkit/ResolutionView.stories.tsx",
+    "packages/devtools/src/toolkit/toolkit.fixtures.ts"
+   ],
+   "size": "function",
+   "cause": "story inputs differ from fixture match conditions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "ResolutionInput advertises a button option for pointerDown that synthesizeInput ignores",
+   "where": "packages/devtools/src/toolkit/resolutionInput.ts:61 (ResolutionInput)",
+   "severity": "low",
+   "scenario": "A typed caller requests a middle-button pointerDown inspection using the documented button field. Synthesis emits a primary press and can return primary-only bindings. The real recognizer never dispatches the eager press stage for a middle button, so the input type and documentation should express that restriction.",
+   "size": "design",
+   "cause": "button field documented for a gesture that always synthesizes primary",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/devtools/src/toolkit/ResolutionControls.tsx",
+    "packages/devtools/src/toolkit/ResolutionView.tsx"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Tool reflection loses earlier held tools while several tools are engaged at once",
+   "where": "packages/devtools/src/toolkit/useToolReflection.ts:182 (useToolReflection)",
+   "severity": "medium",
+   "scenario": "Hold tool B, then tool A, a stack supported by useTools. Give A no binding for the inspected gesture and B a matching held binding. Standalone ResolutionView fed the reflection's stack omits B, even though the dispatcher can fall through to it.",
+   "fix": [
+    "packages/routing/src/tools/useTools.ts"
+   ],
+   "size": "design",
+   "cause": "top held id substituted for full stack",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Resolution offers no hover gesture, so hover bindings cannot be inspected",
+   "where": "packages/devtools/src/toolkit/resolutionInput.ts:24 (RESOLUTION_GESTURES)",
+   "severity": "medium",
+   "scenario": "Inspect Shape Builder's hover preview or Pathfinder's held-key tools. Neither gesture is selectable, so no input can show their candidates or verdicts.",
+   "fix": [
+    "packages/devtools/src/toolkit/ResolutionControls.tsx",
+    "packages/devtools/src/toolkit/ResolutionView.tsx"
+   ],
+   "size": "design",
+   "cause": "gesture picker omits dispatched gesture kinds",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Selecting Space or Esc in the resolution key picker can synthesize the wrong key",
+   "where": "packages/devtools/src/toolkit/resolutionInput.ts:100 (synthesizeInput)",
+   "severity": "medium",
+   "scenario": "Declare a key spec using the supported name Space, then pick Space in Resolution. The synthetic event carries the literal string Space, while matchKey normalizes the binding to a space character. An actual Space press matches and the picker reports no candidate. Esc has the same issue with Escape.",
+   "size": "line",
+   "cause": "binding aliases passed as event keys",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The resolution target picker cannot compare a selection-agnostic kind binding on a selected node of that kind",
+   "where": "packages/devtools/src/toolkit/resolutionInput.ts:168 (targetOptionsFor)",
+   "severity": "medium",
+   "scenario": "Define a click on kind:text and a general click on selected-body. For a selected text node both bindings compete, but the picker offers either a text node forced unselected or a selected body with no kind. Neither input shows both candidates.",
+   "size": "function",
+   "cause": "selected-kind option depends on an explicitly selected kind spec",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Conflict rows hide the channels that make the bindings conflict",
+   "where": "packages/devtools/src/toolkit/ConflictTable.tsx:29 (ConflictTable)",
+   "severity": "low",
+   "scenario": "Inspect two ties on the same gesture, one gated on pen engaged and the other on another channel engaged. The route cell renders both using the collapsed engaged phase, hiding which channel condition applies. Conflict supplies phaseAtoms and the routing formatter retains them.",
+   "size": "line",
+   "cause": "collapsed phase used as the route label",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Action Table's binding label omits the motion of hover bindings",
+   "where": "packages/devtools/src/toolkit/ActionTable.tsx:95 (renderSpec)",
+   "severity": "low",
+   "scenario": "Inspect viewport zoom actions bound to wheel up and wheel down or display the move and leave bindings of a hover tool as action bindings. Their direction or motion filters affect matching, but the labels show the same gesture name for both.",
+   "size": "function",
+   "cause": "gesture-specific filters omitted from label",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
  "lines": 1154,
- "reviewAt": "28a8d022ec2d627df0c763887b3d20ab3b1c8693",
+ "reviewAt": "84b84e81ad397b5683f6d62e0265c9dd3a6b4143",
  "fixMoves": [
   {
    "run": 601,
@@ -657,6 +1288,21 @@
    "from": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "to": "28a8d022ec2d627df0c763887b3d20ab3b1c8693",
    "changed": true
+  },
+  {
+   "run": 893,
+   "after": 1,
+   "from": "28a8d022ec2d627df0c763887b3d20ab3b1c8693",
+   "to": "1cf65d6884d490445c840bd33e41af32d09d5b62",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "1cf65d6884d490445c840bd33e41af32d09d5b62",
+   "to": "84b84e81ad397b5683f6d62e0265c9dd3a6b4143",
+   "kept": 0.998
   }
  ]
 }
