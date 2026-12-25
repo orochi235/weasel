@@ -30,16 +30,21 @@ const OWN_DOUBLE_CLICK = [
   '[data-lk-lightbox-ignore]',
 ].join(',');
 
+const ELEMENT_NODE = 1;
+
 /** Whether a double-click that reached `root` should open its lightbox:
- *  nothing handled it first, and it did not land on a control. */
+ *  nothing handled it first, it landed on `root`'s own content in the DOM
+ *  rather than reaching it through a portal, and not on a control there. */
 export function opensLightbox(
   event: { target: EventTarget | null; defaultPrevented: boolean },
   root: Element,
 ): boolean {
   if (event.defaultPrevented) return false;
-  const target = event.target;
-  if (!(target instanceof Element)) return true;
-  const owner = target.closest(OWN_DOUBLE_CLICK);
+  // Read as a node from any realm: `instanceof Element` answers false for one in a frame.
+  const target = event.target as Partial<Node> | null;
+  if (typeof target?.nodeType !== 'number' || !root.contains(target as Node)) return false;
+  if (target.nodeType !== ELEMENT_NODE) return true;
+  const owner = (target as Element).closest(OWN_DOUBLE_CLICK);
   return owner === null || !root.contains(owner);
 }
 

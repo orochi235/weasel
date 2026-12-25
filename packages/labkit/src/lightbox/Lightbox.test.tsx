@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { SurfaceContext } from '../surface/SurfaceContext';
 import type { SurfaceHandle } from '../surface/useTiledSurface';
@@ -353,6 +354,24 @@ describe('Lightbox', () => {
     expect([open(outer), open(inner)]).toEqual([true, false]);
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect([open(outer), open(inner)]).toEqual([false, false]);
+  });
+
+  it('leaves a double-click in a control portaled out of it to that control', () => {
+    renderWithIcons(
+      <Lightbox expandOnDoubleClick>
+        <div>output</div>
+        {createPortal(
+          <>
+            <button type="button">portaled</button>
+            <span data-testid="portaled-text">text</span>
+          </>,
+          document.body,
+        )}
+      </Lightbox>,
+    );
+    fireEvent.doubleClick(screen.getByRole('button', { name: 'portaled' }));
+    fireEvent.doubleClick(screen.getByTestId('portaled-text'));
+    expect(expanded()).toBe(false);
   });
 
   it("gives a surface back the outer lightbox's scope when the inner one closes", () => {

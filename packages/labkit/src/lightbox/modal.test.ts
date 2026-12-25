@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { inertOutside, liftStack } from './modal';
+import { inertOutside, liftStack, opensLightbox } from './modal';
 
 // jsdom has no popover support: track the top layer here, in show order.
 const topLayer: HTMLElement[] = [];
@@ -80,6 +80,37 @@ describe('liftStack', () => {
     undoOuter();
     expect(topLayer).toEqual([]);
     expect(buffer.hasAttribute('popover')).toBe(false);
+  });
+});
+
+describe('opensLightbox', () => {
+  const dblclick = (target: EventTarget | null) => ({ target, defaultPrevented: false });
+
+  it('reads a control in another document as a control', () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const doc = frame.contentDocument as Document;
+    const root = doc.body.appendChild(doc.createElement('div'));
+    const input = root.appendChild(doc.createElement('input'));
+    const plain = root.appendChild(doc.createElement('span'));
+    expect(opensLightbox(dblclick(input), root)).toBe(false);
+    expect(opensLightbox(dblclick(plain), root)).toBe(true);
+  });
+
+  it('refuses a double-click that reached it from outside its own DOM, control or not', () => {
+    const root = attached();
+    const portal = attached();
+    const button = portal.appendChild(document.createElement('button'));
+    const text = portal.appendChild(document.createElement('span'));
+    expect(opensLightbox(dblclick(button), root)).toBe(false);
+    expect(opensLightbox(dblclick(text), root)).toBe(false);
+  });
+
+  it('opens from content inside a control that wraps it', () => {
+    const label = attached().appendChild(document.createElement('label'));
+    const root = label.appendChild(document.createElement('div'));
+    const content = root.appendChild(document.createElement('span'));
+    expect(opensLightbox(dblclick(content), root)).toBe(true);
+    expect(opensLightbox(dblclick(content.appendChild(document.createTextNode('x'))), root)).toBe(true);
   });
 });
 
