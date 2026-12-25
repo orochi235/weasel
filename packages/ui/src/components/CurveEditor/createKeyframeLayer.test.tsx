@@ -175,6 +175,56 @@ describe('createKeyframeLayer — key drag', () => {
     expect((onChange.mock.calls.at(-1)![0] as KeyframeLayerState).keys).toBe(KEYS);
   });
 
+  describe('an axis the pointer has not traveled on', () => {
+    // The middle key, at t 480, sits at plot (96, 50), 4 px from the snap time 500.
+    const keys = [{ t: 0, value: 0 }, { t: 480, value: 5 }, { t: 1000, value: 5 }];
+
+    it('leaves a key dragged away and back unsnapped', () => {
+      const onCommit = vi.fn();
+      const onChange = vi.fn();
+      render(<Harness initial={{ keys, selectedKey: 1 }} config={{ snapX: [500] }} onCommit={onCommit} onChange={onChange} />);
+      down(96, 50);
+      move(150, 20);
+      move(96, 50);
+      up(96, 50);
+      expect(onCommit).not.toHaveBeenCalled();
+      expect((onChange.mock.lastCall![0] as KeyframeLayerState).keys).toBe(keys);
+    });
+
+    it('keeps the time of a key dragged straight up, snap or not', () => {
+      const onCommit = vi.fn();
+      render(<Harness initial={{ keys, selectedKey: 1 }} config={{ snapX: [500] }} onCommit={onCommit} />);
+      down(96, 50);
+      move(96, 30);
+      up(96, 30);
+      expect((onCommit.mock.lastCall![0] as KeyframeLayerState).keys[1]).toMatchObject({ t: 480, value: 7 });
+    });
+
+    it('leaves a key that starts outside xClamp where it is', () => {
+      const onCommit = vi.fn();
+      const onChange = vi.fn();
+      render(<Harness initial={{ keys, selectedKey: 1 }} config={{ xClamp: [600, 1000] }} onCommit={onCommit} onChange={onChange} />);
+      down(96, 50);
+      move(150, 20);
+      move(96, 50);
+      up(96, 50);
+      expect(onCommit).not.toHaveBeenCalled();
+      down(96, 50);
+      move(96, 30);
+      up(96, 30);
+      expect((onCommit.mock.lastCall![0] as KeyframeLayerState).keys[1]).toMatchObject({ t: 480, value: 7 });
+    });
+
+    it('still snaps once the pointer travels sideways', () => {
+      const onCommit = vi.fn();
+      render(<Harness initial={{ keys, selectedKey: 1 }} config={{ snapX: [500] }} onCommit={onCommit} />);
+      down(96, 50);
+      move(97, 50);
+      up(97, 50);
+      expect((onCommit.mock.lastCall![0] as KeyframeLayerState).keys[1]).toMatchObject({ t: 500, value: 5 });
+    });
+  });
+
   it('snaps a dragged key to a nearby snap time', () => {
     const onCommit = vi.fn();
     render(<Harness config={{ snapX: [600] }} onCommit={onCommit} />);

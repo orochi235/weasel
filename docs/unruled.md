@@ -8323,3 +8323,10 @@ Calls the lanes made without a ruling:
   step apart, and a region keeps its span; the start where none is. No emitted value ever lies in a stretch a bound
   forbids, and a request beyond such a stretch may land beyond it, as strict drags already do (ui.components.Slider.geometry
   D25, D42, D35, D39, D40, D37, D28).
+
+## Audit scour fix 1751 (2026-12-25): CurveEditor layers
+
+- 2026-12-25 (the ruling's direction, scour fix 1751): a keyframe key drag decides each axis apart: an axis on which
+  the pointer has not traveled from the press keeps the key's starting time or value, with no snap and no clamp, so a
+  purely vertical drag never retimes a key and a drop at the press leaves it untouched. Skipping snap and clamp only
+  when both axes are back at the press was the alternative; it lets a vertical drag snap a key's time.

@@ -151,15 +151,21 @@ function keyGesture(
       const model = draggedTo(start, press, pointer);
       const { xMin, xMax, yMin, yMax } = ctx.modelRange;
       const { xClamp, yClamp, snapX, snapRadiusPx: radius } = live();
-      let t = clampTo(model.x, xClamp);
-      if (snapX && !e.altKey) {
-        const perPx = (xMax - xMin) / ctx.plotSize.width;
-        t = snappedTime(model.x, snapX, Math.abs(perPx) * (radius ?? kitSnapRadiusPx(ctx.kitSettings)), xClamp);
+      // An axis the pointer has not traveled on since the press keeps the key's starting place, unsnapped and
+      // unclamped, so a vertical drag never retimes a key and a drop at the press leaves it untouched.
+      let t = start.x;
+      if (pointer.x !== press.x) {
+        t = clampTo(model.x, xClamp);
+        if (snapX && !e.altKey) {
+          const perPx = (xMax - xMin) / ctx.plotSize.width;
+          t = snappedTime(model.x, snapX, Math.abs(perPx) * (radius ?? kitSnapRadiusPx(ctx.kitSettings)), xClamp);
+        }
       }
+      let value = pointer.y === press.y ? start.y : clampTo(model.y, yClamp);
       // Along an axis with no span the pointer says nothing, so the key stays where the drag last had it.
       const held = state.drag?.kind === 'key' ? state.drag : { t: start.x, value: start.y };
       if (xMax === xMin) t = held.t;
-      const value = yMax === yMin ? held.value : clampTo(model.y, yClamp);
+      if (yMax === yMin) value = held.value;
       return { ...state, drag: { kind: 'key', index: i, t, value } };
     },
     onCommit(state) { return settleDrag(state, track(state)); },
