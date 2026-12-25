@@ -67,6 +67,10 @@ export function createRulersPointerAction(ctx: RulersActionCtx): Action {
   });
 }
 
+/** The canvas's size, or `undefined` while the rulers have not heard it. */
+const canvasOf = (state: RulersState): { width: number; height: number } | undefined =>
+  state.width > 0 && state.height > 0 ? { width: state.width, height: state.height } : undefined;
+
 const hitOf = (affordance: unknown): RulerHit | null =>
   (affordance as { payload?: RulerHit } | null | undefined)?.payload ?? null;
 
@@ -119,7 +123,7 @@ export function createRulersGuideAction(ctx: RulersActionCtx): Action {
           const p = at.drag?.current ?? at.world;
           const view = deps.view?.get();
           const s = view ? viewWorldToScreen(view, p) : null;
-          const back = s !== null && onRuler(rulerPartAt(s.x, s.y, ctx.size));
+          const back = s !== null && onRuler(rulerPartAt(s.x, s.y, ctx.size, canvasOf(ctx.get())));
           const landed = back ? null : snap ? snap.at(p, snapMods(at)).point : p;
           guide = landed === null ? null : { ...moving, id, axis, offset: landed[axis] };
           ctx.set({ draft: guide, pointer: p });

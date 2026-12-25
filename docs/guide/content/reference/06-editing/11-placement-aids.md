@@ -230,7 +230,7 @@ the labels go back to the document's frame.
 | `rulerTicks(opts)` | One ruler's `RulerTicks`, below. |
 | `documentRulerFrame(root, origin?)` | `RulerFrame` for the document: `{ id: null, scopes: [root], origin }`. |
 | `createRulerFrameLookup(scene, root, origin?)` | `(p) => RulerFrame`, built over the scene as it stands: the topmost node declaring a unit scope whose drawn box holds `p`, with its scope chain and its box's own origin. The rulers' action rebuilds it when the scene's version changes. |
-| `rulerPartAt(x, y, size)` | `'top'`, `'left'`, `'corner'`, or `null`, for a canvas point in CSS px. |
+| `rulerPartAt(x, y, size, canvas?)` | `'top'`, `'left'`, `'corner'`, or `null`, for a canvas point in CSS px. Given the canvas's `{ width, height }`, a point past its right or bottom edge is on no ruler; without it the strips run on. |
 | `guideAxisOf(part)` | The axis a drag off `'top'` or `'left'` places: `'y'` and `'x'`. |
 
 | `RulerTicksOptions` field | Default | Meaning |

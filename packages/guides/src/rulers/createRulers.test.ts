@@ -97,6 +97,22 @@ describe('createRulers', () => {
       return (hit.hitTest!(w.x, w.y, undefined, VIEW, { width: 400, height: 300 }) as { initialScratch?: { part: string } } | null)?.initialScratch?.part ?? null;
     };
     expect([partAt(100, 10), partAt(10, 100), partAt(10, 10), partAt(100, 100)]).toEqual(['top', 'left', 'corner', null]);
+    // The strips end with the 400 × 300 canvas.
+    expect([partAt(450, 10), partAt(10, 350), partAt(399, 10), partAt(10, 299)]).toEqual([null, null, 'top', 'left']);
+  });
+
+  it('moves a placed guide released past the canvas beside a ruler, rather than removing it', () => {
+    const { guides, action } = fixture();
+    guides.addGuide({ id: 'v', axis: 'x', offset: 100 });
+    const deps = { view: { get: () => VIEW } } as unknown as ActionDeps;
+    const from = screenToWorld(120, 150);
+    const at = (p: { x: number; y: number }): InvocationCtx => ({
+      world: p, modifiers: MODS, deps,
+      drag: { start: from, current: p, delta: { x: 0, y: 0 }, affordance: { payload: { part: 'guide', guide: guides.list[0] } } as never },
+    });
+    const handle = (action('guide').invoker as OngoingInvoker).start(at(from));
+    handle.onEnd?.(at(screenToWorld(450, 10)), 'commit');
+    expect(guides.list).toEqual([{ id: 'v', axis: 'x', offset: 430 }]);
   });
 
   it('follows the view and the canvas size, and lays out both rulers', () => {
