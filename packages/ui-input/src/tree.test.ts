@@ -82,8 +82,8 @@ describe('treeKey under canStop', () => {
   });
 
   it("takes the list's own canStop through rowKey", () => {
-    expect(rowKey(tree, 0, { key: 'ArrowRight' }, { tree: shape, canStop: (r) => !r.skip })).toEqual({ kind: 'move', at: 3, extend: false });
-    expect(rowKey(tree, 2, { key: 'ArrowLeft' }, { tree: shape, canStop: (r) => !r.skip })).toEqual({ kind: 'move', at: 0, extend: false });
+    expect(rowKey(tree, 0, { key: 'ArrowRight' }, { tree: shape as TreeShape<Stop>, canStop: (r: Stop) => !r.skip })).toEqual({ kind: 'move', at: 3, extend: false });
+    expect(rowKey(tree, 2, { key: 'ArrowLeft' }, { tree: shape as TreeShape<Stop>, canStop: (r: Stop) => !r.skip })).toEqual({ kind: 'move', at: 0, extend: false });
   });
 });
 
