@@ -300,3 +300,59 @@ describe('a change heard as the first read lands', () => {
     await cache.close();
   });
 });
+
+describe('a cache over storage that does not exist here', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('opened synchronously over a missing localStorage, leaves no timer to read again', async () => {
+    vi.stubGlobal('localStorage', undefined);
+    const cache = openRecordsSync({ storage: localStorageAdapter, prefix: 'p:' });
+    expect(cache.writable).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    // An explicit read still tries.
+    expect(await cache.read()).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    await cache.close();
+  });
+
+  it('opened over a missing indexedDB, leaves no timer to read again', async () => {
+    const { createIndexedDbAdapter } = await import('./indexedDb');
+    vi.stubGlobal('indexedDB', undefined);
+    const cache = await openRecords({ storage: createIndexedDbAdapter({ database: 'absent' }), prefix: 'p:' });
+    expect(cache.writable).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    await cache.close();
+  });
+
+  it('leaves no timer to send a rejected write again, and sends it at the next flush', async () => {
+    const cache = createRecordCache({ storage: localStorageAdapter, prefix: 'p:' });
+    vi.stubGlobal('localStorage', undefined);
+    cache.set('a', 1);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(cache.pending('a')).toBe(true);
+    // Only the written name's own forgetting is left, which a retry would have outlived.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.unstubAllGlobals();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(localStorage.getItem('p:a')).toBeNull();
+    expect(await cache.flush()).toBe(true);
+    expect(localStorage.getItem('p:a')).toBe('1');
+    localStorage.removeItem('p:a');
+    await cache.close();
+  });
+
+  it('still retries a store that exists and refused the read', async () => {
+    const cache = openRecordsSync({ storage: blockedAtFirst(new Map(), 1), prefix: 'p:' });
+    expect(vi.getTimerCount()).toBe(1);
+    await cache.close();
+  });
+});

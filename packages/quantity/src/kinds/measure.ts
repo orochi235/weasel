@@ -157,7 +157,8 @@ const DECIMAL_BYTES = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'] as const;
 const BINARY_BYTES = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] as const;
 
 /** A byte count in the largest unit that keeps it at or above 1: `1.2 MB`,
- *  spoken `1.2 megabytes`. `base: 1024` uses `KiB`, `MiB`, … */
+ *  spoken `1.2 megabytes`. `base: 1024` uses `KiB`, `MiB`, … The value counts bytes, or the byte unit it is
+ *  tagged with (`kB`, `MiB`). */
 export type BytesDisplay = {
   kind: 'bytes';
   /** Default 1000. */
@@ -195,11 +196,16 @@ const BYTE_UNITS: UnitTable = Object.fromEntries([
   ...BINARY_BYTES.slice(1).map((u, i) => [u, 1024 ** (i + 1)] as const),
 ]);
 
+/** Bytes in one `unit`: a value tagged `MB` counts millions. Untagged, or in a unit that is not a byte unit, 1. */
+const bytesPer = (unit: string | undefined): number =>
+  unit !== undefined && Object.hasOwn(BYTE_UNITS, unit) ? (BYTE_UNITS[unit] as number) : 1;
+
 /** The built-in `bytes` kind, to spread into a `registerDisplayKind` replacement. */
 export const bytesKind: DisplayKind<BytesDisplay> = {
   kind: 'bytes',
-  format: (value, d, ctx) => {
-    const { scaled, step, places } = byteScale(d, value);
+  untaggedUnit: 'B',
+  format: (tagged, d, ctx) => {
+    const { scaled, step, places } = byteScale(d, tagged * bytesPer(ctx.unit));
     const units = d.base === 1024 ? BINARY_BYTES : DECIMAL_BYTES;
     return [
       numberPart(scaled, ctx.locale, { maximumFractionDigits: places }),
@@ -207,10 +213,10 @@ export const bytesKind: DisplayKind<BytesDisplay> = {
       { type: 'unit', value: units[step]! },
     ];
   },
-  speak: (value, d, ctx) => {
-    const { scaled, step, places } = byteScale(d, value);
+  speak: (tagged, d, ctx) => {
+    const { scaled, step, places } = byteScale(d, tagged * bytesPer(ctx.unit));
     const symbol = (d.base === 1024 ? BINARY_BYTES : DECIMAL_BYTES)[step]!;
     return speakUnit(scaled, symbol, ctx.locale, { places, grouping: true });
   },
-  parse: (text, _d, ctx) => parseNumberIn(text, BYTE_UNITS, ctx.locale),
+  parse: (text, _d, ctx) => parseNumberIn(text, BYTE_UNITS, ctx.locale) / bytesPer(ctx.unit),
 };

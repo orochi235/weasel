@@ -24,7 +24,7 @@ export function useContextMenu(
     if (!isNode(e.target) || !e.currentTarget.contains(e.target)) return;
     const source = fromKeyboard(e.nativeEvent) ? 'keyboard' : 'pointer';
     const all = own === undefined ? params : { ...params, ...own };
-    if (host.open({ menu, client: { x: e.clientX, y: e.clientY }, params: all, source, dir: inlineDirection(e.currentTarget) })) e.preventDefault();
+    if (host.open({ menu, client: { x: e.clientX, y: e.clientY }, params: all, source, dir: inlineDirection(e.currentTarget), from: e.currentTarget })) e.preventDefault();
   }, [host, menu, params]);
   return { ref, onContextMenu };
 }

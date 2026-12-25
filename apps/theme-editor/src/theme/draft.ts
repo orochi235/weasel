@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
 import {
-  enumerateAxisChoices,
+  derivableAxisChoices,
   fullAxisChoice,
   resolveTheme,
   type AxisDefs,
@@ -67,8 +67,7 @@ export function draftChain(draft: ThemeDefinition, lookup: Lookup, derived: Deri
  * inherited pin applies is left as it is. Undefined when there is nothing to pin.
  */
 export function generatedStepPin(draft: ThemeDefinition, derived: DerivedDraft, lookup: Lookup, token: string): Varying<PinValue> | undefined {
-  const all = enumerateAxisChoices(derived.axes);
-  const selections = all.length > 0 ? all : [derived.primary.selection];
+  const selections = derivableAxisChoices(derived.axes);
   const leafOf = (selection: AxisChoice): PinValue | undefined => {
     let result: DeriveResult;
     try {

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pref } from '@weasel-js/prefs';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ActionDisabledReason, type MenuDef, type MenuHost } from '@weasel-js/routing';
 import { ActionsProvider, useAction, useMenuHost, useMenus } from '@weasel-js/routing/react';
 import type { MenuEntry } from '@weasel-js/menu';
@@ -257,6 +258,20 @@ describe('menu rows that are links', () => {
     expect(ran).toEqual(['docs']);
     expect(window.location.hash).toBe('#docs');
     expect(close).toHaveBeenCalled();
+    window.location.hash = '';
+  });
+
+  it('navigates when the row\'s own action flushes the close, unmounting the menu before the link is followed', () => {
+    window.location.hash = '';
+    function Host() {
+      const [shown, setShown] = useState(true);
+      const entries = [item('docs', { href: '#flushed', run: () => { flushSync(() => {}); } })];
+      return shown ? <OpenPanels open={{ seq: 1, entries, client: { x: 0, y: 0 }, source: 'pointer' }} close={() => setShown(false)} /> : null;
+    }
+    render(<Host />);
+    act(() => { fireEvent.click(screen.getByRole('menuitem', { name: 'docs' })); });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(window.location.hash).toBe('#flushed');
     window.location.hash = '';
   });
 

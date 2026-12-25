@@ -51,6 +51,9 @@ const PARAMS = [
   { key: 'chroma.darkBias', label: 'Dark bias', min: 0, max: 2, step: 0.01, digits: 2 },
 ] as const;
 
+/** A lightness or a gap in it, to three places; a dash where the color has no lightness to measure. */
+const measured = (n: number | null) => (n === null ? '—' : n.toFixed(3));
+
 /** A ramp's spread as a ratio; a collapsed gap makes it unbounded. */
 const spreadText = (spread: number) => (Number.isFinite(spread) ? `${spread.toFixed(2)}×` : '∞×');
 
@@ -326,14 +329,14 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
                       <tr>
                         <th scope="row">L</th>
                         {view.steps.map((s) => (
-                          <td key={s.step} className={styles.num}>{s.L.toFixed(3)}</td>
+                          <td key={s.step} className={styles.num}>{measured(s.L)}</td>
                         ))}
                       </tr>
                       <tr>
                         <th scope="row">ΔL</th>
                         <td />
                         {view.dL.map((d, i) => (
-                          <td key={view.steps[i + 1].step} className={styles.num}>{d.toFixed(3)}</td>
+                          <td key={view.steps[i + 1].step} className={styles.num}>{measured(d)}</td>
                         ))}
                       </tr>
                     </>

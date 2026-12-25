@@ -22,6 +22,10 @@ export interface MenuOpenRequest {
   source?: 'pointer' | 'keyboard';
   /** The opener’s reading direction, when known. */
   dir?: 'ltr' | 'rtl';
+  /** The element the request was raised on, whose window `client` and `under` are measured in: a menu raised in an
+   *  iframe or a popout and drawn by a host in another window is placed by mapping them from it. Absent, they are in
+   *  the window the menu is drawn in. */
+  from?: Element;
 }
 
 /** The menu on screen. `seq` changes on every open, so a renderer remounts. */
@@ -36,6 +40,8 @@ export interface OpenMenu {
   world?: Point;
   source: 'pointer' | 'keyboard';
   dir?: MenuOpenRequest['dir'];
+  /** `MenuOpenRequest.from`, carried to the renderer. */
+  from?: Element;
 }
 
 /** Holds the declared menus and the one open menu. */
@@ -178,6 +184,7 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
         ...(req.under ? { under: req.under } : {}),
         ...(req.side ? { side: req.side } : {}),
         ...(req.dir ? { dir: req.dir } : {}),
+        ...(req.from ? { from: req.from } : {}),
         source: req.source ?? 'pointer',
       };
       emit();

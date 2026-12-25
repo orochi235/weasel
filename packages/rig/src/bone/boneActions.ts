@@ -32,7 +32,8 @@ const jointUnder = (env: BoneEnv, deps: ActionDeps, skeleton: Skeleton, p: { x: 
 
 
 /** Write `next`, a skeleton in the scene's space, into the rig node, and take `removed`
- *  joints out of the skins and `joint` bindings under it, as one undo entry. */
+ *  joints out of the skins and `joint` bindings under it, as one undo entry. A point only the
+ *  removed joints weighed goes to `heir`, their surviving parent. */
 function commitSkeleton(
   env: BoneEnv,
   deps: ActionDeps,
@@ -40,6 +41,7 @@ function commitSkeleton(
   next: Skeleton,
   label: string,
   removed: readonly string[] = [],
+  heir: string | null = null,
 ): void {
   const scene = env.scene();
   const node = scene.get(id);
@@ -51,7 +53,7 @@ function commitSkeleton(
   for (const child of removed.length > 0 ? rigMembersOf(scene, id) : []) {
     const data = scene.get(child)?.data as RigNodeData | null | undefined;
     if (!data) continue;
-    const kept = data.skin && dropSkinJoints(data.skin, removed);
+    const kept = data.skin && dropSkinJoints(data.skin, removed, heir === null ? undefined : { heir });
     const unbind = data.joint !== undefined && removed.includes(data.joint);
     if ((kept && kept !== data.skin) || unbind) {
       const to: RigNodeData = { ...data, ...(kept ? { skin: kept } : {}) };
@@ -162,7 +164,7 @@ export function createBoneActions(env: BoneEnv): Action[] {
           if (!at || name == null) return;
           const parent = at.skeleton.joints.find((j) => j.name === name)!.parent;
           const { skeleton, removed } = removeJoint(at.skeleton, name);
-          commitSkeleton(env, deps, at, skeleton, 'Remove joint', removed);
+          commitSkeleton(env, deps, at, skeleton, 'Remove joint', removed, parent);
           env.state.setActive(parent, at.id);
         },
       },

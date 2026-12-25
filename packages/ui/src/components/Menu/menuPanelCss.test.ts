@@ -38,6 +38,8 @@ describe('Menu.module.css lays a panel out as measureMenuPanel measures it', () 
 
   it('caps a panel at the viewport\'s width, a long row label ending in an ellipsis so the row\'s value stays on screen', () => {
     expect(rule('.panel')).toMatchObject({ 'max-width': 'var(--menu-max-width, 100dvw)' });
+    // Sized by its contents, not by the room its last `left` leaves, so placement measures the width it needs.
+    expect(rule('.panel')).toMatchObject({ width: 'max-content' });
     expect(rule('.row .label')).toMatchObject({ overflow: 'hidden', 'text-overflow': 'ellipsis' });
   });
 

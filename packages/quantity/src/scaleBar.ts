@@ -64,19 +64,24 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
   const { system } = inner;
   const maxPx = opts.maxPx ?? 140;
   const magnification = magnificationOf(opts.scopes);
-  const pxPerBase = opts.pxPerUnit * Math.abs(lengthInRoot(opts.scopes)) * magnification;
+  // A magnitude: a mirrored frame (`drawnAt` or `scale` below zero) measures as long as an upright one.
+  const pxPerBase = Math.abs(opts.pxPerUnit * lengthInRoot(opts.scopes) * magnification);
   const units = Object.entries(system.units)
     .map(([unit, entry]) => plain(unit, entryScale(entry)))
     .filter((u) => u.offset === 0 && u.factor > 0)
     .sort((a, b) => a.factor - b.factor);
-  const fit = maxPx / pxPerBase;
-  const length = opts.lengths
-    ? longestFitting(opts.lengths.map((v) => spanOf(v, system)), fit)
-    : longestNice(units.map((u) => u.factor), fit);
+  // Measured on screen, as the bar is drawn: 2000mm at 0.07px is 140px, where 140 / 0.07 rounds below 2000.
+  const fits = (length: number): boolean => length * pxPerBase <= maxPx;
+  const given = opts.lengths?.map((v) => writtenOf(v, system));
+  const length = given
+    ? longestFitting(given.map((g) => g.factor * g.value), fits)
+    : longestNice(units.map((u) => u.factor), maxPx / pxPerBase, fits);
   const fills = [...units].reverse().filter((u) => length / u.factor >= 1 - 1e-9);
   // Relative, as the length was written to twelve significant digits: 500cm of 72/25.4 pt misses by 1.5e-9.
   const whole = fills.find((u) => Math.abs(length / u.factor - Math.round(length / u.factor)) < 1e-9 * Math.max(1, length / u.factor));
-  const chosen = whole ?? fills[0] ?? units[0];
+  // A length the caller gave that is a whole number of no unit keeps the unit it was written in: 14.5in, not 1.2083ft.
+  const written = given?.find((g) => g.factor * g.value === length);
+  const chosen = whole ?? written ?? fills[0] ?? units[0];
   const unit = chosen?.unit ?? system.base;
   const count = length / (chosen?.factor ?? 1);
   const places = labelPlaces(count, opts.lengths !== undefined);
@@ -84,28 +89,30 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
   return { length, px: length * pxPerBase, label, unit, places, magnification };
 }
 
-/** `v` as a span in base units: its unit's factor alone, so ten degrees Celsius is ten kelvins wherever zero sits. */
-function spanOf(v: UnitValue, system: UnitSystem): number {
-  if (typeof v === 'number') return v;
+/** `v` as written, its unit's factor alone counting toward its span in base units, so ten degrees Celsius is ten
+ *  kelvins wherever zero sits. A bare number is written in the base unit. */
+function writtenOf(v: UnitValue, system: UnitSystem): { value: number; unit: Unit; factor: number } {
+  if (typeof v === 'number') return { value: v, unit: system.base, factor: 1 };
   try {
-    return v.value * Math.abs(unitScale(system, v.unit).factor);
+    return { value: v.value, unit: v.unit, factor: Math.abs(unitScale(system, v.unit).factor) };
   } catch (e) {
     throw new Error(`scaleBar: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
-/** The longest of `lengths` no longer than `fit`, or the shortest when none is. */
-function longestFitting(lengths: readonly number[], fit: number): number {
+/** The longest of `lengths` that `fits`, or the shortest when none does. */
+function longestFitting(lengths: readonly number[], fits: (length: number) => boolean): number {
   if (lengths.length === 0) throw new RangeError('a scale bar chooses among at least one length; leave `lengths` out for the default');
   const sorted = [...lengths].sort((a, b) => a - b);
   let length = sorted[0]!;
-  for (const l of sorted) if (l <= fit) length = l;
+  for (const l of sorted) if (fits(l)) length = l;
   return length;
 }
 
-/** The longest 1-2-5 length of any unit no longer than `fit`, or a thousandth of the smallest unit when none is.
- *  Below one of a unit only the smallest unit counts: a tenth of a foot is 1.2″. */
-function longestNice(factors: readonly number[], fit: number): number {
+/** The longest 1-2-5 length of any unit that `fits`, or a thousandth of the smallest unit when none does. `fit` is
+ *  roughly the longest that does, to search from. Below one of a unit only the smallest unit counts: a tenth of a
+ *  foot is 1.2″. */
+function longestNice(factors: readonly number[], fit: number, fits: (length: number) => boolean): number {
   let length = SHORTEST * (factors[0] ?? 1);
   factors.forEach((factor, i) => {
     const rough = fit / factor;
@@ -114,8 +121,8 @@ function longestNice(factors: readonly number[], fit: number): number {
       if (n < (i === 0 ? SHORTEST : 1)) continue;
       const exact = n * factor;
       const rounded = Number(exact.toPrecision(12));
-      const candidate = rounded <= fit ? rounded : exact;
-      if (candidate <= fit && candidate > length) length = candidate;
+      const candidate = fits(rounded) ? rounded : exact;
+      if (fits(candidate) && candidate > length) length = candidate;
     }
   });
   return length;

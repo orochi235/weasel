@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseUnitExpr, resolveUnitExpr, type UnitExpr } from './unitExpr';
 import { IMPERIAL_INCHES, type UnitSystem } from './units';
+import { parseNumber } from './localized';
 
 const TEMPERATURE: UnitSystem = { base: 'K', units: { K: 1, degC: { factor: 1, offset: 273.15 } } };
 
@@ -98,6 +99,15 @@ describe('a unit name the default lexing would split', () => {
     expect(parseUnitExpr('5km/h', SPEED)).toEqual({ op: 'value', value: 5, unit: 'km/h' });
   });
 
+  it('gives a digit-ended name\'s digits to the next term where the name without them is a unit, as parseNumber does', () => {
+    const AREA: UnitSystem = { base: 'cm', units: { cm: 1, m: 100, m2: 10_000, cm2: 1 } };
+    expect(resolveUnitExpr('3m20cm', { unitSystem: AREA })).toBe(320);
+    expect(parseNumber('3m20cm', AREA.units, 'en-US')).toBe(320);
+    const SQUARES: UnitSystem = { base: 'cm2', units: { cm2: 1, m2: 10_000 } };
+    expect(resolveUnitExpr('2m23cm2', { unitSystem: SQUARES })).toBe(20_003);
+    expect(parseNumber('2m23cm2', SQUARES.units, 'en-US')).toBe(20_003);
+  });
+
   it('still reads a slash as division where no unit is named for it', () => {
     expect(parseUnitExpr('6ft/2')).toEqual({ op: 'div', left: { op: 'value', value: 6, unit: 'ft' }, right: { op: 'value', value: 2 } });
   });
@@ -184,6 +194,12 @@ describe('a stored expression nested past the parser\'s limit', () => {
   it('resolves one as deep as the parser takes', () => {
     expect(resolveUnitExpr(`${'-('.repeat(500)}1${')'.repeat(500)}`)).toBe(1);
   });
+
+  it('resolves a sum of products nested as deep as the parser takes', () => {
+    const text = `${'1+1*('.repeat(600)}1${')'.repeat(600)}`;
+    expect(() => parseUnitExpr(text)).not.toThrow();
+    expect(resolveUnitExpr(text)).toBe(601);
+  });
 });
 
 describe('a unit name spelled like an exponent', () => {
@@ -193,5 +209,22 @@ describe('a unit name spelled like an exponent', () => {
     expect(resolveUnitExpr('1 E3', { unitSystem: SYSTEM })).toBe(2);
     expect(resolveUnitExpr('1E3', { unitSystem: SYSTEM })).toBe(2);
     expect(resolveUnitExpr('1.5E3 + 1e3', { unitSystem: SYSTEM })).toBe(1003);
+  });
+});
+
+describe('a sum of decimal measures', () => {
+  it('stores the number the same compound text parses to, without binary noise', () => {
+    const ctx = { unitSystem: IMPERIAL_INCHES };
+    expect(resolveUnitExpr('0.1in 0.2in', ctx)).toBe(0.3);
+    expect(resolveUnitExpr('0.1in + 0.2in', ctx)).toBe(0.3);
+    expect(resolveUnitExpr('0.3in - 0.1in', ctx)).toBe(0.2);
+  });
+});
+
+describe('a percentage of an ordinary value', () => {
+  it('resolves without binary noise', () => {
+    expect(resolveUnitExpr('7%', { percentOf: 100 })).toBe(7);
+    expect(resolveUnitExpr('55%', { percentOf: 200 })).toBe(110);
+    expect(resolveUnitExpr('50%', { percentOf: 1e308 })).toBe(5e307);
   });
 });

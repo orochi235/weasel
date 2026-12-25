@@ -61,3 +61,17 @@ describe('attachMenuDismiss', () => {
     expect(listeners.size).toBe(0);
   });
 });
+
+describe('a resize while a field of the menu is being edited', () => {
+  it('leaves the menu open, read at the resize', () => {
+    const { target, fire } = fakeTarget();
+    const close = vi.fn();
+    let editing = true;
+    attachMenuDismiss(target, { outside: (e) => !e.inside, close, keepOnResize: () => editing });
+    fire('resize');
+    expect(close).not.toHaveBeenCalled();
+    editing = false;
+    fire('resize');
+    expect(close).toHaveBeenCalledOnce();
+  });
+});

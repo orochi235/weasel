@@ -1,13 +1,10 @@
 import { getOwn } from '@weasel-js/registry';
-import { serializeTokenValue, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
+import { serializeTokenValue, tokenGroupOf, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
 import type { DeriveResult } from '@weasel-js/theme/engine';
 import { inferTokenType, type TokenEntry } from '@weasel-js/ui/components/TokenPanel';
 import { layerNames, leafAt, ownPinAt, textTypeOf, type LayerId } from './model';
 
 const seedText = (v: string | number) => (typeof v === 'string' ? v : String(v));
-
-/** `emitManifest` groups a token by its name up to the first hyphen. */
-const groupOf = (name: string) => name.split('-')[0] ?? name;
 
 /**
  * A layer's tokens as `TokenPanel` edits them.
@@ -32,7 +29,7 @@ export function layerEntries(layer: LayerId, def: ThemeDefinition, result: Deriv
     return [{
       name,
       type: token.type,
-      group: groupOf(name),
+      group: tokenGroupOf(name),
       value: serializeTokenValue(textTypeOf(token.type, token.value), token.value),
       // Reset clears the definition's own pin at this selection, so only that is offered: on Pins, the own pin that applies
       // here; in any other layer, one that also replaced a generated value. An inherited pin is not this theme's to reset.

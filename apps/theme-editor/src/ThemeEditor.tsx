@@ -18,7 +18,7 @@ import {
   pruneDraftHistories,
   type StoredDraft,
 } from './theme/draftStorage';
-import { starterDefinition, themeNameProblem } from './theme/starter';
+import { starterDefinition, starterParent, themeNameProblem } from './theme/starter';
 import type { StoredTheme } from '@weasel-js/theme/engine';
 
 const KEPT_DRAFT = 'the browser refused to remove the stored draft, so it would open again';
@@ -130,9 +130,10 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
   }
 
   const create = (newName: string): string | null => {
-    const problem = themeNameProblem(newName, loaded.themes.map((t) => t.name));
+    const existing = loaded.themes.map((t) => t.name);
+    const problem = themeNameProblem(newName, existing);
     if (problem) return problem;
-    const definition = starterDefinition(newName);
+    const definition = starterDefinition(newName, starterParent(newName, existing));
     setLoaded((l) => l && { ...l, themes: [...l.themes, { name: newName, hash: '', emits: true, definition }] });
     persistLastTheme(newName);
     setName(newName);

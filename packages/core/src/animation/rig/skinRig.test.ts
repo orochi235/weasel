@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { polygonFromPoints, type Path, type PolygonPath } from '@weasel-js/geom';
+import { PATH_L, polygonFromPoints, worldCoords, type Path, type PolygonPath } from '@weasel-js/geom';
 import { createScene } from '../../core/scene/scene';
 import { effectivePose } from '../../core/scene/effectivePose';
 import type { NodeId, RectPose } from '../../core/scene/types';
@@ -182,6 +182,31 @@ describe('bindRig with skins', () => {
       expect(data.path).toBeUndefined();
       bindRig(paired).pose({});
       expect(shown(scene, id)).toEqual([100, 100, 150, 150]);
+    });
+
+    it('bakes a path that draws before its first M with the points its skin weighs, however far it moved', () => {
+      const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+      const outline: PolygonPath = {
+        kind: 'polygon', commands: new Uint8Array([PATH_L, PATH_L]), coords: new Float32Array([150, 100, 200, 120]),
+        fillRule: 'nonzero',
+      };
+      const id = scene.add({ kind: 'mark', layer: 'main', pose: BOX, data: { outline } });
+      const options = {
+        scene, skeleton: ARM, skins: { [id]: { upper: [1, 0], lower: [0, 1] } },
+        restPath: (node: { data?: unknown }) => (node.data as Data).outline ?? null,
+        storePath: (node: { data?: unknown }, path: Path) => ({ ...(node.data as Data), outline: path }),
+      };
+      const rig = bindRig(options);
+      rig.pose({ upper: { x: 20_000 } });
+      rig.bake();
+      const baked = scene.get(id)!.data.outline as PolygonPath;
+      expect(Array.from(baked.commands)).toEqual([PATH_L, PATH_L]);
+      expect(Array.from(worldCoords(baked))).toEqual([20_150, 100, 20_200, 120]);
+      // Bound again on the baked path, each point still follows its own joint.
+      bindRig(options).pose({ upper: { x: -20_000 }, lower: { y: 10 } });
+      const shownPath = scene.overrides.read(id)?.path as PolygonPath;
+      expect(Array.from(shownPath.commands)).toEqual([PATH_L, PATH_L]);
+      expect(Array.from(worldCoords(shownPath))).toEqual([150, 100, 200, 130]);
     });
 
     it('throws from a bake with no `storePath`, writing nothing', () => {

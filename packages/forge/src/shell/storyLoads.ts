@@ -1,5 +1,5 @@
-import { stableStringify, useLatest } from '@weasel-js/core';
-import { getOwn } from '@weasel-js/registry';
+import { useLatest } from '@weasel-js/core';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
 import type { FrameImporters } from '../frame/mountFrame';
@@ -10,6 +10,7 @@ import type { StoryLoader } from '../story/load';
 import type { IndexEntry } from '../story/types';
 import type { Loaded } from './documentInstrument';
 import { type FileLoad, type Imports, prepareFile, publishEach, sourceKeys, storySourceKey, trackedImports } from './storyFileLoads';
+import { useRetriedImports } from './storyImports';
 import { type LoadStates, useLoadStates } from './storyLoadStates';
 
 export { pruned } from './storyLoadStates';
@@ -84,7 +85,8 @@ function requestFile(entry: IndexEntry, asking: Asking, fileLoads: Map<string, F
   const answered = shared;
   // A load the file's newer one replaced (a reload, a new setup or loader) must not overwrite it when it lands late.
   const latest = () => reads.latest() && fileLoads.get(entry.file) === answered;
-  if (fresh) publishEach(answered.result, latest, states.settle);
+  // A load joined settles the asking entry from what it holds: what it published before may have been pruned since.
+  publishEach(answered.result, latest, states.settle, fresh ? undefined : entry.id);
   void answered.result
     .then((outcomes) => {
       if (latest() && !outcomes.has(entry.id)) {
@@ -123,34 +125,38 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   const [pruning, setPruning] = useState(() => ({ index: source.index, sources: sourceKeys(source.index), changed: new Set<string>() }));
   const sourcesRef = useRef<ReadonlyMap<string, string>>(pruning.sources);
 
-  // Imports that rejected: the next request imports the file again rather than answer the same failure.
-  const rejected = useRef(new WeakSet<Promise<Record<string, unknown>>>());
-
-  const importOf = useCallback((file: string): Promise<Record<string, unknown>> => {
-    let loading = imports.current.get(file);
-    if (!loading || rejected.current.has(loading)) {
-      const importer = getOwn(liveRef.current.importers ?? {}, file);
-      if (!importer) missing.current.add(file);
-      // An importer that throws before returning its promise rejects it, as one whose promise rejects does.
-      const next = importer
-        ? new Promise<Record<string, unknown>>((resolve) => resolve(importer()))
-        : Promise.reject(new Error(`No importer for ${file}`));
-      next.catch(() => rejected.current.add(next));
-      imports.current.set(file, next);
-      loading = next;
-    }
-    return loading;
-  }, [liveRef]);
-
   const { settle, fail, drop, keepOnly, regenerate } = states;
+  const faultsRef = useLatest(states.faults);
+
+  // A retry that fulfils sends back to load what the failure it retried touched: the file's faulted stories and the
+  // index pages reading it, less the entry that made it. A story's own load settles its siblings, so a story making it
+  // sends back only the pages. Only on success: an import that always rejects would otherwise send them round for ever.
+  const retried = useCallback((file: string, by: string | undefined) => {
+    const { index } = liveRef.current;
+    const stories = index.filter((e) => e.file === file && !isIndexId(e.id));
+    const pages = pageIds(index);
+    const read = new Set(stories.map((e) => pages.get(e.title)));
+    const byStory = by !== undefined && !isIndexId(by);
+    const ids = new Set([
+      ...(byStory ? [] : stories.filter((e) => faultsRef.current.has(e.id)).map((e) => e.id)),
+      ...index.filter((e) => read.has(e.id)).map((e) => e.id),
+    ]);
+    if (by !== undefined) ids.delete(by);
+    if (ids.size === 0) return;
+    for (const id of ids) indexLoads.current.delete(id);
+    drop(ids);
+    regenerate(null, ids);
+  }, [liveRef, faultsRef, drop, regenerate]);
+  const { importOf, stands } = useRetriedImports(imports.current, (file) => getOwn(liveRef.current.importers ?? {}, file), missing.current, retried);
 
   // What was loaded holds only for what prepared it: a new `prepare`, `parameters`, loader or libraries sends every entry
   // asked for back to load afresh, and a load begun before no longer lands. The rest of the setup applies as it renders.
   const { load, libraries } = source;
   const { prepare } = source.setup;
-  const parameters = stableStringify(source.setup.parameters ?? null);
+  // Compared by content, a function or any other non-plain value by identity, so a new `format` function counts.
+  const { parameters } = source.setup;
   const [madeWith, setMadeWith] = useState({ prepare, parameters, load, libraries });
-  if (madeWith.prepare !== prepare || madeWith.parameters !== parameters || madeWith.load !== load || madeWith.libraries !== libraries) {
+  if (madeWith.prepare !== prepare || !deepEqual(madeWith.parameters, parameters) || madeWith.load !== load || madeWith.libraries !== libraries) {
     setMadeWith({ prepare, parameters, load, libraries });
     keepOnly(new Set());
     regenerate(null, asked.current);
@@ -167,11 +173,12 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
       asked.current.add(entry.id);
       const stamp = sourcesRef.current;
       const holds = (id: string) => sourcesRef.current?.get(id) === stamp?.get(id);
-      const asking = { source: liveRef.current, reads: trackedImports(importOf, imports.current), states: guarded({ settle, fail }, holds) };
+      const reads = trackedImports(importOf, imports.current, entry.id, stands);
+      const asking = { source: liveRef.current, reads, states: guarded({ settle, fail }, holds) };
       if (isIndexId(entry.id)) requestIndex(entry, asking, indexLoads.current);
       else requestFile(entry, asking, fileLoads.current);
     },
-    [importOf, liveRef, settle, fail],
+    [importOf, stands, liveRef, settle, fail],
   );
 
   const reload = useCallback(
@@ -204,7 +211,8 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
     const changed = new Set([...now].filter(([id, key]) => was.has(id) && was.get(id) !== key).map(([id]) => id));
     setPruning({ index, sources: now, changed });
     keepOnly(new Set([...now.keys()].filter((id) => !changed.has(id))));
-    regenerate(new Set(now.keys()), [...changed].filter((id) => asked.current.has(id)));
+    // Every changed entry, asked for in the document or not: a framed story's frame and readiness are keyed by it too.
+    regenerate(new Set(now.keys()), changed);
   };
 
   // The caches let go of what the committed index no longer holds.

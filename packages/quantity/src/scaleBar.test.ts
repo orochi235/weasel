@@ -90,3 +90,31 @@ describe('scaleBar in a unit whose factor is inexact in binary', () => {
     expect(bar.label).toBe('500cm');
   });
 });
+
+describe('scaleBar in a mirrored frame', () => {
+  it('measures as the upright frame does', () => {
+    const upright = scaleBar({ pxPerUnit: 10, scopes: [INCHES, { ...INCHES, drawnAt: 1 }] });
+    const mirrored = scaleBar({ pxPerUnit: 10, scopes: [INCHES, { ...INCHES, drawnAt: -1 }] });
+    expect(mirrored).toEqual({ ...upright, magnification: -1 });
+    expect(mirrored).toMatchObject({ label: '1ft', px: 120 });
+  });
+});
+
+describe('scaleBar on a round length that fills the limit exactly', () => {
+  it('draws it, though the limit over the scale rounds just below it', () => {
+    const MILLIMETERS: UnitScope = { system: METRIC_MM };
+    expect(scaleBar({ pxPerUnit: 0.07, scopes: [MILLIMETERS] })).toMatchObject({ label: '2m', px: 140 });
+    expect(scaleBar({ pxPerUnit: 0.07, scopes: [MILLIMETERS], lengths: [1000, 2000] })).toMatchObject({ length: 2000, px: 140 });
+  });
+});
+
+describe('scaleBar on a given length that is a whole number of no unit', () => {
+  it('labels it in the unit it was written in', () => {
+    expect(scaleBar({ pxPerUnit: 5, scopes: [INCHES], lengths: [{ value: 14.5, unit: 'in' }] }))
+      .toMatchObject({ label: '14.5in', unit: 'in', places: 3 });
+    expect(scaleBar({ pxPerUnit: 5, scopes: [INCHES], lengths: [{ value: 30.25, unit: 'in' }] }))
+      .toMatchObject({ label: '30.25in', unit: 'in' });
+    expect(scaleBar({ pxPerUnit: 5, scopes: [INCHES], lengths: [{ value: 1.5, unit: 'ft' }] }))
+      .toMatchObject({ label: '18in', unit: 'in' });
+  });
+});

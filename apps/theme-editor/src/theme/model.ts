@@ -1,10 +1,13 @@
-import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { isByAxis, parseTokenValue, type AxisChoice, type AxisDefs, type PinValue, type Theme, type ThemeDefinition, type TokenValue, type Varying } from '@weasel-js/theme';
 import {
   bakeChain,
   declaredSteps,
+  foldChain,
   mergeChain,
   refTarget,
+  ruleProblem,
+  stepKey,
   type DeriveResult,
   type Lookup,
   type RampDef,
@@ -129,14 +132,19 @@ export function textTypeOf(type: unknown, value: unknown): string {
   return value.length === 4 && value.every((x) => typeof x === 'number') ? 'cubicBezier' : 'fontFamily';
 }
 
+/** A list's numeric items as numbers, for a `number` token holding a list. */
+const numbersIn = (v: TokenValue): TokenValue => (Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? (asNumber(x) ?? x) : x)) : v);
+
 /** Text typed over `previous`, a value of DTCG `type`, in the shape a definition stores: a number stays one, a list
- *  one in the spelling {@link textTypeOf} gives it. */
-export const tokenValueFromText = (type: string | undefined, raw: string, previous: unknown): TokenValue =>
-  typeof previous === 'number'
-    ? keepNumberness(raw, previous)
-    : type === 'number'
-      ? (asNumber(raw) ?? raw)
-      : parseTokenValue(textTypeOf(type, previous), raw);
+ *  one in the spelling {@link textTypeOf} gives it, its items numbers on a `number` token. */
+export function tokenValueFromText(type: string | undefined, raw: string, previous: unknown): TokenValue {
+  if (typeof previous === 'number') return keepNumberness(raw, previous);
+  if (Array.isArray(previous)) {
+    const list = parseTokenValue(textTypeOf(type, previous), raw);
+    return type === 'number' ? numbersIn(list) : list;
+  }
+  return type === 'number' ? (asNumber(raw) ?? raw) : parseTokenValue(textTypeOf(type, previous), raw);
+}
 
 function withEntry<T>(record: Readonly<Record<string, T>> | undefined, key: string, value: T): Record<string, T> {
   return { ...record, [key]: value };
@@ -164,6 +172,22 @@ export function reachableAt(v: unknown, selection: AxisChoice): boolean {
     cur = (cur as Record<string, unknown>)[key];
   }
   return true;
+}
+
+/** `v` without the branch on `selection`'s path that varies by an axis `selection` names no value for, which no selection
+ *  reaches; every other branch kept. Undefined when nothing is left, and `v` itself where its path is reachable. */
+export function withoutUnreachableAt<T>(v: Varying<T> | undefined, selection: AxisChoice): Varying<T> | undefined {
+  if (!isByAxis(v)) return v;
+  const key = getOwn(selection, v.by);
+  if (key === undefined || key === 'by') return undefined;
+  if (!Object.hasOwn(v, key)) return v;
+  const branch = getOwn(v, key) as Varying<T> | undefined;
+  const inner = withoutUnreachableAt(branch, selection);
+  if (inner === branch) return v;
+  const rest: Record<string, unknown> = { ...v };
+  if (inner === undefined) delete rest[key];
+  else setOwn(rest, key, inner);
+  return Object.keys(rest).some((k) => k !== 'by') ? (rest as Varying<T>) : undefined;
 }
 
 /** The branch of `v` that `selection` names; throws when it names none, where writing a leaf would drop every branch. */
@@ -219,13 +243,13 @@ function pathAt<T>(template: unknown, selection: AxisChoice, leaf: T, used: Read
 export const ownPinLeafAt = (def: ThemeDefinition, name: string, selection: AxisChoice): boolean =>
   leafAt(getOwn(def.pins ?? {}, name), selection) !== undefined;
 
-/** `def` without its own pin's leaf at `selection`, every other branch kept; the pin goes once nothing is left of it. A pin
- *  that no selection reaches (one varying by an axis the theme does not declare) goes whole. `def` itself where it holds no leaf there. */
+/** `def` without its own pin's leaf at `selection`, every other branch kept; the pin goes once nothing is left of it. Where
+ *  the pin's path here varies by an axis the theme does not declare, that branch goes, and the branches other selections
+ *  reach stay. `def` itself where it holds no leaf there. */
 export function clearPinAt(def: ThemeDefinition, name: string, selection: AxisChoice): ThemeDefinition {
   const pinned = getOwn(def.pins ?? {}, name);
   if (pinned === undefined) return def;
-  if (!reachableAt(pinned, selection)) return removePin(def, name);
-  const rest = clearAt(pinned, selection);
+  const rest = reachableAt(pinned, selection) ? clearAt(pinned, selection) : withoutUnreachableAt(pinned, selection);
   if (rest === pinned) return def;
   return rest === undefined ? removePin(def, name) : setPin(def, name, rest);
 }
@@ -292,12 +316,15 @@ export function removePin(def: ThemeDefinition, name: string): ThemeDefinition {
   return out;
 }
 
-/** Drops the definition's own pins on every step of `ramp`. A pin a parent holds stays. */
+/** Drops the definition's own pins on every step of `ramp`. A pin a parent holds stays, and so does one on a step another
+ *  layer's entry replaced, since that pin is over the replacing token, not over the ramp. */
 export function adoptGenerated(def: ThemeDefinition, lookup: Lookup, ramp: string): ThemeDefinition {
-  const merged = mergeChain(def, lookup);
+  const { def: merged, replaced } = foldChain(def, lookup);
   const entry = getOwn(merged.ramps ?? {}, ramp);
   if (!entry) return def;
-  return declaredSteps(entry, merged).reduce((d, step) => removePin(d, `${ramp}-${step}`), def);
+  return declaredSteps(entry, merged)
+    .filter((step) => !replaced.ramps.has(stepKey(ramp, step)))
+    .reduce((d, step) => removePin(d, `${ramp}-${step}`), def);
 }
 
 /** Replaces a ramp's entry; a ramp the definition only inherits is copied in first. */
@@ -315,11 +342,17 @@ export function setSemantic(def: ThemeDefinition, name: string, rule: Varying<Se
   return { ...def, semantics: withEntry(def.semantics, name, rule) };
 }
 
+/** Why a semantic rule picked for a selection cannot be read, as derive's own gate says, or undefined when it can. derive
+ *  reports such a rule and carries on, so the editor must draw it without reading the fields it lacks. */
+export const ruleProblemOf = (rule: unknown): string | undefined => (isPlainObject(rule) ? ruleProblem(rule) : 'a rule must be an object');
+
 export function ruleSummary(rule: Varying<SemanticRule>): string {
   if (isByAxis(rule)) {
     const branches = Object.entries(rule).filter(([k]) => k !== 'by');
     return `by ${rule.by}: ${branches.map(([, v]) => ruleSummary(v as Varying<SemanticRule>)).join(' / ')}`;
   }
+  const problem = ruleProblemOf(rule);
+  if (problem !== undefined) return `invalid: ${problem}`;
   const r = rule as SemanticRule;
   if ('ref' in r) return r.alpha === undefined ? r.ref : `${r.ref} at ${Math.round(r.alpha * 100)}%`;
   if ('contrast' in r) return `${r.ramp} ≥ ${r.contrast.min}:1 against ${r.contrast.against.join(', ')}`;
@@ -328,14 +361,17 @@ export function ruleSummary(rule: Varying<SemanticRule>): string {
   return String(r.value);
 }
 
-/** The ramp step a token's reference chain ends on; undefined when it ends on a literal. */
+/** The ramp step a token's reference chain ends on, as derive places an offset: the name holding the chain's final value,
+ *  pins applied, when a ramp made it. A step pinned to a literal keeps its place; one pinned to an alias moves to wherever
+ *  the alias ends. Undefined when the chain ends on anything else, or comes back on itself. */
 export function stepOf(name: string, result: DeriveResult): string | undefined {
   const seen = new Set<string>();
-  for (let n: string | undefined = name; n !== undefined && !seen.has(n); ) {
+  for (let n = name; !seen.has(n); ) {
     seen.add(n);
-    if (getOwn(result.provenance, n)?.layer === 'ramps') return n;
     const value: unknown = getOwn(result.tokens, n)?.value;
-    n = typeof value === 'string' ? (refTarget(value) ?? undefined) : undefined;
+    const next = typeof value === 'string' ? refTarget(value) : null;
+    if (next === null) return getOwn(result.provenance, n)?.layer === 'ramps' ? n : undefined;
+    n = next;
   }
   return undefined;
 }

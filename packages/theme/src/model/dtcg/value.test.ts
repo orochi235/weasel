@@ -42,6 +42,13 @@ describe('serializeTokenValue', () => {
 });
 
 describe('parseTokenValue', () => {
+  it('keeps a whole reference as the alias string whatever the type', () => {
+    for (const type of ['fontFamily', 'cubicBezier', 'color', 'dimension']) {
+      expect(parseTokenValue(type, ' {font-mono} ')).toBe('{font-mono}');
+      expect(parseTokenValue(type, '{font.mono}')).toBe('{font.mono}');
+    }
+  });
+
   it('reads a cubic bezier back as its four numbers', () => {
     expect(parseTokenValue('cubicBezier', 'cubic-bezier(0.1, 0.2, 0.3, 0.4)')).toEqual([0.1, 0.2, 0.3, 0.4]);
   });

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { flushRouteParams } from '../shell/useRoute';
 import { formatSeconds, parseSeconds, readPlayheadParam, writePlayheadParam } from './playheadUrl';
 
 afterEach(() => {
@@ -39,9 +40,12 @@ describe('the t param', () => {
     history.replaceState({ forgeRoute: { step: 3, inPlace: false } }, '', '/#/x--a?knob=1');
     const length = history.length;
     writePlayheadParam(1500);
+    expect(readPlayheadParam()).toBe(1500);
+    flushRouteParams();
     expect(location.hash).toBe('#/x--a?knob=1&t=1.5');
     expect(history.state).toEqual({ forgeRoute: { step: 3, inPlace: false } });
     writePlayheadParam(null);
+    flushRouteParams();
     expect(location.hash).toBe('#/x--a?knob=1');
     expect(history.length).toBe(length);
   });

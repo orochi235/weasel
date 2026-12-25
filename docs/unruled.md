@@ -9,6 +9,50 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1817 (2026-12-25): storage
+
+- 2026-12-25 (the ruling's direction, scour fix 1817): `downloadBlob` replaces each dot or whitespace character at the
+  start of a name with `-`, as it already did at the end, so `.gitignore` saves as `-gitignore` everywhere rather than
+  as each browser changes it; it also replaces `~`, invisible format characters but the joiners U+200C and U+200D, and
+  noncharacters, following Chromium's own rule, which no test here can watch a real download apply. Keeping the
+  leading dot was the alternative.
+- 2026-12-25 (the ruling's direction, scour fix 1817): `downloadBlob` saves an empty name as `download`, rather than
+  leaving the browser to make one up.
+- 2026-12-25 (the ruling's direction, scour fix 1817): `pickFile` settles only on its input's `change` or `cancel`,
+  with no wait after the window regains focus, so a file the browser is slow to hand over is never reported as a
+  cancel. In a browser that never fires `cancel` on a file input, a canceled pick stays pending; the next user gesture
+  still lets another pick open. Settling it on focus after a delay was the alternative.
+## Audit scour fix 1821 (2026-12-25): animator rigs and skins
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `dropSkinJoints` takes `{ heir }`, and the bone tool's
+  `bone.remove` passes the removed joint's surviving parent, so a point only the removed joints weighed follows that
+  parent rather than staying at rest; descendants removed with it share the one heir. Removing a root leaves such
+  points unweighted, as `setJointWeights` does without an heir.
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `motionsFromRest` leaves out a joint singular at the
+  bind pose, and one `world` lacks, rather than throwing, to agree with `bindRig`, which inverts only the joints its
+  members follow. `skinPath` still throws for a skin that weighs such a joint, its message now naming the bind pose.
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `skinPath` no longer adds an `M` to a path that draws
+  before its first `M`; such a path keeps its bind origin, or none, however far its points move, so a baked path still
+  has the points its unchanged skin indexes. The cost is float32 rounding for such a path once it moves more than
+  `ORIGIN_THRESHOLD` from its origin, about 1/512 unit there and growing with distance.
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `skinPath` scales each corner's radius by the mean
+  scale of its anchor's blended motion, keeping one editable radius under an uneven scale as `transformPath` does by
+  default, rather than expanding corners into curves, which would change the points the skin indexes.
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `solveIk` solves a two-joint chain in the frame it
+  hangs from, so `pole` and the input bend are honored under an uneven, sheared, or mirrored parent and with any scale
+  on the chain's joints, rather than leaving such chains to CCD, which never read `pole`; an uneven first joint solves
+  a quartic for the second joint's angle. Straightening a target out of reach still needs the parent and every chain
+  joint but the last to scale evenly. Documenting the exception was the alternative.
+
+- 2026-12-25 (the ruling's direction, scour fix 1821): when CCD stalls, animator's `solveIk` starts again from a
+  fixed list of poses (each joint turned 0.5 rad each way, then each limited joint at each bound) within the one
+  `iterations` budget and keeps the nearest pose found, the first stall giving way only to one nearer by more than
+  1e-9. It no longer promises the nearest pose the chain can take, only the nearest of those it tries.
+
 ## Audit scour fix 1799 (2026-12-25): p-touch
 
 - 2026-12-25 (the ruling's direction, scour fix 1799): p-touch's `printableBand`, and so `labelRenderPlan`, `labelGrid`
@@ -1974,8 +2018,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   as a remote change; the change still reaches `onOverruled` when heard.
 - 2026-12-02 (my call, scour fix 142, under the 2026-11-30 ruling to compare versions before taking a cross-tab
   change): no adapter carries a version, so a record cache reads storage back, and takes what it holds, for any change
-  heard to a record it has written in the last `retryMaxMs` (a window ruled 2026-12-06), rather than taking the
-  change. Versioned records would change what is stored.
+  heard to a record it has written in the last `retryMaxMs`, and at most 30 s (a window ruled 2026-12-06), rather
+  than taking the change. Versioned records would change what is stored.
 - 2026-12-02 (my call, scour fix 142): `defaultStorage()` and `fallbackStorage` give the preferred adapter 5 s to
   answer before falling back, so an IndexedDB open blocked by another tab's connection does not hang every caller; a
   slow first open past that uses localStorage for the page.
@@ -9115,3 +9159,23 @@ Calls the lanes made without a ruling:
   `buildGraph` already pins a locked box. When a plan moves nothing, it plans again with the locked boxes free, and
   names the locks as the reason only if that would move something (apps.guide-stoat.src.steps.47-diagram_1 D3,
   apps.guide-stoat.src.steps.47-diagram_2 D7, D11).
+## Audit scour fix 1815 (2026-12-25): menus
+
+- 2026-12-25 (the ruling's direction, scour fix 1815): a resize no longer closes an open menu while a field of it is
+  being edited, so a value row can be typed into where the on-screen keyboard resizes the page
+  (`interactive-widget=resizes-content`). The DOM menu reads the focused element at the resize (`useDismiss`); the HUD
+  answers `attachMenuDismiss`'s new `keepOnResize` from whether a text row is being typed into. A resize with no
+  field being edited still closes, and the panel re-places itself on one (ui.components.Menu D98).
+- 2026-12-25 (the ruling's direction, scour fix 1815): `MenuOpenRequest` and `OpenMenu` carry an optional `from`, the
+  element a menu was raised on, whose window `client` (and an `under` given without a trigger) is measured in. The DOM
+  menu maps them from that window into its panel's, as it already mapped a button menu's trigger, and counts `from` as
+  the menu's owner for dismissal and pointer release. `useContextMenu` passes the element it handled, and core's
+  `openContextMenu` the `inputSurface` dep. Without `from` nothing changes. The frame mapping now counts an iframe's
+  padding as well as its border (ui.components.Menu D88, D95).
+- 2026-12-25 (the ruling's direction, scour fix 1815): a color row's picker gets the diagonal allowance a submenu has.
+  The controller takes the rect of a child hanging from a level's highlighted row that is no level of its own
+  (`MenuController.setRowChild`, null when it goes), and `headingIntoChild` heads into it when no submenu level is
+  open; it stands through a redraw that keeps its row and goes with the row's highlight. The DOM menu reports the
+  picker's rect each frame React Aria moves it, and a pointer over the picker counts as over its row, which cancels
+  the held-back hover. The picker is not a stack level: keys, `carryStack` and the HUD's picker submenu are unchanged
+  (ui.components.Menu D84).

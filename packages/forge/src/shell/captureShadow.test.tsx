@@ -17,7 +17,7 @@ function mounted(html: string): HTMLElement {
 }
 
 /** The capture's text, in document order, with runs of whitespace as one space. */
-const textOf = (markup: string) => (parse(markup).querySelector('[data-fg-capture] > :not(style)')?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const textOf = (markup: string) => (parse(markup).querySelector('[data-fg-capture] > :not(style, [data-fg-backdrop])')?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 describe('captureHost with web components', () => {
   it("pictures an open shadow root's content, with each slot showing what is assigned to it", () => {

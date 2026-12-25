@@ -48,6 +48,13 @@ describe('toRoot and fromRoot', () => {
     expect(toRoot(5, [SCENE, shifted])).toBe(20);
     expect(fromRoot(20, [SCENE, shifted])).toBe(5);
   });
+
+  it('adds a decimal offset with the rounding a unit entry gets', () => {
+    const scopes: UnitScope[] = [SCENE, { system: IMPERIAL_INCHES, scale: { factor: 1, offset: 0.1 } }];
+    expect(resolveScoped(0.2, scopes)).toBe(0.3);
+    expect(toRoot(0.2, scopes)).toBe(0.3);
+    expect(fromRoot(0.3, scopes)).toBe(0.2);
+  });
 });
 
 describe('formatScoped', () => {

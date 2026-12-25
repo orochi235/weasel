@@ -1,6 +1,6 @@
 import type { LabContextValue } from '@weasel-js/labkit';
 import { useLatest, useWindowEvent } from '@weasel-js/react';
-import { createEmitter } from '@weasel-js/registry';
+import { after, createEmitter } from '@weasel-js/registry';
 import { useEffect, useState } from 'react';
 import { formatRoute, parseRoute } from '../route/url';
 
@@ -17,33 +17,119 @@ export interface RouteEntry {
   trial?: string;
 }
 
+/** How long a burst of param writes waits after its last change before it reaches the URL: labkit's `useHashLink`'s. */
+const PARAM_WRITE_DELAY_MS = 250;
+
+/**
+ * Writes `hash` to the address with the history API, resolved against the page's own address rather than a `<base>`
+ * element. A refused write (Safari throws past its rate limit) leaves the address as it was: never a throw out of an
+ * effect.
+ */
+function writeHistory(push: boolean, state: unknown, hash: string): void {
+  const url = new URL(location.href);
+  url.hash = hash;
+  try {
+    if (push) history.pushState(state, '', url.href);
+    else history.replaceState(state, '', url.href);
+  } catch {
+    // The browser refused the write; the address keeps what it had.
+  }
+}
+
+/** Params written but not yet in the URL: the hash they were made over, the hash they make, and the wait's cancel. */
+interface WaitingParams {
+  over: string;
+  next: string;
+  stop: () => void;
+}
+
+let waiting: WaitingParams | null = null;
+
+/** The hash the URL holds, or will once the waiting params are written. */
+function shownHash(): string {
+  return waiting && waiting.over === location.hash ? waiting.next : location.hash;
+}
+
+function endWait(): WaitingParams | null {
+  const wait = waiting;
+  if (!wait) return null;
+  wait.stop();
+  waiting = null;
+  window.removeEventListener('hashchange', dropRouteParams);
+  window.removeEventListener('popstate', dropRouteParams);
+  window.removeEventListener('pagehide', flushRouteParams);
+  return wait;
+}
+
+/** Drops the waiting params, as a hash someone else wrote wins. */
+export function dropRouteParams(): void {
+  endWait();
+}
+
+/** Writes the waiting params now, if the URL still holds the hash they were made over. */
+export function flushRouteParams(): void {
+  const wait = endWait();
+  if (wait && location.hash === wait.over) writeHistory(false, history.state, wait.next);
+}
+
 /** The story id `#/<id>` names, or null. */
 export function readRoute(): string | null {
   return parseRoute(location.hash).story;
 }
 
-/** Every param after the story id: its knobs, and the workshop's reserved params. */
+/** Every param after the story id: its knobs, and the workshop's reserved params, those still waiting to be written included. */
 export function readRouteParams(): Record<string, string> {
-  return { ...parseRoute(location.hash).params };
+  return { ...parseRoute(shownHash()).params };
 }
 
 /**
  * Rewrites the current story's params in place, with no new history entry: `update` is handed every param and
  * returns the ones to keep. The one way anything writes a param, so knobs and reserved params do not overwrite
- * each other. A no-op when no story is named.
+ * each other. A no-op when no story is named. A burst of writes reaches the URL once, after it settles, so a drag
+ * is one write; until then reads see what was written.
  */
 export function replaceRouteParams(update: (params: Record<string, string>) => Record<string, string>): void {
-  const { story, params } = parseRoute(location.hash);
+  const shown = shownHash();
+  const { story, params } = parseRoute(shown);
   if (story === null) return;
   const next = formatRoute({ story, params: update({ ...params }) });
-  if (next !== location.hash) history.replaceState(history.state, '', next);
+  if (next === shown) return;
+  if (next === location.hash) {
+    endWait();
+    return;
+  }
+  const over = location.hash;
+  const wait = waiting && waiting.over === over ? waiting : null;
+  if (!wait) endWait();
+  wait?.stop();
+  waiting = { over, next, stop: after(PARAM_WRITE_DELAY_MS, flushRouteParams) };
+  if (!wait) {
+    window.addEventListener('hashchange', dropRouteParams);
+    window.addEventListener('popstate', dropRouteParams);
+    window.addEventListener('pagehide', flushRouteParams);
+  }
 }
 
-/** The current history entry's forge state, or null for one forge did not write, such as a typed URL. */
-export function readRouteEntry(): RouteEntry | null {
+/** The step and swap count of the last forge entry seen, so an entry forge did not write is numbered after it. */
+let lastSeen: Pick<RouteEntry, 'step' | 'swaps'> | null = null;
+
+/**
+ * The current history entry's forge state. An entry forge did not write, such as a typed URL or a plain link, is
+ * stamped as it is first read: one step after the last entry seen, and every swap recorded at its step or later
+ * dropped, since the browser dropped those entries to make it.
+ */
+export function readRouteEntry(): RouteEntry {
   const state = history.state as { forgeRoute?: unknown } | null;
   const entry = state?.forgeRoute as RouteEntry | undefined;
-  return typeof entry?.step === 'number' ? entry : null;
+  if (typeof entry?.step === 'number') {
+    lastSeen = { step: entry.step, ...(entry.swaps === undefined ? {} : { swaps: entry.swaps }) };
+    return entry;
+  }
+  const arrived: RouteEntry = { step: lastSeen ? lastSeen.step + 1 : 0, inPlace: false, swaps: lastSeen?.swaps ?? 0 };
+  dropStepsFrom(arrived.step);
+  dropUnheldSlots();
+  stamp(arrived, location.hash);
+  return arrived;
 }
 
 /**
@@ -71,7 +157,8 @@ function announceRewrite(): void {
 }
 
 function stamp(entry: RouteEntry, hash: string): void {
-  history.replaceState({ ...(history.state ?? {}), forgeRoute: entry }, '', hash);
+  writeHistory(false, { ...(history.state ?? {}), forgeRoute: entry }, hash);
+  lastSeen = { step: entry.step, ...(entry.swaps === undefined ? {} : { swaps: entry.swaps }) };
 }
 
 /**
@@ -82,31 +169,30 @@ function stamp(entry: RouteEntry, hash: string): void {
  * way no hash changes, so `useRouteRewrite` hears of it instead.
  */
 export function setRoute(id: string, options: { inPlace?: boolean; fromTrial?: boolean; trial?: string; swap?: InPlaceSwap } = {}): void {
+  // The entry being left keeps the params written for it.
+  flushRouteParams();
   const same = readRoute() === id;
   const trial = options.trial === undefined ? {} : { trial: options.trial };
   if (same && !options.inPlace) {
-    history.replaceState(history.state, '', formatRoute({ story: id, params: readRouteParams() }));
+    writeHistory(false, history.state, formatRoute({ story: id, params: readRouteParams() }));
     if (options.fromTrial || options.trial !== undefined) {
-      stamp(
-        { ...(readRouteEntry() ?? { step: 0, inPlace: false, swaps: 0 }), ...(options.fromTrial ? { fromTrial: true } : {}), ...trial },
-        location.hash,
-      );
+      stamp({ ...readRouteEntry(), ...(options.fromTrial ? { fromTrial: true } : {}), ...trial }, location.hash);
     }
     announceRewrite();
     return;
   }
   const hash = formatRoute({ story: id, params: {} });
-  const from = readRouteEntry() ?? { step: 0, inPlace: false, swaps: 0 };
-  stamp(from, location.hash);
+  const from = readRouteEntry();
   // The story the URL names is unchanged, so there is no hash change to announce; the entry is still a new one.
-  if (same) history.pushState(null, '', hash);
+  if (same) writeHistory(true, null, hash);
   else location.hash = hash;
   const inPlace = options.inPlace ?? false;
   const swaps = from.swaps === undefined ? {} : { swaps: from.swaps + (inPlace ? 1 : 0) };
   stamp({ step: from.step + 1, inPlace, ...swaps, ...(options.fromTrial ? { fromTrial: true } : {}), ...trial }, hash);
-  // A step number once held by an entry history has since dropped is this entry's now, record and all.
-  swapsAt.delete(from.step + 1);
+  // The new entry dropped every entry after the one left, records and all.
+  dropStepsFrom(from.step + 1);
   if (options.swap) swapsAt.set(from.step + 1, options.swap);
+  dropUnheldSlots();
   if (same) announceRewrite();
 }
 
@@ -126,10 +212,24 @@ export interface InPlaceSwap {
   to: string;
 }
 
-/** Per history step, the in-place swap writing it made. Not kept across a reload, after which Back reads the stamps. */
+/**
+ * Per history step, the in-place swap writing it made. Not kept across a reload, after which Back reads the stamps.
+ * Module-wide, as window.history is, which outlives any workshop mounted over it.
+ */
 const swapsAt = new Map<number, InPlaceSwap>();
-/** Per trial id, its slot: the trial's token across swaps. */
+/** Per trial id, its slot: the trial's token across swaps, kept while a recorded swap holds it. */
 const slots = new Map<string, object>();
+
+/** Drops the swaps recorded at step `step` and after: a new entry there means the browser dropped those entries. */
+function dropStepsFrom(step: number): void {
+  for (const at of [...swapsAt.keys()]) if (at >= step) swapsAt.delete(at);
+}
+
+/** Drops each slot no recorded swap holds, since nothing will look it up again. */
+function dropUnheldSlots(): void {
+  const held = new Set([...swapsAt.values()].map((swap) => swap.slot));
+  for (const [trialId, slot] of [...slots]) if (!held.has(slot)) slots.delete(trialId);
+}
 
 /** Trial `trialId`'s slot, if a swap has ever named it. */
 export const slotOf = (trialId: string): object | undefined => slots.get(trialId);
@@ -142,11 +242,13 @@ export type TrialSwapper = Pick<LabContextValue, 'trials' | 'swapTrial'>;
  * nothing swapped). Every swap of a trial's story goes through here, so a recorded swap finds its trial after later ones.
  */
 export function swapFollowing(lab: Pick<TrialSwapper, 'swapTrial'>, trialId: string, to: string, options?: Parameters<TrialSwapper['swapTrial']>[2]): string | null {
-  const slot = slots.get(trialId) ?? {};
+  const slot = slots.get(trialId);
   const next = lab.swapTrial(trialId, to, options);
   if (next === null) return null;
-  slots.delete(trialId);
-  slots.set(next, slot);
+  if (slot) {
+    slots.delete(trialId);
+    slots.set(next, slot);
+  }
   return next;
 }
 
@@ -189,8 +291,13 @@ export function takeRouteFromTrial(): boolean {
 /** The story the URL names, and `setRoute` to name another. */
 export function useRoute(): [string | null, typeof setRoute] {
   const [route, setCurrent] = useState(readRoute);
-  const sync = (): void => setCurrent(readRoute());
+  const sync = (): void => {
+    // An entry the browser arrived at without forge's state is numbered now, before anything reads it.
+    readRouteEntry();
+    setCurrent(readRoute());
+  };
   useWindowEvent('hashchange', sync);
+  useWindowEvent('popstate', () => void readRouteEntry());
   // The hash may have changed between the first render and the listener arriving.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- re-reads the hash once, on mount
   useEffect(sync, []);

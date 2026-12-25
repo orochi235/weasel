@@ -177,6 +177,16 @@ describe('a text row', () => {
     expect(heard).toHaveBeenCalledOnce();
   });
 
+  it('reads no value as an empty field: writing an empty string over none is no change, over a value it is', () => {
+    const none = text({ value: undefined });
+    none.c.setText(none.name, '');
+    expect(none.set).not.toHaveBeenCalled();
+    expect(none.c.textValue(none.name)).toBeUndefined();
+    const { c, name, set } = text();
+    c.setText(name, '');
+    expect(set.mock.calls).toEqual([['']]);
+  });
+
   it('writes nothing while disabled or once the menu has closed', () => {
     const off = text({ disabled: true });
     off.c.setText(off.name, 'x');

@@ -13,8 +13,13 @@ const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[
 export function decodeUrlHash(hash: string): string | null {
   try {
     // Base64 has no `%`, so one means something percent-encoded the fragment on the way.
-    return decodeURIComponent(atob(hash.includes('%') ? decodeURIComponent(hash) : hash));
+    const text = atob(hash.includes('%') ? decodeURIComponent(hash) : hash);
+    // `encodeUrlHash` writes only what `encodeURIComponent` does: any other byte is an anchor that happens to be base64.
+    return ENCODED.test(text) ? decodeURIComponent(text) : null;
   } catch {
     return null;
   }
 }
+
+/** Everything `encodeURIComponent` writes. */
+const ENCODED = /^[A-Za-z0-9\-_.!~*'()%]*$/;

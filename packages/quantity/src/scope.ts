@@ -1,5 +1,5 @@
 import type { Quantity } from './quantity';
-import { entryScale, formatUnit, resolveUnit, type FormatUnitOptions, type Unit, type UnitEntry, type UnitSystem, type UnitValue } from './units';
+import { convertUnitValue, entryScale, formatUnit, resolveUnit, type FormatUnitOptions, type Unit, type UnitEntry, type UnitSystem, type UnitValue } from './units';
 
 /**
  * A unit system nested in another: a sub-assembly drawn in millimeters inside
@@ -26,6 +26,9 @@ export function magnificationOf(scopes: readonly UnitScope[]): number {
   return m;
 }
 
+/** A boundary converts as a unit entry does, decimal rounding of its offset included. */
+const BASE = { factor: 1, offset: 0 };
+
 const boundariesOf = (scopes: readonly UnitScope[]): readonly UnitScope[] => scopes.slice(1);
 
 /** A measure in the innermost scope's base units, in the outermost's. `scopes` runs outermost first. */
@@ -33,8 +36,7 @@ export function toRoot(base: number, scopes: readonly UnitScope[]): number {
   let n = base;
   const boundaries = boundariesOf(scopes);
   for (let i = boundaries.length - 1; i >= 0; i--) {
-    const { factor, offset } = entryScale(boundaries[i]!.scale ?? 1);
-    n = n * factor + offset;
+    n = convertUnitValue(n, entryScale(boundaries[i]!.scale ?? 1), BASE);
   }
   return n;
 }
@@ -51,10 +53,7 @@ export function lengthInRoot(scopes: readonly UnitScope[]): number {
 /** The inverse of {@link toRoot}: an outermost-scope measure in the innermost scope's base units. */
 export function fromRoot(rootBase: number, scopes: readonly UnitScope[]): number {
   let n = rootBase;
-  for (const scope of boundariesOf(scopes)) {
-    const { factor, offset } = entryScale(scope.scale ?? 1);
-    n = (n - offset) / factor;
-  }
+  for (const scope of boundariesOf(scopes)) n = convertUnitValue(n, BASE, entryScale(scope.scale ?? 1));
   return n;
 }
 

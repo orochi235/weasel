@@ -6,7 +6,8 @@ import { PropertyField, PropertyGroup, PropertyPanel, PropertyRow } from '@wease
 import { TokenField } from '@weasel-js/ui/components/TokenField';
 import { useState } from 'react';
 import styles from '../ThemeEditor.module.css';
-import { textTypeOf, tokenValueFromText } from '../theme/model';
+import { ratioText } from '../theme/issues';
+import { ruleProblemOf, textTypeOf, tokenValueFromText } from '../theme/model';
 import { defaultRule, ruleKind, ruleKindOptions, type RuleTargets, type SemanticRowView } from '../theme/semantics';
 
 type Ramps = Readonly<Record<string, readonly string[]>>;
@@ -260,8 +261,8 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, target
             <PropertyField kind="boolean" label={`Varies by ${top?.variation.by ?? 'mode'}`} value={false} onChange={(on) => on && vary()} />
           )}
           {varies && <PropertyField kind="enum" control="toggle" label="Editing" value={branch} options={values.map((v) => ({ value: v, label: v }))} onChange={setBranch} />}
-          {current !== undefined && !isByAxis(current) && (
-            <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={ruleKindOptions(here, pointable)} onChange={(kind) => write(defaultRule(kind, current, here, pointable), 'kind')} />
+          {current !== undefined && !isByAxis(current) && ruleProblemOf(current) === undefined && (
+            <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={ruleKindOptions(here, pointable)} onChange={(kind) => write(defaultRule(kind, current, here, pointable, row.type), 'kind')} />
           )}
         </PropertyGroup>
         <PropertyGroup title="Fields">
@@ -276,6 +277,8 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, target
             </>
           ) : isByAxis(current) ? (
             <p className={styles.paramNote}>This branch varies by {current.by}; edit it in the definition file.</p>
+          ) : ruleProblemOf(current) !== undefined ? (
+            <p className={styles.paramNote}>This rule cannot be read ({ruleProblemOf(current)}); fix it in the definition file.</p>
           ) : (
             <RuleFields rule={current} where={where} ramps={ramps} semantics={others} onChange={write} />
           )}
@@ -300,7 +303,7 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, target
                 <td className={styles.num}>
                   {c.checks.length === 0
                     ? '—'
-                    : c.checks.map((k) => `${k.against} ${k.ratio === null ? 'n/a' : k.ratio.toFixed(2)} of ${k.min}`).join('; ')}
+                    : c.checks.map((k) => `${k.against} ${k.ratio === null ? 'n/a' : ratioText(k.ratio, k.min)} of ${k.min}`).join('; ')}
                 </td>
               </tr>
             ))}

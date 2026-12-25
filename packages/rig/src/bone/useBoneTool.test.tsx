@@ -209,10 +209,22 @@ describe('useBoneTool', () => {
     t.state.setActive('joint2');
     expect(t.fire('bone.remove')).toBe(true);
     expect(t.joints()).toEqual([['joint', 120, 150]]);
-    expect(t.scene.get(t.sleeve)!.data.skin).toEqual({ joint: [1, 0] });
+    // The point only joint2 weighed goes to its surviving parent, so it moves with the rest.
+    expect(t.scene.get(t.sleeve)!.data.skin).toEqual({ joint: [1, 1] });
     expect(t.state.active()).toBe('joint');
     t.scene.undo();
     expect(t.joints()).toHaveLength(3);
+    expect(t.scene.get(t.sleeve)!.data.skin).toEqual({ joint: [1, 0], joint2: [0, 1] });
+  });
+
+  it('leaves the points of a removed root unweighted, with no joint left to take them, and undoes it', () => {
+    const t = setup();
+    t.drag([120, 150], [200, 150]);
+    t.state.setActive('joint');
+    t.fire('bone.remove');
+    expect(t.joints()).toEqual([]);
+    expect(t.scene.get(t.sleeve)!.data.skin).toEqual({});
+    t.scene.undo();
     expect(t.scene.get(t.sleeve)!.data.skin).toEqual({ joint: [1, 0], joint2: [0, 1] });
   });
 
@@ -238,7 +250,7 @@ describe('useBoneTool', () => {
     const cuff = t.scene.add({ kind: 'mark', layer: 'main', parent: inner, pose: { x: 0, y: 0, width: 5, height: 5 }, data: { joint: 'joint2', skin: { joint2: [1] } } });
     t.state.setActive('joint2');
     t.fire('bone.remove');
-    expect(t.scene.get(t.sleeve)!.data.skin).toEqual({ joint: [1, 0] });
+    expect(t.scene.get(t.sleeve)!.data.skin).toEqual({ joint: [1, 1] });
     expect(t.scene.get(cuff)!.data).toEqual({ joint: 'joint2', skin: { joint2: [1] } });
   });
 

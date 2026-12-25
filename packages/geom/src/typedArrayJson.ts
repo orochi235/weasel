@@ -1,6 +1,10 @@
 import { getOwn, hasOwnKey, setOwn } from '@weasel-js/registry';
 
-/** The constructor of each typed array of numbers, under the tag its type is written by. */
+// ES2022's lib, which this repo compiles against, has no `Float16Array`; its API is `Float32Array`'s.
+const Float16 = (globalThis as unknown as { Float16Array?: typeof Float32Array }).Float16Array;
+
+/** The constructor of each typed array of numbers, under the tag its type is written by. `f16` is there where the
+ *  platform has a `Float16Array` (Node 24, current browsers). */
 export const TYPED_ARRAY_CONSTRUCTORS = {
   i8: Int8Array,
   u8: Uint8Array,
@@ -11,13 +15,14 @@ export const TYPED_ARRAY_CONSTRUCTORS = {
   u32: Uint32Array,
   f32: Float32Array,
   f64: Float64Array,
+  ...(Float16 ? { f16: Float16 } : {}),
 } as const;
 
 /** The name a typed array's type is written under. */
 export type TypedArrayTag = keyof typeof TYPED_ARRAY_CONSTRUCTORS;
 
 /** A typed array of numbers: what a `Path` keeps its commands and coords in. */
-export type NumberTypedArray = InstanceType<(typeof TYPED_ARRAY_CONSTRUCTORS)[TypedArrayTag]>;
+export type NumberTypedArray = InstanceType<NonNullable<(typeof TYPED_ARRAY_CONSTRUCTORS)[TypedArrayTag]>>;
 
 /** A number JSON cannot write, by the name it is written under instead: `JSON.stringify` writes a non-finite
  *  number as `null` and `-0` as `0`. */
@@ -40,7 +45,7 @@ export interface TaggedTypedArray {
 const written = (n: number): TaggedTypedArray['data'][number] => numberName(n) ?? n;
 
 const TAGS = new Map<string, TypedArrayTag>(
-  (Object.keys(TYPED_ARRAY_CONSTRUCTORS) as TypedArrayTag[]).map((tag) => [TYPED_ARRAY_CONSTRUCTORS[tag].name, tag]),
+  (Object.keys(TYPED_ARRAY_CONSTRUCTORS) as TypedArrayTag[]).map((tag) => [TYPED_ARRAY_CONSTRUCTORS[tag]!.name, tag]),
 );
 
 // By its string tag rather than `instanceof`, which is false for an array made in another realm.
@@ -58,7 +63,7 @@ export function untagTypedArray(value: unknown): NumberTypedArray | undefined {
   if (value === null || typeof value !== 'object') return undefined;
   const { __ta: tag, data } = value as Partial<TaggedTypedArray>;
   if (typeof tag !== 'string' || !hasOwnKey(TYPED_ARRAY_CONSTRUCTORS, tag) || !Array.isArray(data)) return undefined;
-  return TYPED_ARRAY_CONSTRUCTORS[tag].from(data.map(entryNumber));
+  return TYPED_ARRAY_CONSTRUCTORS[tag]?.from(data.map(entryNumber));
 }
 
 /** A tagged array's entry as a number: an object, which no writer puts there, is `NaN` rather than coerced, since
@@ -136,7 +141,9 @@ function tagAt(value: unknown, key: string, context: TagContext): unknown {
     return tagged;
   }
   if (value === null || typeof value !== 'object') return value;
-  switch (classOf(value)) {
+  // As `JSON.stringify` writes it: raw JSON as its text, a boxed primitive as its value.
+  if (isRawJSON?.(value)) return value;
+  switch (boxedKind(value)) {
     case 'String': return String(value);
     case 'Number': return Number(value);
     case 'Boolean': return Boolean.prototype.valueOf.call(value);
@@ -156,6 +163,35 @@ function tagAt(value: unknown, key: string, context: TagContext): unknown {
     return wrapper;
   }
   return copy;
+}
+
+// ES2022's lib has no `JSON.isRawJSON`; Node 24 and current browsers do.
+const isRawJSON = (JSON as { isRawJSON?: (value: unknown) => boolean }).isRawJSON;
+
+const BOXES = [
+  ['String', String, String.prototype.valueOf],
+  ['Number', Number, Number.prototype.valueOf],
+  ['Boolean', Boolean, Boolean.prototype.valueOf],
+  ['BigInt', BigInt, BigInt.prototype.valueOf],
+] as const;
+
+/**
+ * The primitive type `value` boxes, by the internal slot `JSON.stringify` reads and not its string tag, which any class
+ * can set: each `valueOf` throws on an object without its slot. Only an object whose tag or prototype chain names a box
+ * is tried, so a plain object costs no throw.
+ */
+function boxedKind(value: object): (typeof BOXES)[number][0] | undefined {
+  const tag = classOf(value);
+  for (const [kind, box, valueOf] of BOXES) {
+    if (tag !== kind && !(value instanceof box)) continue;
+    try {
+      (valueOf as (this: unknown) => unknown).call(value);
+      return kind;
+    } catch {
+      // Not a box of this kind, whatever its tag says.
+    }
+  }
+  return undefined;
 }
 
 function serializable(value: unknown): unknown {

@@ -2,8 +2,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import type { MenuEntry } from '@weasel-js/menu';
 import { OpenPanels } from './ContextMenuHost';
+import { REST_MS } from '../Tree/useRowTip';
 
-afterEach(() => { cleanup(); document.body.replaceChildren(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); document.body.replaceChildren(); });
 
 const entries: MenuEntry[] = [{ kind: 'item', key: 'a', label: 'A', keepOpen: true, run: () => {} }];
 
@@ -55,4 +56,18 @@ it('closes a submenu when its opener scrolls out of its shadow-root panel', () =
   y = -30;
   fireEvent.scroll(parent);
   expect(container.querySelectorAll('[role="menu"]')).toHaveLength(1);
+});
+
+it('says why a row is disabled in a tooltip in a menu drawn in a shadow tree', () => {
+  vi.useFakeTimers();
+  const container = shadowContainer();
+  const rows: MenuEntry[] = [{ kind: 'item', key: 'dup', label: 'Duplicate', disabled: true, disabledReason: 'Select something first', run: () => {} }];
+  render(<OpenPanels open={{ seq: 1, entries: rows, client: { x: 0, y: 0 }, source: 'keyboard' }} close={() => {}} />, { container });
+  const menu = container.querySelector('[role="menu"]')!;
+  if (menu.getAttribute('aria-activedescendant') === null) act(() => { fireEvent.keyDown(menu, { key: 'ArrowDown' }); });
+  expect(menu.getAttribute('aria-activedescendant')).not.toBeNull();
+  act(() => { vi.advanceTimersByTime(REST_MS); });
+  const root = container.getRootNode() as ShadowRoot;
+  const tip = document.querySelector('[role="tooltip"]') ?? root.querySelector('[role="tooltip"]');
+  expect(tip?.textContent).toContain('Select something first');
 });

@@ -24,4 +24,11 @@ describe('scaleTable', () => {
     const flat: ThemeDefinition = { ...spaced, scales: { space: { steps: ['xs', 'sm'], base: 4, ratio: 2 } } };
     expect(scaleTable(flat, lookupOf(flat), 'space').columns).toEqual([{ label: 'value', selection: {}, values: { xs: '4px', sm: '8px' } }]);
   });
+
+  it("leaves out a step a child's component replaced, which the scale does not make", () => {
+    const kid: ThemeDefinition = { name: 'kid', extends: 'spaced', components: { 'space-md': { value: '99px', type: 'dimension' } } };
+    const table = scaleTable(kid, lookupOf(spaced, kid), 'space');
+    expect(table.steps).toEqual(['xs', 'sm']);
+    expect(table.columns.every((c) => !Object.hasOwn(c.values, 'md'))).toBe(true);
+  });
 });

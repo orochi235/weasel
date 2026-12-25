@@ -1,4 +1,4 @@
-import { CascadeLayers, splitTopLevel } from '@weasel-js/svg';
+import { CascadeLayers, closerOf, isDelim, tokenAt } from '@weasel-js/svg';
 import type { Scope, Target } from './cssMatch';
 
 /** One block of declarations a document's sheets hold, as the CSSOM holds it. */
@@ -11,10 +11,20 @@ export interface Block {
   readonly tentative: boolean;
 }
 
-/** Every block the sheets apply, in source order, and each layer's rank for normal declarations, higher winning. */
+/** An `@property` registration of a custom property. */
+export interface Registration {
+  readonly syntax: string;
+  readonly inherits: boolean;
+  /** The value it starts from; null where none is given, which only the universal syntax `*` allows. */
+  readonly initialValue: string | null;
+}
+
+/** Every block the sheets apply, in source order, each layer's rank for normal declarations, higher winning, and each
+ *  custom property an applying `@property` registers, by its name with `--`, the last registration winning. */
 export interface Blocks {
   readonly blocks: readonly Block[];
   readonly layerRanks: ReadonlyMap<string, number>;
+  readonly registered: ReadonlyMap<string, Registration>;
 }
 
 const STYLE_RULE = 1;
@@ -31,24 +41,67 @@ type Context =
 const SCOPING_ROOT = ':where(:scope)';
 /** What `&` stands for outside any style rule or scope: the scoping root, which in a document is its root element. */
 const TOP_LEVEL_ROOT = ':root';
-const RELATIVE = /^\s*[>+~]/;
+/** A selector list's top-level branches, each with the source spans of the `&` tokens it holds, wherever they nest, but
+ *  never inside a string, an escape or an attribute selector, which tokenize as something else or sit between brackets. */
+function branchesOf(selector: string): { readonly text: string; readonly start: number; readonly amps: readonly number[] }[] {
+  const out: { text: string; start: number; amps: number[] }[] = [];
+  let start = 0;
+  let amps: number[] = [];
+  const open: string[] = [];
+  const end = (at: number) => out.push({ text: selector.slice(start, at), start, amps });
+  for (let t = tokenAt(selector, 0); t; t = tokenAt(selector, t.end)) {
+    const closer = closerOf(t);
+    if (closer) open.push(closer);
+    else if (open.length > 0 && isDelim(t, open[open.length - 1]!)) open.pop();
+    else if (open.length === 0 && isDelim(t, ',')) {
+      end(t.start);
+      start = t.end;
+      amps = [];
+    } else if (isDelim(t, '&') && !open.includes(']')) amps.push(t.start);
+  }
+  end(selector.length);
+  return out;
+}
 
-/** `selector` with `&` replaced by `parent`, and each branch opening on a combinator made relative to it. */
-const relativeTo = (selector: string, parent: string) =>
-  splitTopLevel(selector, ',').map((s) => (RELATIVE.test(s) ? `${parent} ` : '') + s.trim().replaceAll('&', parent));
+/** Whether a branch opens on a combinator, its first token past any space and comment being `>`, `+` or `~`. */
+function opensOnCombinator(branch: string): boolean {
+  for (let t = tokenAt(branch, 0); t; t = tokenAt(branch, t.end)) {
+    if (t.kind === 'space' || t.kind === 'comment') continue;
+    return isDelim(t, '>') || isDelim(t, '+') || isDelim(t, '~');
+  }
+  return false;
+}
+
+/**
+ * `selector` made whole against `parent`: every `&` token becomes `parent`, a branch opening on a combinator is relative
+ * to `parent` whether or not it also names `&`, and, where `descendant` holds (a style rule's nested rules), any other
+ * branch without an `&` becomes a descendant of `parent`.
+ */
+export function nestedSelector(selector: string, parent: string, descendant: boolean): string {
+  return branchesOf(selector)
+    .map(({ text, start, amps }) => {
+      let body = '';
+      let at = 0;
+      for (const amp of amps) {
+        body += text.slice(at, amp - start) + parent;
+        at = amp - start + 1;
+      }
+      body = (body + text.slice(at)).trim();
+      const prefix = opensOnCombinator(text) || (descendant && amps.length === 0);
+      return prefix ? `${parent} ${body}` : body;
+    })
+    .join(', ');
+}
 
 /** What a context's own declarations apply to. */
 const selectorOf = (c: Context): string => (c.kind === 'scope' ? SCOPING_ROOT : c.selector);
 
-/** A selector made whole inside `within`: nested in a style rule, `&` is `:is(parent)`, a branch opening on a combinator is
- *  relative to the parent, and any other branch without `&` is a descendant of it. */
+/** A selector made whole inside `within`: nested in a style rule, `&` is `:is(parent)`; in a scope, the scoping root; at the
+ *  top level, the document's root. */
 function absolute(selector: string, within: Context | null): string {
-  if (!within) return relativeTo(selector, TOP_LEVEL_ROOT).join(', ');
-  if (within.kind === 'scope') return relativeTo(selector, SCOPING_ROOT).join(', ');
-  const parent = `:is(${within.selector})`;
-  return splitTopLevel(selector, ',')
-    .map((s) => (s.includes('&') ? s.trim().replaceAll('&', parent) : `${parent} ${s.trim()}`))
-    .join(', ');
+  if (!within) return nestedSelector(selector, TOP_LEVEL_ROOT, false);
+  if (within.kind === 'scope') return nestedSelector(selector, SCOPING_ROOT, false);
+  return nestedSelector(selector, `:is(${within.selector})`, true);
 }
 
 function scopesOf(c: Context | null): Scope[] {
@@ -59,6 +112,7 @@ function scopesOf(c: Context | null): Scope[] {
 /** The parent selector `&` names in an `@scope` prelude nested in `within`. */
 const preludeParent = (within: Context | null) => (!within ? TOP_LEVEL_ROOT : within.kind === 'scope' ? SCOPING_ROOT : `:is(${within.selector})`);
 
+const isPropertyRule = (rule: CSSRule): rule is CSSPropertyRule => typeof CSSPropertyRule !== 'undefined' && rule instanceof CSSPropertyRule;
 const isScope = (rule: CSSRule): rule is CSSScopeRule => 'start' in rule && 'end' in rule;
 const isLayerBlock = (rule: CSSRule): rule is CSSLayerBlockRule => typeof CSSLayerBlockRule !== 'undefined' && rule instanceof CSSLayerBlockRule;
 const isLayerStatement = (rule: CSSRule): rule is CSSLayerStatementRule =>
@@ -80,6 +134,7 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
   const mediaMet = (media: MediaList | null | undefined): boolean => !media?.mediaText || (view?.matchMedia?.(media.mediaText).matches ?? true);
   const layers = new CascadeLayers();
   const blocks: Block[] = [];
+  const registered = new Map<string, Registration>();
 
   /** A sheet's own media and `disabled` decide it, for top-level, adopted and imported sheets alike. */
   const sheetApplies = (sheet: CSSStyleSheet) => !sheet.disabled && mediaMet(sheet.media);
@@ -97,6 +152,14 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
         if (imported) visit(imported, host, inner, tentative, null);
         continue;
       }
+      if (isPropertyRule(rule)) {
+        // A registration inside a condition this cannot test is not known to apply.
+        if (!tentative && within === null) {
+          const initial = rule.initialValue;
+          registered.set(rule.name, { syntax: rule.syntax, inherits: rule.inherits, initialValue: initial === null || initial === '' ? null : initial });
+        }
+        continue;
+      }
       if (isLayerStatement(rule)) {
         for (const name of Array.from(rule.nameList)) layers.declare(layer, name);
         continue;
@@ -108,8 +171,9 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
         if (style.cssRules) visit(style.cssRules, host, layer, tentative, { kind: 'style', selector, within });
         continue;
       }
-      if (rule.type === NEWER_RULE && within?.kind === 'style' && !('cssRules' in rule)) {
-        // Declarations written after a nested rule (`CSSNestedDeclarations`) are the enclosing rule's.
+      if (rule.type === NEWER_RULE && within !== null && !('cssRules' in rule)) {
+        // Declarations written after a nested rule, or directly in an `@scope` (`CSSNestedDeclarations`), are the enclosing
+        // rule's, or the scoping root's.
         const { style } = rule as CSSRule & { style?: CSSStyleDeclaration };
         if (style) blocks.push({ target: { selector: selectorOf(within), scopes: scopesOf(within) }, cssText: style.cssText, layer, tentative });
         continue;
@@ -125,8 +189,8 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
       } else if (isScope(rule)) {
         const parent = preludeParent(within);
         const scope: Scope = {
-          start: rule.start && relativeTo(rule.start, parent).join(', '),
-          end: rule.end && relativeTo(rule.end, SCOPING_ROOT).join(', '),
+          start: rule.start && nestedSelector(rule.start, parent, false),
+          end: rule.end && nestedSelector(rule.end, SCOPING_ROOT, false),
           host,
         };
         visit(children, host, layer, tentative, { kind: 'scope', scope, within });
@@ -142,5 +206,5 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
     const rules = rulesOf(sheet);
     if (rules) visit(rules, sheet.ownerNode?.parentElement ?? doc.documentElement, '', false, null);
   }
-  return { blocks, layerRanks: layers.ranks() };
+  return { blocks, layerRanks: layers.ranks(), registered };
 }
