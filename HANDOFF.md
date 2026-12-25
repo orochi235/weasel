@@ -4,68 +4,65 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): fourth batch has three fixes left, start here
+## Merging weasel by hand (2026-12-25, msb account): the fifth batch is running, start here
 
 Mike, word for word:
 
 - 2026-12-24 ~22:40 "kill the merge drain for weasel and just do the merges manually, starting with the current worktree"
 - ~22:55 "make sure the ledgers get updated too"
 - 2026-12-25 ~00:06 "y", to pushing `main` once the second batch landed. That is pushed; the yes does not cover the third or later.
+- ~00:35 "keep things flowing"
 
-**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 16 before the second batch, 9 after
-it, 8 after the third. Two of those are 1705's old `-b1` and `-b2` branches, which its repair replaced and which never merge.
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 8 after the third batch, 27 after the
+fourth, because the guided session finished 20-odd more meanwhile. Two of them are 1705's old `-b1` and `-b2`, which never merge.
 
-**On `main`:** the second batch (1730, 1734 to 1738, and 1740; pushed) and the third (1739, 1741, 1743, and 1705's repair; 5cbec00955, **not pushed**), both
-with ledgers recorded and worktrees gone. The third's confirming run went red on one theme test, `tokens.test.ts`, that timed out on a crowded keiei; it takes 0.8 s,
-passed in the full run, and passed alone at the tip, so the batch landed on that.
+**On `main`, not pushed:** the third batch (5cbec00955) and the fourth (1744, 1745, `reorder-edge-scroll`; efb3dfa199), ledgers recorded, worktrees
+gone. The fourth's confirming run had 63,234 passes and 2 failures, both file-watcher tests in `packages/icons-plugin` (`plugin.build.test.ts`,
+`watch.build.test.ts`), which the batch does not touch; each passed three times alone at the tip, so it landed on that. If either fails again in a full
+run, it is a flake worth fixing: look at how they wait on the watcher.
 
-**Waiting on Mike:** whether to push `main`, asked at ~00:55 and several times since. Also 1748's departure from the D15 ruling (below); I recommended accepting it.
+**Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), and the departures from rulings that `docs/unruled.md` on
+the fifth batch lists: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright), 1759 D4 and D20, and 1762's two. 1748's D15 departure is gone: the ruled
+"already shown" guard is back, and its tests pass.
 
-**Fourth batch**: `batch/2026-12-25-hand4`, worktree `.worktrees/batch-2026-12-25-hand4`, closed at 415d483cf3. It holds 1744, 1745, and `reorder-edge-scroll`
-(Mike's direct ask: a reorder drag scrolls its list at an edge). Before the full run, the changed tests (39 jsdom files, 3 browser files), both typechecks, and
-eslint passed on the batch; three of 1745's changesets were corrected. `check:unnameable` has read only `core`, so the post-build run is the first to see the rest.
-The advisory `check:size` flags three files 1745 grew: core's `pathEditState.ts` (a function of 136 lines), path-tools' `editAnchors.ts`
-(155, and 377 lines long before), and routing's `invoker.ts` (404 lines). Not split.
+**Fifth batch**: `batch/2026-12-25-hand5`, worktree `.worktrees/batch-2026-12-25-hand5`, tip 738701e90a, with `main` merged in. It holds 1742, 1746 to 1762, 1765,
+and `ramps`. S = `/private/tmp/claude-501/s/377878179151/scratchpad/`; S0 = `/private/tmp/claude-501/s/928290618151/scratchpad/`.
 
-**The runs**, detached at 2026-12-25 01:20, logs and `.exit` files in S = `/private/tmp/claude-501/s/928290618151/scratchpad/`: `hand4-full` and `hand4-postbuild`.
-Post-build passed. The full run finished with 6 failures in three files, none fixed yet:
-
-- `scripts/core-inventory.test.ts` (4): 1745's new core exports are not in `packages/core/exports.inventory.json`. Run
-  `npm run inventory:core -- --update` and read the diff against what 1745 means to add (`edgeAspect`, `TransformPreviewRemoval`, and the rest).
-- `scripts/lib/fleet-triggers.test.ts` (1): `typedoc/sourceLinks.mjs` is loaded by `vitest.config.ts` and no trigger covers it. 1744's site-docs change
-  probably brought it in (it touched `scripts/vite-package-docs.ts`); not traced. Triggers live in `scripts/lib/fleet-triggers.*`.
-- `scripts/ci-checks.gate.ts` (1): `check:engine-boundary` says `packages/core/src/import-shims/engine.ts` is out of date. Run `npm run gen:engine-entry`, on
-  the fleet and not in the worktree (see the traps below). Do this before the inventory, which lists `./engine`'s exports.
+**Its runs**, detached: `hand5-full` and `hand5-postbuild`, each with a `.log` and, when done, an `.exit` in S. The full run takes every test, since
+the lockfile changed. Everything the preflight found is fixed and was seen passing on the fleet except 1750's own property test, below.
+`$S/half5.sh <name> <command...>` runs a command in the batch worktree that way; `$S/r5.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures.
 
 **Next:**
 
-1. Fix those three, confirm as below, and when that is green land from the main checkout with `git merge --no-ff batch/2026-12-25-hand4`.
-   To confirm: commit on the batch, and run `npm run test:fleet -- HEAD --since 415d483cf3` from the batch worktree. Say `HEAD`: given a sha, the
-   runner sees no branch and selects every test. `$S/half4.sh <name> <command...>` runs a command there with its log and exit code in S.
-2. Ledgers, from the main checkout: `node $S/record.mjs $S/ledger-bak 1744 1745 --write` (previewed, nothing saved: 23 and 23 defects, all fixed), then
-   `skulkr scour land --hand --dry --tenant weasel`. It should list those two; run it without `--dry` (about 3 minutes, so in the background).
-3. Remove the batch worktree and branch.
+1. Read both verdicts: the `.exit` file, `^fleet-fail`, the passed and failed counts, and no "this run is void". Fix any failure, see it pass, commit on the batch, and
+   confirm with `npm run test:fleet -- HEAD --since 738701e90a`. Say `HEAD`: given a sha, the runner sees no branch and selects every test. A change to a fleet
+   trigger file, or to `package-lock.json`, selects everything too.
+2. Green: from the main checkout, on `main`, `git merge --no-ff batch/2026-12-25-hand5`. Do not push.
+3. Ledgers, from the main checkout: `node $S0/record.mjs $S0/ledger-bak 1742 1746 1747 1748 1749 1750 1751 1752 1753 1754 1755 1756 1757 1758 1759 1760 1761 1762 1765`, which
+   previews (add `--write` to save), then `skulkr scour land --hand --dry --tenant weasel`, which should list those, then without `--dry` in the
+   background. 1755 is a solo run (`scour1755-ui.components.ToolbarDock-b2`), which `record.mjs` has not been tried on. If a ledger needs something it cannot read, each branch's fixer
+   notes are in `/private/tmp/claude-501/s/356324482158/scratchpad/green-ledger.md`.
+4. Remove the batch worktree and branch, and do the `ramps` cleanup its own section below lists.
+5. Message "Weasel skulkr guided fix rounds [00f45b]" (the live one of the two so named) and "Weasel shared color ramp (Tasks 5-6)" that it landed.
 
-**The batch after**: 1742 with its repair (green, `scour1742-group-b1` at 1b1504e2a7; a `minor` react changeset for `observeLaidOut`; one conflict,
-in `packages/react/src/index.ts`: export both `borderBoxOf` and `observeLaidOut`), 1747 (green, `scour1747-group-b1` at
-d286b03835; two `major` changesets; merges clean onto the fourth; its lanes layout does about twice the scene builds, estimated and not measured, so it wants a
-`docs/PERF.md` entry or a benchmark), 1746 (green, `scour1746-group-b1` at 39850d000d; five `major` changesets; conflicts with the fourth: packages/core/src/canvas/deps/pathEditCommits.ts; packages/core/src/interactions/actions/transformFinish.ts; packages/editing/src/actions/resize/frame.ts; it adds core exports, `landedRootOf` and
-`CarriedWorld`, so run `npm run inventory:core -- --update` on the batch: its own run of that was on teitou and is not to be trusted), 1748 (green, `scour1748-group-b1` at 4c87c3669b; a `minor` labkit
-changeset; merges clean onto the fourth; its D15 departs from the ruling, which Mike is to look at: `docs/unruled.md` on the branch), 1750 (green, `scour1750-group-b1` at 677bea1d64; one `major` changeset, in prefs-kernel; merges clean onto the fourth), and whatever else is green by then. Message the guided-drive session for its list: it was told at ~02:05 to hold further tips until asked, and has since passed
-to a new session of the same name (started 03:22), so repeat the list of branches already spoken for. The guided-drive session ("Weasel skulkr guided fix rounds") sent these. It commits nothing more to a
-branch once it is in a batch, and it is filing 1705's sibling bugs in the other chapters itself.
+**The batch after:** `scour1750-pbt-repair` (a2174fd0e0 when last seen; wait for the guided session's word that it is done). 1750's property test
+`packages/labkit/src/config/fromPrefsConditions.pbt.test.ts` fails at 1750's own tip, seed 24301; ordinary runs skip that suite, so it does not hold up the fifth.
+Then 1763, 1764, 1766, 1767, and whatever else the guided session calls green; ask it for tips. It commits nothing more to a branch once it is in a batch.
 
-`ramps` is in that batch too (green and reviewed, tip 7547de4ca1; the shared color ramp; `major` changesets; merges clean onto the fourth). It moves blits to
-3.1.0 in `package-lock.json`, so the batch gets a full run. Not run on it: post-build, and the whole core and weasel-ui projects at the tip. Both it and the fourth change core's
-exports, so run `npm run inventory:core -- --update` once both are in. Its own section below lists what to clean up after it lands. Anything of its that goes red can go to
-its session, "Weasel shared color ramp (Tasks 5-6)". That session's trial merge called 1746 clean; it is not, it has the three conflicts above.
+**Decided on the fifth batch, not obvious from its diff:**
+
+- 1746 typed the insert preview's shape as `string`, so nothing in core's engine files reached `core/shapeKinds.ts` and `@weasel-js/core/engine` lost 11 shape-kind
+  exports that editing's tools import from it. I kept them, by seeding that file in `scripts/check-engine-boundary.mjs`, rather than break the entry.
+- 1748 and 1749 both reworked forge's history. 1749's recorded swaps replay first, and 1748's trial stamp on the history entry is the fallback where there is no record.
+- 1761 and 1762 both built a document title for labkit; 1761's `lab/useDocumentTitle.ts` stayed.
 
 **Traps met.** `npm run test:batch` stops one half when the other fails, so the halves run apart, each started in a session of its own so `/clear` cannot take it. A
 fleet job other than vitest can resolve `@weasel-js/*` to the node's own `~/src/weasel`, giving hundreds of false type errors or a missing export: count
-`/src/weasel/packages` in `node_modules/@msb235/alpo/dist/tsconfig.json` first; a vitest start under `CI=1` earlier in the same job clears that one. A
-package's `.d.ts` build can do it too with that count at 0 (`check:unnameable -- --build` on teitou read an old `history`), so leave that check to post-build.
-`npm run gen:engine-entry` run in a worktree reads the main checkout's packages and writes a wrong file; generate it on the fleet. A git command that
-fails on `index.lock` here is usually transient; retry it, check that it went through, and chain nothing after it that assumes it did.
+`/src/weasel/packages` in `node_modules/@msb235/alpo/dist/tsconfig.json` first; a vitest start under `CI=1` earlier in the same job clears that one. On 2026-12-25 teitou
+failed `check:engine-boundary`, `check:token-reads`, `check:proto-index`, and `typecheck:packages` that way, and the first three passed on keiei after a vitest start (`$S/gen5b.sh`); the
+batch's own gate is the first trustworthy run of `typecheck:packages`. A package's `.d.ts` build can do it too with that count at 0 (`check:unnameable -- --build` on teitou read an old `history`), so
+leave that check to post-build. `npm run gen:engine-entry` run in a worktree reads the main checkout's packages and writes a wrong file; generate it on the fleet. A git
+command that fails on `index.lock` here is usually transient; retry it, check that it went through, and chain nothing after it that assumes it did.
 
 ## Before the next release: `@weasel-js/prefs-kernel`'s first npm publish (2026-12-24)
 
