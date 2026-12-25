@@ -8335,3 +8335,7 @@ Calls the lanes made without a ruling:
   and takes each anchor's four numbers from the answer; `cycleVertexColors` calls it once with the two rotated
   arrays. Four-number slices per anchor, as before, was the alternative; it hid each anchor's index from the
   interpolator and broke the type's documented shape.
+- 2026-12-25 (the ruling's direction, scour fix 1756): `animator.loop` refuses a pass whose factory returns the loop's
+  own handle, or a live loop whose passes in flight lead back to it, with an `Error` that cancels the loop as any
+  failed pass does. Rings through a stagger are still allowed. Letting such a loop wait, as before, was the
+  alternative; it never advanced, and pausing or rescaling the ring recursed until the stack overflowed.

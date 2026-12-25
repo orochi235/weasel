@@ -98,6 +98,7 @@ export function createLoop(
     first = false;
     const i = back ? index - 1 : index + 1;
     current = null;
+    supervisor.passes(null);
     if (i < 0 || i >= max) {
       // Natural completion: deregister the supervisor so isActive() goes
       // false. `canceled` makes a late `next` a no-op.
@@ -127,10 +128,14 @@ export function createLoop(
         if (!supervisor.owns(handle)) {
           throw new Error(`animator.loop: pass ${i}'s factory returned another animator's animation; start each pass on the loop's own animator`);
         }
+        if (supervisor.loopsBack(handle)) {
+          throw new Error(`animator.loop: pass ${i}'s factory returned the loop itself, or a loop whose passes lead back to it; neither could ever advance`);
+        }
         return handle;
       });
       if (!pass.advanced && !canceled) {
         current = started;
+        supervisor.passes(started);
         watchPass(started);
       }
     } catch (err) {

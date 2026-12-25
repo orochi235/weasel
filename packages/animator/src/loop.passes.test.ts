@@ -74,3 +74,42 @@ describe('a loop canceled while a pass is starting', () => {
     expect(target.read()).toBe(shown);
   });
 });
+
+describe('a loop whose pass leads back to it', () => {
+  it('throws for a pass that is the loop itself, and ends the loop', () => {
+    const { animator, at } = setup();
+    let self: AnimationHandle | null = null;
+    self = animator.loop((i, next) => (i === 0
+      ? animator.tween({ from: 0, to: 1, ms: 10, onTick: () => {}, onDone: next })
+      : self!));
+    const errors: unknown[] = [];
+    const error = vi.spyOn(console, 'error').mockImplementation((...args) => { errors.push(...args); });
+    for (const t of [0, 16, 32, 48]) {
+      try { at(t); } catch (e) { errors.push(e); }
+    }
+    error.mockRestore();
+    expect(errors.map(String).join(' ')).toMatch(/loop itself/);
+    expect(animator.isActive()).toBe(false);
+  });
+
+  it('throws for two loops whose passes are each other', () => {
+    const { animator, at } = setup();
+    let a: AnimationHandle | null = null;
+    let b: AnimationHandle | null = null;
+    a = animator.loop((i, next) => (i === 0
+      ? animator.tween({ from: 0, to: 1, ms: 10, onTick: () => {}, onDone: next })
+      : b!));
+    b = animator.loop(() => a!);
+    const errors: unknown[] = [];
+    const error = vi.spyOn(console, 'error').mockImplementation((...args) => { errors.push(...args); });
+    for (const t of [0, 16, 32, 48]) {
+      try { at(t); } catch (e) { errors.push(e); }
+    }
+    error.mockRestore();
+    expect(errors.map(String).join(' ')).toMatch(/loop itself/);
+    expect(() => { a!.pause(); b!.pause(); a!.setTimeScale(2); }).not.toThrow();
+    a!.cancel();
+    b!.cancel();
+    expect(animator.isActive()).toBe(false);
+  });
+});

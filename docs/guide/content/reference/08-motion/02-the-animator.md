@@ -225,7 +225,9 @@ and must wire the child's `onDone` to call `next`, or the loop stalls after one 
   frame.
 - **A factory that throws** cancels the loop and whatever that pass had started, and the throw goes on: to the
   caller for pass 0, and to whatever called `next` for a later one. A factory that returns another animator's
-  animation is an `Error`, treated the same way.
+  animation is an `Error`, treated the same way, and so is one that returns the loop's own handle, or a live loop
+  whose passes in flight lead back to it, since neither could ever advance. A ring that passes through a stagger
+  is allowed, as it may still end by `next`.
 
 ### `tweenLoop`
 
