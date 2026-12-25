@@ -25,7 +25,7 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from '../16-tools/ActionButton';
 import { ARRANGE } from '../15-keys/arrange';
 import { BoxColorSlider } from '../18-picking/BoxColorSlider';
-import { useCommands, useOpeningFit } from './commands';
+import { useCommands, useOpeningFit } from '../20-schemas/commands';
 import { GROUP_BORDER } from '../20-schemas/drawBox';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 import { addBox, canAddBox } from '../18-picking/edits';

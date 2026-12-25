@@ -39,7 +39,7 @@ function setup(rotation = 0) {
     act(during);
     fire('pointerup', 180, 90);
   };
-  const boxes = () => scene.renderOrderNodes().filter((n) => n.data.role === 'box');
+  const boxes = () => scene.renderOrderNodes().filter((n) => n.data?.role === 'box');
   return { scene, entered, draw, boxes };
 }
 

@@ -6,7 +6,7 @@ import {
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../18-picking/model';
 import { canRecolor, recolor } from '../18-picking/edits';
-import { openFromFile, saveToFile } from './file';
+import { openFromFile, saveToFile } from '../19-snapping/file';
 import { PAGE } from '../03-view/page';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
