@@ -168,7 +168,7 @@ export { useGestureDispatcher, usePageActions } from '@weasel-js/routing/react';
 export type { Dispatcher, DispatcherContext, KeyReach, UiOngoingStart, InputEvent, BindingScope, ScopedBinding, MatchResult, ResolveOnlyResult, ResolvedCandidate, ResolveAllOptions, CancelAllOptions } from '@weasel-js/routing';
 export type {
   DispatchRecord, DispatchRecordInput, RecordCandidate, DroppedCandidate,
-  RankedCandidate, PlacedBy, WalkStep, SpecificityPart,
+  RankedCandidate, RankedPass, WalkSkipped, PlacedBy, WalkStep, SpecificityPart,
   DispatchTrace, TraceLogEntry, ModeSwitchLogEntry, TraceRing,
 } from '@weasel-js/routing';
 export type { UseGestureDispatcherOptions, DispatcherChannels } from '@weasel-js/routing/react';

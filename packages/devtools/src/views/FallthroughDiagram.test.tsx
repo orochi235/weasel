@@ -49,6 +49,21 @@ describe('FallthroughDiagram', () => {
     expect(cells[1]).toContain('mode: path-edit');
   });
 
+  it('numbers a keymap pass and the fallback pass after it each from 1, under headings of their own', () => {
+    renderWithIcons(<FallthroughDiagram record={fixtures.cascadingKeymap} />);
+    const numbers = (name: string) => within(band(name)).getAllByRole('row').slice(1).map((r) => r.querySelector('td')?.textContent);
+    expect(numbers('Ranked in the keymap')).toEqual(['1']);
+    expect(numbers('Ranked outside the keymap')).toEqual(['1']);
+    expect(within(band('Ranked outside the keymap')).getByText('first')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Ranked' })).toBeNull();
+  });
+
+  it('says the walk was skipped, not that the filters dropped everything, when a gesture in flight took the input', () => {
+    renderWithIcons(<FallthroughDiagram record={fixtures.takenInFlight} />);
+    expect(within(band('Ranked')).getByText('not walked: a gesture in flight took the input')).toBeTruthy();
+    expect(screen.queryByText('nothing survived the filters')).toBeNull();
+  });
+
   it('labels each row with the step that placed it', () => {
     const { container } = renderWithIcons(<FallthroughDiagram record={fixtures.escapeInPathEdit} />);
     const text = rankedRows(container).map((r) => r.textContent ?? '');

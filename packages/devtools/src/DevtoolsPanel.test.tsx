@@ -47,7 +47,7 @@ function dispatchRecord(ts: number, fired: string | null): DispatchRecord {
     input: { eventKind: 'pointerdown', modifiers: { alt: false, ctrl: false, meta: false, shift: false }, viewId: null },
     matched: fired ? [candidate] : [],
     dropped: [],
-    ranked: fired ? [{ candidate, placedBy: { step: 'first' }, walk: { kind: 'fired' } }] : [],
+    ranked: fired ? [{ candidate, pass: 'all', placedBy: { step: 'first' }, walk: { kind: 'fired' } }] : [],
     predicted: false,
     fired,
     outcome: fired ? 'handled' : 'unhandled',

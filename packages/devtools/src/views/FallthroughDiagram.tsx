@@ -5,7 +5,9 @@ import type {
   DroppedCandidate,
   PlacedBy,
   RankedCandidate,
+  RankedPass,
   RecordCandidate,
+  WalkSkipped,
   WalkStep,
 } from '@weasel-js/core/routing';
 import { Badge } from '@weasel-js/ui/components/Badge';
@@ -177,10 +179,39 @@ function FilterBand({ title, filter, dropped }: {
   );
 }
 
-function RankedStage({ ranked }: { ranked: readonly RankedCandidate[] }) {
-  if (ranked.length === 0) return <Stage title="Ranked" note="nothing survived the filters" />;
+const PASS_TITLES: Record<RankedPass, string> = {
+  all: 'Ranked',
+  keymap: 'Ranked in the keymap',
+  outside: 'Ranked outside the keymap',
+};
+
+const SKIPPED_NOTES: Record<WalkSkipped, string> = {
+  'in-flight': 'not walked: a gesture in flight took the input',
+  keymap: 'not walked: the open keymap settled the input',
+};
+
+/** The ranked candidates split into the passes that ranked them, in walk order. */
+function passesOf(ranked: readonly RankedCandidate[]): { pass: RankedPass; rows: RankedCandidate[] }[] {
+  const out: { pass: RankedPass; rows: RankedCandidate[] }[] = [];
+  for (const r of ranked) {
+    const last = out.at(-1);
+    if (last && last.pass === r.pass) last.rows.push(r);
+    else out.push({ pass: r.pass, rows: [r] });
+  }
+  return out;
+}
+
+function RankedStage({ ranked, skipped }: { ranked: readonly RankedCandidate[]; skipped: WalkSkipped | undefined }) {
+  if (ranked.length === 0) {
+    return <Stage title="Ranked" note={skipped !== undefined ? SKIPPED_NOTES[skipped] : 'nothing survived the filters'} />;
+  }
+  return <>{passesOf(ranked).map(({ pass, rows }, i) => <RankedPassStage key={i} pass={pass} ranked={rows} />)}</>;
+}
+
+/** One pass's ranking, numbered from 1: each pass ranks afresh. */
+function RankedPassStage({ pass, ranked }: { pass: RankedPass; ranked: readonly RankedCandidate[] }) {
   return (
-    <Stage title="Ranked" note="highest first, with what the walk did at each">
+    <Stage title={PASS_TITLES[pass]} note="highest first, with what the walk did at each">
       <table className={s.table}>
         <thead>
           <tr>
@@ -244,7 +275,7 @@ export function FallthroughDiagram({ record, className }: FallthroughDiagramProp
           <MatchedStage matched={record.matched} />
           <FilterBand title="Claim" filter="claim" dropped={record.dropped} />
           <FilterBand title="Eligibility" filter="ineligible" dropped={record.dropped} />
-          <RankedStage ranked={record.ranked} />
+          <RankedStage ranked={record.ranked} skipped={record.skipped} />
         </>
       )}
     </div>

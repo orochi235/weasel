@@ -61,6 +61,14 @@ describe('prediction beside a dispatch', () => {
     }
   }
 
+  it('marks the walk skipped when a gesture in flight takes the input, and walked when none does', () => {
+    const { d, ctx } = setup();
+    expect(d.explain(held('down'), ctx).skipped).toBeUndefined();
+    d.handleInput(held('down'), ctx);
+    const record = d.explain(held('down'), ctx);
+    expect(record).toMatchObject({ skipped: 'in-flight', ranked: [] });
+  });
+
   it("agrees that a held key's release out of its binding's reach ends nothing", () => {
     const { d, ctx } = setup();
     d.handleInput(held('down'), ctx);
