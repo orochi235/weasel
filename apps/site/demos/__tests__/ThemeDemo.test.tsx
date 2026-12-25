@@ -21,4 +21,21 @@ describe('ThemeDemo', () => {
     expect(container.querySelector('[data-wzl-mode="dark"]')).not.toBeNull();
     expect(token('--wzl-surface')).not.toBe(light);
   });
+
+  it('pairs the accent with whichever on-accent label reads on it, in both modes', () => {
+    render(<ThemeDemo />);
+    const pick = (hex: string) => {
+      const input = screen.getByLabelText('Accent');
+      fireEvent.input(input, { target: { value: hex } });
+      fireEvent.blur(input);
+    };
+    for (const mode of ['light', 'dark']) {
+      fireEvent.click(screen.getByRole('radio', { name: mode }));
+      pick('#ffffff');
+      expect(token('--wzl-accent')).toBe('#ffffff');
+      expect(token('--wzl-fg-on-accent')).toBe('#0e0f12');
+      pick('#1a1f6b');
+      expect(token('--wzl-fg-on-accent')).toBe('#f5f5f6');
+    }
+  });
 });
