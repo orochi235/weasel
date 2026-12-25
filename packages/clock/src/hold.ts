@@ -110,14 +110,15 @@ function sourceOf(start: Clock, at: HeldPosition): (clock: Clock) => Source {
 }
 
 /** `at` split into its pass and the time into it, counted in `duration`. A record that names its pass is read by it:
- *  a full pass length into it is its end, 0 its start. One that does not keeps the older reading, which takes a
+ *  on the pass's line it stands at that pass's end, and at its start 0 into it. One that does not keeps the older reading, which takes a
  *  position at the end of `clock`'s run for that run ended. */
 function split(at: HeldPosition, duration: number, origin: number, clock: Clock): Source {
   if (!Number.isFinite(duration)) return { duration, origin, pass: 0, into: at.elapsed, end: false };
   if (at.pass !== undefined) {
-    const into = at.elapsed - at.pass * duration;
-    if (into >= duration) return { duration, origin, pass: at.pass, into: duration, end: true };
-    return { duration, origin, pass: at.pass, into: Math.max(0, into), end: false };
+    // On or past the pass's line as the clock draws it, `(pass + 1) * duration`: a difference from the pass's start
+    // can round short of a whole pass there.
+    if (at.elapsed >= (at.pass + 1) * duration) return { duration, origin, pass: at.pass, into: duration, end: true };
+    return { duration, origin, pass: at.pass, into: Math.max(0, at.elapsed - at.pass * duration), end: false };
   }
   const passes = passesOf(clock.loop);
   // A position at the end of the clock's run is that run ended, the end of its last pass as `placeOf` reads it, not

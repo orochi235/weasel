@@ -358,6 +358,20 @@ describe('holdPosition reads where the source stood from the record, not from th
     expect([h.clock.elapsed, h.clock.pass]).toEqual([300, 1]);
   });
 
+  it('stands a pass end recorded on a line its pass start and duration do not sum to exactly at that end', () => {
+    const source = createClock({ duration: 0.1, loop: true });
+    source.clock.seek(150, 'end');
+    expect([source.clock.pass, source.clock.phase]).toEqual([1499, 1]);
+    const at = clockPosition(source.clock, 0.1, 0, true);
+    const h = createClock({ duration: 0.1, loop: true });
+    holdPosition(h, at);
+    expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([150, 1499, 1]);
+    const wider = createClock({ duration: 0.2, loop: true });
+    holdPosition(wider, at);
+    expect(wider.clock.pass).toBe(1499);
+    expect(wider.clock.elapsed).toBeCloseTo(1499 * 0.2 + 0.1, 9);
+  });
+
   it('stands the end of a shorter run at the end of its pass on a clock of the same duration and more passes', () => {
     const source = createClock({ duration: 100, loop: 2 });
     source.clock.seek(200);
