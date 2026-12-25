@@ -97,7 +97,8 @@ describe('weaselAliases', () => {
       if (!hit || !isFile(hit)) broken.push(`${specifier}  (${file})`);
     }
     expect(broken).toEqual([]);
-  });
+    // It reads every source file, which outlasts the default 5 s on a loaded node.
+  }, 30_000);
 });
 
 describe('the root tsconfig paths', () => {
