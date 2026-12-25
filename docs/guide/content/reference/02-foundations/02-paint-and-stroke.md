@@ -312,7 +312,7 @@ stroke. A `MarkerDrawing` is plain data, in marker units:
 | Spaces | `srgbU8ToOklab`, `srgbFloatToOklab`, `oklabToSrgbU8`, `linearSrgbToOklab`, `oklabToLinearSrgb`, `oklabToOklch`, `oklchToOklab`, `srgbToLinear`, `linearToSrgb`, `hslToSrgb`, `srgbToHsl`, `oklchDegToHex`, `hexToOklchDeg` |
 | Blending | `lerpOklab`, `lerpOklch`, `lerpColorArray(from, to, t, space = 'rgb')`, `interpolateSrgb(from, to, t, space = 'oklch', hue = 'shorter')`, `lerpHueDeg`, `wrapDeg` |
 | Mixing | `mixRgba(a, b, p, space = 'oklch', hue = 'shorter')`, `mixOklab`, `mixRgbaWeighted(members, space?, hue?)` |
-| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `placedStops(stops)`, `rampBlend(ramp)`, `isEase(value)`, `plainEase(ease)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `plainSamples(ramp, blend, span?, steps?)`, `hexBlend(space)`, `rampBreaks(stops)`, `rampSamples`, `sampledCssStops` |
+| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `placedStops(stops)`, `rampBlend(ramp)`, `colorRampKey(ramp)`, `isEase(value)`, `plainEase(ease)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `plainSamples(ramp, blend, span?, steps?)`, `hexBlend(space)`, `rampBreaks(stops)`, `rampSamples`, `sampledCssStops` |
 | Contrast | `relativeLuminance`, `luminanceContrast`, `contrastRatio(foreground, background)`, `wcagLevels(ratio, largeText)`, `contrastLineColor(background, strength)` |
 | Palettes | `resolvePaletteColor`, `resolvePaletteColors`, `paletteColorAt`, `colorLiteralToHex`, `colorLiteralToCss`, `cssColorNotation`, `cssColorLiteral`, `hexToColorLiteral`, `sequenceItemAt` |
 
