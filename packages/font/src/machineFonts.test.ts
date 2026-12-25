@@ -173,6 +173,17 @@ describe('installedFamiliesIn', () => {
     expect(installedFamiliesIn(['Impact', 'Papyrus', 'Georgia'])).toEqual(['Impact', 'Georgia']);
     expect(registerCanvasFont).not.toHaveBeenCalled();
   });
+
+  it('leaves out a family the document loaded a web font for, which the probe would measure', () => {
+    // The web font measures as a face of its own, as an installed family would.
+    withInstalled(['Georgia', 'Impact']);
+    const faces = [{ family: '"georgia"' }];
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { check: () => true, forEach: (fn: (face: { family: string }) => void) => faces.forEach((f) => fn(f)) },
+    });
+    expect(installedFamiliesIn(['Georgia', 'Impact'])).toEqual(['Impact']);
+  });
 });
 
 describe('machine-font outlines', () => {

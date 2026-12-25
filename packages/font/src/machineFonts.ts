@@ -6,6 +6,7 @@
 
 import { listCanvasFonts, registerCanvasFont } from './dynamic/dynamicAtlas';
 import { cssFamilyName } from './cssFamily';
+import { familyKeys, loadedFamilyKeys } from './dynamic/fontLoads';
 import { registerLocalFontOutlines, type HeldLocalFontOutlines } from './outline/localFonts';
 
 /** A family worth looking for on a machine, and the kind of face it is, for grouping in a menu. */
@@ -100,18 +101,37 @@ function withoutAliases(ctx: CanvasRenderingContext2D, families: readonly string
   return families.filter((_, i) => shapes[i] === null || !shapes.includes(shapes[i]!, i + 1));
 }
 
+/** The caseless keys of every family the document's font set (`document.fonts`, or a worker's `self.fonts`) holds a
+ *  face for. */
+function webFontKeys(): Set<string> {
+  const fonts = typeof document === 'undefined'
+    ? (globalThis as { fonts?: FontFaceSet }).fonts
+    : document.fonts;
+  const keys = new Set<string>();
+  try {
+    fonts?.forEach?.((face) => { for (const key of loadedFamilyKeys(face.family)) keys.add(key); });
+  } catch {
+    // A font set that cannot be read holds nothing to leave out.
+  }
+  return keys;
+}
+
 /** The families of `families` the machine has installed, in the order given; none where there is no canvas to
- *  measure text with. A family the browser draws as another listed after it is left out, as that family's alias. */
+ *  measure text with. A family the browser draws as another listed after it is left out, as that family's alias.
+ *  A family the document's font set holds a face for is left out too, even where the machine also has it: the probe
+ *  would measure the web font, and the family is the app's own, registered by its own path. */
 export function installedFamiliesIn(families: readonly string[]): string[] {
   const ctx = probeContext();
   if (!ctx) return [];
+  const web = webFontKeys();
+  const candidates = web.size === 0 ? families : families.filter((family) => !familyKeys(family).some((key) => web.has(key)));
   let baselines: number[];
   try {
     baselines = PROBE_GENERICS.map((generic) => probeWidth(ctx, `72px ${generic}`));
   } catch {
     return [];
   }
-  return withoutAliases(ctx, families.filter((family) => isInstalled(ctx, baselines, family)));
+  return withoutAliases(ctx, candidates.filter((family) => isInstalled(ctx, baselines, family)));
 }
 
 /** The families {@link registerAvailableFonts} enrolled, in the order given, and the release of their holds. */
