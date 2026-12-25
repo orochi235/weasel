@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkScoreMood, readScoreCue, SCORE_CUES, resolveScoreMood, type ScoreMood } from './scoreMood';
+import { scoreBar } from './scoreBar';
+import { checkScoreMood, readScoreCue, SCORE_CUES, SCORE_LAYERS, resolveScoreMood, type ScoreMood } from './scoreMood';
 
 const home = (name: string): ScoreMood => SCORE_CUES.find((c) => c.name === name)!.mood;
 
@@ -78,5 +79,16 @@ describe('checkScoreMood', () => {
     expect(() => checkScoreMood({ valence: 0.5, tension: 0.2 } as ScoreMood)).toThrow(RangeError);
     expect(() => checkScoreMood({ valence: 0.5, tension: 0.2, urgency: '1' } as unknown as ScoreMood)).toThrow(RangeError);
     expect(() => checkScoreMood({ valence: Number.NEGATIVE_INFINITY, tension: 0.2, urgency: 1 })).not.toThrow();
+  });
+
+  it('reports no more layers than a fully built bar plays, each one adding notes', () => {
+    for (let i = 0; i <= 40; i++) {
+      const p = resolveScoreMood({ valence: 0, tension: i / 40, urgency: 0.6 });
+      const built = (layers: number) => scoreBar({ ...p, layers }, 0, {}, 100);
+      for (let n = 2; n <= p.layers; n++) expect(built(n).length).toBeGreaterThan(built(n - 1).length);
+      expect(p.layers).toBeLessThanOrEqual(SCORE_LAYERS);
+    }
+    const top = resolveScoreMood({ valence: 0, tension: 1, urgency: 0.6 });
+    expect(scoreBar({ ...top, layers: SCORE_LAYERS + 1 }, 0, {}, 100)).toEqual(scoreBar(top, 0, {}, 100));
   });
 });

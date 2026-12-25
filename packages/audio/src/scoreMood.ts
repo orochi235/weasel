@@ -125,6 +125,10 @@ export interface ScoreSettings {
   attack: number;
 }
 
+/** The layers `scoreBar` has for a pulsed score to build up to: an ostinato, a bass, the ostinato doubled an
+ *  octave up, and a pad. */
+export const SCORE_LAYERS = 4;
+
 /** Resolve a mood to the settings `scoreBar` writes music from. */
 export function resolveScoreMood(mood: ScoreMood): ScoreSettings {
   const { valence, tension, urgency } = inRange(mood);
@@ -138,7 +142,8 @@ export function resolveScoreMood(mood: ScoreMood): ScoreSettings {
     register: 36 + 12 * Math.round(valence + 1),
     spread: 1 + Math.round(2 * Math.max(0, valence)),
     harmony: tension >= 0.8 ? 'cluster' : tension >= 0.55 ? 'quartal' : 'triadic',
-    layers: 1 + Math.round(4 * tension),
+    // The curve reaches 5 from tension 0.875; a score plays no fifth layer, so it reports none.
+    layers: Math.min(SCORE_LAYERS, 1 + Math.round(4 * tension)),
     tempo: Math.round(60 + 80 * urgency),
     density: urgency < 0.15 ? 0 : urgency < 0.4 ? 1 : urgency < 0.75 ? 2 : 4,
     articulation: sustained ? 'sustained' : 'plucked',

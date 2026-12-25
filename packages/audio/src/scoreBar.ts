@@ -1,6 +1,6 @@
 import type { Envelope } from './envelope';
 import type { PatternNote } from './patternPlayer';
-import { SCORE_MODES, type ScoreSettings } from './scoreMood';
+import { SCORE_LAYERS, SCORE_MODES, type ScoreSettings } from './scoreMood';
 
 /** Steps in a bar of score: sixteenths in 4/4. */
 export const SCORE_BAR_STEPS = 16;
@@ -102,6 +102,6 @@ export function scoreBar(
   if (layers >= 2) {
     for (const step of [0, 8]) events.push(note(step, 8, chord[0] - 12, 0.3, { attack: 5, release: 120 }));
   }
-  if (layers >= 4) events.push(...pad(0.15, { attack: 120, release: 200 }));
+  if (layers >= SCORE_LAYERS) events.push(...pad(0.15, { attack: 120, release: 200 }));
   return events;
 }

@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1769 (2026-12-25): audio score and voices
+
+- 2026-12-25 (the ruling's direction, scour fix 1769): `resolveScoreMood` caps `layers` at 4 (`SCORE_LAYERS`), the
+  layers `scoreBar` has, keeping the `1 + round(4 * tension)` curve below it, so no note any mood plays changes.
+  Rescaling to `3 * tension` was the alternative, and would drop the urgency cue from 4 layers to 3.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
