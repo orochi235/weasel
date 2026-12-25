@@ -8703,3 +8703,7 @@ Calls the lanes made without a ruling:
   disabled, held with a reason included, and either has `onNudge` or is told by the new `ancestorNudges` prop that an
   ancestor moves the item on those keys, as ListEditor's and EffectList's rows do. This reapplies 39db1d7d29
   (2026-12-10), reverted only for adding a prop to a published type (ui.components.part7 D86).
+- 2026-12-25 (the ruling's direction, scour fix 1778): `SidebarPanel` takes an optional `aria-label` that names its
+  fold button, as docs/conventions.md has a component take its accessible name, since a `ReactNode` title cannot be
+  checked for text before it renders. Unset, the title's content names it, or "Contents" for an empty title
+  (ui.components.part7 D104).
