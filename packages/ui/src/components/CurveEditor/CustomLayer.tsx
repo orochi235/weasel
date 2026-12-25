@@ -57,8 +57,10 @@ export function CustomLayer<S>({ layer, state, onInput, onChange, onCancel }: Cu
     },
   });
   entry.current ??= { layer, state, edits, el: null } as unknown as LayerEntry;
+  const { arrived } = host;
   useLayoutEffect(() => {
     Object.assign(entry.current!, { layer, state });
+    arrived();
   });
 
   const colorCss = useColorCss();

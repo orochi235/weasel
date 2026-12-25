@@ -49,6 +49,8 @@ export interface LayerHost {
   base: Omit<LayerCtx, 'modifiers'>;
   /** The layer whose gesture is in flight. */
   active: LayerEntry | null;
+  /** A layer has written the state it rendered with to its entry. */
+  arrived(): void;
 }
 
 export const LayerHostContext = createContext<LayerHost | null>(null);

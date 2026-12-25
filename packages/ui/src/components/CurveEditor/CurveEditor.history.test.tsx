@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useRef, useState, type ReactElement } from 'react';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { CurveEditor, type ControlPoint } from './CurveEditor';
 import { LayeredCurveEditor } from './LayeredCurveEditor';
 import { FunctionLayer } from './FunctionLayer';
@@ -204,6 +204,74 @@ describe('LayeredCurveEditor — built-in undo', () => {
     accept = false;
     fireEvent.keyDown(anchorOf('edited'), { key: 'ArrowUp' });
     expect(anchorOf('edited').getAttribute('cy')).toBe(nudged);
+    accept = true;
+    undo();
+    expect(anchorOf('edited').getAttribute('cy')).toBe('50');
+  });
+
+  it('leaves a later change to another layer alone when it undoes an edit', () => {
+    let setOther: (s: FunctionLayerState) => void = () => {};
+    function Host(): ReactElement {
+      const [s, setS] = useState(functionLayerState(POINTS));
+      const [o, setO] = useState(functionLayerState(POINTS));
+      setOther = setO;
+      return (
+        <LayeredCurveEditor width={200} height={100}>
+          <FunctionLayer id="other" state={o} onInput={setO} />
+          <FunctionLayer id="edited" state={s} onInput={setS} />
+        </LayeredCurveEditor>
+      );
+    }
+    render(<Host />);
+    fireEvent.keyDown(anchorOf('edited'), { key: 'ArrowUp' });
+    expect(anchorOf('edited').getAttribute('cy')).not.toBe('50');
+    act(() => setOther(functionLayerState([{ x: 0, y: 0 }, { x: 0.5, y: 0.9 }, { x: 1, y: 1 }])));
+    const moved = anchorOf('other').getAttribute('cy');
+    expect(moved).not.toBe('50');
+    undo();
+    expect(anchorOf('edited').getAttribute('cy')).toBe('50');
+    expect(anchorOf('other').getAttribute('cy')).toBe(moved);
+  });
+
+  it('keeps what is left to redo through an edit its consumer declines', () => {
+    let accept = true;
+    function Host(): ReactElement {
+      const [s, setS] = useState(functionLayerState(POINTS));
+      const take = useRef((n: FunctionLayerState) => { if (accept) setS(n); }).current;
+      return (
+        <LayeredCurveEditor width={200} height={100}>
+          <FunctionLayer id="edited" state={s} onInput={take} onChange={take} />
+        </LayeredCurveEditor>
+      );
+    }
+    render(<Host />);
+    fireEvent.keyDown(anchorOf('edited'), { key: 'ArrowUp' });
+    const nudged = anchorOf('edited').getAttribute('cy');
+    undo();
+    expect(anchorOf('edited').getAttribute('cy')).toBe('50');
+    accept = false;
+    fireEvent.keyDown(anchorOf('edited'), { key: 'ArrowDown' });
+    expect(anchorOf('edited').getAttribute('cy')).toBe('50');
+    accept = true;
+    fireEvent.keyDown(document.querySelector('svg')!, { key: 'z', ctrlKey: true, shiftKey: true });
+    expect(anchorOf('edited').getAttribute('cy')).toBe(nudged);
+  });
+
+  it('spends no history slot on a declined edit, so an accepted one outlives a hundred declined', () => {
+    let accept = true;
+    function Host(): ReactElement {
+      const [s, setS] = useState(functionLayerState(POINTS));
+      const take = useRef((n: FunctionLayerState) => { if (accept) setS(n); }).current;
+      return (
+        <LayeredCurveEditor width={200} height={100}>
+          <FunctionLayer id="edited" state={s} onInput={take} onChange={take} />
+        </LayeredCurveEditor>
+      );
+    }
+    render(<Host />);
+    fireEvent.keyDown(anchorOf('edited'), { key: 'ArrowUp' });
+    accept = false;
+    for (let i = 0; i < 101; i++) fireEvent.keyDown(anchorOf('edited'), { key: 'ArrowUp' });
     accept = true;
     undo();
     expect(anchorOf('edited').getAttribute('cy')).toBe('50');
