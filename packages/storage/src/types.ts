@@ -3,7 +3,10 @@
 export type StorageChange = [key: string, value: unknown];
 
 /** Asynchronous keyed storage of structured-clone values, so IndexedDB, the
- *  URL, memory or a server can all back one. */
+ *  URL, memory or a server can all back one. Where the storage does not exist
+ *  here at all (a browser global missing in a server render, say), its methods
+ *  throw or reject with a `StorageAbsentError`, which a record cache does not
+ *  retry on its own; any other failure it retries on a backoff. */
 export interface StorageAdapter {
   /** `undefined` when the key is absent. */
   get(key: string): Promise<unknown>;

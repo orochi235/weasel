@@ -1,21 +1,31 @@
-const UNSAVABLE = /[\\/:*?"<>|\u0000-\u001f\u007f]/g;
+/** What a file system or a browser refuses anywhere in a name: path and wildcard characters, `~`, control and format
+ *  characters (all but the joiners U+200C and U+200D, which some scripts and emoji need), and noncharacters. */
+const UNSAVABLE = /[\\/:*?"<>|~]|(?![\u200c\u200d])[\p{Cc}\p{Cf}]|\p{Noncharacter_Code_Point}/gu;
+
+/** A dot or whitespace at either end of a name, which browsers drop or replace, each in its own way. */
+const ENDS = /^[.\p{White_Space}]+|[.\p{White_Space}]+$/gu;
 
 /** A name Windows keeps for a device, whatever its case and whatever follows its first dot. */
 const DEVICE = /^(?:con|prn|aux|nul|(?:com|lpt)[0-9¹²³])(?= *(?:\.|$))/i;
 
-/** `filename` as every file system can save it. */
+/** The name saved for an empty one, which would leave the browser to make one up. */
+const EMPTY_NAME = 'download';
+
+/** `filename` as every file system and browser saves it unchanged. */
 function savableName(filename: string): string {
+  if (filename === '') return EMPTY_NAME;
   return filename
     .replace(UNSAVABLE, '-')
-    .replace(/[. ]+$/, (end) => '-'.repeat(end.length))
+    .replace(ENDS, (end) => '-'.repeat([...end].length))
     .replace(DEVICE, '$&-');
 }
 
 /**
- * Trigger a browser download of `blob` as a file named `filename`, changed where a file system would refuse it, so
- * every browser saves the same name: each `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, and control character becomes
- * `-`, as does each dot or space at the end, and a name Windows keeps for a device gets a `-` after it, so `CON.json`
- * saves as `CON-.json`.
+ * Trigger a browser download of `blob` as a file named `filename`, changed where a file system or a browser would
+ * change or refuse it, so every browser saves the same name: each `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, `~`,
+ * control character, invisible format character (but the joiners U+200C and U+200D), and noncharacter becomes `-`, as
+ * does each dot or whitespace character at the start or the end, so `.gitignore` saves as `-gitignore`; a name Windows
+ * keeps for a device gets a `-` after it, so `CON.json` saves as `CON-.json`; and an empty name saves as `download`.
  */
 export function downloadBlob(blob: Blob, filename: string): void {
   const a = document.createElement('a');
@@ -32,12 +42,6 @@ export function downloadBlob(blob: Blob, filename: string): void {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
-
-/** How long after the window regains focus a pick may still report its file. */
-const PICK_SETTLE_MS = 500;
-
-/** Set once a pick sees `cancel`: this browser reports its outcome, so focus is not read as one. */
-let firesCancel = false;
 
 /** Ends the hold of the pick that has the current user gesture; undefined while none does. */
 let releaseGesture: (() => void) | undefined;
@@ -61,9 +65,10 @@ function holdGesture(): () => void {
 
 /**
  * Pop a hidden file input; resolve with the chosen file, or null if the user
- * canceled. The input is created and removed per call. Until the browser has
- * been seen to fire `cancel`, the window regaining focus with no file chosen
- * counts as one; after that, a pick waits for its `change` or `cancel`.
+ * canceled. The input is created and removed per call. A pick settles only on
+ * its input's `change` or `cancel`, however long the browser takes to hand a
+ * file over: in a browser that never fires `cancel` on a file input, a canceled
+ * pick stays pending, and the next user gesture lets another pick open.
  * Called without a user gesture, or while a pick from the same gesture is open, which opens no picker, it resolves
  * null at once, with a warning.
  */
@@ -85,27 +90,16 @@ export function pickFile(accept: string): Promise<File | null> {
     document.body.appendChild(input);
     const release = holdGesture();
     let done = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const settle = (file: File | null): void => {
       if (done) return;
       done = true;
       release();
-      clearTimeout(timer);
-      window.removeEventListener('focus', onFocus);
       input.remove();
       resolve(file);
     };
-    // Some browsers deliver `change` a moment after the focus returns.
-    const onFocus = (): void => {
-      if (firesCancel) return;
-      timer = setTimeout(() => settle(input.files?.[0] ?? null), PICK_SETTLE_MS);
-    };
+    // Focus returning says nothing of whether a file was chosen: a slow one arrives after it.
     input.addEventListener('change', () => settle(input.files?.[0] ?? null));
-    input.addEventListener('cancel', () => {
-      firesCancel = true;
-      settle(null);
-    });
-    window.addEventListener('focus', onFocus, { once: true });
+    input.addEventListener('cancel', () => settle(null));
     input.click();
   });
 }

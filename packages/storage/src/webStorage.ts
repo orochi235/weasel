@@ -1,4 +1,5 @@
 import { createPart } from '@weasel-js/registry';
+import { StorageAbsentError } from './absent';
 import { type JsonLossWarner, jsonLossWarner, parse, sameStored, toJson } from './json';
 import type { StorageChange, SyncStorageAdapter } from './types';
 
@@ -97,11 +98,22 @@ function webStorage(area: () => Storage, name: string): WebStorage {
   return { adapter, readNow, writeNow };
 }
 
-const local = webStorage(() => localStorage, 'localStorage');
-const session = webStorage(() => sessionStorage, 'sessionStorage');
+/** The area, or a `StorageAbsentError` where the global does not exist, as in a server render. Where it exists and the
+ *  browser refuses site data, reading it throws the browser's own error, and the store may yet recover. */
+const localArea = (): Storage => {
+  if (typeof localStorage === 'undefined') throw new StorageAbsentError('[storage] localStorage does not exist here');
+  return localStorage;
+};
+const sessionArea = (): Storage => {
+  if (typeof sessionStorage === 'undefined') throw new StorageAbsentError('[storage] sessionStorage does not exist here');
+  return sessionStorage;
+};
+
+const local = webStorage(localArea, 'localStorage');
+const session = webStorage(sessionArea, 'sessionStorage');
 const owners = [
-  { read: () => localStorage, storage: local },
-  { read: () => sessionStorage, storage: session },
+  { read: localArea, storage: local },
+  { read: sessionArea, storage: session },
 ];
 
 /** Persist to `localStorage`, one JSON value per record. Survives a reload and

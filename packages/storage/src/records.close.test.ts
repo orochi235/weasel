@@ -44,6 +44,57 @@ describe('closing a record cache', () => {
     expect(started).toEqual(['p:a']);
   });
 
+  it.each(['flush', 'close'] as const)('answers %s false after a stop drops a write still in its debounce', async (call) => {
+    const backing = new Map<string, unknown>();
+    const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p:' });
+    cache.set('a', 1);
+    cache.stopWriting();
+    expect(await cache[call]()).toBe(false);
+    expect(backing.has('p:a')).toBe(false);
+  });
+
+  it('answers a flush false after a write on its way at the stop is rejected', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let reject = (_: Error): void => {};
+    const set = vi.fn(() => new Promise<void>((_, no) => { reject = no; }));
+    const cache = createRecordCache({ storage: { ...createMemoryAdapter(), set }, prefix: 'p:' });
+    cache.set('a', 1);
+    const sent = cache.flush();
+    cache.stopWriting();
+    reject(new Error('full'));
+    expect(await sent).toBe(false);
+    expect(await cache.flush()).toBe(false);
+    expect(await cache.close()).toBe(false);
+    warn.mockRestore();
+  });
+
+  it('still answers a flush true after a stop that dropped nothing', async () => {
+    const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p:' });
+    cache.set('a', 1);
+    expect(await cache.flush()).toBe(true);
+    cache.stopWriting();
+    expect(await cache.flush()).toBe(true);
+    expect(cache.pending('a')).toBe(false);
+  });
+
+  it('sends its closing batch at once when the page leaves while an earlier batch is on its way', async () => {
+    const backing = new Map<string, unknown>();
+    const { storage, started, release } = slowWrites(backing);
+    const cache = createRecordCache({ storage, prefix: 'p:' });
+    cache.set('a', 1);
+    void cache.flush();
+    cache.set('a', 2);
+    const closing = cache.close();
+    expect(started).toEqual(['p:a']);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(started).toEqual(['p:a', 'p:a']);
+    await release();
+    expect(await closing).toBe(true);
+    expect(backing.get('p:a')).toBe(2);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(started).toEqual(['p:a', 'p:a']);
+  });
+
   it('says a write storage rejects while it closes did not land', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const set = vi.fn(async () => { throw new Error('full'); });

@@ -9,6 +9,20 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1817 (2026-12-25): storage
+
+- 2026-12-25 (the ruling's direction, scour fix 1817): `downloadBlob` replaces each dot or whitespace character at the
+  start of a name with `-`, as it already did at the end, so `.gitignore` saves as `-gitignore` everywhere rather than
+  as each browser changes it; it also replaces `~`, invisible format characters but the joiners U+200C and U+200D, and
+  noncharacters, following Chromium's own rule, which no test here can watch a real download apply. Keeping the
+  leading dot was the alternative.
+- 2026-12-25 (the ruling's direction, scour fix 1817): `downloadBlob` saves an empty name as `download`, rather than
+  leaving the browser to make one up.
+- 2026-12-25 (the ruling's direction, scour fix 1817): `pickFile` settles only on its input's `change` or `cancel`,
+  with no wait after the window regains focus, so a file the browser is slow to hand over is never reported as a
+  cancel. In a browser that never fires `cancel` on a file input, a canceled pick stays pending; the next user gesture
+  still lets another pick open. Settling it on focus after a delay was the alternative.
+
 ## Audit scour fix 1799 (2026-12-25): p-touch
 
 - 2026-12-25 (the ruling's direction, scour fix 1799): p-touch's `printableBand`, and so `labelRenderPlan`, `labelGrid`
@@ -1974,8 +1988,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   as a remote change; the change still reaches `onOverruled` when heard.
 - 2026-12-02 (my call, scour fix 142, under the 2026-11-30 ruling to compare versions before taking a cross-tab
   change): no adapter carries a version, so a record cache reads storage back, and takes what it holds, for any change
-  heard to a record it has written in the last `retryMaxMs` (a window ruled 2026-12-06), rather than taking the
-  change. Versioned records would change what is stored.
+  heard to a record it has written in the last `retryMaxMs`, and at most 30 s (a window ruled 2026-12-06), rather
+  than taking the change. Versioned records would change what is stored.
 - 2026-12-02 (my call, scour fix 142): `defaultStorage()` and `fallbackStorage` give the preferred adapter 5 s to
   answer before falling back, so an IndexedDB open blocked by another tab's connection does not hang every caller; a
   slow first open past that uses localStorage for the page.

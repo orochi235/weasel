@@ -1,5 +1,7 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { cloneEqual } from './cloneEqual';
+import { cloneEqual, cloneEqualNow } from './cloneEqual';
+import { cloneValue, runs, timeoutFor } from './pbt.fixture';
 
 describe('cloneEqual', () => {
   it('reads a hole in the held array as undefined, not as matching anything', async () => {
@@ -132,4 +134,99 @@ it('pairs descendants of shared containers before comparing other references to 
     expect(await cloneEqual(detached, held)).toBe(false);
     expect(await cloneEqual(held, { ...held })).toBe(true);
   }
+});
+
+describe('cloneEqual takes each value as a clone writes it', () => {
+  class Doc {
+    n = 1;
+    get [Symbol.toStringTag]() {
+      return 'Doc';
+    }
+  }
+  class ParseError extends Error {
+    get [Symbol.toStringTag]() {
+      return 'ParseError';
+    }
+  }
+  class Stamp extends Date {
+    get [Symbol.toStringTag]() {
+      return 'Stamp';
+    }
+  }
+  const named = (name: string, message = 'x'): Error => Object.assign(new Error(message), { name });
+
+  it('equals the clone of an instance of a class with a string tag of its own, at the top and nested', async () => {
+    for (const held of [new Doc(), new ParseError('bad'), new Stamp(5)]) {
+      expect(await cloneEqual(held, structuredClone(held))).toBe(true);
+      expect(await cloneEqual({ list: [held] }, structuredClone({ list: [held] }))).toBe(true);
+      expect(cloneEqualNow(held, structuredClone(held))).toBe(true);
+    }
+    expect(await cloneEqual(new Doc(), { n: 2 })).toBe(false);
+    expect(await cloneEqual(new Stamp(5), new Date(6))).toBe(false);
+    expect(await cloneEqual(new Doc(), new Doc())).toBe(true);
+  });
+
+  it('still tells a value whose state cannot be read from a plain object', async () => {
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle) return;
+    const key = await subtle.generateKey({ name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    expect(await cloneEqual(key, {})).toBe(false);
+    expect(await cloneEqual({}, key)).toBe(false);
+    expect(await cloneEqual(key, key)).toBe(true);
+  });
+
+  it('reads an error with a name a clone does not keep as an Error', async () => {
+    const held = named('ParseError');
+    expect(await cloneEqual(held, structuredClone(held))).toBe(true);
+    expect(await cloneEqual(held, new Error('x'))).toBe(true);
+    expect(await cloneEqual({ e: named('Custom', 'y') }, { e: new Error('y') })).toBe(true);
+    expect(await cloneEqual(held, new TypeError('x'))).toBe(false);
+    expect(await cloneEqual(new RangeError('x'), new Error('x'))).toBe(false);
+  });
+
+  it('reads an error\'s message only from an own data property, as a clone does', async () => {
+    const held = Object.defineProperty(new Error(), 'message', { get: () => 'computed', enumerable: false });
+    expect(await cloneEqual(held, structuredClone(held))).toBe(true);
+    expect(await cloneEqual(held, new Error('computed'))).toBe(false);
+  });
+
+  it('answers false, never throwing, for a detached buffer or a view over one', async () => {
+    const detach = (): ArrayBuffer => {
+      const buffer = new ArrayBuffer(4);
+      structuredClone(buffer, { transfer: [buffer] });
+      return buffer;
+    };
+    const gone = detach();
+    for (const held of [gone, new Uint8Array(new ArrayBuffer(4)), new DataView(new ArrayBuffer(4))]) {
+      const view = ArrayBuffer.isView(held) ? held : undefined;
+      if (view) structuredClone(view.buffer, { transfer: [view.buffer as ArrayBuffer] });
+      expect(await cloneEqual(held, new ArrayBuffer(0))).toBe(false);
+      expect(await cloneEqual({ held }, { held: new Uint8Array(0) })).toBe(false);
+      expect(cloneEqualNow({ held }, { held: new DataView(new ArrayBuffer(0)) })).toBe(false);
+      expect(cloneEqualNow(new Uint8Array(0), held)).toBe(false);
+      expect(await cloneEqual(held, held)).toBe(true);
+      expect(await cloneEqual([held], [held])).toBe(true);
+    }
+  });
+
+  const extra = fc.oneof(
+    fc.tuple(fc.constantFrom('ParseError', 'Error', 'TypeError', 'AbortError'), fc.string({ maxLength: 4 })).map(
+      ([name, message]) => named(name, message),
+    ),
+    fc.integer().map((n) => Object.assign(new Doc(), { n })),
+    fc.string({ maxLength: 4 }).map((message) => new ParseError(message)),
+  );
+
+  it(
+    'equals a structured clone of any value it is given, custom-named errors and tagged classes among them',
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(fc.oneof(cloneValue, extra, fc.array(fc.oneof(cloneValue, extra), { maxLength: 3 })), async (held) => {
+          expect(await cloneEqual(held, structuredClone(held))).toBe(true);
+        }),
+        runs(100),
+      );
+    },
+    timeoutFor(100, 1),
+  );
 });

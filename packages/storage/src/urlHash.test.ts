@@ -15,6 +15,14 @@ describe('encodeUrlHash / decodeUrlHash', () => {
     expect(decodeUrlHash('not-base64!!!')).toBeNull();
   });
 
+  it.each(['home', 'features', 'top', 'intro1'])('returns null for the anchor %j, though it is valid base64', (anchor) => {
+    expect(decodeUrlHash(anchor)).toBeNull();
+  });
+
+  it('round-trips text outside ASCII', () => {
+    expect(decodeUrlHash(encodeUrlHash('é ✓ 𝄞'))).toBe('é ✓ 𝄞');
+  });
+
   it('reads a fragment whose base64 something percent-encoded on the way', () => {
     const original = JSON.stringify({ a: '1' });
     const encoded = encodeUrlHash(original);
