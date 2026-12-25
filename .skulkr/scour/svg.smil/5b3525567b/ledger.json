@@ -5675,6 +5675,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D63"
    }
   },
   {
@@ -5740,6 +5744,10 @@
     "sightings": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D64"
    }
   },
   {
@@ -5813,6 +5821,10 @@
     "sightings": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D65"
    }
   },
   {
@@ -5833,6 +5845,10 @@
     "sightings": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D66"
    }
   },
   {
@@ -6740,6 +6756,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D67"
    }
   },
   {
@@ -6766,6 +6786,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D68"
    }
   },
   {
@@ -6790,6 +6814,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D69"
    }
   },
   {
@@ -6828,6 +6856,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D70"
    }
   },
   {
@@ -6867,6 +6899,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D71"
    }
   },
   {
@@ -6899,6 +6935,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D72"
    }
   },
   {
@@ -6931,6 +6971,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D73"
    }
   },
   {
@@ -6966,6 +7010,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D74"
    }
   },
   {
@@ -6993,6 +7041,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D75"
    }
   },
   {
@@ -7019,6 +7071,10 @@
      8,
      10
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D76"
    }
   },
   {
@@ -7041,6 +7097,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D77"
    }
   },
   {
@@ -7066,6 +7126,10 @@
      7,
      10
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D78"
    }
   },
   {
@@ -7090,6 +7154,10 @@
     "sightings": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D79"
    }
   },
   {
@@ -7114,6 +7182,10 @@
     "sightings": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D80"
    }
   },
   {
@@ -7134,6 +7206,693 @@
     "sightings": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "svg.paintServers",
+    "id": "D81"
+   }
+  },
+  {
+   "id": "D282",
+   "claim": "Geometry commits overwrite the translation a transform target already committed, losing it",
+   "where": "packages/svg/src/smilGeometry.ts:123 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "Bind a rect's width and translate targets at x=0. Commit translate(20), then commit width=30. The width target recomputes x from its initial frame and puts the rect back at x=0. Committing the width should leave the rect translated by 20.",
+   "fix": [
+    "packages/svg/src/smilTransforms.ts"
+   ],
+   "size": "design",
+   "cause": "geometry and transform targets keep separate baselines",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D71"
+   }
+  },
+  {
+   "id": "D283",
+   "claim": "Geometry target with a shorter points baseline drops vertices added by the animation",
+   "where": "packages/svg/src/smilGeometry.ts:112 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A three-point polygon has a set on points that supplies four points. The default array axes are inferred from the original six numbers, so the sample rebuilt in those axes loses the fourth point. The set should display the four-point polygon.",
+   "size": "function",
+   "cause": "fixed array axes inferred from the original point count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D9",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D72"
+   }
+  },
+  {
+   "id": "D284",
+   "claim": "Geometry commits shift the pivot of a static SVG rotation",
+   "where": "packages/svg/src/smilGeometry.ts:123 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A 10×10 rect at the origin has transform=\"rotate(90 5 5)\" and animates x from 0 to 10. Import stores its rotation in the pose. When the x sample is committed, the pose's center shifts to (15,5) and the unchanged angle now rotates around that point. The original fixed pivot (5,5) should carry the rect's center to (5,15).",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/smilShapes.ts"
+   ],
+   "size": "design",
+   "cause": "an extracted rotation is reused around a moving box center",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D14",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D73"
+   }
+  },
+  {
+   "id": "D285",
+   "claim": "A zero-size draft loses the scale of its import placement",
+   "where": "packages/svg/src/smilGeometry.ts:59 (frameOf)",
+   "severity": "medium",
+   "scenario": "A circle with r=0 shares an SVG with visible shapes. Import the drafts at twice their document scale and animate the circle to r=10. Its path and draft box have zero width and height at bind time, so frameOf uses scale 1 and the circle finishes with radius 10 instead of 20.",
+   "fix": [
+    "packages/svg/src/smilBinder.ts",
+    "packages/svg/src/smilReach.ts"
+   ],
+   "size": "design",
+   "cause": "import scale inferred from a degenerate box",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D18",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D74"
+   }
+  },
+  {
+   "id": "D286",
+   "claim": "On-screen geometry sample omits the concurrent transform animation",
+   "where": "packages/svg/src/smilGeometry.ts:92 (reshow)",
+   "severity": "medium",
+   "scenario": "Scrub to a frame where a rect's width and its translation both animate. Geometry supplies an absolute path without a pose on its ply, and the transform supplies only a pose on a separate ply. The scene draws the geometry ply's path where it is, leaving its outline at the unanimated translation. Both sampled changes should appear on the same path.",
+   "fix": [
+    "packages/svg/src/smilTransforms.ts",
+    "packages/svg/src/smilGeometry.ts"
+   ],
+   "size": "design",
+   "cause": "absolute path override bypasses the transform pose",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D20",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D75"
+   }
+  },
+  {
+   "id": "D287",
+   "claim": "A looping morph whose commands differ from the base path keeps its sampled strings and never releases them",
+   "where": "packages/svg/src/smilGeometry.ts:49 (pathDataAxes)",
+   "severity": "medium",
+   "scenario": "Give a path a line as its static d and animate indefinitely between two cubic d values. Every new interpolated cubic sampled at a distinct frame time is treated as a different string and appended to others when encoded for the hold. The table persists as long as the target and each lookup scans it, so longer playback keeps more intermediate values and takes progressively more work.",
+   "size": "design",
+   "cause": "unbounded interning of sampled alternate path values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D26",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D76"
+   }
+  },
+  {
+   "id": "D288",
+   "claim": "Discrete points animations whose values have different vertex counts fail during sampling",
+   "where": "packages/svg/src/smilGeometry.ts:127 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A triangle's discrete points animation steps to a four-vertex polygon. The target infers six axes from the triangle, and animator's targetStops rejects the eight-number key before it can apply the step.",
+   "size": "function",
+   "cause": "target axes inferred from the static vertex count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D28",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D77"
+   }
+  },
+  {
+   "id": "D289",
+   "claim": "Path interpolation corrupts compact coordinates.",
+   "where": "packages/svg/src/smilGeometry.ts:54 (lerpPathData)",
+   "severity": "medium",
+   "scenario": "Interpolate d from \"M1.0.2L3.0.4\" to \"M3.0.4L5.0.6\". Both inputs use valid adjacent decimals. At halfway, the writer emits \"M20.3L40.5\" instead of \"M2 .3L4 .5\", leaving each command short a coordinate. The path axes writer uses the same reconstruction.",
+   "size": "function",
+   "cause": "numeric interpolation reuses empty separators",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D208",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_1",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D10",
+       "sightings": [
+        2,
+        3,
+        4,
+        5,
+        6
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D78"
+   }
+  },
+  {
+   "id": "D290",
+   "claim": "Path interpolation steps between equivalent command lists with different spacing.",
+   "where": "packages/svg/src/smilGeometry.ts:53 (lerpPathData)",
+   "severity": "medium",
+   "scenario": "Animate d from \"M0,0 L10,10\" to \"M0 0 L20 20\". The command lists match and should interpolate, but the comma versus space causes a step at halfway.",
+   "size": "function",
+   "cause": "syntax separators compared as commands",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D209",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_1",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D34",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D11",
+       "sightings": [
+        2,
+        3,
+        4
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D79"
+   }
+  },
+  {
+   "id": "D291",
+   "claim": "Sampling an empty path leaves the preceding geometry visible.",
+   "where": "packages/svg/src/smilGeometry.ts:85 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A set switches a nonempty d to an empty string. shapePath returns null and the target leaves the existing override or authored geometry in place instead of drawing nothing.",
+   "size": "function",
+   "cause": "empty path treated as no update",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D210",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_1",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D35",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D12",
+       "sightings": [
+        2,
+        4
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D80"
+   }
+  },
+  {
+   "id": "D292",
+   "claim": "Geometry interpolation discards an animated path's even-odd fill rule.",
+   "where": "packages/svg/src/smilGeometry.ts:75 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A donut path uses fill-rule=\"evenodd\", two contours with the same winding, and a d animation moving the inner contour. The static import keeps the hole. The binder rebuilds the path from geometry alone, giving it the default nonzero rule, so the hole fills as soon as it animates.",
+   "fix": [
+    "packages/svg/src/smilShapes.ts",
+    "packages/svg/src/types.ts",
+    "packages/svg/src/animationTypes.ts",
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "geometry snapshot omits the fill rule",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D211",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_1",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D36",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D20",
+       "sightings": [
+        2,
+        6
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D81"
+   }
+  },
+  {
+   "id": "D293",
+   "claim": "The committed points target misreads compact SVG point lists.",
+   "where": "packages/svg/src/smilGeometry.ts:102 (createGeometryTargets)",
+   "severity": "low",
+   "scenario": "A polygon starts with points=\"0,0 10-5 20,0\" and animates points. The static polygon's parser reads 10 and -5 as separate numbers, but the target's getter converts \"10-5\" with Number and returns NaN in the wrong-length list.",
+   "fix": [
+    "packages/svg/src/smilValues.ts",
+    "packages/svg/src/smilGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "geometry and target tokenize point lists differently",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D212",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_1",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D37",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D21",
+       "sightings": [
+        2,
+        4
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D82"
+   }
+  },
+  {
+   "id": "D294",
+   "claim": "SMIL samples can draw shapes with a negative radius.",
+   "where": "packages/svg/src/smilGeometry.ts:75 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A circle animates from r=\"10\" to r=\"-10\". The binder passes -10 to the ellipse builder, making a visible radius-10 shape again. A nonpositive radius should disable the shape, as on static import.",
+   "size": "function",
+   "cause": "animated lowering skips the static size guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D214",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_1",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D40",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D37",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D83"
+   }
+  },
+  {
+   "id": "D295",
+   "claim": "Animated zero-width rectangles can remain visible as stroked lines.",
+   "where": "packages/svg/src/smilGeometry.ts:85 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "Animate a stroked rectangle's width from 10 to 0. The animation lowers the zero-width rectangle as a degenerate path and keeps its stroke, whereas the static SVG lowering treats a rectangle with that width as having no visible geometry.",
+   "size": "function",
+   "cause": "animated geometry bypasses the static size check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D216",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_1",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D43",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D64",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D84"
+   }
+  },
+  {
+   "id": "D296",
+   "claim": "An opacity fade can overwrite edits to a text node's runs.",
+   "where": "packages/svg/src/smilFades.ts:47 (faded)",
+   "severity": "medium",
+   "scenario": "Draft a styled text with an opacity animation, edit a run's text or color, then apply an opacity sample. faded copies all runs from the unfaded import snapshot, replacing the edited run content during playback and on commit.",
+   "size": "function",
+   "cause": "stale run snapshot replaces live runs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D213",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_1",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D38",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D22",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D297",
+   "claim": "Animating a group's fill opacity incorrectly fades descendant images.",
+   "where": "packages/svg/src/smilFades.ts:53 (faded)",
+   "severity": "medium",
+   "scenario": "Animate fill-opacity on a group containing both a path and an image. The binder gives both leaves the animated fill factor, and faded writes that factor into image.opacity. SVG fill-opacity changes the path's fill and leaves the image's pixels alone.",
+   "size": "function",
+   "cause": "image opacity takes the fill-channel multiplier",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D57",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D215",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_1",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D42",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D55",
+       "sightings": [
+        4
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D298",
+   "claim": "A zero starting fill opacity discards the color's separate alpha.",
+   "where": "packages/svg/src/smilFades.ts:87 (createFadeTargets)",
+   "severity": "medium",
+   "scenario": "Animate fill-opacity from 0 to 1 on a rectangle whose fill is rgba(255,0,0,.25). Import has already multiplied the two channels, and the binder assumes opaque color whenever the starting fill-opacity is zero. At the end the rectangle is fully opaque instead of staying at .25.",
+   "fix": [
+    "packages/svg/src/readPaint.ts",
+    "packages/svg/src/draftFades.ts"
+   ],
+   "size": "design",
+   "cause": "independent color alpha is lost before fade reconstruction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D217",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_1",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D44",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D70",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D299",
+   "claim": "Opacity animation removes the opacity of an image inside a paint server",
+   "where": "packages/svg/src/smilFades.ts:56 (faded)",
+   "severity": "medium",
+   "scenario": "Import a rectangle with an image pattern whose image has opacity=\".25\", and animate the rectangle's fill-opacity from .5 to 1. The fade draft treats the paint server's intrinsic alpha as 1, so at .75 the sampled paint has opacity .75 where SVG displays .1875.",
+   "fix": [
+    "packages/svg/src/smilShapes.ts",
+    "packages/svg/src/draftFades.ts"
+   ],
+   "size": "function",
+   "cause": "paint-server opacity treated as fully opaque when separating fade factors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D59",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D252",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D300",
+   "claim": "Animating text fill opacity also fades spans that set their own fill opacity",
+   "where": "packages/svg/src/smilFades.ts:46 (fadedRuns)",
+   "severity": "medium",
+   "scenario": "Import a text that animates fill-opacity from 1 to 0 and contains a tspan with fill-opacity=\".7\". The span's own fill-opacity wins over inheritance in SVG, so it stays at .7. The binder multiplies the text's animated factor into every run's paint and fades the span away.",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/svg/src/draftFades.ts",
+    "packages/svg/src/smilFades.ts"
+   ],
+   "size": "design",
+   "cause": "run-level opacity provenance dropped",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_1",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D255",
+     "sightings": [
+      10,
+      12
+     ]
+    }
    }
   }
  ],
@@ -7203,9 +7962,18 @@
    "from": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
    "to": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
    "changed": false
+  },
+  {
+   "id": "D233",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "ef05c0e64c279a1f7d2de013293a3f92d666081b",
+   "to": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+   "changed": true
   }
  ],
- "reviewAt": "ef05c0e64c279a1f7d2de013293a3f92d666081b",
+ "reviewAt": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
  "fixMoves": [
   {
    "run": 325,

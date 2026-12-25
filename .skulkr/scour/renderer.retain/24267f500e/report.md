@@ -1,11 +1,11 @@
 # renderer.retain: saturation
 
-Repeated blind reviews of the area `renderer.retain` (8 files, 982 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.retain` (10 files, 982 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.32, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.29. `skulkr scour report renderer.retain` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.31. `skulkr scour report renderer.retain` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -29,6 +29,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  12 | codex  |        2 |   2 |       34 |  14 |   6 |       49.0 |   15.0 |    15.6% | $0.41 |    $0.14 |     1.7 |
 |  13 | codex  |        2 |   1 |       35 |  14 |   7 |       47.9 |   12.9 |    15.2% | $0.72 |    $0.15 |     3.7 |
 |  14 | codex  |        3 |   3 |       38 |  17 |   7 |       57.2 |   19.2 |    18.2% | $0.59 |    $0.16 |     3.0 |
+|  15 | codex  |        1 |   1 |       39 |  18 |   7 |       60.6 |   21.6 |    19.2% | $0.59 |    $0.17 |     3.4 |
+|  16 | codex  |        2 |   1 |       40 |  18 |   8 |       59.0 |   19.0 |    18.7% | $0.45 |    $0.18 |     2.2 |
 
 ## Estimates
 
@@ -37,8 +39,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |        6 |        9.3 |    3.3 |    59.5% |       – |
-| all sources | Chao2     |        31 |       41 |       14.0 |   27.6 |    21.5% |       – |
+| codex       | Chao2     |         2 |        2 |        2.0 |    0.0 |    11.1% |       – |
+| all sources | Chao2     |        33 |       44 |       16.0 |   29.3 |    22.6% |       – |
 
 ## Defects
 
@@ -87,3 +89,8 @@ Each source's column counts the occasions that found the defect.
 | D39 | Retained effects and patterns keep the old pixels after a registered image changes source                                                    | packages/renderer/src/retain/retainStamp.ts:12 (retainStampFor)                                 |    14 |     1 | medium   |
 | D40 | A retained bitmap pattern can keep painting after its bitmap is collected                                                                    | packages/renderer/src/retain/retainStamp.ts:15 (retainStampFor)                                 |    14 |     1 | low      |
 | D41 | An on-screen retained image pattern becomes eligible for idle eviction                                                                       | packages/renderer/src/retain/RetainedSurfaces.ts:182 (lookup)                                   |    14 |     1 | medium   |
+| D42 | Tile culling uses horizontal device scale for vertical bounds                                                                                | packages/renderer/src/retain/tileCull.ts:28 (boxTree)                                           |     – |     0 | medium   |
+| D43 | A fresh retained draw can reuse a culled group with stale opacity                                                                            | packages/renderer/src/retain/tileCull.ts:76 (culledCopy)                                        |     – |     0 | medium   |
+| D44 | cullToTile builds new group objects and children arrays for every tile on every redraw, so caches keyed on array identity always miss        | packages/renderer/src/retain/tileCull.ts:55 (cullToTile)                                        |     – |     0 | low      |
+| D45 | Retained image pixels survive a switch to mipmapped sampling, so the stale non-mipmapped result keeps being drawn                            | packages/renderer/src/retain/RetainedSources.ts:25 (RetainedSources.stale)                      |    15 |     2 | medium   |
+| D46 | A successful pan can be mistaken for a failed margin allocation                                                                              | packages/renderer/src/retain/RetainedSurfaces.ts:207 (RetainedSurfaces.lookup)                  |    16 |     1 | low      |

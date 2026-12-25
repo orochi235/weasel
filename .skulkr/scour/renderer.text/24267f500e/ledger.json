@@ -2,10 +2,10 @@
  "area": "renderer.text",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/renderer/src/retain/tileCull.ts",
   "packages/renderer/src/spriteSheet.ts",
   "packages/renderer/src/state/GroupState.ts",
   "packages/renderer/src/state/colorMatrix.ts",
+  "packages/renderer/src/state/identityColorMatrix.ts",
   "packages/renderer/src/strokeLengths.ts",
   "packages/renderer/src/targetRect.ts",
   "packages/renderer/src/test-seams.ts",
@@ -13,6 +13,8 @@
   "packages/renderer/src/textCommand.ts",
   "packages/renderer/src/textLayout.ts",
   "packages/renderer/src/textPaints.ts",
+  "packages/renderer/src/textRuns.ts",
+  "packages/renderer/src/textures/imageLoadCount.ts",
   "packages/renderer/src/textures/registerTexture.ts",
   "packages/renderer/src/warmPrograms.ts",
   "packages/renderer/src/warnOnce.ts"
@@ -116,6 +118,61 @@
    "at": "2026-12-22T16:40:26.461Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.39084110000000005,
+   "minutes": 1.9150166666666666,
+   "at": "2026-12-24T15:05:45.650Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.362877,
+   "minutes": 1.5123666666666666,
+   "at": "2026-12-24T15:07:38.735Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.39434820000000004,
+   "minutes": 1.7050666666666667,
+   "at": "2026-12-24T15:09:52.489Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.44657120000000006,
+   "minutes": 2.252266666666667,
+   "at": "2026-12-24T15:12:17.213Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4854147,
+   "minutes": 2.6031,
+   "at": "2026-12-24T15:15:03.615Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -258,6 +315,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "renderer.retain",
+    "id": "D42"
    }
   },
   {
@@ -367,6 +428,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "renderer.retain",
+    "id": "D43"
    }
   },
   {
@@ -449,6 +514,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "renderer.retain",
+    "id": "D44"
    }
   },
   {
@@ -514,14 +583,16 @@
     6,
     7,
     8,
-    9
+    9,
+    11
    ],
    "sources": {
     "codex": [
      6,
      7,
      8,
-     9
+     9,
+     11
     ]
    },
    "fix": [
@@ -683,11 +754,13 @@
    "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    10
    ],
    "sources": {
     "codex": [
-     9
+     9,
+     10
     ]
    }
   },
@@ -711,6 +784,152 @@
    "sources": {
     "codex": [
      9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Retained pose commands keep synthesized small caps after the requested face loads",
+   "where": "packages/renderer/src/textCommand.ts:135 (textCommandFromPose)",
+   "severity": "medium",
+   "scenario": "Build a command for a pose containing \"Hello\" with small caps while its requested face is loading, then draw the same command after the face loads with native small caps. Layout can refresh the face, but the command keeps the already-uppercased text and synthetic size map. A fresh layoutTextPose for that pose resolves native small caps instead. The retained command should follow the same resolution.",
+   "fix": [
+    "packages/renderer/src/textRuns.ts",
+    "packages/text/src/layout/textPoseLayout.ts"
+   ],
+   "size": "design",
+   "cause": "pose builder skips recording authored runs",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Reloading a registered image leaves retained shader output stale",
+   "where": "packages/renderer/src/textures/registerTexture.ts:133 (registerTexture)",
+   "severity": "medium",
+   "scenario": "Register a loaded HTMLImageElement as a shader uniform and render the shader in a retained group. Change the same element's src, wait for its load event, and render again with the existing handle and children. A fresh draw can detect the changed image at texture upload, but the retained surface is reused because the load never changes the texture registry version. The retained shader should show the replacement image too.",
+   "fix": [
+    "packages/renderer/src/textures/imageLoadCount.ts",
+    "packages/renderer/src/retain/retainStamp.ts"
+   ],
+   "size": "design",
+   "cause": "mutable registered image content omitted from retained invalidation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A retained text command cannot recover a tile paint after a transient rasterization failure",
+   "where": "packages/renderer/src/textPaints.ts:18 (paintsResolved)",
+   "severity": "medium",
+   "scenario": "Build a text command with a hatch fill and an explicit width and height while OffscreenCanvas temporarily cannot supply a 2D context. The command stores a null fill. The texture owner retries the tile and can later register it successfully, but drawing the same command still has no handle to use. Measured text also fails to recover on texture registration alone because its refresh key only tracks font and layout engine generations.",
+   "fix": [
+    "packages/renderer/src/patterns/resolveSpec.ts"
+   ],
+   "size": "design",
+   "cause": "retryable paint failure discards the texture reference",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Retained shrink-to-fit text poses keep the fit scale computed with the fallback font after the requested font loads",
+   "where": "packages/renderer/src/textCommand.ts:136 (textCommandFromPose)",
+   "severity": "medium",
+   "scenario": "Build a fixed-width pose with fit set to shrink while its web font loads. If the loaded face is wider than the fallback, relayout uses the new advances at the old fitted size and can overflow the box or create additional lines. layoutTextPose called after registration recomputes the fitting scale.",
+   "fix": [
+    "packages/renderer/src/textRuns.ts",
+    "packages/renderer/src/textLayout.ts"
+   ],
+   "size": "design",
+   "cause": "fit scale is baked before the face settles",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Textures supplied by an owner are returned without the owner's draw notification being called",
+   "where": "packages/renderer/src/textures/registerTexture.ts:97 (getTexture)",
+   "severity": "low",
+   "scenario": "A texture owner implements entry to supply a weakly held image and touched to update its eviction bookkeeping or swap in a newer raster. The first lookup after entry starts answering, and every subsequent successful direct lookup, return before touched runs. The same hook runs when the owner serves a registered texture, even though both paths have found a texture about to be drawn.",
+   "fix": [
+    "packages/renderer/src/textures/registerTexture.test.ts"
+   ],
+   "size": "function",
+   "cause": "early return bypasses the lookup notification",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Adjacent fractional tiles can leave an uncovered device column near the canvas origin",
+   "where": "packages/renderer/src/targetRect.ts:27 (deviceRectFor)",
+   "severity": "low",
+   "scenario": "At DPR 2, tile a horizontally scrolled view so a clipped tile starts at x = -31.8 CSS pixels with width 32.05 and the next tile starts at the independently positioned x = 0.25. Their shared edge is 0.5 device pixels. The sum on the first tile lands several ulps below the tie and rounds to 0, while the next tile's left edge rounds to 1, leaving device column 0 uncovered.",
+   "size": "function",
+   "cause": "tie tolerance uses the result magnitude after cancellation",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
     ]
    }
   }
@@ -896,7 +1115,7 @@
  },
  "lines": 1012,
  "firstArea": "renderer.part2_4",
- "reviewAt": "7d3756de06709090503ae6f14cd9872bab1c93ea",
+ "reviewAt": "0049a1a6fa6953deacc53a6152f6604382f2b865",
  "fixMoves": [
   {
    "run": 389,
@@ -911,6 +1130,13 @@
    "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
    "to": "d4d995f81233ff71b786a43a318831b75710de2c",
    "changed": false
+  },
+  {
+   "run": 1251,
+   "after": 9,
+   "from": "7d3756de06709090503ae6f14cd9872bab1c93ea",
+   "to": "0049a1a6fa6953deacc53a6152f6604382f2b865",
+   "changed": true
   }
  ],
  "drifts": [
@@ -920,6 +1146,17 @@
    "to": "7d3756de06709090503ae6f14cd9872bab1c93ea",
    "kept": 0.965,
    "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 14,
+   "from": "0049a1a6fa6953deacc53a6152f6604382f2b865",
+   "to": "0049a1a6fa6953deacc53a6152f6604382f2b865",
+   "changed": false
   }
  ]
 }
