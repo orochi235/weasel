@@ -5,7 +5,7 @@ import {
   STENCIL_GROUPS, bodyFollower, createDiagramSequenceContribution, diagramCanDropInto, diagramTypeEdgeStroke, isContainerStencil, createDiagramContainersContribution, createDiagramEdgeEndsContribution,
   createDiagramLabelsContribution, createDiagramOffPageContribution, createDiagramPortsContribution, createDiagramWaypointsContribution, createEditEdgeLabelAction, editEdgeLabelBinding,
   registerDiagramShape, sceneParticipants,
-  themeLabelStyle, useAvoidRouting, useFaceRemeasure, useHops, useLabelPlacement, rendererMeasure, useDiagramTools, useOffPageMarkers,
+  useAvoidRouting, useFaceRemeasure, useHops, useLabelPlacement, rendererMeasure, useDiagramTools, useOffPageMarkers,
   useStencilInsert, waypointFollower, type DiagramStencil, type DiagramTheme, type DiagramType,
 } from '@weasel-js/diagram';
 import { registerPlotShape } from '@weasel-js/plot';
@@ -20,13 +20,13 @@ import { CHART_DEFAULT_THEME } from './theme/themeCommands';
 /** New connectors route around shapes unless the chart's type names a router; saved ones keep the router they have. */
 const ROUTER = 'avoid';
 
-/** Double-click an edge to label it, in the theme's label color and face. */
-const edgeLabel = (theme: DiagramTheme): Contribution => ({
+/** Double-click an edge to label it, in the face and color the document's theme gives its connector's role. */
+export const CHART_EDGE_LABEL: Contribution = {
   id: 'weaselchart-edge-label',
   eligibility: { always: true },
-  actions: [createEditEdgeLabelAction({ fill: theme.label.fill, style: themeLabelStyle(theme) })],
+  actions: [createEditEdgeLabelAction()],
   bindings: [editEdgeLabelBinding()],
-});
+};
 
 /** Double-click an off-page tag to go to the other page. */
 const OFF_PAGE = createDiagramOffPageContribution(PAGE_FIT);
@@ -79,7 +79,6 @@ export function useChartDiagram(
   const route = useMemo(() => createDiagramWaypointsContribution<ChartPose>({ selected, participants }), [selected, participants]);
   const containers = useMemo(() => createDiagramContainersContribution({ scene: scene as never, selected }), [scene, selected]);
   const labelDrag = useMemo(() => createDiagramLabelsContribution({ scene: scene as never, selected }), [scene, selected]);
-  const label = useMemo(() => edgeLabel(theme), [theme]);
   const drop = useMemo(() => stencilDrop(participants), [participants]);
   const sequenceEdit = useMemo(() => createDiagramSequenceContribution({ scene: scene as never, measure: rendererMeasure }), [scene]);
   const connector = useMemo(() => ({ participants, router, edgeStroke }), [participants, router, edgeStroke]);
@@ -88,9 +87,9 @@ export function useChartDiagram(
   return useMemo(() => ({
     // Edge ends after ports and routes: an edge's end sits on a port and beside a route handle, and a press on it must start
     // neither. A sequence's parts last: nothing else takes a press on them.
-    ambient: [containers, labelDrag, ports, route, ends, label, OFF_PAGE, drop, sequenceEdit],
+    ambient: [containers, labelDrag, ports, route, ends, CHART_EDGE_LABEL, OFF_PAGE, drop, sequenceEdit],
     tools,
-  }), [containers, labelDrag, ports, route, ends, label, drop, sequenceEdit, tools]);
+  }), [containers, labelDrag, ports, route, ends, drop, sequenceEdit, tools]);
 }
 
 /**
