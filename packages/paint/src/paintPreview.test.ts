@@ -46,7 +46,7 @@ describe('paintPreviewCss', () => {
 
   it('shows an image pattern\'s picture whole', () => {
     expect(paintPreviewCss({ kind: 'image', src: 'data:image/png;base64,AAAA' }))
-      .toBe('url("data:image/png;base64,AAAA") center / cover no-repeat');
+      .toBe('url("data:image/png;base64,AAAA") center / contain no-repeat');
   });
 
   it('asks CSS for the very URI the image paint holds, whatever it carries', () => {
