@@ -22,6 +22,15 @@ function boxFillOf(node: { kind?: string; data?: unknown }, inherited: Inherited
   return own ?? LOD_BOX_FILL;
 }
 
+/** Where the `box` rung paints `node` at `pose`: its pose box, or `null` for a pose with none, which it paints nothing
+ *  for. */
+export function lodBoxBounds(pose: unknown): { x: number; y: number; width: number; height: number } | null {
+  if (isRectPose(pose)) {
+    return { x: Math.min(pose.x, pose.x + pose.width), y: Math.min(pose.y, pose.y + pose.height), width: Math.abs(pose.width), height: Math.abs(pose.height) };
+  }
+  return isPathLike(pose) ? boundsOfPath(pose) : null;
+}
+
 /** The `box` rung's commands for `node` at `pose`: one filled rect over its pose box, or `[]` for a
  *  pose with no box. */
 export function paintLodBox(

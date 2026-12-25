@@ -24,6 +24,8 @@ const isHeaderText = (child: { data: unknown } | undefined): boolean =>
  */
 export function containerLadder<TPose>(reads: {
   header: NonNullable<Rung<unknown, TPose>['paint']>;
+  /** Where `header` paints, so the render index holds a node that may show it. */
+  headerBounds: NonNullable<Rung<unknown, TPose>['bounds']>;
   /** The node's box, in the plane it is laid out on. */
   box(pose: TPose): Rect;
   trait(node: LadderNode<TPose>): DiagramNode | null;
@@ -34,7 +36,7 @@ export function containerLadder<TPose>(reads: {
       { id: 'none', fromPx: 0, children: 'skip' },
       { id: 'box', fromPx: CONTAINER_LADDER_PX.box, children: 'skip' },
       {
-        id: 'header', fromPx: CONTAINER_LADDER_PX.header, children: 'skip', paint: reads.header,
+        id: 'header', fromPx: CONTAINER_LADDER_PX.header, children: 'skip', paint: reads.header, bounds: reads.headerBounds,
         // A region can hold thousands, so its title is asked for by name.
         keeps: (node, children, { get }) => (isRegion(node) ? [titleIdOf(node.id)] : children.filter((id) => isHeaderText(get(id)))),
       },

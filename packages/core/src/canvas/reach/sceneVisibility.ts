@@ -21,6 +21,9 @@ import { defaultPaintBounds, defaultReachBounds } from '../defaultDrawOne';
 import type { PaintBoundsFn } from '../paintCull';
 import { ownCopiesOf, type CopyBearing } from '../copiesAbove';
 import { sceneCullPaintBounds } from '../sceneSlotWiring';
+import { sceneShapesCtx } from '../sceneShapes';
+import { rungsNodeCanShow } from '../lod/lodWalk';
+import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { SubtreeCullFor } from '../buildSceneTree';
 import { affineImage, writeBounds } from './boxes2d';
 import { createReachTree, type ReachTree } from './reachTree';
@@ -201,16 +204,17 @@ export function sceneReachSource(
       const drawn = drawnAtPose(node);
       const view = octaves.get(node.layer) ?? fallback;
       if (view === undefined) return BOX_ALL;
-      let b;
       originRead = false;
-      try {
-        b = bounds(node, drawn, probeOf(view));
-      } catch {
-        b = null;
-      }
+      const probe = probeOf(view);
+      const kind = overRungs(rungsNodeCanShow(node, sceneShapesCtx(scene, undefined)?.shapes), poseFrameOf(drawn), out, at, (rung) => {
+        try {
+          return bounds(node, drawn, probe, rung === undefined ? undefined : { rung });
+        } catch {
+          return null;
+        }
+      });
       // Bounds that read where the view is are unbounded here; the exact per-frame cull, handed the real view, judges them.
       if (originRead) return BOX_ALL;
-      const kind = writeBounds(b, poseFrameOf(drawn), out, at);
       return kind === BOX_SOME && node.consumesChildren !== true ? withStandIns(ownCopiesOf(node as CopyBearing<unknown>, drawn), out, at) : kind;
     },
     tagsOf: (id) => {
@@ -227,6 +231,34 @@ export function sceneReachSource(
     },
   };
 }
+
+/** The box at `out[at…]` holding what a node paints at every rung of `rungs` (null: its full paint alone), each taken
+ *  through `frame`: a rung that paints nothing adds nothing, and one `boundsAt` cannot bound makes the node unbounded.
+ *  The render walk picks a rung after the index has pruned, and exempts a coarser one from its exact cull, so the
+ *  index has to hold them all. */
+function overRungs(
+  rungs: readonly string[] | null, frame: Affine | null, out: Float64Array, at: number,
+  boundsAt: (rung: string | undefined) => Bounds | null,
+): BoxKind {
+  if (rungs === null) return writeBounds(boundsAt(undefined), frame, out, at);
+  let some = false;
+  const one = RUNG_BOX;
+  for (let i = 0; i < rungs.length; i++) {
+    const rung = rungs[i]!;
+    if (rung === 'none' || rungs.indexOf(rung) < i) continue;
+    const kind = writeBounds(boundsAt(rung === 'full' ? undefined : rung), frame, one, 0);
+    if (kind === BOX_ALL) return BOX_ALL;
+    if (kind !== BOX_SOME) continue;
+    for (const k of [0, 1]) {
+      out[at + k] = some ? Math.min(out[at + k]!, one[k]!) : one[k]!;
+      out[at + 2 + k] = some ? Math.max(out[at + 2 + k]!, one[2 + k]!) : one[2 + k]!;
+    }
+    some = true;
+  }
+  return some ? BOX_SOME : BOX_NONE;
+}
+
+const RUNG_BOX = new Float64Array(4);
 
 /** An image no finite box holds. */
 const UNBOUNDED_IMAGE: BoxImage = () => BOX_ALL;

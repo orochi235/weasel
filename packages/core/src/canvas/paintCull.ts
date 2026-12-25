@@ -8,11 +8,14 @@ import type { NodePaintCtx } from './nodeShapeTypes';
 /** Where a node's paint can reach, before its pose frame — the scene
  *  slot's `paintBounds`. `null` means unknown, and the node is painted.
  *  `ctx.inherited` is what its `'inherit'` fill and stroke take, as `drawOne` gets it.
+ *  `ctx.rung`, when given, is the level-of-detail rung asked about (see `Ladder`): the box must hold what `drawOne`
+ *  paints at that rung, which may reach past its full paint. Absent, the full paint. The render index asks it of every
+ *  rung a node can show and holds the node by their union.
  *  Bounds that read `view.x` or `view.y` depend on where the view is, so the render index, which is kept across
  *  pans, holds such a node as unbounded and leaves it to the exact cull of each frame; bounds that read only
  *  `view.scale` stay prunable. */
 export type PaintBoundsFn<TNode, TPose> = (
-  node: TNode, pose: TPose, view: View, ctx?: Pick<NodePaintCtx, 'inherited' | 'shapes' | 'derivedPath'>,
+  node: TNode, pose: TPose, view: View, ctx?: Pick<NodePaintCtx, 'inherited' | 'shapes' | 'derivedPath' | 'rung'>,
 ) => Bounds | null;
 
 /** How many of the nodes a {@link paintMissesView} was asked about have a pose box wholly in the view. */

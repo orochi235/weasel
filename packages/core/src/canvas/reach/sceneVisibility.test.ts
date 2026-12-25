@@ -9,6 +9,7 @@ import { buildSceneLayers } from '../buildSceneLayer';
 import { wireSceneSlotToScene } from '../sceneSlotWiring';
 import { sceneToAdapter } from '../sceneAdapter';
 import { translate } from '@weasel-js/geom';
+import { registerNodeShape } from '../NodeShape';
 
 type Pose = { x: number; y: number; width: number; height: number; rotation?: number };
 type Data = { shape?: 'rect'; stroke?: unknown; background?: unknown };
@@ -217,6 +218,63 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     expect(cull(viewAt(1000), ['a'])(null, scene.roots)).toContain(deco);
     // Bounds that read only the scale stay prunable: the far marks are not asked for at the origin.
     expect(cull(viewAt(0), ['a'])(null, scene.roots).length).toBeLessThan(10);
+  });
+
+  it('holds a node by every rung it can show, so a rung painting past its full paint is not pruned with it', () => {
+    // Full paint is the pose box; the `badge` rung, shown below 50 px, paints 300 units to its right.
+    const badge = (pose: Pose) => ({ x: pose.x + 300, y: pose.y, width: 10, height: 10 });
+    const dispose = registerNodeShape<Data, Pose>({
+      id: 'test:badged',
+      matches: (n) => (n.data as { badged?: boolean } | null)?.badged === true,
+      paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...pose } }],
+      bounds: (_n, pose) => pose,
+      ladder: {
+        rungs: [
+          { id: 'badge', fromPx: 0, children: 'skip', paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...badge(pose) } }], bounds: (_n, pose) => badge(pose) },
+          { id: 'full', fromPx: 50 },
+        ],
+      },
+    } as never);
+    // The same, but its rung declares no bounds: it is held unbounded.
+    const disposeLoose = registerNodeShape<Data, Pose>({
+      id: 'test:loose',
+      matches: (n) => (n.data as { loose?: boolean } | null)?.loose === true,
+      paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...pose } }],
+      bounds: (_n, pose) => pose,
+      ladder: {
+        rungs: [
+          { id: 'badge', fromPx: 0, children: 'skip', paint: (_n, pose) => [{ kind: 'path', path: { kind: 'rect', ...badge(pose) } }] },
+          { id: 'full', fromPx: 50 },
+        ],
+      },
+    } as never);
+    try {
+      const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
+      for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 9000 + i * 10, y: 9000, width: 5, height: 5 }, data: { shape: 'rect' } });
+      const small = scene.add({ kind: 'mark', layer: 'a', pose: { x: -250, y: 50, width: 20, height: 20 }, data: { badged: true } as Data });
+      const loose = scene.add({ kind: 'mark', layer: 'a', pose: { x: -250, y: 150, width: 20, height: 20 }, data: { loose: true } as Data });
+      const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+      const pruned = frame(scene, view);
+      expect(pruned.ids).toEqual(expect.arrayContaining([small, loose]));
+      expect(pruned.cmds).toBe(__withoutSubtreeCullForTest(() => frame(scene, view)).cmds);
+      // Far enough out that no rung reaches the view, the node is pruned again.
+      const far = { x: 2000, y: 0, scale: { x: 1, y: 1 } };
+      expect(frame(scene, far).ids).not.toContain(small);
+      expect(frame(scene, far).ids).toContain(loose);
+    } finally {
+      disposeLoose();
+      dispose();
+    }
+  });
+
+  it('answers each built-in rung by what it paints: the pose box for box, no area for none', () => {
+    const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
+    const n = scene.add({ kind: 'mark', layer: 'a', pose: { x: 10, y: 20, width: -30, height: 40 }, data: { shape: 'rect', stroke: STROKE } });
+    const node = scene.get(n)!;
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    expect(defaultPaintBounds(node, node.pose, view, { rung: 'box' })).toEqual({ x: -20, y: 20, width: 30, height: 40 });
+    expect(defaultPaintBounds(node, node.pose, view, { rung: 'none' })).toMatchObject({ width: 0, height: 0 });
+    expect(defaultPaintBounds(node, node.pose, view, { rung: 'full' })).toEqual(defaultPaintBounds(node, node.pose, view));
   });
 
   it('paints a copy a container on one plane makes of a child on another, at every camera', () => {

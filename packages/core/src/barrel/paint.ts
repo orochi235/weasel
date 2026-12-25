@@ -110,6 +110,8 @@ export {
 export { paintToLocalUnits, paintToBoundsUnits, placedPaintThrough } from '@weasel-js/renderer';
 // A node's paint resolved into what a draw command takes.
 export { commandFill, commandPaint, commandStroke } from '@weasel-js/renderer';
+// How far past its path a stroke can paint, for a painter's or a rung's `bounds`.
+export { strokeReachAt } from '@weasel-js/renderer';
 
 // ─── Paint kinds: the renderer's draw half (the registry is @weasel-js/paint-kinds) ──
 export { warmPaintKinds, isPaintKindKnown } from '@weasel-js/renderer';

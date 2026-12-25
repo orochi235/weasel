@@ -15,6 +15,7 @@ import {
   registerNodeShape,
   resolveFill,
   resolveStroke,
+  strokeReachAt,
   type DrawCommand,
   type NodePaintCtx,
   type NodeShapeEntry,
@@ -33,7 +34,7 @@ import { diagramContainerOf, headerBox, laneOutlineOf } from './containers/trait
 import { containerLadder } from './containerLadder';
 import { diagramNodeOf, type DiagramNodeReader } from './trait';
 import { sequencePartOf } from './sequence/trait';
-import type { Rect } from '@weasel-js/geom';
+import { boundsOfPath, type Rect } from '@weasel-js/geom';
 
 /** Options for {@link diagramShape} and {@link registerDiagramShape}. */
 export interface DiagramShapeOptions<TPose> extends FrameOptions<TPose> {
@@ -96,7 +97,20 @@ export function diagramShape<TPose>(
     matches: (node) => outlineOf(node) !== undefined,
     paint: (node, pose, ctx) => paint(node, pose, ctx, false),
     ladder: containerLadder<TPose>({
-      header: (node, pose, ctx) => paint(node, pose, ctx, true), box: (pose) => frame.box(pose), trait: (node) => diagramNodeOf(node, opts.read),
+      header: (node, pose, ctx) => paint(node, pose, ctx, true),
+      headerBounds: (node, pose, ctx) => {
+        const outline = outlineOf(node);
+        const box = frame.box(pose);
+        if (outline === undefined) return { x: box.x, y: box.y, width: 0, height: 0 };
+        // The outline, its band and detail inside it, and a divider across the box, each stroked.
+        const stroke = resolveStroke((node.data as { stroke?: Stroke | Inherit | null }).stroke, ctx?.inherited?.stroke);
+        const reach = stroke ? strokeReachAt(stroke, ctx?.scale ?? 1, ctx?.leastScale) : 0;
+        const path = boundsOfPath(outlinePath(outline, box));
+        const x = Math.min(box.x, path.x), y = Math.min(box.y, path.y);
+        const right = Math.max(box.x + box.width, path.x + path.width), bottom = Math.max(box.y + box.height, path.y + path.height);
+        return { x: x - reach, y: y - reach, width: right - x + 2 * reach, height: bottom - y + 2 * reach };
+      },
+      box: (pose) => frame.box(pose), trait: (node) => diagramNodeOf(node, opts.read),
     }),
     // The drawn boundary, so picking and clipping follow the diamond rather
     // than its bounding box.
