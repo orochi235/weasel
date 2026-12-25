@@ -141,7 +141,8 @@ function tagAt(value: unknown, key: string, context: TagContext): unknown {
     return tagged;
   }
   if (value === null || typeof value !== 'object') return value;
-  switch (classOf(value)) {
+  // A boxed primitive as `JSON.stringify` writes it: as its value.
+  switch (boxedKind(value)) {
     case 'String': return String(value);
     case 'Number': return Number(value);
     case 'Boolean': return Boolean.prototype.valueOf.call(value);
@@ -161,6 +162,32 @@ function tagAt(value: unknown, key: string, context: TagContext): unknown {
     return wrapper;
   }
   return copy;
+}
+
+const BOXES = [
+  ['String', String, String.prototype.valueOf],
+  ['Number', Number, Number.prototype.valueOf],
+  ['Boolean', Boolean, Boolean.prototype.valueOf],
+  ['BigInt', BigInt, BigInt.prototype.valueOf],
+] as const;
+
+/**
+ * The primitive type `value` boxes, by the internal slot `JSON.stringify` reads and not its string tag, which any class
+ * can set: each `valueOf` throws on an object without its slot. Only an object whose tag or prototype chain names a box
+ * is tried, so a plain object costs no throw.
+ */
+function boxedKind(value: object): (typeof BOXES)[number][0] | undefined {
+  const tag = classOf(value);
+  for (const [kind, box, valueOf] of BOXES) {
+    if (tag !== kind && !(value instanceof box)) continue;
+    try {
+      valueOf.call(value);
+      return kind;
+    } catch {
+      // Not a box of this kind, whatever its tag says.
+    }
+  }
+  return undefined;
 }
 
 function serializable(value: unknown): unknown {
