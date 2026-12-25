@@ -14,7 +14,8 @@ const LABEL = 'Resample';
 
 /** What the `resamplePath` action reads from its params. */
 export type ResamplePathParams = {
-  /** Anchors in the result. 0 or absent keeps the count the path has. */
+  /** The anchor count to aim for; 0 or absent aims for the count the path has. A target, not a promise:
+   *  kept corners, open ends and the tolerance can leave the result with more. */
   count?: number;
   /** Distance between anchors along the path; overrides `count` when above 0. */
   spacing?: number;
@@ -26,7 +27,7 @@ export type ResamplePathParams = {
 
 /** Resample's params as a form, for the last-operation panel. */
 export const RESAMPLE_PARAMS = pref.group(LABEL, {
-  count: pref.number('Anchors', 0, { description: 'How many anchors the result has; 0 keeps the count each path has.', min: 0, max: 200, step: 1 }),
+  count: pref.number('Anchors', 0, { description: 'The anchor count to aim for; 0 aims for the count each path has. Kept corners, open ends and the tolerance can leave more.', min: 0, max: 200, step: 1 }),
   spacing: pref.number('Spacing', 0, { description: 'Distance between anchors along the path; above 0 it overrides Anchors.', min: 0, max: 200, step: 1 }),
   keepCorners: pref.boolean('Keep corners', true, { description: 'Hold corner anchors where they are.' }),
   tolerance: pref.number('Tolerance', 0.5, {
@@ -50,8 +51,9 @@ function resampleOptions(params: Readonly<ResamplePathParams>): ResamplePathOpti
 
 /**
  * Redistribute each selected path's anchors evenly by arc length
- * (`resamplePath`), to `params.count` anchors or at `params.spacing`, with
- * corners held unless `params.keepCorners` is false, and curves refitted
+ * (`resamplePath`), aiming for `params.count` anchors (a target that kept
+ * corners, open ends and the tolerance can exceed) or spacing them
+ * `params.spacing` apart, with corners held unless `params.keepCorners` is false, and curves refitted
  * within `params.tolerance` of the original ({@link ResamplePathParams}).
  * One undo entry.
  */
