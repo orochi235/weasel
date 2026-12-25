@@ -224,3 +224,36 @@ describe('a reach tree\'s token', () => {
     expect(tree.stats().records).toBe(0);
   });
 });
+
+describe('coalesced reparenting', () => {
+  it('refreshes when two records swap places, the first named pointing at the second before the second moves', () => {
+    // A holds B; then A is edited, B moves to the roots, and A moves under B, all before one refresh.
+    const kids: Record<string, string[]> = { root: ['A'], A: ['B'], B: [] };
+    const parent: Record<string, string | null> = { A: null, B: 'A' };
+    let pending: { ids: Set<string>; parents: Set<string | null> } = { ids: new Set(), parents: new Set() };
+    let token = 0;
+    const source: ReachSource = {
+      dim: 2,
+      changesSince: () => {
+        const { ids, parents } = pending;
+        pending = { ids: new Set(), parents: new Set() };
+        return { token: ++token, ids: ids as Set<NodeId>, parents: parents as Set<NodeId | null>, structural: false };
+      },
+      childrenOf: (id) => kids[id ?? 'root']!,
+      parentOf: (id) => parent[id],
+      ownBox: (id, out, at) => writeBounds({ x: id === 'A' ? 0 : 100, y: 0, width: 10, height: 10 }, null, out, at),
+      tagsOf: () => 1,
+    };
+    const tree = createReachTree(source);
+    tree.ensure();
+    kids.root = ['B'];
+    kids.B = ['A'];
+    kids.A = [];
+    parent.B = null;
+    parent.A = 'B';
+    pending = { ids: new Set(['A', 'B']), parents: new Set([null, 'A', 'B']) };
+    expect(tree.ensure()).toBe(true);
+    expect(tree.reachOf('B')).toEqual(Float64Array.of(0, 0, 110, 10));
+    expect(tree.reachOf('A')).toEqual(Float64Array.of(0, 0, 10, 10));
+  });
+});

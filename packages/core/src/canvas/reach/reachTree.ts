@@ -163,13 +163,16 @@ class Tree implements ReachTree {
       live.push(rec ?? boxes.create(id));
     }
     const joined = new Map<ReachRec, ReachRec[]>();
+    // Parents left are queued only once every pointer is set: coalesced moves set one at a time can point two
+    // records at each other for a moment, and a depth read through them then never ends.
+    const left: ReachRec[] = [];
     for (const rec of live) {
       const parent = boxes.recOf(source.parentOf(rec.id!) ?? null) ?? boxes.root;
       const joinedNow = rec.parent !== parent;
       if (joinedNow) {
         if (rec.parent) {
           rec.parent.wide?.drop(rec);
-          boxes.enqueue(rec.parent);
+          left.push(rec.parent);
         }
         rec.parent = parent;
         rec.joined = true;
@@ -182,6 +185,7 @@ class Tree implements ReachTree {
       }
       rec.ownStale = true;
     }
+    for (const rec of left) boxes.enqueue(rec);
     for (const [parent, list] of joined) this.rankJoined(parent, list);
     for (const rec of live) boxes.enqueue(rec);
   }
