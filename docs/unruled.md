@@ -2502,6 +2502,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-25 (the fixer's call, cursor scour fix 1794): `brushRing(r, 'px')` gives the glyph size `r × 24 / 9.9`
   unrounded, at least one pixel, so the painted tier draws the radius asked for; the baked tier takes the fractional
   size as `bakeCursor` does. Rejected: rounding in `brushRing`, which cannot know the tier `resolveCursor` picks.
+- 2026-12-25 (the fixer's call, cursor scour fix 1794): a cursor sink treats a CSS cursor its element refuses as no
+  cursor, as it treats an empty one, on both tiers: a refused override shows the base, painted or CSS, and a refused
+  base shows `rest`. It asks the element by clearing the inline value, assigning, and reading it back, then puts the
+  value and priority back; it remembers the verdict for the last 64 strings, and takes every value when there is no
+  element. Rejected: comparing the style before and after, which cannot tell a refusal from an unchanged value, and
+  refusing in `resolveCursor`, whose bare strings pass through by type.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.
