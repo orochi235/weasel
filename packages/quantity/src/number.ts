@@ -43,9 +43,12 @@ export function unsignedZero(value: number, format: (n: number) => string): stri
 
 /**
  * Parses a string that may carry {@link MINUS_SIGN} in place of the ASCII
- * hyphen, as `Number` does otherwise: empty text is 0, and a group separator
- * is NaN. That makes it the inverse of {@link formatNumber} only for values it
- * writes without grouping; {@link parseNumber} reads the grouped form back.
+ * hyphen, as `Number` does otherwise: JavaScript's numeric syntax, so empty
+ * text is 0, and a group separator, a decimal mark other than `.`, or digits
+ * other than `0`–`9` are NaN. That makes it the inverse of {@link formatNumber}
+ * only in a locale that writes Latin digits and a `.` decimal (`en-US`), and
+ * only for values written without grouping: `1,5` from `de-DE` is NaN.
+ * {@link parseNumber} reads any locale's grouped or ungrouped form back.
  */
 export function parseSignedNumber(text: string): number {
   return Number(hyphenated(text));
