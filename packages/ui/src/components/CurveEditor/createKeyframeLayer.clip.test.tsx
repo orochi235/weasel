@@ -41,4 +41,15 @@ describe('a keyframe layer past its plot', () => {
     expect(keys().some((k) => k.hasAttribute('data-off-plot'))).toBe(false);
   });
 
+  it('cuts the curve at the sides only, however high it reaches', () => {
+    render(editor(true));
+    const rect = document.querySelector('clipPath rect')!;
+    // The first segment rises to value 30, y = -200, inside the plot's width.
+    const top = Number(rect.getAttribute('y'));
+    const bottom = top + Number(rect.getAttribute('height'));
+    expect(top).toBeLessThanOrEqual(-200);
+    expect(bottom).toBeGreaterThanOrEqual(100);
+    expect(rect.getAttribute('x')).toBe('0');
+    expect(rect.getAttribute('width')).toBe('200');
+  });
 });

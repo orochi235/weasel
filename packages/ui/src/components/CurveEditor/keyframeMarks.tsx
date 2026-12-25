@@ -21,13 +21,28 @@ export interface KeyframeLooks {
   readonly clip: boolean;
 }
 
-/** Its children cut to the plot's width; above and below they draw as far as they reach. */
-function PlotWidth({ ctx, children }: { ctx: LayerRenderCtx; children: ReactNode }): ReactElement {
+/** Room around what the clip wraps for a stroke drawn along its edge. */
+const STROKE_ROOM_PX = 8;
+
+/**
+ * Its children cut to the plot's width; above and below they draw as far as they reach, `ys` being every plot y they
+ * reach to.
+ */
+function PlotWidth({ ctx, ys, children }: { ctx: LayerRenderCtx; ys: readonly number[]; children: ReactNode }): ReactElement {
   const id = useId();
   const { width, height } = ctx.plotSize;
+  let top = 0;
+  let bottom = height;
+  for (const y of ys) {
+    if (!Number.isFinite(y)) continue;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
+  }
+  top -= STROKE_ROOM_PX;
+  bottom += STROKE_ROOM_PX;
   return (
     <>
-      <clipPath id={id}><rect x={0} y={-height} width={width} height={height * 3} /></clipPath>
+      <clipPath id={id}><rect x={0} y={top} width={width} height={bottom - top} /></clipPath>
       <g clipPath={`url(#${id})`}>{children}</g>
     </>
   );
@@ -137,6 +152,13 @@ function keyMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, { label, forma
   });
 }
 
+/** Every plot y the curve and the handle stems reach. */
+function reached(segments: readonly PlotPoint[][], handles: readonly PlotPoint[]): number[] {
+  const ys = handles.map((h) => h.y);
+  for (const pts of segments) for (const p of pts) ys.push(p.y);
+  return ys;
+}
+
 /** Where a key drag in flight would drop its key. */
 function keyGhost(drag: { t: number; value: number }, ctx: LayerRenderCtx): ReactNode {
   return (
@@ -161,6 +183,7 @@ export function keyframeMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, lo
   const curve = segments.flatMap((pts, i) => (i === 0 ? pts : pts.slice(1)));
   const seg = preview.selectedSegment;
   const bezier = activeBezier(preview);
+  const handles = bezier ? handlePoints(preview, bezier, ctx) : [];
   const under = (
     <>
       {seg !== null && seg >= 1 && seg < shown.length ? segmentBand(shown, seg, ctx) : null}
@@ -171,7 +194,7 @@ export function keyframeMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, lo
   );
   return (
     <>
-      {looks.clip ? <PlotWidth ctx={ctx}>{under}</PlotWidth> : under}
+      {looks.clip ? <PlotWidth ctx={ctx} ys={reached(segments, handles)}>{under}</PlotWidth> : under}
       {bezier ? bezierHandles(preview, bezier, ctx, looks) : null}
       {keyMarks(state, ctx, looks)}
       {state.drag?.kind === 'key' && drawnAtX(ctx.toPlot({ x: state.drag.t, y: state.drag.value }).x, looks.clip, ctx)
