@@ -18,6 +18,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   leading dot was the alternative.
 - 2026-12-25 (the ruling's direction, scour fix 1817): `downloadBlob` saves an empty name as `download`, rather than
   leaving the browser to make one up.
+- 2026-12-25 (the ruling's direction, scour fix 1817): `pickFile` settles only on its input's `change` or `cancel`,
+  with no wait after the window regains focus, so a file the browser is slow to hand over is never reported as a
+  cancel. In a browser that never fires `cancel` on a file input, a canceled pick stays pending; the next user gesture
+  still lets another pick open. Settling it on focus after a delay was the alternative.
 
 ## Audit scour fix 1799 (2026-12-25): p-touch
 

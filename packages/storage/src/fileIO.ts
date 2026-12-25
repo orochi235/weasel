@@ -43,12 +43,6 @@ export function downloadBlob(blob: Blob, filename: string): void {
   }
 }
 
-/** How long after the window regains focus a pick may still report its file. */
-const PICK_SETTLE_MS = 500;
-
-/** Set once a pick sees `cancel`: this browser reports its outcome, so focus is not read as one. */
-let firesCancel = false;
-
 /** Ends the hold of the pick that has the current user gesture; undefined while none does. */
 let releaseGesture: (() => void) | undefined;
 
@@ -71,9 +65,10 @@ function holdGesture(): () => void {
 
 /**
  * Pop a hidden file input; resolve with the chosen file, or null if the user
- * canceled. The input is created and removed per call. Until the browser has
- * been seen to fire `cancel`, the window regaining focus with no file chosen
- * counts as one; after that, a pick waits for its `change` or `cancel`.
+ * canceled. The input is created and removed per call. A pick settles only on
+ * its input's `change` or `cancel`, however long the browser takes to hand a
+ * file over: in a browser that never fires `cancel` on a file input, a canceled
+ * pick stays pending, and the next user gesture lets another pick open.
  * Called without a user gesture, or while a pick from the same gesture is open, which opens no picker, it resolves
  * null at once, with a warning.
  */
@@ -95,27 +90,16 @@ export function pickFile(accept: string): Promise<File | null> {
     document.body.appendChild(input);
     const release = holdGesture();
     let done = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const settle = (file: File | null): void => {
       if (done) return;
       done = true;
       release();
-      clearTimeout(timer);
-      window.removeEventListener('focus', onFocus);
       input.remove();
       resolve(file);
     };
-    // Some browsers deliver `change` a moment after the focus returns.
-    const onFocus = (): void => {
-      if (firesCancel) return;
-      timer = setTimeout(() => settle(input.files?.[0] ?? null), PICK_SETTLE_MS);
-    };
+    // Focus returning says nothing of whether a file was chosen: a slow one arrives after it.
     input.addEventListener('change', () => settle(input.files?.[0] ?? null));
-    input.addEventListener('cancel', () => {
-      firesCancel = true;
-      settle(null);
-    });
-    window.addEventListener('focus', onFocus, { once: true });
+    input.addEventListener('cancel', () => settle(null));
     input.click();
   });
 }
