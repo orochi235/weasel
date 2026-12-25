@@ -32,7 +32,18 @@ describe('unmetGates', () => {
 
   it('calls a hue floor missed by a hair missed, as the generator does', () => {
     const c = withC({ count: 6, hueFloor: 0.5, minContrast: 0, minDistance: 0, minSurfaceDistance: 0 });
-    expect(unmetGates(c, { ...STATS, minHueGap: 29.995 })).toEqual(['hue gap reaches 30° of the 30° asked for']);
+    expect(unmetGates(c, { ...STATS, minHueGap: 29.995 })).toEqual(['hue gap reaches 29.995° of the 30° asked for']);
+  });
+
+  it('prints every missed gate with the digits that show the miss, and no more', () => {
+    const c = withC({ count: 8, hueFloor: 1, minContrast: 4, minDistance: 0.22, minSurfaceDistance: 0.22 });
+    const stats = { ...STATS, minHueGap: 44.8, minContrast: 3.999, minDistance: 0.2199, minSurfaceDistance: 0.21 };
+    expect(unmetGates(c, stats)).toEqual([
+      'hue gap reaches 44.8° of the 45° asked for',
+      'contrast reaches 3.999 of 4.0',
+      'distance between colors reaches 0.2199 of 0.22',
+      'distance from the surface reaches 0.210 of 0.22',
+    ]);
   });
 
   it('blames two pins closer than the hue floor, which no free hue can fix', () => {

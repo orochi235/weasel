@@ -24,24 +24,52 @@ export function unmetGates(c: Constraints, stats: Stats): string[] {
   const out: string[] = [];
   const floor = floorDegrees(c);
   if (floor > 0 && stats.minHueGap < floor) {
-    out.push(`hue gap reaches ${stats.minHueGap.toFixed(0)}° of the ${floor.toFixed(0)}° asked for`);
+    const [reached, of] = shortfall(stats.minHueGap, 0, floor, 0);
+    out.push(`hue gap reaches ${reached}° of the ${of}° asked for`);
   }
   if (gateVerdict(c, stats, 'minContrast') === 'bad') {
-    out.push(`contrast reaches ${stats.minContrast.toFixed(2)} of ${c.minContrast.toFixed(1)}`);
+    const [reached, of] = shortfall(stats.minContrast, 2, c.minContrast, 1);
+    out.push(`contrast reaches ${reached} of ${of}`);
   }
   if (gateVerdict(c, stats, 'minDistance') === 'bad') {
-    out.push(`distance between colors reaches ${stats.minDistance.toFixed(3)} of ${c.minDistance.toFixed(2)}`);
+    const [reached, of] = shortfall(stats.minDistance, 3, c.minDistance, 2);
+    out.push(`distance between colors reaches ${reached} of ${of}`);
   }
   if (gateVerdict(c, stats, 'minSurfaceDistance') === 'bad') {
-    out.push(
-      `distance from the surface reaches ${stats.minSurfaceDistance.toFixed(3)} of ${c.minSurfaceDistance.toFixed(2)}`,
-    );
+    const [reached, of] = shortfall(stats.minSurfaceDistance, 3, c.minSurfaceDistance, 2);
+    out.push(`distance from the surface reaches ${reached} of ${of}`);
   }
   const pinned = floor > 0 ? closestPins(c) : undefined;
   if (pinned && pinned.gap < floor) {
-    out.push(`pinned ${pinned.names[0]} and ${pinned.names[1]} sit ${pinned.gap.toFixed(0)}° apart, so no hue gap can reach ${floor.toFixed(0)}°`);
+    const [gap, of] = shortfall(pinned.gap, 0, floor, 0);
+    out.push(`pinned ${pinned.names[0]} and ${pinned.names[1]} sit ${gap}° apart, so no hue gap can reach ${of}°`);
   }
   return out;
+}
+
+/**
+ * `reached` and the `floor` it misses, printed at `digits` and `floorDigits` decimals, or at more of both where those
+ * round the miss away: 44.8° of 45° must not read "45° of 45°". The floor drops the extra zeros it does not need.
+ */
+function shortfall(reached: number, digits: number, floor: number, floorDigits: number): [string, string] {
+  const floorAt = (d: number) => {
+    const text = floor.toFixed(d);
+    const point = text.indexOf('.');
+    if (point < 0) return text;
+    const min = floorDigits === 0 ? point : point + 1 + floorDigits;
+    let end = text.length;
+    while (end > min && text[end - 1] === '0') end -= 1;
+    return text.slice(0, end === point + 1 ? point : end);
+  };
+  const asked: [string, string] = [reached.toFixed(digits), floor.toFixed(floorDigits)];
+  if (Number(asked[0]) < Number(asked[1])) return asked;
+  // Ten more digits than asked is past any double's distinct decimals at these magnitudes.
+  for (let extra = 1; extra <= 10; extra += 1) {
+    const r = reached.toFixed(digits + extra);
+    const f = floorAt(digits + extra);
+    if (Number(r) < Number(f)) return [r, f];
+  }
+  return asked;
 }
 
 /** The two anchors nearest in hue, measured as the generator places them. */
