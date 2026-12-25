@@ -171,83 +171,141 @@ function applyCapturing(ops: readonly Op[], adapter: unknown, captured: Op[] | n
 
 const NOTHING_TO_RESTORE = (): void => {};
 
-export function createRecorder(env: RecorderEnv): Recorder {
-  const { notifier, mode, engine, log, arrivals, passes } = env;
+/** `Recorder.savepoint` over the open batch `into`, if any. */
+function batchSavepoint(into: Collecting | null): () => void {
+  if (into === null) return NOTHING_TO_RESTORE;
+  const ops = into.ops.length;
+  const outer = into.outer.length;
+  return () => {
+    unwind(into.outer.slice(outer));
+    into.outer.length = outer;
+    into.ops.length = ops;
+  };
+}
+
+/** Write the poses a settle decided, keeping each in `settled`. */
+function writeSettled(env: Pick<RecorderEnv, 'writePose'>, poses: readonly ArrangedPose[], settled: ArrangedPose[]): void {
+  for (const p of poses) {
+    settled.push(p);
+    env.writePose(p.id, p.to);
+  }
+}
+
+/** `Recorder.untracked`. Its arrivals settle in a window of its own, nested over an enclosing edit's, so what it
+ *  arranges is settled here, unrecorded, and a throw leaves the enclosing window as it was. `hold` takes what it
+ *  settled, to report once an enclosing batch lands, and answers false to have it reported now. */
+function runUntracked<T>(env: RecorderEnv, fn: () => T, hold: (moves: ArrangedPose[]) => boolean): T {
+  const { notifier, mode, log, arrivals } = env;
+  const versionBefore = notifier.version();
+  const enclosing = arrivals.nest();
+  const ownsArrivals = enclosing !== null || arrivals.open(true);
+  const settled = ownsArrivals ? [] as ArrangedPose[] : null;
+  let carry: ArrivalMark | null = null;
+  let landed = false;
+  return notifier.deferred(() => mode.during('untracked', () => {
+    const result = log.atomically(() => {
+      const out = fn();
+      if (enclosing !== null) {
+        const nested = arrivals.settleNested(enclosing);
+        writeSettled(env, nested.poses, settled!);
+        carry = nested.carry;
+      } else if (settled !== null) {
+        writeSettled(env, arrivals.settle(), settled);
+      }
+      return out;
+    }, () => false);
+    landed = true;
+    return result;
+  }), () => {
+    if (enclosing !== null) arrivals.unnest(enclosing, carry ?? undefined);
+    else if (ownsArrivals) arrivals.abandon();
+    if (notifier.version() !== versionBefore) sealAll(env);
+    if (landed && settled !== null && !hold(settled)) arrivals.emitReflow(settled);
+  });
+}
+
+/** Where the outermost open batch collects, shared by the recorder and `runBatch`. */
+interface BatchSlot {
   /** The outermost open batch, while it is recording. */
-  let collecting: Collecting | null = null;
+  collecting: Collecting | null;
+  /** What each untracked run inside it settled, reported once it lands. */
+  held: ArrangedPose[][];
+}
+
+/** `fn`, then the poses its arrivals settle to, kept in `settled`, and its passes' ops, for whichever this edit
+ *  owns. */
+function withArrivalsSettled<T>(env: RecorderEnv, fn: () => T, settled: ArrangedPose[] | null, ownsPasses: boolean): T {
+  const result = fn();
+  if (settled !== null) writeSettled(env, env.arrivals.settle(), settled);
+  if (ownsPasses) env.passes.run();
+  return result;
+}
+
+/** `scene.batch`, collecting into `slot`; `asPushed` lands its entry under the rule a bare edit's push follows, for
+ *  the batch `record` opens around a bare edit while passes listen. */
+function runBatch<T>(
+  env: RecorderEnv, slot: BatchSlot, label: string, fn: () => T, options: SceneBatchOptions = {}, asPushed = false,
+): T {
+  const { notifier, mode, engine, log, arrivals, passes } = env;
+  const outermost = !mode.open();
+  // Captured at open, not at recordEntry: by the time the batch closes
+  // the selection has already moved to wherever the batch put it.
+  if (outermost) {
+    const entry: RecordEntryOptions = { selectionBefore: env.selection(), ...options, ...(asPushed ? { coalesceByOpKeys: true } : {}) };
+    slot.collecting = { label, ops: [], outer: [], entry };
+  }
+  const ownsArrivals = outermost && arrivals.open(true);
+  const settled = ownsArrivals ? [] as ArrangedPose[] : null;
+  const ownsPasses = outermost && passes.open();
+  let landed = false;
+  const versionAtOpen = notifier.version();
+  return env.labeled(label, 'call', () => notifier.deferred(() => mode.during('batch', () => {
+    if (!outermost) return fn();
+    try {
+      const result = log.atomically(
+        () => withArrivalsSettled(env, fn, settled, ownsPasses),
+        () => (slot.collecting?.ops.length ?? 0) > 0,
+      );
+      landed = true;
+      return result;
+    } catch (err) {
+      // Reverted already, outside writes included, by the savepoint `atomically` took; the half-built entry must
+      // not reach history.
+      slot.collecting = null;
+      throw err;
+    }
+  }), () => {
+    if (ownsArrivals) arrivals.abandon();
+    if (ownsPasses) passes.abandon();
+    if (!outermost) return;
+    const reports = slot.held;
+    slot.held = [];
+    if (!landed || !slot.collecting) return;
+    const finished = slot.collecting;
+    slot.collecting = null;
+    // The ops were applied as they were issued, so the entry is pushed
+    // without re-applying.
+    if (finished.ops.length > 0) {
+      (env.journal() ?? engine).recordEntry(finished.ops, finished.label, finished.entry);
+    }
+    // Once the edit has landed and its mode has closed, and before the scene's subscribers hear of it: a reflow
+    // listener reads the entry, and an edit it makes is one of its own. One report per settle, oldest first.
+    if (settled !== null) reports.push(settled);
+    for (const moves of reports) arrivals.emitReflow(moves);
+    // An entry of joined adapter ops alone wrote nothing that notified, but `canUndo` answers differently now.
+    if (finished.ops.length > 0 && notifier.version() === versionAtOpen) notifier.notify();
+  }));
+}
+
+export function createRecorder(env: RecorderEnv): Recorder {
+  const { notifier, mode, log, arrivals, passes } = env;
+  const slot: BatchSlot = { collecting: null, held: [] };
   /** The kit ops applied since the innermost `capturing` opened. */
   let captured: Op[] | null = null;
   /** How deep the handlers of recorded registered ops are running now. */
   let runningOp = 0;
-  /** What each untracked run inside the open batch settled, reported once the batch lands. */
-  let heldReflows: ArrangedPose[][] = [];
-
-  /** `fn`, then the poses its arrivals settle to, kept in `settled`, and its
-   *  passes' ops, for whichever this edit owns. */
-  function withArrivalsSettled<T>(fn: () => T, settled: ArrangedPose[] | null, ownsPasses = false): T {
-    const result = fn();
-    if (settled !== null) {
-      for (const p of arrivals.settle()) {
-        settled.push(p);
-        env.writePose(p.id, p.to);
-      }
-    }
-    if (ownsPasses) passes.run();
-    return result;
-  }
-
-  /** `scene.batch`; `asPushed` lands its entry under the rule a bare edit's push follows, for the batch `record`
-   *  opens around a bare edit while passes listen. */
-  function batch<T>(label: string, fn: () => T, options: SceneBatchOptions = {}, asPushed = false): T {
-    const outermost = !mode.open();
-    // Captured at open, not at recordEntry: by the time the batch closes
-    // the selection has already moved to wherever the batch put it.
-    if (outermost) {
-      const entry: RecordEntryOptions = { selectionBefore: env.selection(), ...options, ...(asPushed ? { coalesceByOpKeys: true } : {}) };
-      collecting = { label, ops: [], outer: [], entry };
-    }
-    const ownsArrivals = outermost && arrivals.open(true);
-    const settled = ownsArrivals ? [] as ArrangedPose[] : null;
-    const ownsPasses = outermost && passes.open();
-    let landed = false;
-    const versionAtOpen = notifier.version();
-    return env.labeled(label, 'call', () => notifier.deferred(() => mode.during('batch', () => {
-      if (!outermost) return fn();
-      try {
-        const result = log.atomically(
-          () => withArrivalsSettled(fn, settled, ownsPasses),
-          () => (collecting?.ops.length ?? 0) > 0,
-        );
-        landed = true;
-        return result;
-      } catch (err) {
-        // Reverted already, outside writes included, by the savepoint `atomically` took; the half-built entry must
-        // not reach history.
-        collecting = null;
-        throw err;
-      }
-    }), () => {
-      if (ownsArrivals) arrivals.abandon();
-      if (ownsPasses) passes.abandon();
-      if (!outermost) return;
-      const reports = heldReflows;
-      heldReflows = [];
-      if (!landed || !collecting) return;
-      const finished = collecting;
-      collecting = null;
-      // The ops were applied as they were issued, so the entry is pushed
-      // without re-applying.
-      if (finished.ops.length > 0) {
-        (env.journal() ?? engine).recordEntry(finished.ops, finished.label, finished.entry);
-      }
-      // Once the edit has landed and its mode has closed, and before the scene's subscribers hear of it: a reflow
-      // listener reads the entry, and an edit it makes is one of its own. One report per settle, oldest first.
-      if (settled !== null) reports.push(settled);
-      for (const moves of reports) arrivals.emitReflow(moves);
-      // An entry of joined adapter ops alone wrote nothing that notified, but `canUndo` answers differently now.
-      if (finished.ops.length > 0 && notifier.version() === versionAtOpen) notifier.notify();
-    }));
-  }
+  const batch = <T>(label: string, fn: () => T, options?: SceneBatchOptions, asPushed?: boolean): T =>
+    runBatch(env, slot, label, fn, options, asPushed);
 
   /** Run a recorded registered op's handler: the scene writes it makes are its own, which its entry already holds. */
   function asOwnOp<T>(fn: () => T): T {
@@ -269,16 +327,16 @@ export function createRecorder(env: RecorderEnv): Recorder {
     }
     // While passes listen, a bare edit is a batch of its own, so their ops land in its entry.
     // Its entry coalesces as the bare edit's push would have, by its ops' keys inside the window.
-    if (mode.records() && !collecting && passes.any()) return void batch(label, () => record(kind, payload, label), {}, true);
+    if (mode.records() && !slot.collecting && passes.any()) return void batch(label, () => record(kind, payload, label), {}, true);
     passes.note(kind, payload);
-    if (mode.records() && !collecting) {
+    if (mode.records() && !slot.collecting) {
       // A kit op's handler writes the scene directly; any other kind's may call back into it, and a throw partway
       // takes back what it wrote.
       if (kind.startsWith('kit:')) pushOwn(env, env.makeOp(kind, payload), label);
       else log.atomically(() => asOwnOp(() => pushOwn(env, env.makeOp(kind, payload), label)), () => true);
     } else {
       env.labeled(label, 'call', () => {
-        const into = mode.records() ? collecting!.ops : mode.untracked() ? null : captured;
+        const into = mode.records() ? slot.collecting!.ops : mode.untracked() ? null : captured;
         // As on the bare path, a throw partway through a handler takes back what it wrote; once it ran, its writes
         // join the enclosing edit's log.
         const ran = into && !kind.startsWith('kit:')
@@ -296,63 +354,25 @@ export function createRecorder(env: RecorderEnv): Recorder {
     record,
     edit: (label, touchesLayout, fn) => (touchesLayout && arrivals.bareLayoutEdit() ? batch(label, fn) : fn()),
     batch: (label, fn, options) => batch(label, fn, options),
-    untracked(fn) {
-      const versionBefore = notifier.version();
-      // A window of its own, nested over an enclosing edit's, so what it arranges is settled here, unrecorded, and a
-      // throw leaves the enclosing window as it was.
-      const enclosing = arrivals.nest();
-      const ownsArrivals = enclosing !== null || arrivals.open(true);
-      const settled = ownsArrivals ? [] as ArrangedPose[] : null;
-      let carry: ArrivalMark | null = null;
-      let landed = false;
-      return notifier.deferred(() => mode.during('untracked', () => {
-        const result = log.atomically(() => {
-          if (enclosing === null) return withArrivalsSettled(fn, settled);
-          const out = fn();
-          const nested = arrivals.settleNested(enclosing);
-          for (const p of nested.poses) {
-            settled!.push(p);
-            env.writePose(p.id, p.to);
-          }
-          carry = nested.carry;
-          return out;
-        }, () => false);
-        landed = true;
-        return result;
-      }), () => {
-        if (enclosing !== null) arrivals.unnest(enclosing, carry ?? undefined);
-        else if (ownsArrivals) arrivals.abandon();
-        if (notifier.version() !== versionBefore) sealAll(env);
-        // Reported once the outermost edit has landed: a batch holds it until its own entry is recorded.
-        if (!landed || settled === null) return;
-        if (collecting !== null) heldReflows.push(settled);
-        else arrivals.emitReflow(settled);
-      });
-    },
-    joins: () => mode.records() && collecting !== null,
-    collecting: () => collecting !== null,
-    join: (ops, adapter) => void joinBatch(env, collecting!, ops, adapter),
+    untracked: (fn) => runUntracked(env, fn, (moves) => {
+      if (slot.collecting === null) return false;
+      slot.held.push(moves);
+      return true;
+    }),
+    joins: () => mode.records() && slot.collecting !== null,
+    collecting: () => slot.collecting !== null,
+    join: (ops, adapter) => void joinBatch(env, slot.collecting!, ops, adapter),
     joinApplied(ops) {
-      if (collecting === null) return false;
-      appendAll(collecting.outer, ops);
-      for (const op of ops) appendAll(collecting.ops, asRecorded(op));
+      if (slot.collecting === null) return false;
+      appendAll(slot.collecting.outer, ops);
+      for (const op of ops) appendAll(slot.collecting.ops, asRecorded(op));
       return true;
     },
     applyPassOps(ops, adapter) {
-      if (mode.records() && collecting !== null) return { applied: joinBatch(env, collecting, ops, adapter), outer: [] };
+      if (mode.records() && slot.collecting !== null) return { applied: joinBatch(env, slot.collecting, ops, adapter), outer: [] };
       return applyCapturing(ops, adapter, mode.untracked() ? null : captured);
     },
-    savepoint() {
-      const into = collecting;
-      if (into === null) return NOTHING_TO_RESTORE;
-      const ops = into.ops.length;
-      const outer = into.outer.length;
-      return () => {
-        unwind(into.outer.slice(outer));
-        into.outer.length = outer;
-        into.ops.length = ops;
-      };
-    },
+    savepoint: () => batchSavepoint(slot.collecting),
     capturing(step) {
       const enclosing = captured;
       const ops: Op[] = [];

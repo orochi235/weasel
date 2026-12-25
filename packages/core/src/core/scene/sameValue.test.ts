@@ -32,7 +32,6 @@ describe('sameValue', () => {
   });
 
   it('tells a hole from a value', () => {
-    // eslint-disable-next-line no-sparse-arrays
     expect(sameValue([, ], ['value'])).toBe(false);
     expect(sameValue(new Array(1), [undefined])).toBe(true);
   });
