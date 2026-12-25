@@ -2,6 +2,14 @@ import type { PrefNumberScale, PrefNumberUnit } from '@weasel-js/prefs';
 import type { Display, InfinityText } from '@weasel-js/quantity';
 import { BaseNode } from './baseNode';
 
+/** `unit` with `suffix` in place of its own: a copy of its fields on its own prototype, so a unit class's
+ *  `toDisplay` and `fromDisplay` come along, as a spread would lose them. */
+function withSuffix(unit: PrefNumberUnit, suffix: string): PrefNumberUnit {
+  return Object.assign(Object.create(Object.getPrototypeOf(unit) as object | null) as PrefNumberUnit, unit, {
+    suffix,
+  });
+}
+
 /** A numeric leaf, built by `f.number`. `T` takes `undefined` once the leaf is {@link NumberNode.clearable}. */
 export class NumberNode<T extends number | undefined = number> extends BaseNode<T> {
   readonly kind = 'number';
@@ -43,7 +51,7 @@ export class NumberNode<T extends number | undefined = number> extends BaseNode<
    *  field also reads the suffix typed after a number. Last said wins between this and `.unit`'s own `suffix`. */
   suffix(suffix: string): this {
     const { unit } = this.annotations;
-    return this.ann({ unit: unit ? { ...unit, suffix } : { scale: 1, suffix } });
+    return this.ann({ unit: unit ? withSuffix(unit, suffix) : { scale: 1, suffix } });
   }
 
   /** Show, speak and read the value through a display — `compact()` reads
@@ -63,7 +71,7 @@ export class NumberNode<T extends number | undefined = number> extends BaseNode<
   unit(unit: PrefNumberUnit): this {
     const said = this.annotations.unit?.suffix;
     return this.ann({
-      unit: unit.suffix === undefined && said !== undefined ? { ...unit, suffix: said } : unit,
+      unit: unit.suffix === undefined && said !== undefined ? withSuffix(unit, said) : unit,
     });
   }
 

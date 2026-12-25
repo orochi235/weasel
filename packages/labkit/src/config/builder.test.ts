@@ -1,3 +1,4 @@
+import { type PrefFunctionUnit, type PrefNumberUnit, resolvePrefUnit } from '@weasel-js/prefs';
 import { compact } from '@weasel-js/quantity';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { AUTO } from './auto';
@@ -61,6 +62,30 @@ describe('builder', () => {
       scale: 2,
       suffix: 'deg',
     });
+  });
+
+  it("keeps a unit class's methods when a suffix is set after or before it", () => {
+    class Remaining implements PrefFunctionUnit {
+      readonly whole: number;
+      constructor(whole: number) {
+        this.whole = whole;
+      }
+      toDisplay(stored: number) {
+        return this.whole - stored;
+      }
+      fromDisplay(shown: number) {
+        return this.whole - shown;
+      }
+    }
+    for (const unit of [
+      f.number(0).unit(new Remaining(100)).suffix('°').annotations.unit,
+      f.number(0).suffix('°').unit(new Remaining(100)).annotations.unit,
+    ]) {
+      const resolved = resolvePrefUnit(unit as PrefNumberUnit);
+      expect(resolved.suffix).toBe('°');
+      expect(resolved.toDisplay(30)).toBe(70);
+      expect(resolved.fromDisplay(70)).toBe(30);
+    }
   });
 
   it('annotates a number with a display format', () => {
