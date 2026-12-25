@@ -7,15 +7,17 @@ import { isPrefLeaf, pairRuns, prefChildrenOf, prefDrawsAsBox, prefSectionLeaves
 import { MotifFrame } from '../MotifFrame';
 import { FORM_FRAMES } from '../Prefs/frames';
 import { objectRows, type ObjectLeafParts } from '../Prefs/objectRows';
+import type { BarNode } from '../PrefsBar/barNodes';
 import { offAttrs, offTitle } from '../Prefs/offTitle';
 import { pathWithin, selectionAttrs } from '../Prefs/selection';
 import { objectChildren } from '../Prefs/tabRun';
-import { renderCells, type CellPair, type LeafCell } from './cells';
+import { HiddenBadge, hiddenAttrs } from '../Prefs/hidden';
+import { renderCells, type CellPair, type LeafCell, type RenderedCell } from './cells';
 import { objectFieldCell, type ObjectFieldOwner } from './objectField';
 import { rendererOf } from '../PrefsSource/rendererOf';
 import { objectFieldRows } from './objectFieldRows';
 import type { LeafContext, LeafRenderer } from './renderContext';
-import { PanelMarksContext, PanelTabs } from './selection';
+import { PanelMarksContext, PanelTabs, type PanelMarks } from './selection';
 import s from './PanelCells.module.css';
 
 /** The paired row of each field that shares one, by the field's full path, which is what a `pair` names, with its
@@ -71,15 +73,25 @@ export function ObjectLeaf({
   const owner: ObjectFieldOwner = { ctx, pairs, renderers, selectionKey, mark };
 
   const sectionOff = (path: string): boolean => (ctx.disabledAt ? ctx.disabledAt(path) : ctx.disabled === true);
+  // A cell carries a hidden mark of its own where what it draws is hidden and the object leaf, whose mark covers its
+  // fields, is not; a cell fused from several flags is hidden only when they all are, so it is marked by what it
+  // draws rather than by its first path.
+  const marked = (cell: RenderedCell): boolean => cell.hidden && ctx.hidden !== true;
+  const selected: PanelMarks = { selected: marks.selected };
+  const hiddenCells = new Set<string>();
   const parts: ObjectLeafParts<LeafCell> = {
     path: ctx.path,
     before: () => objectChildren(ctx),
     off: sectionOff,
     cell: (key, child, surface) => objectFieldCell(owner, key, child, surface),
     // Neighbors are drawn together, so a run of paired flags fuses in a bar as it does in a row.
-    barCells: (cells) => renderCells(cells, renderers).map((cell) => ({ kind: 'cell', path: cell.key, content: cell.content })),
+    barCells: (cells) => renderCells(cells, renderers).map((cell): BarNode => {
+      if (!marked(cell)) return { kind: 'cell', path: cell.key, content: cell.content };
+      hiddenCells.add(cell.key);
+      return { kind: 'cell', path: cell.key, content: <>{cell.content}<HiddenBadge /></> };
+    }),
     rows: (cells) => objectFieldRows(cells, renderers, marks, ctx.hidden === true),
-    barAttrs: (at, leaf) => (leaf ? selectionAttrs(at, marks, true) : {}),
+    barAttrs: (at, leaf) => (leaf ? { ...selectionAttrs(at, selected, true), ...hiddenAttrs(hiddenCells.has(at)) } : {}),
     tabs: (run) => (
       <PanelTabs
         marks={marks}
@@ -94,7 +106,13 @@ export function ObjectLeaf({
       const cell = objectFieldCell(owner, key, { ...leaf, name: section.name }, 'row');
       if (cell.pair || rendererOf(renderers, cell.ctx.path, leaf.kind)) return undefined;
       const drawn = renderCells([cell], renderers)[0];
-      return drawn && <span key={`heading:${key}`} className={s.headingControl}>{drawn.content}</span>;
+      // Marked and selected under the field's own path, as a panel's own heading control is.
+      return drawn && (
+        <span key={`heading:${key}`} className={s.headingControl} {...selectionAttrs(drawn.key, selected, true)} {...hiddenAttrs(marked(drawn))}>
+          {drawn.content}
+          {marked(drawn) && <HiddenBadge />}
+        </span>
+      );
     },
     // Depth is drawn only where a label marks it.
     frame: (key, section, inner, { labeled, indent, path, control }) => {
