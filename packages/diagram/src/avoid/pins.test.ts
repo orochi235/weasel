@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avoid } from '../edge';
+import { avoid, orthogonal } from '../edge';
 import { pinSegment, routeHandles, unpinSegment } from '../waypoints';
 
 const P = (x: number, y: number) => ({ x, y });
@@ -38,5 +38,17 @@ describe('pinning a segment of an avoid route', () => {
     const pinned = [P(100, 20), P(150, -100), P(450, -100), P(500, 20)];
     expect(unpinSegment(drawn, pinned, 2)).toEqual([]);
     expect(unpinSegment(drawn, stops, 2)).toBeNull();
+  });
+
+  it('leaves a run between the stubs of a one-segment route shorter than two jogs', () => {
+    const line = [P(100, 20), P(120, 20)];
+    const pinned = pinSegment(line, line, 0, 30);
+    expect(pinned).toHaveLength(2);
+    expect(pinned[0]!.x).toBeCloseTo(100 + 20 / 3, 9);
+    expect(pinned[1]!.x).toBeCloseTo(120 - 20 / 3, 9);
+    const from = { id: 'a', nodeId: 'a', point: line[0]!, normal: P(1, 0) };
+    const to = { id: 'b', nodeId: 'b', point: line[1]!, normal: P(-1, 0) };
+    const route = orthogonal({ from, to, waypoints: pinned });
+    for (let i = 1; i < route.length; i++) expect(route[i]!.x).toBeGreaterThanOrEqual(route[i - 1]!.x);
   });
 });

@@ -124,6 +124,15 @@ function toward(a: Vec2, b: Vec2, distance: number): Vec2 {
   return len === 0 ? a : { x: a.x + ((b.x - a.x) * distance) / len, y: a.y + ((b.y - a.y) * distance) / len };
 }
 
+/** Where segment `a`–`b`'s run starts and ends once each end meeting a port keeps a stub there: `JOG` long, or half
+ *  the segment where that is shorter. With a port at both ends each stub takes at most a third, so a run is left
+ *  between them. */
+function stubTips(a: Vec2, b: Vec2, startPort: boolean, endPort: boolean): { start: Vec2; end: Vec2 } {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const jog = Math.min(JOG, length / (startPort && endPort ? 3 : 2));
+  return { start: startPort ? toward(a, b, jog) : a, end: endPort ? toward(b, a, jog) : b };
+}
+
 /**
  * The waypoints of `drawn`, an orthogonal route, with segment `index` slid
  * `offset` across its axis: every interior bend of the new route, since the
@@ -135,15 +144,14 @@ export function dragSegment(drawn: readonly Vec2[], index: number, offset: numbe
   const b = drawn[index + 1]!;
   const axis = segmentAxis(a, b);
   if (axis === null) return interior(drawn);
-  const jog = Math.min(JOG, Math.hypot(b.x - a.x, b.y - a.y) / 2);
-  const start = index === 0 ? toward(a, b, jog) : null;
-  const end = index === drawn.length - 2 ? toward(b, a, jog) : null;
+  const [startPort, endPort] = [index === 0, index === drawn.length - 2];
+  const { start, end } = stubTips(a, b, startPort, endPort);
   const route = [
     ...drawn.slice(0, index),
-    ...(start === null ? [] : [a, start]),
-    shifted(start ?? a, axis, offset),
-    shifted(end ?? b, axis, offset),
-    ...(end === null ? [] : [end, b]),
+    ...(startPort ? [a, start] : []),
+    shifted(start, axis, offset),
+    shifted(end, axis, offset),
+    ...(endPort ? [end, b] : []),
     ...drawn.slice(index + 2),
   ];
   return interior(simplifyStops(route));
@@ -162,9 +170,7 @@ export function pinSegment(drawn: readonly Vec2[], stops: readonly Vec2[], index
   const axis = segmentAxis(a, b);
   const waypoints = interior(stops);
   if (axis === null) return waypoints;
-  const jog = Math.min(JOG, Math.hypot(b.x - a.x, b.y - a.y) / 2);
-  const start = index === 0 ? toward(a, b, jog) : a;
-  const end = index === drawn.length - 2 ? toward(b, a, jog) : b;
+  const { start, end } = stubTips(a, b, index === 0, index === drawn.length - 2);
   const at = waypoints.map((w) => drawn.findIndex((p) => same(p, w)));
   const before = waypoints.filter((w, k) => at[k]! >= 0 && at[k]! <= index && !same(w, a));
   const after = waypoints.filter((w, k) => (at[k]! < 0 || at[k]! > index) && !same(w, b));
