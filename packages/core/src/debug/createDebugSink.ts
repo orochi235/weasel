@@ -14,7 +14,7 @@ import type {
  * `beginFrame()` clears every per-frame array. Snap, the latest viewport
  * record, and the last frame's stats survive across frames. `snapshot()`
  * returns live references — no copy. `config.highlight` is read on each
- * call, so an owner may replace it in place.
+ * call, so an owner may replace it or change its entries in place.
  */
 export function createDebugSink(config: DebugFlags): CanvasDebugSink {
   const snap: DebugSnapshot = {
@@ -27,12 +27,8 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
     viewport: null,
     frame: null,
   };
-  let highlightIds = config.highlight;
-  let highlighted = new Set(highlightIds ?? []);
-  const isHighlighted = (id: string): boolean => {
-    if (config.highlight !== highlightIds) highlighted = new Set(highlightIds = config.highlight);
-    return highlighted.has(id);
-  };
+  // Read whole on every call: an owner may replace the list or change its entries in place.
+  const isHighlighted = (id: string): boolean => config.highlight?.includes(id) ?? false;
   return {
     recordHitbox(id, kind, shape: HitShape) {
       if (!config.hitboxes) return;

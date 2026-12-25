@@ -17,6 +17,16 @@ describe('createDebugSink', () => {
     expect(sink.snapshot().bounds.map((b) => b.id)).toEqual(['a']);
   });
 
+  it('reads a highlight list whose entries change in place', () => {
+    const highlight = ['a'];
+    const sink = createDebugSink({ highlight });
+    sink.recordBounds('a', { x: 0, y: 0, width: 1, height: 1 });
+    highlight[0] = 'b';
+    sink.recordBounds('a', { x: 0, y: 0, width: 1, height: 1 });
+    sink.recordBounds('b', { x: 0, y: 0, width: 1, height: 1 });
+    expect(sink.snapshot().bounds.map((r) => r.id)).toEqual(['a', 'b']);
+  });
+
   it('no-ops when feature flag is off', () => {
     const sink = createDebugSink({ bounds: true });
     sink.recordOrigin('a', { x: 5, y: 5 });

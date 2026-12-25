@@ -100,7 +100,7 @@ nothing when its flag in `config` is off. Nothing a sink does affects behavior.
 - **What outlives a frame.** Snap candidates last until `clearSnap`. The viewport record and the frame stats
   last until the next one replaces them.
 - **`snapshot()` answers live arrays, not a copy.** Read it and draw; do not hold it across a frame.
-- **`highlight` is read on every call**, so an owner may replace `config.highlight` in place.
+- **`highlight` is read on every call**, so an owner may replace `config.highlight` or change its entries in place.
 
 A `HitShape` is the geometry a region tests against, so the overlay draws the real shape and not its box:
 
