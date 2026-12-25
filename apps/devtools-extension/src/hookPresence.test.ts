@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ExtensionApi } from './browserApi';
-import { isProbeRequest } from './envelope';
+import { isProbeRequest, probeRequest } from './envelope';
 import { inspectedPresence, watchHookPresence } from './hookPresence';
 import { answerProbe } from './tabWeasel';
 
@@ -95,6 +95,61 @@ describe('watching for a hook in the inspected page', () => {
   });
 });
 
+describe('a hook that goes without a navigation', () => {
+  it('reads as absent once a probe answers that no frame has one', async () => {
+    const p = page();
+    p.state.hook = true;
+    const report = vi.fn();
+    watchHookPresence(p.opts, report);
+    await vi.advanceTimersByTimeAsync(0);
+    // The only weasel iframe is removed; the top page stays.
+    p.state.hook = false;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(report.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('stays present through a probe that could not look', async () => {
+    const p = page();
+    p.state.hook = true;
+    const report = vi.fn();
+    let fail = false;
+    watchHookPresence({ ...p.opts, probe: () => (fail ? Promise.reject(new Error('restarting')) : p.opts.probe()) }, report);
+    await vi.advanceTimersByTimeAsync(0);
+    fail = true;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(report.mock.calls).toEqual([[true]]);
+  });
+});
+
+describe('stopping a presence watch from its report', () => {
+  it.each([
+    ['present', true, 0],
+    ['absent', false, 300],
+  ] as const)('ends it on %s', async (_name, hook, wait) => {
+    const p = page();
+    p.state.hook = hook;
+    const probe = vi.fn(p.opts.probe);
+    const stop: () => void = watchHookPresence({ ...p.opts, probe }, () => stop());
+    await vi.advanceTimersByTimeAsync(wait);
+    const calls = probe.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(probe).toHaveBeenCalledTimes(calls);
+  });
+
+  it('ends it on a navigation’s absent', async () => {
+    const p = page();
+    p.state.hook = true;
+    const probe = vi.fn(p.opts.probe);
+    let stop: () => void = () => {};
+    stop = watchHookPresence({ ...p.opts, probe }, (present) => { if (!present) stop(); });
+    await vi.advanceTimersByTimeAsync(0);
+    const calls = probe.mock.calls.length;
+    p.navigate();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(probe).toHaveBeenCalledTimes(calls);
+  });
+});
+
 describe('probing the inspected tab', () => {
   /** A devtools page inspecting tab 9 and a background whose `executeScript` answers `frames`, one result per frame. */
   function extension(frames: unknown[]) {
@@ -118,6 +173,25 @@ describe('probing the inspected tab', () => {
 
   it('answers absent when no frame has one', async () => {
     await expect(extension([null, null]).probe()).resolves.toBe(false);
+  });
+
+  it('answers nothing either way where it could not script the tab', async () => {
+    const background = { scripting: { executeScript: vi.fn(async () => { throw new Error('Cannot access a chrome:// URL'); }) } } as unknown as ExtensionApi;
+    const answer = await new Promise<unknown>((respond) => { answerProbe(background, probeRequest(9), respond); });
+    expect(answer).toBeNull();
+    const devtools = {
+      runtime: { sendMessage: async () => answer },
+      devtools: { inspectedWindow: { tabId: 9 }, network: { onNavigated: { addListener() {}, removeListener() {} } } },
+    } as unknown as ExtensionApi;
+    await expect(inspectedPresence(devtools).probe()).rejects.toThrow(/could not probe/);
+  });
+
+  it('tells which frames have a hook', async () => {
+    const results = [{ frameId: 0, result: null }, { frameId: 7, result: { kitVersion: '1', roots: 0 } }];
+    const background = { scripting: { executeScript: vi.fn(async () => results) } } as unknown as ExtensionApi;
+    const onHooks = vi.fn();
+    await new Promise((respond) => { answerProbe(background, probeRequest(9), respond, onHooks); });
+    expect(onHooks).toHaveBeenCalledWith(9, [7]);
   });
 
   it('leaves other messages to other listeners', () => {

@@ -8,6 +8,10 @@ import type { SerializedValue } from './serialize';
 /** Bumped on any change a panel built against the previous number would misread. */
 export const DEVTOOLS_PROTOCOL = 2;
 
+/** How long a panel waits for a page's `sup` once it says `yo`, in ms, before the connection fails. A transport that
+ *  opens the connection afresh under its client, such as an extension's port reconnecting, holds to the same limit. */
+export const DEVTOOLS_HANDSHAKE_TIMEOUT_MS = 5000;
+
 /** An `error` reply's `code` when the request names a node the scene does not hold. */
 export const NO_NODE = 'no-node';
 
