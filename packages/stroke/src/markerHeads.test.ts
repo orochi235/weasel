@@ -127,3 +127,14 @@ describe('markerHeads hands a head its resolved width', () => {
     }
   });
 });
+
+describe('markerPlacements paint order', () => {
+  it('is start, mids, end whether or not the heads share a space', () => {
+    const path = pathFromD('M0 0 L10 4 L20 0');
+    const stroke: Stroke = { paint: INK, width: 2, markerStart: 'dot', markerMid: { key: 'dot', size: { px: 3 } }, markerEnd: 'dot' };
+    const stretch = { metric: { p: 2, q: 0, r: 0.5 }, pxPerUnit: 1 };
+    const roles = (spaces: object) => markerPlacements(path, stroke, 2, undefined, spaces).map((at) => at.role);
+    expect(roles({})).toEqual(['start', 'mid', 'end']);
+    expect(roles({ mid: stretch })).toEqual(['start', 'mid', 'end']);
+  });
+});

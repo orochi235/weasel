@@ -143,6 +143,8 @@ export function markerPlacements(
   const insets = strokeInsets(stroke, strokeWidth);
   const out: MarkerPlacement[] = [];
   for (const { polyline: pl, fromClosed } of headRuns(path, stroke, polylines)) {
+    // Paint order is start, mids in path order, end, whichever heads share a space.
+    const byRole: Record<MarkerPlacement['role'], MarkerPlacement[]> = { start: [], mid: [], end: [] };
     for (const [space, want] of groups) {
       const inSpace = space ? { ...pl, points: pl.points.slice() } : pl;
       if (space) polylineIntoMetric(inSpace, space.metric);
@@ -157,9 +159,10 @@ export function markerPlacements(
         const size = resolveMarkerSize(ref, strokeWidth);
         const angle = entry.orient === undefined || entry.orient === 'auto' ? site.angle : entry.orient;
         const at = { role: site.role, entry, size, x: site.x, y: site.y, angle };
-        out.push(space ? { ...at, space } : at);
+        byRole[site.role].push(space ? { ...at, space } : at);
       }
     }
+    out.push(...byRole.start, ...byRole.mid, ...byRole.end);
   }
   return out;
 }
