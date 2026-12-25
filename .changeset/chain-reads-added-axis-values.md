@@ -2,6 +2,6 @@
 '@weasel-js/theme': patch
 ---
 
-In a chain of three themes, a middle theme's pin and steps are read at an axis value only the grandchild adds, so its CSS and derived tokens agree there.
+A middle theme's pins and steps are read at an axis value only its child adds, so its CSS and derived tokens agree there.
 
 <!-- entry: fix -->
