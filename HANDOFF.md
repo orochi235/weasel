@@ -208,7 +208,14 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
-**State at 2026-12-25 ~15:45 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
+**Update ~15:20 by the clock (baton passed; scratchpad now `/private/tmp/claude-501/s/653270530680/scratchpad/`).** The
+clock hold was a skulkr bug: `scour land --hand` wrote no `finished`, and `openGuidedRunOf` read any unfinished guided run
+as open, so every hand-landed area stayed held. Fixed at skulkr c2986bb4. The last pool is out: clock, pdf.text,
+text-dom.overlay, core.canvas.nodeShapes.painters, quantity.units, ui.components.Tree, diagram.body,
+diagram-formats.drawXml_1, stroke.markers (23 fixable). Past it the fix queue holds only asks for Mike, prefs-editor
+(skipped), and ui.components.transport (parked).
+
+**State at 2026-12-25 ~16:30 (supersedes the ~09:20 block below for live state).** Controller: "Weasel skulkr guided fix
 drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (copy forward: `fixer-brief.md`,
 `green-ledger.md` (read its tail), `next-pools.md` (its end), `held-areas.txt`, `repair-*.md`, `ctl/`, `found/`).
 - **Mike, 2026-12-25 ~10:10: "you can batch areas into one fix round"** (cross-family pools are fine). **~10:15: "12? i
@@ -222,14 +229,19 @@ drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (
   fix queue: pool what they file once each area's delve ends (a drive can't open an area under a live delve).
 - **Merger "Weasel hand batches 19 and 20"** (uds:/tmp/cc-socks/76740.sock) unless a newer one messages. Per call: branch,
   10-digit tip, fixed/asked, what ran at which sha, majors, departures, moved files, **packages whose behavior changed**.
-  Batches 20-24 landed (main 71ec16e3bf, ledgers cc53123472, not pushed). Twenty-fifth: 1824 (58ef66178d) frozen,
-  waiting for 1827, 1829, and 1831 so one full run covers them. When it says landed: `git worktree remove` clean
-  worktrees, keep branches.
-- **In flight (this session's background subagents):** 1827 ui.components.part2_1 (16), 1829 icons-plugin+diagram-elk
-  (34), 1831 guide-stoat 36-large (28). Slot 4 empty: clock 15 is one short of 16, nothing pairs with it, and the delve
-  cut is empty (Mike's t-1492 round done; ask before queueing another). Brief now also: run *.pbt.test.* (WEASEL_PBT=1)
-  of changed and using packages; never a bare `skulkr scour drive`.
-- **Asked of Mike (new today):** quantity.units D79 (U+2212 in plain-text unit formatters, as one breaking change);
+  Batches 20-24 landed (main 71ec16e3bf, ledgers cc53123472, not pushed). Twenty-fifth: 1824 (58ef66178d), 1827
+  (f463110d21), 1831 (5d8bfa3514) called and frozen, waiting on 1829 so one full run covers them. When it says
+  landed: `git worktree remove` clean worktrees, keep branches.
+- **In flight:** 1829 icons-plugin+diagram-elk (34), a background subagent of the session that passed the baton (ref in
+  the baton prompt); it forwards the report unchecked. Three slots free. Nothing pools to 16: clock (15) is refused with
+  "guided fix 1787 still holds it" though `fix-1787/record.json` says landed (merged 25aff05e71) -- a real stale hold,
+  trace it in skulkr (src/fixRun.mjs ~115, lease/holder logic). The delve cut is empty (Mike's t-1492 round done; ask
+  Mike before queueing another; the 60% watcher `ctl/delve-cap60.sh` runs under the old session, relaunch it).
+  ui snap.pbt.test.ts "trackPlace … puts a stop back" fails at seed 24301 (stop 0.0010000000000000002, step 0.001),
+  untouched by 1827, probably on main: told the merger.
+- **Brief also says:** run *.pbt.test.* (WEASEL_PBT=1) of changed and using packages; never a bare `skulkr scour drive`;
+  guide drives merge main before final runs and never move step files; viewport-resize race in browser menu tests.
+- **Asked of Mike (new today):** ui.components.Menu+quantity.units' D79 (U+2212 in plain-text unit formatters, as one breaking change);
   animator.rig D67 (solveIk breadth-first restarts from every reached stall); text-dom.overlay D14; ui.components.Tree D33.
 - **Levels standard used this session:** a changeset is major when an exported function returns something different for
   input callers already pass (including behavior/visual output and newly refused input), or a required member is added to
