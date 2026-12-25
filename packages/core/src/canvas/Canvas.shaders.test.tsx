@@ -38,7 +38,7 @@ void main() { outColor = vec4(0.0, 0.0, 0.0, 1.0); }`;
 describe('Canvas shaders prop', () => {
   it('registers shaders supplied at mount on the renderer it builds', async () => {
     const handle = registerProgram('canvas-shaders-mount', { glsl: { frag: FRAGMENT } });
-    const spy = vi.spyOn(WeaselRenderer.prototype, 'registerProgram');
+    const spy = vi.spyOn(WeaselRenderer.prototype, 'registerProgramAsync');
 
     render(<Canvas width={100} height={100} layers={{}} shaders={[handle]} />);
     await waitForFrame();
@@ -56,7 +56,7 @@ describe('Canvas shaders prop', () => {
     );
     await waitForFrame();
 
-    const spy = vi.spyOn(WeaselRenderer.prototype, 'registerProgram');
+    const spy = vi.spyOn(WeaselRenderer.prototype, 'registerProgramAsync');
     rerender(<Canvas width={100} height={100} layers={{}} shaders={[first, second]} />);
     await waitForFrame();
 
