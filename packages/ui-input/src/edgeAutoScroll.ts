@@ -56,21 +56,22 @@ function heldByWall(delta: number, span: Span, wall: Span | null | undefined): n
  */
 export function createEdgeAutoScroll(opts: EdgeAutoScrollOptions): EdgeAutoScroll {
   let last: number | null = null;
-  /** Scroll owed but not yet a whole pixel, and the box and direction it is owed to. */
+  /** Scroll owed but not yet a whole pixel, and the place in `boxes()` of the box it is owed to, so a list built
+   *  afresh each frame keeps it. */
   let carry = 0;
-  let carryBox: EdgeScrollBox | null = null;
+  let carryAt = -1;
 
   const rebase = (): void => {
     last = null;
     carry = 0;
-    carryBox = null;
+    carryAt = -1;
   };
 
   /** Scrolls `box` by what this frame owes it, and answers whether the box could have moved, or was still owed. */
-  const step = (box: EdgeScrollBox, delta: number): boolean => {
-    if (box !== carryBox || Math.sign(delta) !== Math.sign(carry)) {
+  const step = (box: EdgeScrollBox, at: number, delta: number): boolean => {
+    if (at !== carryAt || Math.sign(delta) !== Math.sign(carry)) {
       carry = 0;
-      carryBox = box;
+      carryAt = at;
     }
     carry += delta;
     const whole = Math.trunc(carry);
@@ -78,7 +79,7 @@ export function createEdgeAutoScroll(opts: EdgeAutoScrollOptions): EdgeAutoScrol
     const moved = box.scrollBy(whole);
     if (moved === 0) {
       carry = 0;
-      carryBox = null;
+      carryAt = -1;
       return false;
     }
     carry -= whole;
@@ -100,14 +101,15 @@ export function createEdgeAutoScroll(opts: EdgeAutoScrollOptions): EdgeAutoScrol
       const speed = opts.speed ?? EDGE_SCROLL_SPEED;
       const wall = opts.wall?.();
       let pushed = false;
-      for (const box of opts.boxes()) {
+      const boxes = opts.boxes();
+      for (const [at, box] of boxes.entries()) {
         const span = box.span();
         const push = edgePush(span, p, margin);
         if (push === 0) continue;
         pushed = true;
         const delta = heldByWall((push * speed * dt) / 1000, span, wall);
         if (delta === 0 && dt > 0) continue;
-        if (delta === 0 || step(box, delta)) break;
+        if (delta === 0 || step(box, at, delta)) break;
       }
       if (!pushed) rebase();
       return pushed;
