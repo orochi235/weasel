@@ -128,7 +128,7 @@ describe('History.recordEntry with coalesceByOpKeys', () => {
   });
 
   it('pushes apart past the window, with no window, or when the keys differ', () => {
-    for (const [windowMs, wait, key] of [[100, 150, 'v'], [0, 0, 'v'], [100, 0, undefined]] as const) {
+    for (const [windowMs, wait, key] of [[100, 150, 'v'], [0, 0, 'v'], [100, 0, 'w']] as const) {
       const { box, history, tick } = open(windowMs);
       history.recordEntry([ran(box, setOp(0, 1))], 'set', { coalesceByOpKeys: true });
       tick(wait);
