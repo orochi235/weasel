@@ -1,5 +1,7 @@
 import type { ShapeModule } from '../types';
 import { clampParam, withDefaults } from './params';
+import { polygonSampler } from '../bases/polygonSampler';
+import { arcTo, type Vertex } from './outline';
 
 /** What `shapeParams` takes on a `notched` badge. */
 export interface BadgeNotchedShapeParams {
@@ -37,12 +39,31 @@ function notchedPath({ rx, ry }: { rx: number; ry: number }) {
   ].join(' ');
 }
 
+/** The outline `notchedPath` draws, each corner's notch sampled. */
+function notchedVerts({ rx, ry }: { rx: number; ry: number }): Vertex[] {
+  const W = 100, H = 100;
+  return [
+    [rx, 0], [W - rx, 0],
+    ...arcTo([W, 0], rx, ry, Math.PI, Math.PI / 2),
+    [W, H - ry],
+    ...arcTo([W, H], rx, ry, (3 * Math.PI) / 2, Math.PI),
+    [rx, H],
+    ...arcTo([0, H], rx, ry, 0, -Math.PI / 2),
+    [0, ry],
+    ...arcTo([0, 0], rx, ry, Math.PI / 2, 0).slice(0, -1),
+  ];
+}
+
+function radiiOf(params: BadgeNotchedShapeParams) {
+  const cfg = withDefaults(DEFAULTS, params);
+  const e = clampParam(cfg.erosion, 0, 1, DEFAULTS.erosion);
+  const ecc = clampParam(cfg.eccentricity, 0.2, 5, DEFAULTS.eccentricity);
+  return notchRadii(e, ecc);
+}
+
 const Notched: ShapeModule<BadgeNotchedShapeParams> = {
-  Component: ({ variant, focused, params }) => {
-    const cfg = withDefaults(DEFAULTS, params);
-    const e = clampParam(cfg.erosion, 0, 1, DEFAULTS.erosion);
-    const ecc = clampParam(cfg.eccentricity, 0.2, 5, DEFAULTS.eccentricity);
-    const d = notchedPath(notchRadii(e, ecc));
+  Component: ({ variant, params }) => {
+    const d = notchedPath(radiiOf(params));
     return (
       <>
         {(variant === 'solid' || variant === 'subtle') && (
@@ -51,10 +72,10 @@ const Notched: ShapeModule<BadgeNotchedShapeParams> = {
         {(variant === 'outline' || variant === 'solid') && (
           <path className="badge-stroke" d={d} />
         )}
-        {focused && <path className="badge-focus" d={d} transform="translate(50 50) scale(1.06) translate(-50 -50)" />}
       </>
     );
   },
+  build: (params, boxW, boxH) => polygonSampler(notchedVerts(radiiOf(params)), boxW, boxH),
   insets: { top: 0, right: 4, bottom: 0, left: 4 },
   stretches: true,
   defaults: DEFAULTS,

@@ -6,7 +6,7 @@ import type { ComposeSpec } from './composeSpec';
 import type { BadgeVariant, ShapeModule } from './types';
 import { registryEntry } from './registryEntry';
 
-/** CSS px between a composed badge's outline and its focus ring. */
+/** CSS px between a badge's outline and its focus ring. */
 const FOCUS_RING_OFFSET = 2;
 
 interface BadgeDecoProps {
@@ -64,14 +64,18 @@ export function BadgeDeco({ svgRef, compose, shapeModule, params, box, bloat, va
     );
   }
   if (shapeModule.renderMode === 'css' || !ShapeBody) return null;
+  // A shape that builds its outline takes its ring from it, as a composed badge does, so it keeps its CSS px offset.
+  const own = focused && shapeModule.build ? shapeModule.build(params, box.width, box.height) : null;
   return (
     <svg
+      ref={shapeModule.build ? svgRef : undefined}
       className={s.deco}
       viewBox="0 0 100 100"
       preserveAspectRatio={shapeModule.stretches === false ? 'xMidYMid meet' : 'none'}
       aria-hidden="true"
     >
       <ShapeBody variant={variant} focused={focused} params={params} phase={phase} />
+      {own && <path className="badge-focus" d={offsetOutline(own, FOCUS_RING_OFFSET, box)} />}
     </svg>
   );
 }

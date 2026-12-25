@@ -210,7 +210,64 @@ export function offsetOutline(outline: BaseSampler, offsetCss: number, box: Box)
     }
     pushed(pt, pt.nx, pt.ny);
   });
-  return pathThrough(pts);
+  const body = at.map((p) => ({ x: p.x / sx, y: p.y / sy }));
+  const ring = settleFolds(pts.map((p) => ({ x: p.x / sx, y: p.y / sy })), body, offsetCss);
+  return pathThrough(ring.map((p) => ({ x: p.x * sx, y: p.y * sy })));
+}
+
+/** The point of the closed polyline `poly` nearest `p`, its distance, and the outward normal of the side it lies on. */
+function nearestOn(p: Pt, poly: readonly Pt[]): { q: Pt; dist: number; nx: number; ny: number } {
+  let best = { q: poly[0], dist: Infinity, nx: 0, ny: -1 };
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    if (Math.min(a.x, b.x) - p.x > best.dist || p.x - Math.max(a.x, b.x) > best.dist) continue;
+    if (Math.min(a.y, b.y) - p.y > best.dist || p.y - Math.max(a.y, b.y) > best.dist) continue;
+    const ex = b.x - a.x;
+    const ey = b.y - a.y;
+    const l2 = ex * ex + ey * ey;
+    if (l2 === 0) continue;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.y - a.y) * ey) / l2));
+    const q = { x: a.x + t * ex, y: a.y + t * ey };
+    const dist = Math.hypot(p.x - q.x, p.y - q.y);
+    if (dist < best.dist) best = { q, dist, nx: ey / Math.sqrt(l2), ny: -ex / Math.sqrt(l2) };
+  }
+  return best;
+}
+
+/** Whether `p` lies inside the closed polyline `poly`, by the even-odd rule. */
+function insideOf(p: Pt, poly: readonly Pt[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+/** Enough rounds for a point in a fold to settle where the two sides' offsets meet. */
+const SETTLE_ROUNDS = 16;
+
+/**
+ * `ring`, each point pushed `offset` out from `body` along its own normal, with every point that came
+ * closer to `body` than `offset` moved out to `offset` from the part of `body` it is nearest. Where the
+ * outline turns inward, the pushes either side of the turn cross and fold back toward it, and a point
+ * near a turn can sit on the far side's edge; settled, the fold's points gather where the two sides'
+ * offsets meet. All in CSS px.
+ */
+function settleFolds(ring: readonly Pt[], body: readonly Pt[], offset: number): Pt[] {
+  return ring.map((start) => {
+    let p = start;
+    for (let round = 0; round < SETTLE_ROUNDS; round++) {
+      const { q, dist, nx, ny } = nearestOn(p, body);
+      if (dist >= offset - 1e-9) return p;
+      // Away from the nearest point, or along that side's own normal where the point is on it or inside.
+      const [ux, uy] = dist > 1e-9 && !insideOf(p, body) ? [(p.x - q.x) / dist, (p.y - q.y) / dist] : [nx, ny];
+      p = { x: q.x + ux * offset, y: q.y + uy * offset };
+    }
+    return p;
+  });
 }
 
 /** A box around `outline`, in its own viewBox units, grown by `margin` on every side and never smaller than the viewBox's. */

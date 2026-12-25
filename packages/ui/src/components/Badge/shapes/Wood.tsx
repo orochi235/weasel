@@ -1,9 +1,16 @@
 import type { ShapeModule } from '../types';
+import { polygonSampler } from '../bases/polygonSampler';
+import { clockwise, quadTo, type Vertex } from './outline';
 
 const body = 'M 8 30 Q 0 50 8 70 L 92 70 Q 100 50 92 30 Z';
 
+/** `body` as points: the plank's long sides straight, its two rounded ends sampled. */
+const BODY_VERTS: Vertex[] = clockwise([
+  [8, 30], ...quadTo([8, 30], [0, 50], [8, 70]), [92, 70], ...quadTo([92, 70], [100, 50], [92, 30]),
+]);
+
 const Wood: ShapeModule = {
-  Component: ({ variant, focused }) => (
+  Component: ({ variant }) => (
     <>
       {(variant === 'solid' || variant === 'subtle') && <path className="badge-fill" d={body} />}
       {(variant === 'outline' || variant === 'solid') && <path className="badge-stroke" d={body} />}
@@ -20,11 +27,11 @@ const Wood: ShapeModule = {
           <ellipse className="badge-stroke" cx="70" cy="42" rx="2.4" ry="2" opacity={0.6} fill="none" />
         </>
       )}
-      {focused && (
-        <path className="badge-focus" d={body} transform="translate(50 50) scale(1.05) translate(-50 -50)" />
-      )}
     </>
   ),
+  build: (_params, boxW, boxH) => polygonSampler(BODY_VERTS, boxW, boxH),
+  // The plank fills only the middle 40% of the box's height, so its insets are the least it pads by.
+  fitsContent: true,
   insets: { top: 10, right: 4, bottom: 10, left: 4 },
   stretches: true,
 };
