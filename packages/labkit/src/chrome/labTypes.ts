@@ -57,8 +57,10 @@ export interface LabHeaderItem<TCtx = LabChromeContext> extends ToolbarItem<TCtx
 /**
  * A contribution to the lab's chrome. Shaped as `TrialContribution` is, and
  * merged and suppressed by the same rules, but keyed to the lab's regions and
- * rendered with the lab's context. Supplying `render` instead of `item` opts
- * out of the region's layout.
+ * rendered with the lab's context. Supplying `render` instead of `item` draws
+ * the contribution's own content in place of what the region would draw from
+ * `item`, and `region`, `group`, `start` and `end` still place it, except in
+ * `overlay`, which adds no box and lays nothing out.
  *
  * `TCtx` is what the chrome hands a handler. It defaults to `LabChromeContext`,
  * which is what `<Lab>` renders its regions with; a consumer mounting the

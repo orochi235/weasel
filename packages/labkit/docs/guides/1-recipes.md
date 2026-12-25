@@ -548,8 +548,10 @@ order; `end` pushes a contribution and its group to the far end of the region.
 `fps`, `export`, `marks`, `settings`, `snapshot-load`, `clone`, `reset`,
 `snapshot`, `close` — and throws on an id that is not there.
 
-Supplying `render: (ctx) => ReactNode` instead of `item` opts out of the
-region's layout. `ctx` is the
+Supplying `render: (ctx) => ReactNode` instead of `item` draws your own
+content in place of the button, section or readout the region would draw;
+`group`, `start` and `end` still place it, so sharing a group with an `end`
+member moves it to the far end too. `ctx` is the
 `TrialChromeContext`: the trial's id, zoom, undo bindings, resolved config,
 snapshots, tool slot, and the trial operations.
 

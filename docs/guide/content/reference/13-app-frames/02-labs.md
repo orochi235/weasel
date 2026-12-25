@@ -360,7 +360,8 @@ per trial, so no `WeaselProvider` is needed.
 A trial has six regions (`TrialRegion`): `titlebar`, `toolbar`, `palette`, `sidebar`, `viewport`, and `status`. A
 `TrialContribution` names one with an `id` and either an `item` the region lays out (`ToolbarItem`, a
 `ToolbarMenuItem`, a `RailItem`, a `SidebarSection`, a `ViewportControl`, a `StatusReadout`) or a `render(ctx)` that
-opts out of the layout. `group`, `start`, and `end` place it. `<Lab chrome>` applies to every trial, after the
+draws its own content in place of the one the region draws from an item. Either way, `group`, `start`, and `end`
+place it. `<Lab chrome>` applies to every trial, after the
 instrument's own `chrome`. A lab's own regions (`LabRegion`: `header`, `palette`, `sidebar`, `aside`, `footer`,
 `overlay`) take `LabContribution`s through `labChrome`.
 

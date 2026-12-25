@@ -529,7 +529,10 @@ turns it off for all of them.
 
 A trial's chrome has six named regions — `titlebar`, `toolbar`, `palette`,
 `sidebar`, `viewport`, `status`. A `TrialContribution` names one and supplies
-data the region lays out, or a `render` function that opts out of that layout.
+data the region lays out, or a `render` function that draws its own content in
+place of the region's button, section or readout. `group`, `start` and `end`
+still place a rendered contribution, so sharing a group with an `end` member
+moves it to the far end too; only the lab's `overlay` region lays nothing out.
 The `palette` region is a rail of tools and commands: a `ToolItem` writes the
 tool slot when pressed and reads as current while the slot names it, and a
 `CommandItem` carries an `onActivate`, runs once per press, and never latches:
