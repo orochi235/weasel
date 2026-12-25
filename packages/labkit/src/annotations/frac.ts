@@ -57,6 +57,11 @@ export function roundFrac(f: FracRect): FracRect {
   };
 }
 
+/** How far apart two fractions can be and still be one edge. A mark's exact bounds have been through world units and
+ *  back, which can leave the last bit or two of a fraction off; this is a few of those bits, nowhere near the 4dp a
+ *  read rounds to. */
+export const FRAC_SLACK = 1e-12;
+
 /** Whether `pt` falls in `box`, widened by `tol` on every side so a hairline
  *  mark stays reachable. */
 export function fracContains(box: FracRect, pt: FracPoint, tol = 0): boolean {

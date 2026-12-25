@@ -728,3 +728,47 @@ describe('paintedMarks', () => {
     expect(store.paintedMarks('nowhere')).toEqual([]);
   });
 });
+
+describe('reads and spatial tests on exact geometry', () => {
+  const big = () =>
+    createMarkStore({ targets: () => [{ id: 'big', content: { width: 4000, height: 4000 } }] });
+
+  it('reads a vertex from the exact bounds, rounding it once', () => {
+    const store = big();
+    const id = store.add({
+      target: 'big',
+      kind: 'stroke',
+      frac: { x: 0.100049, y: 0.1, width: 0.099998, height: 0.1 },
+      points: [
+        { x: 0.100049, y: 0.1 },
+        { x: 0.14996, y: 0.15 },
+        { x: 0.200047, y: 0.2 },
+      ],
+    });
+    expect(store.get(id)?.points?.[1]).toEqual({ x: 0.15, y: 0.15 });
+  });
+
+  it('hit-tests and marquees on the exact bounds, not the rounded ones', () => {
+    const store = big();
+    const id = store.add({
+      target: 'big',
+      kind: 'rect',
+      frac: { x: 0.25004, y: 0.25, width: 0.1, height: 0.1 },
+    });
+    expect(store.get(id)?.frac.x).toBe(0.25);
+    expect(store.hitTest('big', { x: 0.25002, y: 0.3 })).toHaveLength(0);
+    expect(store.hitTest('big', { x: 0.25006, y: 0.3 }).map((a) => a.id)).toEqual([id]);
+    // The mark's right edge is at 0.35004, which rounds to 0.35.
+    expect(store.within('big', { x: 0.2, y: 0.2, width: 0.15002, height: 0.2 })).toHaveLength(0);
+    expect(store.within('big', { x: 0.2, y: 0.2, width: 0.15004, height: 0.2 })).toHaveLength(1);
+  });
+
+  it('keeps a mark a marquee shares an edge with, through the round trip to world units', () => {
+    const store = createMarkStore({ targets: () => [{ id: 't', content: { width: 3, height: 7 } }] });
+    const frac = { x: 0.1, y: 0.3, width: 0.7, height: 0.1 };
+    store.add({ target: 't', kind: 'rect', frac });
+    expect(store.within('t', frac)).toHaveLength(1);
+    expect(store.hitTest('t', { x: 0.1, y: 0.3 })).toHaveLength(1);
+    expect(store.hitTest('t', { x: 0.8, y: 0.4 })).toHaveLength(1);
+  });
+});

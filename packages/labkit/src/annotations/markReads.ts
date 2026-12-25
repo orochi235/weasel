@@ -4,7 +4,7 @@ import { sceneBoxOf } from './markContent';
 import { markIdOf, splitMarkId } from './markId';
 import type { MarkPose, MarkScene } from './markScenes';
 import { settledMarkData } from './markShape';
-import type { Annotation, AnnotationTargetInfo } from './types';
+import type { Annotation, AnnotationTargetInfo, FracRect } from './types';
 
 type Content = { width: number; height: number };
 
@@ -22,12 +22,21 @@ export interface FoundMark {
   scene: MarkScene;
 }
 
+/** A mark's exact bounds, as fractions of its target's content box before any rounding, beside the public
+ *  `Annotation`, rounded once from them. A spatial test reads `exact`; only what it returns is rounded. */
+export interface PlacedMark {
+  exact: FracRect;
+  annotation: Annotation;
+}
+
 /** The store's answers about its scenes, in fractions of a target's content box. */
 export interface MarkReads {
   /** One mark as the public `Annotation`, or undefined. */
   project(target: string, node: string): Annotation | undefined;
   /** A target's marks in paint order. */
   marksOn(target: string): Annotation[];
+  /** A target's marks in paint order, each with its exact bounds. */
+  placedOn(target: string): PlacedMark[];
   /** Every mark on every live target. */
   all(): Annotation[];
   /** Every target with a scene, in declaration order, then any whose target
@@ -40,7 +49,7 @@ export interface MarkReads {
 }
 
 export function createMarkReads({ scenes, targets, contentOf }: MarkReadsOptions): MarkReads {
-  const project = (target: string, node: string): Annotation | undefined => {
+  const place = (target: string, node: string): PlacedMark | undefined => {
     const scene = scenes.get(target);
     const found = scene?.get(asNodeId(node));
     if (!scene || !found) return undefined;
@@ -48,13 +57,24 @@ export function createMarkReads({ scenes, targets, contentOf }: MarkReadsOptions
     const content = sceneBoxOf(scene) ?? contentOf(target);
     const pose = found.pose as MarkPose;
     const { shape, ...data } = settledMarkData(found.data, pose, content);
-    const frac = roundFrac(worldToFrac(pose, content));
+    const exact = worldToFrac(pose, content);
+    // Vertices come from the exact box and are rounded once, as the box is: rebuilt from a rounded box they would
+    // carry its rounding error, scaled, into their own.
     const points =
       data.kind === 'point'
-        ? [{ x: frac.x, y: frac.y }]
-        : shape && roundPoints(fromShape(shape, frac));
-    return { ...data, target, id: markIdOf(target, node), frac, ...(points ? { points } : {}) };
+        ? roundPoints([{ x: exact.x, y: exact.y }])
+        : shape && roundPoints(fromShape(shape, exact));
+    const annotation = {
+      ...data,
+      target,
+      id: markIdOf(target, node),
+      frac: roundFrac(exact),
+      ...(points ? { points } : {}),
+    };
+    return { exact, annotation };
   };
+  const project = (target: string, node: string): Annotation | undefined =>
+    place(target, node)?.annotation;
 
   const liveTargets = (): string[] => {
     const declared = targets().map((t) => t.id);
@@ -62,16 +82,17 @@ export function createMarkReads({ scenes, targets, contentOf }: MarkReadsOptions
     return [...declared, ...rest];
   };
 
-  const marksOn = (target: string): Annotation[] => {
+  const placedOn = (target: string): PlacedMark[] => {
     const scene = scenes.get(target);
     if (!scene) return [];
-    const out: Annotation[] = [];
+    const out: PlacedMark[] = [];
     for (const id of scene.renderOrder()) {
-      const a = project(target, String(id));
-      if (a) out.push(a);
+      const m = place(target, String(id));
+      if (m) out.push(m);
     }
     return out;
   };
+  const marksOn = (target: string): Annotation[] => placedOn(target).map((m) => m.annotation);
 
   const nodeOf = (id: string): FoundMark | undefined => {
     const parts = splitMarkId(id);
@@ -96,6 +117,7 @@ export function createMarkReads({ scenes, targets, contentOf }: MarkReadsOptions
   return {
     project,
     marksOn,
+    placedOn,
     all: () => liveTargets().flatMap(marksOn),
     liveTargets,
     nodeOf,

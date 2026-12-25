@@ -1,6 +1,6 @@
 import { createEmitter } from '@weasel-js/registry';
 import { isRecord, setOwn } from '../config/path';
-import { fracContains, fracEncloses } from './frac';
+import { FRAC_SLACK, fracContains, fracEncloses } from './frac';
 import { MarkHistory, markHistoryOf, markUndo } from './history';
 import { fitMarksToContent } from './markContent';
 import { splitMarkId } from './markId';
@@ -133,7 +133,7 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
     if (scene) fitMarksToContent(scene, content);
     return content;
   };
-  const { project, marksOn, all } = reads;
+  const { project, all } = reads;
 
   return {
     openScene,
@@ -149,14 +149,27 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
       return q ? all().filter((a) => matchesQuery(a, q)) : all();
     },
 
+    // Decided on each mark's exact bounds; only what is returned is rounded.
     hitTest(target, pt: FracPoint, tol = 0) {
-      return marksOn(target)
-        .filter((a) => fracContains(a.frac, pt, tol))
+      return reads
+        .placedOn(target)
+        .filter((m) => fracContains(m.exact, pt, tol + FRAC_SLACK))
+        .map((m) => m.annotation)
         .reverse();
     },
 
     within(target, box: FracRect) {
-      return marksOn(target).filter((a) => fracEncloses(box, a.frac));
+      const s = FRAC_SLACK;
+      const widened = {
+        x: box.x - s,
+        y: box.y - s,
+        width: box.width + 2 * s,
+        height: box.height + 2 * s,
+      };
+      return reads
+        .placedOn(target)
+        .filter((m) => fracEncloses(widened, m.exact))
+        .map((m) => m.annotation);
     },
 
     isStale(a, config) {
