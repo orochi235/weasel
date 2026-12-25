@@ -12,7 +12,8 @@
   "packages/core/src/core/pages/pagedFixture.ts",
   "packages/core/src/core/pages/pages.ts",
   "packages/core/src/core/pages/pagesLayer.ts",
-  "packages/core/src/core/pages/placeOnPages.ts"
+  "packages/core/src/core/pages/placeOnPages.ts",
+  "packages/core/src/core/pages/usePlacedPages.ts"
  ],
  "occasions": [
   {
@@ -92,6 +93,62 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1728172,
+   "minutes": 0.3555,
+   "at": "2026-12-24T04:26:03.800Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.32890299999999995,
+   "minutes": 1.4226666666666667,
+   "at": "2026-12-24T04:27:46.870Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.33871490000000004,
+   "minutes": 1.4683166666666667,
+   "at": "2026-12-24T04:29:21.189Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3018762,
+   "minutes": 1.28725,
+   "at": "2026-12-24T04:30:55.884Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.31787430000000005,
+   "minutes": 1.3326500000000001,
+   "at": "2026-12-24T04:32:21.159Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -238,7 +295,356 @@
     "packages/core/src/core/pages/pageEdits.ts",
     "packages/core/src/core/pages/placeOnPages.ts"
    ]
+  },
+  {
+   "id": "D7",
+   "claim": "Moving a page past a connector that spans pages changes the connector's stacking position, because orderPages recalculates page slots after every reorder",
+   "where": "packages/core/src/core/pages/pageEdits.ts:52 (orderPages)",
+   "severity": "medium",
+   "scenario": "With siblings [page A, connector, page B], moving B before A yields [page B, page A, connector], so the connector moves from the middle to the end",
+   "cause": "page slots recomputed after each scene.reorder, which shifts the intervening siblings",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D8",
+   "claim": "Moving one endpoint of a grouped connector to another page reparents the connector out of its user group to the run",
+   "where": "packages/core/src/core/pages/pagePlacement.ts:120 (rehomedFollowers)",
+   "severity": "medium",
+   "scenario": "A connector nested in a stationary user group has one endpoint moved from page A to page B while the other stays on A; it resolves to the run and is reparented there, so later group edits leave it behind",
+   "cause": "rehomedFollowers recursively collects followers inside stationary user groups",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Adding the first page to an empty page run leaves existing root artwork outside the pages, even with the pasteboard off",
+   "where": "packages/core/src/core/pages/pageEdits.ts:89 (setPages)",
+   "severity": "medium",
+   "scenario": "setPages(scene, { pages: [] }) creates a run with artwork left at the root; a later addPage adds the page without placing that artwork, and repeating the page update does not place it either",
+   "cause": "existing-run branch of setPages adds pages without placing the remaining roots",
+   "recurs": "D6",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     12
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D10",
+   "claim": "A box overlapping two pages by equal area can be assigned to the later page, because the tiebreak compares overlap width plus height",
+   "where": "packages/core/src/core/pages/pages.ts:116 (pageOfBounds)",
+   "severity": "low",
+   "scenario": "A box overlaps the first page by 10 × 10 and the second by 5 × 20; both areas are 100, but the second page wins with a span of 25 versus 20, changing page membership and clipping",
+   "cause": "span tiebreak applied to every equal-area tie, not only boxes with no area",
+   "recurs": "D3",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Explicit file page assignments are ignored for followers",
+   "where": "packages/core/src/core/pages/placeOnPages.ts:55 (destinations)",
+   "severity": "low",
+   "scenario": "A file supplies an existing page A as a connector's saved page through options.pageOf, while the connector follows two nodes landing on B. Placement puts the connector on B without reading its saved page. The option promises to put a named root on A at its existing world position.",
+   "size": "function",
+   "cause": "follower classification precedes the explicit page override",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Converting a scene to pages can fail on content in a lower locked layer",
+   "where": "packages/core/src/core/pages/pageNodes.ts:234 (createPageRun)",
+   "severity": "medium",
+   "scenario": "A scene has artwork on a bottom layer that the user locks, and an unlocked layer above it. setPages creates its structure on the upper layer via insertLayerOf. placeOnPages bypasses locks, but scene.move still rejects placing the bottom-layer artwork below its new parent's layer. The conversion fails despite placement explicitly supporting locked-layer artwork.",
+   "fix": [
+    "packages/core/src/core/scene/insertLayer.ts"
+   ],
+   "size": "function",
+   "cause": "default page layer chosen by insertion eligibility instead of layer ordering",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Initial page-run IDs can collide with initial artwork",
+   "where": "packages/core/src/core/pages/pageNodes.ts:274 (initialPageSpecs)",
+   "severity": "medium",
+   "scenario": "Use the sequential generateId pattern from scene.nodes.test.ts and supply initial artwork whose explicit ID is the first generated ID, plus pages with distinct IDs. The page run takes the artwork ID because the scene is still empty. createScene then rejects the initial artwork as a duplicate.",
+   "fix": [
+    "packages/core/src/core/scene/scene.ts"
+   ],
+   "size": "function",
+   "cause": "initial run ID generation does not reserve explicit initial node IDs",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Closing the pasteboard while changing layout places artwork using the old layout",
+   "where": "packages/core/src/core/pages/placeOnPages.ts:123 (placingOnPageRunWrite)",
+   "severity": "medium",
+   "scenario": "Two pages are side by side with the pasteboard enabled. Artwork just below A is off both pages, at a world position that will be inside B in a column layout. Set direction to column and pasteboard to false in one setPageRun call. Placement uses the still-horizontal page poses, assigns artwork to A and shifts it, then the layout pass puts B below A. The artwork should land on B at its existing position.",
+   "fix": [
+    "packages/core/src/core/pages/pageRunLayout.ts"
+   ],
+   "size": "design",
+   "cause": "placement reads page poses before the layout pass applies the new settings",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Placing artwork that already overlaps a page can move it",
+   "where": "packages/core/src/core/pages/placeOnPages.ts:68 (destinations)",
+   "severity": "medium",
+   "scenario": "With pasteboard off, an imported rectangle overlaps its assigned page by half a world unit. placeOnPages moves it another half unit into the page even though the placement rule says to shift only artwork wholly off its page. The same import preserves its position when the file explicitly records that page.",
+   "size": "line",
+   "cause": "minimum-overlap shift applied to artwork that already overlaps",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Closing the pasteboard leaves existing followers in the run after their targets join a page",
+   "where": "packages/core/src/core/pages/placeOnPages.ts:123 (placingOnPageRunWrite)",
+   "severity": "medium",
+   "scenario": "On a one-page scene with the pasteboard on, add two marks in the gap and a connector depending on both through addOnPages. The marks stay at the root and the connector goes into the run. Turn the pasteboard off. Both marks go onto the sole page, but the connector stays in the run because placement only considers root followers. It should join the page and inherit its clipping and movement.",
+   "fix": [
+    "packages/core/src/core/pages/pagePlacement.ts"
+   ],
+   "size": "function",
+   "cause": "placement computes follower destinations only for roots being placed",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A locked descendant prevents the page edit from deleting its page",
+   "where": "packages/core/src/core/pages/pageEdits.ts:103 (setPages)",
+   "severity": "medium",
+   "scenario": "Put artwork on page A and lock the artwork or its layer, then call removePage for A. The removal closure includes the artwork and removeMany checks its lock, so the page deletion throws. The documented page deletion removes everything on A and the nodes following it.",
+   "size": "line",
+   "cause": "cascading page removal uses ordinary node lock checks",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A page on a higher layer can make ordinary content impossible to place on it",
+   "where": "packages/core/src/core/pages/placeOnPages.ts:160 (moveIn)",
+   "severity": "medium",
+   "scenario": "Create a page run on an explicitly selected higher layer using createPageRun's layer option, then import a root on a lower layer whose bounds lie inside a page. Rebase succeeds and scene.move throws on the child-below-parent layer rule. The layer option and placement API together offer no destination or layer adjustment for this root.",
+   "fix": [
+    "packages/core/src/core/pages/pageNodes.ts"
+   ],
+   "size": "design",
+   "cause": "page destinations ignore the scene layer ordering invariant",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A grouped follower stays clipped to its group's page when its endpoints span pages",
+   "where": "packages/core/src/core/pages/placeOnPages.ts:55 (destinations)",
+   "severity": "medium",
+   "scenario": "Import a root group on A containing a connector that depends on a mark in that group and another root mark on B. Only roots are classified as followers, so the group lands on A and the connector remains in it, clipped at A's edge. The follower rule puts a connector spanning pages under the run. The placement code already traverses the descendants to preserve their world poses, but never computes a follower destination for them.",
+   "size": "function",
+   "cause": "follower classification visits only the roots being placed",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Replacing pages can delete the document before rejecting the new page list",
+   "where": "packages/core/src/core/pages/pageNodes.ts:303 (replacePages)",
+   "severity": "medium",
+   "scenario": "A caller uses replacePages on a populated scene without an enclosing batch and passes a page list with a duplicate id. Removal commits as its own edit before createPageRun validates the list and throws. The call leaves the document empty. Enclosing the replacement in its own batch would also let standalone successful calls undo the replacement in one step.",
+   "size": "function",
+   "cause": "deletion commits before validation and creation",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A rotated page is painted and picked as an upright rectangle",
+   "where": "packages/core/src/core/pages/pageNodes.ts:155 (placedPagesOf)",
+   "severity": "medium",
+   "scenario": "Use the default rigid scene composition and set a 200×100 page node's rotation to 90 degrees through scene.setPose. The page frame and clip turn around the center, but placedPagesOf drops the rotation. The sheets layer still paints the 200×100 upright rectangle and pageForPoint can select the page in an exposed corner outside its clip.",
+   "fix": [
+    "packages/core/src/core/pages/pages.ts",
+    "packages/core/src/core/pages/pagesLayer.ts",
+    "packages/core/src/core/pages/pagePlacement.ts",
+    "packages/core/src/core/pages/fitViewToPage.ts"
+   ],
+   "size": "design",
+   "cause": "placed page projection drops the composed frame",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
- "lines": 1166
+ "lines": 1166,
+ "reviewAt": "febf3febbdc1a26c2e747de854ab61e18483048a",
+ "fixMoves": [
+  {
+   "run": 489,
+   "after": 7,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "791b84386010a5931f510e727d7f54746e5385ca",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "791b84386010a5931f510e727d7f54746e5385ca",
+   "to": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "kept": 0.926,
+   "gained": 1
+  }
+ ]
 }

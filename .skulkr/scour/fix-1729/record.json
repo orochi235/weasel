@@ -1,0 +1,77 @@
+{
+ "run": 1729,
+ "areas": [
+  {
+   "area": "brush",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "54604eab5547159125fe1e5928492756ac25e4d2",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/brush/src/brushSize.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/toolOptions.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/brush/src/brushSize.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed d7f07660fa (guided)",
+       "sha": "d7f07660fa"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed d7f07660fa (guided)",
+       "sha": "d7f07660fa"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 4a36ef2b52 (guided)",
+       "sha": "4a36ef2b52"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1729-brush-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 2.7711335999999998,
+     "minutes": 22.102566666666668,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "54604eab5547159125fe1e5928492756ac25e4d2",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T03:04:49.686Z",
+ "finished": "2026-12-25T04:15:50.462Z",
+ "stopped": true,
+ "landing": "main merged 4a36ef2b52 by hand",
+ "landedAt": "2026-12-25T03:18:03.000Z"
+}

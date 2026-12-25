@@ -1,0 +1,411 @@
+{
+ "run": 1721,
+ "areas": [
+  {
+   "area": "ui.components.Along.textRuns",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bea7b6da84244e160eae2e24f7449ee4e91e5e4d",
+     "defects": [
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.module.css"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.module.css"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] (scour): fixed cd5a28514f (guided)",
+       "sha": "cd5a28514f"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed cd5a28514f (guided)",
+       "sha": "cd5a28514f"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed cd5a28514f (guided)",
+       "sha": "cd5a28514f"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed cd5a28514f (guided)",
+       "sha": "cd5a28514f"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed cd5a28514f (guided)",
+       "sha": "cd5a28514f"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed cd5a28514f (guided)",
+       "sha": "cd5a28514f"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed cd5a28514f (guided)",
+       "sha": "cd5a28514f"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] (scour): fixed 7ccd5a5512 (guided)",
+       "sha": "7ccd5a5512"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed cd5a28514f (guided)",
+       "sha": "cd5a28514f"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1721-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 3.8531410000000013,
+     "minutes": 150.29086666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Badge.bases",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 18,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bea7b6da84244e160eae2e24f7449ee4e91e5e4d",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/ChamferedRect.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/Polygon.tsx",
+        "packages/ui/src/components/Badge/bases/inscribedRect.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/useInsets.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/bases/Ribbon.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/RoundedRect.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/RoundedRect.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/inscribedRect.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/inscribedRect.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/RoundedRect.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/RoundedRect.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/bases/Quatrefoil.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/Quatrefoil.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/Quatrefoil.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/bases/OctantSpline.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/OctantSpline.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/bases/OctantBSpline.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/polygonSampler.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/bases/Puzzle.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 963597c84b (guided)",
+       "sha": "963597c84b"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 963597c84b (guided)",
+       "sha": "963597c84b"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 963597c84b (guided)",
+       "sha": "963597c84b"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 963597c84b (guided)",
+       "sha": "963597c84b"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 963597c84b (guided)",
+       "sha": "963597c84b"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 963597c84b (guided)",
+       "sha": "963597c84b"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 963597c84b (guided)",
+       "sha": "963597c84b"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 963597c84b (guided)",
+       "sha": "963597c84b"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 210d7968ed (guided)",
+       "sha": "210d7968ed"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 210d7968ed (guided)",
+       "sha": "210d7968ed"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 9e209fec2a (guided)",
+       "sha": "9e209fec2a"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 9e209fec2a (guided)",
+       "sha": "9e209fec2a"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed fdc1f566ee (guided)",
+       "sha": "fdc1f566ee"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed ad1f9f683d (guided)",
+       "sha": "ad1f9f683d"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed f141ee4216 (guided)",
+       "sha": "f141ee4216"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed a1d2104efd (guided)",
+       "sha": "a1d2104efd"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed d437fac974 (guided)",
+       "sha": "d437fac974"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 81838a6b75 (guided)",
+       "sha": "81838a6b75"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1721-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 7.7062820000000025,
+     "minutes": 150.37026666666668,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "bea7b6da84244e160eae2e24f7449ee4e91e5e4d",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T01:14:45.605Z",
+ "verifyRefused": "2026-12-25T03:22:28.561Z",
+ "landing": "main merged 8c452b1054 by hand",
+ "landedAt": "2026-12-25T03:29:23.000Z"
+}

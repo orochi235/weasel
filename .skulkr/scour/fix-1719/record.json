@@ -1,0 +1,359 @@
+{
+ "run": 1719,
+ "areas": [
+  {
+   "area": "devtools.views.registry",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2f04d32cc79fca96e79469315e30b1d610659f49",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/RegistryBrowser.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/RegistryBrowser.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/GestureRoute.stories.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/HistoryTable.tsx",
+        "packages/devtools/src/views/HistoryView.module.css"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/HistoryView.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/RegistryEntryDetail.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed e092e7c10e (guided)",
+       "sha": "e092e7c10e"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 71f585dc0d (guided)",
+       "sha": "71f585dc0d"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 41401dded6 (guided)",
+       "sha": "41401dded6"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed cd4165d1b6 (guided)",
+       "sha": "cd4165d1b6"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 4fe0094c48 (guided)",
+       "sha": "4fe0094c48"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed c7834dca92 (guided)",
+       "sha": "c7834dca92"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1719-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4541,
+       "total": 4541
+      },
+      "gui": true,
+      "tip": "6f5737aa59ecf80d22703aca9183031468b554f7"
+     },
+     "repairs": 0,
+     "costUsd": 2.4118448571428552,
+     "minutes": 122.28556666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "devtools.views.dispatch",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2f04d32cc79fca96e79469315e30b1d610659f49",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/DecisionPath.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+        "packages/routing/src/interactions/dispatcher/predict.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/TraceTable.module.css"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FrameView.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FrameView.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/devtools/src/views/FrameView.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FrameView.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/trace.ts",
+        "packages/devtools/src/page/handlers.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/trace.ts",
+        "packages/devtools/src/page/handlers.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.fixtures.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed f01b1577b6 (guided)",
+       "sha": "f01b1577b6"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed f01b1577b6 (guided)",
+       "sha": "f01b1577b6"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 8b01a94580 (guided)",
+       "sha": "8b01a94580"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 8b01a94580 (guided)",
+       "sha": "8b01a94580"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed eddfd9895f (guided)",
+       "sha": "eddfd9895f"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed eddfd9895f (guided)",
+       "sha": "eddfd9895f"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 4e58cf3223 (guided)",
+       "sha": "4e58cf3223"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 4e58cf3223 (guided)",
+       "sha": "4e58cf3223"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 19468b514c (guided)",
+       "sha": "19468b514c"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 19468b514c (guided)",
+       "sha": "19468b514c"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 19468b514c (guided)",
+       "sha": "19468b514c"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 9f50d3d7ab (guided)",
+       "sha": "9f50d3d7ab"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 9f50d3d7ab (guided)",
+       "sha": "9f50d3d7ab"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed ca570ba079 (guided)",
+       "sha": "ca570ba079"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 4e6f90c16c (guided)",
+       "sha": "4e6f90c16c"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1719-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4541,
+       "total": 4541
+      },
+      "gui": true,
+      "tip": "6f5737aa59ecf80d22703aca9183031468b554f7"
+     },
+     "repairs": 0,
+     "costUsd": 6.029612142857138,
+     "minutes": 122.33878333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "2f04d32cc79fca96e79469315e30b1d610659f49",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T00:52:02.985Z",
+ "verifyRefused": "2026-12-25T02:20:04.368Z",
+ "relanded": "2026-12-25T03:01:49.183Z",
+ "finished": "2026-12-25T04:15:46.476Z",
+ "stopped": true,
+ "landing": "main merged 6f5737aa59 by hand",
+ "landedAt": "2026-12-25T02:28:58.000Z"
+}

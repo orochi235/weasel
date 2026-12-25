@@ -43,6 +43,73 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.15589319999999998,
+   "minutes": 0.1197,
+   "at": "2026-12-24T06:16:54.698Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3594933,
+   "minutes": 1.3668,
+   "at": "2026-12-24T06:18:18.036Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4668871,
+   "minutes": 2.0842333333333336,
+   "at": "2026-12-24T06:20:25.620Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3123822,
+   "minutes": 1.0850333333333333,
+   "at": "2026-12-24T06:21:33.919Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.44205289999999997,
+   "minutes": 1.7484166666666667,
+   "at": "2026-12-24T06:23:21.488Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.36796569999999995,
+   "minutes": 1.2995666666666668,
+   "at": "2026-12-24T06:24:40.665Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -76,6 +143,240 @@
     "packages/core/src/canvas/deps/previewPaths.ts"
    ],
    "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Transform followers get the moved path in the wrong world position after a reparent, because the pending-batch recorder ignores parent changes and nodeAfter resolves the new pose through the old parent",
+   "where": "packages/core/src/canvas/deps/pathEditCommits.ts:136 (transformOps / writtenBy / nodeAfter)",
+   "severity": "medium",
+   "scenario": "A drag drops a linked path into a translated or rotated container; the follower gets the moved path in the wrong world position and its linked geometry ends up out of alignment",
+   "cause": "pending-batch recorder ignores parent changes",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/paths/nodeFrame.ts",
+    "packages/core/src/interactions/actions/poseFrame.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "Transform followers' ctx.node(id) reports the old data when the same transform clears it to null or undefined, because nodeAfter falls back with ?? to the committed payload",
+   "where": "packages/core/src/canvas/deps/pathEditCommits.ts:135 (nodeAfter)",
+   "severity": "low",
+   "scenario": "A transform's setData op sets a node's data to null or undefined; a path-edit extension's ctx.node(id) still reports the old payload and can write updates to other nodes from stale state",
+   "cause": "nullish fallback treats an explicit cleared value as unwritten",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Inserting into a container with a derived pose uses its stored frame instead of the derived one",
+   "where": "packages/core/src/canvas/deps/insertSite.ts:39 (siteIn)",
+   "severity": "medium",
+   "scenario": "Insert at a visible point in a frame-defining container whose derived pose translates it away from its stored pose. The local coordinates subtract the stored translation, then drawing composes the child with the derived translation. The new node lands offset from the insertion point.",
+   "size": "function",
+   "cause": "stored pose read for the insertion frame",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Path edit commits can resolve the path through a different parent frame from the one the edit extension uses",
+   "where": "packages/core/src/canvas/deps/pathEditCommits.ts:108 (reshapeOps)",
+   "severity": "medium",
+   "scenario": "With a framed group's pose temporarily overridden by animation, an extension computes a dependent child's replacement path in the document coordinates returned by finishCtx. Reshape inverts the group's effective, animated frame through nodeFrameOf. When the override clears, the stored child path is displaced by the difference between the two frames.",
+   "fix": [
+    "packages/core/src/domains/paths/nodeFrame.ts"
+   ],
+   "size": "function",
+   "cause": "effective frame used for a document-space write",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A retained camera API throws after the host removes its recenter callback",
+   "where": "packages/core/src/canvas/deps/view.ts:68 (useViewDepSource)",
+   "severity": "medium",
+   "scenario": "A consumer keeps the returned ViewApi for a pending command and the host removes viewport.recenter before the command runs. Calling the retained object's recenter?.() passes the presence check, then the forwarder calls the latest undefined callback and throws. The same failure applies to other removed optional methods.",
+   "size": "function",
+   "cause": "optional method presence captured separately from its implementation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Inset-view actions pick targets using the surface view instead of the inset's own view",
+   "where": "packages/core/src/canvas/deps/nodeAtPoint.ts:25 (useNodeAtPointDepSource)",
+   "severity": "medium",
+   "scenario": "Drag a mark in a CanvasView that omits a layer painted by the surface. The move action's drop query uses the surface's pickEvery without the inset view, so a node on that omitted layer can become the drop target. The query should use the same view and layer gate as the gesture's hit test.",
+   "fix": [
+    "packages/core/src/canvas/useViewOwnDeps.ts",
+    "packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts"
+   ],
+   "size": "design",
+   "cause": "drop picker lacks gesture view context",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Keyboard context menus use the wrong camera in an inset view",
+   "where": "packages/core/src/canvas/deps/surface.ts:19 (useSurfaceDepSources)",
+   "severity": "medium",
+   "scenario": "Focus an off-center CanvasView and press Shift+F10 with no selection. The context-menu action obtains that view's world center through its view dep, then worldToClient projects it through the surface camera and surface origin. The menu should open at the inset's center.",
+   "fix": [
+    "packages/core/src/canvas/useViewOwnDeps.ts",
+    "packages/core/src/canvas/CanvasView.tsx"
+   ],
+   "size": "function",
+   "cause": "surface projection inherited by routed view",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Outline Stroke can collapse the fill it creates from a vertical line",
+   "where": "packages/core/src/canvas/deps/pathLeaf.ts:41 (storePiece)",
+   "severity": "medium",
+   "scenario": "Use the pen to commit an exactly vertical open path, whose pose comes from boundsOfPath in penCommit.ts. Run Outline Stroke with a visible centered stroke. The stroke outline has positive width, but the default rect descriptor multiplies the source width by extentScale(0, positiveWidth), which returns 1. The renderer fits the outline into a zero-width box and loses the stroke silhouette.",
+   "fix": [
+    "packages/core/src/core/geometry/poseDescriptor.ts"
+   ],
+   "size": "function",
+   "cause": "remapping cannot expand a zero source extent",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "One action registry change reaches devtools twice",
+   "where": "packages/core/src/canvas/deps/inspection.ts:110 (useCanvasInspection)",
+   "severity": "low",
+   "scenario": "With devtools attached to a SceneCanvas, register or tune an action. Inspection emits a registry event and subscribeInspection separately subscribes to the same action registry, so the devtools area listener receives two notifications for the same change.",
+   "fix": [
+    "packages/devtools/src/page/canvasSubscribe.ts"
+   ],
+   "size": "line",
+   "cause": "overlapping action registry subscriptions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Snap probes measure screen-sized ink with the root camera instead of the child view's own camera",
+   "where": "packages/core/src/canvas/deps/snap.ts:94 (useSnapDepSource)",
+   "severity": "medium",
+   "scenario": "Start a move in a CanvasView zoomed to 2× while the root camera is at 1×. For a mark with a screen-space stroke, the boxes supplied to the snap session come from the root ViewApi in useSceneStandardActions. inkBoxes converts the stroke to world extents using that root scale. The snap session uses the child camera for reach but can align the wrong ink edge because its probe measures a wider stroke than the child view draws.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts"
+   ],
+   "size": "function",
+   "cause": "snap box factory and snap reach resolve different cameras",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -94,7 +395,26 @@
     "at": "2026-11-25T21:13:54.991Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1775
  },
- "lines": 890
+ "lines": 890,
+ "reviewAt": "36791ba5979792316af70904ab407ca2a631b626",
+ "fixMoves": [
+  {
+   "run": 476,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "to": "36791ba5979792316af70904ab407ca2a631b626",
+   "kept": 0.966
+  }
+ ]
 }

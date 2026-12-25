@@ -7,6 +7,7 @@
   "packages/labkit/src/chrome/regions/ToolbarRegion.tsx",
   "packages/labkit/src/chrome/regions/ViewportRegion.less",
   "packages/labkit/src/chrome/regions/ViewportRegion.tsx",
+  "packages/labkit/src/chrome/regions/docked.ts",
   "packages/labkit/src/chrome/regions/groupsOf.ts",
   "packages/labkit/src/chrome/trialActions.tsx",
   "packages/labkit/src/chrome/types.ts"
@@ -67,6 +68,61 @@
    "at": "2026-12-05T22:01:18.020Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.34929,
+   "minutes": 1.5541833333333335,
+   "at": "2026-12-24T05:48:48.777Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3668456,
+   "minutes": 1.6545666666666667,
+   "at": "2026-12-24T05:50:35.526Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3018116,
+   "minutes": 1.1229166666666668,
+   "at": "2026-12-24T05:51:44.616Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.32705320000000004,
+   "minutes": 1.24835,
+   "at": "2026-12-24T05:53:00.781Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3091326,
+   "minutes": 1.2190166666666666,
+   "at": "2026-12-24T05:54:18.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -354,6 +410,292 @@
      5
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A conditional viewport contribution that renders nothing leaves a visible empty overlay.",
+   "where": "packages/labkit/src/chrome/regions/ViewportRegion.tsx:38 (ViewportRegion)",
+   "severity": "medium",
+   "scenario": "An instrument supplies a viewport render callback that returns null until its view is ready, with no other viewport controls. The region still draws the padded, bordered overlay with an empty flex item and announces a View toolbar. It should draw no overlay until there is a control.",
+   "fix": [
+    "packages/labkit/src/chrome/regions/ViewportRegion.tsx"
+   ],
+   "size": "function",
+   "cause": "presence checked before rendering contributions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A title-bar contribution that renders nothing still consumes drag space.",
+   "where": "packages/labkit/src/chrome/regions/TitleBarRegion.tsx:22 (renderEntry)",
+   "severity": "low",
+   "scenario": "A conditional lead render contribution returns null while a neighboring lead command still draws. The empty span is still a flex item, so it adds a gap in the lead controls. The enclosing span also stops title-bar presses on that space. A hidden contribution should occupy no cell.",
+   "fix": [
+    "packages/labkit/src/chrome/regions/TitleBarRegion.tsx"
+   ],
+   "size": "function",
+   "cause": "unconditional render wrapper",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A toolbar contribution that renders nothing still creates a group.",
+   "where": "packages/labkit/src/chrome/regions/ToolbarRegion.tsx:105 (ToolbarRegion)",
+   "severity": "low",
+   "scenario": "A toolbar has normal commands and an end contribution whose render callback returns null while its command is unavailable. The empty item still produces a group and triggers far-end spacing. If the hidden contribution is the only one, the toolbar itself still mounts. Only visible entries should contribute cells and groups.",
+   "fix": [
+    "packages/labkit/src/chrome/regions/ToolbarRegion.tsx",
+    "packages/labkit/src/chrome/regions/ViewportRegion.tsx"
+   ],
+   "size": "function",
+   "cause": "grouping before evaluating render callbacks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Copy settings omits inherited values that are still at their defaults.",
+   "where": "packages/labkit/src/chrome/trialActions.tsx:56 (settingsJson)",
+   "severity": "medium",
+   "scenario": "Use the grid alias from trialActions.test.ts with a fresh lab whose over store is empty. Settings shows Grid enabled from the inherited schema's true default, but Copy settings emits an empty object. Changing Grid to false makes the key appear. The copy should include the effective value in both cases.",
+   "fix": [
+    "packages/labkit/src/chrome/trialActions.tsx"
+   ],
+   "size": "function",
+   "cause": "copying stored over values without applying schema defaults",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A status render that returns boolean true leaves an empty readout cell.",
+   "where": "packages/labkit/src/chrome/regions/StatusRegion.tsx:51 (cellOf)",
+   "severity": "low",
+   "scenario": "A status contribution uses a boolean guard such as `render: c => c.zoom === null || <ZoomReadout />`. In a trial without a camera, React draws no body for true, but the bar still draws the empty readout cell, including any divider it adds beside other readouts. Both boolean results should be treated as empty.",
+   "fix": [
+    "packages/labkit/src/chrome/regions/StatusRegion.tsx"
+   ],
+   "size": "line",
+   "cause": "filtering only one boolean value",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The sidebar can tear out a section declared dock-only.",
+   "where": "packages/labkit/src/chrome/regions/docked.ts:6 (canUndock)",
+   "severity": "medium",
+   "scenario": "A custom sidebar contribution calls the documented ctx.undockPanel API for a section declared with undockable: false. The built-in control respects the flag, but canUndock still publishes the section as a workspace panel and isDocked removes it from the sidebar once its id is stored. Both paths should honor the section's opt-out, including when reloading a previously torn-out section that has since become dock-only.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialPanels.ts",
+    "packages/labkit/src/trial/sectionBodies.tsx",
+    "packages/labkit/src/trial/useTrialChromeContext.ts",
+    "packages/labkit/src/chrome/regions/docked.ts",
+    "packages/labkit/src/chrome/regions/SidebarRegion.tsx"
+   ],
+   "size": "function",
+   "cause": "docking predicates ignore the section's undockable flag",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Copy settings and the settings panel resolve auto values against different config, so the copied values can differ from those shown.",
+   "where": "packages/labkit/src/chrome/trialActions.tsx:51 (settingsJson)",
+   "severity": "medium",
+   "scenario": "A config drawn over app preferences has an auto spacing resolver that returns 12 when config.compact is true and 24 otherwise. With compact true in the lab's over store and no instrument report, the Settings panel receives settingsConfig(ctx) before resolving auto and shows 12. Copy resolves against ctx.config before merging over values, so the JSON contains spacing 24 beside compact true. The two surfaces should resolve the same value.",
+   "fix": [
+    "packages/labkit/src/chrome/builtins.tsx"
+   ],
+   "size": "function",
+   "cause": "over values merge on opposite sides of auto resolution",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Render contributions still participate in the bar layout they are documented to bypass.",
+   "where": "packages/labkit/src/chrome/types.ts:136 (TrialContribution)",
+   "severity": "low",
+   "scenario": "A toolbar contribution uses render for a custom control and shares a group with an end-marked item. The documented layout opt-out suggests the control is independent of that group's placement, but ToolbarRegion buckets it with the item and moves both behind the same spacer. The guide and type documentation should describe which layout decisions still apply.",
+   "fix": [
+    "packages/labkit/docs/guides/1-recipes.md"
+   ],
+   "size": "line",
+   "cause": "the render contract conflates custom content with placement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A toolbar region override can interpret a status readout as a command.",
+   "where": "packages/labkit/src/chrome/regions/ToolbarRegion.tsx:65 (renderEntry)",
+   "severity": "low",
+   "scenario": "A consumer passes its typed trial contributions to the exported ToolbarRegion and sets region=\"status\" while wiring a custom shell. The props accept the array and region string. A status item supplies no icon or onActivate, so the renderer builds an invalid button and its press attempts to call undefined. The region and item types should reject this combination.",
+   "fix": [
+    "packages/labkit/src/chrome/types.ts",
+    "packages/labkit/src/chrome/regions/ToolbarRegion.tsx"
+   ],
+   "size": "design",
+   "cause": "arbitrary region name is independent of item type",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A section pinned by a new configuration can reopen in its old workspace panel.",
+   "where": "packages/labkit/src/chrome/regions/docked.ts:6 (canUndock, isDocked)",
+   "severity": "medium",
+   "scenario": "Tear out Notes, save the lab, then reopen it after the instrument changes the same section to undockable: false because it now depends on being beside the trial. The saved id still makes isDocked exclude it from the sidebar and canUndock still publishes it to the workspace. The section should appear beside the trial under its current declaration.",
+   "fix": [
+    "packages/labkit/src/chrome/regions/docked.ts",
+    "packages/labkit/src/trial/TrialChrome.tsx"
+   ],
+   "size": "function",
+   "cause": "placement checks ignore the current section's undock policy",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An earlier clipboard attempt that settles late can overwrite the result shown for a later copy attempt.",
+   "where": "packages/labkit/src/chrome/trialActions.tsx:69 (CopySettings)",
+   "severity": "low",
+   "scenario": "Click Copy settings twice while the first clipboard write is pending. If the retry succeeds and the first attempt subsequently reports failure, the button reads Copy failed even though the most recent copy took. The button should reflect the latest attempt.",
+   "fix": [
+    "packages/labkit/src/chrome/trialActions.tsx"
+   ],
+   "size": "function",
+   "cause": "asynchronous completions update the same state without tracking which attempt they belong to",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -372,8 +714,28 @@
     "at": "2026-11-26T05:08:56.181Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2483
  },
  "lines": 770,
- "firstArea": "labkit.chrome_3"
+ "firstArea": "labkit.chrome_3",
+ "reviewAt": "bf7a86fb431d6e6157f80762079662c171987bfd",
+ "fixMoves": [
+  {
+   "run": 500,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "5e7d671368c8ed34c41c8a89316304f59fc5701e",
+   "to": "bf7a86fb431d6e6157f80762079662c171987bfd",
+   "kept": 0.97,
+   "gained": 1
+  }
+ ]
 }

@@ -5,6 +5,7 @@
   "packages/diagram/src/connect.ts",
   "packages/diagram/src/connectTargets.ts",
   "packages/diagram/src/connectorTool.ts",
+  "packages/diagram/src/containerLadder.ts",
   "packages/diagram/src/contribution.ts",
   "packages/diagram/src/dataClusters.ts",
   "packages/diagram/src/dataColors.ts",
@@ -23,6 +24,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3151172,
+   "minutes": 1.2097499999999999,
+   "at": "2026-12-24T02:26:05.097Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3493721,
+   "minutes": 1.4495,
+   "at": "2026-12-24T02:27:34.460Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3644289,
+   "minutes": 1.6239999999999999,
+   "at": "2026-12-24T02:29:18.474Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3642504,
+   "minutes": 1.5987999999999998,
+   "at": "2026-12-24T02:31:00.052Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.46314429999999995,
+   "minutes": 1.8041666666666667,
+   "at": "2026-12-24T02:32:51.879Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -192,6 +248,369 @@
      10
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "Body connections can switch sides on release when ports are filtered",
+   "where": "packages/diagram/src/connectTargets.ts:204 (portFor)",
+   "severity": "medium",
+   "scenario": "Hide a rectangle's east port with showsPort, then drag onto its body from the east with the pointer outside all snap radii. The preview chooses among the remaining ports, but the committed body end carries no port or filter and edgeRouter chooses the east port when it resolves the same aim.",
+   "fix": [
+    "packages/diagram/src/connect.ts",
+    "packages/diagram/src/edge.ts",
+    "packages/diagram/src/edgeTrait.ts"
+   ],
+   "size": "design",
+   "cause": "preview-only port filtering",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A deleted source can still be used to commit a connector",
+   "where": "packages/diagram/src/connect.ts:313 (onEnd)",
+   "severity": "medium",
+   "scenario": "Delete the source through an external scene edit while the connector tool is dragging, then release over a valid second node. The target resolver only validates that second node and commitEdgeToScene sends an add with the deleted ID in dependsOn. The default edge router needs both dependencies and cannot draw that edge. The drag should stop committing when its source disappears.",
+   "fix": [
+    "packages/diagram/src/connectTargets.ts"
+   ],
+   "size": "function",
+   "cause": "source validity captured only at press",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An unknown router key can preview with a different router from the committed edge",
+   "where": "packages/diagram/src/connect.ts:271 (createConnectAction)",
+   "severity": "medium",
+   "scenario": "Supply a registry with a custom straight entry, configure router to a saved key absent from that registry, and provide the matching edgeDerivePath. The preview uses the registry's straight entry, while the committed edge resolves the missing key to the built-in straight router.",
+   "fix": [
+    "packages/diagram/src/edge.ts"
+   ],
+   "size": "line",
+   "cause": "separate router fallback rules",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A body that cannot accept connectors masks a connectable body underneath",
+   "where": "packages/diagram/src/connectTargets.ts:156 (bodyEndAt)",
+   "severity": "medium",
+   "scenario": "Overlap two participants, then use showsPort to hide every port on the top one. A body drag or drop in the overlap outside port snap range finds the top body, discards it and stops. The lower participant is the topmost eligible body and should remain reachable there.",
+   "fix": [
+    "packages/diagram/src/connectTargets.ts"
+   ],
+   "size": "function",
+   "cause": "eligibility checked after picking the top hit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A refusal outlines the unrotated box of a rotated target",
+   "where": "packages/diagram/src/connectTargets.ts:84 (refusalMarks)",
+   "severity": "low",
+   "scenario": "Have canConnect return a reason when dropping on a long, narrow participant rotated 90 degrees. The target is hit in its rotated position, but the refusal outline is a horizontal rectangle across the vertical participant.",
+   "fix": [
+    "packages/diagram/src/connectTargets.ts"
+   ],
+   "size": "function",
+   "cause": "refusal outline omits the pose rotation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Auto-placed members of boxed regions can overlap each other's outside labels",
+   "where": "packages/diagram/src/dataContainerPlace.ts:30 (seedRows)",
+   "severity": "medium",
+   "scenario": "Put two nodes with outside text margins in a fixed container without giving either node an at. The row packs their bare widths and heights and never adds each new footprint to the occupied list. A right margin larger than the placement padding extends into the next node, while the same margin is respected for a node with an authored at.",
+   "fix": [
+    "packages/diagram/src/dataContainerPlace.ts"
+   ],
+   "size": "function",
+   "cause": "auto placement advances by bare body dimensions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A short explicit lane can grow its pool a second time after layout",
+   "where": "packages/diagram/src/dataContainers.ts:143 (laneSizes)",
+   "severity": "medium",
+   "scenario": "Give a pool height 200 with one lane sized 20 and one with no size. Layout sees a height of 220 because the explicit lane is raised to the 40-unit minimum after the other lane has been allotted 180. Placement divides the 220-unit pool again using the original explicit size of 20, yielding 40 plus 200 and painting a 240-unit pool. That final box can overlap everything the layout put immediately after it.",
+   "fix": [
+    "packages/diagram/src/dataContainers.ts"
+   ],
+   "size": "line",
+   "cause": "lane sharing subtracts explicit sizes before clamping them",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Custom participant readers are dropped by the default connect commit",
+   "where": "packages/diagram/src/connect.ts:264 (createConnectAction)",
+   "severity": "medium",
+   "scenario": "Supply a read callback for application nodes whose diagram traits are stored outside the default data field. Their ports appear and the drag previews normally. Release creates an edge whose default derive path reads the standard trait field and cannot resolve the ports, so the edge disappears. The default commit needs the same reader or an explicit requirement for a matching derive path.",
+   "size": "design",
+   "cause": "reader omitted from commit configuration",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An allowed same-node body connection previews without its self-loop",
+   "where": "packages/diagram/src/connectTargets.ts:246 (preview)",
+   "severity": "medium",
+   "scenario": "In a state-machine editor, set canConnect to permit self-transitions and drag from a state's body back into its interior. With a straight router the preview resolves the two ends against the same center and supplies no bend, while the committed route picks loop ports and an outside waypoint. The preview should show the loop the release will produce.",
+   "fix": [
+    "packages/diagram/src/edge.ts"
+   ],
+   "size": "function",
+   "cause": "preview bypasses self-loop resolution",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The ambient ports contribution silently accepts a body-start option it cannot route",
+   "where": "packages/diagram/src/contribution.ts:67 (createDiagramPortsContribution)",
+   "severity": "low",
+   "scenario": "Pass startFrom: 'body' in the contribution's declared options and start a drag at a node's center. The contribution is eligible only for a port-layer claim and its drag binding also requires a port, so the action never receives the press. The contribution's type should exclude this option if it only supports port presses.",
+   "size": "design",
+   "cause": "action options exposed beyond binding capabilities",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Minimum lane sizes can expand a pool even when its lanes fit",
+   "where": "packages/diagram/src/dataContainers.ts:141 (laneSizes)",
+   "severity": "medium",
+   "scenario": "Give a vertical pool height 200, one lane size 30 and one lane without a size. The first lane floors to 40, but the second already took 170 based on the raw size of 30, so poolBoxFor expands the pool to 210. The two lanes fit at 40 and 160, preserving the authored pool height.",
+   "size": "line",
+   "cause": "remaining room computed before lane minimums",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Hiding a participant's port affordances leaves those ports available as drop targets",
+   "where": "packages/diagram/src/contribution.ts:65 (createDiagramPortsContribution)",
+   "severity": "medium",
+   "scenario": "Pass shows to hide all port chrome on a read-only class of diagram nodes while keeping those nodes in participants. Drag from a visible port toward a hidden one. The port layer honors shows, but the action's target resolver only applies offersPorts and showsPort, so the connector snaps to and commits on an invisible port. Grab and drop eligibility should agree for this contribution.",
+   "fix": [
+    "packages/diagram/src/connect.ts",
+    "packages/diagram/src/connectTargets.ts",
+    "packages/diagram/src/portAffordance.ts"
+   ],
+   "size": "design",
+   "cause": "node visibility predicate consumed only by chrome",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Pool and plain container options accept fields that their role silently ignores",
+   "where": "packages/diagram/src/dataContainers.ts:67 (resolveContainers)",
+   "severity": "low",
+   "scenario": "A typed pool accepts members or reorder, but membership is read only from its lanes and reorder is discarded. A typed plain container accepts lanes and axis, but its lanes are discarded and its axis is fixed to y. Role-specific variants would reject these ignored fields at the declaration.",
+   "fix": [
+    "packages/diagram/src/dataTypes.ts"
+   ],
+   "size": "design",
+   "cause": "the data type shares role-specific options between variants",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A fitted region inside a lane can begin over the lane header",
+   "where": "packages/diagram/src/dataContainerPlace.ts:126 (placeContainers)",
+   "severity": "medium",
+   "scenario": "Put a fitted container with one unpositioned node inside a lane. The node seeds one pad below the lane body's top, then the fitted box extends above it by its own header height plus that pad. For a lane with a top header, the fitted container extends into or across the lane header even though its whole footprint should seat in the lane body.",
+   "size": "function",
+   "cause": "descendant seating ignores fitted ancestor insets",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Fitted containers can overlap their siblings after seeding",
+   "where": "packages/diagram/src/dataContainerPlace.ts:126 (placeContainers)",
+   "severity": "medium",
+   "scenario": "Inside a fixed-size container, put a fitted container with one unpositioned node and put another unpositioned node directly under the fixed-size container. When the fitted member is seeded on the row below the other node, their boxes start one pad apart. The fitted container then expands upward by the header plus padding, covering the other node. Placement should reserve its fitted bounds.",
+   "size": "function",
+   "cause": "fitted container insets are ignored during seeding",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -309,8 +728,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 5392
  },
  "lines": 1399,
- "firstArea": "diagram.part1_3"
+ "firstArea": "diagram.part1_3",
+ "reviewAt": "00ac5dc26fcd296584fc29787cdfbe00dc82d011",
+ "fixMoves": [
+  {
+   "run": 606,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "to": "00ac5dc26fcd296584fc29787cdfbe00dc82d011",
+   "kept": 0.893,
+   "gained": 1
+  }
+ ]
 }

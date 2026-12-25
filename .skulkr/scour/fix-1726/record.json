@@ -1,0 +1,502 @@
+{
+ "run": 1726,
+ "areas": [
+  {
+   "area": "diagram.body",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/body.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/bodyFit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed c275478bec (guided)",
+       "sha": "c275478bec"
+      },
+      {
+       "id": "D24",
+       "verdict": "question",
+       "line": "[D24] (scour): question (The reported case no longer reproduces: e9735d7b8e (2026-12-24, diagram.outlines D16) already lays a tall bar's label out at its right, and bodyFit.test.ts grows 10x80, 64x100 and 10x400 labeled bars to fit. The ruling reverses that (a strip under a labeled tall bar, an unlabeled one keeping its full length), but an OutlineDef is a pure function of the bounds (path, solid, content, boxForContent), with no way to know whether its node has a label; the bar's painted length, its silhouette, picking and port positions all come from it through ~38 call sites. Doing it means either threading a 'labeled' flag through the outline API and every caller, or a geometry-only proxy (e.g. a strip whenever the tall box is wider than the bar), which would shorten some unlabeled forks. Which: thread label presence into outlines, accept the proxy, or keep the beside-the-bar layout D16 chose?)",
+       "sha": null
+      }
+     ],
+     "commits": 24,
+     "branch": "scour1726-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 0.7129615612903227,
+     "minutes": 80.40555,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram.connectors",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/connect.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edge.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/connect.ts",
+        "packages/diagram/src/edge.ts",
+        "packages/diagram/src/edgeTrait.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edge.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/connectTargets.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/connectTargets.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/connectTargets.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/dataContainerPlace.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/dataContainerPlace.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/dataContainerPlace.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/dataContainers.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/dataContainers.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/contribution.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/dataTypes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 02b4e6fbcd (guided)",
+       "sha": "02b4e6fbcd"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 02b4e6fbcd (guided)",
+       "sha": "02b4e6fbcd"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 02b4e6fbcd (guided)",
+       "sha": "02b4e6fbcd"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 02b4e6fbcd (guided)",
+       "sha": "02b4e6fbcd"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 92848f3d17 (guided)",
+       "sha": "92848f3d17"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 73d6ff195e (guided)",
+       "sha": "73d6ff195e"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 43aa703882 (guided)",
+       "sha": "43aa703882"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed c563ff4da1 (guided)",
+       "sha": "c563ff4da1"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed c563ff4da1 (guided)",
+       "sha": "c563ff4da1"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed c563ff4da1 (guided)",
+       "sha": "c563ff4da1"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed d72628d834 (guided)",
+       "sha": "d72628d834"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed d72628d834 (guided)",
+       "sha": "d72628d834"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed a3119ec895 (guided)",
+       "sha": "a3119ec895"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed d344a002d9 (guided)",
+       "sha": "d344a002d9"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour1726-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 9.981461858064517,
+     "minutes": 80.44353333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram.effect.audio",
+   "ledgerCommit": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/audio/liveSync.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/audio/liveSync.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/liveSync.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/liveSync.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/liveSync.ts",
+        "packages/audio/src/graph/createAudioGraph.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/liveSync.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/liveCore.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/liveRunner.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/liveCore.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/liveCore.ts",
+        "packages/diagram/src/effect/audio/liveTransport.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/plan.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/plan.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/plan.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/plan.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/audio/livePreviews.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/audio/useLiveAudioRunner.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed af416c7c4c (guided)",
+       "sha": "af416c7c4c"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed af416c7c4c (guided)",
+       "sha": "af416c7c4c"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed af416c7c4c (guided)",
+       "sha": "af416c7c4c"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed af416c7c4c (guided)",
+       "sha": "af416c7c4c"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed ca4816c371 (guided)",
+       "sha": "ca4816c371"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 06c5b7d687 (guided)",
+       "sha": "06c5b7d687"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 3f0f5731f2 (guided)",
+       "sha": "3f0f5731f2"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 3f0f5731f2 (guided)",
+       "sha": "3f0f5731f2"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed ff59539c21 (guided)",
+       "sha": "ff59539c21"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed ff59539c21 (guided)",
+       "sha": "ff59539c21"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed d93418aa02 (guided)",
+       "sha": "d93418aa02"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed d93418aa02 (guided)",
+       "sha": "d93418aa02"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed d93418aa02 (guided)",
+       "sha": "d93418aa02"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed d93418aa02 (guided)",
+       "sha": "d93418aa02"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed c6b129e247 (guided)",
+       "sha": "c6b129e247"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 443b4ebfc6 (guided)",
+       "sha": "443b4ebfc6"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour1726-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 11.407384980645164,
+     "minutes": 80.47493333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T02:09:04.629Z",
+ "finished": "2026-12-25T04:15:47.337Z",
+ "stopped": true,
+ "landing": "main merged b69cfb9ee5 by hand",
+ "landedAt": "2026-12-25T03:11:28.000Z"
+}

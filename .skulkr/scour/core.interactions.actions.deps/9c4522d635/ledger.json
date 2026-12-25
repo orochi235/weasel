@@ -52,6 +52,39 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3816047,
+   "minutes": 1.5753,
+   "at": "2026-12-24T03:24:15.994Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3629675,
+   "minutes": 1.5223,
+   "at": "2026-12-24T03:25:53.297Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3170225,
+   "minutes": 1.0527499999999999,
+   "at": "2026-12-24T03:26:59.706Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -87,8 +120,181 @@
      2
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Moving an implicit anchor can reopen its closed curve",
+   "where": "packages/core/src/interactions/actions/edit-anchors/geometry.ts:120 (translateAnchor)",
+   "severity": "medium",
+   "scenario": "For a path such as `M0 0 Q5 10 0 0 Z L10 0`, translating the implicit start of the line changes the shared M coordinate alone. The preceding quadratic still ends at the old point, so Z acquires a straight closing edge and enumeration now exposes an extra anchor. An edit of the shared point should preserve the closed curve's coincident endpoints and anchor numbering.",
+   "fix": [
+    "packages/core/src/interactions/actions/edit-anchors/geometry.test.ts"
+   ],
+   "size": "function",
+   "cause": "shared opening coordinate loses closing endpoint association",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Moving a group between pages bypasses admission for its nested followers",
+   "where": "packages/core/src/interactions/actions/admitsChild.ts:33 (followerPages)",
+   "severity": "medium",
+   "scenario": "On page 1, group a connector with one of its endpoint shapes, leaving its other endpoint beside the group. Drag the group to page 2. The admission check only evaluates the group's own dependsOn, so it admits the group even though the connector now spans pages and belongs in the run. The follower rehoming pass skips the moving group's entire subtree, leaving the connector on page 2.",
+   "fix": [
+    "packages/core/src/core/pages/pagePlacement.ts"
+   ],
+   "size": "design",
+   "cause": "follower validation examines only moved roots",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Batched moves add a parent and child translation together, so the child moves twice",
+   "where": "packages/core/src/interactions/actions/moveNodes.ts:127 (moveEachOps)",
+   "severity": "medium",
+   "scenario": "Pass a frame group with dx 10 as the first entry and its child with dx 20 as the second. The first target list contains only the group, leaving the child unclaimed. The second list writes the child 20 units in its stored frame, and the parent carries it another 10 units. The documented first-entry rule promises 10 units for the child.",
+   "fix": [
+    "packages/core/src/interactions/actions/moveNodes.test.ts"
+   ],
+   "size": "function",
+   "cause": "deduplication tracks pose writes instead of carried nodes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Admission can throw when the destination was removed",
+   "where": "packages/core/src/interactions/actions/admitsChild.ts:50 (childVerdict)",
+   "severity": "medium",
+   "scenario": "A consumer using the exported childVerdict keeps a container id from a drag hover, removes the container during the drag, then checks admission against that id in a composing scene. The lookup returns undefined, but drawsFlat still passes the id to frameInverts. The pose adapter treats the missing id as a frame and requireDocumentPose throws. A missing destination should decline the drop.",
+   "fix": [
+    "packages/core/src/interactions/actions/admitsChild.test.ts"
+   ],
+   "size": "line",
+   "cause": "missing destination reaches frame lookup",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Anchor enumeration turns an encoded closing edge into a phantom handle",
+   "where": "packages/core/src/interactions/actions/edit-anchors/geometry.ts:101 (foldClosingCurve)",
+   "severity": "medium",
+   "scenario": "Pass a closed path written by writeAnchors with a spelled straight closing edge. The writer uses a zero-length curve with both controls at its endpoint to preserve distinct seam anchor indices. decodeAnchors recognizes this form and removes the preceding anchor's outgoing handle without assigning an incoming handle to the first anchor. enumerateAnchors instead assigns that first anchor a control at the seam and leaves the preceding outgoing control present. The path-tools handle picker, which reads enumerateAnchors, sees control points the editing anchor set has no handles for.",
+   "size": "function",
+   "cause": "closing-curve decoder misses the explicit seam encoding",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Unit-frame lookup throws on an unplaced node with a null pose",
+   "where": "packages/core/src/interactions/actions/magnification.ts:58 (createUnitFrameLookup)",
+   "severity": "low",
+   "scenario": "A consumer with nullable poses creates a scene with a unit-bearing group whose pose is null until it is laid out, then builds the lookup. sceneBoxFrames returns null for the missing box, but the lookup destructures the null pose before checking that result. The group has no hit box and should be skipped while the remaining frames stay queryable.",
+   "size": "line",
+   "cause": "pose destructuring precedes the box guard",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Built-in insert extras accept malformed geometry through the custom-kind branch",
+   "where": "packages/core/src/interactions/actions/insertDeps.ts:24 (InsertExtras)",
+   "severity": "low",
+   "scenario": "A consumer calling the documented insert dep with a built-in line and only its bounds can pass `{ kind: 'line' }` and omit both of the required endpoints. The open custom-kind branch accepts the same built-in discriminant, so callers get no type error for geometry the line factory needs.",
+   "size": "design",
+   "cause": "the custom-kind branch overlaps every built-in discriminant",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "lines": 1944,
- "firstArea": "core.interactions.actions.part1"
+ "firstArea": "core.interactions.actions.part1",
+ "reviewAt": "b15286d64d0f1d8c5fbf694d9331d6f6a06414ec",
+ "fixMoves": [
+  {
+   "run": 579,
+   "after": 2,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "to": "b15286d64d0f1d8c5fbf694d9331d6f6a06414ec",
+   "kept": 0.956
+  }
+ ]
 }

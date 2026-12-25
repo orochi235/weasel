@@ -1535,7 +1535,7 @@
  },
  "lines": 753,
  "firstArea": "text-dom_3",
- "reviewAt": "a28a974f392e7923f346f86c0caa8829e0a764d8",
+ "reviewAt": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
  "fixMoves": [
   {
    "run": 336,
@@ -1552,6 +1552,35 @@
    "to": "a28a974f392e7923f346f86c0caa8829e0a764d8",
    "kept": 0.919,
    "gained": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "a28a974f392e7923f346f86c0caa8829e0a764d8",
+   "to": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "changed": true
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "to": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "changed": false
+  },
+  {
+   "id": "D32",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "to": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "changed": false
   }
  ]
 }

@@ -7,7 +7,7 @@
   "packages/labkit/src/controls/MatrixSlot.tsx",
   "packages/labkit/src/controls/PanelEditing.stories.tsx",
   "packages/labkit/src/controls/ResetGroup.tsx",
-  "packages/labkit/src/controls/boundAction.ts",
+  "packages/labkit/src/controls/bareState.tsx",
   "packages/labkit/src/controls/controlPack.ts",
   "packages/labkit/src/controls/fieldChoices.ts",
   "packages/labkit/src/controls/fields.tsx",
@@ -49,6 +49,39 @@
    "at": "2026-12-08T03:58:08.815Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.40256939999999997,
+   "minutes": 1.8807,
+   "at": "2026-12-24T04:40:52.709Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.39167240000000003,
+   "minutes": 1.7031666666666665,
+   "at": "2026-12-24T04:43:01.807Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3096474,
+   "minutes": 1.2760833333333335,
+   "at": "2026-12-24T04:44:29.855Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -122,12 +155,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4
     ]
    }
   },
@@ -279,6 +314,214 @@
      3
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Group reset offers to reset an alias target that the reset will then skip",
+   "where": "packages/labkit/src/controls/ResetGroup.tsx:21 (ResetGroup), packages/labkit/src/controls/labSource.ts:108 (createLabConfigSource)",
+   "severity": "medium",
+   "scenario": "A resettable presentation group contains an alias to a changed setting outside the group. sourceIsAtReset sees the alias target's reset write and enables the button. Clicking it filters out that same write because the target path lies outside the group, leaving the setting and the enabled button as they were.",
+   "fix": [
+    "packages/labkit/src/controls/ResetGroup.tsx",
+    "packages/labkit/src/controls/labSource.ts"
+   ],
+   "size": "design",
+   "cause": "reset availability and execution use different write sets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The open matrix editor uses the old inheritance position after a column reorder",
+   "where": "packages/labkit/src/controls/MatrixPopover.tsx:96 (MatrixDialog), packages/labkit/src/controls/MatrixRow.tsx:75 (MatrixRow)",
+   "severity": "medium",
+   "scenario": "Open an editor in a pinned second column with inheritance enabled, then reorder the supplied columns so it becomes first while the editor stays open. The matrix refreshes only the open cell's target. The editor still offers Inherit and can write AUTO to the new first column, while closing and reopening the editor removes the action.",
+   "fix": [
+    "packages/labkit/src/controls/ControlMatrix.tsx"
+   ],
+   "size": "function",
+   "cause": "open state keeps a snapshot of the column's inheritance position",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Draft dialog bodies can reset the live setting before Done is pressed",
+   "where": "packages/labkit/src/controls/inDialog.tsx:166 (inDialog)",
+   "severity": "medium",
+   "scenario": "A custom dialog body exposes the supplied LeafContext.reset on a modified setting. Press Reset in the dialog and then Cancel. The inherited reset callback writes the panel's live config and the change survives Cancel. Writes through the inherited LeafContext.source also bypass the dialog draft.",
+   "size": "design",
+   "cause": "dialog overrides direct writers but retains live reset and source",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Pinning through the lab config source writes an encoded option into storage",
+   "where": "packages/labkit/src/controls/labSource.ts:96 (createLabConfigSource)",
+   "severity": "medium",
+   "scenario": "For a boolean encoding like the one in ResetGroup.test.tsx that reads the stored string italic as true, pin an auto value of italic using source.setAuto(path, false). The source passes true to setRowAuto, which stores that boolean. The encoding then reads it as false, so pinning changes the value the user sees.",
+   "size": "function",
+   "cause": "pin receives decoded display value instead of stored value",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A matrix alias to a field picker shows the raw path until opened",
+   "where": "packages/labkit/src/controls/MatrixRow.tsx:77 (MatrixRow), packages/labkit/src/controls/MatrixSlot.tsx:54 (MatrixSlot)",
+   "severity": "medium",
+   "scenario": "A matrix aliases a field-reference setting in its over schema, and that setting names another field in over. The closed cell builds its option list from the matrix schema and falls back to the raw path. The popover uses the over schema and shows the named option's label for the same value.",
+   "fix": [
+    "packages/labkit/src/controls/MatrixRow.tsx",
+    "packages/labkit/src/controls/MatrixSlot.tsx"
+   ],
+   "size": "function",
+   "cause": "alias cell does not supply its target schema's field choices",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A dialog draft keeps the original value's unset flag after the draft changes",
+   "where": "packages/labkit/src/controls/inDialog.tsx:166 (inDialog)",
+   "severity": "medium",
+   "scenario": "A custom dialog for an initially empty setting uses the supplied unset flag to display its empty state. Enter a value through setValue. The body receives the new draft as value and each, but unset remains true, so the editor still presents an empty state until the value is committed.",
+   "size": "line",
+   "cause": "draft value replaces the reading without recomputing unset",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Dialog updates lose the sibling values that are available in row updates",
+   "where": "packages/labkit/src/controls/inDialog.tsx:171 (inDialog)",
+   "severity": "medium",
+   "scenario": "A renderer uses update to derive a value from a sibling, such as choosing the next width from the adjacent height. The renderer works inline, where labRowContext supplies siblings. Wrap it with inDialog and the same updater receives undefined for siblings, so it uses its fallback or produces an incorrect draft.",
+   "size": "function",
+   "cause": "draft updater only forwards the previous value",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Resetting several paths through the lab config source creates several undo steps",
+   "where": "packages/labkit/src/controls/labSource.ts:104 (createLabConfigSource)",
+   "severity": "medium",
+   "scenario": "Call source.reset(['type.size', 'type.italic']) with both values changed and a setConfig callback that records one undo step per write. It records two steps. Undo once and only one setting comes back, even though PrefsSource.reset specifies one step for the whole request.",
+   "size": "design",
+   "cause": "each requested path is planned and written independently",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A lab source misses the over schema already carried by its resolved schema",
+   "where": "packages/labkit/src/controls/labSource.ts:64 (createLabConfigSource)",
+   "severity": "medium",
+   "scenario": "Use the resolved alias schema in ControlPanel.over.test.tsx to create a source, leaving the optional input.over out. The panel's condition helpers still consult resolved.over. The source's value reads and resets cannot find view.spacing there, so they lose its default and cannot reset it.",
+   "size": "line",
+   "cause": "source lookup ignores resolved.over when no explicit override is supplied",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -297,11 +540,12 @@
     "at": "2026-11-26T05:09:46.372Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 4682
  },
  "firstArea": "labkit.controls_4",
  "lines": 1010,
- "reviewAt": "7c7730cfa6a05ebb9764b85b460d7415898cda3f",
+ "reviewAt": "450c63867e0ebade1ee391c10829d1a8ff0dfc7b",
  "fixMoves": [
   {
    "run": 503,
@@ -309,6 +553,23 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "7c7730cfa6a05ebb9764b85b460d7415898cda3f",
    "changed": true
+  },
+  {
+   "run": 763,
+   "after": 3,
+   "from": "7c7730cfa6a05ebb9764b85b460d7415898cda3f",
+   "to": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+   "to": "450c63867e0ebade1ee391c10829d1a8ff0dfc7b",
+   "kept": 0.964,
+   "gained": 1,
+   "lost": 1
   }
  ]
 }

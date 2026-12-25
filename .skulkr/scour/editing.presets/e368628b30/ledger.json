@@ -77,6 +77,50 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2992124,
+   "minutes": 1.0567166666666667,
+   "at": "2026-12-24T03:46:40.809Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.35329849999999996,
+   "minutes": 1.50065,
+   "at": "2026-12-24T03:48:13.124Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3664982,
+   "minutes": 1.6734499999999999,
+   "at": "2026-12-24T03:50:01.423Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3178728,
+   "minutes": 1.1720666666666666,
+   "at": "2026-12-24T03:51:14.375Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -101,7 +145,128 @@
      6
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "The standalone select tool binds a group exit action its preset never installs",
+   "where": "packages/editing/src/presets/tools.ts:23 (selectToolsOfferedPreset)",
+   "severity": "medium",
+   "scenario": "Mount the offered select tool with `defaultTools={['select']}` and pass a controlled `enteredGroup` whose current group was entered from an editor's layer tree. Press outside the group with the select tool active. Its pointer-down binding names `group.leave`, but that action is installed only by `selectPreset`, so the press cannot leave the group and picking stays scoped to it.",
+   "fix": [
+    "packages/editing/src/presets/select.ts",
+    "packages/editing/src/tools/select/groupEntry.ts"
+   ],
+   "size": "design",
+   "cause": "tool binding and action registration live in different preset branches",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Clicking out of an entered group in a secondary view tests the primary view's bounds",
+   "where": "packages/editing/src/presets/select.ts:26 (selectPreset.build)",
+   "severity": "low",
+   "scenario": "Use two cameras with different offsets and enter a group on a parallax layer in the secondary view. Press empty space just inside its displayed box. Group picking uses the routed camera, but the leave action compares that press's world point with the box projected using the primary camera. When those boxes are disjoint, the press leaves the group even though it fell inside the secondary view's box. The reverse mismatch can also prevent a press outside from leaving.",
+   "fix": [
+    "packages/editing/src/actions/group/enterGroup.ts",
+    "packages/core/src/canvas/SceneCanvas/presetBuild.ts"
+   ],
+   "size": "design",
+   "cause": "group bounds callback drops routed view",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The select preset honors a picker override that a tools takeover promises to ignore",
+   "where": "packages/editing/src/presets/select.ts:20 (selectPreset)",
+   "severity": "medium",
+   "scenario": "Pass `presets.pick`, a host-owned `ToolsApi` whose active tool leaves double-click unclaimed, and `selectTool.pickBest: () => null`. Double-click a visible group. The canvas declares that this override is ignored under a takeover, but the preset's surface contribution still calls it and declines group entry. The ordinary canvas hit should determine the group under these props.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas.tsx",
+    "packages/core/src/canvas/SceneCanvas/presetBuild.ts"
+   ],
+   "size": "function",
+   "cause": "group entry uses the internal select picker options during takeover",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Group entry can choose a different group from the press that selected it",
+   "where": "packages/editing/src/presets/select.ts:22 (selectPreset.build)",
+   "severity": "medium",
+   "scenario": "With two overlapping groups, supply a typed selectTool.pickBest override that prefers a group outside the current selection when the pointer hits both. The select tool's press picks the other group and changes the selection. The double-click then calls the override again with that changed selection and can enter the original group. Group entry should use the target resolved by the relevant press.",
+   "fix": [
+    "packages/editing/src/tools/select/usePickerSelectTool.ts",
+    "packages/editing/src/actions/group/enterGroup.ts"
+   ],
+   "size": "design",
+   "cause": "repicking after selection changes",
+   "confidence": "likely",
+   "recurs": "D1",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
- "lines": 357
+ "lines": 357,
+ "reviewAt": "dde820baac513d2989994116e55498f84d3e8f73",
+ "fixMoves": [
+  {
+   "run": 766,
+   "after": 6,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "to": "dde820baac513d2989994116e55498f84d3e8f73",
+   "kept": 0.986
+  }
+ ]
 }

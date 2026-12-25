@@ -14,7 +14,8 @@
   "packages/ui/src/components/Along/useItemLengths.ts",
   "packages/ui/src/components/Along/useRowRun.ts",
   "packages/ui/src/components/Along/useRunRow.tsx",
-  "packages/ui/src/components/Along/useRunScroll.ts"
+  "packages/ui/src/components/Along/useRunScroll.ts",
+  "packages/ui/src/components/Along/watchRunStyle.ts"
  ],
  "occasions": [
   {
@@ -1632,13 +1633,20 @@
  },
  "lines": 1361,
  "firstArea": "ui.components.Along_2",
- "reviewAt": "2833ac1ce9c310d110d96146814f878762031446",
+ "reviewAt": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
  "fixMoves": [
   {
    "run": 417,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "f928e917884e8646f28ca25f7a5cac2e10635b86",
+   "changed": true
+  },
+  {
+   "run": 1092,
+   "after": 11,
+   "from": "2833ac1ce9c310d110d96146814f878762031446",
+   "to": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
    "changed": true
   }
  ],
@@ -1649,6 +1657,17 @@
    "to": "2833ac1ce9c310d110d96146814f878762031446",
    "kept": 0.913,
    "lost": 3
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+   "to": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+   "changed": false
   }
  ]
 }

@@ -1,0 +1,421 @@
+{
+ "run": 1723,
+ "areas": [
+  {
+   "area": "labkit.loupe_2",
+   "ledgerCommit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "32ee7a88c91c87c7b1d2823c6b6bc9e6edb65d45",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sourceLens.test.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sourceLens.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/pixelSource.ts",
+        "packages/labkit/src/loupe/sources/captureRect.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sourceLens.test.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sourceLens.test.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sourceLens.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed efb25805a3 (guided)",
+       "sha": "efb25805a3"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed efb25805a3 (guided)",
+       "sha": "efb25805a3"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed efb25805a3 (guided)",
+       "sha": "efb25805a3"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 49587ecc12 (guided)",
+       "sha": "49587ecc12"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 1d28a066e9 (guided)",
+       "sha": "1d28a066e9"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed b773a6809b (guided)",
+       "sha": "b773a6809b"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1723-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 73,
+      "testFiles": {
+       "failed": 0,
+       "passed": 785,
+       "total": 785
+      },
+      "gui": true,
+      "tip": "e1eab4cd3d8322b1453276a14a55986e3d9bbefb"
+     },
+     "repairs": 0,
+     "costUsd": 4.135667060869566,
+     "minutes": 41.41543333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "labkit.chrome.bars",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 11,
+   "batches": [
+    {
+     "n": 1,
+     "on": "32ee7a88c91c87c7b1d2823c6b6bc9e6edb65d45",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/chrome/regions/StatusRegion.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/TitleBarRegion.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/chrome/regions/ToolbarRegion.tsx",
+        "packages/labkit/src/chrome/regions/ViewportRegion.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/chrome/regions/ViewportRegion.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/types.ts",
+        "packages/labkit/src/chrome/regions/ToolbarRegion.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/useTrialPanels.ts",
+        "packages/labkit/src/trial/sectionBodies.tsx",
+        "packages/labkit/src/trial/useTrialChromeContext.ts",
+        "packages/labkit/src/chrome/regions/docked.ts",
+        "packages/labkit/src/chrome/regions/SidebarRegion.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/docked.ts",
+        "packages/labkit/src/trial/TrialChrome.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/trialActions.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/trialActions.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/builtins.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/docs/guides/1-recipes.md"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 77cfa9e1d0 (guided)",
+       "sha": "77cfa9e1d0"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 77cfa9e1d0 (guided)",
+       "sha": "77cfa9e1d0"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 77cfa9e1d0 (guided)",
+       "sha": "77cfa9e1d0"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 77cfa9e1d0 (guided)",
+       "sha": "77cfa9e1d0"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 9f94431fe5 (guided)",
+       "sha": "9f94431fe5"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 6fae784f74 (guided)",
+       "sha": "6fae784f74"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 6fae784f74 (guided)",
+       "sha": "6fae784f74"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed cceb844ad8 (guided)",
+       "sha": "cceb844ad8"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 322ac7bfaf (guided)",
+       "sha": "322ac7bfaf"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed f6b599ec68 (guided)",
+       "sha": "f6b599ec68"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 87b6d29993 (guided)",
+       "sha": "87b6d29993"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1723-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 73,
+      "testFiles": {
+       "failed": 0,
+       "passed": 785,
+       "total": 785
+      },
+      "gui": true,
+      "tip": "e1eab4cd3d8322b1453276a14a55986e3d9bbefb"
+     },
+     "repairs": 0,
+     "costUsd": 7.582056278260872,
+     "minutes": 41.42073333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "labkit.chrome.shell",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "32ee7a88c91c87c7b1d2823c6b6bc9e6edb65d45",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabCommands.tsx",
+        "packages/labkit/src/lab/labMenus.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabCommands.tsx",
+        "packages/labkit/src/lab/labMenus.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/builtins.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/chrome/headerMenuEntries.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarPanes.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/labTypes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 7932446034 (guided)",
+       "sha": "7932446034"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 7932446034 (guided)",
+       "sha": "7932446034"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 39bc39f32a (guided)",
+       "sha": "39bc39f32a"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 7cf293515e (guided)",
+       "sha": "7cf293515e"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed f2c5562fe0 (guided)",
+       "sha": "f2c5562fe0"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 4ec8481de1 (guided)",
+       "sha": "4ec8481de1"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1723-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 73,
+      "testFiles": {
+       "failed": 0,
+       "passed": 785,
+       "total": 785
+      },
+      "gui": true,
+      "tip": "e1eab4cd3d8322b1453276a14a55986e3d9bbefb"
+     },
+     "repairs": 0,
+     "costUsd": 4.135667060869566,
+     "minutes": 41.42446666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "32ee7a88c91c87c7b1d2823c6b6bc9e6edb65d45",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T01:26:20.108Z",
+ "finished": "2026-12-25T04:15:47.108Z",
+ "stopped": true,
+ "landing": "main merged e1eab4cd3d by hand",
+ "landedAt": "2026-12-25T01:50:20.000Z"
+}

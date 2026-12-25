@@ -26,7 +26,122 @@
    "minutes": 0.08583333333333333,
    "at": "2026-11-25T21:14:52.134Z",
    "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.20343,
+   "minutes": 0.06941666666666667,
+   "at": "2026-12-04T13:58:25.498Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.126094,
+   "minutes": 0.07746666666666667,
+   "at": "2026-12-05T00:24:27.462Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1765084,
+   "minutes": 1.0608,
+   "at": "2026-12-24T08:51:36.224Z",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2888738,
+   "minutes": 0.9619333333333334,
+   "at": "2026-12-24T08:52:35.091Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.35946100000000003,
+   "minutes": 1.2058333333333333,
+   "at": "2026-12-24T08:53:48.802Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
- "defects": []
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Loading scene history through the engine entry can leave layout edits unreplayable",
+   "where": "packages/core/src/import-shims/engine.ts:115 (loadScene)",
+   "severity": "medium",
+   "scenario": "Save a scene after committing an ops.setLayout edit with a registered layout, then open it in a fresh host that imports only core/engine. The setLayout factory is registered by evaluating the module reached through core/ops. The engine entry does not load it, so the default registry cannot rebuild the saved edit for undo or redo. A host loading the saved history should be able to replay the built-in edit with the layout registered.",
+   "fix": [
+    "scripts/gen-engine-entry.mjs",
+    "packages/core/src/core/ops/setLayout.ts",
+    "packages/core/src/core/ops/registry.ts",
+    "packages/core/package.json"
+   ],
+   "size": "design",
+   "cause": "built-in replay factory initialized only by the authoring import",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Render workers have no worker-entry export for registering custom node painters",
+   "where": "packages/core/src/import-shims/render-worker.ts:4 (serveSceneRender)",
+   "severity": "low",
+   "scenario": "A worker uses the default draw path with an app-specific painter registered on the page. The worker needs to register the same painter in its own realm, as the worker options document. The worker entry does not export registerNodeShape or its painter type, so the documented registration path requires importing the main canvas barrel and relying on bundler pruning to preserve the worker entry's component-free graph.",
+   "size": "line",
+   "cause": "painter registration omitted from worker entry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "lines": 603,
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "drifts": [
+  {
+   "after": 3,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.941
+  }
+ ]
 }

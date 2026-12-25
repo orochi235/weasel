@@ -4,8 +4,8 @@ Repeated blind reviews of the area `path-tools.pen.actions` (7 files, 700 lines)
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report path-tools.pen.actions` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.98). The next defect should cost about $0.32. `skulkr scour report path-tools.pen.actions` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       11 |   4 |       15 |   7 |   7 |       17.3 |    2.3 |    14.6% | $0.27 |    $0.04 |     1.8 |
 |   4 | codex  |       10 |   2 |       17 |   8 |   1 |       27.5 |   10.5 |    21.1% | $0.30 |    $0.05 |     2.4 |
 |   5 | codex  |       10 |   1 |       18 |   8 |   1 |       29.2 |   11.2 |    16.7% | $0.24 |    $0.06 |     1.6 |
+|   6 | codex  |        8 |   8 |       26 |  16 |   1 |       76.0 |   50.0 |    29.5% | $0.34 |    $0.05 |     1.5 |
+|   7 | codex  |        5 |   0 |       26 |  11 |   6 |       34.6 |    8.6 |    16.0% | $0.28 |    $0.06 |     1.0 |
+|   8 | codex  |        6 |   2 |       28 |  13 |   2 |       65.0 |   37.0 |    19.5% | $0.31 |    $0.07 |     1.3 |
+|   9 | codex  |        7 |   0 |       28 |  10 |   5 |       36.9 |    8.9 |    12.5% | $0.36 |    $0.08 |     1.3 |
 
 ## Estimates
 
@@ -28,8 +32,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       18 |       28.2 |   10.2 |    13.4% |       – |
-| all sources | Chao2     |         6 |       18 |        5.0 |   10.2 |    13.4% |       – |
+| codex       | Chao2     |         4 |       10 |       10.4 |    0.4 |     3.3% |       – |
+| all sources | Chao2     |        10 |       28 |        9.0 |    6.1 |    10.7% |       – |
 
 ## Defects
 
@@ -55,3 +59,13 @@ Each source's column counts the occasions that found the defect.
 | D16 | A mixed compound path loses fill on its closed subpaths                                                                                                                  | packages/path-tools/src/pen/penCommit.ts:33 (commitPen)                 |     4 |     1 | medium   |
 | D17 | Double-clicking an already placed last anchor stores a duplicate                                                                                                         | packages/path-tools/src/pen/penActions.ts:127 (createFinishOpenAction)  |     4 |     1 | medium   |
 | D18 | Closing a path can reuse stale Alt modifier state from an earlier handle drag.                                                                                           | packages/path-tools/src/pen/penHandle.ts:43 (pullHandle)                |     5 |     1 | medium   |
+| D19 | Double-click finishing drops a distinct nearby endpoint                                                                                                                  | packages/path-tools/src/pen/penActions.ts:149 (takeBackDoubleClick)     |     6 |     4 | medium   |
+| D20 | Rebasing a continuation can undo a close the user just drew                                                                                                              | packages/path-tools/src/pen/penContinuation.ts:52 (refreshContinuation) |     6 |     2 | medium   |
+| D21 | Continuing a path can overwrite concurrent corner edits                                                                                                                  | packages/path-tools/src/pen/penContinuation.ts:36 (refreshContinuation) |     6 |     4 | medium   |
+| D22 | Drag-joining after a target endpoint moves distorts the target segment                                                                                                   | packages/path-tools/src/pen/penJoin.ts:55 (commitJoin)                  |     6 |     4 | medium   |
+| D23 | Rebasing a close drag drops the handles the user pulled                                                                                                                  | packages/path-tools/src/pen/penContinuation.ts:46 (refreshContinuation) |     6 |     2 | medium   |
+| D24 | Panning during a continuation shifts the committed extension away from the placement                                                                                     | packages/path-tools/src/pen/penContinuation.ts:72 (commitContinuation)  |     6 |     1 | medium   |
+| D25 | Continued rounded corners change shape in the preview under nonuniform zoom                                                                                              | packages/path-tools/src/pen/penPreviewLayer.ts:83 (subpathToPath)       |     6 |     2 | medium   |
+| D26 | The closing preview ignores the first anchor's incoming handle                                                                                                           | packages/path-tools/src/pen/penPreviewLayer.ts:170 (penPreviewCommands) |     6 |     4 | medium   |
+| D27 | A refused insertion clears the finished pen draft                                                                                                                        | packages/path-tools/src/pen/penCommit.ts:37 (commitPen)                 |     8 |     2 | medium   |
+| D28 | A stale continuation can consume a different subpath at the same index                                                                                                   | packages/path-tools/src/pen/penContinuation.ts:39 (refreshContinuation) |     8 |     1 | low      |

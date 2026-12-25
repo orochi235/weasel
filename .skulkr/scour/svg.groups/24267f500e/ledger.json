@@ -2,20 +2,51 @@
  "area": "svg.groups",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/svg/src/draftPaint.ts",
+  "packages/svg/src/draftPose.ts",
+  "packages/svg/src/draftSceneMeta.ts",
+  "packages/svg/src/draftSpecs.ts",
+  "packages/svg/src/draftTakes.ts",
+  "packages/svg/src/draftWalk.ts",
+  "packages/svg/src/dropped.ts",
+  "packages/svg/src/elements.ts",
+  "packages/svg/src/fadePaint.ts",
+  "packages/svg/src/fileText.ts",
+  "packages/svg/src/fillPaint.ts",
+  "packages/svg/src/fontSize.ts",
+  "packages/svg/src/fragment.ts",
+  "packages/svg/src/framedPath.ts",
+  "packages/svg/src/framedText.ts",
+  "packages/svg/src/framedWrite.ts",
+  "packages/svg/src/fromKit.ts",
+  "packages/svg/src/givenPainters.ts",
+  "packages/svg/src/glyphRises.ts",
+  "packages/svg/src/glyphShifts.ts",
+  "packages/svg/src/glyphTurns.ts",
+  "packages/svg/src/gradientChain.ts",
+  "packages/svg/src/gradientStops.ts",
+  "packages/svg/src/gradients.ts",
   "packages/svg/src/groupBox.ts",
   "packages/svg/src/groupPaint.ts",
   "packages/svg/src/groupPaintXml.ts",
+  "packages/svg/src/hardBreaks.ts",
   "packages/svg/src/hiddenElement.ts",
   "packages/svg/src/hugeStrokeBounds.bench.ts",
+  "packages/svg/src/idPrefix.ts",
   "packages/svg/src/index.ts",
   "packages/svg/src/internal.ts",
   "packages/svg/src/kitInherits.ts",
+  "packages/svg/src/kitLeaf.ts",
   "packages/svg/src/kitPaint.ts",
   "packages/svg/src/laidLines.ts",
+  "packages/svg/src/lengthUnits.ts",
   "packages/svg/src/lengths.ts",
   "packages/svg/src/lowerLeaf.ts",
+  "packages/svg/src/markerAttrs.ts",
   "packages/svg/src/markerDefs.ts",
-  "packages/svg/src/media.ts"
+  "packages/svg/src/media.ts",
+  "packages/svg/src/mediaFeatures.ts",
+  "packages/svg/src/mergeMeta.ts"
  ],
  "occasions": [
   {
@@ -104,6 +135,73 @@
    "at": "2026-12-04T00:46:24.434Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1424892,
+   "minutes": 0.046,
+   "at": "2026-12-24T06:41:55.740Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 0
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4089404,
+   "minutes": 1.187,
+   "at": "2026-12-24T06:43:09.566Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4936502,
+   "minutes": 2.0218833333333333,
+   "at": "2026-12-24T06:45:13.597Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5026531000000001,
+   "minutes": 1.8417333333333334,
+   "at": "2026-12-24T06:47:06.295Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4813687,
+   "minutes": 1.79705,
+   "at": "2026-12-24T06:48:56.743Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.560956,
+   "minutes": 2.1174999999999997,
+   "at": "2026-12-24T06:51:06.491Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -136,7 +234,11 @@
      1
     ]
    },
-   "firstOccasion": 8
+   "firstOccasion": 8,
+   "movedTo": {
+    "area": "svg.smil",
+    "id": "D205"
+   }
   },
   {
    "id": "D2",
@@ -159,6 +261,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D27"
    }
   },
   {
@@ -398,6 +504,515 @@
      8
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "font-size in rem, vw or vh reads as that bare number of user units",
+   "where": "packages/svg/src/fontSize.ts:71 (fontSizeOf), packages/svg/src/fontSize.ts:53 (computedFontSize)",
+   "severity": "medium",
+   "scenario": "`font-size: 1.5rem` on web-authored SVG. `computedFontSize` returns undefined for `rem`, because neither `emsPer` nor `absolutePx` knows it. `fontSizeOf` then falls back to `parseFloat('1.5rem')`, which is 1.5, so the text is set at 1.5 user units and not 24. Every em length below it is computed against 1.5 as well. Taking the root size (16, or the root's computed font-size) would be right; `DEFAULT_FONT_SIZE` would at least be close. This holds unless the cascade rejects `rem` before it reaches here, which I did not trace.",
+   "size": "function",
+   "cause": "`parseFloat` fallback on an unconverted unit",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/fontSize.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.animate",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D9",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Unpainted groups with copies lose inherited paint in the copies on export",
+   "where": "packages/svg/src/fromKit.ts:206 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Export a group with a red fill, a child path using INHERIT, and a translated copy of its children. The authored content's group gets the red fill, but the copied content is a sibling of that group. The copied path is still marked as inheriting, so its explicit fill is stripped and it renders black at the root.",
+   "size": "function",
+   "cause": "Paint is attached inside the wrapper shared with the copies",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/svg/src/fromKit.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Combined horizontal position lists use the definition's font size for tspan lengths inside a use instance",
+   "where": "packages/svg/src/glyphShifts.ts:272 (foldTextPositions)",
+   "severity": "medium",
+   "scenario": "Import a reusable text element with a multi-value x list and a tspan with dx=\"1em\", instantiated by a use that supplies a different font-size. The text list uses the instance font size, but the tspan list is reread without the effective size when folding the two lists. The tspan moves by the wrong number of user units.",
+   "size": "function",
+   "cause": "Position-list folding loses the tspan's computed font size",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Percentage geometry cannot be resolved when the root viewport is sized by CSS",
+   "where": "packages/svg/src/lengths.ts:95 (outerSide)",
+   "severity": "medium",
+   "scenario": "Parse an SVG with style=\"width:200px;height:100px\", no viewBox, and a child rect with width=\"50%\" and height=\"50%\". Root sizing reads only XML attributes, so percentage geometry falls back to 50 by 50 user units instead of resolving to 100 by 50.",
+   "size": "design",
+   "cause": "Root viewport lookup bypasses geometry declarations",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/svg/src/lengths.ts",
+    "packages/svg/src/media.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A live path effect can reference a draft that was skipped during import",
+   "where": "packages/svg/src/draftSpecs.ts:57 (svgDraftSpecs)",
+   "severity": "medium",
+   "scenario": "Pass drafts for a live effect A with a fallback path child P, followed by effect B that names P as a source. A opens live and P is skipped. P remains in the precomputed readable set, so B opens live with a nonexistent source instead of keeping its fallback drawing.",
+   "size": "design",
+   "cause": "Source eligibility is based on draft kind before pruning",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/svg/src/draftSpecs.ts"
+   ],
+   "movedTo": {
+    "area": "svg.part1",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Framed text recovery ignores the inner group's opacity",
+   "where": "packages/svg/src/draftWalk.ts:124 (visitFramedText)",
+   "severity": "low",
+   "scenario": "Take a shadowed framed text export and set opacity=\"0.5\" on the inner group holding the box and text. The edited group still passes framedTextParts and becomes one text draft, but the inner group's opacity is never visited, leaving its formerly translucent box and glyphs opaque.",
+   "size": "function",
+   "cause": "Frame recovery skips the inner group's fade",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part1",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Marker reference offsets treat absolute length units as raw numbers",
+   "where": "packages/svg/src/markerAttrs.ts:18 (markerRef)",
+   "severity": "low",
+   "scenario": "Import a marker with refX=\"1cm\". The reference reader consumes only the numeric prefix, placing the anchor at 1 user unit instead of the converted length. The same marker can use markerWidth=\"1cm\", which is converted by the shared length reader.",
+   "fix": [
+    "packages/svg/src/readMarkers.ts"
+   ],
+   "size": "function",
+   "cause": "Reference lengths bypass unit conversion",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Percent-escaped fragment URLs can resolve to an element whose ID is the literal percent-spelled string",
+   "where": "packages/svg/src/fragment.ts:16 (atFragment)",
+   "severity": "low",
+   "scenario": "An SVG defines one gradient with id=\"warm\" and another with id=\"w%61rm\". A reference to url(#w%61rm) uses the literal percent-spelled ID even though the URL fragment decodes to warm. A reference to the literal percent-spelled ID can be written with an escaped percent.",
+   "size": "line",
+   "cause": "Literal lookup precedes URL fragment decoding",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Framed text recovery drops the text element's own opacity",
+   "where": "packages/svg/src/draftWalk.ts:126 (visitFramedText)",
+   "severity": "medium",
+   "scenario": "A marked text frame with an opaque box and a text child with opacity=\".5\" lowers the text at the outer group's opacity, so the text becomes opaque while its background correctly stays opaque.",
+   "size": "function",
+   "cause": "special traversal bypasses the child's opacity multiplication",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   },
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "movedTo": {
+    "area": "svg.part1",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Zero-height media viewports compare as both below and above a finite aspect ratio",
+   "where": "packages/svg/src/media.ts:171 (close)",
+   "severity": "low",
+   "scenario": "A root SVG with width=\"200\" and height=\"0\" yields an infinite aspect ratio. Both (max-aspect-ratio: 1/1) and (aspect-ratio: 1/1) match because the tolerance compares Infinity to Infinity, although the aspect ratio is above 1.",
+   "size": "line",
+   "cause": "approximate equality treats finite and infinite values as equal",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Framed text recovery drops opacity animation bindings",
+   "where": "packages/svg/src/draftWalk.ts:131 (visitFramedText)",
+   "severity": "medium",
+   "scenario": "Add an opacity animation to the ancestor of a framed label and import its animation clip and drafts. Ordinary leaves under that ancestor carry the fade source and unfaded data. The framed label's pushLeaf call supplies no unfaded data, so the animation cannot update its paint.",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "missing unfaded draft callback",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part1",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Glyph spacing conversion applies moves for nonexistent glyphs",
+   "where": "packages/svg/src/glyphShifts.ts:182 (placeRun)",
+   "severity": "medium",
+   "scenario": "Import <text><tspan dx=\"0 20\">A</tspan><tspan>B</tspan></text>. The first span owns only A, so its second dx value should be unused. The unmerged span hands both values to placeRun, which stores the extra 20 as letter spacing on A and moves B.",
+   "fix": [
+    "packages/svg/src/glyphShifts.ts"
+   ],
+   "size": "function",
+   "cause": "span dx list not clipped to glyph count",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Merging metadata can reverse the added document's cross-namespace order",
+   "where": "packages/svg/src/mergeMeta.ts:31 (mergeMeta)",
+   "severity": "low",
+   "scenario": "Merge parsed metadata whose original child order is p:first, q:first with added metadata ordered q:second, p:second. Each bag stores its cross-prefix order on its first child's prefix. While merging the p bucket, refsOf synthesizes a reference to p:second even though the added q bucket already lists it after q:second. XML serialization emits p:second early from the merged p list and suppresses its later reference.",
+   "fix": [
+    "packages/svg/src/mergeMeta.ts"
+   ],
+   "size": "function",
+   "cause": "fallback references duplicate cross-prefix references",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Standard dynamic range matches a boolean HDR (dynamic-range) media query",
+   "where": "packages/svg/src/mediaFeatures.ts:22 (dynamicRange)",
+   "severity": "low",
+   "scenario": "Evaluate @media (dynamic-range) for the default standard-range environment. The boolean evaluator treats a discrete value as on unless it equals off, and dynamicRange defines no off value. HDR-only styling therefore activates on standard-range output. The shared video-dynamic-range entry has the same problem.",
+   "fix": [
+    "packages/svg/src/mediaFeatures.ts"
+   ],
+   "size": "line",
+   "cause": "missing standard-range false value",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Clipped mark import counts static opacity twice in an animated fade",
+   "where": "packages/svg/src/draftWalk.ts:67 (visitFaded)",
+   "severity": "medium",
+   "scenario": "Import a recognized mark wrapper with an outer clip and opacity 0.5 under a group with an opacity animation. The synthetic clipping group wraps an unclipped copy that retains the 0.5 opacity. The scalar used to build the draft counts it once, but the animation fade walk visits both copies and records 0.25 as the static multiplier.",
+   "size": "function",
+   "cause": "redispatch of the same opacity through the fade walk",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part1",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Paint server indexing can select a later duplicate id",
+   "where": "packages/svg/src/elements.ts:27 (collectElementsByTag)",
+   "severity": "low",
+   "scenario": "A rect has id=\"paint\" and a later linearGradient repeats that id. The gradient table ignores the earlier declaration and resolves url(#paint) to the later gradient, while document lookup finds the rect and cannot use it as a gradient.",
+   "size": "function",
+   "cause": "id deduplication happens after tag filtering",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Absolute glyph positions lose their individual text anchors",
+   "where": "packages/svg/src/glyphShifts.ts:295 (foldTextPositions)",
+   "severity": "medium",
+   "scenario": "Import measurable SVG text with `text-anchor=\"middle\" x=\"40 100\"` and glyphs `Wi`. Each absolute x starts a chunk, so each glyph should center on its own x. Folding positions into spacing lays out the two glyphs as a single centered line, so their individual centers no longer match the supplied positions.",
+   "size": "design",
+   "cause": "absolute chunks collapsed into one anchored line",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Cropped path metadata overrides an edited CSS path",
+   "where": "packages/svg/src/lowerLeaf.ts:113 (shapeGeometry)",
+   "severity": "medium",
+   "scenario": "Export a path whose shaft the writer cuts back for an arrowhead, then change its geometry with style=\"d: path('M 0 0 L 30 20')\". The original d attribute still passes the cut stamp, so import reads the old authored shaft instead of the stylesheet geometry.",
+   "size": "function",
+   "cause": "cut-stamp validation ignores the cascaded path",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Percent geometry and media queries use different default viewport sizes",
+   "where": "packages/svg/src/lengths.ts:43 (viewportFrom)",
+   "severity": "medium",
+   "scenario": "Parse a standalone SVG with no size or viewBox, a rect width=\"50%\", and a stylesheet rule gated by (min-width: 300px). The rule matches the default 300px width, but the rectangle's percentage cannot resolve and falls back to zero, dropping the rectangle instead of drawing it 150 units wide.",
+   "fix": [
+    "packages/svg/src/media.ts"
+   ],
+   "size": "function",
+   "cause": "replaced-element defaults are applied only to the media environment",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An edited framed text group can discard unrelated artwork on import",
+   "where": "packages/svg/src/framedText.ts:33 (framedTextParts)",
+   "severity": "medium",
+   "scenario": "Add a group of icons before the inner box-and-text group of a marked text frame, or replace the contents of an existing shadow group with icons. The reader classifies any first group as a shadow and drops the icons when it collapses the frame.",
+   "size": "function",
+   "cause": "shadow detection checks only child kinds",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Rotated framed text can import with its box dimensions swapped",
+   "where": "packages/svg/src/draftWalk.ts:127 (visitFramedText)",
+   "severity": "medium",
+   "scenario": "Export a 100 by 40 text box with a background at a quarter turn and import the SVG. The background path is baked into its rotated coordinates. boxContentIn only takes a box back through a pose with a linear transform, so the draft uses the rotated 40 by 100 bounds while retaining the text's quarter-turn rotation. The background and text layout should use the original 100 by 40 box in that rotation.",
+   "fix": [
+    "packages/svg/src/framedPath.ts"
+   ],
+   "size": "function",
+   "cause": "framed text uses world bounds as local dimensions for a rotation-only pose",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   },
+   "movedTo": {
+    "area": "svg.part1",
+    "id": "D35"
+   }
   }
  ],
  "target": 1600,
@@ -417,7 +1032,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 5222
  },
  "lines": 1297,
  "spotFixes": [
@@ -431,6 +1047,24 @@
    "changed": true
   }
  ],
- "reviewAt": "5871791d48c0d80c29ca8244986a69879edd2163",
- "firstArea": "svg.part2_1"
+ "reviewAt": "c156de9789b97e5d16a721b5c161049ee38ba073",
+ "firstArea": "svg.part2_1",
+ "fixMoves": [
+  {
+   "run": 182,
+   "after": 8,
+   "from": "5871791d48c0d80c29ca8244986a69879edd2163",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "c156de9789b97e5d16a721b5c161049ee38ba073",
+   "kept": 0.866,
+   "gained": 31
+  }
+ ]
 }

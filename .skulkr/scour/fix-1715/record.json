@@ -1,0 +1,205 @@
+{
+ "run": 1715,
+ "areas": [
+  {
+   "area": "text-dom.overlay",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cfd7fd2b18b761cbb8d83ec30fe0ba173b9bfa27",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayEdits.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayEdits.ts",
+        "packages/text-dom/src/overlayHistory.ts",
+        "packages/text-dom/src/overlaySeed.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayHistory.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayListeners.ts",
+        "packages/text-dom/src/overlayTyping.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayListeners.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayListeners.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayOpen.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayPlace.ts",
+        "packages/text-dom/src/overlayStyle.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 07583e5c86 (guided)",
+       "sha": "07583e5c86"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 37f5ffb2d2 (guided)",
+       "sha": "37f5ffb2d2"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed d0531bafd8 (guided)",
+       "sha": "d0531bafd8"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 17a8db7f47 (guided)",
+       "sha": "17a8db7f47"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 0ec0538d08 (guided)",
+       "sha": "0ec0538d08"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 0ec0538d08 (guided)",
+       "sha": "0ec0538d08"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 59472e6c96 (guided)",
+       "sha": "59472e6c96"
+      },
+      {
+       "id": "D14",
+       "verdict": "not fixed",
+       "line": "[D14] (scour): not fixed (its fix 439f94ba42 was reverted before it landed)",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1715-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1336,
+       "total": 1336
+      },
+      "gui": true,
+      "tip": "0112c8446e18031affde5f2b15dcc2e401bd7a7a",
+      "round": 2
+     },
+     "repairs": 0,
+     "costUsd": 7.664766222222222,
+     "minutes": 107.00526666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "text-dom.typing",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cfd7fd2b18b761cbb8d83ec30fe0ba173b9bfa27",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayListeners.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed df7c5a8138 (guided)",
+       "sha": "df7c5a8138"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1715-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1336,
+       "total": 1336
+      },
+      "gui": true,
+      "tip": "0112c8446e18031affde5f2b15dcc2e401bd7a7a",
+      "round": 2
+     },
+     "repairs": 0,
+     "costUsd": 0.9580957777777778,
+     "minutes": 107.03271666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "cfd7fd2b18b761cbb8d83ec30fe0ba173b9bfa27",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T00:29:33.905Z",
+ "verifyRefused": "2026-12-25T02:15:00.589Z",
+ "relanded": "2026-12-25T02:16:48.462Z",
+ "finished": "2026-12-25T04:15:44.455Z",
+ "stopped": true,
+ "landing": "main merged 0112c8446e by hand",
+ "landedAt": "2026-12-25T01:22:49.000Z"
+}

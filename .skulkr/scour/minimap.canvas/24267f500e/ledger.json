@@ -1,0 +1,317 @@
+{
+ "area": "minimap.canvas",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/minimap/src/MinimapCanvas.tsx",
+  "packages/minimap/src/actionParamSchema.ts",
+  "packages/minimap/src/actions.ts",
+  "packages/minimap/src/createMinimapContribution.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1413012,
+   "minutes": 0.10916666666666666,
+   "at": "2026-12-23T22:34:05.764Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3479993,
+   "minutes": 1.5069,
+   "at": "2026-12-23T22:35:40.167Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.30816659999999996,
+   "minutes": 1.1463333333333334,
+   "at": "2026-12-23T22:36:53.436Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.32519410000000004,
+   "minutes": 1.2990666666666666,
+   "at": "2026-12-23T22:38:13.668Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.33628790000000003,
+   "minutes": 1.2956666666666667,
+   "at": "2026-12-23T22:39:33.365Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Minimap pan ignores the release position because onEnd is empty and the camera updates only in onMove",
+   "where": "packages/minimap/src/actions.ts:100",
+   "severity": "low",
+   "scenario": "a committed release carries a point beyond the last move, or arrives before a queued move sample is delivered; the camera stays centered on the previous point",
+   "fix": [
+    "packages/minimap/src/actions.ts"
+   ],
+   "size": "line",
+   "cause": "onEnd does not apply the final point",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "minimap",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "One-finger minimap pan jumps when it resumes after a pinch in which only the second finger moved, because the pan is marked for rebasing only by its own finger's moves",
+   "where": "packages/minimap/src/actions.ts:93",
+   "severity": "medium",
+   "scenario": "During a pinch the pan's finger stays still while the second finger moves and then lifts; the camera has changed without the pan being marked for rebasing, so the next one-finger move recenters using the pre-pinch offset and the view jumps",
+   "cause": "rebase flag is set only by the pan finger's own move during the pinch",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "Two embedded minimaps use the same zoom limits instead of each keeping its own",
+   "where": "packages/minimap/src/createMinimapContribution.ts:187 (createMinimapContribution)",
+   "severity": "medium",
+   "scenario": "Mount two contributions with distinct IDs and maximum zooms of 2 and 8. The contribution registered last supplies the zoom actions for both. Scrolling or pinching in the first minimap can take the main view past its configured limit of 2 even though the binding is scoped to the first minimap.",
+   "fix": [
+    "packages/minimap/src/actions.ts",
+    "packages/minimap/src/actionParamSchema.ts"
+   ],
+   "size": "design",
+   "cause": "per-instance zoom options captured by globally shared action IDs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Embedded custom fit callbacks can stay stale across redraws",
+   "where": "packages/minimap/src/createMinimapContribution.ts:156 (fitCamera)",
+   "severity": "medium",
+   "scenario": "Build the contribution once with a custom fit function that reads the current selection from a ref and frames it. Change the selection and request a redraw without editing the scene or resizing the minimap. The previous camera is returned and the callback never reads the new selection.",
+   "size": "function",
+   "cause": "cache key omits external inputs of custom fit callbacks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Embedded minimap fit includes layers that its layer filter removes",
+   "where": "packages/minimap/src/createMinimapContribution.ts:160 (fitCamera)",
+   "severity": "medium",
+   "scenario": "Filter a distant reference scene layer out of the minimap through its layers option. The remaining nearby drawing can still be squeezed into a few pixels because the default fit includes the distant reference layer. The detached minimap accounts for its layer visibility when fitting.",
+   "fix": [
+    "packages/minimap/src/minimapMath.ts"
+   ],
+   "size": "design",
+   "cause": "paint layer selection is absent from fit computation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Detached minimap callback documentation wrongly promises an unchanged scale",
+   "where": "packages/minimap/src/MinimapCanvas.tsx:34 (MinimapCanvasProps)",
+   "severity": "low",
+   "scenario": "Implement the documented onMainViewChange contract by applying only x and y and retaining the existing scale. The default wheel and pinch handlers hand the callback a changed scale, so this implementation can drift around the zoom anchor without visibly zooming.",
+   "size": "line",
+   "cause": "callback documentation predates default zoom",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Main-canvas inertia keeps moving the view after minimap input",
+   "where": "packages/minimap/src/actions.ts:41 (centerRootOn)",
+   "severity": "medium",
+   "scenario": "Fling the main canvas with an inertia-enabled viewport drag and immediately press in its embedded minimap. The press writes the requested center, then the running decay loop writes another view and displaces it. The same decay can overwrite wheel and touch zoom changes from the minimap. The ordinary viewport actions stop decay when they take over the camera.",
+   "size": "function",
+   "cause": "minimap actions write the camera without canceling its decay",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A detached minimap marker can miss an aim change that happens during mount",
+   "where": "packages/minimap/src/MinimapCanvas.tsx:167 (MinimapCanvasInner)",
+   "severity": "medium",
+   "scenario": "Mount a minimap whose marker reads a subscribed aim source. Update the source in a sibling layout effect after the minimap renders, then leave the source idle. The first paint uses the old marker commands and the passive effect subscribes after the notification, so the outline stays stale until another render.",
+   "size": "function",
+   "cause": "subscription installed after the render snapshot without a catch-up read",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Lifting the finger that owns a pan can snap the view away from the pinch result",
+   "where": "packages/minimap/src/actions.ts:107 (createMinimapPanAction)",
+   "severity": "medium",
+   "scenario": "Begin a one-finger pan, add a second finger, spread the fingers by moving only the second finger, then lift the first finger. The recognizer commits the multitouch gesture before sending pointerup, clearing the pinch guard. The pan never received a move during the pinch, so it still has its old offset and recenters on the lifted finger, undoing the pinch's framing. The pinch result should survive release.",
+   "size": "function",
+   "cause": "pan sees only its own moves and samples a transient pinch flag",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "minimap",
+ "carried": {
+  "area": "minimap",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1674734,
+    "minutes": 0.19141666666666668,
+    "at": "2026-11-26T05:14:21.996Z",
+    "findings": 2
+   }
+  ],
+  "lines": 1090
+ },
+ "firstArea": "minimap_1",
+ "reviewAt": "7d849589235acdd062aaf4fb6c89682f18f091fa",
+ "fixMoves": [
+  {
+   "run": 766,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "to": "7d849589235acdd062aaf4fb6c89682f18f091fa",
+   "kept": 0.924
+  }
+ ],
+ "lines": 631
+}

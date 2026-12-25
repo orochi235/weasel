@@ -25,6 +25,39 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3354795,
+   "minutes": 1.1783833333333333,
+   "at": "2026-12-24T02:44:24.634Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.33311670000000004,
+   "minutes": 1.3740999999999999,
+   "at": "2026-12-24T02:45:52.575Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2877711,
+   "minutes": 0.9670833333333333,
+   "at": "2026-12-24T02:46:53.640Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -46,6 +79,142 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "History ops with no targets have their arguments squeezed into the targets column",
+   "where": "packages/devtools/src/views/HistoryView.module.css:107 (op)",
+   "severity": "low",
+   "scenario": "Expand a step containing an op with no touched node IDs and a structured argument summary. StepDetail omits the targets cell, so grid auto-placement puts the summary in the second auto-sized column and leaves the flexible arguments column empty. The summary should occupy the arguments column regardless of whether targets exist.",
+   "fix": [
+    "packages/devtools/src/views/HistoryTable.tsx",
+    "packages/devtools/src/views/HistoryView.module.css"
+   ],
+   "size": "line",
+   "cause": "conditional grid cell with implicit placement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "History loses its initial batch when React replays the subscription effect",
+   "where": "packages/devtools/src/views/HistoryView.tsx:53 (HistoryView)",
+   "severity": "medium",
+   "scenario": "Open the History tab in a development StrictMode tree after editing the scene. The first effect starts a read, then cleanup marks that effect dead. Its response still advances the memoized follower's cursor. The replayed effect shares that follower and queues its read behind the first one, so it reads from the advanced cursor and never displays the initial batch.",
+   "size": "function",
+   "cause": "cursor lifetime exceeds the lifetime of the response consumer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "When the selected category moves to a new group, its selected entry is hidden",
+   "where": "packages/devtools/src/views/RegistryBrowser.tsx:134 (RegistryBrowser)",
+   "severity": "low",
+   "scenario": "A live catalog refresh moves the selected category from one group to another closed group while retaining the category and entry IDs. The detail remains selected, but the new parent stays closed and the selected row disappears. The new group should open when the selected entry moves into it.",
+   "size": "function",
+   "cause": "selection tracking omits the containing group",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A selection made before the registry data arrives is never scrolled into view",
+   "where": "packages/devtools/src/views/RegistryBrowser.tsx:154 (RegistryBrowser)",
+   "severity": "low",
+   "scenario": "A host mounts with a preselected entry and loads the categories asynchronously. If that entry is far down the resulting list, the first effect finds no row, and the effect never reruns when the row appears because the pick IDs stay the same. The browser should scroll to the selected row once it can render it.",
+   "size": "function",
+   "cause": "scroll effect tracks the pick but not its visibility",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The variant list doesn't show the parameters used to compute each state",
+   "where": "packages/devtools/src/views/RegistryEntryDetail.tsx:57 (Variants)",
+   "severity": "low",
+   "scenario": "An action registers horizontal and vertical variants with different axis params and one is disabled. The full action detail shows each key and its state but drops the supplied label and params, so the inspector cannot show which invocation arguments produced the result.",
+   "size": "function",
+   "cause": "variant rendering consumes only key and state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The route gallery story's permutations omit the pressed-button modifier",
+   "where": "packages/devtools/src/views/GestureRoute.stories.tsx:114 (AllPermutations)",
+   "severity": "low",
+   "scenario": "Browse the gallery advertised as showing every route shape to see how a hover restricted to a pressed pointer button appears → there is no hover route with either +held or ?held, so the gallery never exercises the distinct held badge that GestureRoute renders.",
+   "size": "line",
+   "cause": "held axis absent from gallery data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -64,8 +233,27 @@
     "at": "2026-11-25T21:15:31.974Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2769
  },
  "lines": 956,
- "firstArea": "devtools.views_2"
+ "firstArea": "devtools.views_2",
+ "reviewAt": "f9d1f85f600b2d19058ab711591e5fee3a1dbeee",
+ "fixMoves": [
+  {
+   "run": 764,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "to": "f9d1f85f600b2d19058ab711591e5fee3a1dbeee",
+   "kept": 0.958
+  }
+ ]
 }
