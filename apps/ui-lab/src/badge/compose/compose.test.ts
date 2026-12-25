@@ -65,7 +65,12 @@ describe('presets', () => {
       shape.effects.forEach((e, i) => {
         expect(e.params, name).toMatchObject(composed.effects[i]!.params ?? {});
       });
+      expect(shape.insets, name).toEqual(composed.insets);
     }
+  });
+
+  it('leave a hand-made preset on its base\'s own insets', () => {
+    expect(presetShape(LAB_PRESETS.find((p) => p.name === 'rough')!).insets).toBeNull();
   });
 });
 
@@ -95,6 +100,12 @@ describe('composeSnippet', () => {
       '  padding="1px 6px 1px 6px"',
       '>HI</Badge>',
     ].join('\n'));
+  });
+
+  it("writes a mirrored shape's insets", () => {
+    const config = defaults();
+    const text = composeSnippet({ ...config, shape: presetShape(LAB_PRESETS.find((p) => p.name === 'postage')!) });
+    expect(text.split('\n')).toContain('  insets={{ top: 4, right: 6, bottom: 4, left: 6 }}');
   });
 
   it('adds bloat and crawl only when set', () => {

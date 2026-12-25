@@ -30,6 +30,7 @@ export function composeSnippet({ shape, look, type, padding }: Pick<ComposeConfi
     }
     lines.push('  ]}');
   }
+  if (shape.insets) lines.push(`  insets={{ ${entries({ ...shape.insets }, () => false)} }}`);
   const attrs = lookAttrs(look.look, look.tint);
   lines.push(`  ${attrs ? `${attrs} ` : ''}variant="${look.variant}" size="${look.size}"`);
   lines.push(`  padding="${composedPadding(padding)}"`);

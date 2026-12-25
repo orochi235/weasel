@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useRef } from 'react';
+import { useState } from 'react';
 import { act, render } from '@testing-library/react';
 import { BASES } from './bases';
 import { useInsets } from './useInsets';
@@ -10,8 +10,8 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const base = BASES.quatrefoil;
 
 function Probe({ vertical, out }: { vertical: boolean; out: (insets: ShapeInsets) => void }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  out(useInsets(base, base.defaults, ref));
+  const [el, ref] = useState<HTMLSpanElement | null>(null);
+  out(useInsets(base, base.defaults, el));
   return <div><span ref={ref} style={vertical ? { writingMode: 'vertical-rl' } : undefined}>label</span></div>;
 }
 

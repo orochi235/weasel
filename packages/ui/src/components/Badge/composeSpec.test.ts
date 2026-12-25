@@ -29,4 +29,29 @@ describe('resolveCompose', () => {
     expect(spec.base).not.toBeNull();
     expect(spec.fromProp).toBe(false);
   });
+
+  it("layers the effects prop over a composed shape's own effects", () => {
+    const own = resolveCompose(SHAPES.plaque, SHAPES.plaque.defaults, {});
+    const spec = resolveCompose(SHAPES.plaque, SHAPES.plaque.defaults, { effects: [{ type: 'shadow' }] });
+    expect(spec.effects!.map((e) => e.type)).toEqual([...own.effects!.map((e) => e.type), 'shadow']);
+  });
+
+  it("keeps the effects prop on a composed shape that names no effects of its own", () => {
+    const spec = resolveCompose(SHAPES.square, SHAPES.square.defaults, { effects: [{ type: 'outline' }] });
+    expect(spec.effects!.map((e) => e.type)).toEqual(['outline']);
+  });
+
+  it("lays baseParams over a composed shape's own base params", () => {
+    const own = resolveCompose(SHAPES.cloud, SHAPES.cloud.defaults, {});
+    const spec = resolveCompose(SHAPES.cloud, SHAPES.cloud.defaults, { baseParams: { erosion: 0.8 } as never });
+    expect(spec.base).toBe(own.base);
+    expect(spec.baseParams).toEqual({ ...(own.baseParams as object), erosion: 0.8 });
+    const kept = resolveCompose(SHAPES.cloud, SHAPES.cloud.defaults, { baseParams: { erosion: undefined } as never });
+    expect(kept.baseParams).toEqual(own.baseParams);
+  });
+
+  it('draws an explicit base with the effects prop alone', () => {
+    const spec = resolveCompose(SHAPES.plaque, SHAPES.plaque.defaults, { base: 'rounded-rect', effects: [{ type: 'shadow' }] });
+    expect(spec.effects!.map((e) => e.type)).toEqual(['shadow']);
+  });
 });

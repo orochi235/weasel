@@ -69,7 +69,7 @@ export function BadgeTarget(props: BadgeTargetProps) {
       <span
         {...shared}
         role="button"
-        tabIndex={0}
+        tabIndex={extra?.tabIndex ?? 0}
         onKeyDown={(e) => {
           extra?.onKeyDown?.(e);
           if (e.defaultPrevented) return;

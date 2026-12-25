@@ -27,4 +27,6 @@
   white-space: nowrap;
 }
 .action { flex-shrink: 0; }
+/* Commit's and Cancel's keys sit in the label after its text, a button's gap from it. */
+.keys { margin-inline-start: var(--wzl-space-3); }
 .spacer { flex: 1; }

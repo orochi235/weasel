@@ -15,10 +15,11 @@ export interface ModeBreadcrumbProps {
   onCancel: () => void;
 }
 
-/** The keys a mode binds `shortcut` to on this platform, as the mode's shortcuts contribution binds them. */
+/** The keys a mode binds `shortcut` to on this platform, as the mode's shortcuts contribution binds them. They go in
+ *  the button's label, laid out at their own width: an icon slot is the size of one icon and clips what overflows it. */
 function shortcutKeys(shortcut: ModeShortcut | undefined) {
   const chord = shortcutOn(shortcut, isApplePlatform());
-  return chord ? <KeySequence keys={keyLegendsFromChord(chord)} /> : undefined;
+  return chord ? <span className={styles.keys}><KeySequence keys={keyLegendsFromChord(chord)} /></span> : undefined;
 }
 
 export const ModeBreadcrumb = memo(function ModeBreadcrumb(props: ModeBreadcrumbProps) {
@@ -50,11 +51,11 @@ export const ModeBreadcrumb = memo(function ModeBreadcrumb(props: ModeBreadcrumb
         <Button className={styles.action} size="sm" onClick={props.onExit}>Exit</Button>
       ) : (
         <>
-          <Button className={styles.action} size="sm" onClick={props.onCancel} trailingIcon={shortcutKeys(props.mode.cancel?.shortcut)}>
-            Cancel
+          <Button className={styles.action} size="sm" onClick={props.onCancel} aria-label="Cancel">
+            Cancel{shortcutKeys(props.mode.cancel?.shortcut)}
           </Button>
-          <Button className={styles.action} size="sm" stance="confirm" onClick={props.onCommit} trailingIcon={shortcutKeys(props.mode.commit?.shortcut)}>
-            Commit
+          <Button className={styles.action} size="sm" stance="confirm" onClick={props.onCommit} aria-label="Commit">
+            Commit{shortcutKeys(props.mode.commit?.shortcut)}
           </Button>
         </>
       )}

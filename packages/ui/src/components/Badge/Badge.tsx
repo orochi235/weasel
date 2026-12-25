@@ -1,5 +1,5 @@
 import {
-  forwardRef, useRef,
+  forwardRef, useState,
   type CSSProperties, type FocusEvent, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref,
 } from 'react';
 import s from './Badge.module.css';
@@ -12,7 +12,7 @@ import { useCrawlPhase } from './useCrawlPhase';
 import { insetSource, resolveCompose } from './composeSpec';
 import { axesIn, liftPadding } from './paddingSides';
 import { useInsets } from './useInsets';
-import type { BadgeShape, BadgeVariant, BadgeSize } from './types';
+import type { BadgeInsets, BadgeShape, BadgeVariant, BadgeSize } from './types';
 import { useSvgBox } from './useSvgBox';
 import { useFocusOwner } from './useFocusOwner';
 import { useResolvedPadding } from './useResolvedPadding';
@@ -46,9 +46,17 @@ export interface BadgeOwnProps extends AppearanceProps {
   breakStyle?: 'slice' | 'clone';
   /** When set, perimeter-pattern shapes (beavis, cloud, postage, scalloped) continuously shift their pattern. */
   crawl?: boolean | number;
-  /** Compose-mode: layered effects applied around / over the base. */
+  /** Compose-mode: with a `base`, the least the label is padded by on each side in place of that base's own, which a
+   *  base whose outline dips into its box still grows. `badgeShapeComposition` gives a composed shape's, so a badge
+   *  replaying it is padded as the named shape is. Without a `base` the shape's own insets apply and this is unread. */
+  insets?: BadgeInsets;
+  /** Compose-mode: layered effects applied around / over the base. With a `base`, these are its effects; without one,
+   *  on a shape that composes itself from a base, they layer over the shape's own effects. A shape that composes
+   *  nothing (pill, plain, and the shapes that draw their own outline) has no base for them to apply to. */
   effects?: BadgeEffectSpec[];
-  /** Inside a `Powerline`: the cap on this badge's end edge, which the next segment's start edge adopts. */
+  /** Inside a `Powerline`: the cap on this badge's end edge, which the next segment's start edge adopts. A badge
+   *  reports the edge it draws: on `base="powerline"` that is `baseParams.rightEdge`, else this cap, which it then
+   *  draws; on any other registered `base` it is flat, since that outline has no cap. */
   endCap?: EdgeCap;
   onClick?: () => void;
   onRemove?: () => void;
@@ -94,7 +102,8 @@ export type BadgeShapeProps =
 /**
  * Compose-mode: `base` is the outline underneath the badge content, and when set it overrides `shape`. `baseParams`
  * is typed to that base's own params, and goes only with a `base`. A `base` held as any {@link BadgeBase} may go
- * without params.
+ * without params. Should `baseParams` reach a badge whose `base` the registry does not hold, it sets keys over the
+ * params of the base its shape composes itself from, as `effects` layer over the shape's.
  */
 export type BadgeBaseProps =
   | { [B in BadgeBase]: { base: B; baseParams?: BadgeBaseParams[B] } }[BadgeBase]
@@ -190,6 +199,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     base,
     baseParams,
     effects,
+    insets: insetsProp,
     tooltip, labelProps,
     as: _as,
     'aria-label': _ariaLabel,
@@ -203,7 +213,8 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   const [focused, setFocusOwner] = useFocusOwner();
   const { shapeModule, resolvedShape, params } = resolveShape(shape, shapeParams);
 
-  const phase = useCrawlPhase(crawl);
+  const rootRef = useObjectRef(ref);
+  const phase = useCrawlPhase(crawl, rootRef);
   // Unsplit, the root is the element that takes the action, so it carries what the label would.
   const own = split ? undefined : labelProps;
   const cls = [s.badge, className, own?.className].filter(Boolean).join(' ');
@@ -213,22 +224,23 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   };
   const appearance = useAppearance({ stance, grade, emphasis, tint });
 
-  // Compose-mode: explicit `base` prop wins; otherwise the shape may declare its own
-  // `compose()` spec.
+  // Compose-mode: explicit `base` prop wins; otherwise the shape may declare its own `compose()` spec, which the
+  // `effects` and `baseParams` props add to.
   const compose = resolveCompose(shapeModule, params, { base, baseParams, effects });
   const { base: composeBase, baseParams: composeBaseParams, effects: resolvedEffects } = compose;
-  const decoRef = useRef<SVGSVGElement>(null);
+  // The SVG and the content are held as nodes, not refs, so a remount under them (a tooltip coming or going, a change
+  // of root element) is watched in place of the node it replaced.
+  const [deco, setDeco] = useState<SVGSVGElement | null>(null);
   // A shape that builds its own outline is drawn for the box too: its focus ring and its fit are in CSS px.
-  const box = useSvgBox(decoRef, composeBase ?? shapeModule.build);
+  const box = useSvgBox(deco, composeBase ?? shapeModule.build);
 
-  const contentRef = useRef<HTMLSpanElement>(null);
+  const [content, setContent] = useState<HTMLSpanElement | null>(null);
   const insets = useInsets<unknown>(
-    insetSource(shapeModule, params, composeBase, compose.fromProp),
+    insetSource(shapeModule, params, composeBase, compose.fromProp, insetsProp),
     composeBase ? composeBaseParams : params,
-    contentRef,
+    content,
     composeBase ? { effects: resolvedEffects, bloat: bloat ?? 0 } : undefined,
   );
-  const rootRef = useObjectRef(ref);
   // Unsplit, the label's style is the root's, under the badge's own, so its padding lifts like any other.
   const ownStyle = own?.style === undefined ? styleOverride : { ...own.style, ...styleOverride };
   // A split pill or plain label's hit area maps the root's physical padding onto its logical sides.
@@ -261,7 +273,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
 
   const decoSvg = (
     <BadgeDeco
-      svgRef={decoRef}
+      svgRef={setDeco}
       compose={compose}
       shapeModule={shapeModule}
       params={params}
@@ -277,7 +289,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     <>
       {decoSvg}
       <PowerlineSlotContext.Provider value={null}>
-        <span ref={contentRef} className={s.content}>
+        <span ref={setContent} className={s.content}>
           {split ? (
             <BadgeTarget element={element} href={href} onClick={onClick} focus={focusAttrs} tooltip={tooltip} onFocusChange={setFocusOwner} extra={labelProps}>
               {children}

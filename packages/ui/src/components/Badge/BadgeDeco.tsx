@@ -1,4 +1,4 @@
-import { useId, type RefObject } from 'react';
+import { useId, type Ref } from 'react';
 import s from './Badge.module.css';
 import { EFFECTS, effectParams, type BadgeEffectSpec } from './effects';
 import { composeOutline, offsetOutline, outlineRegion } from './composeOutline';
@@ -10,7 +10,7 @@ import { registryEntry } from './registryEntry';
 const FOCUS_RING_OFFSET = 2;
 
 interface BadgeDecoProps {
-  svgRef: RefObject<SVGSVGElement | null>;
+  svgRef: Ref<SVGSVGElement>;
   compose: ComposeSpec;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as the SHAPES registry types it.
   shapeModule: ShapeModule<any>;

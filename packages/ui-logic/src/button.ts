@@ -26,6 +26,74 @@ export interface ButtonFace<I = unknown> {
   readonly trailingIcon?: I;
   /** A spinner stands in for the leading icon (the icon, when `iconOnly`). */
   readonly loading?: boolean;
+  /** `label` as the runs it is set in, where part of it is set in another weight or style than the button's (a
+   *  bold word). Their text joins to `label`. Absent, the whole label is set in the button's font. */
+  readonly runs?: readonly LabelRun[];
+  /** The label's drawn width in px, where the target knows it and its text cannot tell it, as with a font a
+   *  stylesheet sets. It takes the place of the measured text's width. */
+  readonly labelWidth?: number;
+}
+
+/** A change to the weight text is set in, applied in order from the button's own: a weight, or CSS's `bolder` and
+ *  `lighter`, which step from the weight before. */
+export type FontWeightStep = number | 'bolder' | 'lighter';
+
+/** A stretch of a label set in its own font: its weight changes, in order from the button's, and whether it is
+ *  italic. */
+export interface LabelRun {
+  readonly text: string;
+  readonly weight?: readonly FontWeightStep[];
+  readonly italic?: boolean;
+}
+
+/** `from` stepped by `step`, as CSS resolves a weight (`bolder` and `lighter` by css-fonts' table). */
+function stepWeight(from: number, step: FontWeightStep): number {
+  if (typeof step === 'number') return step;
+  if (step === 'bolder') return from < 350 ? 400 : from < 550 ? 700 : from < 900 ? 900 : from;
+  return from < 100 ? from : from < 550 ? 100 : from < 750 ? 400 : 700;
+}
+
+/** Each run's text as the label is laid out, its whitespace collapsed across the joined text rather than within
+ *  each run, so a space at the end of one run and the start of the next is one space. Empty runs are dropped. */
+function collapsedRuns(runs: readonly LabelRun[]): { run: LabelRun; text: string }[] {
+  const chars = runs.flatMap((run) => Array.from(run.text, (c) => ({ c, run })));
+  const out: { run: LabelRun; text: string }[] = [];
+  let space: LabelRun | null = null;
+  for (const { c, run } of chars) {
+    if (/[ \t\n\r\f]/.test(c)) {
+      space ??= run;
+      continue;
+    }
+    // A space between words is kept, in the run it started in; one at either edge of the line is not.
+    if (space && out.length > 0) push(out, space, ' ');
+    space = null;
+    push(out, run, c);
+  }
+  return out;
+}
+
+function push(out: { run: LabelRun; text: string }[], run: LabelRun, c: string): void {
+  const last = out.at(-1);
+  if (last?.run === run) last.text += c;
+  else out.push({ run, text: c });
+}
+
+/** The extent of `face`'s label in `font`: its runs each in their own font, summed along the line. */
+function labelExtent(face: ButtonFace, font: FontSpec, env: MeasureEnv): TextExtent {
+  if (!face.runs) return env.text(collapseLabelWhitespace(face.label ?? ''), font);
+  const parts = collapsedRuns(face.runs).map(({ run, text }) => env.text(text, {
+    ...font,
+    weight: (run.weight ?? []).reduce(stepWeight, font.weight ?? 400),
+    ...(run.italic ? { style: 'italic' as const } : {}),
+  }));
+  if (parts.length === 0) return env.text('', font);
+  const caps = parts.flatMap((p) => (p.capHeight === undefined ? [] : [p.capHeight]));
+  return {
+    width: parts.reduce((sum, p) => sum + p.width, 0),
+    ascent: Math.max(...parts.map((p) => p.ascent)),
+    descent: Math.max(...parts.map((p) => p.descent)),
+    ...(caps.length > 0 ? { capHeight: Math.max(...caps) } : {}),
+  };
 }
 
 /** One piece of a button, in the order it is laid out. */
@@ -104,8 +172,8 @@ export function measureButton(face: ButtonFace, c: Constraints, env: MeasureEnv)
   const widths = parts.map((p) => {
     if (p === 'spinner') return m.spinnerSize;
     if (p !== 'label') return m.iconSize;
-    text = env.text(collapseLabelWhitespace(face.label ?? ''), m.font);
-    return text.width;
+    text = labelExtent(face, m.font, env);
+    return face.labelWidth ?? text.width;
   });
   const gaps = Math.max(0, parts.length - 1) * m.gap;
   const content = widths.reduce((a, b) => a + b, 0) + gaps;
