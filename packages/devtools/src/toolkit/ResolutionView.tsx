@@ -28,7 +28,10 @@ import { type ReactElement, useLayoutEffect, useMemo, useState } from 'react';
 import { REREAD_MS, usePoll } from '../hooks';
 import { panelClassFor, SPECIFICITY_HEADER, withUniqueIds } from './gridCells';
 import { ResolutionControls, type ResolutionPicks } from './ResolutionControls';
-import { AFFORDANCE_PREFIX, chromeOption, fingerCountsOf, ingestTypesOf, isPredicateTarget, keyOptionsOf, synthesizeInput, targetOptionsFor } from './resolutionInput';
+import {
+  AFFORDANCE_PREFIX, chromeOption, fingerCountsOf, ingestTypesOf, isPredicateTarget, keyOptionsOf, synthesizeInput, targetOptionsFor,
+  type ResolutionInput,
+} from './resolutionInput';
 import s from './tables.module.css';
 import own from './ResolutionView.module.css';
 
@@ -48,6 +51,8 @@ export interface ResolutionViewProps {
   /** The binding overrides in force (the actions registry's `bindingOverrides()`), laid over the tools'
    *  bindings as the live dispatcher lays them. */
   bindingOverrides?: ResolvedBindingOverrides | undefined;
+  /** The input the pickers start on, laid over the default: a primary drag on a selected body. Read at mount. */
+  startInput?: Partial<ResolutionInput>;
   /** Resolve through a live canvas instead of the standalone binding catalog. */
   resolve?: (input: InputEvent) => ResolvedCandidate[];
   className?: string;
@@ -75,10 +80,11 @@ export function ResolutionView({
   hotkeyStack = NO_HELD,
   apple = isApplePlatform(),
   bindingOverrides = NO_OVERRIDES,
+  startInput,
   resolve,
   className,
 }: ResolutionViewProps): ReactElement {
-  const [picked, setPicked] = useState<ResolutionPicks>(FIRST_PICKS);
+  const [picked, setPicked] = useState<ResolutionPicks>(() => firstPicks(startInput));
 
   // Every binding the walk can reach: the tools', overrides laid over them as the dispatcher sees them
   // (the registry has already laid them over the actions'), and the actions' own, which it walks too.
@@ -187,6 +193,16 @@ export function ResolutionView({
       </div>
     </PropertyPanel>
   );
+}
+
+/** The picks a view starts on: `start`'s fields over the default ones, its key or code naming the key option that
+ *  presses it. */
+function firstPicks(start: Partial<ResolutionInput> | undefined): ResolutionPicks {
+  if (!start) return FIRST_PICKS;
+  const { key, code, ...rest } = start;
+  const defined = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<ResolutionPicks>;
+  const keyOption = code !== undefined ? `code:${code}` : key !== undefined ? `key:${key}` : undefined;
+  return { ...FIRST_PICKS, ...defined, ...(keyOption !== undefined ? { key: keyOption } : {}) };
 }
 
 /** What the table shows of each candidate, so two reads that would draw the same rows compare equal. */
