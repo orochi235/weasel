@@ -264,16 +264,16 @@ every added id in order. Call either inside the caller's batch.
 | `PlaceOnPagesOptions` | Default | Meaning |
 |---|---|---|
 | `descriptor` | `AUTO_POSE_DESCRIPTOR` | What measures each root, as an insert does. |
-| `pageOf(root)` | None | The page id a root was on where it was read from. A root it names goes on that page, unmoved. One naming a page the scene lacks, `null`, or `undefined` goes by its bounds. |
+| `pageOf(root)` | None | The page id a root was on where it was read from. A root it names goes on that page, unmoved. One naming a page the scene lacks, `null`, or `undefined` goes by its bounds. A follower goes by the follower rule whatever it names. |
 
 Where each root goes:
 
 | Root | Pasteboard off | Pasteboard on |
 |---|---|---|
-| Named by `pageOf` | That page, unmoved. | The same. |
+| Named by `pageOf`, following none | That page, unmoved. | The same. |
 | Overlapping a page | The page it overlaps most (`pageOfBounds`), shifted by `keepOnPage` when less than 1 unit of it is on that page. | The page it overlaps most, unmoved. |
 | Off every page | The nearest page (`pageHolding`), shifted by `keepOnPage`. | Left where it is, at the top of the tree. |
-| A follower | The page the follower rule gives once the other roots have landed, else the run. | The same. |
+| A follower | The page the follower rule gives once the other roots have landed, else the run, whatever `pageOf` names. | The same. |
 
 - **A scene without pages is left alone,** and the run itself, or an id that is not a root, is skipped.
 - **Locks do not stop it.** A locked root, or one on a locked layer, moves all the same.

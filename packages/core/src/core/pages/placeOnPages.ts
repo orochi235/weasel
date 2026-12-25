@@ -32,7 +32,8 @@ export interface PlaceOnPagesOptions {
   descriptor?: PoseDescriptor<unknown>;
   /** The page (`Page.id`) a root was on where it was read from, as a file that keeps each page's content apart
    *  says. A root named here goes on that page where it is, unmoved; one naming a page the scene lacks, or
-   *  `null`, goes by its bounds. */
+   *  `null`, goes by its bounds. A root following others goes by the follower rule whatever this names, since a
+   *  page refuses a follower whose sources are on another. */
   pageOf?(root: NodeId): string | null | undefined;
 }
 
@@ -86,7 +87,8 @@ function destinations(
  * pasteboard on, a root off every page stays where it is, and one on a page is
  * not moved. Content read from a format that places it in the world, such as
  * an opened file, goes onto its pages this way, and a root whose page the
- * format kept goes on that page (`options.pageOf`). Each root is measured by
+ * format kept goes on that page (`options.pageOf`), unless it follows others:
+ * a follower goes by the follower rule whatever `pageOf` names. Each root is measured by
  * `options.descriptor`, default `AUTO_POSE_DESCRIPTOR`, as an insert is. A
  * locked root, or one on a locked layer, is moved all the same. A root whose
  * page is a singular frame, where it could not keep its place, stays where it is.

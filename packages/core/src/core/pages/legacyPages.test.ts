@@ -173,6 +173,18 @@ describe('placeOnPages', () => {
     expect(scene.get('nowhere' as NodeId)!).toMatchObject({ parent: 'b', pose: { x: 5 } });
   });
 
+  it('sends a follower by the follower rule whatever page pageOf names for it', () => {
+    const scene = createScene<{ n: string }, 'l', Pose>({ systemLayers: [{ id: 'l' }] });
+    createPageRun(scene, TWO.pages, TWO.layout);
+    for (const spec of [rect('b1', 115), rect('b2', 150)]) scene.add(spec);
+    scene.add({
+      id: 'link' as NodeId, kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 0, height: 0 }, data: { n: 'link' },
+      dependsOn: ['b1' as NodeId, 'b2' as NodeId],
+    });
+    placeOnPages(scene, ['b1', 'b2', 'link'] as NodeId[], { pageOf: (id) => (id === 'link' ? 'a' : undefined) });
+    expect(scene.get('link' as NodeId)!.parent).toBe('b');
+  });
+
   it('with the pasteboard on, leaves a root off every page where it is', () => {
     const scene = createScene<{ n: string }, 'l', Pose>({ systemLayers: [{ id: 'l' }] });
     createPageRun(scene, TWO.pages, { ...TWO.layout, pasteboard: true });
