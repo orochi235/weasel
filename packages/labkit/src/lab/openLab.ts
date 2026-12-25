@@ -65,7 +65,7 @@ function seedPresentedTrial(
   seed: PresentationSeed,
 ): void {
   const instrument = seed.instrument ?? opening[0] ?? '';
-  const fingerprint = stableStringify({ ...seed, instrument });
+  const fingerprint = seedFingerprint({ ...seed, instrument });
   const trials = store.getState().trials;
   if (instruments.length === 0 || (trials.length > 0 && records.get(SEED_RECORD) === fingerprint))
     return;
@@ -78,6 +78,13 @@ function seedPresentedTrial(
     ...('view' in seed ? { view: seed.view } : {}),
   });
   records.set(SEED_RECORD, fingerprint);
+}
+
+/** `seed` as stored to tell it apart from another. A `state` or `view` given as `undefined` overrides what the
+ *  config would give, as one left out does not, so the two must not read the same. */
+function seedFingerprint(seed: PresentationSeed): string {
+  const unset = (['state', 'view'] as const).filter((k) => k in seed && seed[k] === undefined);
+  return stableStringify(unset.length > 0 ? { ...seed, unset } : seed);
 }
 
 function seedDefaultTrials(store: LabStore, { instruments, opening }: OpenLabOptions): void {

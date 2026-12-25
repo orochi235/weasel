@@ -97,6 +97,18 @@ function lateWrites(): StorageAdapter {
   };
 }
 
+describe('a seed that gives `state` as undefined', () => {
+  it('is a different seed from one that leaves it out', async () => {
+    const storage = createMemoryAdapter();
+    const first = await openStoredLab(base, 'lab', storage, {});
+    expect(first.store.getState().trials[0]?.state).toEqual({ count: 10 });
+    await first.close();
+    const second = await openStoredLab(base, 'lab', storage, { state: undefined });
+    expect(second.store.getState().trials[0]?.state).toBeUndefined();
+    await second.close();
+  });
+});
+
 describe('reopening a stored lab while its last close is still writing', () => {
   it('reads the edits that close is sending', async () => {
     const storage = lateWrites();
