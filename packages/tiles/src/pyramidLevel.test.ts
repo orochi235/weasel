@@ -14,6 +14,17 @@ describe('TilePyramid level under a byte bound', () => {
     expect(frame.level).toBe(-1);
   });
 
+  it('passes over more than eight coarser levels with as many tiles to reach one that fits', () => {
+    const scheme = createPlaneScheme(512);
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, bytesPerTile: 1, maxBytes: 3, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
+    });
+    // 2^29 is a tile edge at every level down to -20, so the view straddles two tiles until -21.
+    const edge = 2 ** 29;
+    const frame = pyramid.run({ box: [edge - 10, 100, edge + 10, 110], pxPerUnit: 2, ring: 0 }, 0, () => 1, all);
+    expect(frame.level).toBe(-21);
+  });
+
   it('lists no level finer than the one it settles on, however many tiles the view would want there', () => {
     const plane = createPlaneScheme(512);
     const listed: number[] = [];

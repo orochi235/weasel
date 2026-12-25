@@ -105,6 +105,22 @@ describe('TileStream coarsening', () => {
   });
 });
 
+describe('TileStream coarsening past a long run of levels with as many tiles', () => {
+  it('reaches the finest coarser level that fits maxHeld, more than eight levels down', () => {
+    const plane = createPlaneScheme(512);
+    const started: string[] = [];
+    const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme: plane, level: 0, maxConcurrent: 100, maxHeld: 9,
+      load: (k) => { started.push(plane.idOf(k)); return new Promise(() => {}); },
+      release: () => {},
+    });
+    // 524288 is a tile edge from level 0 to -10: twelve tiles with the ring there, nine at -11.
+    stream.update({ box: [524287, 100, 524289, 102], pxPerUnit: 1 });
+    expect(started).toHaveLength(9);
+    expect(started.every((id) => id.startsWith('-11/'))).toBe(true);
+  });
+});
+
 describe('TileStream.dispose', () => {
   it('releases every payload when one release throws', async () => {
     const released: string[] = [];
