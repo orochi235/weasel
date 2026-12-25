@@ -70,6 +70,12 @@ export interface GradientEditorProps extends HoldProps {
  * track adds a stop there; arrow keys move a focused handle, and Delete
  * removes it.
  *
+ * An added stop takes the color shown there, but can change how the rest is
+ * drawn. `hue` belongs to the whole gradient, so under `hue: 'longer'` each
+ * half of the split span goes the longer way around between its own two
+ * colors. An `ease` leads into one stop, so it starts over at the new stop,
+ * and the way into that one has none.
+ *
  * Geometry (`from`/`to`, `center`, `radius`, `angle`) is not edited here — on
  * a canvas that belongs on the artwork, via `<GradientHandles>`.
  *
