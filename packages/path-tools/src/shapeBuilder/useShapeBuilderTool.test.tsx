@@ -149,7 +149,9 @@ describe('useShapeBuilderTool', () => {
       const booleansAdapter: BooleansAdapter = {
         ...first,
         getWorldPath: (id) => (id === 'b' ? undefined : first.getWorldPath(id)),
-        getOutline: (id) => (id === 'b' ? { path: outline, parts: () => [], load: async () => {} } as unknown as NodeOutline : undefined),
+        getOutline: (id) => (id === 'b'
+          ? { path: outline, parts: () => [{ path: outline(), fill: { paint: { kind: 'solid', color: '#000' } } }], load: async () => {} } as unknown as NodeOutline
+          : undefined),
       };
       return { ...s.deps, booleansAdapter } as ActionDeps;
     };
