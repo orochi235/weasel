@@ -51,8 +51,10 @@ class StateWriter {
     const id = this.id(node.id);
     const lines = nodeLines(node, this.out.warnings, 'Mermaid');
     if (node.outline === 'bar') {
-      const outs = this.out.edges.filter((e) => e.from === node.id).length;
-      const ins = this.out.edges.filter((e) => e.to === node.id).length;
+      // Counted from the transitions written, not a note's connector or a transition a scope cannot hold.
+      const written = this.out.edges.filter((e) => this.edgeScope(e) !== undefined);
+      const outs = written.filter((e) => e.from === node.id).length;
+      const ins = written.filter((e) => e.to === node.id).length;
       this.lines.push(`${indent}state ${id} <<${outs > ins ? 'fork' : 'join'}>>`);
     } else if (node.outline === 'diamond' && lines.length === 0) {
       this.lines.push(`${indent}state ${id} <<choice>>`);

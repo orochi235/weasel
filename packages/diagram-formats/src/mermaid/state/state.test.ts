@@ -189,6 +189,17 @@ describe('writing a Mermaid state diagram', () => {
     expect(noteOf(out.text)!.lines).toEqual(['y']);
   });
 
+  it('tells a fork from a join by the transitions it writes, not a note\'s connector or a transition it drops', () => {
+    const noted = writeStateDiagram(readStateDiagram('stateDiagram-v2\nstate F <<fork>>\nA --> F\nF --> B\nF --> C\nnote right of F : split').document);
+    expect(noted.text).toContain('  state F <<fork>>\n');
+    const crossed = writeStateDiagram(graph({
+      nodes: [{ id: 'A' }, { id: 'B' }, { id: 'C' }, { id: 'F', outline: 'bar' }, { id: 's', outline: 'start' }],
+      containers: [{ id: 'K', role: 'container', members: ['s'] }],
+      edges: [{ from: 'A', to: 'F' }, { from: 's', to: 'F' }, { from: 'F', to: 'B' }, { from: 'F', to: 'C' }],
+    }));
+    expect(crossed.text).toContain('  state F <<fork>>\n');
+  });
+
   it('drops a transition joining a composite\'s [*] to a state outside it, with a warning, so no state changes container', () => {
     const out = writeStateDiagram(graph({
       nodes: [{ id: 'X' }, { id: 'Y' }, { id: 's', outline: 'start' }],
