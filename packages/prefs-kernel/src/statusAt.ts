@@ -289,6 +289,13 @@ function ownerInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwne
     return inner === undefined ? entry : ownerInside(item, at, inner, entry, inItem, narrow);
   }
   if (leaf.kind !== 'union') return owner;
+  const { tag } = leaf as PrefUnion;
+  if (rest === tag) {
+    // The tag sits directly in the union, so a union enabled by its own tag leaves it live.
+    const at = under(path, tag);
+    const sits = prefStatusIn(owner, at, holds);
+    return prefOwner({}, sits, sits, owner.entry, prefSwitchOf(owner, at));
+  }
   // A field only a variant the value does not hold has is not there, and answers for the union, as the walk marks it.
   const held = prefHeldVariants(leaf as PrefUnion, path, holds);
   const found: PrefOwner[] = [];

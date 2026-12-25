@@ -182,3 +182,32 @@ describe('a field one held variant hides and another disables', () => {
     expect(prefStatusAt(schema, 'rows.*.box.width', judge).enabled).toBe(true);
   });
 });
+
+describe("a union's tag", () => {
+  const solid = { kind: 'object', name: 'Solid', description: '', default: {}, children: { width: num('Width') } } as PrefObject;
+  const none = { kind: 'object', name: 'None', description: '', default: {}, children: {} } as PrefObject;
+  const strokeOf = (tag: string): PrefUnion => ({
+    kind: 'union', name: 'Stroke', description: '', default: {}, tag, enableIf: { path: `stroke.${tag}`, is: 'solid' }, variants: { solid, none },
+  });
+
+  for (const tag of ['kind', 'paint.kind']) {
+    it(`stays live, as ${tag}, where the union is enabled by it`, () => {
+      const schema: PrefGroup = { name: '', children: { stroke: strokeOf(tag) } };
+      const value = tag === 'kind' ? { kind: 'none' } : { paint: { kind: 'none' } };
+      const holds = prefJudge(schema, prefReader(schema, { stroke: value }));
+      expect(prefStatusAt(schema, `stroke.${tag}`, holds).enabled).toBe(true);
+      expect(prefStatusAt(schema, 'stroke', holds).enabled).toBe(false);
+      const { disabled } = applyPrefConditions(schema, holds);
+      expect(disabled.has('stroke')).toBe(true);
+      expect(disabled.has(`stroke.${tag}`)).toBe(false);
+    });
+  }
+
+  it('is disabled with a union disabled from above', () => {
+    const stroke: PrefUnion = { ...strokeOf('kind'), enableIf: locked };
+    const schema: PrefGroup = { name: '', children: { lock, stroke } };
+    const holds = prefJudge(schema, prefReader(schema, { lock: true, stroke: { kind: 'solid' } }));
+    expect([...applyPrefConditions(schema, holds).disabled].sort()).toEqual(['stroke', 'stroke.kind', 'stroke.width']);
+    expect(prefStatusAt(schema, 'stroke.kind', holds).enabled).toBe(false);
+  });
+});

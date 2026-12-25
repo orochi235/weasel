@@ -212,6 +212,12 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
       setOwnPrefValue(next, key, children === declared ? variant : { ...variant, children });
     }
     marks.putBack(holding, unread);
+    // The tag is a field of the union's value beside every variant's, marked once for the union.
+    const tag = under(path, node.tag);
+    const chosen = prefStatusIn(owner, tag, holds);
+    seen.add(tag);
+    if (!chosen.shown) hidden.add(tag);
+    if (!chosen.enabled) disabled.add(tag);
     return changed ? ({ ...node, variants: next } as PrefLeaf) : node;
   };
 
