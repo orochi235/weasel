@@ -21,7 +21,7 @@ import { defaultPaintBounds, defaultReachBounds } from '../defaultDrawOne';
 import type { PaintBoundsFn } from '../paintCull';
 import { ownCopiesOf, type CopyBearing } from '../copiesAbove';
 import { sceneCullPaintBounds } from '../sceneSlotWiring';
-import { sceneShapesCtx } from '../sceneShapes';
+import { effectiveShapes, nodeShapesOf } from '../nodeShapeRegistry';
 import { rungsNodeCanShow } from '../lod/lodWalk';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { SubtreeCullFor } from '../buildSceneTree';
@@ -176,6 +176,17 @@ export function sceneReachSource(
     }
     return p;
   };
+  // The node `ownBox` is boxing, read by `boundsAt` for each of its rungs.
+  let asked: AnyNode | undefined;
+  let askedPose: unknown;
+  let askedView: View | undefined;
+  const boundsAt = (rung: string | undefined): Bounds | null => {
+    try {
+      return bounds(asked!, askedPose, askedView!, rung === undefined ? undefined : { rung });
+    } catch {
+      return null;
+    }
+  };
   let markers = markerGeneration();
   // Where the walk draws a node, so a copy computed from its pose is boxed where it is painted.
   const drawnAtPose = (node: AnyNode): unknown => {
@@ -205,14 +216,12 @@ export function sceneReachSource(
       const view = octaves.get(node.layer) ?? fallback;
       if (view === undefined) return BOX_ALL;
       originRead = false;
-      const probe = probeOf(view);
-      const kind = overRungs(rungsNodeCanShow(node, sceneShapesCtx(scene, undefined)?.shapes), poseFrameOf(drawn), out, at, (rung) => {
-        try {
-          return bounds(node, drawn, probe, rung === undefined ? undefined : { rung });
-        } catch {
-          return null;
-        }
-      });
+      asked = node;
+      askedPose = drawn;
+      askedView = probeOf(view);
+      const rungs = rungsNodeCanShow(node, effectiveShapes(nodeShapesOf(scene)));
+      const kind = rungs === null ? writeBounds(boundsAt(undefined), poseFrameOf(drawn), out, at)
+        : overRungs(rungs, poseFrameOf(drawn), out, at, boundsAt);
       // Bounds that read where the view is are unbounded here; the exact per-frame cull, handed the real view, judges them.
       if (originRead) return BOX_ALL;
       return kind === BOX_SOME && node.consumesChildren !== true ? withStandIns(ownCopiesOf(node as CopyBearing<unknown>, drawn), out, at) : kind;
@@ -232,15 +241,14 @@ export function sceneReachSource(
   };
 }
 
-/** The box at `out[at…]` holding what a node paints at every rung of `rungs` (null: its full paint alone), each taken
+/** The box at `out[at…]` holding what a node paints at every rung of `rungs`, each taken
  *  through `frame`: a rung that paints nothing adds nothing, and one `boundsAt` cannot bound makes the node unbounded.
  *  The render walk picks a rung after the index has pruned, and exempts a coarser one from its exact cull, so the
  *  index has to hold them all. */
 function overRungs(
-  rungs: readonly string[] | null, frame: Affine | null, out: Float64Array, at: number,
+  rungs: readonly string[], frame: Affine | null, out: Float64Array, at: number,
   boundsAt: (rung: string | undefined) => Bounds | null,
 ): BoxKind {
-  if (rungs === null) return writeBounds(boundsAt(undefined), frame, out, at);
   let some = false;
   const one = RUNG_BOX;
   for (let i = 0; i < rungs.length; i++) {
