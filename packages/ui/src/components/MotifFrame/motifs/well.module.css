@@ -50,13 +50,14 @@
   font-size: var(--wzl-well-title-size, var(--wzl-font-size-sm));
   font-weight: var(--wzl-font-weight-bold);
   color: var(--wzl-fg);
-  opacity: var(--wzl-well-title-opacity, 1);
 }
 
-/* A title with no break in it breaks anywhere, rather than running under the controls after it. */
+/* A title with no break in it breaks anywhere, rather than running under the controls after it. The title's
+   opacity is the text's alone, so a control drawn in the heading keeps its own ink and focus ring. */
 .text {
   min-width: 0;
   overflow-wrap: anywhere;
+  opacity: var(--wzl-well-title-opacity, 1);
 }
 
 .well[data-label='wide'] > .head > .row > .title {
