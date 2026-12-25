@@ -36,13 +36,15 @@ it('sets a panel’s title in the theme’s panel weight under every motif', () 
 
 it.each(MOTIFS.slice(1))('keeps a group’s title bold in %s, inside such a panel too', (_, motif) => {
   render(
-    <div style={{ '--wzl-panel-title-weight': '300' } as CSSProperties}>
+    // The theme's bold is 400 by default, as plain as body text, so name one a test can tell apart.
+    <div style={{ '--wzl-panel-title-weight': '300', '--wzl-font-weight-bold': '700' } as CSSProperties}>
       <PropertyGroup title="Alone" motif={motif}>rows</PropertyGroup>
       <PropertyPanel title="Panel" motif={motif}>
         <PropertyGroup title="Nested" motif={motif}>rows</PropertyGroup>
       </PropertyPanel>
     </div>,
   );
-  expect(Number(weightOf('Alone'))).toBeGreaterThanOrEqual(600);
-  expect(Number(weightOf('Nested'))).toBeGreaterThanOrEqual(600);
+  expect(weightOf('Alone')).toBe('700');
+  expect(weightOf('Nested')).toBe('700');
+  expect(weightOf('Panel')).toBe('300');
 });
