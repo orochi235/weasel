@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Tooltip, TooltipTrigger, type TooltipProps } from '../Tooltip';
 import { useRowTip } from './useRowTip';
 
@@ -17,13 +17,17 @@ export function RowTip({ rowId, why, el, placement = 'right' }: {
   // Before paint, so a tooltip handed from one row to the next moves in the same frame rather than closing for one.
   // After every commit, since the row's element can be replaced under the same id. Not on a new `why`: an element
   // built in render is new every render, and would restart the rest each time.
-  useLayoutEffect(() => {
+  const follow = () => {
     const at = says ? (el?.current ?? document.getElementById(rowId)) : null;
     if (last.current?.rowId === rowId && last.current.at === at) return;
     last.current = { rowId, at };
     if (at) rowTip.rest(rowId, at);
     else rowTip.clear();
-  });
+  };
+  useLayoutEffect(follow);
+  // Again once every ref of the commit is attached: `el` read through an ancestor's ref (a row found from its panel,
+  // in a shadow root) is null in this component's layout effect on the commit that mounts both.
+  useEffect(follow);
   // Unmounting drops the rest, so an effect run again after it starts one anew.
   useLayoutEffect(() => () => { last.current = null; }, []);
   // Drawn while the tip still names the last row, too: the layout effect above moves it before paint, and closing it
