@@ -37,21 +37,23 @@ it.each(['stoat.moveGroup', 'stoat.turnGroup'])('%s refuses a mark that holds th
   expect(scene.historyEntries()).toHaveLength(before);
 });
 
-it.each<[string, (scene: StoatScene) => void]>([
-  ['the page run', (scene) => scene.setLocked(pageRunOf(scene)!, true)],
-  ['the boxes layer', (scene) => scene.setLayerLocked('boxes', true)],
-])('refuses Add page while %s is locked', async (_, lock) => {
+it('refuses Add page while the page run is locked', async () => {
   const { scene, run, enabled } = commands();
-  act(() => lock(scene));
+  act(() => scene.setLocked(pageRunOf(scene)!, true));
   const before = scene.getVersion();
   expect(enabled('stoat.addPage')).toBe('The pages are locked');
   await run('stoat.addPage');
   expect(scene.getVersion()).toBe(before);
 });
 
-it('adds a page as one entry while one page alone is locked', async () => {
+// A page is structure, which a layer's lock does not hold, so neither a locked page nor the locked layer the run is on
+// refuses another page.
+it.each<[string, (scene: StoatScene) => void]>([
+  ['one page', (scene) => scene.setLocked(ID.page1, true)],
+  ['the boxes layer', (scene) => scene.setLayerLocked('boxes', true)],
+])('adds a page as one entry while %s is locked', async (_, lock) => {
   const { scene, run, enabled } = commands();
-  act(() => scene.setLocked(ID.page1, true));
+  act(() => lock(scene));
   const before = scene.historyEntries().length;
   expect(enabled('stoat.addPage')).toBe(true);
   await run('stoat.addPage');

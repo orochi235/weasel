@@ -45,8 +45,8 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     if (scene.get(group)?.kind !== 'group') return 'The group is gone';
     return !scene.isLocked(group) || 'The group is locked';
   };
-  // A new page is a child of the page run, so a lock on the run or on its layer refuses it. With no run yet, the
-  // edit makes one.
+  // A new page is a child of the page run, so a lock on the run refuses it. A page is structure, which its layer's
+  // lock does not hold, as the scene's lock guard does not. With no run yet, the edit makes one.
   const canAddPage = () => {
     const run = pageRunOf(scene);
     return run === null || !scene.isLocked(run) || 'The pages are locked';
