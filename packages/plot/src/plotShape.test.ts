@@ -169,7 +169,7 @@ describe('a plot’s aggregate rung', () => {
     const scene = sceneOf(chart());
     const root = scene.get(asNodeId('plot'))!;
     const styled = { ...(root.data as object), background: { paint: { color: '#f4f4f4' } }, border: { paint: { color: '#333333' }, width: 2 } };
-    scene.update(asNodeId('plot'), { data: styled as PlotSceneData });
+    scene.update(asNodeId('plot'), { data: styled as unknown as PlotSceneData });
     const rect = { kind: 'rect', x: 100, y: 50, ...SIZE };
     const far = draw(scene, 1).summary;
     expect(far[0]).toMatchObject({ kind: 'path', path: rect, fill: expect.anything(), stroke: expect.anything() });
