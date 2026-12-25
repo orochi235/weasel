@@ -27,7 +27,7 @@ export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, o
   const { anchor, provide, ready } = useOverlayPortal();
   return (
     <span className={s.value}>
-      {value === undefined ? <span className={s.unit}>—</span> : <><Swatch color={value} />{value}</>}
+      {value === undefined ? <span className={s.unit}>—</span> : <><Swatch color={value} /><span className={s.notation}>{value}</span></>}
       {anchor}
       {ready && picking && editsColor(e) && provide(
         <Popover

@@ -81,8 +81,16 @@ a.row {
   padding-inline-end: var(--wzl-space-8);
 }
 
+/* Notation that reads left to right in any menu, isolated so an RTL panel neither mirrors its brackets nor moves its
+   `#`: a shortcut's key text, a color's hex. Not on a whole value or row, whose own text and order follow the panel. */
+.notation {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 .shortcut {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
+  composes: notation;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
