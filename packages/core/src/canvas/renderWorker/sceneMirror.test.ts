@@ -32,6 +32,19 @@ function pair() {
 }
 
 describe('the render worker scene copy', () => {
+  it("reads every reset under the mirror's unknownKeys policy, not only the first", () => {
+    const skipped: unknown[] = [];
+    const mirror = createSceneMirror({ unknownKeys: 'skip', onSkip: (s) => skipped.push(s) });
+    const json = {
+      version: 3 as const, systemLayers: [{ id: 'main' }],
+      nodes: [{ id: 'g', kind: 'group' as const, layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {}, layoutKey: 'gone' }],
+    };
+    mirror.apply({ reset: structuredClone(json) } as never);
+    expect(() => mirror.apply({ reset: structuredClone(json) } as never)).not.toThrow();
+    expect(skipped).toHaveLength(2);
+    expect(mirror.scene?.get(id('g'))).toBeDefined();
+  });
+
   it('starts from a reset and matches the page', () => {
     const { page, copy } = pair();
     expect(copy().toJSON()).toEqual(page.toJSON());

@@ -38,10 +38,14 @@ export function createSceneMirror(options: SceneMirrorOptions = {}): SceneMirror
   const specsOf = (wire: readonly WireNode[]): AnySpec[] =>
     specsFromSerialized({ version: 3, systemLayers: layers, nodes: wire }, scene!.registry, options);
 
+  // How a later reset reads a save, as the first load did; `loadState` reads under the scene's own composition.
+  const reading = { classifyV1: options.classifyV1, unknownKeys: options.unknownKeys, onSkip: options.onSkip };
+
   const reset = (json: SerializedScene<unknown, string, unknown>): void => {
-    layers = json.systemLayers;
-    if (scene) scene.loadState(json);
+    if (scene) scene.loadState(json, reading);
     else scene = loadScene(json, options);
+    // After the load, so a reset that throws leaves the bookkeeping matching the scene it kept.
+    layers = json.systemLayers;
     nodes = new Map(json.nodes.map((n) => [n.id, n]));
     order = json.nodes.map((n) => n.id);
     specList = specsOf(json.nodes);
