@@ -49,6 +49,19 @@ describe('createKitSettingsStore', () => {
     const area: KitSettingPath<Demo> = 'tree';
     expect([ok, area]).toHaveLength(2);
   });
+
+  it('types no path for a key holding a dot, at any depth', () => {
+    interface Dotted {
+      'editor.snap': boolean;
+      editor: { grid: boolean; 'snap.size': number };
+    }
+    const ok: KitSettingPath<Dotted> = 'editor.grid';
+    // @ts-expect-error a key holding a dot has no path: it would read as another leaf's
+    const top: KitSettingPath<Dotted> = 'editor.snap';
+    // @ts-expect-error nor does one deeper down
+    const deep: KitSettingPath<Dotted> = 'editor.snap.size';
+    expect([ok, top, deep]).toHaveLength(3);
+  });
 });
 
 // The hooks are typed on the augmented `KitSettings`, which no test should

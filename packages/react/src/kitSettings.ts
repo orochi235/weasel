@@ -9,9 +9,14 @@ export type KitSettingsOverrides<T = KitSettings> = {
   [K in keyof T]?: T[K] extends KitSettingLeaf ? T[K] : KitSettingsOverrides<T[K]>;
 };
 
-/** The dotted path of every leaf in `T`: `'tree.typeaheadMs'`. */
+/**
+ * The dotted path of every leaf in `T`: `'tree.typeaheadMs'`. A key holding a dot, at any depth, has no path: its
+ * path would read as another leaf's (`{ 'a.b': 1, a: { b: 2 } }` gives two leaves one path), so none is advertised.
+ */
 export type KitSettingPath<T = KitSettings> = {
-  [K in keyof T & string]: T[K] extends KitSettingLeaf ? K : `${K}.${KitSettingPath<T[K]>}`;
+  [K in keyof T & string]: K extends `${string}.${string}`
+    ? never
+    : T[K] extends KitSettingLeaf ? K : `${K}.${KitSettingPath<T[K]>}`;
 }[keyof T & string];
 
 /** The type of the leaf at `P` in `T`. */
