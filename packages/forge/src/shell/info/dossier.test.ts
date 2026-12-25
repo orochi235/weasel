@@ -1,4 +1,4 @@
-import { f, type ConfigSchema } from '@weasel-js/labkit/config';
+import { f, type ConfigSchema, isRowVisible, resolveAutoConfig, resolveConfigSchema } from '@weasel-js/labkit/config';
 import type { Instrument } from '@weasel-js/labkit';
 import { describe, expect, it } from 'vitest';
 import type { IndexEntry } from '../../story/types';
@@ -118,5 +118,76 @@ describe('storyDossier', () => {
       auto: ['gap'],
     });
     expect(dossier.args[1]).toMatchObject({ path: 'gap', default: 8, value: 2 });
+  });
+
+  it('shows an arg whose showIf holds against an unpinned value as resolved, though the stored value fails it', () => {
+    const nodes = {
+      layout: f.string('compact').auto(() => 'wide'),
+      columns: f.number(3).showIf((config) => config.layout === 'wide'),
+    };
+    const dossier = storyDossier({
+      entry: ENTRY,
+      instrument: instrumentWith(nodes),
+      config: { layout: 'compact', columns: 3 },
+      auto: ['layout'],
+    });
+    expect(dossier.args.map((a) => [a.path, a.value])).toEqual([
+      ['layout', 'wide'],
+      ['columns', 3],
+    ]);
+  });
+
+  it('leaves out an alias whose target its showIf hides', () => {
+    const nodes = {
+      look: f.string('rack'),
+      router: f.string('a').showIf((config) => config.look !== 'rack'),
+      shortcut: f.alias('router'),
+    };
+    const at = (look: string) =>
+      storyDossier({ entry: ENTRY, instrument: instrumentWith(nodes), config: { look } }).args.map((a) => a.path);
+    expect(at('rack')).toEqual(['look']);
+    expect(at('desk')).toEqual(['look', 'router', 'shortcut']);
+  });
+
+  it('prints the kind labkit infers for an arg declared with f.value', () => {
+    const dossier = storyDossier({ entry: ENTRY, instrument: instrumentWith({ count: f.value(3) }), config: {} });
+    expect(dossier.args[0]).toMatchObject({ path: 'count', kind: 'number', default: 3 });
+  });
+
+  it('prints an unpinned arg with nothing to resolve it as undefined, as the story receives it', () => {
+    const nodes = { scale: f.number(1).auto(), size: f.number(2) };
+    const dossier = storyDossier({ entry: ENTRY, instrument: instrumentWith(nodes), config: { scale: 1 }, auto: ['scale', 'size'] });
+    // `size` never opted into auto, so its stale mark leaves it pinned at what the config holds, or its default.
+    expect(dossier.args.map((a) => [a.path, a.value, a.default])).toEqual([
+      ['scale', undefined, 1],
+      ['size', 2, 2],
+    ]);
+  });
+
+  it('lists exactly the leaves the trial\'s controls draw', () => {
+    const nodes = {
+      layout: f.string('compact').auto(() => 'wide'),
+      look: f.string('rack'),
+      columns: f.number(3).showIf((config) => config.layout === 'wide'),
+      router: f.string('a').showIf((config) => config.look !== 'rack'),
+      shortcut: f.alias('router'),
+      wiring: f.group({ bus: f.number(1), spare: f.number(0).hidden() }).showIf((config) => config.look === 'rack'),
+      seed: f.number(1).hidden(),
+      count: f.value(3),
+    };
+    const schema: ConfigSchema<unknown> = { nodes, defaults: () => ({}) };
+    for (const [config, auto] of [
+      [{ layout: 'compact', look: 'rack' }, ['layout']],
+      [{ layout: 'compact', look: 'desk' }, []],
+      [{ layout: 'wide', look: 'desk' }, ['layout']],
+    ] as const) {
+      const resolved = resolveConfigSchema(schema, [], schema.over);
+      const values = resolveAutoConfig(resolved, config, new Set<string>(auto)) as Record<string, unknown>;
+      const drawn = ['layout', 'look', 'columns', 'router', 'shortcut', 'wiring.bus', 'wiring.spare', 'seed', 'count'].filter(
+        (path) => isRowVisible(resolved, path, values, false, resolved.over),
+      );
+      const listed = storyDossier({ entry: ENTRY, instrument: instrumentWith(nodes), config, auto }).args.map((a) => a.path);
+      expect(listed).toEqual(drawn);
+    }
   });
 });

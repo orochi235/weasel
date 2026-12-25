@@ -5430,8 +5430,12 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): a report opens GitHub without `noopener`, under which `window.open` answers null
   whether or not the tab opened, and sets the new tab's `opener` to null itself, so a blocked tab can be told apart.
 - 2026-12-05 (the fixer's call): Get Info prints a bigint inside an object arg as `"1n"`, and an object JSON cannot
-  write (one that holds itself) as `stableStringify` writes it. It decides which args show by the trial's stored
-  config and prints their values from the config with its unpinned paths resolved; `enableIf` is not consulted.
+  write (one that holds itself) as `stableStringify` writes it. `enableIf` is not consulted.
+- 2026-12-25 (the ruling's direction, scour fix 1748, replacing this round's stored-config call): Get Info walks the
+  resolved schema and asks `isRowVisible` of every group and leaf against the trial's config with its unpinned paths
+  resolved, the values its controls read and its frame's answers are keyed by; it reads each arg's kind from the
+  resolved leaf, and prints an unpinned arg that resolves to nothing as undefined, as the story receives it
+  (forge.shell.info D26, D33, D36, D39).
 ## Audit scour fix 222 (2026-12-05): geom path transforms
 
 - 2026-12-05 (the fixer's call): `spiroToPath` splits a segment into as many cubics as its `tolerance` needs, up to

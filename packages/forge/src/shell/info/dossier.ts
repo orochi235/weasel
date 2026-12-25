@@ -1,19 +1,17 @@
 import type { Instrument } from '@weasel-js/labkit';
 import { isPlainObject } from '@weasel-js/core';
 import {
-  type ConfigAsker,
-  type ConfigEntry,
   type ConfigNode,
-  type ConfigSchema,
   type ConfigShape,
   configValueAt,
   hasConfigPath,
   isConfigBranch,
-  isConfigNodeShown,
+  isRowVisible,
   type ResolvedConfig,
   resolveAutoConfig,
   resolveConfigSchema,
 } from '@weasel-js/labkit/config';
+import { isPrefLeaf, type PrefGroup, type PrefLeaf, prefHoldsValue } from '@weasel-js/prefs-schema';
 import type { IndexEntry } from '../../story/types';
 import { type Libraries, TITLE_LIBRARIES } from '../../story/library';
 import { isForgePath } from '../globals';
@@ -51,24 +49,39 @@ export interface Dossier {
   argsPending: boolean;
 }
 
-/** Every leaf of `shape` the trial's controls show at `config`, depth first, carrying its dotted path. */
-function leaves(shape: ConfigShape, shown: (entry: ConfigEntry, path: string) => boolean, prefix = ''): { path: string; node: ConfigNode }[] {
-  const out: { path: string; node: ConfigNode }[] = [];
-  for (const [key, entry] of Object.entries(shape)) {
+/** The author's node at `path` in `shape`, for what only it carries: its annotation name and description. */
+function authoredAt(shape: ConfigShape, path: string): ConfigNode | undefined {
+  let at: ConfigShape = shape;
+  const steps = path.split('.');
+  for (const [i, step] of steps.entries()) {
+    const entry = Object.hasOwn(at, step) ? at[step] : undefined;
+    if (!entry) return undefined;
+    if (!isConfigBranch(entry)) return i === steps.length - 1 ? entry : undefined;
+    at = entry.children;
+  }
+  return undefined;
+}
+
+/**
+ * Every leaf of the resolved schema the trial's controls draw, depth first with its dotted path: asked of each group
+ * and leaf as the panel asks it, against the values in effect, so conditions, alias targets and static `hidden`
+ * answer as they do there. Forge's own keys at the top level are not the story's.
+ */
+function shownLeaves(group: PrefGroup, shown: (path: string) => boolean, prefix = ''): { path: string; leaf: PrefLeaf }[] {
+  const out: { path: string; leaf: PrefLeaf }[] = [];
+  for (const [key, child] of Object.entries(group.children)) {
     if (prefix === '' && isForgePath(key)) continue;
     const path = prefix ? `${prefix}.${key}` : key;
-    if (!shown(entry, path)) continue;
-    if (isConfigBranch(entry)) out.push(...leaves(entry.children, shown, path));
-    else if (!entry.annotations.hidden) out.push({ path, node: entry });
+    if (!shown(path)) continue;
+    if (isPrefLeaf(child)) out.push({ path, leaf: child });
+    else out.push(...shownLeaves(child, shown, path));
   }
   return out;
 }
 
-/** Whether the trial's controls draw an entry of `schema` at `config`, by its own `showIf`. */
-function shownAt(schema: ConfigSchema<unknown>, group: ResolvedConfig['group'], config: unknown, asker: ConfigAsker | undefined): (entry: ConfigEntry, path: string) => boolean {
-  const record = isPlainObject(config) ? config : {};
-  return (entry, path) => isConfigNodeShown(entry, record, group, schema.over, path, asker);
-}
+/** Whether an unpinned path reads as its resolved value rather than as stored: its leaf opted into auto. */
+const effectivelyAuto = (leaf: PrefLeaf, path: string, auto: ReadonlySet<string>): boolean =>
+  auto.has(path) && typeof leaf.auto === 'object' && leaf.auto !== null && prefHoldsValue(leaf);
 
 /**
  * The dossier for one story. A pure function of the records the shell already
@@ -90,22 +103,33 @@ export function storyDossier(input: {
 }): Dossier {
   const { entry, libraries = TITLE_LIBRARIES, instrument, config: stored, trialId, auto = [], ready = true } = input;
   const schema = ready ? instrument?.config : undefined;
-  const resolved = schema && resolveConfigSchema(schema, [], schema.over);
   const asker = trialId === undefined ? undefined : { trialId };
-  const config = resolved && auto.length > 0 ? resolveAutoConfig(asker ? { ...resolved, asker } : resolved, stored, new Set(auto)) : stored;
+  const bare = schema && resolveConfigSchema(schema, [], schema.over);
+  const resolved: ResolvedConfig | undefined = bare && (asker ? { ...bare, asker } : bare);
+  const autoPaths = new Set(auto);
+  // The config the trial's controls read and its frame's answers are keyed by: unpinned paths resolved.
+  const config = resolved && autoPaths.size > 0 ? resolveAutoConfig(resolved, stored, autoPaths) : stored;
+  const values = isPlainObject(config) ? config : {};
   const args = schema && resolved
-    ? leaves(schema.nodes, shownAt(schema, resolved.group, stored, asker)).map(({ path, node }): DossierArg => {
-        return {
-          path,
-          label: node.annotations.name ?? path.split('.').pop() ?? path,
-          kind: node.kind,
-          default: node.default,
-          value: hasConfigPath(config, path) ? configValueAt(config, path) : node.default,
-          ...(node.annotations.description === undefined
-            ? {}
-            : { description: node.annotations.description }),
-        };
-      })
+    ? shownLeaves(resolved.group, (path) => isRowVisible(resolved, path, values, false, resolved.over)).map(
+        ({ path, leaf }): DossierArg => {
+          const authored = authoredAt(schema.nodes, path);
+          const description = authored?.annotations.description;
+          return {
+            path,
+            label: authored?.annotations.name ?? path.split('.').pop() ?? path,
+            kind: leaf.kind,
+            default: leaf.default,
+            // An effectively auto path the resolution left empty is one the story receives as undefined.
+            value: hasConfigPath(config, path)
+              ? configValueAt(config, path)
+              : effectivelyAuto(leaf, path, autoPaths)
+                ? undefined
+                : leaf.default,
+            ...(description === undefined ? {} : { description }),
+          };
+        },
+      )
     : [];
   return {
     id: entry.id,
