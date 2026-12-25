@@ -1,4 +1,5 @@
 /** The History tab against a page it does not have: a client whose slices the test writes. */
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { DevtoolsArea, DevtoolsHistoryRecord, DevtoolsHistorySlice } from '../protocol';
@@ -39,6 +40,17 @@ function fakePage() {
 }
 
 describe('<HistoryView>', () => {
+  it('shows each step the page held before mount exactly once under StrictMode', async () => {
+    const page = fakePage();
+    page.push(step('kit:first'));
+    page.push(step('kit:second'));
+    renderWithIcons(<StrictMode><HistoryView client={page.client} rootId="r" /></StrictMode>);
+    await waitFor(() => expect(screen.getAllByRole('cell', { name: 'push' })).toHaveLength(2));
+    act(() => page.announce());
+    await waitFor(() => expect(screen.getByRole('status', { name: 'Position' }).textContent).toBe('2 / 2'));
+    expect(screen.getAllByRole('cell', { name: 'push' })).toHaveLength(2);
+  });
+
   it('drops the steps of a scene the canvas swapped away, even for one with no steps yet', async () => {
     const page = fakePage();
     let scene = 1;
