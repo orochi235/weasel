@@ -30,6 +30,43 @@ function rootsInUnit(coefficients: readonly number[]): number[] {
   return roots;
 }
 
+const polyMul = (a: readonly number[], b: readonly number[]): number[] => {
+  const out = new Array<number>(a.length + b.length - 1).fill(0);
+  a.forEach((x, i) => b.forEach((y, k) => { out[i + k] += x * y; }));
+  return out;
+};
+
+/**
+ * Every angle `θ` with `|S (o + R(θ) v)| = d`, where `S` scales by `s` along each axis and `R(θ)` turns by `θ`:
+ * the rotations of a two-joint chain's second joint that put its tip `d` from its first joint's pivot, measured in
+ * the frame the chain hangs from. `o` is the second joint's offset in the first joint's frame, `v` the tip in the
+ * second's frame with its scale applied. Squared, and in the half angle's tangent, it is a quartic, solved on two
+ * charts as {@link closestIkAngle} solves its own. A root where the length only touches `d`, at full reach or a
+ * full fold, can be missed.
+ */
+export function elbowAngles(s: Point, o: Point, v: Point, d: number): number[] {
+  const k = Math.max(Math.abs(s[0]), Math.abs(s[1]));
+  const m = Math.max(Math.abs(o[0]), Math.abs(o[1]), Math.abs(v[0]), Math.abs(v[1]), d / k);
+  if (!k || !m) return [];
+  const sx = s[0] / k, sy = s[1] / k, ox = o[0] / m, oy = o[1] / m, dd = d / k / m;
+  const angles: number[] = [];
+  for (const sign of [1, -1]) {
+    const vx = (sign * v[0]) / m, vy = (sign * v[1]) / m;
+    // With cos = (1 - t²) / D and sin = 2t / D, D = 1 + t²: each coordinate of `o + R v`, times D. The
+    // coefficients of D² are [1, 0, 2, 0, 1].
+    const x = [ox + vx, -2 * vy, ox - vx];
+    const y = [oy + vy, 2 * vx, oy - vy];
+    const xx = polyMul(x, x), yy = polyMul(y, y);
+    const poly = [1, 0, 2, 0, 1].map((dSquared, i) => sx * sx * xx[i]! + sy * sy * yy[i]! - dd * dd * dSquared);
+    const center = sign === 1 ? 0 : Math.PI;
+    for (const t of rootsInUnit(poly)) {
+      const angle = wrapAngle(center + 2 * Math.atan(t), 'min');
+      if (!angles.some((a) => Math.abs(wrapAngle(a - angle, 'min')) <= 1e-12)) angles.push(angle);
+    }
+  }
+  return angles;
+}
+
 export function closestIkAngle(
   parent: GlMat3, [x, y]: Point, [gx, gy]: Point, rotation: number, limit: IkLimit | undefined,
 ): { angle: number; cut: boolean } {

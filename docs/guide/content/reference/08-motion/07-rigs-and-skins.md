@@ -87,12 +87,14 @@ target: `animator.hold({ target: rig.target, value: solveIk(…).pose, weight: w
 | `reached` | `distance <= tolerance`. False for a target out of reach. |
 | `iterations` | CCD sweeps run; `0` when the two-joint solution or straightening settled it. |
 
-- **Two joints are solved first by their triangle.** Of the two bends that reach, it takes the one on `pole`'s side,
-  else the input pose's side, then the other bend if limits refuse it, then CCD.
-- **Out of reach,** the chain straightens toward the target. Where a limit keeps a joint from pointing straight,
-  CCD then turns the chain as near as it comes.
-- **Under an uneven scale or a shear** in the chain or above it, a link's length changes as it turns, so only CCD
-  runs.
+- **Two joints are solved first, in the frame the chain hangs from.** The target and `pole` are carried into that
+  frame, where the first link keeps its length whatever the parent does, so the solution holds under a parent scaled
+  unevenly, sheared, or mirrored, and with any scale on the joints; an uneven scale on the first joint is a quartic in
+  the second joint's half angle. Of the bends that reach, it takes the one on `pole`'s side, else the input pose's
+  side, then the other bend if limits refuse it, then CCD. Only a singular parent leaves it to CCD.
+- **Out of reach,** the chain straightens toward the target, where the parent and every chain joint but the last scale
+  evenly, so the links keep their lengths; the last joint's scale only sets the tip's. Where a limit keeps a joint from
+  pointing straight, CCD then turns the chain as near as it comes. Under any other frame, CCD alone turns the chain.
 - **A stalled sweep is nudged.** A straight chain whose tip and target lie on one ray gives CCD no turn to make;
   the solver turns the first joint its limit allows by 0.5 rad and keeps the nearest pose it found.
 - **Throws** an `Error` for a chain joint the skeleton lacks or one that is not the next one's parent, and a

@@ -252,3 +252,72 @@ it('straightens through coincident pivots without CCD sweeps', () => {
   });
   expect(result.distance).toBeCloseTo(10);
 });
+
+describe('the two-joint solution in the frame the chain hangs from', () => {
+  const elbowAt = (skel: Skeleton, pose: SkeletonPose) => mat3.transformPoint(resolveSkeleton(skel, pose).get('elbow')!, 0, 0);
+  /** Which side of the root-to-target line `p` is on, in skeleton space. */
+  const sideOf = (skel: Skeleton, pose: SkeletonPose, target: { x: number; y: number }, p: readonly number[]) => {
+    const [rx, ry] = mat3.transformPoint(resolveSkeleton(skel, pose).get('shoulder')!, 0, 0);
+    return Math.sign((target.x - rx) * (p[1]! - ry) - (target.y - ry) * (p[0]! - rx));
+  };
+  const setups: [string, Skeleton][] = [
+    ['a last joint scaled unevenly', { joints: [j('shoulder', null), { ...j('elbow', 'shoulder', 10, 0), bind: { ...IDENTITY_JOINT, x: 10, scaleX: 1.2 } }] }],
+    ['an uneven frame', { joints: ARM.joints.slice(0, 2), frame: mat3.fromAffine([2, 0, 0, 1, 5, 3]) }],
+    ['a sheared, mirrored frame', { joints: ARM.joints.slice(0, 2), frame: mat3.fromAffine([-1.5, 0.2, 0.6, 1, -4, 7]) }],
+    ['an uneven first joint', { joints: [{ ...j('shoulder', null), bind: { ...IDENTITY_JOINT, scaleX: 1.5, scaleY: 0.8 } }, j('elbow', 'shoulder', 10, 0)] }],
+  ];
+
+  describe.each(setups)('under %s', (_name, skel) => {
+    const chain = { joints: ['shoulder', 'elbow'], tip: TIP };
+    const target = (() => {
+      const [x, y] = tipOf(skel, { shoulder: { rotation: 0.4 }, elbow: { rotation: 0.9 } }, 'elbow');
+      return { x, y };
+    })();
+    /** A point well off the root-to-target line, on side `s`. */
+    const poleOn = (s: 1 | -1) => {
+      const [rx, ry] = mat3.transformPoint(resolveSkeleton(skel, {}).get('shoulder')!, 0, 0);
+      const dx = target.x - rx, dy = target.y - ry;
+      return { x: rx + dx / 2 - s * dy, y: ry + dy / 2 + s * dx };
+    };
+
+    it.each([1, -1] as const)('bends toward a pole on side %i, by the triangle, with no CCD', (s) => {
+      const out = solveIk(skel, {}, { ...chain, target, pole: poleOn(s) });
+      expect(out.reached).toBe(true);
+      expect(out.iterations).toBe(0);
+      expect(out.distance).toBeLessThan(1e-6);
+      expect(sideOf(skel, out.pose, target, elbowAt(skel, out.pose))).toBe(s);
+    });
+
+    it.each([1, -1] as const)('takes the other bend where the limit refuses the pole\'s, pole on side %i', (s) => {
+      const free = solveIk(skel, {}, { ...chain, target, pole: poleOn(s) }).pose.elbow!.rotation!;
+      // A limit holding the elbow to the other sign of turn.
+      const limits = { elbow: free > 0 ? { min: -Math.PI, max: 0 } : { min: 0, max: Math.PI } };
+      const out = solveIk(skel, {}, { ...chain, target, pole: poleOn(s), limits });
+      expect(out.reached).toBe(true);
+      expect(out.iterations).toBe(0);
+      expect(sideOf(skel, out.pose, target, elbowAt(skel, out.pose))).toBe(-s);
+    });
+
+    it.each([0.6, -0.6])('keeps the input bend with no pole, the elbow turned %d', (bend) => {
+      const out = solveIk(skel, { elbow: { rotation: bend } }, { ...chain, target });
+      expect(out.reached).toBe(true);
+      expect(out.iterations).toBe(0);
+      expect(Math.sign(out.pose.elbow!.rotation!)).toBe(Math.sign(bend));
+    });
+  });
+
+  it('straightens a chain whose last joint alone scales unevenly toward a target out of reach', () => {
+    const skel = setups[0]![1];
+    const out = solveIk(skel, {}, { joints: ['shoulder', 'elbow'], tip: TIP, target: { x: 0, y: 100 } });
+    expect(out.iterations).toBe(0);
+    expect(out.reached).toBe(false);
+    expect(out.distance).toBeCloseTo(100 - 22, 6);
+  });
+
+  it('leaves a chain under a singular parent to CCD', () => {
+    const skel: Skeleton = { joints: ARM.joints.slice(0, 2), frame: mat3.fromAffine([1, 0, 0, 0, 0, 0]) };
+    const out = solveIk(skel, {}, { joints: ['shoulder', 'elbow'], tip: TIP, target: { x: 15, y: 0 } });
+    expect(out.reached).toBe(true);
+    expect(out.iterations).toBeGreaterThan(0);
+  });
+});

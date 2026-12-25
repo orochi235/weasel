@@ -29,6 +29,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   scale of its anchor's blended motion, keeping one editable radius under an uneven scale as `transformPath` does by
   default, rather than expanding corners into curves, which would change the points the skin indexes.
 
+- 2026-12-25 (the ruling's direction, scour fix 1821): animator's `solveIk` solves a two-joint chain in the frame it
+  hangs from, so `pole` and the input bend are honored under an uneven, sheared, or mirrored parent and with any scale
+  on the chain's joints, rather than leaving such chains to CCD, which never read `pole`; an uneven first joint solves
+  a quartic for the second joint's angle. Straightening a target out of reach still needs the parent and every chain
+  joint but the last to scale evenly. Documenting the exception was the alternative.
+
 ## Audit scour fix 1799 (2026-12-25): p-touch
 
 - 2026-12-25 (the ruling's direction, scour fix 1799): p-touch's `printableBand`, and so `labelRenderPlan`, `labelGrid`

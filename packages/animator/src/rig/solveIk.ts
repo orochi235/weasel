@@ -1,8 +1,8 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { cross, mat3, wrapAngle, type GlMat3 } from '@weasel-js/geom';
-import { closestIkAngle } from './ikAngle';
+import { closestIkAngle, elbowAngles } from './ikAngle';
 import { compose, resolveSkeleton, toMat3 } from './resolveSkeleton';
-import type { Joint, SkeletonPose, Skeleton } from './types';
+import type { Joint, JointTransform, SkeletonPose, Skeleton } from './types';
 
 const TAU = Math.PI * 2;
 
@@ -32,7 +32,8 @@ export interface SolveIkOptions {
   /** Per-joint limits, keyed by joint name. A joint without one turns freely. */
   limits?: Readonly<Record<string, IkLimit>>;
   /** Two-joint chains only: the middle joint bends toward this point, in
-   *  skeleton space. Without it the chain keeps the bend the input pose has. */
+   *  skeleton space, under any frame the chain can be solved in. Without it the
+   *  chain keeps the bend the input pose has. */
   pole?: IkPoint;
   /** Most CCD sweeps to run, a whole number. Default 32. */
   iterations?: number;
@@ -105,8 +106,12 @@ function isSimilarity(m: GlMat3): boolean {
 interface Chain {
   readonly n: number;
   readonly rot: number[];
-  /** Whether the frame it hangs from and every joint's are similarities, so the reach and the
-   *  two-joint triangle, measured in skeleton space, hold as it turns. */
+  /** The frame the chain hangs from: its root's parent's world, or the skeleton's frame. */
+  readonly base: GlMat3;
+  /** Joint `i`'s local transform, its rotation the chain's. */
+  transform(i: number): JointTransform;
+  /** Whether the frame it hangs from and every joint's before the last are similarities, so its links
+   *  keep their lengths in skeleton space as it turns: the last joint's scale only sets its tip's. */
   similar(): boolean;
   resolve(): void;
   /** Joint `i`'s pivot, in skeleton space. */
@@ -151,15 +156,17 @@ function createChain(skeleton: Skeleton, pose: SkeletonPose, options: SolveIkOpt
     const [x, y] = tipWorld();
     return Math.hypot(x - target.x, y - target.y);
   };
+  const transform = (i: number) => compose(chain[i].bind, { ...getOwn(pose, chain[i].name), rotation: rot[i] });
   const c: Chain = {
     n,
     rot,
-    similar: () => isSimilarity(base) && worlds.every(isSimilarity),
+    base,
+    transform,
+    similar: () => isSimilarity(base) && worlds.slice(0, -1).every(isSimilarity),
     resolve() {
       let parent = base;
       for (let i = 0; i < n; i += 1) {
-        const joint = chain[i];
-        const local = toMat3(compose(joint.bind, { ...getOwn(pose, joint.name), rotation: rot[i] }));
+        const local = toMat3(transform(i));
         locals[i] = local;
         parent = mat3.multiply(parent, local);
         worlds[i] = parent;
@@ -215,29 +222,57 @@ function straighten(c: Chain, target: IkPoint): boolean {
   return !cut;
 }
 
-/** Bends a two-joint chain to reach `target`, `toTarget` from its root, by the triangle its links
- *  make with it. True when that settles it: a bend reached within `tolerance`. */
-function bendTwo(c: Chain, options: SolveIkOptions, toTarget: number, tolerance: number): boolean {
-  const { target } = options;
+/**
+ * Bends a two-joint chain to reach the target, solved in the frame the chain hangs from, where its first link keeps
+ * its length whatever that frame does: the second joint's rotations that put the tip at the target's distance from
+ * the root ({@link elbowAngles}), each followed by turning the first joint to the target. Of those the second
+ * joint's limit allows, it tries the ones on `pole`'s side of the root-to-target line first (or the input bend's),
+ * nearest the input first, then the rest. An invertible map keeps which side of a line a point is on, so the side is
+ * read in that frame, the pole and elbow carried alike. True when one reaches within `tolerance`; otherwise the chain
+ * is left at the first it tried, for CCD to go on from. A singular frame is left to CCD.
+ */
+function bendTwo(c: Chain, options: SolveIkOptions, tolerance: number): boolean {
+  const inverse = mat3.invert(c.base);
+  if (!inverse) return false;
+  const { target, tip, pole } = options;
+  const local = ([x, y]: readonly number[]): [number, number] => mat3.transformPoint(inverse, x, y);
+  const [gx, gy] = local([target.x, target.y]);
+  const j0 = c.transform(0), j1 = c.transform(1);
+  const s0: [number, number] = [j0.scaleX, j0.scaleY];
+  const o: [number, number] = [j1.x, j1.y];
+  const v: [number, number] = [j1.scaleX * tip.x, j1.scaleY * tip.y];
+  const d = Math.hypot(gx - j0.x, gy - j0.y);
+  const span = Math.max(Math.abs(s0[0]), Math.abs(s0[1])) * (Math.hypot(...o) + Math.hypot(...v));
+  if (!(d > 1e-9 * span)) return false;
+  const p = pole && local([pole.x, pole.y]);
+  const side = bendSide(p && { x: p[0], y: p[1] }, local(c.pivot(0)), local(c.pivot(1)), local(c.tipWorld()), { x: gx, y: gy });
+  // Turned to the target, the elbow's side of the root-to-target line is that of S0·o from S0·(o + R v).
+  const sideOf = (angle: number): number => {
+    const qx = o[0] + Math.cos(angle) * v[0] - Math.sin(angle) * v[1];
+    const qy = o[1] + Math.sin(angle) * v[0] + Math.cos(angle) * v[1];
+    const turn = cross(s0[0] * qx, s0[1] * qy, s0[0] * o[0], s0[1] * o[1]);
+    return Math.abs(turn) <= 1e-12 * span * span ? side : Math.sign(turn);
+  };
+  const limit = options.limits && getOwn(options.limits, options.joints[1]!);
+  const now = j1.rotation;
+  const bind = j1.rotation - c.rot[1]!;
+  const tries = elbowAngles(s0, o, v, d)
+    .map((angle) => ({ angle, rot: wrapAngle(angle - bind, 'min') }))
+    .filter((t) => Math.abs(wrapAngle(clampAngle(t.rot, limit) - t.rot, 'min')) <= 1e-12)
+    .map((t) => ({ ...t, rot: clampAngle(t.rot, limit), away: sideOf(t.angle) === side ? 0 : 1 }))
+    .sort((a, b) => a.away - b.away || Math.abs(wrapAngle(a.angle - now, 'min')) - Math.abs(wrapAngle(b.angle - now, 'min')));
   const start = c.rot.slice();
-  const [rx, ry] = c.pivot(0);
-  const [mx, my] = c.pivot(1);
-  const [tx, ty] = c.tipWorld();
-  const a = Math.hypot(mx - rx, my - ry);
-  const b = Math.hypot(tx - mx, ty - my);
-  const side = bendSide(options.pole, [rx, ry], [mx, my], [tx, ty], target);
-  const inner = Math.acos(Math.max(-1, Math.min(1, (a * a + toTarget * toTarget - b * b) / (2 * a * toTarget))));
-  const heading = Math.atan2(target.y - ry, target.x - rx);
-
-  const bend = (s: number): boolean => {
+  const bend = (rot1: number): boolean => {
+    c.rot.splice(0, 2, start[0]!, rot1);
+    c.resolve();
+    return !c.aim(0, c.n, target) && c.distance() <= tolerance;
+  };
+  for (const t of tries) if (bend(t.rot)) return true;
+  if (tries.length > 0) bend(tries[0]!.rot);
+  else {
     c.rot.splice(0, 2, ...start);
     c.resolve();
-    const elbow = { x: rx + a * Math.cos(heading + s * inner), y: ry + a * Math.sin(heading + s * inner) };
-    const cut = c.aim(0, 1, elbow);
-    return c.aim(1, c.n, target) || cut;
-  };
-  if (!bend(side) || !bend(-side)) return c.distance() <= tolerance;
-  bend(side);
+  }
   return false;
 }
 
@@ -292,12 +327,13 @@ function sweep(c: Chain, options: SolveIkOptions, max: number, tolerance: number
  * `jointAxes` when a joint name also names an axis.
  *
  * The solver is cyclic coordinate descent, and limits clamp the rotation the
- * pose stores. A two-joint chain is solved analytically first: of the two bends
- * that reach the target it takes the one on `pole`'s side, or the input pose's
- * side, and falls back to the other bend and then to CCD when limits refuse it.
- * A target beyond the chain's reach straightens the chain toward it, and where a limit keeps a
- * joint from pointing straight, CCD then turns the chain as near as it comes. Under a parent or
- * chain joint scaled unevenly or sheared, where a link's length changes as it turns, CCD alone solves. Throws a `RangeError` on a
+ * pose stores. A two-joint chain is solved analytically first, in the frame it hangs from, so under a
+ * parent scaled unevenly, sheared, or mirrored, and with any scale on its joints: of the bends that reach
+ * the target it takes the one on `pole`'s side, or the input pose's side, and falls back to the other bend
+ * and then to CCD when limits refuse it. Only a singular parent leaves it to CCD. Where the parent and
+ * every chain joint but the last scale evenly, so the links keep their lengths, a target beyond the
+ * chain's reach straightens the chain toward it. Otherwise, and where a limit keeps a joint from pointing
+ * straight, CCD turns the chain as near as it comes. Throws a `RangeError` on a
  * `target`, `tip` or `pole` that is not finite, on `iterations` that is not a whole number of at least 0,
  * and on `tolerance` that is NaN or negative.
  */
@@ -318,11 +354,10 @@ export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIk
   }
   const toTarget = Math.hypot(target.x - rx, target.y - ry);
 
-  // Under an uneven or sheared frame, link lengths vary with joint rotation.
-  if (!c.similar()) return c.result(sweep(c, options, maxIterations, tolerance));
-  if (toTarget >= reach) {
+  // Only where the links keep their lengths is a target past their sum out of reach.
+  if (c.similar() && toTarget >= reach) {
     if (straighten(c, target)) return c.result(0);
-  } else if (c.n === 2 && toTarget > 1e-9 && bendTwo(c, options, toTarget, tolerance)) {
+  } else if (c.n === 2 && bendTwo(c, options, tolerance)) {
     return c.result(0);
   }
   return c.result(sweep(c, options, maxIterations, tolerance));
