@@ -139,18 +139,25 @@ export function toElk(
     pushTo(leaves, known(n.cluster), leafOf(n, elkIdOf.get(n.id)!, named.get(n.id)));
   }
   const transposed = minimumTransposed(layoutOptions);
-  const ordered = clusters.some((g) => g.ordered !== undefined);
-  // ELK fails reading model order from a compound node's own options under INCLUDE_CHILDREN, so the root's carry it
-  // for every ordered cluster there; laid out on its own, a cluster takes it from `inheritedOf` like any other option.
-  const rootOptions = ordered ? { ...MODEL_ORDER, ...layoutOptions } : layoutOptions;
+  // An ordered cluster's members keep their order through ELK's crossing minimization. Laid out on its own, a cluster
+  // takes node model order from the root's options, through `inheritedOf`, and every node outside an ordered cluster
+  // is marked free of it. With every level laid out at once ELK refuses model order on a compound node and gives
+  // nested nodes none, so there an ordered cluster keeps its order semi-interactively instead: each member listed
+  // gets a position in that order, which ELK holds within each rank.
+  const atOnce = laidOutAtOnce(layoutOptions);
+  const modelOrdered = !atOnce && clusters.some((g) => g.ordered !== undefined);
+  const rootOptions = modelOrdered ? { ...MODEL_ORDER, ...layoutOptions } : layoutOptions;
   const inherited = inheritedOf(rootOptions);
   const boxOf = (g: GraphCluster): ElkNode => {
     const children = [...clusters.filter((c) => parentOf.get(c.id) === g.id).map(boxOf), ...(leaves.get(g.id) ?? [])];
-    if (g.ordered !== undefined) inOrder(children, g.ordered.map((id) => elkIdOf.get(id)));
-    else if (ordered) for (const child of children) child.layoutOptions = { ...child.layoutOptions, ...FREE_ORDER };
+    const order = g.ordered?.map((id) => elkIdOf.get(id));
+    if (order !== undefined) inOrder(children, order);
+    if (order !== undefined && atOnce) positionedIn(children, order);
+    else if (modelOrdered && order === undefined) for (const child of children) child.layoutOptions = { ...child.layoutOptions, ...FREE_ORDER };
     // A cluster holding nothing is a leaf to ELK, which reads a leaf's minimum the right way round.
     const own = clusterOptions(g, transposed && children.length > 0);
-    return { id: elkIdOf.get(g.id)!, layoutOptions: { ...inherited, ...own }, children };
+    const semi = order !== undefined && atOnce ? SEMI_INTERACTIVE : {};
+    return { id: elkIdOf.get(g.id)!, layoutOptions: { ...inherited, ...own, ...semi }, children };
   };
 
   const across = crossAxis(layoutOptions);
@@ -167,7 +174,7 @@ export function toElk(
   });
 
   const top = [...clusters.filter((g) => parentOf.get(g.id) === undefined).map(boxOf), ...(leaves.get(undefined) ?? [])];
-  if (ordered) for (const child of top) child.layoutOptions = { ...child.layoutOptions, ...FREE_ORDER };
+  if (modelOrdered) for (const child of top) child.layoutOptions = { ...child.layoutOptions, ...FREE_ORDER };
   const root: ElkNode = {
     id: 'root',
     layoutOptions: rootOptions,
@@ -233,6 +240,18 @@ const MODEL_ORDER = {
 };
 /** A node outside every ordered cluster, which ELK is free to reorder. */
 const FREE_ORDER = { 'elk.layered.considerModelOrder.noModelOrder': 'true' };
+
+/** A graph whose nodes ELK keeps, within each rank, in the order of their positions, those with none left free. */
+const SEMI_INTERACTIVE = { 'elk.layered.crossingMinimization.semiInteractive': 'true' };
+
+/** Each of `children` that `ids` lists given a position in that order, which ELK reads semi-interactively. Placed on
+ *  the diagonal, so the order holds across the ranks whichever way they run. */
+function positionedIn(children: readonly ElkNode[], ids: readonly (string | undefined)[]): void {
+  for (const child of children) {
+    const at = ids.indexOf(child.id);
+    if (at >= 0) child.layoutOptions = { ...child.layoutOptions, 'elk.position': `(${at},${at})` };
+  }
+}
 
 /** `children` sorted in place into the order `ids` gives them, those it leaves out after the rest as they were. */
 function inOrder(children: ElkNode[], ids: readonly (string | undefined)[]): void {

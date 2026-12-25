@@ -106,21 +106,32 @@ describe('toElk ordered clusters', () => {
     expect(x.get('b')!).toBeLessThan(x.get('a')!);
   });
 
-  it('keeps the order in a cluster laid out on its own, nested or not', async () => {
-    const separate = elkRootOptions({ elkOptions: { 'elk.hierarchyHandling': 'SEPARATE_CHILDREN' } });
+  it('keeps the order with every level laid out at once or each on its own, nested or not', async () => {
     const ids = ['a', 'b', 'c', 'd', 'e'];
-    for (const nested of [false, true]) {
+    for (const hierarchy of ['INCLUDE_CHILDREN', 'SEPARATE_CHILDREN']) for (const nested of [false, true]) {
+      const options = elkRootOptions({ elkOptions: { 'elk.hierarchyHandling': hierarchy } });
+      const label = `${hierarchy}, ${nested ? 'nested' : 'top level'}`;
       const inner = { id: 'G', members: ids, inset: INSET, ordered: ['b', 'a', 'c', 'd'], ...(nested ? { parent: 'H' } : {}) };
       const clusters = nested ? [{ id: 'H', members: ids, inset: INSET }, inner] : [inner];
       // Left to itself, ELK lays c out after d in this graph.
       const edges = [['c', 'a'], ['d', 'a'], ['e', 'b']].map(([from, to]) => ({ id: from! + to!, from: from!, to: to! }));
-      const { root, index } = toElk(graphOf(ids.map((id) => node(id, { cluster: 'G' })), edges, clusters), separate);
+      const { root, index } = toElk(graphOf(ids.map((id) => node(id, { cluster: 'G' })), edges, clusters), options);
       let box = (await new ELK().layout(root)).children![0]!;
       if (nested) box = box.children![0]!;
       const x = new Map(box.children!.map((n) => [index.nodes.get(n.id)!.id, n.x!]));
-      expect(x.get('b')!, nested ? 'nested' : 'top level').toBeLessThan(x.get('a')!);
-      expect(x.get('c')!, nested ? 'nested' : 'top level').toBeLessThan(x.get('d')!);
+      expect(x.get('b')!, label).toBeLessThan(x.get('a')!);
+      expect(x.get('c')!, label).toBeLessThan(x.get('d')!);
     }
+  });
+
+  it('keeps the order under the default options where it makes two wires cross', async () => {
+    const ids = ['a', 'b', 'c', 'd'];
+    const edges = [{ id: 'ad', from: 'a', to: 'd' }, { id: 'bc', from: 'b', to: 'c' }];
+    const { root, index } = toElk(graphOf(ids.map((id) => node(id, { cluster: 'G' })), edges, [{ id: 'G', members: ids, inset: INSET, ordered: ids }]), elkRootOptions());
+    const laid = await new ELK().layout(root);
+    const x = new Map(laid.children![0]!.children!.map((n) => [index.nodes.get(n.id)!.id, n.x!]));
+    expect(x.get('a')!).toBeLessThan(x.get('b')!);
+    expect(x.get('c')!).toBeLessThan(x.get('d')!);
   });
 });
 
