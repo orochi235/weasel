@@ -3,7 +3,7 @@
  * suspended one, and refusing stack moves while one is open.
  */
 import {
-  createJournalInternal, _openInsideInternal, _resumeJournalInternal, _resumedByOwnerInternal, _refuseWhileActiveInternal as refuseWhileActive,
+  createJournalInternal, _openInsideInternal, _pendingCommitInternal, type PendingCommit, _resumeJournalInternal, _resumedByOwnerInternal, _refuseWhileActiveInternal as refuseWhileActive,
   type BeginJournalOptions, type Journal,
 } from './journal';
 import type { CreateHistoryOptions, History } from './historyTypes';
@@ -15,6 +15,8 @@ export type InheritedOptions = Pick<CreateHistoryOptions, 'coalesceWindowMs' | '
  *  closing one that was suspended changes or adds them there. */
 export function createJournalSlot(adapter: unknown, inherited: InheritedOptions, seal: () => void) {
   let active: Journal | null = null;
+  /** Every journal opened here and not yet closed, active or suspended, in the order they were opened. */
+  const unclosed = new Set<Journal>();
   return {
     /** Throws while a journal is open. */
     refuse(): void {
@@ -26,12 +28,19 @@ export function createJournalSlot(adapter: unknown, inherited: InheritedOptions,
       const j = createJournalInternal(history, adapter, opts, (state) => {
         if (state === 'active') active = j;
         else if (active === j) active = null;
+        if (state === 'closed') unclosed.delete(j);
         // Once suspended, its edits may lie beneath entries pushed since, so its close starts a new run too.
         if (state === 'suspended') suspended = true;
         if (suspended && state !== 'active') seal();
       }, inherited);
       active = j;
+      unclosed.add(j);
       return j;
+    },
+    /** The entry each unclosed journal's commit would record here, in the order they were opened, leaving out those
+     *  that applied nothing. */
+    pending(): PendingCommit[] {
+      return [...unclosed].map(_pendingCommitInternal).filter((p): p is PendingCommit => p !== null);
     },
     /** The innermost journal open, since one holding another refuses every edit. */
     active: () => (active?.isActive() ? _openInsideInternal(active) ?? active : null),
