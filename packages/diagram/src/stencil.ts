@@ -10,7 +10,7 @@ import { buildBody } from './buildBody';
 import { growToFit } from './bodyFit';
 import { filledMeasure } from './rowMeasure';
 import { bodyLayoutOf } from './bodyRelayout';
-import { asideFillOf, headerFillOf, rowTextColor } from './dataColors';
+import { asideFillOf, headerFillOf, ownNodeStyle, rowTextColor } from './dataColors';
 import { DEFAULT_FONT } from './edgeLabel';
 import { DEFAULT_NODE_STYLE, type DiagramSceneData, type NodeStyle } from './dataTypes';
 import { outlineOf } from './dataTypes';
@@ -129,7 +129,11 @@ export function stencilInsertOps<TLayer extends string>(
       layer: opts.layer,
       measure,
       body: (trait) => ({
-        diagram: { ...trait, ...bodyLayoutOf(spec, trait, measure), ...(stencil.themeRole !== undefined ? { style: stencil.themeRole } : {}) },
+        diagram: {
+          ...trait, ...bodyLayoutOf(spec, trait, measure), ...(stencil.themeRole !== undefined ? { style: stencil.themeRole } : {}),
+          // What the stencil sets is its own, so a theme change keeps a Vacancy's dash or an end event's heavier ring.
+          ...ownNodeStyle(stencil.style),
+        },
         fill: { paint: { color: style.fill } },
         stroke: { paint: { color: style.stroke }, ...outlineOf(style, 'body') },
         ...headerFillOf(trait, style),
