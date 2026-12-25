@@ -21,10 +21,10 @@ export function growToFit<TPose extends Bounds>(
   floor: BodyFloor = measureBody(spec, measure),
 ): TPose {
   let grown = growToBody(pose, floor);
-  const { content: need, band } = bodyNeedOf(spec, measure);
+  const need = bodyNeedOf(spec, measure);
   if (need === undefined) return grown;
   const shortfall = (b: Bounds) => {
-    const c = contentBox(spec.outline, { x: 0, y: 0, width: b.width, height: b.height - (band?.height ?? 0) });
+    const c = contentBox(spec.outline, { x: 0, y: 0, width: b.width, height: b.height });
     return { width: Math.max(need.width - c.width, 0), height: Math.max(need.height - c.height, 0) };
   };
   let short = shortfall(grown);

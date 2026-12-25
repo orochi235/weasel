@@ -23,6 +23,7 @@ import {
   type Fill,
   type Inherit,
 } from '@weasel-js/core';
+import { headerBandBox } from './bodyStack';
 import { bodyRules } from './bodyRules';
 import { entryMemo } from './entryMemo';
 import { frameFor, type FrameOptions } from './layoutFrame';
@@ -81,7 +82,7 @@ export function diagramShape<TPose>(
     const band = trait?.header === undefined || !bandFill ? [] : [{
       kind: 'group' as const,
       clip: path,
-      children: [{ kind: 'path' as const, path: { kind: 'rect' as const, x: box.x, y: box.y, width: box.width, height: Math.min(trait.header.height, box.height) }, fill: bandFill }],
+      children: [{ kind: 'path' as const, path: { kind: 'rect' as const, ...headerBandBox(outline, box, trait.header) }, fill: bandFill }],
     }];
     // A band goes between the fill and the stroke, so the outline is drawn over its edge.
     const body = band.length === 0

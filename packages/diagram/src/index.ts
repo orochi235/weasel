@@ -16,6 +16,7 @@ export {
   layoutRowPorts,
   measureBody,
   growToBody,
+  headerBandBox,
 } from './body';
 export { headerPadOf } from './bodyMeasure';
 export type {
