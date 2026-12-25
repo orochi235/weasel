@@ -122,7 +122,7 @@ const differences = (units: Readonly<UnitTable>): UnitTable =>
   Object.fromEntries(Object.entries(units).map(([name, entry]) => [name, entryScale(entry).factor]));
 
 /** {@link reader}, for an amount to move a value by. */
-function offsetReader(accepts: Readonly<UnitTable> | undefined, display: Display, locale: string): (typed: string) => number {
+export function offsetReader(accepts: Readonly<UnitTable> | undefined, display: Display, locale: string): (typed: string) => number {
   const { accepts: shown } = display as { accepts?: Readonly<UnitTable> };
   return (typed) => reader(accepts && differences(accepts), shown ? { ...display, accepts: differences(shown) } : display, locale)(typed);
 }

@@ -5,13 +5,14 @@ import {
   useRef,
 } from 'react';
 import { imeKey } from '@weasel-js/ui-input';
-import { decimal, decimalPlaces, endlessTrack, qty, spinKey, type Display, type UnitTable } from '@weasel-js/quantity';
+import { decimal, decimalPlaces, endlessAt, endlessTrack, qty, spinKey, type Display, type UnitTable } from '@weasel-js/quantity';
 import { dlog } from '../../dlog';
 import { nodeText } from '../../nodeText';
 import { useFieldLocale } from '../../useFieldLocale';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { UnitField } from '../NumberField';
-import { FULL_PRECISION, reader } from '../NumberField/UnitField';
+import { FULL_PRECISION, offsetReader, reader } from '../NumberField/UnitField';
+import { idleValue, offsetIn, settled, type Bounds } from '../NumberField/typedNumber';
 import { InlineRange } from '../InlineRange';
 import type { PropertyNumberFieldProps } from './fieldTypes';
 import { PropertyRow } from './PropertyRow';
@@ -103,20 +104,22 @@ export function defaultDisplay(p: Pick<PropertyNumberFieldProps, 'control' | 'st
 /** How far a slider's track runs from the one end it has, or from 0 with neither. */
 const OPEN_SPAN = 100;
 
-/** A slider's track: `min` and `max` are the track's ends, one stop beyond the
+/** A slider's track and the values it holds: `min` and `max` are the track's ends, one stop beyond the
  *  range at an endless end, and `OPEN_SPAN` from the other where an end is
- *  missing. `settle` turns a track position or a typed number into a value,
- *  ±Infinity at that stop, and `toTrack` puts a value back on the track.
- *  `reach` is how far a typed or stepped value goes: an open end, one missing
- *  with no stop for infinity, holds none back, and `held` keeps a value in it. */
+ *  missing. `settle` turns a track position into a value, ±Infinity at that
+ *  stop, and `toTrack` puts a value back on the track. `values` are the bounds
+ *  a typed value is held to, in value units as a typed field's are: `valueRange`,
+ *  else the declared `min` and `max`, an absent end holding none back. `keys`
+ *  are the same, but that a missing endless end is the track's, so the arrow
+ *  keys still reach its stop and step back off it. */
 function sliderBounds(p: PropertyNumberFieldProps): {
   min: number;
   max: number;
   step: number;
   settle: (v: number) => number;
   toTrack: (v: number) => number;
-  held: (v: number) => number;
-  reach: { min?: number; max?: number };
+  values: Bounds;
+  keys: Bounds;
 } {
   const step = p.step ?? 1;
   const lo = p.min ?? (p.max === undefined ? 0 : p.max - OPEN_SPAN);
@@ -127,6 +130,12 @@ function sliderBounds(p: PropertyNumberFieldProps): {
   const within = (a: number, b: number) => (v: number) => Math.min(b, Math.max(a, track.toTrack(v)));
   const toTrack = within(track.min, track.max);
   const range = p.valueRange;
+  const values: Bounds = { step, min: range ? range.min : p.min, max: range ? range.max : p.max, endless: p.endless };
+  const keys: Bounds = {
+    ...values,
+    min: values.min ?? (endlessAt(p.endless, -1) ? lo : undefined),
+    max: values.max ?? (endlessAt(p.endless, 1) ? hi : undefined),
+  };
   if (range !== undefined) {
     // The track only places the thumb: a typed value past it is kept, held to `valueRange` instead.
     const floor = range.min ?? -Infinity;
@@ -138,8 +147,8 @@ function sliderBounds(p: PropertyNumberFieldProps): {
       step,
       settle: (v) => hold(v < track.min || v > track.max ? v : track.fromTrack(v)),
       toTrack,
-      held: (v) => hold(track.toTrack(v)),
-      reach: { min: range.min, max: range.max },
+      values,
+      keys,
     };
   }
   const settle = (v: number) => ((openMax && v > hi) || (openMin && v < lo) ? v : track.fromTrack(v));
@@ -149,8 +158,8 @@ function sliderBounds(p: PropertyNumberFieldProps): {
     step,
     settle,
     toTrack,
-    held: within(openMin ? -Infinity : track.min, openMax ? Infinity : track.max),
-    reach: { min: openMin ? undefined : track.min, max: openMax ? undefined : track.max },
+    values,
+    keys,
   };
 }
 
@@ -217,7 +226,7 @@ function SliderTrack({ keyed: tabbable = false, ...p }: SliderProps & { keyed?: 
 }
 
 function SliderReadout(p: SliderProps) {
-  const { min, max, step, settle, held, reach } = sliderBounds(p);
+  const { min, max, step, settle, values, keys } = sliderBounds(p);
   // The track takes the row's id; the readout only its name.
   const { id: _track, ...named } = useFieldControl({ 'aria-label': p.name });
   if (!isKnown(p)) return <>{boxedReadout(p.placeholder ?? '—')}</>;
@@ -225,23 +234,22 @@ function SliderReadout(p: SliderProps) {
     <EditableReadout
       named={named}
       value={p.value}
-      min={min}
-      max={max}
-      step={step}
-      reach={reach}
-      settle={settle}
-      toTrack={held}
+      values={values}
+      keys={keys}
+      samples={[min, min + step, max - step, max].map(settle)}
       stops={p.stops}
       display={p.display ?? stepDisplay(step)}
       format={p.format}
       unit={p.unit}
       accepts={p.accepts}
+      settleWhenIdle={p.settleWhenIdle}
       disabled={p.disabled}
       disabledReason={p.disabledReason}
       onChange={p.onStep}
       pressed={p.pressed}
       onCancel={p.onCancel}
       onClear={p.onClear}
+      onOffset={p.onOffset}
     />
   );
 }
@@ -268,23 +276,22 @@ function boxedReadout(readout: ReactNode): ReactNode {
 interface EditableReadoutProps {
   named: FieldControlAttrs;
   value: number;
-  min: number;
-  max: number;
-  step: number;
-  /** The bounds a typed or stepped value is held within; one absent holds none back. */
-  reach: { min?: number; max?: number };
-  /** The value a track position or a typed number stands for: ±Infinity at an
-   *  endless end's stop. */
-  settle: (v: number) => number;
-  /** Where a value sits on the track. */
-  toTrack: (v: number) => number;
-  /** Where a key step crossing one stops, as the track's keys do. */
+  /** What a typed value is held to, in value units: a finite number stays finite, and only text reading as infinity
+   *  (`display`'s word for it) stands for an endless end. */
+  values: Bounds;
+  /** What the arrow, Page, Home and End keys move a value within. */
+  keys: Bounds;
+  /** Values the box must fit the widest of: the track's ends and the stops beside them. */
+  samples: readonly number[];
+  /** Where a key step crossing one stops: the stops the track draws. */
   stops?: readonly number[];
   display: Display;
   format?: (value: number) => ReactNode;
   unit?: ReactNode;
   /** Units a person may type, as a typed field's `accepts`. */
   accepts?: Readonly<UnitTable>;
+  /** Commit once typing rests, as a typed field does. Defaults to the `typing.settleWhenIdle` kit setting. */
+  settleWhenIdle?: boolean;
   disabled?: boolean;
   disabledReason?: string;
   onChange: (next: number) => void;
@@ -296,6 +303,8 @@ interface EditableReadoutProps {
   /** The readout was emptied and left by blur or Enter: the value is to be unset. Without it an emptied readout
    *  puts its value back. */
   onClear?: () => void;
+  /** A `+=` or `-=` entry, as the amount. Without it the amount moves the value, which commits through `onChange`. */
+  onOffset?: (delta: number) => void;
 }
 
 /**
@@ -303,22 +312,29 @@ interface EditableReadoutProps {
  * cancels on Escape, and steps like the track beside it. Clicks are stopped so
  * a wrapping <label> doesn't forward focus to the slider thumb.
  */
-function EditableReadout({ named, value, min, max, step, reach, settle, toTrack, stops = [], display, format, unit, accepts, disabled, disabledReason, pressed, ...reports }: EditableReadoutProps) {
+function EditableReadout({ named, value, values, keys, samples, stops = [], display, format, unit, accepts, settleWhenIdle, disabled, disabledReason, pressed, ...reports }: EditableReadoutProps) {
   const hold = useNativeHold({ disabled, disabledReason, 'aria-describedby': named['aria-describedby'] });
-  const { onChange, onCancel, onClear } = hold.callbacks(reports);
+  const { onChange, onCancel, onClear, onOffset } = hold.callbacks(reports);
   const locale = { locale: useFieldLocale() };
   const text = (n: number) => (format ? nodeText(format(n)) : qty(n, display, locale).text);
   const read = reader(accepts, display, locale.locale);
+  const readOffset = offsetReader(accepts, display, locale.locale);
+  const offset = (typed: string) => offsetIn(typed, readOffset);
+  // An offset with no `onOffset` to take it moves the value; else the text is a value, held to its bounds.
   const readValue = (typed: string) => {
-    const n = read(typed);
-    return Number.isNaN(n) ? n : settle(n);
+    const by = offset(typed);
+    const n = by === null ? read(typed) : value + by;
+    return Number.isNaN(n) ? n : settled(n, values);
   };
   const shown = text(value);
-  const typing = useReadoutText({ value, shown, read: readValue, refuses: hold.refuses, onChange, onCancel, onClear });
+  const typing = useReadoutText({
+    value, shown, read: readValue, offset, idle: (typed) => idleValue(typed, read, values), settleWhenIdle,
+    refuses: hold.refuses, onChange, onCancel, onClear, onOffset,
+  });
   const { draft } = typing;
   // The widest value the range can show, which the stylesheet widens the box to
   // fit: each end of the track, and the stop inside it where the end is infinity's.
-  const widest = maxOf([min, min + step, max - step, max], (at) => text(settle(at)).length);
+  const widest = maxOf(samples, (at) => text(at).length);
   const fit = { '--wzl-property-readout-fit': `${widest}ch` };
 
   return hold.wrap(
@@ -327,10 +343,11 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
         type="text"
         role="spinbutton"
         {...named}
-        aria-valuenow={toTrack(value)}
+        // The value itself, and none for an infinity, which `aria-valuetext` says in words.
+        aria-valuenow={Number.isFinite(value) ? value : undefined}
         aria-valuetext={format ? shown : qty(value, display, locale).spoken}
-        aria-valuemin={reach.min}
-        aria-valuemax={reach.max}
+        aria-valuemin={Number.isFinite(values.min) ? values.min : undefined}
+        aria-valuemax={Number.isFinite(values.max) ? values.max : undefined}
         inputMode={accepts ? 'text' : 'decimal'}
         className={s.readoutInput}
         style={fit as CSSProperties}
@@ -365,13 +382,13 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
             e.currentTarget.blur();
           } else {
             if (hold.refuses) return;
-            const typed = draft === null ? value : read(draft);
-            const from = toTrack(Number.isNaN(typed) ? value : typed);
-            const spun = spinKey(e.key, from, { step, ...reach });
+            const typed = draft === null ? Number.NaN : readValue(draft);
+            const from = Number.isNaN(typed) ? value : typed;
+            const spun = spinKey(e.key, from, keys);
             if (spun === null) return;
             const next = keyLanding(e.key, from, spun, stops);
             e.preventDefault();
-            if (!pressed()) typing.step(settle(next));
+            if (!pressed()) typing.step(next);
           }
         }}
       />

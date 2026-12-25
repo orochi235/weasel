@@ -89,8 +89,8 @@ export interface PropertyNumberFieldProps extends PropertyFieldBase {
   /** A typed field was emptied and left by blur or Enter: the value is to be unset. Without it an emptied
    *  field puts its value back. */
   onClear?: () => void;
-  /** A typed field's `+=` or `-=` entry, as an amount rather than a value:
-   *  what a mixed field takes, for each value it stands for to move by. */
+  /** A `+=` or `-=` entry in a typed field or a slider's readout, as an amount rather than a value:
+   *  what a mixed field takes, for each value it stands for to move by. Without it the amount moves the value. */
   onOffset?: (delta: number) => void;
   /** A slider's track runs 0..100 where these are omitted. */
   min?: number;
@@ -98,14 +98,16 @@ export interface PropertyNumberFieldProps extends PropertyFieldBase {
   /**
    * The values a slider may hold, where they reach past its track: `min` and `max` then only lay out the track, and a
    * value typed into the readout or stepped past either end is kept, held to these bounds instead. An absent end holds
-   * none back. Omitted, the track's ends bound the value too.
+   * none back. Omitted, the declared `min` and `max` bound the value too. A number typed into the readout is held
+   * to these bounds and stays finite: only `display`'s word for infinity stands for an `endless` end.
    */
   valueRange?: { readonly min?: number; readonly max?: number };
   step?: number;
-  /** Which end stop of a slider stands for infinity: dragged there, it
-   *  reports `Infinity` (`-Infinity` at `min`), and a value of ±Infinity sits
+  /** Which end stop of a slider stands for infinity: dragged there, or stepped past
+   *  the end by a key, it reports `Infinity` (`-Infinity` at `min`), and a value of ±Infinity sits
    *  there. The readout shows `display`'s word for it — `withInfinity(unit('ms'),
-   *  'never')` reads `never` — else `∞`, and drops `unit` beside it. */
+   *  'never')` reads `never` — else `∞`, and drops `unit` beside it. Typing that word
+   *  reaches it too; a typed number never does, however far past the end. */
   endless?: Endless;
   /** Values a slider catches on, drawn on its track: a drag passing within
    *  the `targets.sliderStopSnapPx` kit setting of one lands on it unless alt
@@ -135,8 +137,8 @@ export interface PropertyNumberFieldProps extends PropertyFieldBase {
   /** A typed field's up and down buttons. Default `false`: a dense panel
    *  drives its numbers by typing, the arrow keys and the wheel. */
   steppers?: boolean;
-  /** A typed field commits once typing rests, as well as on blur or Enter. Defaults to the
-   *  `typing.settleWhenIdle` kit setting. */
+  /** A typed field, or a slider's readout, commits once typing rests, as well as on blur or Enter. Defaults to
+   *  the `typing.settleWhenIdle` kit setting. */
   settleWhenIdle?: boolean;
 }
 

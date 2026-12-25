@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PropertyControl } from './PropertyField';
 
@@ -66,9 +66,19 @@ describe('a slider with one end of its range missing', () => {
     expect(readout).not.toHaveAttribute('aria-valuemax');
   });
 
-  it('keeps an endless missing end standing for infinity past its stop', () => {
+  it('keeps a number typed past an endless missing end finite, and reaches its stop by key', () => {
     const { readout, onChange } = slider(50, { min: 0, endless: 'max' });
     type(readout, '5000');
+    expect(onChange).toHaveBeenLastCalledWith(5000);
+  });
+
+  it('steps an endless missing end onto its stop and back off it onto the track\'s end', () => {
+    const { readout, onChange } = slider(100, { min: 0, endless: 'max' });
+    fireEvent.keyDown(readout, { key: 'ArrowUp' });
     expect(onChange).toHaveBeenLastCalledWith(Infinity);
+    cleanup();
+    const again = slider(Infinity, { min: 0, endless: 'max' });
+    fireEvent.keyDown(again.readout, { key: 'ArrowDown' });
+    expect(again.onChange).toHaveBeenLastCalledWith(100);
   });
 });
