@@ -83,9 +83,11 @@ const labelSetOf = createPart((root: Node) => {
   };
 });
 
-/** Calls `changed` whenever what names `el`'s steppers may have changed, minting ids from `prefix` on labels outside
+/** Calls `changed` whenever what names `input`'s steppers may have changed, minting ids from `prefix` on labels outside
  *  the field that have none; returns the unsubscribe. */
-function followLabels(el: HTMLInputElement, prefix: string, changed: () => void): () => void {
+function followLabels(input: RefObject<HTMLInputElement | null>, prefix: string, changed: () => void): () => void {
+  const el = input.current;
+  if (el === null) return () => {};
   const content = new MutationObserver(changed);
   const follow = () => {
     content.disconnect();
@@ -117,10 +119,7 @@ function followLabels(el: HTMLInputElement, prefix: string, changed: () => void)
  */
 export function useNativeLabel(input: RefObject<HTMLInputElement | null>, wanted: boolean): NativeLabel | null {
   const prefix = useId();
-  const subscribe = useCallback(
-    (changed: () => void) => (wanted && input.current ? followLabels(input.current, prefix, changed) : () => {}),
-    [input, wanted, prefix],
-  );
+  const subscribe = useCallback((changed: () => void) => (wanted ? followLabels(input, prefix, changed) : () => {}), [input, wanted, prefix]);
   // The snapshot is a string, so it compares by content: `ref:` and the ids, or `text:` and the reading.
   const read = (): string => {
     const el = input.current;
