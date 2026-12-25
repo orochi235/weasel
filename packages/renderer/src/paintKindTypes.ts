@@ -105,9 +105,9 @@ export type PaintDrawKind = PaintDrawSlots & PaintUnitConversions;
  */
 export type PaintUnitConversions =
   | {
-    /** Bounds frame → the frame the node is painted in. */
+    /** Bounds frame → the frame the node is painted in. Not called for a fill whose `units` is already `'local'`. */
     toLocalUnits(fill: Paint, box: Rect): Paint;
-    /** The inverse. */
+    /** The inverse. Not called for a fill whose `units` is already `'bounds'`. */
     toBoundsUnits(fill: Paint, box: Rect): Paint;
   }
   | { toLocalUnits?: undefined; toBoundsUnits?: undefined };
