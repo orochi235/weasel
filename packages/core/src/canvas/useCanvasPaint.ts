@@ -77,7 +77,7 @@ const NO_STACK = { current: null };
 export function useCanvasPaint(
   paintRef: { current: () => boolean },
   lease: CanvasRendererLease,
-  target: Pick<CanvasElements, 'paintTargetRef' | 'ownCanvasRef' | 'paintRectRef'>,
+  target: Pick<CanvasElements, 'paintTargetRef' | 'ownCanvasRef' | 'paintRectRef' | 'detached' | 'canvasRef'>,
   frame: PaintFrame,
   markPainted: () => void,
   requestRedraw: () => void,
@@ -85,7 +85,7 @@ export function useCanvasPaint(
   /** In worker mode, the stack the frame is cut across. */
   stackRef: { readonly current: PaintStack | null } = NO_STACK,
 ): void {
-  const { paintTargetRef, ownCanvasRef, paintRectRef } = target;
+  const { paintTargetRef, ownCanvasRef, paintRectRef, detached, canvasRef } = target;
   const { inputsRef, viewRef, gateRef, helpersRef } = frame;
   const layerCacheRef = useRef<LayerCommandCache>(new Map());
   const snapRef = useRef(new ViewSnap());
@@ -94,6 +94,9 @@ export function useCanvasPaint(
   const paint = useCallback((): boolean => {
     const c = paintTargetRef.current ?? ownCanvasRef.current;
     if (!c) return false;
+    // A detached canvas renders nothing until its input element is there (`paintInto`); the commit that supplies
+    // it asks for a frame, and the surface stays dirty until then.
+    if (detached && canvasRef.current === null) return false;
     const rect = paintRectRef.current;
     const {
       layers: paintLayers, width: w, height: h, debugSink: sink, frameStats: timed,
@@ -163,7 +166,7 @@ export function useCanvasPaint(
     markPainted();
     if (snapRef.current.owesFrame(stats.retained.declined)) requestRedraw();
     return true;
-  }, [gateRef, helpersRef, inputsRef, lease, markPainted, ownCanvasRef, paintRectRef, paintTargetRef, requestRedraw, viewRef, stackRef]);
+  }, [gateRef, helpersRef, inputsRef, lease, markPainted, ownCanvasRef, paintRectRef, paintTargetRef, requestRedraw, viewRef, stackRef, detached, canvasRef]);
   useInsertionEffect(() => {
     paintRef.current = paint;
   });
