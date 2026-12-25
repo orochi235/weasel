@@ -2,7 +2,7 @@ import {
   createInsertChain, type InsertChain, type InsertChainOptions, type OwnedInsertChain,
 } from './inserts';
 import { runEach } from './graph/wrapper';
-import { checkGain, writeParam } from './param';
+import { checkGain, checkSpan, writeParam } from './param';
 
 /** Controls for one named bus. `rampMs` slews a gain change over that many
  *  ms instead of stepping it. */
@@ -83,6 +83,8 @@ export function createBusGraph(
   opts: BusGraphOptions = {},
 ): BusGraph {
   checkBusNames(names);
+  // Before anything is wired: a refused option must not leave a master connected to the destination.
+  checkSpan('insert fade', opts.fadeMs);
   const master = ctx.createGain();
   master.connect(ctx.destination);
 

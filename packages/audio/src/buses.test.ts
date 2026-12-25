@@ -205,6 +205,12 @@ describe('createBusGraph bus names', () => {
     expect(sfx.holds.at(-1)).toEqual({ value: 0.2, at: 3.5 });
   });
 
+  it('refuses a bad insert fade before wiring the master to the destination', () => {
+    const ctx = createFakeAudioContext();
+    expect(() => createBusGraph(ctx as never, ['sfx'], { fadeMs: -1 })).toThrow(RangeError);
+    expect(ctx.destination.connectedFrom).toEqual([]);
+  });
+
   it('refuses a name given twice', () => {
     const ctx = createFakeAudioContext();
     expect(() => createBusGraph(ctx as never, ['sfx', 'music', 'sfx'])).toThrow(/"sfx" is named twice/);
