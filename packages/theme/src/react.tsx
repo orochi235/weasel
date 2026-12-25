@@ -27,8 +27,12 @@ export interface ThemeContextValue {
   readonly palette: Palette;
 }
 
-/** What `<ThemeProvider>` publishes. Provide `null` to hide an outer theme from a subtree, as a
- *  boundary that renders its children the way a page with no provider would. */
+/**
+ * What `<ThemeProvider>` publishes. Provide `null` to hide an outer theme from a subtree's context
+ * readers only: CSS below still inherits the outer theme's custom properties, since a context value
+ * adds no element to stop them. A boundary whose DOM and canvas must agree wraps its children in a
+ * `<ThemeProvider>` of the theme it wants instead.
+ */
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 const NO_PALETTE: Palette = { entries: [] };

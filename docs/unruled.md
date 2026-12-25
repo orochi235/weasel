@@ -24,6 +24,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Audit scour fix 1738 (2026-12-24): theme
+
+- 2026-12-24 (the ruling's direction, scour fix 1738): `ThemeContext` provided as `null` (and `LabBoundary`, which
+  does so) hides an outer theme from context readers only; CSS below still inherits the outer theme's custom
+  properties. A boundary whose DOM and canvas must agree wraps its children in a `<ThemeProvider>`. Having the null
+  form add a wrapper element that resets the custom properties was the alternative.
+
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 
 - 2026-12-24 (the ruling's direction, scour fix 1706): a drag that commits a whole path from its press-time copy
