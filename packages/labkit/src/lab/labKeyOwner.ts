@@ -39,6 +39,19 @@ export function labOwnsKeys(root: Element): boolean {
   return !lab || lab === root;
 }
 
+/** The document holding `root` and every shadow root between them, innermost first. */
+function focusScopesOf(root: Element): (Document | ShadowRoot)[] {
+  const scopes: (Document | ShadowRoot)[] = [];
+  for (let node = root.getRootNode(); ; node = (node as ShadowRoot).host.getRootNode()) {
+    if (node.nodeType === Node.DOCUMENT_NODE) return [...scopes, node as Document];
+    if (node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE || !(node as ShadowRoot).host) {
+      // Detached: only the document hears anything of it.
+      return [...scopes, root.ownerDocument];
+    }
+    scopes.push(node as ShadowRoot);
+  }
+}
+
 /** Mount `root` as a lab of its document and hear what can move a key's lab there: a press, which is noted first,
  *  focus moving, and a lab arriving or leaving. Returns what unmounts it. */
 function subscribeOwner(root: Element, notify: () => void): () => void {
@@ -51,16 +64,23 @@ function subscribeOwner(root: Element, notify: () => void): () => void {
   };
   // Focus has not landed anywhere yet while `focusout` runs.
   const left = (): void => queueMicrotask(notify);
+  // Focus moving between two elements of one shadow root never reaches the document: retargeted, it would be the
+  // host leaving for itself. So focus is heard on every shadow root above `root` too.
+  const scopes = focusScopesOf(root);
   doc.addEventListener('pointerdown', press, true);
-  doc.addEventListener('focusin', notify, true);
-  doc.addEventListener('focusout', left, true);
+  for (const scope of scopes) {
+    scope.addEventListener('focusin', notify, true);
+    scope.addEventListener('focusout', left, true);
+  }
   const off = owners.changes.subscribe(notify);
   owners.roots.add(root);
   owners.changes.emit();
   return () => {
     doc.removeEventListener('pointerdown', press, true);
-    doc.removeEventListener('focusin', notify, true);
-    doc.removeEventListener('focusout', left, true);
+    for (const scope of scopes) {
+      scope.removeEventListener('focusin', notify, true);
+      scope.removeEventListener('focusout', left, true);
+    }
     off();
     owners.roots.delete(root);
     if (owners.pressed === root) owners.pressed = null;
