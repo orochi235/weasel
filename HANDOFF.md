@@ -212,6 +212,7 @@ State at the 2026-12-24 ~22:35 pass (`skulkr scour drive ls`; this session's lan
 - Worth his look once landed: 1724's custom-snap drop-target listing 5-9 s on a ~16.5k-position grid (guides' own
   snaps unchanged; numbers in docs/unruled.md); 1721's per-badge ResizeObserver (estimated cost); 1720 D30 (a Lab
   camera with a context menu keeps its pointer channel on).
+**Pool every drive (Mike, 2026-12-24 ~23:50: "we're supposed to be batching by default").** skulkr widens a named area only to small siblings in its own family, so a lone area like `history` or `geom.part2_2` opened as a 1-defect round. Hand each fixer several areas and have it open them as ONE group, `skulkr scour drive <a> <b> <c>… --tenant weasel`, pooled to about 16 open defects (at most 10 areas). Never brief one area per fixer. Before pooling, drop areas whose open defects are all asks already waiting in `skulkr scour rule`: the drive refuses those with `nothing to fix`.
 Next drives: non-guide areas with an empty blocking column in `skulkr scour fix ls --tenant weasel` that no run holds
 (guide chapters stay off until `guide-shared` lands). Picked
 so far, top of that list down: svg.part1, labkit.loupe_2, guides.layout.tiles, editing.presets, diagram.body,
