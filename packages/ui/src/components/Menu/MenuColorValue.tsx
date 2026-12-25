@@ -1,10 +1,11 @@
-import { useSyncExternalStore, type RefObject } from 'react';
+import { useRef, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import type { MenuColorEntry, MenuController } from '@weasel-js/menu';
 import { ColorField } from '../ColorField';
+import { finishColorPicksWithin } from '../ColorField/usePickerClose';
 import { Popover, PopoverDialog } from '../Popover';
 import { Swatch } from '../Properties/PropertyReadout';
 import { useOverlayPortal } from '../../overlays/portalHost';
-import { MENU_PART_OF, useMenuPart } from './menuParts';
+import { MENU_PART_OF, useMenuDraft, useMenuPart } from './menuParts';
 import s from './Menu.module.css';
 import { useOverlayMark } from '../../overlays/overlayOwner';
 
@@ -47,17 +48,31 @@ export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, d
           {...{ [MENU_PART_OF]: rowId }}
         >
           <PopoverDialog className={s.picker} aria-label={`${e.label} color`}>
-            <ColorField
-              value={value}
-              // A row holding no color is not black: the slider waits for a pick, and every pick is a change.
-              unset={value === undefined}
-              alpha={e.alpha}
-              aria-label={e.label}
-              onChange={(hex) => c.setColor(e, hex)}
-            />
+            <FinishPick>
+              <ColorField
+                value={value}
+                // A row holding no color is not black: the slider waits for a pick, and every pick is a change.
+                unset={value === undefined}
+                alpha={e.alpha}
+                aria-label={e.label}
+                onChange={(hex) => c.setColor(e, hex)}
+              />
+            </FinishPick>
           </PopoverDialog>
         </Popover>,
       )}
     </span>
   );
+}
+
+/**
+ * Finishes a pick still open in the picker when the picker goes, by the highlight moving on or the menu closing or
+ * being replaced, as a number or text row commits what was typed. It sits inside the popover, so its going is the
+ * picker's, and above the field: React runs its cleanup before the chip's own, which would cancel the pick, and while
+ * the input is still in the box.
+ */
+function FinishPick({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useMenuDraft(() => finishColorPicksWithin(box.current));
+  return <div ref={box} className={s.finishPick}>{children}</div>;
 }

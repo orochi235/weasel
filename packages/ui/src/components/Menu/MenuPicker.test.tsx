@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { MenuEntry } from '@weasel-js/menu';
 import { OpenPanels } from './ContextMenuHost';
@@ -77,4 +77,31 @@ it('edits a color row holding no color as unset, not as black', () => {
   openPicker([{ kind: 'color', key: 'stroke', label: 'Stroke', value: undefined, alpha: true, set: () => {} }]);
   expect(screen.getByRole('slider')).toBeDisabled();
   expect(document.querySelector('[data-unset]')).not.toBeNull();
+});
+
+describe('a color pick not yet committed', () => {
+  function pickRed(set: (hex: string) => void) {
+    const entries: MenuEntry[] = [color('fill', 'Fill'), { kind: 'color', key: 'stroke', label: 'Stroke', value: '#336699', set }];
+    const view = render(<OpenPanels open={{ seq: 1, entries, client: { x: 0, y: 0 }, source: 'pointer' }} close={() => {}} />);
+    fireEvent.click(row('Stroke'));
+    fireEvent.input(screen.getByLabelText('Stroke', { selector: 'input[type="color"]' }), { target: { value: '#ff0000' } });
+    return { entries, ...view };
+  }
+
+  it('is written once when the highlight moves to another row and the picker goes', () => {
+    const set = vi.fn();
+    pickRed(set);
+    fireEvent.pointerMove(row('Fill'), { clientX: 5, clientY: 5 });
+    expect(row('Stroke').getAttribute('aria-expanded')).toBe('false');
+    expect(set).toHaveBeenCalledTimes(1);
+    expect(set.mock.calls[0]![0]).toMatch(/^#ff0000/);
+  });
+
+  it('is written once when the menu is replaced mid-pick', () => {
+    const set = vi.fn();
+    const { entries, rerender } = pickRed(set);
+    rerender(<OpenPanels open={{ seq: 2, entries, client: { x: 0, y: 0 }, source: 'pointer' }} close={() => {}} />);
+    expect(set).toHaveBeenCalledTimes(1);
+    expect(set.mock.calls[0]![0]).toMatch(/^#ff0000/);
+  });
 });

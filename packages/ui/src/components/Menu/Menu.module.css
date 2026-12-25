@@ -178,6 +178,11 @@ a.row {
   --_frame-bg: var(--wzl-surface-sunken);
 }
 
+/* What finishes a color pick as the picker goes: a box for the DOM, none for layout. */
+.finishPick {
+  display: contents;
+}
+
 /* The popover a color row opens beside itself. */
 .picker {
   padding: var(--wzl-space-2);
