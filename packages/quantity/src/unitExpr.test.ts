@@ -204,3 +204,11 @@ describe('a sum of decimal measures', () => {
     expect(resolveUnitExpr('0.3in - 0.1in', ctx)).toBe(0.2);
   });
 });
+
+describe('a percentage of an ordinary value', () => {
+  it('resolves without binary noise', () => {
+    expect(resolveUnitExpr('7%', { percentOf: 100 })).toBe(7);
+    expect(resolveUnitExpr('55%', { percentOf: 200 })).toBe(110);
+    expect(resolveUnitExpr('50%', { percentOf: 1e308 })).toBe(5e307);
+  });
+});

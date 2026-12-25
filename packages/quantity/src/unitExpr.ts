@@ -280,7 +280,9 @@ function resolveValue(value: number, unit: Unit | undefined, ctx: UnitExprContex
     if (ctx.percentOf === undefined) {
       throw new Error(`unitExpr: ${value}% needs a percentOf to resolve against`);
     }
-    return { n: (value / 100) * ctx.percentOf, measure: true, offset: false };
+    // Multiplied first, as 7 / 100 is already inexact: 7% of 100 is 7, not 7.000000000000001.
+    const product = (value * ctx.percentOf) / 100;
+    return { n: Number.isFinite(product) ? product : (value / 100) * ctx.percentOf, measure: true, offset: false };
   }
   if (!ctx.unitSystem) throw new Error(`unitExpr: ${value}${unit} requires a UnitSystem`);
   let scale: ReturnType<typeof unitScale>;
