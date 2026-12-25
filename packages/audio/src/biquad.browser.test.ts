@@ -31,8 +31,10 @@ describe('biquadCoefficients against a real BiquadFilterNode', () => {
     }
   });
 
+  // Not probed at the null itself: the node normalizes a probe frequency in float32, an error of 1e-8 that a null this
+  // narrow, this close to Nyquist, turns into a magnitude of 0.01. Beside it, at the old clamped cutoff, it does not.
   it('puts a notch just under Nyquist where the node puts it', () => {
-    for (const { native, ours } of compare('notch', 22048, 30, 0, [22000, 22040, 22045.59, 22048])) {
+    for (const { native, ours } of compare('notch', 22048, 30, 0, [22000, 22040, 22045.59])) {
       expect(ours).toBeCloseTo(native, 3);
     }
   });
