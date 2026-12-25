@@ -29,6 +29,10 @@ export interface FormatContext {
  */
 export interface DisplayKind<D extends Display = Display> {
   kind: D['kind'];
+  /** The unit an untagged value counts in, for a kind that reads its tag's unit: `s` for a duration, whose
+   *  untagged value is seconds. `qty(…).to` converts such a value from it. Absent, an untagged value
+   *  counts in whatever system it is converted through, in its base unit. */
+  untaggedUnit?: Unit;
   format(value: number, display: D, ctx: FormatContext): Part[];
   speak?(value: number, display: D, ctx: FormatContext): string;
   parse?(text: string, display: D, ctx: FormatContext): number;

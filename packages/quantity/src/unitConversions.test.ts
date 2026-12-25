@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import { formatUnit, IMPERIAL_INCHES, resolveUnit, systemNameOf } from './units';
 import { qty } from './view';
 import { tag } from './quantity';
-import { unit } from './kinds/measure';
+import { bytes, unit } from './kinds/measure';
+import { duration } from './kinds/duration';
 import { parseUnitExpr, resolveUnitExpr } from './unitExpr';
 import { registerUnit } from './catalog';
 import { rescaledTones, toneAt, type Tones } from './tones';
@@ -106,4 +107,21 @@ it('converts only at boundaries between scopes', () => {
   expect(toRoot(5, [root, nested])).toBe(-7);
   expect(fromRoot(-7, [root, nested])).toBe(5);
   expect(lengthInRoot([root, nested])).toBe(-2);
+});
+
+it('converts a byte count with qty().to and still shows and reads the same amount', () => {
+  const BYTES = { base: 'B', units: { B: 1, kB: 1e3, MB: 1e6 } };
+  const mb = qty(1_500_000, bytes()).to('MB', BYTES);
+  expect(mb.value).toBe(1.5);
+  expect(mb.text).toBe(qty(1_500_000, bytes()).text);
+  expect(mb.spoken).toBe(qty(1_500_000, bytes()).spoken);
+  expect(mb.parse('2 MB')).toBe(2);
+  expect(qty(tag(2, bytes(), 'kB')).text).toBe('2 kB');
+});
+
+it('converts an untagged duration from the seconds it counts, not the system base', () => {
+  const TIME = { base: 'ms', units: { ms: 1, s: 1000, min: 60_000 } };
+  const minutes = qty(90, duration()).to('min', TIME);
+  expect(minutes.value).toBe(1.5);
+  expect(minutes.text).toBe('1:30');
 });
