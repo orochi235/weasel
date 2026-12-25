@@ -1,7 +1,7 @@
 import { createCanvasSource } from '@weasel-js/loupe';
 import { describe, expect, it, vi } from 'vitest';
 import { uprightPlacement } from './placement';
-import { drawSourceLens, resolveLoupeSource, sourceBoxIn } from './sourceLens';
+import { drawSourceLens, hasArea, resolveLoupeSource, sourceBoxIn } from './sourceLens';
 
 function canvas(width = 200, height = 100): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -125,6 +125,39 @@ describe('sourceBoxIn', () => {
     });
     host.remove();
   });
+});
+
+describe('sourceBoxIn under a flattened host', () => {
+  /** A 300×150 host a transform flattens on one axis. */
+  function flattened(axis: 'x' | 'y'): HTMLElement {
+    const host = document.createElement('div');
+    document.body.append(host);
+    Object.defineProperty(host, 'offsetWidth', { value: 300 });
+    Object.defineProperty(host, 'offsetHeight', { value: 150 });
+    host.getBoundingClientRect = () =>
+      ({ left: 100, top: 50, width: axis === 'x' ? 0 : 300, height: axis === 'y' ? 0 : 150 }) as DOMRect;
+    return host;
+  }
+
+  for (const axis of ['x', 'y'] as const) {
+    it(`gives a laid-out canvas no area while the host is flattened on ${axis}`, () => {
+      const host = flattened(axis);
+      const c = canvas();
+      document.body.append(c);
+      c.getBoundingClientRect = () => ({ left: 120, top: 60, width: 100, height: 50 }) as DOMRect;
+      expect(hasArea(sourceBoxIn(createCanvasSource(c), host))).toBe(false);
+      host.remove();
+      c.remove();
+    });
+
+    it(`gives an offscreen canvas, and a source's own box, no area while the host is flattened on ${axis}`, () => {
+      const host = flattened(axis);
+      expect(hasArea(sourceBoxIn(createCanvasSource(canvas()), host))).toBe(false);
+      const box = { x: 4, y: 5, width: 6, height: 7 };
+      expect(hasArea(sourceBoxIn(createCanvasSource(canvas(), { box: () => box }), host))).toBe(false);
+      host.remove();
+    });
+  }
 });
 
 describe('drawSourceLens', () => {

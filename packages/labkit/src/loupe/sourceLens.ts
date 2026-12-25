@@ -12,7 +12,7 @@ import {
 } from '@weasel-js/loupe';
 import { createPart } from '@weasel-js/registry';
 import { contentBoxOf } from '@weasel-js/routing';
-import { type Affine, composeAffine, placementOf, type SourcePlacement, uprightPlacement } from './placement';
+import { type Affine, composeAffine, NOWHERE, placementOf, type SourcePlacement, uprightPlacement } from './placement';
 import { drawEnlarged, drawTurned, type PixelRect } from './sources/captureRect';
 import { type PerAxis, patchSize } from './sources/lensAim';
 
@@ -46,19 +46,24 @@ export function resolveLoupeSource(source: LoupeSource | undefined): CanvasSourc
  *  fails across realms. */
 const isCanvasElement = (c: SourceCanvas): c is HTMLCanvasElement => 'getBoundingClientRect' in c;
 
+const isScale = (k: number) => k > 0 && Number.isFinite(k);
+
 /**
  * Where a source's bitmap is shown over the lens's host: its own `box` if it has one, stretched upright with all of
  * it shown; else, for a canvas on the page, {@link placementOf}, which follows it through frames, transforms and
- * `object-fit`; else — for an offscreen canvas, or one not on the page — the whole host.
+ * `object-fit`; else — for an offscreen canvas, or one not on the page — the whole host. Nothing is shown while the
+ * host is flattened on an axis.
  */
 export function sourcePlacementIn(source: CanvasSource, host: HTMLElement | null): SourcePlacement {
+  // Client px over the host's own scale: a zoomed stage or a scaled ancestor shows it larger than it lays out.
+  const box = host ? contentBoxOf(host) : null;
+  // A host flattened on an axis has no px there, so no point maps into it and nothing is readable.
+  if (box && !(isScale(box.scale.x) && isScale(box.scale.y))) return NOWHERE;
   const c = source.canvas;
   const natural = { width: c.width, height: c.height };
   const own = source.box?.();
   if (own) return uprightPlacement(own, natural);
   if (isCanvasElement(c) && c.isConnected) return placementOf(c, host);
-  // Client px over the host's own scale: a zoomed stage or a scaled ancestor shows it larger than it lays out.
-  const box = host ? contentBoxOf(host) : null;
   return uprightPlacement(
     { x: 0, y: 0, width: box?.width ?? c.width, height: box?.height ?? c.height },
     natural,
