@@ -276,6 +276,7 @@ Where each root goes:
 | Overlapping a page | The page it overlaps most (`pageOfBounds`), shifted by `keepOnPage` when less than 1 unit of it is on that page. | The page it overlaps most, unmoved. |
 | Off every page | The nearest page (`pageHolding`), shifted by `keepOnPage`. | Left where it is, at the top of the tree. |
 | A follower | The page the follower rule gives once the other roots have landed, else the run, whatever `pageOf` names. | The same. |
+| A follower nested in a root, or in the run following what lands | Once the roots have landed, the page the follower rule gives, else the run, when that is not where it is; keeping its world place. | The same. |
 
 - **A scene without pages is left alone,** and the run itself, or an id that is not a root, is skipped.
 - **Locks do not stop it.** A locked root, or one on a locked layer, moves all the same.

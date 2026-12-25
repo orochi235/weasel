@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createScene } from '../scene/scene';
 import type { AddNodeSpec, NodeId } from '../scene/types';
 import { adoptLegacyPages } from './legacyPages';
-import { addPage } from './pageEdits';
-import { placeOnPages } from './placeOnPages';
+import { addPage, setPages } from './pageEdits';
+import { composeWorldPose } from '../scene/composePose';
+import { scenePoseAdapter } from '../scene/scenePoseAdapter';
+import { addOnPages, placeOnPages } from './placeOnPages';
 import { PAGES_DOC_KEY, type PagesDoc } from './pageEdits';
 import { createPageRun, pageNodeOf, pageIdOf, pageRunOf, placedPagesOf } from './pageNodes';
 
@@ -316,5 +318,57 @@ describe('placing content from a layer below the pages', () => {
     const art = scene.add({ kind: 'mark', layer: 'ink', pose: { x: 5, y: 5, width: 10, height: 10 }, data: { n: 'art' } });
     placeOnPages(scene, [art]);
     expect(scene.get(art)!).toMatchObject({ parent: 'a', layer: 'ink' });
+  });
+});
+
+describe('settling followers once content lands', () => {
+  const link = (id: string, deps: string[], parent?: string): Spec => ({
+    id: id as NodeId, kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 0, height: 0 }, data: { n: id },
+    dependsOn: deps as NodeId[], ...(parent ? { parent: parent as NodeId } : {}),
+  });
+  const paged = (pasteboard = false) => {
+    const scene = createScene<{ n: string }, 'l', Pose>({ systemLayers: [{ id: 'l' }] });
+    const run = createPageRun(scene, [{ id: 'a', width: 100, height: 50 }], { pasteboard });
+    return { scene, run };
+  };
+
+  it('closing the pasteboard brings a connector in the run onto the page its marks land on, and undoes', () => {
+    const { scene, run } = paged(true);
+    addOnPages(scene, [rect('m1', 200), rect('m2', 300), link('c', ['m1', 'm2']), link('tag', ['c'])]);
+    expect(scene.get('c' as NodeId)!.parent).toBe(run);
+    expect(scene.get('tag' as NodeId)!.parent).toBe(run);
+    scene.setPageRun(run, { pasteboard: false });
+    expect(scene.get('m1' as NodeId)!.parent).toBe('a');
+    expect(scene.get('c' as NodeId)!.parent).toBe('a');
+    expect(scene.get('tag' as NodeId)!.parent).toBe('a');
+    scene.undo();
+    expect(scene.get('c' as NodeId)!.parent).toBe(run);
+    expect(scene.get('m1' as NodeId)!.parent).toBeNull();
+  });
+
+  it('takes a connector nested in a placed group into the run when its marks span pages, keeping its world place', () => {
+    const scene = createScene<{ n: string }, 'l', Pose>({ systemLayers: [{ id: 'l' }] });
+    const run = createPageRun(scene, TWO.pages, TWO.layout);
+    addOnPages(scene, [
+      { ...rect('g', 5), kind: 'group', pose: { x: 5, y: 5, width: 20, height: 20 } },
+      { ...rect('inG', 1), parent: 'g' as NodeId, pose: { x: 1, y: 1, width: 2, height: 2 } },
+      rect('onB', 115),
+      { ...link('c', ['inG', 'onB'], 'g'), pose: { x: 3, y: 4, width: 0, height: 0 } },
+    ]);
+    expect(scene.get('g' as NodeId)!.parent).toBe('a');
+    expect(scene.get('c' as NodeId)!.parent).toBe(run);
+    // World (8, 9): the group's corner (5, 5) plus its own (3, 4).
+    const at = composeWorldPose(scenePoseAdapter(scene as never), 'c' as NodeId, scene.composition.compose as never) as Pose;
+    expect([at.x, at.y]).toEqual([8, 9]);
+  });
+
+  it('brings a follower sent to the run while it had no pages onto the page added after', () => {
+    const { scene, run } = paged();
+    setPages(scene, { pages: [] });
+    addOnPages(scene, [rect('m1', 5), rect('m2', 50)]);
+    scene.add({ ...link('c', ['m1', 'm2']), parent: run });
+    addPage(scene, { id: 'p', width: 100, height: 50 });
+    expect(scene.get('m1' as NodeId)!.parent).toBe('p');
+    expect(scene.get('c' as NodeId)!.parent).toBe('p');
   });
 });
