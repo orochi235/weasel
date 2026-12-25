@@ -1602,6 +1602,7 @@
     "canQueryLocalFonts": "function",
     "canSendBackward": "function",
     "cancelAllAction": "const",
+    "canvasKeyFrom": "function",
     "canvasPaintsWith": "function",
     "canvasToClient": "function",
     "capabilityAll": "const",

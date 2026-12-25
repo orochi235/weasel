@@ -346,7 +346,7 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     const [ext] = t.dep().extensions!;
     const markColor = (path: PolygonPath) => {
       const [mark] = ext.marks!({
-        id: t.id, node, path, anchors: pathToAnchors(path) as AnchorSet, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+        id: t.id, node, path, drawnPath: path, anchors: pathToAnchors(path) as AnchorSet, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
         toScreen: (p) => ({ x: p.x - 1e8, y: p.y }), isVisible: () => true, color: (role) => role.fallback, selected: null,
       });
       return (mark as { stroke: { paint: { color: string } } }).stroke.paint.color;

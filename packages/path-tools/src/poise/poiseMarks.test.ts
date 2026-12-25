@@ -41,7 +41,7 @@ describe('path-edit overlay poise lines', () => {
         ...(anchorHitPx === undefined ? {} : { anchorHitPx }),
       };
       const marks = extension.marks!({
-        ...target, view, toScreen: (p) => p, selected: null, isVisible: () => true, color: (role) => role.fallback,
+        ...target, drawnPath: path, view, toScreen: (p) => p, selected: null, isVisible: () => true, color: (role) => role.fallback,
       });
       return { marks: marks.length, parts: extension.parts!(target).map((p) => p.hitKind) };
     };

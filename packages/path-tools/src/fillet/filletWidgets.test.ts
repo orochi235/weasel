@@ -94,7 +94,7 @@ describe('fillet widgets', () => {
         id: 'p', node: { pose: path, data: {} }, path, anchors: pathToAnchors(path) as AnchorSet, scale: view.scale, anchorHitPx,
       };
       const marks = extension.marks!({
-        ...target, view, toScreen: (p) => p, selected: null, isVisible: () => true, color: (role) => role.fallback,
+        ...target, drawnPath: path, view, toScreen: (p) => p, selected: null, isVisible: () => true, color: (role) => role.fallback,
       });
       const parts = extension.parts!(target);
       expect(marks).toHaveLength(parts.length);
@@ -123,7 +123,7 @@ describe('fillet widgets', () => {
     const anchors = pathToAnchors(path) as AnchorSet;
     const toScreen = (p: { x: number; y: number }) => p;
     const marks = (shown: boolean) => extension.marks!({
-      id: 'sq', node: { pose: path, data: {} }, path, anchors, view: VIEW, toScreen, selected: null,
+      id: 'sq', node: { pose: path, data: {} }, path, drawnPath: path, anchors, view: VIEW, toScreen, selected: null,
       isVisible: (id) => shown || id !== PATH_FILLETS_CHROME_ID, color: (role) => role.fallback,
     });
     expect(marks(true)).toHaveLength(4);

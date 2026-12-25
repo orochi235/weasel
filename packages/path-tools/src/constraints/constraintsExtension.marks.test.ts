@@ -16,7 +16,7 @@ const markAt = (target: PathEditTarget, x: number, y: number) => createConstrain
 /** The box round what each mark draws. */
 function drawn(target: PathEditTarget) {
   return createConstraintsExtension().marks!({
-    ...target, view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, toScreen: SCREEN, isVisible: () => true, color: (role) => role.fallback, selected: null,
+    ...target, drawnPath: target.path, view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, toScreen: SCREEN, isVisible: () => true, color: (role) => role.fallback, selected: null,
   }).map((mark) => {
     const coords = [...worldCoords((mark as unknown as { path: PolygonPath }).path)];
     const [xs, ys] = [0, 1].map((k) => coords.filter((_, i) => i % 2 === k));
