@@ -8300,6 +8300,6 @@ Calls the lanes made without a ruling:
   moves a nested follower whose page by the rule is not the page its root lands on, to the run or that page. The
   admission check (`childVerdict`) keeps answering for the ids handed to it. A landing that changes neither the
   nested follower's page nor the page of anything it follows leaves it alone, so a same-page move keeps a wire in its
-  group. The follower lands where the edit carries it (the drag, a swap, a layout drop, a group's shift), written
+  group. The follower lands where the edit carries it (the drag, a swap, a layout drop, a snap into a container, a group's shift), written
   once: the move commit takes it out of its root's cascade, and swap out of its translate and reframe
   (core.interactions.actions.deps D4).

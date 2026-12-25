@@ -104,10 +104,16 @@ export interface GestureContext<TPose, TNode extends { id: string } = { id: stri
    * The ops that move the followers (nodes whose `dependsOn` places them) whose
    * page changes when each id in `landed` is reparented under its value, read
    * before the edit applies. Set by move; a behavior that reparents appends them.
+   * A follower nested under a landed id moves with it by that id's entry in
+   * `carriedBy`, the world translation the behavior gives it, or stays where it
+   * is without one; the behavior then writes neither it nor what it holds.
    * `null` when a follower would land in a singular frame, where it cannot
    * keep its place: the behavior refuses its commit then.
    */
-  followerOps?: (landed: ReadonlyMap<string, string | null>, label?: string) => Op[] | null;
+  followerOps?: (
+    landed: ReadonlyMap<string, string | null>, label?: string,
+    carriedBy?: ReadonlyMap<string, { dx: number; dy: number }>,
+  ) => Op[] | null;
   adapter: MoveAdapter<TNode, TPose>;
   /**
    * Run the gesture's frame again at the pointer's last place and show it, for
