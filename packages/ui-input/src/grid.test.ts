@@ -103,6 +103,14 @@ describe('rovingGridTarget', () => {
     expect(rovingGridTarget(1, 'ArrowDown', enabled, rows)).toBe(6);
   });
 
+  it('answers null for a key that leaves focus where it is', () => {
+    const one = all.map((_, i) => i === 3);
+    expect(rovingGridTarget(3, 'ArrowRight', one, rows)).toBeNull();
+    expect(rovingGridTarget(3, 'ArrowLeft', one, rows)).toBeNull();
+    expect(rovingGridTarget(0, 'Home', all, rows)).toBeNull();
+    expect(rovingGridTarget(6, 'End', all, rows)).toBeNull();
+  });
+
   it('keeps Home and End on the whole set', () => {
     expect(rovingGridTarget(4, 'Home', all, rows)).toBe(0);
     expect(rovingGridTarget(4, 'End', all, rows)).toBe(6);

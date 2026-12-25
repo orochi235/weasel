@@ -217,7 +217,7 @@ export function rovingGridTarget(
     const stops = order.map((i) => enabled[i] === true);
     const from = order.indexOf(current);
     const moved = rovingKey(stops, from < 0 ? null : from, key, { canStop: isStop, orientation: 'horizontal', dir: layout.dir });
-    return moved.handled && moved.at !== null ? order[moved.at]! : null;
+    return moved.handled && moved.at !== null && moved.at !== from ? order[moved.at]! : null;
   }
   const r = rows.findIndex((row) => row.includes(current));
   if (r < 0) return null;
