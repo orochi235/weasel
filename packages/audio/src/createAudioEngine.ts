@@ -247,7 +247,8 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   // Before anything is made: the tick timer's worker and a context of the engine's own would leak.
   checkSchedulerTiming({ lookahead: opts.lookahead, interval: opts.tickInterval });
   checkSpan('insert fade', opts.insertFadeMs);
-  const busNames = opts.buses ?? ['sfx', 'music', 'ui'];
+  // A copy: the caller's array is theirs to sort or clear, and every default here is read from it after construction.
+  const busNames = [...(opts.buses ?? ['sfx', 'music', 'ui'])];
   checkBusNames(busNames);
   checkVoiceLimit(opts.voiceLimit ?? 32);
   checkSteal(opts.steal);
