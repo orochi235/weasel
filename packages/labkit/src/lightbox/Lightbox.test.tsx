@@ -288,6 +288,27 @@ describe('Lightbox', () => {
     expect(expanded()).toBe(false);
   });
 
+  it('ignores an open from a handler its content kept from before it was disabled', () => {
+    const heard: boolean[] = [];
+    let kept: (() => void) | undefined;
+    function Content() {
+      const api = useLightboxControl();
+      if (api) kept = api.open;
+      return <div />;
+    }
+    const view = (disabled: boolean) => (
+      <Lightbox disabled={disabled} onExpandedChange={(e) => heard.push(e)}>
+        <Content />
+      </Lightbox>
+    );
+    const { rerender } = renderWithIcons(view(false));
+    act(() => rerender(view(true)));
+    act(() => kept?.());
+    expect(heard).toEqual([]);
+    act(() => rerender(view(false)));
+    expect(expanded()).toBe(false);
+  });
+
   it('tells a controlled parent an open one closed when disabled', () => {
     const onExpandedChange = vi.fn();
     const { rerender } = renderWithIcons(

@@ -27,7 +27,7 @@ function useDisablingCloses(
 /** A lightbox's open state, controlled or its own. */
 export interface LightboxState {
   expanded: boolean;
-  /** Opens or closes it, telling the owner; a no-op when it is already so. */
+  /** Opens or closes it, telling the owner; a no-op when it is already so or disabled. */
   set: (next: boolean) => void;
   /** What `useLightbox` hands content inside it; null while disabled. */
   ctx: LightboxContextValue | null;
@@ -45,16 +45,18 @@ export function useLightboxState(
   const expanded = !disabled && (expandedProp ?? own);
   const onChangeRef = useLatest(onExpandedChange);
   const expandedRef = useLatest(expanded);
+  const disabledRef = useLatest(disabled);
   const [claims, setClaims] = useState(0);
   useDisablingCloses(disabled, expandedProp ?? own, setOwn, onChangeRef);
 
   const set = useCallback(
     (next: boolean) => {
-      if (next === expandedRef.current) return;
+      // A handler kept from before the lightbox was disabled opens nothing.
+      if (disabledRef.current || next === expandedRef.current) return;
       setOwn(next);
       onChangeRef.current?.(next);
     },
-    [expandedRef, onChangeRef],
+    [expandedRef, disabledRef, onChangeRef],
   );
   const ctx = useMemo<LightboxContextValue | null>(
     () =>
