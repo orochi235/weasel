@@ -7,7 +7,7 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import { PathBuilder, pointSegmentDistance, type ConstraintPoint, type PathConstraint, type Point } from '@weasel-js/geom';
 import { constraintMarkStrokes, type MarkStroke } from './constraintMarkLayout';
-import type { MarkedShape } from './constraintMarkPlaces';
+import type { MarkedShape, SharedMarkPlaces } from './constraintMarkPlaces';
 
 /** Colors for the constraint marks. */
 export interface ConstraintGlyphStyle {
@@ -47,7 +47,7 @@ function distanceTo(strokes: readonly MarkStroke[], p: Point): number {
  * in `unsatisfied` and `style.stroke` for the rest; the one at `selected` is
  * drawn heavier. A constraint naming an anchor `points` does not have draws
  * nothing. `shape` tells what is drawn between and around the anchors, for
- * where marks sit.
+ * where marks sit, and `shared` the places marks drawn with them took.
  */
 export function constraintGlyphs(
   points: readonly ConstraintPoint[],
@@ -56,9 +56,10 @@ export function constraintGlyphs(
   style: ConstraintGlyphStyle,
   selected: number | null = null,
   shape?: MarkedShape,
+  shared?: SharedMarkPlaces,
 ): DrawCommand[] {
   const out: DrawCommand[] = [];
-  constraintMarkStrokes(points, constraints, shape).forEach((strokes, i) => {
+  constraintMarkStrokes(points, constraints, shape, shared).forEach((strokes, i) => {
     if (!strokes) return;
     const color = unsatisfied.has(i) ? style.conflictStroke : style.stroke;
     out.push({ kind: 'path', path: pathOf(strokes), stroke: { paint: { kind: 'solid', color }, width: i === selected ? 3 : 1.5 } });

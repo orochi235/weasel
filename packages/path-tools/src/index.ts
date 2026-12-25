@@ -159,6 +159,7 @@ export {
   CONSTRAINT_LINK_MARKS_ID, constraintLinkMarks, createConstraintLinkMarks,
 } from './constraints/constraintLinkMarks';
 export type { ConstraintGlyphStyle } from './constraints/constraintGlyphs';
+export { createMarkOccupancy, type MarkOccupancy } from './constraints/constraintMarkPlaces';
 export {
   FILLET_WIDGET_STANDOFF_PX, filletWidgetCommands, filletWidgetFrames, createFilletWidgetsExtension,
   PATH_FILLETS_CHROME_ID, type FilletWidgetStyle,

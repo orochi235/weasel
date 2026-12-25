@@ -11,7 +11,7 @@ import { nearestOnCubic, PathBuilder, viewWorldToScreen, type ConstraintPoint, t
 import { chromeColorFrom, fromPlane, planeMap, type CanvasExtensionApi, type ContributionDepReader, type RenderLayer, type SurfaceContribution, type AnyScene, type NodeId } from '@weasel-js/core';
 import { laidOver, PATH_TOOL_COLORS } from '../chromeColors';
 import { constraintGlyphs, type ConstraintGlyphStyle } from './constraintGlyphs';
-import { pointsOnScreen } from './constraintMarkPlaces';
+import { createMarkOccupancy, pointsOnScreen, type MarkOccupancy } from './constraintMarkPlaces';
 import { brokenConstraintLinks, type BrokenConstraintLink } from './constraintLinks';
 
 /** Id of the broken-link marks' layer and contribution. */
@@ -39,15 +39,30 @@ function wanted(link: BrokenConstraintLink, points: readonly ConstraintPoint[]):
   return { from: c.anchor, to: { x: near.x, y: near.y } };
 }
 
+/** What names anchor `i` of `link`'s points apart from any other link's numbering: its node, and its own index there. */
+function anchorKeyOf(link: BrokenConstraintLink): (i: number) => string {
+  return (i) => {
+    let base = 0;
+    for (const [k, count] of (link.anchorCounts ?? []).entries()) {
+      if (i < base + count) return `${link.nodes[k]}#${i - base}`;
+      base += count;
+    }
+    return `${link.id}#${i}`;
+  };
+}
+
 /**
  * Screen-space draw commands for `links`, each drawn in `style.conflictStroke`:
  * its constraint's mark, and a dashed line from the anchor it holds to where
- * it wants it. A link with no points draws nothing.
+ * it wants it. A link with no points draws nothing. Links marking one anchor
+ * or segment each take a place of their own, among them and among those
+ * already in `occupancy`; give one store to every call of one draw.
  */
 export function constraintLinkMarks(
   links: readonly BrokenConstraintLink[],
   toScreen: (p: Point) => Point,
   style: ConstraintGlyphStyle,
+  occupancy: MarkOccupancy = createMarkOccupancy(),
 ): DrawCommand[] {
   const conflict = new Set([0]);
   return links.flatMap((link) => {
@@ -55,7 +70,7 @@ export function constraintLinkMarks(
     const screen = pointsOnScreen(link.points, toScreen);
     const segment = (a: number, b: number) =>
       link.segments?.find((s) => s[0] === a && s[1] === b) ?? link.segments?.find((s) => s[0] === b && s[1] === a) ?? null;
-    const out = constraintGlyphs(screen, [link.constraint], conflict, style, null, { segment });
+    const out = constraintGlyphs(screen, [link.constraint], conflict, style, null, { segment }, { occupancy, keyOf: anchorKeyOf(link) });
     // Where the link wants its anchor is a world-space question: a stretched view would move a nearest point.
     const want = wanted(link, link.points);
     if (want) {
@@ -92,12 +107,14 @@ function linkMarksLayer(scene: AnyScene, style: Partial<ConstraintGlyphStyle>, d
         stroke: chromeColorFrom(data, PATH_TOOL_COLORS.constraint),
         conflictStroke: chromeColorFrom(data, PATH_TOOL_COLORS.constraintConflict),
       }, style);
+      // One store for the pass, so links marking one anchor or segment each take a place of their own.
+      const occupancy = createMarkOccupancy();
       return broken().flatMap((link) => {
         const node = scene.get(link.referenceNode as NodeId);
         const parallax = node && scene.layers.find((layer) => layer.id === node.layer)?.parallax;
         const plane = parallax && planeMap(view, parallax);
         const screen = plane ? (p: Point) => viewWorldToScreen(view, fromPlane(plane, p)) : toScreenIn(view);
-        return constraintLinkMarks([link], screen, colors);
+        return constraintLinkMarks([link], screen, colors, occupancy);
       });
     },
   };

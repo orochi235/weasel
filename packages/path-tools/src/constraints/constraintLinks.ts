@@ -250,6 +250,9 @@ export interface BrokenConstraintLink {
   constraint: PathConstraint;
   /** Their anchors one after another in the link's reference frame, as its constraint numbers them; null when one of them has no path. */
   points: ConstraintPoint[] | null;
+  /** How many of `points` each of `nodes` holds, in order, which maps an index of `points` to a node and its own
+   *  anchor; null with `points`. */
+  anchorCounts: readonly number[] | null;
   /** The segments its constraint measures that the paths draw, numbered as `points` and in the order their path runs them; the rest are measured straight. */
   segments?: readonly AnchorPair[];
   /** The node whose plane holds the link's reference frame, which `points` are in: its first node's, the frame
@@ -297,10 +300,11 @@ export function brokenConstraintLink(scene: AnyScene, id: string, extensions: re
   if (!link) return null;
   const paths = link.nodes.map((n) => pathEditPathOf(shownNodeOf(scene, n, 'document'), extensions));
   const present = paths.filter((p): p is PolygonPath => p !== null);
-  if (present.length !== paths.length) return { ...link, points: null, referenceNode: link.nodes[0] };
+  if (present.length !== paths.length) return { ...link, points: null, anchorCounts: null, referenceNode: link.nodes[0] };
   if (linkHolds(present, link.constraint, link.projections)) return null;
   const points = present.flatMap((p, i) => pointsInLinkFrame(p, link.projections?.[i]));
-  return { ...link, points, segments: drawnSegments(present, link.constraint), referenceNode: link.nodes[0] };
+  const anchorCounts = present.map((p) => pathAnchorPoints(p).length);
+  return { ...link, points, anchorCounts, segments: drawnSegments(present, link.constraint), referenceNode: link.nodes[0] };
 }
 
 /** Every link in `scene` whose constraint does not hold. */

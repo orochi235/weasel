@@ -145,6 +145,25 @@ describe('broken constraint link marks', () => {
     expect(marks).not.toEqual(plain);
   });
 
+  it('gives two links marking one anchor of one node a place each, however each link numbers it', () => {
+    const scene = createScene<Record<string, unknown>, 'main', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
+    const square = scene.add({ kind: 'mark', layer: 'main', pose: poly([0, 0], [100, 0], [100, 100], [0, 100]), data: {} });
+    const left = scene.add({ kind: 'mark', layer: 'main', pose: line(-50, -50, -40, -40), data: {} });
+    const right = scene.add({ kind: 'mark', layer: 'main', pose: line(150, -50, 160, -40), data: {} });
+    // Each holds the square's anchor 0 coincident with another node's: numbered 0 in one link and 2 in the other.
+    scene.add(constraintLinkNode<unknown>({ layer: 'main', nodes: [square, left], constraint: { kind: 'coincident', anchors: [0, 4] } }) as never);
+    scene.add(constraintLinkNode<unknown>({ layer: 'main', nodes: [right, square], constraint: { kind: 'coincident', anchors: [2, 0] } }) as never);
+    const glyphs = (marks: readonly unknown[]) =>
+      marks.filter((m) => !(m as { stroke?: { dash?: number[] } }).stroke?.dash).map((m) => (m as { path: PolygonPath }).path.coords);
+    const together = glyphs(constraintLinkMarks(brokenConstraintLinks(scene), (p) => p, STYLE));
+    expect(together).toHaveLength(2);
+    expect(together[0]).not.toEqual(together[1]);
+    const { layers } = attachTo(createConstraintLinkMarks(STYLE), scene);
+    const drawn = glyphs(draw(layers[0]));
+    expect(drawn).toHaveLength(2);
+    expect(drawn[0]).not.toEqual(drawn[1]);
+  });
+
   it('draws a link again once a scrolled container moves its node, with no new scene version', () => {
     const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     // A segment drawn from world (100, 0) to (100, 100), stored in a group at (90, 0), and a root segment whose
