@@ -78,7 +78,12 @@ class SequenceWriter {
   participants(created: ReadonlySet<string>): void {
     type Box = NonNullable<SequenceData['boxes']>[number];
     const boxOf = new Map<string, Box>();
-    for (const b of this.data.boxes ?? []) for (const m of b.members) if (!boxOf.has(m)) boxOf.set(m, b);
+    for (const b of this.data.boxes ?? []) {
+      for (const m of b.members) {
+        if (!boxOf.has(m)) boxOf.set(m, b);
+        else if (boxOf.get(m) !== b) this.warnings.add('Mermaid holds a participant in one box; members a later box also lists were left in the first.');
+      }
+    }
     const declared = new Map(this.data.participants.map((p) => [p.id, p]));
     const named = new Set(this.ids.keys());
     for (const [m] of boxOf) if (created.has(m)) this.warnings.add('Participants a step creates were written outside their boxes.');
@@ -94,7 +99,10 @@ class SequenceWriter {
       if (done.has(box.id)) return;
       done.add(box.id);
       const members = new Set(box.members.filter((m) => boxOf.get(m) === box && kept(m)));
-      if (members.size === 0) return;
+      if (members.size === 0) {
+        this.warnings.add('Mermaid draws a box around the participants it declares; boxes left with none were dropped.');
+        return;
+      }
       if (box.colors !== undefined) this.report.boxColors(box.colors);
       // Trimmed as the reader trims it, so the color test sees the word the reader will meet first.
       const text = box.label === undefined ? '' : trimmedLine(box.label);

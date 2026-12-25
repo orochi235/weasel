@@ -77,6 +77,19 @@ describe('writeMermaidSequence', () => {
     }
   });
 
+  it('warns of a member a later box also lists, and of a box left with no member, empty to begin with or emptied so', () => {
+    const boxes = (...members: string[][]) => members.map((m, i) => ({ id: `b${i + 1}`, label: `Box${i + 1}`, members: m }));
+    const write = (data: Partial<SequenceData>) => writeMermaidSequence(page({ participants: [{ id: 'A' }, { id: 'B' }, { id: 'C' }], steps: [], ...data }));
+    const overlap = write({ boxes: boxes(['A', 'B'], ['B', 'C']) });
+    expect(overlap.warnings).toEqual(['Mermaid holds a participant in one box; members a later box also lists were left in the first.']);
+    expect(pageOf(overlap.text).data.boxes!.map((b) => b.members)).toEqual([['A', 'B'], ['C']]);
+    expect(write({ boxes: boxes(['A', 'B'], ['B', 'A']) }).warnings).toEqual([
+      'Mermaid holds a participant in one box; members a later box also lists were left in the first.',
+      'Mermaid draws a box around the participants it declares; boxes left with none were dropped.',
+    ]);
+    expect(write({ boxes: boxes(['A'], []) }).warnings).toEqual(['Mermaid draws a box around the participants it declares; boxes left with none were dropped.']);
+  });
+
   it('declares a box\'s members together, those only its steps name too, with a warning where that moves one', () => {
     const data: SequenceData = {
       participants: [{ id: 'A' }, { id: 'B' }, { id: 'C' }],
