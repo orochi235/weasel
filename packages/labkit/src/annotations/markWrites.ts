@@ -5,8 +5,19 @@ import { markIdOf } from './markId';
 import type { FoundMark } from './markReads';
 import type { MarkPose, MarkScene } from './markScenes';
 import { boundsFor, settledMarkData, shapeFor } from './markShape';
+import { type MarkStyleField, markHasField } from './selectionStyle';
 import { seenPosition } from './staleness';
-import type { AnnotationsApi, AnnotationTargetInfo } from './types';
+import type { AnnotationKind, AnnotationsApi, AnnotationTargetInfo } from './types';
+
+const isStyleField = (key: string): key is MarkStyleField =>
+  key === 'width' || key === 'color' || key === 'fontSize';
+
+/** `fields` less any style field a mark of `kind` does not draw with: nothing would ever show it. */
+function drawnBy<T extends object>(kind: AnnotationKind, fields: T): T {
+  return Object.fromEntries(
+    Object.entries(fields).filter(([key]) => !isStyleField(key) || markHasField(kind, key)),
+  ) as T;
+}
 
 /** What the write side needs: a way to reach each scene and each target. */
 export interface MarkWritesOptions {
@@ -47,7 +58,11 @@ export function createMarkWrites(o: MarkWritesOptions): MarkWrites {
       // Unrounded: the scene holds world units, and 4dp of a long target's side is whole units. Reads round.
       const frac = boundsFor(init.kind, init.frac, undefined) ?? init.frac;
       const shape = shapeFor(init.kind, init.points, frac);
-      const data = markDataFrom(init, shape, seenPosition(target, o.asRun(config)));
+      const data = markDataFrom(
+        drawnBy(init.kind, init),
+        shape,
+        seenPosition(target, o.asRun(config)),
+      );
       // Placed before the scene opens, so a target with no content box throws without leaving an empty scene.
       const pose = fracToWorld(frac, contentOf(init.target));
       const node = o.openScene(init.target).add({ kind: 'mark', layer: 'marks', pose, data });
@@ -57,7 +72,8 @@ export function createMarkWrites(o: MarkWritesOptions): MarkWrites {
     update(id, patch, opts) {
       const found = nodeOf(id);
       if (!found) return;
-      const { frac: fracPatch, points, ...meaning } = patch;
+      const { frac: fracPatch, points, ...fields } = patch;
+      const meaning = drawnBy(found.node.data.kind, fields);
       const nid = asNodeId(found.node.id);
       const frac = boundsFor(found.node.data.kind, fracPatch, points);
       // Only a move needs the content box: a title or a color lands whatever the target's size.

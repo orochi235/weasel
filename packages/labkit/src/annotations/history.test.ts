@@ -14,10 +14,10 @@ const TARGETS: AnnotationTargetInfo[] = [
   { id: 'right', content: { width: 200, height: 100 } },
 ];
 
-const MARK: Omit<AnnotationInit, 'target'> = {
+const MARK = {
   kind: 'rect',
   frac: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
-};
+} satisfies Omit<AnnotationInit, 'target'>;
 
 const store = () => createMarkStore({ targets: () => TARGETS });
 

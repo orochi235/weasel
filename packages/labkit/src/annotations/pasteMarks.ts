@@ -1,27 +1,7 @@
 import { decodeSnapshot } from '@weasel-js/core';
-import { getOwn } from '@weasel-js/registry';
-import type { AnnotationKind } from './types';
-
-const KINDS: Record<AnnotationKind, true> = {
-  stroke: true,
-  line: true,
-  arrow: true,
-  rect: true,
-  ellipse: true,
-  text: true,
-  point: true,
-};
+import { isMarkNode } from './markNode';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
-
-/** Whether a copied node is a mark: its data names a kind of mark. */
-const isMark = (
-  item: unknown,
-): item is Record<string, unknown> & { data: Record<string, unknown> } =>
-  isRecord(item) &&
-  isRecord(item.data) &&
-  typeof item.data.kind === 'string' &&
-  getOwn(KINDS, item.data.kind) === true;
 
 /**
  * The reviver a pane's paste reads copied nodes through: it keeps the marks, each moved onto `target`, and drops
@@ -31,7 +11,9 @@ const isMark = (
 export function pastedMarksReviver(target: string): (key: string, value: unknown) => unknown {
   return (key, value) => {
     if (key !== '' || !isRecord(value) || !Array.isArray(value.nodes)) return value;
-    const marks = value.nodes.filter(isMark);
+    const marks = value.nodes.filter(
+      (n): n is Record<string, unknown> & { data: Record<string, unknown> } => isMarkNode(n),
+    );
     const kept = new Set(marks.map((m) => m.id));
     const nodes = marks.map((m) => ({
       ...m,

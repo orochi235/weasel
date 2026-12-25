@@ -10,10 +10,13 @@ describe("a mark's style in the store", () => {
     const store = createMarkStore({ targets: () => TARGETS });
     const id = store.add({ target: 't', kind: 'rect', frac: BOX, width: 6, color: '#0090ff' });
     expect(store.get(id)).toMatchObject({ width: 6, color: '#0090ff' });
-    store.update(id, { width: 10, fontSize: 20 });
-    expect(store.get(id)).toMatchObject({ width: 10, color: '#0090ff', fontSize: 20, frac: BOX });
+    store.update(id, { width: 10 });
+    expect(store.get(id)).toMatchObject({ width: 10, color: '#0090ff', frac: BOX });
+    const text = store.add({ target: 't', kind: 'text', frac: BOX, color: '#0090ff' });
+    store.update(text, { fontSize: 20 });
     const back = loadAnnotations(store.toJSON(), () => TARGETS);
-    expect(back.get(id)).toMatchObject({ width: 10, color: '#0090ff', fontSize: 20 });
+    expect(back.get(id)).toMatchObject({ width: 10, color: '#0090ff' });
+    expect(back.get(text)).toMatchObject({ fontSize: 20, color: '#0090ff' });
   });
 
   it('takes back a burst of updates sharing a coalesce key in one undo', () => {

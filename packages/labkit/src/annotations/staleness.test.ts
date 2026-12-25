@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isStale, seenValues } from './staleness';
+import { isMarkStale, isStale, seenPosition, seenValues } from './staleness';
 
 const KEYS = ['angle', 'shading', 'shade_style'] as const;
 const CONFIG = { angle: 'iso', shading: 'outline', shade_style: 'flat3', render_px: 512 };
@@ -67,5 +67,29 @@ describe('isStale', () => {
 
   it('is never stale when the target declares no dependencies', () => {
     expect(isStale(seenValues(CONFIG, KEYS), { angle: 'top' }, [])).toBe(false);
+  });
+});
+
+describe('a snapshot of position values', () => {
+  it('does not change with the object the instrument mutates in place', () => {
+    const route = [{ x: 1, y: 2 }];
+    const target = { positionValues: { route } };
+    const seen = seenPosition(target, {});
+    route.push({ x: 3, y: 4 });
+    expect(isMarkStale(seen, {}, target)).toBe(true);
+  });
+
+  it('does not change with a config object mutated in place', () => {
+    const config = { view: { from: [0, 0] } };
+    const seen = seenValues(config, ['view']);
+    config.view.from[0] = 5;
+    expect(isStale(seen, config, ['view'])).toBe(true);
+  });
+
+  it('treats a value supplied as undefined as one not supplied', () => {
+    const seen = seenPosition({ positionValues: { from: 'a' } }, {});
+    expect(isMarkStale(seen, {}, { positionValues: { from: undefined } })).toBe(false);
+    expect(isMarkStale(seen, {}, { positionValues: {} })).toBe(false);
+    expect(isMarkStale(seen, {}, { positionValues: { from: null } })).toBe(true);
   });
 });
