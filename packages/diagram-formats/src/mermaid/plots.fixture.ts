@@ -38,12 +38,15 @@ export const xychart: fc.Arbitrary<XyChartData> = fc.record({
 
 export const quadrant: fc.Arbitrary<QuadrantData> = fc.record({
   title,
-  x: fc.option(fc.record({ low: named, high: fc.option(named, { nil: undefined }) }), { nil: undefined }),
+  x: fc.option(fc.oneof(
+    fc.record({ low: named, high: fc.option(named, { nil: undefined }) }),
+    named.map((high) => ({ low: undefined, high })),
+  ), { nil: undefined }),
   quadrants: fc.option(fc.tuple(named, named, named, named), { nil: undefined }),
   points: fc.array(fc.record({ name: named, x: unit, y: unit }), { maxLength: 4 }),
 }).map(({ title: t, x, quadrants, points }) => ({
   kind: 'quadrant', ...(t !== undefined ? { title: t } : {}),
-  ...(x !== undefined ? { x: { low: x.low, ...(x.high !== undefined ? { high: x.high } : {}) } } : {}),
+  ...(x !== undefined ? { x: { ...(x.low !== undefined ? { low: x.low } : {}), ...(x.high !== undefined ? { high: x.high } : {}) } } : {}),
   ...(quadrants !== undefined ? { quadrants } : {}), points,
 }));
 
