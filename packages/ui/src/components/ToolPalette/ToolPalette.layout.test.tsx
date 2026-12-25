@@ -196,6 +196,24 @@ describe('ToolPalette carryTool', () => {
     expect(tools.setActive).not.toHaveBeenCalled();
   });
 
+  it('takes down the session Escape opened when unmounted before the release, so the release swallows nothing', () => {
+    const tools = fakeTools([tool('a')]);
+    const { unmount } = renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} />);
+    const a = screen.getByRole('button', { name: 'a' });
+    fireEvent.pointerDown(a, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 30, clientY: 10 });
+    fireEvent.keyDown(a, { key: 'Escape' });
+    unmount();
+    const other = document.createElement('button');
+    const clicked = vi.fn();
+    other.addEventListener('click', clicked);
+    document.body.append(other);
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 30, clientY: 10 });
+    fireEvent.click(other);
+    other.remove();
+    expect(clicked).toHaveBeenCalledOnce();
+  });
+
   it('leaves a tool it carries not natively draggable, given onToolDragStart too', () => {
     const tools = fakeTools([tool('a'), tool('b')]);
     renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} carriesTool={(t) => t.id !== 'b'} onToolDragStart={() => {}} />);

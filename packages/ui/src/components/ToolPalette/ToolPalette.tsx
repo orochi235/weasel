@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react';
 import { useScopedTools, type ToolsApi } from '@weasel-js/routing/react';
 import { toolIdsOf, toolSetHas, toolStacksOf, type CarryPayload, type ToolSet, type Tool } from '@weasel-js/routing';
 import { isContributionEligible, type ReadonlyModeRegistry } from '@weasel-js/modes';
@@ -6,7 +6,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { Orientation } from '../Run';
 import { ToolRail, type StackCycleModifier, type ToolRailButton, type ToolRailItem } from '../ToolRail';
 import s from './ToolPalette.module.css';
-import type { DisableableProps } from '../Disabled';
+import { useDisabled, type DisableableProps } from '../Disabled';
 import { icon } from '../../icons.gen';
 import { groupTools } from './order';
 import { placeSlots, stackIndex, unplacedStacks, warnStacks } from './stacks';
@@ -132,6 +132,11 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
   const stackOf = stackIndex(stacked);
   const [warned] = useState(() => new Set<string>());
   useEffect(() => warnStacks(stacked, tools.registry, warned));
+  // A carry whose tool the palette stops offering mid-press, by a filter, the mode, or a hold on the palette, is
+  // canceled as Escape would cancel it. The mode registry re-renders the palette, so each render is the time to ask.
+  const { disabled: held } = useDisabled({ disabled, disabledReason: ownReason });
+  const offered = new Set(held ? [] : list.filter(allowed).map((t) => t.id));
+  useLayoutEffect(() => { carry.withdraw((id) => offered.has(id)); });
   const placed = new Set<readonly string[]>();
   const disabledReason = modeRegistry ? `disabled in ${modeRegistry.current().id} mode` : undefined;
 
