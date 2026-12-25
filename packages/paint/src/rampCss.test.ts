@@ -7,7 +7,7 @@ import { colorSampler, type ColorRamp } from './ramp';
 import { colorRampCss } from './rampCss';
 
 /** The gradient a CSS string draws, as a ramp: its colors, places, and space, with `in srgb` read as `'rgb'`. */
-function readBack(css: string): ColorRamp & { stops: { offset: number; color: string }[] } {
+function readBack(css: string): { stops: { offset: number; color: string }[]; interpolate: ColorSpace } {
   const [, space, list] = /^linear-gradient\(in ([\w-]+) to right, (.*)\)$/.exec(css)!;
   const stops = list!.split(/, (?![^(]*\))/).map((stop) => {
     const [, color, place] = /^(.*) (\S+)%$/.exec(stop)!;

@@ -7,7 +7,7 @@ const plain = (ease: unknown) => plainEase(ease as Ease);
 
 describe('plainEase', () => {
   it('is an ordinary easing as it was written', () => {
-    const eases: Ease[] = ['ease-in', 'easeOutBounce', { bezier: [0.1, 0, 0.9, 1] }, { steps: 2 }, { steps: 2, jump: 'end' }, { steps: 3, jump: 'none' }, { linear: [0, [0.8, 0.25], [0.3, 0.5, 0.6], [1]] }];
+    const eases: unknown[] = ['ease-in', 'easeOutBounce', { bezier: [0.1, 0, 0.9, 1] }, { steps: 2 }, { steps: 2, jump: 'end' }, { steps: 3, jump: 'none' }, { linear: [0, [0.8, 0.25], [0.3, 0.5, 0.6], [1]] }];
     for (const ease of eases) expect(plain(ease)).toEqual(ease);
   });
 
@@ -42,7 +42,7 @@ describe('plainEase', () => {
     expect(plain(ease)).toBe(read);
     expect(plain(read)).toBe(read);
     expect(read).toEqual({ linear: [0, [0.5, 0.2], 1] });
-    expect(() => { ((read as { linear: number[][] }).linear[1]!)[0] = 1; }).toThrow(TypeError);
+    expect(() => { ((read as unknown as { linear: number[][] }).linear[1]!)[0] = 1; }).toThrow(TypeError);
   });
 
   it('is what a ramp draws, keys, and places its stops by', () => {
