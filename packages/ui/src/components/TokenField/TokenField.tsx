@@ -117,6 +117,8 @@ export function TokenField<T>({
   const onInputKey = (e: KeyboardEvent<HTMLInputElement>): void => {
     const act = imeKey(e.nativeEvent) ? null : fieldKey(e, draft, inlineDirection(e.currentTarget));
     if (act === null || (act === 'back' && value.length === 0)) return;
+    // Held, Enter adds nothing, so it stays with the form around the field.
+    if (act === 'add' && disabled) return;
     e.preventDefault();
     if (act === 'add') commit(true);
     else if (act === 'back') focus.request(value.length - 1);

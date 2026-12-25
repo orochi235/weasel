@@ -376,6 +376,14 @@ describe('TokenField', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('leaves Enter to the form once the field is held with text in it', () => {
+    const at = (readOnly: boolean) => <TokenField aria-label="Tag" value={[]} onChange={() => {}} readOnly={readOnly} />;
+    const { rerender } = renderWithIcons(at(false));
+    fireEvent.change(field(), { target: { value: 'red' } });
+    rerender(at(true));
+    expect(fireEvent.keyDown(field(), { key: 'Enter' })).toBe(true);
+  });
+
   it('leaves Backspace to the text when the caret is at its start', () => {
     const onChange = vi.fn();
     renderWithIcons(<Controlled initial={['a']} onChange={onChange} />);
