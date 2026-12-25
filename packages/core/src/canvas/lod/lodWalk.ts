@@ -138,6 +138,12 @@ function fadeNow(held: LodFade | undefined, before: LodPick | undefined, pick: L
   return fade !== undefined && now - fade.since < ms ? fade : null;
 }
 
+/** What the last walk drew a node as, `pick` with the change it was in the middle of, as far along as it was then. */
+function replayed(pick: LodPick, fade: LodFade | undefined): LodPick {
+  if (fade?.t === undefined) return pick;
+  return { ...pick, fade: { from: fade.from, t: fade.t, ...(fade.oldOnTop ? { oldOnTop: true } : {}) } };
+}
+
 const ladderIn = createPart((order: ReturnType<typeof evaluationOrder>) => order.some((r) => r.entry.ladder !== undefined));
 
 /** Whether any painter `shapes` resolves declares a ladder, memoized on its evaluation order. */
@@ -196,6 +202,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       if (args.pixelsPerUnitAt) pxPerUnit = args.pixelsPerUnitAt(node, pose);
       else if (view && view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
       const before = rec?.prev(node.id);
+      if (rec?.replay && before !== undefined) return replayed(before, rec.fadeOf?.(node.id));
       const prev = before === undefined ? -1 : prevIndexIn(r.picks, before);
       // Infinity keeps the finest rung even where a zero scale would make its size NaN.
       const i = Number.isNaN(world) || world === Infinity ? r.picks.length - 1 : rungIndexAt(r.from, world * pxPerUnit, prev, r.h);
@@ -204,8 +211,8 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       const fade = clock === undefined || rec?.recordFade === undefined ? null
         : fadeNow(rec.fadeOf?.(node.id), before, pick, msOf(r), clock.now);
       if (fade === null) return pick;
-      rec!.recordFade!(node.id, fade);
       const t = Math.max(0, clock!.now - fade.since) / msOf(r);
+      rec!.recordFade!(node.id, fade.t === t ? fade : { ...fade, t });
       return { ...pick, fade: { from: fade.from, t, ...(fade.oldOnTop ? { oldOnTop: true } : {}) } };
     },
     paintedOver(id, commands) { rec?.recordOver?.(id, commands); },

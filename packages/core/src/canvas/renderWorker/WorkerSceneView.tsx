@@ -33,7 +33,9 @@ export interface WorkerCanvasHandle {
   snapshot(): Promise<ImageBitmap | null>;
   /** The document's color at `point`, CSS pixels from the canvas's top-left, as `#rrggbb`: the scene drawn again there
    *  by the worker module's `drawOne`, without annotation layers, `extraCommands` or anything the page paints. A node
-   *  a gesture is moving is sampled where the scene holds it. `null` where nothing is drawn, or with no answer. */
+   *  a gesture is ghosting is sampled where the scene holds it, and a node it only proposes is left out; anything else
+   *  is drawn as the last frame had it. `null` where nothing is drawn, before a frame has painted, once a frame failed
+   *  to paint what it took in, or with no answer. */
   colorAt(point: { x: number; y: number }): Promise<string | null>;
   /** Which nodes the workers' last frames drew at a rung that skips their children, for a pick on the page to agree
    *  with: `null` until each has drawn one. */

@@ -2,31 +2,18 @@
  * A render worker's answer to `colorAt`: the document's color at a point, the scene drawn again by
  * the worker module's own `drawOne`, as the last frame had it.
  */
+import type { DrawCommand, ShaderProgramHandle } from '@weasel-js/renderer';
 import type { AnyScene } from '../../core/scene/anyScene';
 import { annotationLayerIds } from '../../core/scene/annotation';
+import { NONE_PROPOSED } from '../../core/scene/poseHold';
+import type { NodeId, PoseOverrides } from '../../core/scene/types';
 import type { View } from '../../core/viewport/view';
 import { createLayerSampler, planCommandSample } from '../layerSample';
-import { readingLodState, type LodState } from '../lod/lodState';
-import type { LodOptions } from '../lod/lodWalk';
-import type { PaintOverrides } from '../paintOverrides';
 import { paintedSceneLayers, sceneLayerKey } from '../sceneLayerPaint';
-import { buildSceneViewCommands, type SceneViewCull, type SceneViewDrawOne, type SceneViewLayers } from '../sceneViewRender';
-
-/** The frame a sample draws again. */
-export interface SampledFrame {
-  scene: AnyScene;
-  view: View;
-  size: { width: number; height: number; dpr: number };
-  layers: SceneViewLayers;
-  drawOne: SceneViewDrawOne<unknown, string, unknown>;
-  alphaFor: (id: string) => number;
-  overrides: PaintOverrides;
-  cull?: Pick<SceneViewCull<unknown, string, unknown>, 'paintBounds'>;
-  lod: { options?: LodOptions; state: LodState };
-}
+import type { SceneViewLayers } from '../sceneViewRender';
 
 /** `layers` with none of `scene`'s annotation layers. */
-function documentLayers(scene: AnyScene, layers: SceneViewLayers): SceneViewLayers {
+export function documentLayers(scene: AnyScene, layers: SceneViewLayers): SceneViewLayers {
   const annotations = annotationLayerIds(scene.layers);
   return {
     ...layers,
@@ -34,25 +21,72 @@ function documentLayers(scene: AnyScene, layers: SceneViewLayers): SceneViewLaye
   };
 }
 
+const refuse = (): never => {
+  throw new Error('weasel render worker: a sample reads the scene and writes no override');
+};
+
+/**
+ * What a sample walks: `scene` in every respect but its overrides, which leave out the nodes a gesture is
+ * ghosting, so each of those is read where the scene holds it (its stored pose, path, data and alpha), and
+ * the nodes a gesture only proposes, which are not in the document. Every other override, an animated pose
+ * or a rig, stays as the last frame painted it. One view per sampler and scene, its ghosted set replaced per
+ * sample, so nothing is written to the scene and nothing it notifies moves.
+ */
+function samplingView(scene: AnyScene): { scene: AnyScene; ghost(ids: ReadonlySet<string>): void } {
+  const base = scene.overrides as PoseOverrides<unknown, unknown>;
+  let ghosted: ReadonlySet<string> = new Set();
+  // Moves with each change of the ghosted set, so a memo keyed on the generation does not hand one sample's walk another's.
+  let stamp = 0;
+  const shown = (id: NodeId) => !ghosted.has(id);
+  const overrides: PoseOverrides<unknown, unknown> = {
+    set: refuse,
+    get: (id) => (shown(id) ? base.get(id) : undefined),
+    read: (id) => (shown(id) ? base.read(id) : undefined),
+    has: (id, entry) => shown(id) && base.has(id, entry),
+    ids: () => base.ids().filter(shown),
+    clear: refuse,
+    clearAll: refuse,
+    commit: refuse,
+    subscribe: () => () => {},
+    proposed: () => NONE_PROPOSED,
+    getGeneration: () => base.getGeneration() + stamp,
+    hold: refuse,
+  };
+  return {
+    scene: Object.create(scene, { overrides: { value: overrides } }) as AnyScene,
+    ghost(ids) {
+      if (ids.size === 0 && ghosted.size === 0) return;
+      ghosted = ids;
+      stamp++;
+    },
+  };
+}
+
+/** The frame a sample draws again. */
+export interface SampledFrame {
+  view: View;
+  size: { width: number; height: number; dpr: number };
+  /** The commands of the frame, walked over `scene`, the scene as a sample reads it. */
+  build(scene: AnyScene): DrawCommand[];
+}
+
 export interface SceneSampler {
-  /** Straight RGBA bytes at `point`, CSS pixels from the canvas's top-left; `null` off the canvas, or with no context
-   *  to draw in. */
-  sample(frame: SampledFrame, point: { x: number; y: number }): Uint8ClampedArray | null;
+  /** Straight RGBA bytes at `point`, CSS pixels from the canvas's top-left, of `scene` drawn as `frame` has it, with
+   *  the nodes in `ghosted` where the scene holds them; `null` off the canvas, or with no context to draw in. */
+  sample(scene: AnyScene, frame: SampledFrame, point: { x: number; y: number }, ghosted: ReadonlySet<string>): Uint8ClampedArray | null;
   dispose(): void;
 }
 
-/** A sampler drawing through a renderer of its own, opened on the first sample. */
-export function createSceneSampler(): SceneSampler {
-  const sampler = createLayerSampler();
+/** A sampler drawing through a renderer of its own, opened on the first sample, with `shaders` registered. */
+export function createSceneSampler(shaders?: readonly ShaderProgramHandle[]): SceneSampler {
+  const sampler = createLayerSampler(shaders ? { shaders } : {});
+  let view: { of: AnyScene; reading: ReturnType<typeof samplingView> } | null = null;
   return {
-    sample(f, point) {
-      const { scene, view, size, lod } = f;
-      const build = () => buildSceneViewCommands(
-        scene, view, f.drawOne, undefined, f.alphaFor, documentLayers(scene, f.layers), f.overrides,
-        f.cull ? { ...size, ...f.cull } : undefined, size.dpr, view,
-        { state: readingLodState(lod.state), ...(lod.options ? { options: lod.options } : {}) },
-      );
-      return sampler.rgbaOf(planCommandSample(build, { view, dims: size, point }));
+    sample(scene, f, point, ghosted) {
+      if (view?.of !== scene) view = { of: scene, reading: samplingView(scene) };
+      view.reading.ghost(ghosted);
+      const reading = view.reading.scene;
+      return sampler.rgbaOf(planCommandSample(() => f.build(reading), { view: f.view, dims: f.size, point }));
     },
     dispose: sampler.dispose,
   };

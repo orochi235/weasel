@@ -266,4 +266,67 @@ describe('hostSceneRender', () => {
     expect(canceled).toHaveBeenCalledTimes(1);
     expect(out).toHaveLength(before);
   });
+
+  it('has no snapshot before a frame paints, nor once a resize emptied the canvas and the paint after failed', async () => {
+    const created = vi.fn(async () => ({ close() {} }) as unknown as ImageBitmap);
+    vi.stubGlobal('createImageBitmap', created);
+    const { send, frame, out, canvas } = host();
+    Object.assign(canvas, { width: 20, height: 20 });
+    send({ type: 'snapshot', id: 1 });
+    frame();
+    send({ type: 'snapshot', id: 2 });
+    vi.spyOn(WeaselRenderer.prototype, 'render').mockImplementation(() => { throw new Error('bad node'); });
+    frame({ size: { width: 30, height: 30, dpr: 1 } });
+    send({ type: 'snapshot', id: 3 });
+    await new Promise((r) => setTimeout(r, 0));
+    vi.unstubAllGlobals();
+    expect(out).toContainEqual({ type: 'snapshot', id: 1, bitmap: null });
+    expect(out).toContainEqual({ type: 'snapshot', id: 2, bitmap: expect.anything() });
+    expect(out).toContainEqual({ type: 'snapshot', id: 3, bitmap: null });
+  });
+
+  it('samples nothing once a frame took inputs and did not paint, but still reads an untiled frame\'s ids', () => {
+    const renderIds = vi.spyOn(WeaselRenderer.prototype, 'renderIds').mockImplementation(() => null as never);
+    const { send, frame, out } = host();
+    frame();
+    const lost = vi.spyOn(WeaselRenderer.prototype, 'isContextLost').mockReturnValue(true);
+    frame({ alpha: [['a', 0.5]] });
+    lost.mockReturnValue(false);
+    send({ type: 'sample', id: 4, point: { x: 1, y: 1 } });
+    expect(out).toContainEqual({ type: 'color', id: 4, rgba: null });
+    send({ type: 'readIds', id: 5, rect: { x: 0, y: 0, width: 2, height: 2 } });
+    expect(renderIds).toHaveBeenCalledTimes(1);
+  });
+
+  it('samples at its own pixel ratio, and a ghosted node where the scene holds it', () => {
+    const seen: { dpr: number | undefined; x: number }[] = [];
+    const drawOne = ((node: { id: string }, pose: { x: number }) => {
+      if (node.id === 'a') seen.push({ dpr: (globalThis as { devicePixelRatio?: number }).devicePixelRatio, x: pose.x });
+      return [];
+    }) as never;
+    const recorder = createGLRecorder();
+    const canvas = Object.assign(new EventTarget(), { width: 0, height: 0, getContext: () => recorder.gl }) as unknown as OffscreenCanvas;
+    let listener: (e: MessageEvent) => void = () => {};
+    const out: FromWorker[] = [];
+    hostSceneRender({ postMessage: (m) => { out.push(m as FromWorker); }, addEventListener: (_t, fn) => { listener = fn; } }, { drawOne });
+    const send = (msg: ToWorker) => listener({ data: msg } as MessageEvent);
+    send({ type: 'init', canvas, width: 20, height: 20, dpr: 2 });
+    const scene = createScene<object, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      initial: [{ id: asNodeId('a'), kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 5, height: 5 }, data: {} }],
+    });
+    const writer = createFrameWriter();
+    scene.overrides.subscribe(() => writer.overridesChanged());
+    scene.overrides.set(asNodeId('a'), { pose: { x: 9, y: 0, width: 5, height: 5 } });
+    send({ ...writer.write({ scene: scene as unknown as Scene<unknown, string, unknown>, view: VIEW, width: 20, height: 20, dpr: 2 }), id: 1, at: { time: 0 } });
+    expect(seen.at(-1)).toEqual({ dpr: 2, x: 9 });
+    // Another host in the worker painted at another density since.
+    (globalThis as { devicePixelRatio?: number }).devicePixelRatio = 3;
+    seen.length = 0;
+    send({ type: 'sample', id: 2, point: { x: 1, y: 1 }, alpha: [['a', 1]] });
+    expect(seen[0]).toEqual({ dpr: 2, x: 0 });
+    seen.length = 0;
+    send({ type: 'sample', id: 3, point: { x: 1, y: 1 } });
+    expect(seen[0]).toEqual({ dpr: 2, x: 9 });
+  });
 });

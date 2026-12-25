@@ -8331,3 +8331,7 @@ Calls the lanes made without a ruling:
   that already exist and go at once, so a scene refused every time cannot stop a cancel. A refused size, override or
   scroll holds nothing. Running the play on the older scene was the alternative; it breaks "a program plays on the
   scene the page showed when it asked" (core.canvas.renderWorker D30).
+- 2026-12-25 (the ruling's direction, scour fix 1767): a worker's color sample walks a reading view of the scene whose
+  overrides leave out the nodes the sample's `alpha` names (the ones a gesture is ghosting) and every proposed node, so
+  those read their stored pose, path, data and alpha; an animated pose or a rig stays as the last frame painted it.
+  Clearing and restoring `scene.overrides` was the alternative; it notifies and stales tiles (core.canvas.renderWorker D23).
