@@ -111,6 +111,11 @@ export function isKeyGesture(name: GestureName): boolean {
   return name === 'keyDown' || name === 'keyUp' || name === 'keyHeld';
 }
 
+/** Whether a gesture's arg is a `|`-separated MIME list: `drop`, `carry`, or `paste`. */
+export function isMimeGesture(name: GestureName): boolean {
+  return name === 'drop' || name === 'carry' || name === 'paste';
+}
+
 /** Whether a string names a gesture the grammar recognizes. */
 export function isKnownGestureName(name: string): name is GestureName {
   return BY_NAME.has(name);

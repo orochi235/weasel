@@ -14,7 +14,9 @@ type Carrier = GroupDrawCommand & { [CARRIED]: readonly LabelObject[] };
  * A command that draws nothing and puts `objects` in the `.lbx` file where it stands, in its paint
  * order. Positions (and a line's points) are in the frame the command is drawn in, and the writer
  * carries them through the transforms above it; sizes inside an object, such as a font size or a
- * barcode's bar width, are written as given. Return it from the `drawOne` passed to `sceneToLbx` for
+ * barcode's bar width, are written as given. Each object is judged on its own: one the file cannot hold
+ * (past the end of an auto-length label, cut by a clip) is reported in `skipped`, and the rest still go
+ * in. Return it from the `drawOne` passed to `sceneToLbx` for
  * a node whose object the draw commands cannot say, as a barcode's bars do not say it is a barcode.
  */
 export function lbxObjectsCommand(objects: readonly LabelObject[]): DrawCommand {

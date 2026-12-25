@@ -1,8 +1,8 @@
 import { createEmitter } from '@weasel-js/registry';
 import { isRecord, setOwn } from '../config/path';
-import { fracContains, fracEncloses } from './frac';
+import { FRAC_SLACK, fracContains, fracEncloses } from './frac';
 import { MarkHistory, markHistoryOf, markUndo } from './history';
-import { fitMarksToContent } from './markContent';
+import { fitMarksToContent, sceneBoxOf } from './markContent';
 import { splitMarkId } from './markId';
 import { createMarkPictures } from './markPictures';
 import { createMarkReads } from './markReads';
@@ -126,14 +126,17 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
   });
   history.fromJSON(opts.history);
   const reads = createMarkReads({ scenes, targets, contentOf });
-  /** A target's content box, with its scene's marks fitted to it first: a write lands in the units it reads. */
+  /** A target's content box, with its scene's marks fitted to it first: a write lands in the units it reads. A target
+   *  with no box of its own (undeclared since a restore, or not measured yet) writes in the box its scene recorded,
+   *  as its reads do. */
   const fitted = (target: string): { width: number; height: number } => {
-    const content = contentOf(target);
     const scene = scenes.get(target);
+    const own = contentOf(target);
+    const content = own.width > 0 && own.height > 0 ? own : ((scene && sceneBoxOf(scene)) ?? own);
     if (scene) fitMarksToContent(scene, content);
     return content;
   };
-  const { project, marksOn, all } = reads;
+  const { project, all } = reads;
 
   return {
     openScene,
@@ -149,14 +152,27 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
       return q ? all().filter((a) => matchesQuery(a, q)) : all();
     },
 
+    // Decided on each mark's exact bounds; only what is returned is rounded.
     hitTest(target, pt: FracPoint, tol = 0) {
-      return marksOn(target)
-        .filter((a) => fracContains(a.frac, pt, tol))
+      return reads
+        .placedOn(target)
+        .filter((m) => fracContains(m.exact, pt, tol + FRAC_SLACK))
+        .map((m) => m.annotation)
         .reverse();
     },
 
     within(target, box: FracRect) {
-      return marksOn(target).filter((a) => fracEncloses(box, a.frac));
+      const s = FRAC_SLACK;
+      const widened = {
+        x: box.x - s,
+        y: box.y - s,
+        width: box.width + 2 * s,
+        height: box.height + 2 * s,
+      };
+      return reads
+        .placedOn(target)
+        .filter((m) => fracEncloses(widened, m.exact))
+        .map((m) => m.annotation);
     },
 
     isStale(a, config) {

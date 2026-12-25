@@ -30,4 +30,19 @@ describe('inputRouteOf', () => {
   it('answers null for an event that is no gesture', () => {
     expect(inputRouteOf({ kind: 'pointerup', ...NONE } as InputEvent, false)).toBeNull();
   });
+
+  it('writes a trackpad pinch, a held key, a hover, and arriving content as the routes they match', () => {
+    expect(formatRoute(inputRouteOf({ kind: 'pinch', scale: 1.1, rotation: 0, clientX: 0, clientY: 0, ...NONE }, false)!)).toBe('[*:*] pinch(out)');
+    expect(formatRoute(inputRouteOf({ kind: 'keyHeld', key: ' ', phase: 'down', ...NONE }, false)!)).toBe('[*:*] keyHeld(Space)');
+    expect(formatRoute(inputRouteOf({ kind: 'hover', x: 0, y: 0, held: true, ...NONE }, false)!)).toBe('[*:*] hover +held');
+    expect(formatRoute(inputRouteOf({ kind: 'paste', items: [{ kind: 'string', mime: 'text/plain', text: 'x' }], ...NONE }, false)!))
+      .toBe('[*:*] paste(text/plain)');
+  });
+
+  it('answers null for the end of a multi-touch gesture, a held key\'s release, and a carry\'s leave', () => {
+    expect(inputRouteOf({ kind: 'multitouch', fingers: 2, end: 'commit', ...NONE }, false)).toBeNull();
+    expect(inputRouteOf({ kind: 'keyHeld', key: ' ', phase: 'up', ...NONE }, false)).toBeNull();
+    expect(inputRouteOf({ kind: 'carry', stage: 'leave', type: 'x', value: 0, x: 0, y: 0, clientX: 0, clientY: 0, ...NONE }, false)).toBeNull();
+    expect(inputRouteOf({ kind: 'hover', x: 0, y: 0, off: true, crossed: true, from: {}, ...NONE }, false)).toBeNull();
+  });
 });

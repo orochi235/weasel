@@ -15,11 +15,12 @@ export type PositionSource = Pick<AnnotationTargetInfo, 'positionDependsOn' | 'p
 /** The half of a mark that says what it was made against. */
 export type SeenPosition = Pick<AnnotationData, 'seen' | 'positionValues'>;
 
-/** What a mark made on `target` now is dated by. */
+/** What a mark made on `target` now is dated by. Each value is copied as it is captured: a snapshot holding the
+ *  instrument's own object would change with it, and could date nothing. */
 export function seenPosition(target: PositionSource | undefined, config: unknown): SeenPosition {
   const values: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(target?.positionValues ?? {})) {
-    if (value !== undefined) setOwn(values, name, value);
+    if (value !== undefined) setOwn(values, name, structuredClone(value));
   }
   return {
     seen: seenValues(config, target?.positionDependsOn ?? []),
@@ -34,11 +35,13 @@ export function isMarkStale(
   target: PositionSource | undefined,
 ): boolean {
   const { positionDependsOn = [], positionValues = {} } = target ?? {};
+  // `undefined` is compared with nothing, as a snapshot keeps nothing for it: `{ from: undefined }` is `{}`.
+  const supplied = Object.keys(positionValues).filter(
+    (k) => getOwn(positionValues, k) !== undefined,
+  );
   return (
     isStale(mark.seen, config, positionDependsOn) ||
-    changed(mark.positionValues ?? {}, Object.keys(positionValues), (k) =>
-      getOwn(positionValues, k),
-    )
+    changed(mark.positionValues ?? {}, supplied, (k) => getOwn(positionValues, k))
   );
 }
 
@@ -51,13 +54,13 @@ function changed(
   return keys.some((k) => Object.hasOwn(seen, k) && !deepEqual(seen[k], now(k)));
 }
 
-/** The values of `keys` in `config`, each a dotted path, for storing beside a new mark. Keys the
+/** The values of `keys` in `config`, each a dotted path, copied for storing beside a new mark. Keys the
  *  config does not carry are omitted rather than stored as undefined, so the
  *  snapshot says what was known rather than what was asked. */
 export function seenValues(config: unknown, keys: readonly string[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const k of keys) {
-    if (hasConfigPath(config, k)) setOwn(out, k, configValueAt(config, k));
+    if (hasConfigPath(config, k)) setOwn(out, k, structuredClone(configValueAt(config, k)));
   }
   return out;
 }

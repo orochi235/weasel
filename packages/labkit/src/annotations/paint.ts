@@ -9,6 +9,7 @@ import {
   textCommand,
 } from '@weasel-js/core';
 import { drawnVertices, fromShape, type WorldRect } from './frac';
+import { isMarkNode } from './markNode';
 import type { AnnotationData } from './types';
 
 /** One loud color, not a themed one: a mark sits over the instrument's own
@@ -145,8 +146,7 @@ export function markCommands(
  */
 export const POINT_MARK_SHAPE: NodeShapeEntry<AnnotationData, WorldRect> = {
   id: 'labkit:point-mark',
-  matches: (node) =>
-    node.layer === 'marks' && node.data?.kind === 'point' && typeof node.data.target === 'string',
+  matches: (node) => isMarkNode(node) && node.data.kind === 'point',
   // The overlay paints through its own draw callback. This is for a scene
   // drawn without one.
   paint: (node, pose) => markCommands({ pose, data: node.data }),

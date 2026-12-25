@@ -20,6 +20,7 @@ export type {
   Annotation,
   AnnotationData,
   AnnotationInit,
+  AnnotationInitBase,
   AnnotationKind,
   AnnotationMeaning,
   AnnotationPatch,

@@ -813,6 +813,11 @@ a:hover { text-decoration: underline; }
 .ckd-tile-surface { position: relative; }
 .ckd-tile-canvas { position: absolute; inset: 0; }
 .ckd-tile-pane { position: absolute; outline: none; }
+/* Each pane is its own tab stop; the ring is drawn inside it, since the panes tile the stage edge to edge. */
+.ckd-tile-pane:focus-visible {
+  outline: 2px solid var(--wzl-accent);
+  outline-offset: -2px;
+}
 
 /* Annotation capture demo: the pane being marked, and the host's own capture
    controls beside it. */
