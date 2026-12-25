@@ -25,6 +25,18 @@
   background: var(--wzl-surface-hover);
 }
 
+/* Forced colors drop the background above, and focus stays on the trigger or the input: the focused row takes the
+   system's highlight, its note with it. */
+@media (forced-colors: active) {
+  .option[data-focused] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    --wzl-fg-muted: HighlightText;
+    --wzl-fg-subtle: HighlightText;
+  }
+}
+
 .option[data-selected] {
   font-weight: var(--wzl-font-weight-medium);
 }
