@@ -1,7 +1,7 @@
 import { AUTO, type PrefGroup, type PrefLeaf, sourceIsAtReset } from '@weasel-js/prefs';
 import { describe, expect, it, vi } from 'vitest';
 import type { ResolvedConfig } from '../config/types';
-import { createLabConfigSource, labRowContext } from './labSource';
+import { createLabConfigSource, labRowContext, resetCloses } from './labSource';
 
 const resolvedOf = (children: Record<string, unknown>): ResolvedConfig =>
   ({
@@ -83,6 +83,51 @@ describe('createLabConfigSource', () => {
     expect(sourceIsAtReset(source, 'grid')).toBe(false);
     source.reset(['grid']);
     expect(setConfig).toHaveBeenCalledWith('grid', true);
+  });
+});
+
+describe('createLabConfigSource over the resolved schema', () => {
+  const over = {
+    name: '',
+    children: {
+      view: {
+        name: 'View',
+        children: { spacing: { kind: 'number', name: 'Spacing', default: 8, auto: {} } },
+      },
+    },
+  } as unknown as PrefGroup;
+  const withOver = { ...resolvedOf({}), over } as ResolvedConfig;
+  const input = (setConfig = vi.fn(), auto = new Set<string>()) => ({
+    resolved: withOver,
+    config: { view: { spacing: 3 } },
+    shown: { view: { spacing: 3 } },
+    setConfig,
+    auto,
+    setRowAuto: () => {},
+  });
+
+  it("reads, resets and asks about a leaf in the resolved schema's own over when none is passed", () => {
+    const setConfig = vi.fn();
+    const source = createLabConfigSource(input(setConfig));
+    expect(source.over).toBe(over);
+    expect(source.valueAt('view.spacing').value).toBe(3);
+    expect(source.autoAt('view.spacing')).toBe(false);
+    expect(sourceIsAtReset(source, 'view.spacing')).toBe(false);
+    source.reset(['view.spacing']);
+    expect(setConfig).toHaveBeenCalledWith('view.spacing', 8);
+    expect(resetCloses(input(), ['view.spacing'])).toBe(false);
+  });
+
+  it('lets an over that is passed win', () => {
+    const other = {
+      name: '',
+      children: { view: { name: 'View', children: { spacing: { kind: 'number', default: 1 } } } },
+    } as unknown as PrefGroup;
+    const setConfig = vi.fn();
+    const source = createLabConfigSource({ ...input(setConfig), over: other });
+    expect(source.autoAt('view.spacing')).toBeUndefined();
+    source.reset(['view.spacing']);
+    expect(setConfig).toHaveBeenCalledWith('view.spacing', 1);
   });
 });
 

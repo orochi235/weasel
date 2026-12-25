@@ -54,14 +54,21 @@ export interface LabConfigInput {
   auto?: ReadonlySet<string>;
   /** Unpins a leaf or pins it at `value`. Without it no leaf is auto here. */
   setRowAuto?: (path: string, next: boolean, value: unknown) => void;
-  /** The schema the panel's aliases point into, which its conditions may read. */
+  /** The schema the panel's aliases point into, which its conditions may read: `resolved.over` where absent. */
   over?: PrefGroup | PrefSection;
+}
+
+/** The schema `input`'s aliases point into: the one it names, else its resolved schema's own, as every condition
+ *  helper defaults it. */
+function overOf(input: LabConfigInput): PrefGroup | PrefSection | undefined {
+  return input.over ?? input.resolved.over;
 }
 
 /** A source over a lab's config. A reset of several leaves under one path is one write of that path's value, so
  *  it is one undo step: the whole config's, at `''`, for a reset of the root. */
 export function createLabConfigSource(input: LabConfigInput): PrefsSource {
-  const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto, over } = input;
+  const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto } = input;
+  const over = overOf(input);
   // An alias's target lives in `over`, found there where the panel's own schema holds nothing or only the alias.
   const rootOf = (path: string): PrefGroup | PrefSection =>
     sourceRootAt(resolved.group, over, path);
@@ -127,7 +134,7 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
 /** Whether resetting `paths` would leave auto leaves whose resolvers read each other in a cycle, so resolving
  *  the config would throw out of the panel's render: the same check that withholds a row's auto toggle. */
 export function resetCloses(input: LabConfigInput, paths: readonly string[]): boolean {
-  const schema = { group: input.resolved.group, over: input.over, asker: input.resolved.asker };
+  const schema = { group: input.resolved.group, over: overOf(input), asker: input.resolved.asker };
   let config = input.config;
   let autoPaths: readonly string[] = [...(input.auto ?? [])];
   const setConfig = (path: string, value: unknown): void => {
