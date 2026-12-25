@@ -93,9 +93,15 @@ export function PaintControl(p: PropertyPaintFieldProps) {
   const text = useNameText(p.name);
   const why = useHoldReason(p.disabled ? p.disabledReason : undefined);
   if (p.control !== 'inline') {
-    return p.disabled
-      ? <PaintField className={p.className} value={p.value} mixed={p.mixed} unset={p.unset} inherit={p.inherit} disabled disabledReason={p.disabledReason} onChange={p.onChange} aria-label={text} />
-      : <PaintField className={p.className} value={p.value} mixed={p.mixed} unset={p.unset} kinds={p.kinds} allowNone={p.allowNone} inherit={p.inherit} onChange={p.onChange} onInput={p.onInput} onCancel={p.onCancel} aria-label={text} />;
+    // The callbacks stay given while held: the field closes its editor as it becomes held, and the edit that was open
+    // then reports its cancel through them.
+    return (
+      <PaintField
+        className={p.className} value={p.value} mixed={p.mixed} unset={p.unset} kinds={p.kinds} allowNone={p.allowNone}
+        inherit={p.inherit} disabled={p.disabled} disabledReason={p.disabled ? p.disabledReason : undefined}
+        onChange={p.onChange} onInput={p.onInput} onCancel={p.onCancel} aria-label={text}
+      />
+    );
   }
   const disabled = p.disabled === true;
   // The inline editor is a stack of controls, and a kind's editor may be a consumer's: drawn inert, it keeps
