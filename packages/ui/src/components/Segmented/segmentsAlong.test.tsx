@@ -171,6 +171,18 @@ describe('segmented controls along a curve', () => {
     }
   });
 
+  test('dims the lit stroke of a disabled selected segment, and of every segment in a disabled bar', () => {
+    const items = ITEMS.map((item) => (item.value === 'b' ? { ...item, disabled: true } : item));
+    const one = render(<Along shape={shape}><SegmentedBar aria-label="Pick" items={items} value="b" onChange={() => {}} /></Along>);
+    expect(screen.getByRole('radiogroup').querySelector('[data-lit="on"]')).toHaveAttribute('data-disabled');
+    one.unmount();
+    const enabled = render(<Along shape={shape}><SegmentedBar aria-label="Pick" items={ITEMS} value="b" onChange={() => {}} /></Along>);
+    expect(screen.getByRole('radiogroup').querySelector('[data-lit="on"]')).not.toHaveAttribute('data-disabled');
+    enabled.unmount();
+    render(<Along shape={shape}><SegmentedBar aria-label="Pick" disabled items={ITEMS} value="b" onChange={() => {}} /></Along>);
+    expect(screen.getByRole('radiogroup').querySelector('[data-lit="on"]')).toHaveAttribute('data-disabled');
+  });
+
   test('outside an Along a bar keeps its straight well', () => {
     render(<SegmentedBar aria-label="Pick" items={ITEMS} value="b" onChange={() => {}} />);
     expect(screen.getByRole('radiogroup')).not.toHaveAttribute('data-shape');

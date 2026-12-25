@@ -34,6 +34,8 @@ export interface SegmentPlace {
 export interface Segment {
   key: string;
   state: SegmentState;
+  /** Drawn disabled, so a row that paints the segment's state itself dims that too. */
+  disabled?: boolean;
   draw: (place: SegmentPlace | undefined) => ReactElement;
 }
 

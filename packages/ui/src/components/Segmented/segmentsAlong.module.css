@@ -111,6 +111,13 @@
   stroke: color-mix(in srgb, var(--wzl-accent) 22%, transparent);
 }
 
+/* A disabled segment's stroke dims as its label does, as a straight bar's whole segment does. */
+.lit[data-disabled],
+.mixed[data-disabled] {
+  opacity: 0.5;
+  filter: var(--wzl-disabled-filter);
+}
+
 /* Forced colors would repaint the lit stroke and its label, so an on or mixed segment would read as off. As the straight
    row does, an on segment is Highlight under HighlightText, and a mixed one is outlined. */
 @media (forced-colors: active) {

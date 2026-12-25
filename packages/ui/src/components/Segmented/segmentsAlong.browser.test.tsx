@@ -129,3 +129,16 @@ test.each(['minimal', 'default'] as const)('a curved %s bar given a height draws
   for (const w of WORDS) expect(screen.getByRole('radio', { name: w }).offsetHeight, w).toBe(32 - rim);
 });
 
+test('a disabled selected segment of a default curved bar dims its lit stroke as its label', async () => {
+  render(
+    <div style={{ position: 'relative', width: 280, height: 280 }}>
+      <Along arc={{ at: 0, span: '180deg', direction: 'cw' }}>
+        <SegmentedBar aria-label="Alignment" items={WORDS.map((w, i) => ({ value: w, label: w, disabled: i === 0 }))} value={WORDS[0]!} onChange={() => {}} />
+      </Along>
+    </div>,
+  );
+  await settle();
+  const lit = screen.getByRole('radiogroup').querySelector('[data-lit="on"]')!;
+  expect(Number(getComputedStyle(lit).opacity)).toBeLessThan(1);
+});
+

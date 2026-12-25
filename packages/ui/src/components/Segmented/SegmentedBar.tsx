@@ -251,6 +251,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
         return {
           key: elementKeyFor(item.value),
           state,
+          disabled: access === 'disabled' || item.disabled === true,
           draw: (place) => {
             const button = (
               <ButtonTooltip tip={item} disabled={item.disabled} disabledReason={item.disabledReason} holdsValue={holdsValue}>

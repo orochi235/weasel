@@ -25,10 +25,11 @@ interface Stretch {
   hi: number;
 }
 
-/** The stretch one segment covers, and that segment's key and state. */
+/** The stretch one segment covers, and that segment's key, state, and whether it is disabled. */
 interface SegmentStretch extends Stretch {
   key: string;
   state: SegmentState;
+  disabled?: boolean;
 }
 
 /**
@@ -49,9 +50,9 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
   const row = useRunRow({ root, keyOf: segmentKeyOf, keys, run, lengths: sizes, gap, align, ownsPress: props.ownsPress, drags: props.drags });
   const well = variant === 'default';
 
-  const stretches: SegmentStretch[] = segments.map(({ key, state }, i) => {
+  const stretches: SegmentStretch[] = segments.map(({ key, state, disabled }, i) => {
     const center = row.place(i).at * run.length;
-    return { key, state, lo: center - (sizes[i] ?? 0) / 2, hi: center + (sizes[i] ?? 0) / 2 };
+    return { key, state, disabled, lo: center - (sizes[i] ?? 0) / 2, hi: center + (sizes[i] ?? 0) / 2 };
   });
   const place = (i: number): SegmentPlace => {
     const at = row.place(i);
@@ -110,9 +111,9 @@ function Well({ run, pad, cap, stretches }: { run: TrackRun; pad: number; cap: n
       <path className={s.wellTrack} d={stretchD(run, outer)} />
       <g mask={`url(#${mask})`}>
         {stretches.map((segment) => {
-          const { key, state } = segment;
+          const { key, state, disabled } = segment;
           const stretch = state === 'off' ? null : lit(segment);
-          return stretch && <path key={key} className={state === 'on' ? s.lit : s.mixed} data-lit={state} d={stretchD(run, stretch)} />;
+          return stretch && <path key={key} className={state === 'on' ? s.lit : s.mixed} data-lit={state} data-disabled={disabled ? '' : undefined} d={stretchD(run, stretch)} />;
         })}
       </g>
     </svg>
