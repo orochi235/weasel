@@ -280,8 +280,8 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
   const liveIssues: IssueReport[] = derived.views.flatMap((v) => v.result.issues.map((issue) => ({ selection: v.selection, issue })));
   const layerLabel = LAYERS.find((l) => l.id === layer)!.label;
   const previewVariants: readonly PreviewVariant[] = generatedTheme
-    ? [{ label: 'Pinned', theme: derived.theme }, { label: `Generated ${focusRamp}`, theme: generatedTheme }]
-    : [{ label: 'Draft', theme: derived.theme }];
+    ? [{ id: 'draft', label: 'Pinned', theme: derived.theme }, { id: 'generated', label: `Generated ${focusRamp}`, theme: generatedTheme }]
+    : [{ id: 'draft', label: 'Draft', theme: derived.theme }];
 
   const layerEditor = (() => {
     switch (layer) {

@@ -13,6 +13,8 @@ import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from './icons.gen';
 
 export interface PreviewVariant {
+  /** Who the variant is, kept while its label changes: the draft stays `draft` when a comparison calls it Pinned. */
+  readonly id: string;
   readonly label: string;
   readonly theme: Theme;
 }
@@ -71,7 +73,7 @@ export function ThemePreview({ variants, selection, inspecting = false, onInspec
       {variants.map((variant) => {
         const modes = Object.keys(themeAxes(variant.theme).mode?.values ?? {});
         return (
-          <section key={variant.label} className={styles.previewVariant} aria-label={variant.label}>
+          <section key={variant.id} className={styles.previewVariant} aria-label={variant.label}>
             {variants.length > 1 && <h2 className={styles.previewLabel}>{variant.label}</h2>}
             <div className={styles.previewModes}>
               {(modes.length > 0 ? modes : [undefined]).map((mode) => (
