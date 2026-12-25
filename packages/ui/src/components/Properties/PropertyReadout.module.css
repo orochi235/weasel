@@ -5,6 +5,9 @@
   align-items: center;
   gap: var(--wzl-space-2);
   min-block-size: var(--wzl-field-h, var(--wzl-control-h));
+  /* A face's normal line is taller than a tight list's field; a line this size fits it, and still reads when the
+     value wraps. */
+  line-height: var(--wzl-leading-snug);
   min-inline-size: 0;
   font-size: var(--wzl-params-text-size, var(--wzl-font-size-sm));
   color: var(--wzl-fg);
