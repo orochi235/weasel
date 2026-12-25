@@ -4,7 +4,7 @@ import type { ActionDeps } from '@weasel-js/routing';
 import { createPointerFollower } from '@weasel-js/editing';
 import { keysMatch } from '../shared/keysMatch';
 import { canFinishByClick, FINISH_CLICK_MODS } from './penScratch';
-import { NO_KEYS, placeAt } from './penTargets';
+import { draftFrame, intoDraft, NO_KEYS, placeAt, snapInPlane } from './penTargets';
 import { PEN_CLOSE_HIT_PX } from './penPreviewLayer';
 import type { PenScratch } from './usePenTool';
 
@@ -38,16 +38,19 @@ export function createPenTrail(s: PenScratch, snaps: PointSnap, repaint: () => v
     const view = at && followed?.rootView?.viewFor?.(at.viewId);
     const deps = view && followed ? { ...followed, view } : followed;
     const keys = follower.held()?.get() ?? NO_KEYS;
+    // The pointer is in its view's camera world; the draft, and so the cursor, in the draft's plane.
+    const frame = draftFrame(deps ?? {}, s.plane);
     // A handle drag snaps through its own session, and hides the rubber band.
     let snapped = false;
     const landing = at && s.draggingHandleAt === null
-      ? placeAt(s, deps ?? {}, at.world.x, at.world.y, closePx, (p) => {
+      ? placeAt(s, deps ?? {}, frame, at.world, closePx, (p) => {
         snapped = true;
-        return snaps.trail(followed?.snap, p, at.viewId, s.current?.anchors.at(-1), snapMods({ modifiers: keys }));
+        const snap = snapInPlane(followed?.snap, deps?.view, s.plane);
+        return snaps.trail(snap, p, at.viewId, s.current?.anchors.at(-1), snapMods({ modifiers: keys }));
       })
       : null;
     if (!snapped) snaps.stop();
-    s.cursor = !at ? null : landing ? { x: landing.x, y: landing.y } : { ...at.world };
+    s.cursor = !at ? null : landing ? { x: landing.x, y: landing.y } : intoDraft(frame, at.world);
     s.closeHintActive = landing !== null && landing.closes && !(canFinishByClick(s) && keysMatch(keys, FINISH_CLICK_MODS));
     repaint();
   };

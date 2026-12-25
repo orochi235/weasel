@@ -5,6 +5,7 @@ import type { ActionDeps, ToolOptionsSpec } from '@weasel-js/routing';
 import { commitContinuation, refreshContinuation } from './penContinuation';
 import { penOptionValues } from './penOptions';
 import { buildPath, insertedPathFor, resetScratch } from './penScratch';
+import { draftToInsertPlane } from './penTargets';
 import type { PenScratch } from './usePenTool';
 
 /** What a commit reads from the tool's options at the moment it runs. */
@@ -31,6 +32,7 @@ export function commitPen(s: PenScratch, deps: ActionDeps, settings: PenCommitSe
     resetScratch(s);
     return;
   }
+  draftToInsertPlane(s, deps);
   const drawn = open ? [...s.finishedSubpaths, open] : s.finishedSubpaths;
   const { path, closed } = insertedPathFor(buildPath(drawn, null), drawn.map((sp) => sp.closed));
   const select = settings.autoSelect ? commitSelectionFrom(deps.operands) : undefined;

@@ -16,6 +16,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from '@weasel-js/core';
 import type { KitSettingsStore } from '@weasel-js/react';
 import type { PenScratch, PenDraftAnchor, PenSubpath } from './usePenTool';
+import { planeViewIn } from './penTargets';
 import { PATH_C, PATH_L, PATH_M, type PolygonPath, anchorsToPath, circlePath, transformPath, viewWorldToScreen } from '@weasel-js/geom';
 
 /** Appearance of the pen tool's in-progress path. */
@@ -184,6 +185,9 @@ export function createPenPreviewLayer(
     id: 'penPreview',
     label: 'Pen preview',
     space: 'screen',
-    draw: (data, view) => penPreviewCommands(opts.state, view, radiiOf(opts.kitSettings?.()), styleIn(data, opts.style)),
+    // The draft is held in its plane's world, drawn through that plane's view.
+    draw: (data, view) => penPreviewCommands(
+      opts.state, planeViewIn(view, opts.state.plane), radiiOf(opts.kitSettings?.()), styleIn(data, opts.style),
+    ),
   };
 }

@@ -3,22 +3,23 @@ import { commitSelectionFrom } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
 import { anchorsToPath, editAnchorSetTracked, pathToAnchors, reverseAnchors, worldCoords, type PolygonPath } from '@weasel-js/geom';
 import { buildPath } from './penScratch';
-import { mapPenPath, openEndNear, penPathPlane } from './penTargets';
+import { draftToInsertPlane, layerOfNode, openEndNear, penPlaneOf } from './penTargets';
 import type { PenContinuation, PenDraftAnchor, PenScratch, PenSubpath } from './usePenTool';
 
-/** From idle, a press on an open subpath's end anchor within `closePx` picks
- *  that subpath up: it becomes `current`, turned so the pressed end is last.
- *  Returns whether it did. */
+/** From idle, a press on an open subpath's end anchor within `closePx` of the
+ *  camera-world point `(wx, wy)` picks that subpath up: it becomes `current`,
+ *  turned so the pressed end is last, and the draft is held in the node's own
+ *  world from here on. Returns whether it did. */
 export function pickUpEndpoint(s: PenScratch, deps: ActionDeps, wx: number, wy: number, closePx: number): boolean {
   if (s.current || s.finishedSubpaths.length > 0) return false;
   const hit = openEndNear(deps, wx, wy, closePx);
   if (!hit) return false;
   const original = deps.editAnchors!.getEditablePath(hit.id) as PolygonPath;
-  const plane = penPathPlane(deps, hit.id);
-  const picked = pathToAnchors(mapPenPath(original, plane, null)).anchors[hit.sub];
+  const picked = pathToAnchors(original).anchors[hit.sub];
   const reversed = hit.end === 'first' && picked.length > 1;
   s.current = { anchors: reversed ? reverseAnchors(picked) : picked, closed: false };
-  s.continuing = { id: hit.id, sub: hit.sub, reversed, original, plane };
+  s.continuing = { id: hit.id, sub: hit.sub, reversed, original };
+  s.plane = penPlaneOf(deps, layerOfNode(deps, hit.id));
   return true;
 }
 
@@ -51,11 +52,13 @@ export function refreshContinuation(s: PenScratch, deps: ActionDeps): void {
   sub.anchors = pen;
   sub.closed = false;
   if (pen.length < 2 && sub === s.finishedSubpaths[0]) s.finishedSubpaths.shift();
+  // A new drawing now, so it lands where the insert dep puts one.
+  draftToInsertPlane(s, deps);
 }
 
 /** The continued subpath of `path`, run the way the pen draws it: the picked end last. */
 function orientedSub(path: PolygonPath, cont: PenContinuation): PenDraftAnchor[] {
-  const sub = pathToAnchors(mapPenPath(path, cont.plane, null)).anchors[cont.sub];
+  const sub = pathToAnchors(path).anchors[cont.sub];
   if (!sub) return [];
   return cont.reversed ? reverseAnchors(sub) : sub;
 }
@@ -69,7 +72,7 @@ export function commitContinuation(s: PenScratch, trailing: PenSubpath | null, d
   const cont = s.continuing!;
   const drawn = [...s.finishedSubpaths, ...(trailing ? [trailing] : [])];
   if (!edit || drawn.length === 0) return;
-  const { anchors: added, closed: addedClosed } = pathToAnchors(mapPenPath(buildPath(drawn, null), null, cont.plane));
+  const { anchors: added, closed: addedClosed } = pathToAnchors(buildPath(drawn, null));
   if (cont.reversed) added[0] = reverseAnchors(added[0]);
   const next = editAnchorSetTracked(cont.original, (set) => {
     set.anchors.splice(cont.sub, 1, added[0]);

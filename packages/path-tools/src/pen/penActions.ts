@@ -9,7 +9,7 @@ import { PEN_HANDLE_ROLES, pullHandle } from './penHandle';
 import { commitJoin, joinable } from './penJoin';
 import { penOptionValues } from './penOptions';
 import { anchorCount, canFinishByClick, resetScratch, startSubpath } from './penScratch';
-import { NO_KEYS, placeAt, withinCloseRadius, type PenPlacement } from './penTargets';
+import { draftFrame, NO_KEYS, penPlaneOf, placeAt, snapInPlane, withinCloseRadius, type PenPlacement } from './penTargets';
 import type { PenTrail } from './penTrail';
 import type { PenDraftAnchor, PenScratch, PenSubpath } from './usePenTool';
 
@@ -41,10 +41,15 @@ export function createPenActions(env: PenActionEnv): Action[] {
 
 const closePxOf = (env: PenActionEnv): number => env.trail.closePx();
 
+/** Where a press at the camera-world `(x, y)` lands in the draft's world. A
+ *  draft not yet begun is held from here on in the plane of the layer the
+ *  `insert` dep puts a new path on. */
 function placementFor(env: PenActionEnv, deps: ActionDeps, x: number, y: number, mods: ModifierState): PenPlacement {
   const { scratch, snaps } = env;
-  return placeAt(scratch, deps, x, y, closePxOf(env),
-    (p) => snaps.place(deps.snap, p, snapMods({ modifiers: mods }), scratch.current?.anchors.at(-1)).point);
+  if (anchorCount(scratch) === 0 && !scratch.continuing) scratch.plane = penPlaneOf(deps, deps.insert?.layer?.());
+  const snap = snapInPlane(deps.snap, deps.view, scratch.plane);
+  return placeAt(scratch, deps, draftFrame(deps, scratch.plane), { x, y }, closePxOf(env),
+    (p) => snaps.place(snap, p, snapMods({ modifiers: mods }), scratch.current?.anchors.at(-1)).point);
 }
 
 /** Close the current subpath. With `autoCommitOnClose` off it stays in
@@ -148,7 +153,7 @@ function takeBackDoubleClick(s: PenScratch, sub: PenSubpath, deps: ActionDeps, a
   anchors.pop();
   if (s.pressBefore !== 'appended') return;
   const [before, last] = anchors.slice(-2);
-  if (before && last && withinCloseRadius(deps, before.x, before.y, last.x, last.y, anchorPx)) anchors.pop();
+  if (before && last && withinCloseRadius(draftFrame(deps, s.plane).scale, before.x, before.y, last.x, last.y, anchorPx)) anchors.pop();
 }
 
 function createDragHandleAction(env: PenActionEnv): Action {

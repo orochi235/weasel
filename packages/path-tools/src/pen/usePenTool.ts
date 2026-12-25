@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useState } from 'react';
 import { useKitSetting, useKitSettings, useLatest } from '@weasel-js/react';
 import { defineTool, pointSnap } from '@weasel-js/core';
-import type { PlaneMap, Tool } from '@weasel-js/core';
+import type { Tool } from '@weasel-js/core';
 import type { ToolOptionShare } from '@weasel-js/routing';
 import type { PolygonPath } from '@weasel-js/geom';
 import { cursorFor } from '@weasel-js/cursor';
@@ -12,6 +12,7 @@ import { useCloseReachPx } from './closeReach';
 import { createPenPreviewLayer, penAnchorRadiusPx } from './penPreviewLayer';
 import { FINISH_CLICK_MODS, freshScratch, resetScratch } from './penScratch';
 import { createPenTrail } from './penTrail';
+import type { PenPlane } from './penTargets';
 
 /**
  * In-progress pen anchor. A click places a corner, with no handles. A drag
@@ -64,6 +65,11 @@ export interface PenScratch {
    *  around when it was picked up by its first anchor), and the commit
    *  writes back into the node. */
   continuing: PenContinuation | null;
+  /** The world every point of the draft is held in: the stored world of the
+   *  layer the drawing lands on, the continued node's or the one the `insert`
+   *  dep names, which the camera's world reaches through that layer's
+   *  parallax as it is at each press. Null: the camera's own world. */
+  plane: PenPlane | null;
   /** The last press closed or joined, and committed, a path; the next subpath begun
    *  `followsClose`. */
   justClosed?: boolean;
@@ -81,10 +87,8 @@ export interface PenContinuation {
   /** True when it was picked up by its first anchor, so `current` runs
    *  backwards and is turned around again on commit. */
   reversed: boolean;
-  /** The node's path in world coords at pick-up. */
+  /** The node's path at pick-up, in the world it is stored in, the draft's `plane`. */
   original: PolygonPath;
-  /** The picked node's plane measured through the camera where the draft began. */
-  plane: PlaneMap | null;
 }
 
 /** Options for `usePenTool`: when a closed subpath commits. A finished path

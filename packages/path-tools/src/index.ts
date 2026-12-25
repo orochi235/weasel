@@ -59,6 +59,7 @@ export { outlineStrokeAction } from './outlines/outlineStrokeAction';
 export {
   usePenTool, type PenContinuation, type PenDraftAnchor, type PenScratch, type PenSubpath, type UsePenToolOptions,
 } from './pen/usePenTool';
+export type { PenPlane } from './pen/penTargets';
 export { PEN_TOOL_OPTIONS } from './pen/penOptions';
 export {
   createPenPreviewLayer, PEN_CLOSE_HIT_PX, type CreatePenPreviewLayerOptions, type PenPreviewStyle,

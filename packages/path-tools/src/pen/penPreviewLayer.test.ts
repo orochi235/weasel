@@ -15,6 +15,7 @@ function setup(kitSettings?: ReturnType<typeof createKitSettingsStore>) {
     draggingHandleAt: null,
     closeHintActive: false,
     continuing: null,
+    plane: null,
   };
   const layer = createPenPreviewLayer({ state: scratch, ...(kitSettings ? { kitSettings: () => kitSettings } : {}) });
   return { scratch, layer };
@@ -191,5 +192,15 @@ describe('createPenPreviewLayer', () => {
       scratch.finishedSubpaths.map((sp) => Array.from(anchorsToPath([sp.anchors], [sp.closed]).coords)),
     );
     expect(drawn[1]).toEqual([20, 20, 40, 30]);
+  });
+
+  it('draws a draft held in a parallax plane through that plane\'s view, writing nothing to the draft', () => {
+    const { scratch, layer } = setup();
+    scratch.plane = { layer: 'back', parallax: () => ({ pan: 0.5 }) };
+    scratch.current = { anchors: [{ x: 0, y: 0 }, { x: 100, y: 0 }], closed: false };
+    // The camera at x 40 puts the half-pan plane's view at x 20.
+    const tree = layer.draw(undefined, { x: 40, y: 0, scale: { x: 1, y: 1 } }, DIMS);
+    expect(Array.from((tree[0] as { path: PolygonPath }).path.coords)).toEqual([-20, 0, 80, 0]);
+    expect(scratch.current.anchors).toEqual([{ x: 0, y: 0 }, { x: 100, y: 0 }]);
   });
 });

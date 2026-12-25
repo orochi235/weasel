@@ -4,7 +4,7 @@ import type { ActionDeps } from '@weasel-js/routing';
 import { anchorsToPath, boundsOfPath, editAnchorSetTracked, pathToAnchors, reverseAnchors, type PathAnchorHit, type PolygonPath } from '@weasel-js/geom';
 import { commitPen, type PenCommitSettings } from './penCommit';
 import { penOptionValues } from './penOptions';
-import { mapPenPath, penPathPlane } from './penTargets';
+import { carryPenPath, draftToInsertPlane, layerOfNode, penPlaneOf } from './penTargets';
 import { refreshContinuation } from './penContinuation';
 import { buildPath, insertedPathFor, resetScratch } from './penScratch';
 import type { PenScratch } from './usePenTool';
@@ -39,6 +39,7 @@ export function commitJoin(
   refreshContinuation(s, deps);
   // The node it continued changed past rebuilding on, and nothing can mint the joined path.
   if (!s.continuing && !deps.insert?.build) { commitPen(s, deps, settings); return true; }
+  if (!s.continuing) draftToInsertPlane(s, deps);
   const edit = deps.editAnchors!;
   const scene = deps.scene;
   const current = s.current!;
@@ -47,8 +48,8 @@ export function commitJoin(
   const cont = s.continuing;
   const sameNode = cont?.id === hit.id;
   const otherPath = edit.getEditablePath(hit.id) as PolygonPath | null;
-  const otherPlane = cont?.id === hit.id ? cont.plane : penPathPlane(deps, hit.id);
-  const otherSet = otherPath && pathToAnchors(mapPenPath(otherPath, otherPlane, null));
+  // Carried from its own plane into the draft's, through the camera as it is now.
+  const otherSet = otherPath && pathToAnchors(sameNode ? otherPath : carryPenPath(deps, otherPath, penPlaneOf(deps, layerOfNode(deps, hit.id)), s.plane));
   const target = otherSet?.anchors[hit.sub];
   // `hit` was found at the press: by the release its node may be gone, or its subpath gone or closed.
   if (!otherSet || !target || otherSet.closed[hit.sub] || (!sameNode && !scene?.get(hit.id as never))) return false;
@@ -68,9 +69,7 @@ export function commitJoin(
   let keptId: string;
   let made: ReturnType<NonNullable<NonNullable<ActionDeps['insert']>['build']>> = null;
   if (cont) {
-    const combined = pathToAnchors(mapPenPath(
-      anchorsToPath([...added, ...rest.anchors], [...addedClosed, ...rest.closed]), null, cont.plane,
-    ));
+    const combined = pathToAnchors(anchorsToPath([...added, ...rest.anchors], [...addedClosed, ...rest.closed]));
     if (cont.reversed) combined.anchors[0] = reverseAnchors(combined.anchors[0]);
     const next = editAnchorSetTracked(cont.original, (set) => {
       set.anchors.splice(cont.sub, 1, combined.anchors[0]);
