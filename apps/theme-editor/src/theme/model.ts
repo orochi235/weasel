@@ -1,4 +1,4 @@
-import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { isByAxis, parseTokenValue, type AxisChoice, type AxisDefs, type PinValue, type Theme, type ThemeDefinition, type TokenValue, type Varying } from '@weasel-js/theme';
 import {
   bakeChain,
@@ -6,6 +6,7 @@ import {
   foldChain,
   mergeChain,
   refTarget,
+  ruleProblem,
   stepKey,
   type DeriveResult,
   type Lookup,
@@ -341,11 +342,17 @@ export function setSemantic(def: ThemeDefinition, name: string, rule: Varying<Se
   return { ...def, semantics: withEntry(def.semantics, name, rule) };
 }
 
+/** Why a semantic rule picked for a selection cannot be read, as derive's own gate says, or undefined when it can. derive
+ *  reports such a rule and carries on, so the editor must draw it without reading the fields it lacks. */
+export const ruleProblemOf = (rule: unknown): string | undefined => (isPlainObject(rule) ? ruleProblem(rule) : 'a rule must be an object');
+
 export function ruleSummary(rule: Varying<SemanticRule>): string {
   if (isByAxis(rule)) {
     const branches = Object.entries(rule).filter(([k]) => k !== 'by');
     return `by ${rule.by}: ${branches.map(([, v]) => ruleSummary(v as Varying<SemanticRule>)).join(' / ')}`;
   }
+  const problem = ruleProblemOf(rule);
+  if (problem !== undefined) return `invalid: ${problem}`;
   const r = rule as SemanticRule;
   if ('ref' in r) return r.alpha === undefined ? r.ref : `${r.ref} at ${Math.round(r.alpha * 100)}%`;
   if ('contrast' in r) return `${r.ramp} ≥ ${r.contrast.min}:1 against ${r.contrast.against.join(', ')}`;

@@ -2,7 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 import { isByAxis, type AxisChoice, type ThemeDefinition, type Varying } from '@weasel-js/theme';
 import { contrast, declaredSteps, refTarget, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
-import { leafAt, pinApplies, ruleSummary, stepOf } from './model';
+import { leafAt, pinApplies, ruleProblemOf, ruleSummary, stepOf } from './model';
 import { stepsWhere } from './ramps';
 
 export type RuleKind = 'step' | 'offset' | 'contrast' | 'ref' | 'literal';
@@ -63,15 +63,13 @@ function readsOf(chain: ThemeDefinition, name: string): string[] {
   const out: string[] = [];
   const stepsOf = (ramp: string) => declaredSteps(getOwn(chain.ramps ?? {}, ramp), chain).map((step) => `${ramp}-${step}`);
   for (const r of leavesOf(getOwn(chain.semantics ?? {}, name))) {
-    if (typeof r !== 'object' || r === null) continue;
-    if ('ref' in r && typeof r.ref === 'string') out.push(refName(r.ref));
+    // A rule derive cannot read produces nothing, so it reads nothing.
+    if (ruleProblemOf(r) !== undefined) continue;
+    if ('ref' in r) out.push(refName(r.ref));
     if ('value' in r && typeof r.value === 'string' && refTarget(r.value) !== null) out.push(refTarget(r.value)!);
-    if ('from' in r && typeof r.from === 'string') out.push(refName(r.from));
-    if ('contrast' in r && Array.isArray(r.contrast?.against)) out.push(...r.contrast.against.map(refName));
-    if ('ramp' in r && typeof r.ramp === 'string') {
-      if ('contrast' in r) out.push(...stepsOf(r.ramp));
-      else if ('step' in r) out.push(...leavesOf<unknown>(r.step as Varying<unknown>).filter((s): s is string => typeof s === 'string').map((s) => `${r.ramp}-${s}`));
-    }
+    if ('from' in r) out.push(refName(r.from));
+    if ('contrast' in r) out.push(...r.contrast.against.map(refName), ...stepsOf(r.ramp));
+    else if ('step' in r) out.push(...leavesOf<string>(r.step).map((s) => `${r.ramp}-${s}`));
   }
   for (const v of [...leavesOf<unknown>(getOwn(chain.pins ?? {}, name)), ...leavesOf<unknown>(getOwn(chain.components ?? {}, name))]) {
     const value = v !== null && typeof v === 'object' && 'value' in v ? (v as { value: unknown }).value : v;
@@ -232,6 +230,8 @@ const text = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 /** The contrast checks `rule` asks for at `selection`: a contrast rule's surfaces and its `check`'s. */
 function wantedAt(rule: Varying<SemanticRule>, selection: AxisChoice): { readonly against: string; readonly min: number }[] {
   const picked = leafAt(rule, selection);
+  // derive reports a malformed rule, or a malformed check, and measures nothing for it.
+  if (ruleProblemOf(picked) !== undefined) return [];
   return [
     ...(picked && 'contrast' in picked ? picked.contrast.against.map((against) => ({ against, min: picked.contrast.min })) : []),
     ...(picked?.check ? picked.check.against.map((against) => ({ against, min: picked.check!.contrast })) : []),

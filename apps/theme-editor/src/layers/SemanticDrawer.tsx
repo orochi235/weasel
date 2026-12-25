@@ -7,7 +7,7 @@ import { TokenField } from '@weasel-js/ui/components/TokenField';
 import { useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { ratioText } from '../theme/issues';
-import { textTypeOf, tokenValueFromText } from '../theme/model';
+import { ruleProblemOf, textTypeOf, tokenValueFromText } from '../theme/model';
 import { defaultRule, ruleKind, ruleKindOptions, type RuleTargets, type SemanticRowView } from '../theme/semantics';
 
 type Ramps = Readonly<Record<string, readonly string[]>>;
@@ -261,7 +261,7 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, target
             <PropertyField kind="boolean" label={`Varies by ${top?.variation.by ?? 'mode'}`} value={false} onChange={(on) => on && vary()} />
           )}
           {varies && <PropertyField kind="enum" control="toggle" label="Editing" value={branch} options={values.map((v) => ({ value: v, label: v }))} onChange={setBranch} />}
-          {current !== undefined && !isByAxis(current) && (
+          {current !== undefined && !isByAxis(current) && ruleProblemOf(current) === undefined && (
             <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={ruleKindOptions(here, pointable)} onChange={(kind) => write(defaultRule(kind, current, here, pointable, row.type), 'kind')} />
           )}
         </PropertyGroup>
@@ -277,6 +277,8 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, target
             </>
           ) : isByAxis(current) ? (
             <p className={styles.paramNote}>This branch varies by {current.by}; edit it in the definition file.</p>
+          ) : ruleProblemOf(current) !== undefined ? (
+            <p className={styles.paramNote}>This rule cannot be read ({ruleProblemOf(current)}); fix it in the definition file.</p>
           ) : (
             <RuleFields rule={current} where={where} ramps={ramps} semantics={others} onChange={write} />
           )}

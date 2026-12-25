@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deriveDraft, type ModeView } from './draft';
 import { lookupOf, weasel } from './fixtures';
-import { setPin, setSemantic } from './model';
+import { ruleSummary, setPin, setSemantic } from './model';
 import { NO_TARGETS, defaultRule, rampStepsFor, rampStepsWhere, ruleKind, ruleKindOptions, ruleKindProblem, ruleTargets, semanticRows, type RuleTargets } from './semantics';
 import type { ThemeDefinition } from '@weasel-js/theme';
 
@@ -143,6 +143,22 @@ describe('defaultRule', () => {
   it('starts a reference on another semantic in a theme with no ramp, never a dangling step', () => {
     expect(defaultRule('ref', { value: '#fff' }, {}, targets({ refs: ['bg'] }))).toEqual({ ref: 'bg' });
     expect(defaultRule('ref', { value: '#fff' }, { gray: ['50'] }, targets({ refs: ['bg'] }))).toEqual({ ref: 'gray-50' });
+  });
+});
+
+describe('semanticRows of a malformed rule derive reports', () => {
+  it('draws the row with nothing to measure rather than throwing', () => {
+    const def = {
+      ...weasel,
+      semantics: { ...weasel.semantics, broken: { ramp: 'gray', contrast: { min: 4.5 } }, checked: { value: '#123456', type: 'color', check: { contrast: 3 } } },
+    } as unknown as ThemeDefinition;
+    const rows = rowsOf(def);
+    const broken = rows.find((r) => r.name === 'broken')!;
+    expect(broken.summary).toMatch(/^invalid: /);
+    expect(broken.worst).toBeNull();
+    expect(rows.find((r) => r.name === 'checked')!.worst).toBeNull();
+    expect(ruleSummary('nope' as never)).toMatch(/^invalid: /);
+    expect(() => ruleTargets('surface', def, deriveDraft(def, lookupOf(def), {}).views)).not.toThrow();
   });
 });
 
