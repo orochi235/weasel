@@ -39,6 +39,27 @@ describe('an unfilled range', () => {
     expect(styleAtRange([{ text: 'a' }, { text: 'b', fill: null }], 0, 2, { paint: { fill: red } }).fill).toBe(MIXED);
   });
 
+  it('reads a paintless fill record as no fill, the run\'s own or the node\'s, in every pairing with null', () => {
+    const empty = {} as NonNullable<StyledRun['fill']>;
+    const cases: [StyledRun[], { paint?: { fill?: typeof empty | null } }][] = [
+      [[{ text: 'a' }, { text: 'b', fill: null }], { paint: { fill: empty } }],
+      [[{ text: 'a', fill: empty }, { text: 'b', fill: null }], { paint: { fill: red } }],
+      [[{ text: 'a', fill: empty }, { text: 'b' }], { paint: {} }],
+      [[{ text: 'a', fill: empty }, { text: 'b' }], { paint: { fill: null } }],
+      [[{ text: 'a', fill: empty }, { text: 'b' }], { paint: { fill: empty } }],
+      [[{ text: 'a' }, { text: 'b', fill: null }], { paint: { fill: null } }],
+    ];
+    for (const [pair, node] of cases) expect(styleAtRange(pair, 0, 2, node).fill).toBeNull();
+    expect(styleAtRange([{ text: 'a', fill: empty }, { text: 'b' }], 0, 2, { paint: { fill: red } }).fill).toBe(MIXED);
+  });
+
+  it('reads a stroke that draws nothing as no stroke, the run\'s own or the node\'s', () => {
+    const inkless = { width: 2 } as NonNullable<StyledRun['stroke']>;
+    expect(styleAtRange([{ text: 'a', stroke: inkless }, { text: 'b' }], 0, 2, { paint: {} }).stroke).toBeUndefined();
+    expect(styleAtRange([{ text: 'a' }, { text: 'b', stroke: inkless }], 0, 2, { paint: { stroke: inkless } }).stroke)
+      .toBeUndefined();
+  });
+
   it('survives an armed patch laid over a range style', () => {
     expect(patchRangeStyle({ fill: red }, { fill: null }).fill).toBeNull();
   });
