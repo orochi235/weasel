@@ -1,3 +1,4 @@
+import { SINGULAR_RATIO } from '@weasel-js/geom';
 import { ActionDisabledReason, defineAction, type Action, type ActionParamsOf, type BoundGesture } from '@weasel-js/routing';
 import type { ViewApi } from '../depSchema';
 import { axisZoomFactor, holdViewToAxis, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
@@ -247,7 +248,7 @@ function holdFitToAxis(
   host: { width: number; height: number }, axis: ZoomAxis,
 ): View {
   if (axis === 'both') return fit;
-  const flat = (extent: number) => extent <= 1e-9 * Math.max(drawn.width, drawn.height);
+  const flat = (extent: number) => extent <= SINGULAR_RATIO * Math.max(drawn.width, drawn.height);
   if (axis === 'x') {
     if (!flat(drawn.width)) return holdViewToAxis(fit, current, axis);
     return { ...current, x: drawn.x + drawn.width / 2 - host.width / (2 * current.scale.x) };
