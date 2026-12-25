@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   ANY_MODS, createBareSnapSession, createScene, type InvocationCtx, type NodeId,
-  type SnapSession, type SurfaceContribution,
+  type SnapBegin, type SnapSession, type SurfaceContribution,
 } from '@weasel-js/core';
 import { connectAction, connectPreset } from './connect';
 import { ID, STOAT_SCENE } from './document';
@@ -17,7 +17,7 @@ const snapsTo = (to: At) => () => ({ at: () => ({ point: to, held: true, marks: 
 
 /** Drags from Start's handle and lets go at `at`, `shift` held or not, and answers what the new links join. */
 function release(at: At, { under = overWork, snap = createBareSnapSession, shift = false }: {
-  under?: (at: At) => readonly NodeId[]; snap?: () => SnapSession; shift?: boolean;
+  under?: (at: At) => readonly NodeId[]; snap?: (req: SnapBegin) => SnapSession; shift?: boolean;
 } = {}, scene: StoatScene = createScene<StoatData, StoatLayer>(STOAT_SCENE)) {
   const before = new Set(scene.nodes.keys());
   const deps = {

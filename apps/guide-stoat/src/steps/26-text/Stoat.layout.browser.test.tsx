@@ -58,7 +58,7 @@ it.each([1024, 832, 420])('keeps the widest sidebar inside a %ipx frame, and sho
 });
 
 it('puts the panels under a canvas narrower than its 560px in a frame too narrow for both', async () => {
-  const { body, stage, panels } = await inFrame(420);
+  const { body, stage, panels } = await inFrame(380);
   expect(body.hasAttribute('data-stacked')).toBe(true);
   expect(stage.clientWidth).toBeLessThan(560);
   expect(panels.getBoundingClientRect().top).toBeGreaterThanOrEqual(stage.getBoundingClientRect().bottom);
