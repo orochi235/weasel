@@ -50,6 +50,11 @@
   color: var(--wzl-fg-muted);
   text-transform: var(--wzl-params-label-case, uppercase);
   letter-spacing: var(--wzl-params-label-tracking, var(--wzl-tracking-wide));
+  /* A word longer than the fixed label track (`Hintergrundfarbe`) breaks inside it rather than running over the
+     controls; hyphens where the language has them. */
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .rowControls {
