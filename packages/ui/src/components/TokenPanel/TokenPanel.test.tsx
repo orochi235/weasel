@@ -248,7 +248,7 @@ describe('TokenPanel', () => {
       fireEvent.click(family.getByRole('radio', { name: 'step' }));
       expect(onScaleChange).toHaveBeenLastCalledWith('f', { ...byFactors, base: 10, rule: { kind: 'step', step: 4 } });
       fireEvent.click(family.getByRole('radio', { name: 'ratio' }));
-      expect(onScaleChange).toHaveBeenLastCalledWith('f', { ...byFactors, base: 10, rule: { kind: 'ratio', ratio: 1.3416 } });
+      expect(onScaleChange).toHaveBeenLastCalledWith('f', { ...byFactors, base: 10, rule: { kind: 'ratio', ratio: Number(Math.sqrt(1.8).toPrecision(12)) } });
     });
 
     it('sets a step to the value typed in its field, leaving the factors alone', () => {

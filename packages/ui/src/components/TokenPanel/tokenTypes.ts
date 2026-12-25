@@ -94,6 +94,20 @@ function factorFor(amount: number, base: number): number {
 }
 
 /**
+ * A fitted ratio or step, `exact` to twelve places so a quotient's rounding error is not kept, and rounded as a field
+ * shows it where the rule `ruleOf` builds from the rounded one regenerates every step as the exact fit shows it: a
+ * rounded ratio or step errs more with each step it is applied over.
+ */
+function fitParam(exact: number, ruleOf: (param: number) => TokenScaleRule, scale: TokenScale): number {
+  if (!Number.isFinite(exact)) return exact;
+  const clean = Number(exact.toPrecision(12));
+  const rounded = roundFit(clean);
+  const want = generatedAmounts({ ...scale, rule: ruleOf(clean) });
+  const got = generatedAmounts({ ...scale, rule: ruleOf(rounded) });
+  return got.every((amount, i) => shownAlike(amount!, want[i]!)) ? rounded : clean;
+}
+
+/**
  * The same scale under another rule, fitted to the amounts its steps have now.
  * A ratio or step counts from the first step, so switching to one moves the
  * base there. Factors need a positive base, so from one that is not they move it to the first positive step, or with
@@ -112,10 +126,13 @@ export function refitScale(scale: TokenScale, kind: TokenScaleRule['kind'], amou
     case 'ratio': {
       // Steps of one sign, negative ones too, grow by a positive ratio.
       const growth = first === 0 ? 0 : last / first;
-      return { ...scale, base: first, rule: { kind, ratio: growth > 0 ? roundFit(growth ** (1 / spans)) : 1 } };
+      const from = { ...scale, base: first };
+      return { ...from, rule: { kind, ratio: growth > 0 ? fitParam(growth ** (1 / spans), (ratio) => ({ kind, ratio }), from) : 1 } };
     }
-    case 'step':
-      return { ...scale, base: first, rule: { kind, step: roundFit((last - first) / spans) } };
+    case 'step': {
+      const from = { ...scale, base: first };
+      return { ...from, rule: { kind, step: fitParam((last - first) / spans, (step) => ({ kind, step }), from) } };
+    }
   }
 }
 

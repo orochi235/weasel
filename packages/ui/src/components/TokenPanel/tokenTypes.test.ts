@@ -143,6 +143,27 @@ describe('refitScale', () => {
   });
 });
 
+describe('refitScale to a ratio or a step', () => {
+  const four = (base: number): TokenScale => ({ tokens: ['--a', '--b', '--c', '--d'], base, rule: { kind: 'factors', factors: [1, 1, 1, 1] } });
+  const shown = (scale: TokenScale) => generatedAmounts(scale).map((a) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format(a!));
+
+  it('keeps an exact ratio where rounding it would move a step it regenerates', () => {
+    const scale = { ...four(1), tokens: ['--a', '--b', '--c'] };
+    const fitted = refitScale(scale, 'ratio', [1, 1.11111, 1.2345654321]);
+    expect(shown(fitted)).toEqual(['1', '1.1111', '1.2346']);
+  });
+
+  it('keeps an exact step where rounding it would collapse the steps', () => {
+    const fitted = refitScale(four(0.02), 'step', [0.02, 0.02004, 0.02008, 0.02012]);
+    expect(shown(fitted)).toEqual(['0.02', '0.02', '0.0201', '0.0201']);
+  });
+
+  it('rounds a ratio or step as a field shows it where that moves no step', () => {
+    expect(refitScale(four(1), 'step', [1, 1.1, 1.2, 1.30000003]).rule).toEqual({ kind: 'step', step: 0.1 });
+    expect(refitScale(four(1), 'ratio', [1, 2, 4, 8.0000001]).rule).toEqual({ kind: 'ratio', ratio: 2 });
+  });
+});
+
 describe('shownAlike and refitScale', () => {
   it('round as a number field shows a value, not as its binary value rounds', () => {
     expect(shownAlike(0.00015, 0.0001)).toBe(false);

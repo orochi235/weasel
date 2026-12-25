@@ -16,6 +16,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   -0.03em, -0.02em and -0.01em keep their amounts; steps all zero take base 1 and factors of 0. Every factor 1 on the
   old base, which collapsed the steps to one amount, was what it did.
 
+- 2026-12-25 (the ruling's direction, scour fix 1781): a `TokenPanel` refit to a ratio or a step keeps the parameter
+  rounded to four places only where every step it regenerates reads as the exact fit's does, and otherwise keeps the
+  exact one, cleaned to twelve significant digits so a quotient's rounding error is not carried. A ratio or step that
+  held four places, as the factors rule's did, was the alternative.
+
 ## Audit scour fix 1774 (2026-12-25): labkit lens routing
 
 - 2026-12-25 (the ruling's direction, scour fix 1774): a routed lens source no longer guesses the document a slotless
