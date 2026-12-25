@@ -65,6 +65,31 @@ describe('compileRadar', () => {
     expect(ring.pose.height).toBeCloseTo(2 * layout.scale.radius[1]);
   });
 
+  it('cuts a curve to the rim the graticule draws: the polygon through the spokes, else the circle', () => {
+    const tri: RadarData = { kind: 'radar', axes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], curves: [{ id: 'x', values: [20, 20, 0] }], max: 10, showLegend: false };
+    const poly = byKey({ ...tri, graticule: 'polygon' });
+    const { center, radius } = poly.layout.scale;
+    const right = center.x + radius[1] * Math.sin((2 * Math.PI) / 3);
+    for (const key of ['curve:0', 'curve:0:outline']) {
+      const m = poly.get(key)!;
+      expect(m.pose.x + m.pose.width).toBeLessThanOrEqual(right + 1e-3);
+    }
+    // A circle rim lets the same edge out to the circle.
+    const round = byKey(tri);
+    const fill = round.get('curve:0')!;
+    expect(fill.pose.x + fill.pose.width).toBeGreaterThan(round.layout.scale.center.x + round.layout.scale.radius[1] * 0.99);
+    // Every value at the rim keeps one whole outline along the polygon.
+    const full = byKey({ ...tri, graticule: 'polygon', curves: [{ id: 'x', values: [10, 10, 10] }] });
+    expect(full.get('curve:0:outline')).toBeDefined();
+    expect(full.get('curve:0:outline:1')).toBeUndefined();
+    expect(full.marks.filter((m) => m.key.startsWith('point:0:'))).toHaveLength(3);
+    // One or two axes draw circle rings, so they clip to the circle.
+    for (const axes of [[{ id: 'a' }], [{ id: 'a' }, { id: 'b' }]]) {
+      const few = byKey({ ...tri, graticule: 'polygon', axes, curves: [{ id: 'x', values: axes.map(() => 10) }] });
+      expect(few.get('curve:0:outline')).toBeDefined();
+    }
+  });
+
   it('keeps a legend at its right edge unless told not to', () => {
     const { layout, get } = byKey(GRADES);
     const label = get('legend:1:label')!;

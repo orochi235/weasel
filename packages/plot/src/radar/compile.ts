@@ -3,7 +3,7 @@ import type { PlotHold } from '../hold';
 import { lerp, maxOf } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { legendCellAt, legendEntryFor, legendGridFor, legendShare } from '../legendGrid';
-import { circleArea, clipPolygon, clipPolyline } from '../marks/clip';
+import { circleArea, clipPolygon, clipPolyline, type ConvexArea } from '../marks/clip';
 import { pointMark } from '../marks/boxes';
 import { areaMark, lineMark, ruleMark } from '../marks/paths';
 import { textMark } from '../marks/text';
@@ -85,6 +85,23 @@ function labelPlacement(angle: number): { anchor: 'start' | 'middle' | 'end'; ba
   };
 }
 
+/** Whether `data`'s rings, and so its rim, are polygons through the spokes rather than circles. */
+const polygonal = (data: RadarData): boolean => data.graticule === 'polygon' && data.axes.length >= 3;
+
+/** How far past the drawn rim the clip stands, as a share of the radius, so a value at the rim survives rounding. */
+const RIM_SLACK = 1e-7;
+
+/** The rim the graticule draws, as the convex area a curve is cut to: the outer polygon through the spokes, or the
+ *  circle. Either stands a hair outside the drawn rim, so a curve whose values all sit at the rim keeps its outline whole. */
+function rimArea(data: RadarData, scale: PolarScale): ConvexArea {
+  const { center } = scale;
+  if (!polygonal(data)) return circleArea(center, scale.radius[1] * (1 + RIM_SLACK));
+  return data.axes.map((_, i) => {
+    const p = scale.point(i, scale.domain[1]);
+    return { x: center.x + (p.x - center.x) * (1 + RIM_SLACK), y: center.y + (p.y - center.y) * (1 + RIM_SLACK) };
+  });
+}
+
 /** The rings at each tick, the spokes, and the axis labels beyond the rim. */
 function graticule(data: RadarData, scale: PolarScale, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
   const n = data.axes.length;
@@ -95,7 +112,7 @@ function graticule(data: RadarData, scale: PolarScale, theme: PlotTheme, measure
   for (let k = 1; k <= rings; k++) {
     const v = lerp(d0, d1, k / rings);
     const r = scale.radiusAt(v);
-    const points: PlotPoint[] = data.graticule === 'polygon' && n >= 3
+    const points: PlotPoint[] = polygonal(data)
       ? Array.from({ length: n + 1 }, (_, i) => scale.point(i % n, v))
       : Array.from({ length: RING_STEPS + 1 }, (_, j) => {
         const a = (2 * Math.PI * j) / RING_STEPS;
@@ -123,7 +140,7 @@ function curveMarks(data: RadarData, scale: PolarScale, theme: PlotTheme): PlotM
   // so no renderer or export draws past it.
   const held = (v: number) => (d0 <= d1 ? Math.max(d0, v) : Math.min(d0, v));
   const inside = (v: number) => (d0 <= d1 ? v <= d1 : v >= d1);
-  const rim = circleArea(scale.center, scale.radius[1]);
+  const rim = rimArea(data, scale);
   // A radius a value far past the rim overflows is held finite, still along its spoke.
   const spokePoint = (i: number, v: number) => {
     const r = Math.min(1e300, scale.radiusAt(v));
