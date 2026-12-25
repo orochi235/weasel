@@ -174,9 +174,29 @@ export const ClickableRemovable: Story = {
   args: { onClick: () => {}, onRemove: () => {} },
 };
 
+const LINK_DESTINATION = 'badge-link-destination';
+
+/** The label links to the paragraph below. Forge routes by the page's hash, so the story moves focus there itself
+ *  rather than let the fragment replace the story's route. */
 export const LinkRemovable: Story = {
   name: 'Link and removable',
-  args: { href: '#badge', onRemove: () => {} },
+  args: { href: `#${LINK_DESTINATION}`, onRemove: () => {} },
+  render: (args) => (
+    <div>
+      <Badge
+        {...args}
+        labelProps={{
+          onClick: (e) => {
+            e.preventDefault();
+            document.getElementById(LINK_DESTINATION)?.focus();
+          },
+        }}
+      />
+      <p id={LINK_DESTINATION} tabIndex={-1}>
+        The link's destination.
+      </p>
+    </div>
+  ),
 };
 
 /** A plain badge with `tooltip` joins the tab order as an image named by its
@@ -224,9 +244,10 @@ export const InlineWrapping: Story = {
         trailing copy.
       </p>
       <p>
-        Constrained-width container —{' '}
+        A ribbon is one box too: its label wraps inside it, and the silhouette never breaks across the paragraph's
+        lines —{' '}
         <Badge shape="ribbon" grade="warn" >
-          a ribbon badge that wraps because of width
+          a ribbon badge whose label wraps inside it
         </Badge>{' '}
         and we keep going.
       </p>

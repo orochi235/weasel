@@ -59,6 +59,8 @@
 
 .resizable {
   width: 240px;
+  /* Resizing stops at the content's narrowest layout, so the clip never cuts into the samples. */
+  min-width: min-content;
   resize: horizontal;
   overflow: hidden;
   line-height: 1.7;
