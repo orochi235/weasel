@@ -107,6 +107,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
       field: leafField(ctx, parts.surface, parts.nested),
       disabled: ctx.disabled,
       active: ctx.active,
+      source: ctx.source,
       selectionKey: ctx.selectionKey,
       row: () => renderLeaf(ctx, parts, name),
     });
@@ -165,7 +166,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
       </UnionPicker>
     );
   }
-  if (pref.kind === 'action') return <ActionLeaf leaf={pref as PrefAction} path={ctx.path} disabled={ctx.disabled} active={ctx.active} form={form} />;
+  if (pref.kind === 'action') return <ActionLeaf leaf={pref as PrefAction} path={ctx.path} disabled={ctx.disabled} active={ctx.active} form={form} source={ctx.source} />;
   if (pref.kind === 'actions') return <ActionsLeaf leaf={pref as PrefActions} path={ctx.path} disabled={ctx.disabled} form={form} />;
   if (prefDrawsNoControl(pref)) return <PrefWords pref={pref} />;
   // A surface draws a resolved alias as its target, so one that reaches here points at nothing.

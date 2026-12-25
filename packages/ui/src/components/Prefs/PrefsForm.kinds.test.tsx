@@ -149,8 +149,25 @@ describe('PrefsForm action leaf', () => {
     const onChange = vi.fn();
     renderWithIcons(<PrefsForm schema={schemaWith(run, 'Wipe')} values={{}} onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Wipe' }));
-    expect(run).toHaveBeenCalledWith({ path: 'wipe' });
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ path: 'wipe' }));
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("tells run the form's reader and writer", () => {
+    const schema: PrefGroup = {
+      name: 'Root',
+      children: {
+        count: { kind: 'number', name: 'Count', description: '', default: 3 },
+        bump: {
+          kind: 'action', name: 'Bump', description: '', default: undefined,
+          run: ({ read, write }) => write('count', (read('count') as number) + 1),
+        },
+      },
+    };
+    const onChange = vi.fn();
+    renderWithIcons(<PrefsForm schema={schema} values={{ count: 5 }} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Bump' }));
+    expect(onChange).toHaveBeenCalledWith('count', 6);
   });
 
   it('is disabled while the promise run returned is pending', async () => {

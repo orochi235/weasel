@@ -18,6 +18,7 @@ import {
   PropertySpan,
 } from '@weasel-js/ui/components/Properties';
 import type { ReactNode } from 'react';
+import { loosePathsIn } from '../config/loosePaths';
 import { schemaNodeAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
 import { isRowActive, isRowEnabled, isRowVisible } from '../config/visible';
@@ -31,7 +32,7 @@ import {
   type PanelScope,
   pairedRow,
 } from './panelNode';
-import { drawsAnyAt, loosePathsIn, pairableAt } from './panelPaths';
+import { drawsAnyAt, pairableAt } from './panelPaths';
 
 /** What a heading's fold takes: the grid its rows pack into, and how it opens. */
 export interface FoldProps {

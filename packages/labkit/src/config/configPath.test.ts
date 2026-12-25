@@ -31,3 +31,30 @@ describe('ValueAtPath', () => {
     expectTypeOf<ValueAtPath<{ shape: Shape }, 'shape.corner'>>().toEqualTypeOf<unknown>();
   });
 });
+
+describe('ValueAtPath through an index signature', () => {
+  it('reads a numeric index signature at a numeric segment', () => {
+    expectTypeOf<
+      ValueAtPath<{ weights: Record<number, number> }, 'weights.0'>
+    >().toEqualTypeOf<number>();
+  });
+
+  it('reads both literal keys and an index signature of one record', () => {
+    type Config = { slots: { first: string; [k: number]: boolean } };
+    expectTypeOf<ValueAtPath<Config, 'slots.first'>>().toEqualTypeOf<string>();
+    expectTypeOf<ValueAtPath<Config, 'slots.3'>>().toEqualTypeOf<boolean>();
+  });
+});
+
+describe('ValueAtPath in a nested union', () => {
+  it("keeps a variant's type where a sibling variant lacks the path", () => {
+    type Config = { shape: { params: { radius: number } } | { params: { width: number } } };
+    expectTypeOf<ValueAtPath<Config, 'shape.params.radius'>>().toEqualTypeOf<number>();
+    expectTypeOf<ValueAtPath<{ a: { b: 1 } } | { a: { c: 2 } }, 'a.b'>>().toEqualTypeOf<1>();
+  });
+
+  it('still answers unknown for a path no variant has', () => {
+    type Config = { shape: { params: { radius: number } } | { params: { width: number } } };
+    expectTypeOf<ValueAtPath<Config, 'shape.params.depth'>>().toEqualTypeOf<unknown>();
+  });
+});

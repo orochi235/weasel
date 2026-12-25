@@ -1,4 +1,4 @@
-import { isPrefLeaf, type PrefGroup, type PrefLeaf, prefCanAuto } from '@weasel-js/prefs';
+import { isPrefLeaf, type PrefLeaf, prefCanAuto } from '@weasel-js/prefs';
 import { drawsOwn } from '../config/drawsOwn';
 import { schemaNodeAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
@@ -14,14 +14,6 @@ export function drawsAnyAt(
   const found = schemaNodeAt(resolved.group, path);
   if (!found || isPrefLeaf(found)) return found !== undefined;
   return Object.keys(found.children).some((key) => drawsAnyAt(resolved, visible, `${path}.${key}`));
-}
-
-/** A group's paths that no section inside it claims, in schema order. */
-export function loosePathsIn(resolved: ResolvedConfig, group: PrefGroup, at: string): string[] {
-  const sectioned = new Set(resolved.sections.filter((s) => s.at === at).flatMap((s) => s.paths));
-  return Object.keys(group.children)
-    .map((key) => (at === '' ? key : `${at}.${key}`))
-    .filter((p) => !sectioned.has(p));
 }
 
 /** Whether the leaf at `path` needs its whole row, so no pair or bar takes its control alone: something else draws

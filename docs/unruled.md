@@ -23,6 +23,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   inlets on the left vertex, `1 / n` of an edge apart, and spreads its controls along the left half between the
   lowest signal and the bottom vertex. A banded symbol's cut labels are measured by estimate at the 16 px fallback
   size (20 px line box; text width when turned), and a box with no clear arrangement grows by 1/8 a try.
+## Audit scour fix 1750 (2026-12-25): labkit config
+
+- 2026-12-25 (the ruling's direction, scour fix 1750): `f.union` honors a dotted tag as a path, as prefs reads it:
+  `f.union('paint.type', …)` writes its default's tag at `paint.type` through `prefTaggedAs`, keeping sibling fields
+  such as `paint.gloss`, and types the value with `PrefTagValue`. A variant that declares the tag's field, or a field
+  on its way that is not an `f.object`, throws. Refusing a dotted tag outright, as `f.object` refuses a dotted field,
+  was the alternative; it would refuse a form prefs supports on purpose.
 
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
