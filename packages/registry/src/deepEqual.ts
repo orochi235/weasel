@@ -55,12 +55,11 @@ function quickCompare(a: unknown, b: unknown, budget: number): number {
   if (!isPlainObject(a) || !isPlainObject(b)) return UNEQUAL;
   const keys = Object.keys(a);
   if (keys.length !== Object.keys(b).length) return UNEQUAL;
-  for (let i = 0; i < keys.length && budget >= 0; i++) {
-    const k = keys[i]!;
+  for (const k of keys) {
     // Absent from `b`, or there and different, decides it: `deepEqual` needs `k` own and enumerable in `b`.
     budget = Object.hasOwn(b, k) ? quickCompare(a[k], b[k], budget) : UNEQUAL;
+    if (budget < 0) return budget;
   }
-  if (budget < 0) return budget;
   // `b` holds every key of `a` and as many enumerable ones; with no other own key, they are the same keys.
   return Object.getOwnPropertyNames(b).length === keys.length && noSymbols(a) && noSymbols(b) ? budget : UNDECIDED;
 }
