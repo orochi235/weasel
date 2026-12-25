@@ -202,24 +202,34 @@ scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-t
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
-State at 2026-12-25 ~08:10 by the clock (`skulkr scour drive ls --tenant weasel` for live state; a drive stays "fixing"
-until the hand merger records its ledger, so "fixing" there is not a live fixer). The driving session is "Weasel skulkr
-guided fix drives" (scratchpad /private/tmp/claude-501/s/721522159294/scratchpad/); its four fixers are its own
-background subagents, so it stays open after the pass and forwards each report to its successor, which fills a slot
-only as one reports. If it has closed with a fixer unreported, check that branch (`git log`, the worktree's status)
-and repair or re-call from what is committed.
-- **Merging is by hand; whoever messaged last owns it.** Now "Weasel eleventh hand batch" (uds:/tmp/cc-socks/76866.sock),
-  which says it will pass its own baton after the thirteenth lands and the new merger will message. It wants each
-  green call as it is called: branch, full tip sha, what ran, changeset levels, departures, conflicts.
-  Batches 9-12 are on main, unpushed (twelfth f9aacbce67, records 630d50d4ce). Thirteenth (1781, 1780) in its full
-  run. Fourteenth (batch/2026-12-25-hand14) holds 1782 and has room: keep every called branch frozen until landed.
-- Fixing: **1763** mermaid c4Class+gantt, a REPAIR (`repair-1763.md`: two fixers stalled; 7/28 committed, main merged at
-  b7f16ab86c, don't merge again; an uncommitted c4/parse.ts to keep or drop); **1783** react.testing+ui-input;
-  **1784** guides+path-tools.part3; and **ui-canvas.panels+ui-canvas.inspector** (just launched, number not yet seen).
-- Scratch files in that scratchpad (copy forward): `fixer-brief.md` (now also: checks:gate on a fleet node, root eslint
-  on changed files, check:listener-sets, check:unnameable with the packages built, scripts under `f<N>/`, long runs on
-  studio or msb-uai, not teitou, whose onto job list is over its 8 MiB limit), `green-ledger.md` (every call and
-  merger reply), `next-pools.md` (remaining pools of 12+ at its end), `repair-*.md`, `held-areas.txt`.
+State at 2026-12-25 ~09:20 by the clock (`skulkr scour drive ls --tenant weasel` for live state; a drive stays "fixing"
+until the hand merger records its ledger, so "fixing" there is not a live fixer). The driving session is "Weasel guided
+skulkr fix drives" (scratchpad /private/tmp/claude-501/s/473375739970/scratchpad/); its four fixers are its own
+background subagents, so it stays open after the pass and forwards each report to its successor, which checks levels
+and calls. If it has closed with a fixer unreported, check that branch (`git log`, the worktree's status) and repair or
+re-call from what is committed.
+- **Merging is by hand; whoever messaged last owns it.** Now "Weasel hand batches 15 and 16"
+  (uds:/tmp/cc-socks/85658.sock). A call carries: branch, full tip sha, what ran at which sha, changesets at major,
+  departures, conflicts, and **every moved file** (renames or delete+add; a move broke a clean merge). Fifteenth (1784,
+  1785) on main 1dcc9039da, unpushed. Sixteenth (1786, 1763, 1789 -b2, 1787) closed, in its last runs: keep those four
+  branches and worktrees frozen until the merger says landed. The next call opens the seventeenth.
+- Fixing (four slots): **1790 repair** plot.pie (`repair-1790.md`: D6 summary per-frame scan 2.4-3.6 ms at 40k children,
+  was 0.005; replace with a change signal, bench before/after, check whether `scene.update(id, { pose })` drops a plot
+  root's data, then `--next` for D8 D10); **1791** quantity.format+measure; **hud.widgets.list+devtools.toolkit+devtools**
+  and **apps.draw+apps.theme-editor.src.workbench+apps.theme-editor** (numbers 1792/1793 or so).
+- Next pools are at the end of `next-pools.md` (H text.runs+bidi+text-dom.overlay 17; I menu+cursor+icons 29;
+  J labkit.annotations.part2+canvas.camera+lab.workspace 14; K tiles+export+pdf.fonts 27; prefs family 35 only after
+  checking the pw prefs-lineage session isn't in those files). Recheck counts first.
+- Stale holders refuse areas: renderer.paints (guided 1735), diagram.body (1758), diagram.effect.looks (1747). Unlooked.
+- Scratch files in that scratchpad (copy forward): `fixer-brief.md` (now also: moved files in the report; onEnd
+  re-reading the scene tested with the preview held through `scene.overrides.hold()`; 0x0 canvas is not "no space";
+  never a bare `skulkr scour drive`; a check failing only on untouched code is rerun on keiei), `green-ledger.md`,
+  `next-pools.md`, `repair-*.md`, `held-areas.txt`, `ctl/` (my own fleet scripts).
+- **Levels this session raised** (fixers keep missing these): 1783 rovingGridTarget null + rangeSweep end step; 1784
+  ScaleBar.places required; 1787 createClock foreign-transport mix + float32 delay feedback (newly refused input); 1789
+  diagram-formats missing from the side-note changeset; 1790 setRadarValue NaN.
+- Found, unowned: blits pbt at 2000 runs (calls.pbt ramp NaN after sync ~1.8e308; clock.pbt subnormal seek reads 0):
+  fix in blits. Asked of Mike: stroke.markers D7 (fixed-orient head with inset: tip on shaft or back on cut).
 - **Fleet gate runs need `CI=1`.** A plain `onto do` of checks:gate/unnameable resolves packages from the node's own
   stale `~/src/weasel/packages/*/dist` and fails on untouched code (audio-worklet, engine-boundary, token-reads,
   proto-index, "no exported member getOwn"). Fixers rerun with CI=1; treat the non-CI failures as void.
