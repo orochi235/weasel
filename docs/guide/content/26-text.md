@@ -251,6 +251,8 @@ positions it, because each canvas mounts an editor of its own. One side effect c
 The first test pins the edit session: a double-click opens the overlay holding the label's text, typing changes
 the overlay while the list and the history stay as they were, Enter adds one "Edit text" entry, and Undo takes it
 back. The second pins Escape. The third pins who takes the double-click on a grouped box, before and after the
-group is entered. The last arms bold at the caret, then checks the saved file holds two runs that spell the new
-text, and that opening the file brings them back. None reads a glyph's pixels: they read the overlay's text, the
-list, the history, and the file. They run in a real browser because the overlay takes real key events.
+group is entered. The fourth arms bold at the caret, then checks the saved file holds two runs that spell the new
+text, and that opening the file brings them back. None of these reads a glyph's pixels: they read the overlay's
+text, the list, the history, and the file. They run in a real browser because the overlay takes real key events.
+The last two pin what the rest of the app does around the text: hiding a page takes its paper and its caption with
+it, and a long label is cut short in the Boxes list so the page it is on stays in view.
