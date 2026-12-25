@@ -47,6 +47,17 @@ describe('downloadBlob', () => {
     ['my.con', 'my.con'],
     ['Draft. .', 'Draft---'],
     ['...', '---'],
+    ['.gitignore', '-gitignore'],
+    [' notes.txt', '-notes.txt'],
+    ['   ', '---'],
+    ['. .', '---'],
+    ['', 'download'],
+    ['\u00a0a.txt\u3000', '-a.txt-'],
+    ['a\u200bb\u202e.txt', 'a-b-.txt'],
+    ['\u{1f468}\u200d\u{1f469}.png', '\u{1f468}\u200d\u{1f469}.png'],
+    ['backup~1.txt', 'backup-1.txt'],
+    ['a\ufffeb', 'a-b'],
+    [' con.txt', '-con.txt'],
   ])('saves %j, whatever Windows would make of it, as %j', (given, saved) => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});

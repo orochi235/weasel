@@ -1,21 +1,31 @@
-const UNSAVABLE = /[\\/:*?"<>|\u0000-\u001f\u007f]/g;
+/** What a file system or a browser refuses anywhere in a name: path and wildcard characters, `~`, control and format
+ *  characters (all but the joiners U+200C and U+200D, which some scripts and emoji need), and noncharacters. */
+const UNSAVABLE = /[\\/:*?"<>|~]|(?![\u200c\u200d])[\p{Cc}\p{Cf}]|\p{Noncharacter_Code_Point}/gu;
+
+/** A dot or whitespace at either end of a name, which browsers drop or replace, each in its own way. */
+const ENDS = /^[.\p{White_Space}]+|[.\p{White_Space}]+$/gu;
 
 /** A name Windows keeps for a device, whatever its case and whatever follows its first dot. */
 const DEVICE = /^(?:con|prn|aux|nul|(?:com|lpt)[0-9¹²³])(?= *(?:\.|$))/i;
 
-/** `filename` as every file system can save it. */
+/** The name saved for an empty one, which would leave the browser to make one up. */
+const EMPTY_NAME = 'download';
+
+/** `filename` as every file system and browser saves it unchanged. */
 function savableName(filename: string): string {
+  if (filename === '') return EMPTY_NAME;
   return filename
     .replace(UNSAVABLE, '-')
-    .replace(/[. ]+$/, (end) => '-'.repeat(end.length))
+    .replace(ENDS, (end) => '-'.repeat([...end].length))
     .replace(DEVICE, '$&-');
 }
 
 /**
- * Trigger a browser download of `blob` as a file named `filename`, changed where a file system would refuse it, so
- * every browser saves the same name: each `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, and control character becomes
- * `-`, as does each dot or space at the end, and a name Windows keeps for a device gets a `-` after it, so `CON.json`
- * saves as `CON-.json`.
+ * Trigger a browser download of `blob` as a file named `filename`, changed where a file system or a browser would
+ * change or refuse it, so every browser saves the same name: each `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, `~`,
+ * control character, invisible format character (but the joiners U+200C and U+200D), and noncharacter becomes `-`, as
+ * does each dot or whitespace character at the start or the end, so `.gitignore` saves as `-gitignore`; a name Windows
+ * keeps for a device gets a `-` after it, so `CON.json` saves as `CON-.json`; and an empty name saves as `download`.
  */
 export function downloadBlob(blob: Blob, filename: string): void {
   const a = document.createElement('a');

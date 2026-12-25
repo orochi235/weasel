@@ -9,6 +9,16 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1817 (2026-12-25): storage
+
+- 2026-12-25 (the ruling's direction, scour fix 1817): `downloadBlob` replaces each dot or whitespace character at the
+  start of a name with `-`, as it already did at the end, so `.gitignore` saves as `-gitignore` everywhere rather than
+  as each browser changes it; it also replaces `~`, invisible format characters but the joiners U+200C and U+200D, and
+  noncharacters, following Chromium's own rule, which no test here can watch a real download apply. Keeping the
+  leading dot was the alternative.
+- 2026-12-25 (the ruling's direction, scour fix 1817): `downloadBlob` saves an empty name as `download`, rather than
+  leaving the browser to make one up.
+
 ## Audit scour fix 1799 (2026-12-25): p-touch
 
 - 2026-12-25 (the ruling's direction, scour fix 1799): p-touch's `printableBand`, and so `labelRenderPlan`, `labelGrid`
