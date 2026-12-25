@@ -201,6 +201,20 @@ describe('scenePoseTarget as its node changes under it', () => {
     expect(scenePoseTarget(scene, a)).toBeUndefined();
   });
 
+  it('shows nothing for a node removed mid-flight, and still finishes the flight', () => {
+    const { animator, frame, scene, a } = setup();
+    let done = false;
+    act(() => { animator().tween({ target: scenePoseTarget(scene, a)!, to: at(100), ms: 100, easing: linear, onDone: () => { done = true; } }); });
+    frame(0);
+    frame(40);
+    act(() => { scene.remove(a); });
+    frame(60);
+    expect(scene.overrides.has(a)).toBe(false);
+    frame(100);
+    expect(done).toBe(true);
+    expect(scene.overrides.has(a)).toBe(false);
+  });
+
   it('lets go of a node loadState replaced, though the new one holds the same pose', () => {
     const { frame, scene, a, shown, target } = moving();
     act(() => { scene.loadState(scene.toJSON()); });

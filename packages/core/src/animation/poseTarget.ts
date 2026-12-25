@@ -3,6 +3,7 @@ import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/pose
 import { documentPose, type PosedNode, type PoseSource } from '../core/scene/effectivePose';
 import type { NodeId, PoseOverride, PoseOverrides } from '../core/scene/types';
 import { axesOf, createTarget, offsetValue, type Target, type TargetAxes } from '@weasel-js/animator';
+import { SWEEP_FLOOR, sweepAtRest, type SweptTable } from './targetSweep';
 
 /** What {@link createPoseTarget} takes. */
 export interface PoseTargetOptions<TPose> {
@@ -94,6 +95,8 @@ function build<TPose>(
   onRest?: () => void,
   /** Whether something else has written the committed pose since an animation last did. */
   overwritten?: () => boolean,
+  /** Whether the node is gone: its animation runs on to its end, shown nowhere. */
+  gone?: () => boolean,
 ): Built<TPose> | null {
   const { overrides } = opts;
   const id = opts.id as NodeId;
@@ -125,6 +128,15 @@ function build<TPose>(
       if (target.active && overwritten?.()) target.stop({ commit: false });
       if (!target.active) {
         rest();
+        return;
+      }
+      if (gone?.()) {
+        if (installed) {
+          installed = false;
+          unwatch?.();
+          unwatch = null;
+          overrides.clear(id, entry);
+        }
         return;
       }
       entry.pose = pose;
@@ -165,23 +177,7 @@ interface NodeTarget extends Built<unknown> {
   born: number | undefined;
 }
 
-interface SceneTargets {
-  readonly targets: Map<string, NodeTarget>;
-  /** The size at which the next lookup drops the targets of nodes deleted while at rest. */
-  sweepAt: number;
-}
-
-const SWEEP_FLOOR = 64;
-const sceneTargets = createPart((_overrides: object): SceneTargets => ({ targets: new Map(), sweepAt: SWEEP_FLOOR }));
-
-/** Drop the at-rest targets of nodes the scene no longer holds, at most once per doubling of the table. */
-function sweep(table: SceneTargets, scene: PoseSource<unknown>): void {
-  if (table.targets.size < table.sweepAt) return;
-  for (const [id, { target }] of table.targets) {
-    if (!target.active && !scene.get(id as NodeId)) table.targets.delete(id);
-  }
-  table.sweepAt = Math.max(SWEEP_FLOOR, table.targets.size * 2);
-}
+const sceneTargets = createPart((_overrides: object): SweptTable<NodeTarget> => ({ targets: new Map(), sweepAt: SWEEP_FLOOR }));
 
 /** Whether two poses hold the same fields, compared without allocating: a running target asks on every publish. */
 function samePoseShallow(a: unknown, b: unknown): boolean {
@@ -239,7 +235,7 @@ export function scenePoseTarget<TPose>(
   // A pose that has changed shape, a polygon given more points, needs axes made for it. What is
   // still moving the old shape has been written over.
   was?.drop();
-  sweep(table, scene as PoseSource<unknown>);
+  sweepAtRest(table, (key) => !scene.get(key as NodeId));
   /** Whether another node has the id now. */
   const replaced = (): boolean => scene.get(nid) !== undefined && scene.incarnation?.(nid) !== born;
   const own = (): PosedNode<TPose> | undefined => (replaced() ? undefined : scene.get(nid));
@@ -279,7 +275,7 @@ export function scenePoseTarget<TPose>(
     if (replaced()) return true;
     const n = scene.get(nid);
     return !!n && mine !== undefined && !samePoseShallow(n.pose, mine);
-  });
+  }, () => scene.get(nid) === undefined);
   if (!built) return undefined;
   entry = { ...built, descriptor: by, born } as unknown as NodeTarget;
   made.set(id, entry);

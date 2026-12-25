@@ -1,6 +1,7 @@
 import { createPart } from '@weasel-js/registry';
 import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
 import type { NodeId, PoseOverride, PoseOverrides } from '../core/scene/types';
+import { SWEEP_FLOOR, sweepAtRest, type SweptTable } from './targetSweep';
 
 /**
  * One field of a node's data, as a target moves it: `get` reads it off the data, and `with` answers
@@ -31,23 +32,29 @@ export interface DataTargetScene<TData> {
 interface NodeFields {
   readonly shown: Map<string, { lens: DataLens<unknown, unknown>; value: unknown }>;
   readonly ply: PoseOverride<unknown, unknown>;
+  /** The node it shows, by {@link DataTargetScene.incarnation}: a later one under its id is another. */
+  readonly born: number | undefined;
 }
 
 /** One field's target, and the node it moves, by {@link DataTargetScene.incarnation}. */
 interface FieldTarget {
   readonly target: Target<unknown>;
+  /** The id of the node it moves. */
+  readonly node: string;
   readonly born: number | undefined;
   /** Stops what moves it, leaving the stored field as it stands, and shows it no more. */
   drop(): void;
 }
 
-interface Table {
-  readonly targets: Map<string, FieldTarget>;
+interface Table extends SweptTable<FieldTarget> {
   readonly nodes: Map<string, NodeFields>;
 }
 
-const tables = createPart((_overrides: object): Table => ({ targets: new Map(), nodes: new Map() }));
+const tables = createPart((_overrides: object): Table => ({ targets: new Map(), nodes: new Map(), sweepAt: SWEEP_FLOOR }));
 const publisherOf = createPart((overrides: { commit(): void }): (() => void) => () => overrides.commit());
+
+/** @internal How many field targets `overrides`' scene holds, for a test that the table stays bounded. */
+export const heldDataTargets = (overrides: object): number => tables(overrides).targets.size;
 
 /** Installs `fields`' ply with a fresh function, so the shown data is made again, or clears it when nothing is shown. */
 function reshow(overrides: PoseOverrides<unknown, unknown>, id: NodeId, fields: NodeFields): void {
@@ -60,26 +67,70 @@ function reshow(overrides: PoseOverrides<unknown, unknown>, id: NodeId, fields: 
   if (!overrides.has(id, fields.ply)) overrides.set(id, fields.ply);
 }
 
+/** Forgets node `id`'s shown fields and takes their ply off. */
+function forget(table: Table, overrides: PoseOverrides<unknown, unknown>, id: string, fields: NodeFields): void {
+  overrides.clear(id as NodeId, fields.ply);
+  table.nodes.delete(id);
+}
+
 /**
  * Shows node `id`'s `lens` field at `value` through the scene's overrides, leaving its stored
  * data alone: one ply per node, whatever number of its fields are shown, each lens applied in
  * the order its field was first shown. Call `overrides.commit()` once the frame's fields are set.
  * A target's `show` is the usual caller; one value spread over many nodes calls it per node.
+ *
+ * The fields shown belong to the node under the id now: with none there, nothing is shown, and a
+ * node that took over the id of one whose fields were shown starts with none of them.
  */
-export function showDataField<TData, T>(scene: Pick<DataTargetScene<TData>, 'overrides'>, id: string, lens: DataLens<TData, T>, value: T): void {
+export function showDataField<TData, T>(
+  scene: Pick<DataTargetScene<TData>, 'overrides' | 'get' | 'incarnation'>,
+  id: string,
+  lens: DataLens<TData, T>,
+  value: T,
+): void {
   const table = tables(scene.overrides);
+  const overrides = scene.overrides as PoseOverrides<unknown, unknown>;
+  const nid = id as NodeId;
   let f = table.nodes.get(id);
-  if (!f) table.nodes.set(id, f = { shown: new Map(), ply: {} });
+  if (!scene.get(nid)) {
+    if (f) forget(table, overrides, id, f);
+    return;
+  }
+  const born = scene.incarnation?.(nid);
+  if (f && f.born !== born) {
+    forget(table, overrides, id, f);
+    f = undefined;
+  }
+  if (!f) table.nodes.set(id, f = { shown: new Map(), ply: {}, born });
   f.shown.set(lens.key, { lens: lens as DataLens<unknown, unknown>, value });
-  reshow(scene.overrides as PoseOverrides<unknown, unknown>, id as NodeId, f);
+  reshow(overrides, nid, f);
 }
 
-/** Stops showing node `id`'s field `key`, so its stored value shows again. Answers whether it was shown. */
-export function restDataField(scene: Pick<DataTargetScene<unknown>, 'overrides'>, id: string, key: string): boolean {
+/**
+ * Stops showing node `id`'s field `key`, so its stored value shows again. Answers whether it was
+ * shown. With `of`, only the field shown for that incarnation of the node stops: one an animation
+ * of a node since replaced rests leaves the new node's field alone. Given a scene that answers
+ * `get`, fields shown for a node no longer under the id all stop at once, since none of them is
+ * the present node's.
+ */
+export function restDataField(
+  scene: Pick<DataTargetScene<unknown>, 'overrides'> & Partial<Pick<DataTargetScene<unknown>, 'get' | 'incarnation'>>,
+  id: string,
+  key: string,
+  of?: { readonly incarnation: number | undefined },
+): boolean {
   const table = tables(scene.overrides);
+  const overrides = scene.overrides as PoseOverrides<unknown, unknown>;
+  const nid = id as NodeId;
   const f = table.nodes.get(id);
-  if (!f?.shown.delete(key)) return false;
-  reshow(scene.overrides as PoseOverrides<unknown, unknown>, id as NodeId, f);
+  if (!f || (of && f.born !== of.incarnation)) return false;
+  if (scene.get && (!scene.get(nid) || scene.incarnation?.(nid) !== f.born)) {
+    const had = f.shown.has(key);
+    forget(table, overrides, id, f);
+    return had;
+  }
+  if (!f.shown.delete(key)) return false;
+  reshow(overrides, nid, f);
   if (f.shown.size === 0) table.nodes.delete(id);
   return true;
 }
@@ -114,6 +165,7 @@ export function sceneDataTarget<TData, T>(
   const born = scene.incarnation?.(nid);
   if (held && held.born === born) return held.target as Target<T>;
   held?.drop();
+  sweepAtRest(table, (_key, entry) => !scene.get(entry.node as NodeId));
   /** Whether another node has the id now. */
   const replaced = (): boolean => scene.get(nid) !== undefined && scene.incarnation?.(nid) !== born;
   const own = (): { data: TData } | undefined => (replaced() ? undefined : scene.get(nid));
@@ -121,7 +173,8 @@ export function sceneDataTarget<TData, T>(
   let last = lens.get(scene.get(nid)!.data);
   const mapped = axes ?? lens.axes?.(last) ?? undefined;
   const rest = (): void => {
-    if (restDataField(scene, id, lens.key) && !scene.get(nid) && table.targets.get(name)?.target === target) table.targets.delete(name);
+    restDataField(scene, id, lens.key, { incarnation: born });
+    if (!scene.get(nid) && table.targets.get(name)?.target === target) table.targets.delete(name);
   };
   const drop = (): void => {
     if (dropped) return;
@@ -154,6 +207,6 @@ export function sceneDataTarget<TData, T>(
     },
     publish: publisherOf(scene.overrides),
   });
-  table.targets.set(name, { target: target as Target<unknown>, born, drop });
+  table.targets.set(name, { target: target as Target<unknown>, node: id, born, drop });
   return target;
 }
