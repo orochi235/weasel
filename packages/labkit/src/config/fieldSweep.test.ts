@@ -40,6 +40,24 @@ describe('fieldSweep', () => {
     expect(walk(fieldSweep(f.number(0).range(0, 10).step(5).stops([])))).toEqual([0, 5, 10]);
   });
 
+  it('walks the infinity its slider stops at past an endless end, under its word', () => {
+    const s = fieldSweep(f.number(0).range(0, 10).step(5).endless('never'));
+    expect(walk(s)).toEqual([0, 5, 10, Infinity]);
+    expect(s.label(Infinity)).toBe('never');
+    expect(walk(fieldSweep(f.number(0).range(0, 2).step(1).endless(undefined, 'both')))).toEqual([
+      -Infinity,
+      0,
+      1,
+      2,
+      Infinity,
+    ]);
+    expect(walk(fieldSweep(f.number(1).range(0, 100).stops([1, 10]).endless('off', 'min')))).toEqual([
+      -Infinity,
+      1,
+      10,
+    ]);
+  });
+
   it('takes a step or count for a number that declares neither', () => {
     const node = f.number(0).range(0, 1);
     expect(walk(fieldSweep(node, { count: 3 }))).toEqual([0, 0.5, 1]);
