@@ -37,10 +37,18 @@ export function decodeEntities(text: string, hash = false): string {
 /** `line` less the whitespace at its ends but a no-break space, which an author writes (`&nbsp;`) to keep. */
 export const trimmedLine = (line: string): string => line.replace(/^[^\S\u00a0]+|[^\S\u00a0]+$/g, '');
 
-/** Markup's text, one entry per line: `<br>` breaks a line, other tags are dropped. Each line is a
+/** What a tag holds after its name: quoted strings, which may hold a `>`, and characters other than quotes and `>`. */
+const TAG_REST = String.raw`(?:"[^"]*"|'[^']*'|[^"'>])*`;
+/** A tag: `<`, an optional `/`, a letter right after, then {@link TAG_REST} and `>`. A `<` before a space or a digit,
+ *  as in `x < 10`, opens none. */
+const TAG = new RegExp(String.raw`<\/?[a-z]${TAG_REST}>`, 'gi');
+const COMMENT = /<!--[\s\S]*?-->/g;
+const BREAK = new RegExp(String.raw`<br(?=[\s/>])${TAG_REST}>`, 'gi');
+
+/** Markup's text, one entry per line: `<br>` breaks a line, other tags and comments are dropped. Each line is a
  *  {@link trimmedLine}. */
 export function markupLines(markup: string, hash = false): string[] {
-  const text = markup.replace(/<br(?:\s[^>]*)?\/?>/gi, '\n').replace(/<[^>]*>/g, '');
+  const text = markup.replace(COMMENT, '').replace(BREAK, '\n').replace(TAG, '');
   return decodeEntities(text, hash).split('\n').map(trimmedLine);
 }
 
