@@ -85,14 +85,11 @@
   cursor: not-allowed;
 }
 
-/* A control in the readout (a slider's, or a kit input) sits in the label or the trailing readout, which has dimmed
-   it once already: whatever the held control dims in itself is undone. */
-.row[data-disabled] > .rowLabel > .readout :is(:disabled, [data-disabled], [data-held='disabled']),
-.row[data-disabled] > .rowLabel > .readout :is([data-disabled], [data-held='disabled']) *,
-.row[data-disabled] > .readoutAfter :is(:disabled, [data-disabled], [data-held='disabled']),
-.row[data-disabled] > .readoutAfter :is([data-disabled], [data-held='disabled']) *,
-.row[data-disabled] > .readoutPair > .readoutAfter :is(:disabled, [data-disabled], [data-held='disabled']),
-.row[data-disabled] > .readoutPair > .readoutAfter :is([data-disabled], [data-held='disabled']) * {
+/* A held control in the readout (a slider's, a kit input) sits in the label or trailing readout, dimmed once already. */
+:is(.row[data-disabled] > .rowLabel > .readout, .row[data-disabled] > .readoutAfter, .row[data-disabled] > .readoutPair > .readoutAfter)
+  :is(:disabled, [data-disabled], [data-held='disabled']),
+:is(.row[data-disabled] > .rowLabel > .readout, .row[data-disabled] > .readoutAfter, .row[data-disabled] > .readoutPair > .readoutAfter)
+  :is([data-disabled], [data-held='disabled']) * {
   opacity: 1;
 }
 
