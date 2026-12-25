@@ -494,6 +494,35 @@ describe('StoryTree', () => {
     expect(kit.dataset.emphasis).toBe('low');
   });
 
+  it('opens only the routed library’s folder where two libraries each have one at the path', async () => {
+    const at = (title: string, pkg: string): IndexEntry => ({ ...entry(title, 'Default'), file: `/packages/${pkg}/${title}.stories.tsx` });
+    const routedEntry = at('ui/x', 'a');
+    const stories = [routedEntry, at('x', 'a'), at('ui/Gallery', 'b'), at('Gallery', 'b')];
+    const contribution: LabContribution[] = [
+      { id: 'fg-stories', region: 'sidebar', render: (ctx) => <StoryTree ctx={ctx} index={stories} /> },
+    ];
+    function Scoped() {
+      const { instruments } = useStoryRegistry(stories, { frameUrl: '/frame.html' });
+      return (
+        <Lab instruments={instruments} opening={[]} labChrome={contribution} addTrial={false} storageKey="tree-scope-test" storage={createMemoryAdapter()} />
+      );
+    }
+    history.replaceState(null, '', `/#/${routedEntry.id}`);
+    const libraries = librariesFrom([
+      { path: '/packages/a/', label: 'a' },
+      { path: '/packages/b/', label: 'b' },
+    ]);
+    renderWithIcons(
+      <LibrariesContext.Provider value={libraries}>
+        <Scoped />
+      </LibrariesContext.Provider>,
+    );
+    const treeEl = await screen.findByRole('tree', { name: 'Stories' });
+    expect(within(treeEl).getAllByRole('treeitem', { name: /^ui / })).toHaveLength(2);
+    expect(item(treeEl, 'ui a')).toHaveAttribute('aria-expanded', 'true');
+    expect(item(treeEl, 'ui b')).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('names a route that matches no story', async () => {
     history.replaceState(null, '', `/#/no-such--story`);
     await mount();
