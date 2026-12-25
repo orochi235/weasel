@@ -85,6 +85,9 @@ export function needsDefaultAttribute(program: WgpuProgram, geometry: WgpuGeomet
   return missingInputs(program, geometry).length > 0;
 }
 
+/** The error scopes a pipeline is made under: every error that leaves it invalid. */
+const TRIAL_SCOPES: readonly GPUErrorFilter[] = ['validation', 'out-of-memory', 'internal'];
+
 /** The pipeline a draw of `program` is drawn with, or `null` where the GPU
  *  refused it: an invalid pipeline set on a pass voids the whole submit. One
  *  the GPU has not yet answered for stays in `program.unsettled` until it does. */
@@ -108,7 +111,8 @@ export function ensurePipeline(
     format: target.format, blend, writeMask: state.colorWrite && outputs.has(0) ? ColorWrite.ALL : 0,
   }];
   if (target.hasIds) targets.push({ format: 'rgba8unorm', blend, writeMask: state.ids && outputs.has(1) ? ColorWrite.ALL : 0 });
-  device.pushErrorScope('validation');
+  // An out-of-memory or internal error escapes a validation scope, and a pipeline it voids is as invalid.
+  for (const filter of TRIAL_SCOPES) device.pushErrorScope(filter);
   const made = device.createRenderPipeline({
     layout: program.layout,
     vertex: { module: program.module, entryPoint: program.entries.vertex, buffers },
@@ -121,12 +125,16 @@ export function ensurePipeline(
   });
   const slot = slotFor(made, geometry, target, state);
   program.unsettled.add(made);
-  void device.popErrorScope().then((error) => {
+  // Popped innermost first, then put back in the order they were pushed.
+  const popped = TRIAL_SCOPES.map(() => device.popErrorScope()).reverse();
+  void Promise.all(popped).then((found) => {
     program.unsettled.delete(made);
-    if (!error) return;
-    program.refusePipeline(slot, error.message);
-    // Handed on as the scope found it, so a listener for uncaptured errors still hears it.
-    if (typeof GPUUncapturedErrorEvent !== 'undefined') device.dispatchEvent(new GPUUncapturedErrorEvent('uncapturederror', { error }));
+    const errors = found.filter((e): e is GPUError => e !== null);
+    if (errors.length === 0) return;
+    program.refusePipeline(slot, errors[0].message);
+    // Handed on as the scopes found them, so a listener for uncaptured errors still hears each.
+    if (typeof GPUUncapturedErrorEvent === 'undefined') return;
+    for (const error of errors) device.dispatchEvent(new GPUUncapturedErrorEvent('uncapturederror', { error }));
   }, () => { program.unsettled.delete(made); });
   program.pipelines.set(key, slot);
   return made;

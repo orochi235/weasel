@@ -43,8 +43,8 @@ export interface FakeGpuDevice {
   present(): void;
   /** Reject every later `mapAsync`, as a lost or destroyed device does. */
   failMaps: boolean;
-  /** Report a validation error for every later pipeline made. */
-  failPipelines: boolean;
+  /** Report an error for every later pipeline made: a validation error for `true`, else one of the filter named. */
+  failPipelines: boolean | GPUErrorFilter;
   /** Report a compile error for every later shader module made, and refuse every pipeline made from one. */
   failModules: boolean;
 }
@@ -62,7 +62,9 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     mappings.abortPending();
     settleLost({ reason, message });
   };
-  const state = { failMaps: false, failPipelines: false, failModules: false };
+  const state: { failMaps: boolean; failPipelines: boolean | GPUErrorFilter; failModules: boolean } = {
+    failMaps: false, failPipelines: false, failModules: false,
+  };
   const mappings = fakeMappings(() => (isLost || state.failMaps ? 'lost' : null));
   const { raise, ...errors } = fakeErrors();
 
@@ -124,7 +126,10 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
       return { broken: state.failModules, getCompilationInfo: () => Promise.resolve({ messages }) };
     },
     createRenderPipeline: (desc: GPURenderPipelineDescriptor) => {
-      if (state.failPipelines || (desc.vertex.module as { broken?: boolean }).broken) raise('validation', { message: 'invalid pipeline' });
+      if ((desc.vertex.module as { broken?: boolean }).broken) raise('validation', { message: 'invalid pipeline' });
+      else if (state.failPipelines) {
+        raise(state.failPipelines === true ? 'validation' : state.failPipelines, { message: 'invalid pipeline' } as GPUError);
+      }
       return { getBindGroupLayout: () => ({}) };
     },
     ...errors,

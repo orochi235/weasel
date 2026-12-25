@@ -54,6 +54,14 @@ describe('a custom program replaced on WebGPU', () => {
     expect(vi.mocked(console.error).mock.calls[0][0]).toContain('"fx"');
   });
 
+  it.each(['out-of-memory', 'internal'] as const)('keeps its predecessor drawing when a pipeline fails with %s', async (filter) => {
+    const { fake, frame, working } = await drawing();
+    fake.failPipelines = filter;
+    registerProgram('fx', source('vec4f(0.5)'), { replace: true });
+    for (let i = 0; i < 4; i++) expect(await frame()).toBe(working);
+    expect(console.error).toHaveBeenCalledTimes(1);
+  });
+
   it('reports a source that fails its first compile once', async () => {
     const { fake, frame } = await drawing();
     _resetProgramRegistryForTests();

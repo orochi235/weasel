@@ -93,6 +93,26 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     error.mockRestore();
   });
 
+  it.each(['out-of-memory', 'internal'] as const)('stops drawing with it after a %s error too, which a validation scope misses', async (filter) => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const program = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
+    const vertices = gpu.createBuffer('vertex', new Float32Array(6), 'static');
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [{ buffer: vertices, stride: 8, attributes: [{ location: 0, components: 2, offset: 0 }] }],
+      indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+    });
+    fake.failPipelines = filter;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    drawOnce(gpu, program, geometry);
+    await new Promise((r) => setTimeout(r, 0));
+    fake.passCalls.length = 0;
+    drawOnce(gpu, program, geometry);
+    expect(fake.passCalls.filter(([m]) => m === 'drawIndexed' || m === 'setPipeline')).toEqual([]);
+    error.mockRestore();
+  });
+
   it('still draws with its other pipelines once one of them is refused', async () => {
     const fake = fakeGpuDevice();
     fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
