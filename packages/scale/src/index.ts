@@ -18,4 +18,5 @@ export {
 export { bandScale, type BandScale, type BandScaleOptions } from './band';
 export { timeScale, formatInstant, type TimeScale, type TimeScaleOptions, type TimeUnit } from './time';
 export { ordinalScale, type OrdinalScale, type OrdinalScaleOptions } from './ordinal';
+export { rampScale, type RampScale, type RampScaleOptions } from './rampScale';
 export { polarScale, type PolarScale, type PolarScaleOptions } from './polar';
