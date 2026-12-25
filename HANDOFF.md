@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merging weasel by hand (2026-12-25, msb account): the ninth batch landed, the tenth is open, start here
+## Merging weasel by hand (2026-12-25, msb account): the tenth batch landed, the eleventh is open, start here
 
 Mike, word for word:
 
@@ -13,28 +13,26 @@ Mike, word for word:
 - 2026-12-25 ~00:06 "y", to pushing `main` once the second batch landed. That is pushed; the yes does not cover the third or later.
 - ~00:35 "keep things flowing"
 
-**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 8 after the ninth
-(1776 to 1778 are new). Two of the 8 are 1705's old `-b1` and `-b2`, which never merge.
+**The number this moves:** scour branches not on `main`, `git branch --no-merged main | grep -c ' scour17'`: 27 before the fifth batch, 7 after the tenth
+(1777 to 1779 are new). Two of the 7 are 1705's old `-b1` and `-b2`, which never merge.
 
 **On `main`, not pushed:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
-1768), the eighth (aa48514a83: 1769, 1770, and 1771), and the ninth (e44b553343: 1772 and 1774), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
+1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), and the tenth (24f7c10298: 1773 and 1776), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
 
 **Waiting on Mike:** whether to push `main` (asked at ~00:55 and in every report since), 1770's D13 (should draw-style XML warn that a header band and its dividers are lost,
 draw them, or stay silent as DOT and Mermaid do), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
 1759 D4 and D20, and 1762's two.
 
-**Tenth batch:** `batch/2026-12-25-hand10`, in `.worktrees/batch-2026-12-25-hand10`, holds 1776 (called at ed8a43b910) and one fix on top, 541b0b9cf4: 1776 failed `check:listener-sets` in
-core's `keyState.ts`. Its changed jsdom tests and core's generated files are good; it changes no browser or property test. **Its gate has not been green yet**: the only run failed that one check, so run `pre10.sh gate` again.
-- **1773** is being held for. It was called at 968401db1f, conflicted with 1771 in seven labkit files, and was repaired by merging `main` in at 89ce4d5068; "Weasel skulkr guided fix drives" calls it again
-  when its last fleet job reports. Merge it, run every preflight job, then the halves. If it goes red or is late past ~07:10, run 1776 alone.
-- Later calls go in the eleventh: 1775 (green, held for a perf repair of the recording comparison), 1763, 1777, and 1778. 1773's `over-outside-write-wins` changeset is major: `LabOver.set` must have updated `values` by the commit its call lands in.
+**Eleventh batch:** `batch/2026-12-25-hand11`, in `.worktrees/batch-2026-12-25-hand11`, holds 1778 (called at 5076b59a2c). Its preflight started at bc27b477be, ~06:41. 1775 (held for a perf repair of the
+recording comparison), 1763, 1777, and 1779 join when "Weasel skulkr guided fix drives" calls them, which it now does only after root eslint, `check:listener-sets`, and `checks:gate` pass.
 
-S9 = `/private/tmp/claude-501/s/335352829493/scratchpad/`; S0 = `/private/tmp/claude-501/s/928290618151/scratchpad/`.
-`$S9/mergeall10.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S9/half10.sh <name> <command...>` runs a command there with `$S9/<name>.log` and `.exit`;
-`$S9/pre10.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `$S9/r10.sh <name> <expect> <dir> <command>` runs one fleet job and prints its failures;
-`$S9/start-halves10.sh` starts both halves detached; `$S9/watch.sh $S9 half10.sh hand10-full hand10-postbuild`, under a Monitor, prints each new failure and then the exits. Read a gate's `.exit` file or its `checks:gate:` line, never the exit code of a command chained after it: on 2026-12-25 a trailing `grep` hid a red gate. For the
-next batch, copy them with `sed s/hand10/hand11/g`. `checks:gate` goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own.
-A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r10.sh`, but not while a run of the batch is going, since it ships the working tree.
+S = `/private/tmp/claude-501/s/650961521726/scratchpad/`, which holds the eleventh's scripts.
+`$S/mergeall11.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S/half11.sh <name> <command...>` runs a command there with `$S/<name>.log` and `.exit`;
+`$S/pre11.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `NODE="--node studio" $S/r11.sh <name> <expect> <dir> <command>` runs one fleet job, on a named node if given, and prints its failures;
+`$S/start-halves11.sh` starts both halves detached; `$S/watch.sh $S half11.sh hand11-full hand11-postbuild`, under a Monitor, prints each new failure and then the exits. Read a job's `.exit` file, never the exit code of a script or a `grep` that ran after it. For the
+next batch, copy them with `sed s/hand11/hand12/g`. `checks:gate` goes to keiei (`--node keiei`), after a vitest start: teitou fails four of its checks for reasons of its own. The full half goes the other way: on keiei it ran at 25 tests a second, and on teitou
+(`npm run test:fleet -- HEAD --node teitou`) the whole of it, 27,447 tests, took 5.6 minutes. `check:unnameable` runs only in the post-build half, so a type declared but not exported shows up there first.
+A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r11.sh`, but not to a node a run of the batch is on, since it ships the working tree. An `index.lock` that is empty, minutes old, and held by no process (`lsof`) was left by a killed git and can be removed.
 
 **For the report to Mike, the breaking changes a release would carry:** `LodSkips.rungOf` names every rung but full (1767, on `main`); `ViewMarkerHost.canSetAim` is required
 (1764), and `TimeScale.tickUnit` is required, a backward or fractional packet field throws, and a gantt date-format change that would lose information is refused (1768), both on `main`
@@ -42,8 +40,10 @@ since the seventh; three from 1770, each refusing input that used to import: seq
 statement, and an xychart list that leaves a quote open; two from 1769: `SCORE_CUES` and
 `SCORE_MODES` are frozen, and `engine.stream` throws on a `crossOrigin` given with a media element; and one from 1771: `panelKey` answers differently for ids holding `:`, with no migration of
 stored panels; one from 1772: a number typed past an `endless` end stays finite, and readouts commit once typing pauses; and two from 1774: a lens sample names the document its point is in, and
-`LensRegionProps` takes `render` or `sceneView`, never both. 1776, in the tenth, adds five: `createViewportLayer` requires `data` when the canvas's data type isn't one its layers draw, `AimRect` is axis-aligned, the surface publishing a shared pointer no longer
-follows listener order, `pageShown` answers the fitted page first, and `dropRegion` gets a turned container's upright bounds. Their changesets say major. The release level is his call.
+`LensRegionProps` takes `render` or `sceneView`, never both. 1776, in the tenth, added five: `createViewportLayer` requires `data` when the canvas's data type isn't one its layers draw, `AimRect` is axis-aligned, the surface publishing a shared pointer no longer
+follows listener order, `pageShown` answers the fitted page first, and `dropRegion` gets a turned container's upright bounds. One from 1773: `LabOver.set` must have updated `values`
+by the commit its call lands in, and a store that lands later reads its old value until then. 1778, in the eleventh, adds two: a grid `Sequence` refuses `caption` and `layout` in its types, and a `ReorderHandle` whose
+ancestor moves it advertises those keys only when told through `ancestorNudges`. Their changesets say major. The release level is his call.
 
 **Next, for each batch:**
 
@@ -52,8 +52,8 @@ follows listener order, `pageShown` answers the fitted page first, and `dropRegi
    "this run is void". Fix a failure, commit, and confirm with `npm run test:fleet -- HEAD --since <the tip that ran>`. Say `HEAD`: given a sha, the runner sees no
    branch and selects every test. A change to a fleet trigger file, or to `package-lock.json`, selects everything too.
 3. Green: from the main checkout, on `main`, `git merge --no-ff` the batch. Do not push.
-4. Ledgers, from the main checkout: `node $S9/record.mjs $S9/ledger-bak <runs>` previews, `--write` saves; then `skulkr scour land --hand --dry --tenant weasel`, which should
-   list those runs, then without `--dry`. `$S9/record.mjs` keeps a backup of each record in the directory it is handed, and reads a fix its branch reverted as a question or not fixed, which skulkr's own `--hand` landing misses.
+4. Ledgers, from the main checkout: `node $S/record.mjs $S/ledger-bak <runs>` previews, `--write` saves (a branch that merged `main` in counts main's commits too: set `commits` in its `record.json` to its own); then `skulkr scour land --hand --dry --tenant weasel`, which should
+   list those runs, then without `--dry`. `$S/record.mjs` keeps a backup of each record in the directory it is handed, and reads a fix its branch reverted as a question or not fixed, which skulkr's own `--hand` landing misses.
 5. Remove the batch's worktree and branch, and tell the guided session.
 
 **Traps met.** A filling canvas reports a measured 0 × 0 to `onResize` since 1764, so a jsdom test of anything that reads it stubs the canvas's
