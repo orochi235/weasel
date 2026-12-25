@@ -8933,3 +8933,10 @@ Calls the lanes made without a ruling:
   caller's rounding and an update still pending from `onBlur` reach the form. A required field showing `12` it has not
   committed now submits 12 rather than blocking. `NumberField` commits its text the same way on submit
   (NumberField_1 D23, D29).
+
+## Audit scour fix 1789 (2026-12-25): sequence fragments
+
+- 2026-12-25 (departs from the ruling, scour fix 1789): a sequence fragment or box with no colors of its own keeps a
+  solid border 1 unit wide, a default under its own colors, rather than taking the theme container's width and dash.
+  The ruling said to draw them as the merged style holds them, but the theme's container is dashed, so every unstyled
+  fragment would have turned dashed. Dividers stay dashed, at the border's width (diagram.sequence.tools D10, D17).
