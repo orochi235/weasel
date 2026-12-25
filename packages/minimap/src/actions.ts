@@ -4,7 +4,7 @@
  * `rootView`, the main camera; `view` is the minimap's own camera, which only
  * the touch pinch reads, to find the world point between its fingers.
  */
-import { defineAction, resolveParams, type Action, type InvocationCtx, type OngoingHandle, type Tool } from '@weasel-js/routing';
+import { bindAction, defineAction, resolveParams, type Action, type InvocationCtx, type OngoingHandle, type Tool } from '@weasel-js/routing';
 import {
   isViewMarkerHit, viewScreenToWorld, viewWorldToScreen, wheelZoomFactor, zoomAt, type TargetPredicate, type View, type ViewApi, type ZoomClampOptions,
 } from '@weasel-js/core';
@@ -233,10 +233,10 @@ export function minimapBindings(id: string, zoom: boolean, views?: readonly stri
     { spec: { kind: 'drag', target: { kindOf: OFF_MARKERS } }, actionId: MINIMAP_PAN_ACTION_ID, opts: { id: `${id}.drag`, ...scope } },
     // A trackpad pinch arrives as ctrl+wheel, which a bare-wheel spec rejects, and in Safari as WebKit's pinch.
     ...(zoom ? [
-      { spec: { kind: 'wheel' as const }, actionId: MINIMAP_ZOOM_ACTION_ID, opts: { id: `${id}.wheel`, ...zoomScope } },
-      { spec: { kind: 'wheel' as const, mods: { ctrl: true } }, actionId: MINIMAP_ZOOM_ACTION_ID, opts: { id: `${id}.trackpad`, ...zoomScope } },
-      { spec: { kind: 'pinch' as const }, actionId: MINIMAP_ZOOM_ACTION_ID, opts: { id: `${id}.pinch`, ...zoomScope } },
-      { spec: { kind: 'multiTouch' as const, fingers: 2 }, actionId: MINIMAP_TOUCH_ZOOM_ACTION_ID, opts: { id: `${id}.multiTouch`, ...zoomScope } },
+      bindAction({ kind: 'wheel' }, MINIMAP_ZOOM_ACTION_ID, { id: `${id}.wheel`, ...zoomScope }),
+      bindAction({ kind: 'wheel', mods: { ctrl: true } }, MINIMAP_ZOOM_ACTION_ID, { id: `${id}.trackpad`, ...zoomScope }),
+      bindAction({ kind: 'pinch' }, MINIMAP_ZOOM_ACTION_ID, { id: `${id}.pinch`, ...zoomScope }),
+      bindAction({ kind: 'multiTouch', fingers: 2 }, MINIMAP_TOUCH_ZOOM_ACTION_ID, { id: `${id}.multiTouch`, ...zoomScope }),
     ] : []),
   ];
 }
