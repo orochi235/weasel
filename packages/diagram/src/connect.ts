@@ -31,13 +31,13 @@ import {
   type Vec2,
 } from '@weasel-js/core';
 import { isDev } from '@weasel-js/registry';
-import { createTargets, DEFAULT_SNAP_RADIUS, isBodyEnd, type ConnectEnd } from './connectTargets';
+import { createTargets, DEFAULT_SNAP_RADIUS, edgeEndOf, isBodyEnd, type ConnectEnd } from './connectTargets';
 import { DEFAULT_EDGE_STYLE } from './dataStyles';
-import { EDGE_DERIVE_PATH, ROUTERS, resolveRouter, type edgeDerivePath, type Router } from './edge';
+import { EDGE_DERIVE_PATH, ROUTERS, edgeRouteOptionsOf, type edgeDerivePath, type Router } from './edge';
 import { firstSight } from './firstSight';
 import { edgeStrokeOf } from './edgeStroke';
 import type { FrameOptions } from './layoutFrame';
-import type { DiagramEdge, EdgeEnd } from './edgeTrait';
+import type { DiagramEdge } from './edgeTrait';
 import { PORT_AFFORDANCE_KIND, portScratchOf, type ParticipantSource } from './portAffordance';
 import type { DiagramNodeReader } from './trait';
 import type { Port } from './types';
@@ -120,12 +120,14 @@ export interface ConnectActionOptions<TPose> extends FrameOptions<TPose> {
    *  Ignored when `commit` is given. */
   edgeStroke?: Stroke;
   /**
-   * The `derivePath` the default commit gives the edge. Default
-   * {@link EDGE_DERIVE_PATH}, which draws with the shipped `ROUTERS` on the pose's
-   * own plane. With `routers` or `frame`, pass the one built over them
-   * (`edgeDerivePath({ routers, frame })`) and registered in the scene's
-   * registry, so the edge draws as its preview did and survives `toJSON`; without
-   * one, development warns. Ignored when `commit` is given.
+   * The `derivePath` the committed edge is drawn with, and what the preview routes
+   * with. Default {@link EDGE_DERIVE_PATH}, which draws with the shipped `ROUTERS`
+   * on the pose's own plane, reads the trait off `data.diagram`, and resolves a body
+   * end among all of a shape's ports. With `routers`, `frame`, `read` or `showsPort`,
+   * pass the one built over them (`edgeDerivePath({ routers, frame, read, showsPort })`)
+   * and registered in the scene's registry, so the edge draws as its preview did and
+   * survives `toJSON`; without one, development warns. The default commit gives the
+   * edge this path; a `commit` of its own should draw the edge with it too.
    */
   edgeDerivePath?: ReturnType<typeof edgeDerivePath<TPose>>;
 }
@@ -229,22 +231,29 @@ export function commitEdgeToScene(
   });
 }
 
-/** A body end names no port, so the edge resolves the facing one. */
-export function edgeEndOf(end: ConnectEnd): EdgeEnd {
-  return isBodyEnd(end) ? {} : { port: end.id };
-}
+export { edgeEndOf };
 
 const unwarned = firstSight();
 
-/** In dev, warns once per action id that its preview reads `routers` or `frame` while the
- *  default commit's `EDGE_DERIVE_PATH` reads neither, so the edge redraws on release. */
-function warnUnmatchedCommit(id: string, opts: Pick<ConnectActionOptions<unknown>, 'routers' | 'frame'>): void {
+/** The options the preview reads that the default commit's `EDGE_DERIVE_PATH` does not, by name. */
+function unmatchedOptions(opts: Pick<ConnectActionOptions<unknown>, 'routers' | 'frame' | 'read' | 'showsPort'>): string[] {
+  const out: string[] = [];
+  if (opts.routers !== undefined && opts.routers !== ROUTERS) out.push('`routers`');
+  if (opts.frame !== undefined) out.push('`frame`');
+  if (opts.read !== undefined) out.push('`read`');
+  if (opts.showsPort !== undefined) out.push('`showsPort`');
+  return out;
+}
+
+/** In dev, warns once per action id that its preview reads `routers`, `frame`, `read` or `showsPort` while the
+ *  default commit's `EDGE_DERIVE_PATH` reads none of them, so the edge redraws on release, or draws nothing. */
+function warnUnmatchedCommit(id: string, opts: Pick<ConnectActionOptions<unknown>, 'routers' | 'frame' | 'read' | 'showsPort'>): void {
   if (!isDev()) return;
-  const routers = opts.routers !== undefined && opts.routers !== ROUTERS;
-  if ((!routers && opts.frame === undefined) || !unwarned(id)) return;
+  const unmatched = unmatchedOptions(opts);
+  if (unmatched.length === 0 || !unwarned(id)) return;
   console.warn(
-    `@weasel-js/diagram: connect action "${id}" previews with its ${routers ? '`routers`' : '`frame`'} but commits `
-    + 'EDGE_DERIVE_PATH, which reads neither; pass `edgeDerivePath` built over them, or `commit`',
+    `@weasel-js/diagram: connect action "${id}" previews with its ${unmatched.join(', ')} but commits `
+    + 'EDGE_DERIVE_PATH, which reads none of them; pass `edgeDerivePath` built over them, or `commit`',
   );
 }
 
@@ -261,15 +270,17 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
   } = opts;
   const stroke = opts.edgeStroke;
   const derivePath = opts.edgeDerivePath as ReturnType<typeof edgeDerivePath> | undefined;
-  if (opts.commit === undefined && derivePath === undefined) warnUnmatchedCommit(id, opts);
+  if (opts.commit === undefined && derivePath === undefined) warnUnmatchedCommit(id, opts as Parameters<typeof warnUnmatchedCommit>[1]);
   const commit = opts.commit
     ?? ((edge: PendingEdge, ctx: InvocationCtx) => commitEdgeToScene(edge, ctx, {
       ...(stroke ? { stroke } : {}),
       ...(derivePath ? { derivePath } : {}),
     }));
-  const routers = opts.routers ?? ROUTERS;
-  const route = resolveRouter({ router: routerKey }, routers).router;
-  const targets = createTargets({ ...opts, canConnect, snapRadius, bodies: opts.bodies ?? false });
+  // Routed with the options the edge will be drawn with, so the preview is the committed edge.
+  const drawnWith = derivePath === undefined ? null : edgeRouteOptionsOf<TPose>(derivePath);
+  const targets = createTargets({
+    ...opts, canConnect, snapRadius, bodies: opts.bodies ?? false, ...(drawnWith !== null ? { route: drawnWith } : {}),
+  });
 
   /** What the press starts from: the pressed port, else — with
    *  `startFrom: 'body'` — the body under the pointer. */
@@ -308,7 +319,8 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
           overlay(): readonly OngoingOverlay[] | null {
             if (!scratch.open) return null;
             // How a connector reads belongs to whatever surface paints the role.
-            return targets.overlays(route, scratch.from, scratch.current, scratch.deps.view);
+            const edge: DiagramEdge = { from: edgeEndOf(scratch.from), to: {}, router: routerKey };
+            return targets.overlays(edge, scratch.from, scratch.current, scratch.deps.view);
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             scratch.open = false;

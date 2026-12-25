@@ -8,9 +8,9 @@
 import { refusalOf, type DerivedDep, type DropVerdict, type OngoingOverlay } from '@weasel-js/core';
 import { rotatePoint, type Vec2 } from '@weasel-js/core/math';
 import { pathContainsPoint, rectContainsPoint, type Rect } from '@weasel-js/geom';
-import { endAims, resolveEnd, type Router } from './edge';
+import { edgeRouter, endAims, resolveEnd, resolveRouter, type EdgeRouteOptions } from './edge';
 import { centerOfBounds, frameFor } from './layoutFrame';
-import { diagramEdgeOf } from './edgeTrait';
+import { diagramEdgeOf, type DiagramEdge, type EdgeEnd } from './edgeTrait';
 import { diagramClusterOf } from './clusterBox';
 import { diagramLabelOf } from './labelTrait';
 import { outlinePath } from './outline';
@@ -33,6 +33,11 @@ export type ConnectEnd = Port | BodyEnd;
 /** Whether a connect end lands on a node's body rather than a port. */
 export function isBodyEnd(end: ConnectEnd): end is BodyEnd {
   return (end as { kind?: unknown }).kind === 'body';
+}
+
+/** The edge end a connect end becomes: a body end names no port, so the edge resolves the facing one. */
+export function edgeEndOf(end: ConnectEnd): EdgeEnd {
+  return isBodyEnd(end) ? {} : { port: end.id };
 }
 
 /** A body under the pointer, and the participant it belongs to. */
@@ -103,6 +108,10 @@ export interface TargetOptions<TPose> extends PortsOptions<TPose> {
   showsPort?: (port: Port) => boolean;
   snapRadius: number;
   bodies: boolean;
+  routers?: EdgeRouteOptions<TPose>['routers'];
+  /** What the committed edge is routed with, so the preview draws what a release makes. Default these options'
+   *  own `frame`, `read`, `routers` and `showsPort`. */
+  route?: EdgeRouteOptions<TPose>;
 }
 
 /** What the pointer is over: an end a connect may land on, or one that
@@ -124,14 +133,13 @@ export function createTargets<TPose>(opts: TargetOptions<TPose>) {
    * shape outlined refused and the reason at the pointer.
    */
   function overlays(
-    route: Router,
+    edge: DiagramEdge,
     fixed: ConnectEnd,
     at: Vec2,
     view: ConnectView,
     moving: 'from' | 'to' = 'to',
-    waypoints: readonly Vec2[] = [],
   ): OngoingOverlay[] {
-    const points = preview(route, fixed, at, view, moving, waypoints);
+    const points = preview(edge, fixed, at, view, moving);
     const hit = landing(fixed, at, view);
     const run: OngoingOverlay[] = points.length < 2 ? [] : [{ kind: 'polyline', points, role: hit?.refuse != null ? 'refused' : 'connector' }];
     if (hit === null || hit.refuse === null) return run;
@@ -144,6 +152,12 @@ export function createTargets<TPose>(opts: TargetOptions<TPose>) {
 function createResolver<TPose>(opts: TargetOptions<TPose>) {
   const frame = frameFor(opts);
   const portOpts: PortsOptions<TPose> = { frame, ...(opts.read ? { read: opts.read } : {}) };
+  const routeOpts: EdgeRouteOptions<TPose> = opts.route ?? {
+    ...portOpts,
+    ...(opts.routers ? { routers: opts.routers } : {}),
+    ...(opts.showsPort ? { showsPort: opts.showsPort } : {}),
+  };
+  const routeEdge = edgeRouter(routeOpts);
 
   /** The ports a connect may glue an end on `participant` to: those `showsPort` lets show. */
   function shownPorts(node: unknown, pose: TPose): Port[] {
@@ -211,40 +225,40 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
   }
 
   /**
-   * The run an edge would take with `fixed` at one end and the other released
-   * at `at`: snapped to the target there, else to the bare point, which as a
-   * port with no facing a router aims straight at. `moving` says which end of
-   * the edge the pointer carries, so the run is routed in the edge's direction,
-   * through `waypoints` in that direction, each end aimed as `endAims` aims a
-   * committed edge's.
+   * The run `edge` would take with `fixed` at one end and its `moving` end
+   * released at `at`. Over an end it may land on, that is the committed edge:
+   * `edge` with the moving end replaced, routed as `edgeRouter` routes it over
+   * the two participants, self-loops and all. Over nothing, the run goes to the
+   * bare point, as a port with no facing a router aims straight at.
    */
   function preview(
-    route: Router,
+    edge: DiagramEdge,
     fixed: ConnectEnd,
     at: Vec2,
     view: ConnectView,
     moving: 'from' | 'to' = 'to',
-    waypoints: readonly Vec2[] = [],
   ): readonly Vec2[] {
     const landed = landing(fixed, at, view)?.end ?? null;
     const fixedPart = participantOf(fixed.nodeId);
-    const landedPart = landed === null ? undefined : participantOf(landed.nodeId);
+    const dep = (p: ParticipantPose<TPose>) => ({ node: p.node, pose: p.pose }) as unknown as DerivedDep<TPose>;
+    if (landed !== null) {
+      const landedPart = participantOf(landed.nodeId);
+      if (fixedPart === undefined || landedPart === undefined) return [];
+      const trait: DiagramEdge = { ...edge, [moving]: edgeEndOf(landed) };
+      const deps = moving === 'to' ? [dep(fixedPart), dep(landedPart)] : [dep(landedPart), dep(fixedPart)];
+      return routeEdge({ data: { diagram: trait } }, deps)?.points ?? [];
+    }
+    const waypoints = edge.waypoints ?? [];
     const fixedBox = fixedPart === undefined ? undefined : frame.box(fixedPart.pose);
-    const landedBox = landedPart === undefined ? undefined : frame.box(landedPart.pose);
     const fixedCenter = fixedBox === undefined ? fixed.point : centerOfBounds(fixedBox);
-    const landedCenter = landedBox === undefined ? landed?.point ?? at : centerOfBounds(landedBox);
-    const aims = moving === 'to'
-      ? endAims(fixedCenter, landedCenter, waypoints)
-      : endAims(landedCenter, fixedCenter, waypoints);
-    const [fixedAim, landedAim] = moving === 'to' ? [aims.from, aims.to] : [aims.to, aims.from];
-    const free = landed === null
-      ? { id: '', nodeId: '', point: at, normal: null }
-      : portFor(landed, landedAim, landedPart);
-    const anchored = portFor(fixed, fixedAim, fixedPart);
-    if (free === null || anchored === null) return [];
+    const aims = moving === 'to' ? endAims(fixedCenter, at, waypoints) : endAims(at, fixedCenter, waypoints);
+    const anchored = portFor(fixed, moving === 'to' ? aims.from : aims.to, fixedPart);
+    if (anchored === null) return [];
+    const free: Port = { id: '', nodeId: '', point: at, normal: null };
+    const route = resolveRouter(edge, routeOpts.routers).router;
     return moving === 'to'
-      ? route({ from: anchored, to: free, waypoints, fromBox: fixedBox, toBox: landedBox })
-      : route({ from: free, to: anchored, waypoints, fromBox: landedBox, toBox: fixedBox });
+      ? route({ from: anchored, to: free, waypoints, fromBox: fixedBox })
+      : route({ from: free, to: anchored, waypoints, toBox: fixedBox });
   }
 
   /** The box of `nodeId`'s participant on the plane, or `null`. */

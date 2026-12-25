@@ -24,6 +24,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Audit scour fix 1726 (2026-12-24): diagram connectors
+
+- 2026-12-24 (the ruling's direction, scour fix 1726): a connect that filters ports with `showsPort` keeps the filter,
+  and the drawn edge honors it: `EdgeRouteOptions.showsPort` filters the ports an end naming none (self-loops
+  included) resolves among, and `diagramScene` takes the host's `edgeDerivePath` built over it. Dropping the filter
+  from the preview was the alternative, which would let a body end land on a port the affordance hides.
+
 ## Audit scour fix 1706 (2026-12-24): path edit's anchors and handles
 
 - 2026-12-24 (the ruling's direction, scour fix 1706): a drag that commits a whole path from its press-time copy

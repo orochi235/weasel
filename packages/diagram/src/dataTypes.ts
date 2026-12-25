@@ -4,6 +4,7 @@
 import type { AddNodeSpec, MarkerRef, Page, PageLayoutOptions, PoseComposition, RectPose, Stroke, StrokeTrim } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import type { BodySpec, MeasureRowText, Row } from './body';
+import type { edgeDerivePath } from './edge';
 import type { DiagramEdge } from './edgeTrait';
 import type { DiagramAnchor } from './clusterBox';
 import type { DiagramLabel } from './labelTrait';
@@ -302,6 +303,11 @@ export interface DiagramSceneOptions<TLayer extends string = 'main'> {
   layoutOptions?: LayoutOptions;
   /** Default `'bezier'`. */
   router?: DiagramRouter;
+  /** The `derivePath` every edge is drawn with. Default `EDGE_DERIVE_PATH`, which routes over all of a shape's
+   *  ports with the shipped routers. A host whose connect reads its own `showsPort`, `read` or `routers` passes the
+   *  `edgeDerivePath(...)` built over them here and to the connect, registered in its scene's registry, so a body
+   *  end is drawn to the port its preview showed. */
+  edgeDerivePath?: ReturnType<typeof edgeDerivePath<RectPose>>;
   /** The text style rows fall back on. Default 12px sans-serif. */
   font?: { fontFamily: string; fontSize: number };
   /** Measures one run of text. Default an estimate from character count, so
