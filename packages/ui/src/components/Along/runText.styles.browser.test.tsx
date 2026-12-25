@@ -123,7 +123,8 @@ test('keeps a text shadow on the curved copy only, and gives a label its style b
   const label = getByTestId('label');
   expect(getComputedStyle(label).textShadow).toBe('none');
   expect(getComputedStyle(copyOf(label)).textShadow).toBe(shadow);
-  expect(getComputedStyle(getByTestId('child')).textShadow).toBe(shadow);
+  // The child's own text is bent too, so its shadow goes to its own copy.
+  expect(getComputedStyle(copyOf(getByTestId('child'))).textShadow).toBe(shadow);
   const text = label.firstChild as Text;
   unmount();
   expect(label.style.textShadow).toContain('3px 3px');
