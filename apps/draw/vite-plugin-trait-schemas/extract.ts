@@ -35,15 +35,17 @@ export function isWatched(watched: readonly string[], file: string): boolean {
 
 const EXPORTS_INVENTORY = 'packages/core/exports.inventory.json';
 
-export function extractTraitSchemas(repoRoot: string): TraitSchemaIndex {
+/** The files the extractors start from, repo-relative; the program holds these and what they import. */
+export const SCHEMA_ENTRIES: readonly string[] = [SHAPES_SOURCE, OPS_BARREL, GESTURE_SPEC_FILE, NODE_ENTRY];
+
+export function extractTraitSchemas(repoRoot: string, entries: readonly string[] = SCHEMA_ENTRIES): TraitSchemaIndex {
   // Not the root tsconfig's file list, every app and package: the same index from it took 3.4 GB of heap and 9-12 s
   // where the entries' imports take 0.5 GB and 2 s, in the vitest process serving this module (2026-12-14).
   const project = new Project({ tsConfigFilePath: resolve(repoRoot, 'tsconfig.json'), skipAddingFilesFromTsConfig: true });
-  // The files the extractors start from; the program holds these and what they import.
-  for (const rel of [SHAPES_SOURCE, OPS_BARREL, GESTURE_SPEC_FILE, NODE_ENTRY]) {
-    project.addSourceFileAtPath(resolve(repoRoot, rel));
-  }
-  project.resolveSourceFileDependencies();
+  // An entry that cannot be read (renamed or removed mid-refactor) costs only the surfaces that need it: their
+  // extractors find it missing inside `safe` below, and the rest of the index is still served.
+  for (const rel of entries) safe(`entry ${rel}`, () => project.addSourceFileAtPath(resolve(repoRoot, rel)));
+  safe('entry imports', () => project.resolveSourceFileDependencies());
 
   // Each surface is extracted on its own so a failure in one doesn't blow up
   // the others.

@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { resolve } from 'node:path';
 import { Project } from 'ts-morph';
 import type { TraitSchemaIndex } from '../src/dev/traitSchemas.types.ts';
 import { existsSync } from 'node:fs';
-import { extractTraitSchemas, isWatched, watchedFilesFor } from './extract.ts';
+import { SCHEMA_ENTRIES, extractTraitSchemas, isWatched, watchedFilesFor } from './extract.ts';
 import { extractOps } from './extract-ops.ts';
 import { GESTURE_CATALOG_KEYS } from '../src/dev/registryEntries.ts';
 
@@ -23,6 +23,23 @@ describe('extractTraitSchemas', () => {
     expect(index.node.source.file).toBe('packages/core/src/core/scene/nodeTypes.ts');
     expect(index.node.source.line).toBeGreaterThan(1);
   });
+});
+
+describe('a missing entry', () => {
+  it('costs only the surfaces that read it, not the whole index', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const gone = 'packages/gestures/src/ui/renamedAway.ts';
+      const partial = extractTraitSchemas(repoRoot, [...SCHEMA_ENTRIES.filter((rel) => !rel.startsWith('packages/gestures/')), gone]);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(gone));
+      expect(Object.keys(partial.shapes)).toContain('rect');
+      expect(Object.keys(partial.ops)).toContain('createInsertOp');
+      expect(partial.node.kinds).toEqual(['mark', 'group']);
+      expect(Object.keys(partial.exports).length).toBeGreaterThan(0);
+    } finally {
+      warn.mockRestore();
+    }
+  }, 120_000);
 });
 
 describe('extractOps', () => {
