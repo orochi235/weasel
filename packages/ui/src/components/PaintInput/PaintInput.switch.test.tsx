@@ -78,7 +78,7 @@ describe('PaintInput — switching kinds', () => {
         <PaintInput
           value={value}
           onChange={(next) => {
-            const applied: Paint | null = next?.kind === 'solid' ? { kind: 'solid', color: '#ff0000ff' } : next;
+            const applied: Paint | null = next !== null && (next.kind ?? 'solid') === 'solid' ? { kind: 'solid', color: '#ff0000ff' } : next;
             commits.push(applied);
             setValue(applied);
             return applied;
