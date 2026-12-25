@@ -34,6 +34,20 @@ describe('decomposePatternTransform, property', () => {
     }), RUNS);
   });
 
+  it('composes back a matrix whose first column is zero, its second column turned as it was', async () => {
+    const column = fc.tuple(entry, fc.oneof(entry, fc.constant(0)));
+    await fc.assert(fc.property(column, ([c, d]) => {
+      const m: PatternTransform = [0, 0, c, d];
+      const parts = decomposePatternTransform(m);
+      expect(parts.skewX).toBe(0);
+      expect(maxDiff(composePatternTransform(parts), m)).toBeLessThan(1e-12 * Math.max(1, Math.abs(c), Math.abs(d)));
+    }), RUNS);
+    // A quarter turn with nothing left of its x axis.
+    expect(maxDiff(composePatternTransform(decomposePatternTransform([0, 0, -1, 0])), [0, 0, -1, 0])).toBeLessThan(1e-15);
+    expect(decomposePatternTransform([0, 0, 0, 1]).rotation).toBe(0);
+    expect(decomposePatternTransform([0, 0, 0, 0])).toEqual({ rotation: 0, scaleX: 0, scaleY: 0, skewX: 0 });
+  });
+
   it('reads no transform as the identity, both ways', () => {
     expect(maxDiff(composePatternTransform(decomposePatternTransform(undefined)), [1, 0, 0, 1])).toBe(0);
     const m: PatternTransform = [0, 0, 2, 3];
