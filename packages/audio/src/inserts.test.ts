@@ -95,6 +95,25 @@ describe('insert chain wiring', () => {
     expect(h.order()).toEqual(['A', 'C', 'B']);
   });
 
+  it('keeps the neighbor of an adjacent move sounding: only the moved effect fades out', () => {
+    const h = harness();
+    const a = h.chain.add(h.fx('A'));
+    const b = h.chain.add(h.fx('B'));
+    h.settle();
+    // The last effect's link to the fader fades out only if that effect is the one leaving.
+    const intoFader = () => (h.fader.connectedFrom as FakeGain[]).at(-1)!;
+    let last = intoFader();
+    a.moveTo(1);
+    expect(last.gain.ramps.at(-1)?.value).toBe(1);
+    h.settle();
+    expect(h.order()).toEqual(['B', 'A']);
+    last = intoFader();
+    b.moveTo(1);
+    expect(last.gain.ramps.at(-1)?.value).toBe(1);
+    h.settle();
+    expect(h.order()).toEqual(['A', 'B']);
+  });
+
   it('never forms a cycle while a move is in flight', () => {
     const h = harness();
     const a = h.chain.add(h.fx('A'));
@@ -333,14 +352,14 @@ describe('insert chain transitions', () => {
   it('disposes an effect once when it is removed while fading out for a move', () => {
     const h = harness();
     const dispose = vi.fn();
-    const a = h.chain.add(h.fx('A'));
-    const b = h.chain.add({ ...h.fx('B'), dispose });
+    const a = h.chain.add({ ...h.fx('A'), dispose });
+    h.chain.add(h.fx('B'));
     h.settle();
-    a.moveTo(1);                 // B is the slot that leaves the graph to trade places
-    b.remove();
+    a.moveTo(1);                 // A, the slot moved, leaves the graph to trade places
+    a.remove();
     h.settle();
     expect(dispose).toHaveBeenCalledTimes(1);
-    expect(h.order()).toEqual(['A']);
+    expect(h.order()).toEqual(['B']);
   });
 
   it('resolves settled() when the chain is disposed mid-transition', async () => {

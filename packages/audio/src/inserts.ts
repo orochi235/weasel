@@ -105,6 +105,7 @@ export function createInsertChain(
   };
   const order: Slot[] = [];
   let disposed = false;
+  let moves = 0;
 
   const fade = (): number => (ctx.state === 'running' ? fadeMs : 0);
   const route = createInsertRoute(ctx, head, tail);
@@ -113,7 +114,7 @@ export function createInsertChain(
   );
 
   const slotOf = (effect: InsertEffect, bypassed: boolean): Slot => {
-    const s: Slot = { effect, bypassed, removed: false, nodes: null, handle: null as never };
+    const s: Slot = { effect, bypassed, removed: false, moved: 0, nodes: null, handle: null as never };
     s.handle = {
       effect,
       bypass(on) {
@@ -126,6 +127,9 @@ export function createInsertChain(
         const from = order.indexOf(s);
         if (from < 0) return;
         const to = clampIndex(index, order.length - 1);
+        if (to === from) return;
+        moves += 1;
+        s.moved = moves;
         order.splice(from, 1);
         order.splice(to, 0, s);
         pump();

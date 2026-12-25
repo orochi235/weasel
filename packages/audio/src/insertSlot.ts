@@ -7,6 +7,9 @@ export interface Slot {
   effect: InsertEffect;
   bypassed: boolean;
   removed: boolean;
+  /** Which of its chain's moves last moved it, rising; 0 if never. A plan that must take a slot out for a move
+   *  takes the most recently moved. */
+  moved: number;
   /** Built on first splice-in, kept across a move, torn down on removal. */
   nodes: { in: GainNode; out: GainNode; dry: GainNode; wet: GainNode } | null;
 }
