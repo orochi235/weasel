@@ -22,6 +22,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `'compatible'` take it; text naming a zone no candidate writes is NaN. The instant the offset in force at the wall
   time pointed to, which was the later one east of UTC, was what it did.
 
+- 2026-12-25 (the ruling's direction, scour fix 1791): an instant display reads a plain number back only where it
+  writes one, a time past a `Date`'s reach (616974e692): text reading as no date that is a decimal number whose time,
+  with the display's origin and unit, lies past `MAX_DATE_MS` reads as that number, and any other bare number (`2026`,
+  `1700000000`) stays NaN. NaN for every bare number, so the display could not read its own text, was what it did.
+
 ## Audit scour fix 1781 (2026-12-25): TokenPanel
 
 - 2026-12-25 (the ruling's direction, scour fix 1781): refitting a `TokenPanel` scale to factors when neither its base

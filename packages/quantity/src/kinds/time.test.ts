@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { instant, nextChangeFor, present, relative, tag, type RelativeDisplay } from '../index';
+import { instant, nextChangeFor, parseAs, present, relative, tag, type RelativeDisplay } from '../index';
 
 const en = { locale: 'en-US' };
 
@@ -31,6 +31,22 @@ describe('instant', () => {
   it('writes a time past what a Date holds as its number', () => {
     expect(present(tag(9e15, instant({ timeZone: 'UTC' }), 'ms'), undefined, en).text).toBe('9000000000000000');
     expect(present(tag(-9e12, instant({ iso: 'date', timeZone: 'UTC' })), undefined, en).text).toBe('−9000000000000');
+  });
+
+  it('reads back the number it writes for a time past a Date, and no other number', () => {
+    const iso = instant({ iso: 'minute', timeZone: 'UTC' });
+    const local = instant({ timeZone: 'UTC' });
+    for (const d of [iso, local]) {
+      expect(parseAs('1700000000000000', d, en)).toBe(1_700_000_000_000_000);
+      expect(parseAs(present(tag(-9e12, d), undefined, en).text, d, en)).toBe(-9e12);
+      expect(parseAs('2026', d, en)).toBeNaN();
+      expect(parseAs('1700000000', d, en)).toBeNaN();
+      expect(parseAs('', d, en)).toBeNaN();
+      expect(parseAs('0x1fffffffffffff', d, en)).toBeNaN();
+    }
+    // In milliseconds, 9e15 is past a Date and 9e12 is not.
+    expect(parseAs('9000000000000000', iso, { ...en, unit: 'ms' })).toBe(9e15);
+    expect(parseAs('9000000000000', iso, { ...en, unit: 'ms' })).toBeNaN();
   });
 });
 

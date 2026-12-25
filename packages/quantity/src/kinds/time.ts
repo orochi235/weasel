@@ -1,5 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
 import { signed, type DisplayKind, type Part } from '../kind';
+import { parseSignedNumber } from '../number';
 import type { Unit } from '../units';
 import { instantMsOf } from './instantParse';
 import { MAX_DATE_MS, viewerZone, wallOf } from './instantZone';
@@ -109,6 +110,20 @@ function isoParts(ms: number, d: InstantDisplay): Part[] {
   return parts;
 }
 
+const PLAIN_NUMBER = /^[-+\u2212]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+\u2212]?\d+)?$/i;
+
+/**
+ * The value `text` writes as a plain number, where the display writes one: a time past a `Date`'s reach, which
+ * `format` shows as its number. NaN for any other number, `2026` included, since no time in reach is written so.
+ */
+function beyondDates(text: string, d: InstantDisplay, unit: Unit | undefined): number {
+  const t = text.trim();
+  if (!PLAIN_NUMBER.test(t)) return Number.NaN;
+  const value = parseSignedNumber(t);
+  const ms = epochMs(value, d, unit);
+  return Number.isFinite(ms) && Math.abs(ms) > MAX_DATE_MS ? value : Number.NaN;
+}
+
 /** The built-in `instant` kind, to spread into a `registerDisplayKind` replacement. */
 export const instantKind: DisplayKind<InstantDisplay> = {
   kind: 'instant',
@@ -121,7 +136,8 @@ export const instantKind: DisplayKind<InstantDisplay> = {
   },
   parse: (text, d, ctx) => {
     const reading = { fields: d.fields ?? DEFAULT_FIELDS, iso: d.iso !== undefined, timeZone: d.timeZone ?? viewerZone(), origin: d.origin ?? 0 };
-    return (instantMsOf(text, reading, ctx.locale) - reading.origin) / msPer(ctx.unit);
+    const ms = instantMsOf(text, reading, ctx.locale);
+    return Number.isNaN(ms) ? beyondDates(text, d, ctx.unit) : (ms - reading.origin) / msPer(ctx.unit);
   },
 };
 
