@@ -54,7 +54,7 @@ export function createAudioGraph(
     onAdd: (w) => { if (transport.playing()) startWrapper(w, ctx.currentTime); },
   });
   const transport = createTransport({
-    ctx, timers, fade, output, onSettle, live: edits.liveNodes, all: edits.allNodes,
+    ctx, timers, fade, output, onSettle, live: edits.liveNodes, all: edits.allNodes, isLive: edits.isLive,
   });
   const guard = <A extends unknown[], R>(f: (...args: A) => R) => (...args: A): R => {
     if (disposed) throw graphError('graph is disposed');

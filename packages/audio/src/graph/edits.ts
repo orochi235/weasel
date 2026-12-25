@@ -34,7 +34,7 @@ function viewOf(ctx: BaseAudioContext, nodes: ReadonlyMap<string, NodeWrapper>, 
   return {
     context: ctx,
     held,
-    nodes: new Map([...nodes].map(([id, w]) => [id, { ports: new Set(w.ins.keys()), params: w.def.params }])),
+    nodes: new Map([...nodes].map(([id, w]) => [id, { ports: new Set(w.ins.keys()), params: w.run.def.params }])),
     edges: edges.filter(logical).map((e) => ({ from: e.from.id, to: e.to?.id ?? null, port: e.port })),
   };
 }
@@ -104,6 +104,7 @@ export function createEdits(deps: EditsDeps) {
     has: (id: string) => nodes.has(id),
     ids: () => [...nodes.keys()],
     liveNodes: () => [...nodes.values()],
+    isLive: (w: NodeWrapper): boolean => nodes.get(w.id) === w,
     /** Live and leaving: every wrapper whose def has not been released. */
     allNodes: () => [...nodes.values(), ...leaving],
     /** The live nodes and the edges a caller can see, by id, for `validatePatches`. */
@@ -172,9 +173,9 @@ export function createEdits(deps: EditsDeps) {
     },
     set(id: string, param: string, value: number, rampMs?: number): void {
       const w = live(id);
-      if (!Object.hasOwn(w.def.params, param)) throw noParam(id, param);
+      if (!Object.hasOwn(w.run.def.params, param)) throw noParam(id, param);
       checkParam(value, rampMs);
-      w.def.params[param](value, rampMs ?? fade());
+      w.run.def.params[param](value, rampMs ?? fade());
     },
     /** Cut every edge, canceling its close, then release every def. */
     dispose(): void {

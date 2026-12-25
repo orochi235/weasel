@@ -1,5 +1,6 @@
 import type { Timers } from '../audioTime';
 import { claim } from './claims';
+import { createRun } from './run';
 import type { GraphNodeDef } from './types';
 import { buildFaders, releaseOutgoing, runEach, startWrapper, type NodeWrapper, type Outgoing } from './wrapper';
 
@@ -32,11 +33,7 @@ export function replaceDef(
   const { ins, inFaders, outFader } = buildFaders(ctx, timers, next, w.ins, w.out);
   claim(next);
 
-  const old: Outgoing = {
-    def: w.def,
-    faders: [...w.inFaders.values(), w.outFader],
-    running: w.running,
-  };
+  const old: Outgoing = { run: w.run, faders: [...w.inFaders.values(), w.outFader] };
   w.outgoing.add(old);
 
   const dropped = [...w.ins.keys()].filter((port) => !ins.has(port));
@@ -52,9 +49,7 @@ export function replaceDef(
   w.outFader = outFader;
   for (const f of inFaders.values()) f.open(0);
   outFader.open(ms);
-  w.def = next;
-  w.running = false;
-  w.failed = false;
+  w.run = createRun(next);
 
   // Every close and the start are tried whatever a hook run along the way throws, then the first error is rethrown:
   // at a zero fade a close runs its cleanup at once, and it must not leave `next` silent.
