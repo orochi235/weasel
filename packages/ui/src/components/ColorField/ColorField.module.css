@@ -28,10 +28,15 @@
   cursor: not-allowed;
 }
 
+/* The ring goes on the chip, which clips what is drawn outside the swatch but not its own outline; a real outline is
+ * still drawn in forced colors. */
+.chip:has(> .color:focus-visible) {
+  outline: 2px solid var(--wzl-focus-ring);
+  outline-offset: 1px;
+}
+
 .color:focus-visible {
-  outline: 1px solid transparent;
   border-color: var(--wzl-focus-ring);
-  box-shadow: 0 0 0 1px var(--wzl-focus-ring);
 }
 
 /* Indeterminate (mixed or unset) presentation: checkerboard overlay atop the
