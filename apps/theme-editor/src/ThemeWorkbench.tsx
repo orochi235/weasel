@@ -2,7 +2,7 @@ import { Lab, type LabContribution } from '@weasel-js/labkit';
 import { LABS, THEME_EDITOR_LAB } from '@shared/labs';
 import { fullAxisChoice, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
 import { deepEqual, getOwn } from '@weasel-js/registry';
-import type { IssueReport, Lookup, PutResult, StoredTheme } from '@weasel-js/theme/engine';
+import { ThemeReferenceError, type IssueReport, type Lookup, type PutResult, type StoredTheme } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Dialog } from '@weasel-js/ui/components/Dialog';
 import { Input } from '@weasel-js/ui/components/Input';
@@ -142,11 +142,12 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
 
   // A draft mid-edit can fail to derive (a reference typed half-way); the editor keeps showing the last one that did.
   const lastGood = useRef<DerivedDraft | null>(null);
-  const { derived, error } = useMemo(() => {
+  const { derived, error, fault } = useMemo(() => {
     try {
-      return { derived: deriveDraft(draft, lookup, axisValues), error: null };
+      return { derived: deriveDraft(draft, lookup, axisValues), error: null, fault: null };
     } catch (e) {
-      return { derived: lastGood.current, error: (e as Error).message };
+      // The names the engine knew were at fault, so the repair need not guess them from the message.
+      return { derived: lastGood.current, error: (e as Error).message, fault: e instanceof ThemeReferenceError ? e : null };
     }
   }, [draft, lookup, axisValues]);
   // Kept from a committed render only, so a draft that derived in a render
@@ -226,7 +227,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
             </div>
           </div>
           {reloadError && <p role="status" className={styles.status}>{reloadError}</p>}
-          <PinRepair draft={draft} error={error ?? ''} onChange={history.update} />
+          <PinRepair draft={draft} fault={fault} onChange={history.update} />
         </div>
       </Lab>
     );

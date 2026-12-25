@@ -8,6 +8,7 @@ import { settle, type SettleContext } from './entries.ts';
 import { checkProblem, ruleProblem } from './ruleShape.ts';
 import type { Issue } from './types.ts';
 import { maxOf, minOf } from '@weasel-js/geom';
+import { cycleOf, ThemeReferenceError } from './referenceError.ts';
 
 export interface SemanticContext extends SettleContext {
   /** Ramp and scale tokens derived so far. */
@@ -90,7 +91,13 @@ export function deriveSemantics(
   const get: Env['get'] = (name) => {
     if (done.has(name)) return done.get(name);
     if (failed.has(name) || !Object.hasOwn(rules, name)) return undefined;
-    if (inProgress.has(name)) throw new Error(`Semantic cycle at "${name}" (${[...inProgress].join(' → ')})`);
+    if (inProgress.has(name)) {
+      throw new ThemeReferenceError(`Semantic cycle at "${name}" (${[...inProgress].join(' → ')})`, {
+        kind: 'cycle',
+        scope: 'semantic',
+        members: cycleOf([...inProgress], name),
+      });
+    }
     inProgress.add(name);
     const p = pick(rules[name], ctx.sel);
     let derived: DerivedSemantic | undefined;
@@ -243,7 +250,14 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
 }
 
 function requireKnown(owner: string, name: string, known: (name: string) => boolean): void {
-  if (!known(name)) throw new Error(`Semantic "${owner}" references "${name}", which is not defined`);
+  if (!known(name)) {
+    throw new ThemeReferenceError(`Semantic "${owner}" references "${name}", which is not defined`, {
+      kind: 'dangling',
+      scope: 'semantic',
+      members: [owner],
+      target: name,
+    });
+  }
 }
 
 /** Audits every semantic's `check` against final tokens, so components and pins count. Run after references are checked, so every chain ends. */

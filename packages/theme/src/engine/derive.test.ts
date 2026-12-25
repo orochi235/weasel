@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { LightnessRampDef, ThemeDefinition } from '../model/definition';
 import { toLch } from './color/oklch';
 import { derive } from './derive';
+import { ThemeReferenceError } from './referenceError';
 import { categoricalRamp, lightnessRamp } from './ramps';
 
 const GRAY: LightnessRampDef = { kind: 'lightness', steps: ['50', '900'], lightness: [0.97, 0.16] };
@@ -247,6 +248,31 @@ describe('derive', () => {
       { kind: 'invalid', path: 'semantics.s', message: 'expected an object' },
     ]);
     expect(tokens).toEqual({});
+  });
+
+  it('throws the names at fault: a dangling reference\'s owner and target, and only a cycle\'s members', () => {
+    const thrown = (def: ThemeDefinition): ThemeReferenceError => {
+      try {
+        derive(def);
+      } catch (e) {
+        return e as ThemeReferenceError;
+      }
+      throw new Error('derived');
+    };
+    const dangling = thrown({ name: 'x', pins: { a: { value: '{nope}', type: 'color' }, b: { value: '{nope}', type: 'color' } } });
+    expect(dangling).toBeInstanceOf(ThemeReferenceError);
+    expect(dangling).toBeInstanceOf(Error);
+    expect(dangling).toMatchObject({ kind: 'dangling', scope: 'token', members: ['a'], target: 'nope' });
+    expect(dangling.message).toBe('Token "a" references "nope", which is not defined');
+    // `lead` refers into the cycle without being part of it.
+    const cycle = thrown({
+      name: 'x',
+      pins: { lead: { value: '{a}', type: 'color' }, a: { value: '{b}', type: 'color' }, b: { value: '{a}', type: 'color' } },
+    });
+    expect(cycle).toMatchObject({ kind: 'cycle', scope: 'token', members: ['a', 'b'] });
+    expect(cycle.message).toBe('Reference cycle at token "a" (lead → a → b → a)');
+    const semantic = thrown({ name: 'x', semantics: { s: { from: 'nope', offset: 1, dir: 'darker' } } } as ThemeDefinition);
+    expect(semantic).toMatchObject({ kind: 'dangling', scope: 'semantic', members: ['s'], target: 'nope' });
   });
 
   it('throws on a reference cycle', () => {

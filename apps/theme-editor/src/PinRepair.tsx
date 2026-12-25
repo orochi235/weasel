@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { isByAxis, serializeTokenValue, type ThemeDefinition, type TokenValue } from '@weasel-js/theme';
+import type { ThemeReferenceError } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Input } from '@weasel-js/ui/components/Input';
 import styles from './ThemeEditor.module.css';
@@ -7,8 +8,8 @@ import { removePin, setPin, textTypeOf, tokenValueFromText } from './theme/model
 
 export interface PinRepairProps {
   readonly draft: ThemeDefinition;
-  /** Why the draft does not derive, in the engine's words. */
-  readonly error: string;
+  /** The reference the engine could not follow, naming the tokens at fault; null for any other failure, which marks no pin. */
+  readonly fault: Pick<ThemeReferenceError, 'scope' | 'members'> | null;
   readonly onChange: (next: ThemeDefinition, key: string, label?: string) => void;
 }
 
@@ -32,14 +33,9 @@ function plain(pin: unknown): { text: string; write: (text: string) => unknown }
   return inner && { text: inner.text, write: (text) => ({ ...(pin as object), value: inner.parse(text) }) };
 }
 
-/** Whether `error` names `ref` whole: `accent` is not named by `accent-fg`, nor `fg` by `seeds.fg`. */
-const mentions = (error: string, ref: string): boolean =>
-  new RegExp(`(?<![\\w.-])${ref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-]|\\.\\w)`).test(error);
-
-/** Whether the error names something this pin refers to: `{nope}` in the value, `nope` in the message. A reference
- *  to another of the draft's pins is not it: the error names the pin at fault too, and others refer to that one. */
-const named = (text: string, error: string, pins: ReadonlySet<string>): boolean =>
-  [...text.matchAll(/\{([^{}]+)\}/g)].some(([, ref]) => !pins.has(ref!) && mentions(error, ref!));
+/** Whether the pin on `token` is at fault: the owner of the dangling reference, or a member of the cycle. A semantic
+ *  at fault is not a pin, though it may share a pin's name. */
+const atFault = (token: string, fault: PinRepairProps['fault']): boolean => fault?.scope === 'token' && fault.members.includes(token);
 
 interface Typing {
   readonly text: string;
@@ -74,12 +70,11 @@ function PinField({ token, pin, value, onWrite }: { token: string; pin: unknown;
  * pins the error names come first. No derived theme is needed to draw this,
  * which is the point: the layers proper cannot open without one.
  */
-export function PinRepair({ draft, error, onChange }: PinRepairProps) {
-  const pins = new Set(Object.keys(draft.pins ?? {}));
+export function PinRepair({ draft, fault, onChange }: PinRepairProps) {
   const rows = Object.entries(draft.pins ?? {})
     .map(([token, pin]) => {
       const value = plain(pin);
-      return { token, pin, value, byAxis: isByAxis(pin), suspect: value !== null && named(value.text, error, pins) };
+      return { token, pin, value, byAxis: isByAxis(pin), suspect: atFault(token, fault) };
     })
     .sort((a, b) => Number(b.suspect) - Number(a.suspect));
   if (rows.length === 0) return null;
