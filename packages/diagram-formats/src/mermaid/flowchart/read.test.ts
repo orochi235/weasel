@@ -197,6 +197,13 @@ describe('a Markdown label over several lines', () => {
   });
 });
 
+describe('a node whose id is a keyword', () => {
+  it('keeps its links when a blank comes between it and the link', () => {
+    const data = asGraph(readFlowchart('flowchart TD; style --> A; class & direction --> B').document.pages[0]!).data;
+    expect(data.edges.map((e) => [e.from, e.to])).toEqual([['style', 'A'], ['class', 'B'], ['direction', 'B']]);
+  });
+});
+
 describe('reading a linkStyle curve', () => {
   it('keeps the styles after "interpolate <curve>", and warns that the curve was dropped', () => {
     const { document, warnings } = readFlowchart('flowchart TD\nA-->B\nlinkStyle 0 interpolate basis stroke:#f00,stroke-width:4px');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lexFlowchart, type MermaidToken } from './lex';
+import { lexFlowchart, REST_KEYWORDS, type MermaidToken } from './lex';
 
 const brief = (t: MermaidToken) => {
   switch (t.kind) {
@@ -116,6 +116,22 @@ describe('lexFlowchart', () => {
     expect(() => lexFlowchart('flowchart TD\nA -- "Review --> B\nC["x"]')).toThrow(/Mermaid, line 3: expected a closing "--" link after a quoted string/);
     expect(() => lexFlowchart('flowchart TD\nA["never\nB')).toThrow('Mermaid, line 2: a quoted string is never closed');
     expect(() => lexFlowchart('flowchart TD\nA["x" y]')).toThrow(/Mermaid, line 2: a shape opened with "\[" is never closed/);
+  });
+
+  it('reads a keyword followed by a link, an edge id, or & as a node id, blanks between or not', () => {
+    const body = (text: string) => lex(`flowchart TD\n${text}`).slice(3);
+    for (const keyword of REST_KEYWORDS) {
+      for (const gap of [' ', '']) expect(body(`${keyword}${gap}--> A`)).toEqual([`word:${keyword}`, 'link:normal>', 'word:A']);
+      expect(body(`${keyword} e1@--> A`)).toEqual([`word:${keyword}`, 'edge-id:e1', 'link:normal>', 'word:A']);
+      expect(body(`${keyword} & B`)).toEqual([`word:${keyword}`, 'amp:&', 'word:B']);
+    }
+  });
+
+  it('still reads keyword statements, the header word included, as keyword and rest', () => {
+    expect(lex('style A fill:#f00\nclass a,b c\ndirection LR\naccTitle: --> x')).toEqual([
+      'word:style', 'rest:A fill:#f00', ';', 'word:class', 'rest:a,b c', ';', 'word:direction', 'rest:LR', ';', 'word:accTitle', 'rest:--> x',
+    ]);
+    expect(lex('graph --> A')).toEqual(['word:graph', 'rest:--> A']);
   });
 
   it('reads an edge id before a link', () => {

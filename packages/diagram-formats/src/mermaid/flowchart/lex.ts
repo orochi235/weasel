@@ -169,6 +169,7 @@ class MermaidLexer {
     const word = this.sticky(WORD);
     if (word === null) throw fail(this.line, `cannot read "${c}"`);
     const start = this.atStart();
+    const header = this.tokens.length === 0;
     this.i += word[0].length;
     if (this.text[this.i] === '@' && this.linkAt(this.i + 1)) {
       this.i++;
@@ -180,7 +181,8 @@ class MermaidLexer {
       this.descrBlock();
       return;
     }
-    if (start && REST_KEYWORDS.has(word[0]) && /^(?:[ \t:]|$|\n)/.test(this.text.slice(this.i, this.i + 1))) {
+    const keyword = start && REST_KEYWORDS.has(word[0]) && /^(?:[ \t:]|$|\n)/.test(this.text.slice(this.i, this.i + 1));
+    if (keyword && (header || !this.namesNode())) {
       const stop = this.statementEnd();
       const rest = this.text.slice(this.i, stop).replace(/^[ \t]*:?/, '').trim();
       if (rest !== '') this.push({ kind: 'rest', value: rest, line: this.line });
@@ -188,6 +190,16 @@ class MermaidLexer {
       return;
     }
     this.shape();
+  }
+
+  /** Whether what follows the blanks from here, a link, an edge id and its link, or `&`, makes the word before a node id. */
+  namesNode(): boolean {
+    const { text } = this;
+    const k = this.blanks(this.i);
+    if (text[k] === '&' || this.linkAt(k)) return true;
+    WORD.lastIndex = k;
+    const id = WORD.exec(text);
+    return id !== null && text[k + id[0].length] === '@' && this.linkAt(k + id[0].length + 1);
   }
 
   /** Where the statement from here ends: the line's end, or a `;` outside a quoted string. */
