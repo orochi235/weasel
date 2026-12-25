@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useState } from 'react';
-import type { AnchorField, AnchorFieldValues, NumberEntry } from '@weasel-js/geom';
+import { readAnchorFields, writeAnchorField, type AnchorField, type AnchorSet, type NumberEntry, type PenAnchor } from '@weasel-js/geom';
 import { AnchorFields, type AnchorFieldsProps } from '@weasel-js/ui-canvas/components/inspector/AnchorFields';
 
 const meta: Meta<typeof AnchorFields> = {
@@ -12,20 +12,17 @@ type Story = StoryObj<typeof AnchorFields>;
 
 const POINTS = { pt: 1, in: 72, mm: 72 / 25.4 };
 
-/** Fields over stand-in anchors, writing back into each the way a canvas would: a field reads Mixed where
- *  the anchors disagree, and `+=` moves each by the amount. */
-function Stand({ anchors: initial, ...args }: AnchorFieldsProps & { anchors: readonly AnchorFieldValues[] }) {
-  const [anchors, setAnchors] = useState(initial);
-  const values: AnchorFieldValues = {};
-  for (const field of Object.keys(anchors[0]!) as AnchorField[]) {
-    const all = anchors.map((a) => a[field]);
-    values[field] = all.every((v) => v === all[0]) ? all[0] : null;
-  }
-  const write = (field: AnchorField, entry: NumberEntry) => setAnchors((list) => list.map((a) => {
-    const now = a[field];
-    if (now === undefined) return a;
-    return { ...a, [field]: 'to' in entry ? entry.to : (now ?? 0) + entry.by };
-  }));
+/** Fields over stand-in anchors, read and written through geom's `readAnchorFields` and `writeAnchorField` the
+ *  way a canvas does: a field reads Mixed where the anchors disagree, `+=` moves each by the amount, moving an
+ *  anchor carries its handles, and a handle's point and its angle and length are one handle read two ways. */
+function Stand({ anchors: initial, ...args }: AnchorFieldsProps & { anchors: readonly PenAnchor[] }) {
+  const [set, setSet] = useState<AnchorSet>(() => ({ anchors: [structuredClone([...initial])], closed: [false] }));
+  const all = set.anchors[0]!.map((_, i) => i);
+  const values = readAnchorFields(set, all);
+  const write = (field: AnchorField, entry: NumberEntry) => setSet((now) => {
+    const next = structuredClone(now);
+    return writeAnchorField(next, all, field, entry) ? next : now;
+  });
   return <AnchorFields accepts={POINTS} unit="pt" {...args} fields={{ values, write }} />;
 }
 
@@ -40,9 +37,7 @@ export const SeveralAnchors: Story = {
 export const OneAnchor: Story = {
   render: (args) => (
     <Stand {...args} anchors={[{
-      x: 100, y: 100,
-      inX: 80, inY: 110, inAngle: 153.43, inLength: 22.36,
-      outX: 130, outY: 90, outAngle: 18.43, outLength: 31.62,
+      x: 100, y: 100, inHandle: { x: 80, y: 110 }, outHandle: { x: 130, y: 90 },
     }]} />
   ),
 };
