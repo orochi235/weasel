@@ -34,10 +34,15 @@ const rounded = {
   samples: { outline: { changes: NODE_SAMPLES.outline.changes.filter((o) => o !== 'roundRect') } },
 } as const;
 
+/** A page running down, which a kind that writes `direction TB` for it states rather than leaving unset. */
+const STATED_DOWN = { samples: { direction: { changes: ['down', 'up', 'left', 'right'] as const } } };
+
 /** A connector with no color, for a kind that holds none. */
 const BARE = { base: {} } as const;
 /** A group's and a container's title that is its id, as a namespace's is. */
 const K = { id: 'k', role: 'container', label: 'k', members: ['a'] } as const;
+/** The sample page with its connector between the other two shapes, so `a` drawn as a note has none to lose as `note for`. */
+const { kind: _kind, ...APART } = samplePage({ edges: [{ from: 'b', to: 'c' }] });
 
 describe('each Mermaid graph writer does what its tables say', () => {
   it('flowchart', () => {
@@ -46,20 +51,21 @@ describe('each Mermaid graph writer does what its tables say', () => {
 
   it('class diagram', () => {
     expect(sweepGraph(CLASS_COVERAGE, writeClassDiagram, {
+      page: { ...STATED_DOWN, base: APART },
       node: { base: NODE }, container: { base: K }, lane: { base: { ...BASE_LANE, label: 'l' } }, cluster: { base: { id: 'g', label: 'g', members: ['a'] } }, edgeStyle: BARE,
     })).toEqual([]);
   });
 
   it('state diagram', () => {
     expect(sweepGraph(STATE_COVERAGE, writeStateDiagram, {
-      node: rounded, container: { samples: { role: { changes: ['pool'], given: { lanes: [BASE_LANE, { id: 'l2', members: [] }] } } } }, lane: { base: { id: 'l', members: ['a'] } }, edgeStyle: BARE,
+      page: STATED_DOWN, node: rounded, container: { samples: { role: { changes: ['pool'], given: { lanes: [BASE_LANE, { id: 'l2', members: [] }] } } } }, lane: { base: { id: 'l', members: ['a'] } }, edgeStyle: BARE,
     })).toEqual([]);
   });
 
   it('ER diagram', () => {
     const ends = { markerStart: 'crow-one', markerEnd: 'crow-one' } as const;
     expect(sweepGraph(ER_COVERAGE, writeErDiagram, {
-      node: { base: NODE }, edge: { base: { from: 'a', to: 'b', label: 'go', colors: ends }, samples: { colors: { changes: [{ ...ends, stroke: '#123456' }] } } },
+      page: STATED_DOWN, node: { base: NODE }, edge: { base: { from: 'a', to: 'b', label: 'go', colors: ends }, samples: { colors: { changes: [{ ...ends, stroke: '#123456' }] } } },
       edgeStyle: { base: ends, samples: {
         markerStart: { changes: ['crow-many', 'crow-zero-one', 'crow-one-many', 'crow-zero-many', 'circle', { key: 'crow-one', size: 12 }, null] },
         markerEnd: { changes: ['crow-many', 'crow-zero-one', 'crow-one-many', 'crow-zero-many', 'circle', { key: 'crow-one', size: 12 }, null] },
@@ -69,7 +75,7 @@ describe('each Mermaid graph writer does what its tables say', () => {
 
   it('requirement diagram', () => {
     expect(sweepGraph(REQUIREMENT_COVERAGE, writeRequirementDiagram, {
-      node: { base: NODE },
+      page: STATED_DOWN, node: { base: NODE },
       edge: {
         base: { from: 'a', to: 'b', label: '<<satisfies>>', colors: { dash: [4, 4] } },
         samples: { label: { changes: ['<<derives>>', 'stop'] }, colors: { changes: [{ dash: [4, 4], stroke: '#123456' }] } },
