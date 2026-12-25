@@ -589,7 +589,7 @@
   "lines": 3497
  },
  "firstArea": "stroke_1",
- "reviewAt": "b8fcd0d81a87d94b0c351c248fc0bbeaa8b4d1bf",
+ "reviewAt": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
  "fixMoves": [
   {
    "run": 757,
@@ -608,5 +608,25 @@
    "gained": 1
   }
  ],
- "lines": 800
+ "lines": 800,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "b8fcd0d81a87d94b0c351c248fc0bbeaa8b4d1bf",
+   "to": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "changed": true
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "to": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "changed": false
+  }
+ ]
 }

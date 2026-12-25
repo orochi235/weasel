@@ -55,6 +55,17 @@
    "at": "2026-12-20T04:35:25.715Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "found-in-fix",
+   "kind": "ingest",
+   "file": "reviews/05-found-in-fix.md",
+   "costUsd": 0.174009,
+   "minutes": 0.37866666666666665,
+   "at": "2026-12-25T15:34:01.977Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -496,6 +507,26 @@
      4
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "strokeOutset treats a negative scale as 1, so a screen-pixel stroke's outset is computed at zoom 1 instead of |scale| and bounds and hit/cull outsets are wrong under a mirrored view; strokeOutsetPerAxis inherits it",
+   "where": "packages/core/src/canvas/nodeShapes/nodePaint.ts:55 (strokeOutset)",
+   "severity": "",
+   "scenario": "With a negative scale (a mirrored view or an export at negative scale), a screen-pixel stroke's reach is divided by 1 instead of |scale|: at scale -4 a hairline reaches four times too far in world units, at -0.25 a quarter as far as it should",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+   ],
+   "cause": "the divisor is `scale > 0 ? scale : 1` rather than Math.abs(scale)",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "found-in-fix": [
+     5
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -720,13 +751,20 @@
  },
  "lines": 596,
  "firstArea": "core.canvas.nodeShapes_1",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "94bd2dc292196c1deb24de10bff039b54b37923e",
  "fixMoves": [
   {
    "run": 478,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "changed": true
+  },
+  {
+   "run": 861,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "94bd2dc292196c1deb24de10bff039b54b37923e",
    "changed": true
   }
  ],

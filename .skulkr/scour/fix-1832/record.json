@@ -1,0 +1,535 @@
+{
+ "run": 1832,
+ "areas": [
+  {
+   "area": "clock",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1c423687143c8fa71fed17939e41539820ff8b02",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/clock.ts",
+        "packages/clock/src/types.ts",
+        "packages/clock/src/hold.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/clock.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/clock.ts",
+        "packages/clock/src/sync.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/clock.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/hold.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/clock.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/clock.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/clock.ts",
+        "packages/clock/src/run.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/run.ts",
+        "packages/clock/src/clock.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/sync.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/sync.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/useClockLoop.ts",
+        "packages/react/src/useVisibleRaf.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/useClockLoop.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/reading.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/registry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 86bb1ee50f (guided)",
+       "sha": "86bb1ee50f"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed 8f14f1c064 (guided)",
+       "sha": "8f14f1c064"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 37e2371b21 (guided)",
+       "sha": "37e2371b21"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed b02b00153f (guided)",
+       "sha": "b02b00153f"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed b02b00153f (guided)",
+       "sha": "b02b00153f"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed bb15038426 (guided)",
+       "sha": "bb15038426"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed f233db7881 (guided)",
+       "sha": "f233db7881"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed b1480ca005 (guided)",
+       "sha": "b1480ca005"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed f55a52ed5c (guided)",
+       "sha": "f55a52ed5c"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 9a2f8ce3ca (guided)",
+       "sha": "9a2f8ce3ca"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed a4c6be7b5c (guided)",
+       "sha": "a4c6be7b5c"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed ac20905ed0 (guided)",
+       "sha": "ac20905ed0"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed ac20905ed0 (guided)",
+       "sha": "ac20905ed0"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 35750dd1b8 (guided)",
+       "sha": "35750dd1b8"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed e1b03b2e31 (guided)",
+       "sha": "e1b03b2e31"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1832-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 64.2417,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "pdf.text",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1c423687143c8fa71fed17939e41539820ff8b02",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/textOps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 613b7b3267 (guided)",
+       "sha": "613b7b3267"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 613b7b3267 (guided)",
+       "sha": "613b7b3267"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1832-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 64.24193333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "text-dom.overlay",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1c423687143c8fa71fed17939e41539820ff8b02",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayPlace.ts",
+        "packages/text-dom/src/overlayStyle.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed aef16e6e21 (guided)",
+       "sha": "aef16e6e21"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1832-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 64.24213333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.nodeShapes.painters",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1c423687143c8fa71fed17939e41539820ff8b02",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed dc3dd00e54 (guided)",
+       "sha": "dc3dd00e54"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1832-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 64.2424,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "quantity.units",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1c423687143c8fa71fed17939e41539820ff8b02",
+     "defects": [
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/units.ts",
+        "packages/quantity/src/units.test.ts",
+        "packages/quantity/src/unitConversions.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D79",
+       "verdict": "question",
+       "line": "[D79] (scour): question (Should the plain-text unit formatters (formatUnit, formatScoped) write a negative with U+2212 MINUS_SIGN, as the unit display does, though text parsed back with Number() then reads NaN? (as asked in 1815))",
+       "sha": null
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1832-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 64.24263333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Tree",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1c423687143c8fa71fed17939e41539820ff8b02",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/TreeRow.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "[D33] (scour): question (Draggable Tree rows: declare touch-action: none so a touch reorder is not taken for scrolling (rows then no longer scroll the tree by touch), or start a touch drag only after a long press? (as asked in 1801))",
+       "sha": null
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1832-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 64.24286666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram.body",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1c423687143c8fa71fed17939e41539820ff8b02",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/bodyFit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "question",
+       "line": "[D24] (scour): question (The ruling wants a tall bar with a label to get a strip under it, and an unlabeled one to keep its full length. But an outline only receives the box's bounds, so the bar cannot tell whether its node has a label. Doing it means passing 'labeled' to every place that draws, measures or picks an outline (about 12 in packages/diagram: painting, body layout, growToFit, connector picking), or adding a labeled variant name the way '~turned:' works. Either is bigger than this batch. Which approach do you want, and should it be its own arc?)",
+       "sha": null
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1832-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 64.24308333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "diagram-formats.drawXml_1",
+   "ledgerCommit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1c423687143c8fa71fed17939e41539820ff8b02",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/drawXml/writeStyle.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 6c38229cc9 (guided)",
+       "sha": "6c38229cc9"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1832-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 64.24326666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "stroke.markers",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1c423687143c8fa71fed17939e41539820ff8b02",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/stroke/src/markerHeads.ts",
+        "packages/stroke/src/markerSites.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "question",
+       "line": "[D7] (scour): question (A fixed-orient inset head: should it keep its tip on the shaft's extrapolated endpoint, or seat its back on the shaft's cut and turn about that? (as asked earlier))",
+       "sha": null
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1832-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 64.24348333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "1c423687143c8fa71fed17939e41539820ff8b02",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-25T20:17:12.910Z",
+ "finished": "2026-12-25T21:02:03.000Z",
+ "landing": "main merged 1e19148ee8 by hand",
+ "landedAt": "2026-12-25T21:02:03.000Z"
+}

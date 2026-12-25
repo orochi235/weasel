@@ -227,6 +227,66 @@
    "at": "2026-12-24T02:26:52.726Z",
    "matcher": "claude-opus-5-6",
    "findings": 11
+  },
+  {
+   "n": 20,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/20-claude.md",
+   "costUsd": 2.8169964000000003,
+   "minutes": 4.342833333333333,
+   "at": "2026-12-25T18:52:22.005Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 21,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/21-claude.md",
+   "costUsd": 2.069332,
+   "minutes": 3.9376333333333333,
+   "at": "2026-12-25T18:56:20.673Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 22,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/22-claude.md",
+   "costUsd": 1.6082588,
+   "minutes": 3.401216666666667,
+   "at": "2026-12-25T18:59:51.371Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 23,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/23-claude.md",
+   "costUsd": 1.9091779999999998,
+   "minutes": 3.6829166666666664,
+   "at": "2026-12-25T19:03:37.257Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 24,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/24-claude.md",
+   "costUsd": 2.2746692000000004,
+   "minutes": 4.001266666666667,
+   "at": "2026-12-25T19:07:44.949Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -1099,6 +1159,433 @@
      19
     ]
    }
+  },
+  {
+   "id": "D37",
+   "claim": "A clock with a mix playing backward stops at the earliest time its history keeps without telling subscribers",
+   "where": "packages/clock/src/sync.ts:57 (advance)",
+   "severity": "medium",
+   "scenario": "`createClock({ duration: 10_000, rate: 1, keep: 500, mix })`, played to 1500, then `clock.rate = -1` and synced on. At about 1000, blits' `driven` holds the clock at the history floor and sets its rate to 0. `clock.rate` now reads 0, but `advance` returns `counts && (stopAtEnd(...) || (wasRamping && ramping === null))`. `stopAtEnd` is false, since `elapsed` is above 0, and there was no ramp, so `hub.subs` never emits. A transport control or a saved record still shows the clock playing. `Clock.subscribe` says it is called on a rate change, and stopping at 0 or at the span does notify. An endless clock with the default one-minute `keep` reaches this by playing back for a minute.",
+   "size": "function",
+   "cause": "a stop made by the transport itself is not counted as a change of rate",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "claude": [
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "restart() on a clock that opens at its end to play backward puts it at 0, where it stops at once",
+   "where": "packages/clock/src/clock.ts:316 (restart)",
+   "severity": "medium",
+   "scenario": "`createClock({ duration: 1000, start: 'end', rate: -1 })` plays from 1000 back to 0. `restart()` computes `at = 1000 >= run.span` and starts over at 0 with the opening rate, -1. The next counted sync finds the clock at 0 heading down, sets the rate to 0 and ends. Nothing plays. A run that opens at -1 should start over from its end, as `reset()` does.",
+   "size": "line",
+   "cause": "\"opens at the end\" is taken to mean \"nothing left to play\" whatever the opening rate's sign",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "claude": [
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An override that gives only an origin throws away a duration written to the clock",
+   "where": "packages/clock/src/clock.ts:341 (override), packages/clock/src/run.ts:124 (applyRun)",
+   "severity": "medium",
+   "scenario": "`h = createClock({ duration: 1000 })`; the content grows and `h.clock.duration = 3000`; the clock seeks to 2500; then `h.override({ origin: -50 })`. `applyRun` takes `override.duration ?? declared.duration`, so the duration drops back to 1000 and the playhead is clamped to 1000. `override(null)` with no override in force does the same. A `loop` set at runtime is carried through both calls (`loop: run.loop`), but a `duration` set at runtime is not, though `Clock.duration` is documented as the way to change a run whose length follows its content.",
+   "fix": [
+    "packages/clock/src/clock.ts",
+    "packages/clock/src/run.ts"
+   ],
+   "size": "function",
+   "cause": "a runtime duration write is not recorded apart from the declared duration",
+   "confidence": "likely",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    24
+   ],
+   "sources": {
+    "claude": [
+     20,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Declaring or overriding a clock that is not seekable loses the pass end it stands at, even when nothing changed",
+   "where": "packages/clock/src/run.ts:147 (applyRun)",
+   "severity": "medium",
+   "scenario": "`h = createClock({ duration: 400, loop: true, seekable: false, step: 30 })`; `h.runTo(800, { line: 'end' })` reads pass 1, phase 1. `h.declare({ duration: 400, loop: true, seekable: false, speed: 2 })` takes the non-seekable branch, which always sets `run.edge = false`, so the clock now reads pass 2, phase 0 and a still jumps from the last frame of a pass to the first of the next. `declare` promises to keep the pass and the time shown within it, and a seekable clock keeps both. Writing `clock.loop` on the same clock also keeps the edge.",
+   "size": "function",
+   "cause": "the edge flag is cleared even where neither `elapsed` nor the duration changed",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "claude": [
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   },
+   "fix": [
+    "packages/clock/src/run.ts",
+    "packages/clock/src/clock.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "A clock made endless at runtime comes back finite from a record stored as JSON",
+   "where": "packages/clock/src/clock.ts:42 (clockPosition), packages/clock/src/clock.ts:201 (createClock)",
+   "severity": "medium",
+   "scenario": "`createClock({ duration: 1000 })`, `clock.duration = Infinity`, `clock.seek(5000)`. `clockPosition(clock, 1000)` gives `duration: Infinity`, which `JSON.stringify` writes as `null`. On reopening, `at?.duration ?? spec.duration` reads that null as \"the declaration's\", so the run is 1000 ms long again and the playhead is clamped to 1000. `loop: Infinity` is lost the same way. `measured` already writes an endless run as `null` for this reason, but `createClock` never reads it.",
+   "fix": [
+    "packages/clock/src/clock.ts",
+    "packages/clock/src/types.ts",
+    "packages/clock/src/hold.ts"
+   ],
+   "size": "design",
+   "cause": "Infinity put in a field meant to be stored, where null and absent mean something else",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "claude": [
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A mix clock whose length grows keeps only the history of its opening length",
+   "where": "packages/clock/src/clock.ts:71 (keepFor), packages/clock/src/clock.ts:219 (createClock)",
+   "severity": "medium",
+   "scenario": "`createClock({ duration: 1000, rate: 1, mix })` with no `keep`, then `clock.duration = 10_000` as the content grows, played to 9000. `keepFor` ran once, with the opening span, so the transport keeps 1000 ms. `seek(0)` lands at about 8000 instead of 0, and most of the run cannot be scrubbed. `ClockSpec.keep` says the default is the run's length when it ends. A mix made again by `remake` is sized by the current run, so the same clock keeps a different amount depending on whether it was ever remade.",
+   "size": "design",
+   "cause": "the default history length is fixed at opening and not revisited when the span grows",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "claude": [
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   },
+   "fix": [
+    "packages/clock/src/clock.ts",
+    "packages/clock/src/run.ts",
+    "packages/clock/src/types.ts",
+    "packages/clock/src/clockMix.test.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Pausing a clock whose mix was read as inert lets it run on for one more frame",
+   "where": "packages/clock/src/clock.ts:238 (the run's rate setter), packages/clock/src/sync.ts:42 (advance)",
+   "severity": "low",
+   "scenario": "a clock at rate 1 with a blits mix that has no voice left playing, and a host that reads `mix.inert` each frame to skip drawing. That read marks the mix asleep, and blits then puts a rate write off to the next sync (`setRamp` stores `dozedRamp`), counting the gap before it at the old rate. `clock.rate = 0` reads back as 0, but the next `clock.sync` still moves `elapsed` by a whole frame gap at rate 1. A clock with no mix, or a mix nobody asked, stops where it was paused. A change of speed or direction is late by the same frame.",
+   "size": "function",
+   "cause": "blits' deferral of rate writes on a sleeping mix is not accounted for by a clock that is still counting",
+   "confidence": "likely",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    24
+   ],
+   "sources": {
+    "claude": [
+     20,
+     24
+    ]
+   },
+   "fix": [
+    "packages/clock/src/clock.ts",
+    "packages/clock/src/sync.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "A clock restarted from onFrame as it ends loses its first frame, though one restarted from subscribe does not",
+   "where": "packages/clock/src/sync.ts:87 (syncTo)",
+   "severity": "low",
+   "scenario": "a clock reaches its end in a sync, and a listener calls `handle.restart()` with an opening rate of 1. From `clock.subscribe`, `run.slept` is worked out again after the emit, so the next sync counts its whole gap. From `handle.onFrame`, the emit comes after that and `run.slept` stays true, so the next sync only records the time and the clock stands at 0 for one more frame. The same happens to a rate set from `onFrame` on any sync that left the clock inert.",
+   "size": "line",
+   "cause": "`slept` is recomputed after the subscriber emit but not after the frame emit",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22,
+    23
+   ],
+   "sources": {
+    "claude": [
+     20,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Reopening an ended run under a declaration with more passes shows the start of the next pass",
+   "where": "packages/clock/src/clock.ts:247 (createClock)",
+   "severity": "low",
+   "scenario": "a run of `{ duration: 1000 }` ends at 1000, and `clockPosition` records `elapsed: 1000, pass: 0` with no `passEnd`, since `passEnd` is written only when the clock has not ended. The spec is edited to `loop: true` and the clock reopened from the record: `createClock` reads only `passEnd`, so it opens at pass 1, phase 0. `declare({ duration: 1000, loop: true })` on the live clock, `clock.loop = true`, and `holdPosition` with the same record all leave it at pass 0, phase 1. `ClockPosition.pass` exists so that the end of one pass is not taken for the start of the next, and this path ignores it.",
+   "size": "line",
+   "cause": "`createClock` does not read the recorded `pass`",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "claude": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A target moved into another window while the loop sleeps leaves its clock frozen",
+   "where": "packages/clock/src/useClockLoop.ts:177 (useClockLoop, check)",
+   "severity": "low",
+   "scenario": "the only playing clock's target is scrolled out of view, so the loop sleeps and polls every 250 ms. The same element is then adopted into a popout, where it is visible. `check` calls `surfaced`, which reads `seen`, still false for that element. Only `syncObserved` moves an element to its new document's observer, and it runs only in a frame or when the registry changes. The old document's observer never reports the element as intersecting, so no frame is asked for and the clock stays frozen in plain view until something else wakes the loop. Replacing the element is caught by the poll; moving it is not.",
+   "size": "line",
+   "cause": "the sleeping poll does not refresh which observer watches each target",
+   "confidence": "likely",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "claude": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Reading accepts a hold on a reading that stands still, which never lets go",
+   "where": "packages/clock/src/reading.ts:36 (holdEndOf), packages/clock/src/reading.ts:6 (Reading)",
+   "severity": "low",
+   "scenario": "`{ value: 10, at: 0, rate: 0, hold: 12 }` is a valid `Reading`. `holdEndOf` divides by the rate and gives Infinity (-Infinity for a hold below the value, NaN for one equal to it), and `readingAt` takes the smaller of the hold and the value as if the reading were counting down, so a hold of 8 shows 8 forever. `nextReading` never makes one, so the type should allow `hold` only on a moving reading.",
+   "size": "design",
+   "cause": "`hold` and a rate of 0 are independent fields though they cannot go together",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "claude": [
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   },
+   "fix": [
+    "packages/clock/src/reading.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "ClockSpec accepts keep and keepEvery without a mix and ignores them",
+   "where": "packages/clock/src/types.ts:49 (ClockSpec)",
+   "severity": "low",
+   "scenario": "`createClock({ duration: 1000, keep: 200 })` type-checks and validates `keep`, but with no `mix` there is no history, so the clock seeks anywhere and the bound has no effect. Both fields mean something only beside `mix`, so they belong in a variant that has one.",
+   "size": "design",
+   "cause": "options of one variant declared on every spec",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "claude": [
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/clock/src/types.ts",
+    "packages/clock/src/clock.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "registry.targets ignores a registration of the same clock shadowed under its id, so a visible clock is gated",
+   "where": "packages/clock/src/registry.ts:43 (targets)",
+   "severity": "low",
+   "scenario": "one handle is registered twice under one id by two views showing it, `register('t1', h, () => a)` then `register('t1', h, () => b)`. `targets(h)` lists only `b`. With `b` scrolled out of view and `a` on screen, `useClockLoop` freezes the clock although `a` still shows it. If the first registration named no target, the clock is gated too, though `targets` is documented as empty \"when any registration named none\". Under two different ids both cases work.",
+   "size": "function",
+   "cause": "shadowed registrants of the same handle not counted",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    24
+   ],
+   "sources": {
+    "claude": [
+     21,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Clocks shown only in a popout stop when the opener's tab is hidden",
+   "where": "packages/clock/src/useClockLoop.ts:145 (useClockLoop)",
+   "severity": "low",
+   "scenario": "a registry's playing clock has its only target in a popout window. The opener's tab goes to the background or its window is minimized while the popout stays on screen. The one loop is gated on the opener's `document.hidden` and uses its frames, so the visible clock freezes. The README says a clock is gated only when none of its targets is in view, and the hook makes per-document observers so that popout targets are judged by their own window.",
+   "size": "design",
+   "cause": "the loop's frame source and gate ignore the documents its targets are in",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "claude": [
+     21,
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "packages/clock/src/useClockLoop.ts",
+    "packages/react/src/useVisibleRaf.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Reversing a paused clock's rate notifies subscribers and wakes the loop though nothing changed",
+   "where": "packages/clock/src/clock.ts:116 (rate setter)",
+   "severity": "low",
+   "scenario": "on a paused clock, `clock.rate = -clock.rate` writes `-0`. `Object.is(-0, 0)` is false, so subscribers are notified, the frame loop is woken for a frame, and `clock.rate` then reads `-0`. A write that leaves the rate where it stands is meant to notify and wake nobody.",
+   "size": "line",
+   "cause": "Object.is tells -0 from 0",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "claude": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "holdPosition on an ended record that names no pass moves to the next pass when only the loop grows",
+   "where": "packages/clock/src/hold.ts:142 (split)",
+   "severity": "low",
+   "scenario": "`h = createClock({ duration: 1000 })`, `holdPosition(h, { elapsed: 1000 })`: ended, pass 0, phase 1. Then `h.clock.loop = 2`. `split` found the run ended and put it at the end of pass 0, but returned `end: at.passEnd === true`, which is false. With duration and origin unchanged, `elapsedOn` returns early with line `'start'`, so the hold seeks to pass 1, phase 0. If the duration changes too (to 500, say), the same source goes through `passPoint` and stands at pass 0's end.",
+   "size": "line",
+   "cause": "`end` does not include the `ended` reading",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "claude": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "reset() throws for a clock with start: Infinity once it is redeclared endless",
+   "where": "packages/clock/src/clock.ts:256 (opening), packages/clock/src/clock.ts:324 (declare)",
+   "severity": "low",
+   "scenario": "`createClock({ duration: 1000, start: Infinity })` opens at 1000, since `start` is clamped to the run. `handle.declare({})` is accepted and makes the declared run endless. `handle.reset()` then computes `min(Infinity, Infinity)` and seeks the transport to `Infinity`, which throws a `RangeError` out of Reset. `declare` refuses exactly this change for `start: 'end'`, but not for a numeric start with no finite place in the new run.",
+   "size": "line",
+   "cause": "`declare` guards only the `'end'` spelling of an unbounded start",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24
+   ],
+   "sources": {
+    "claude": [
+     23,
+     24
+    ]
+   }
   }
  ],
  "lines": 1078,
@@ -1121,9 +1608,36 @@
    "after": 12,
    "from": "6b18770bb012b24a3ad23f29e0843dc7e6b33622",
    "to": "0714f31dbf96e3b2364bb8ee6c32c22c3eebf148"
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 19,
+   "from": "acac2d7c4d38a1d5dd0d7b56ee9c6f94897bf939",
+   "to": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "changed": true
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 19,
+   "from": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "to": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "changed": false
+  },
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "fixed",
+   "after": 19,
+   "from": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "to": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "changed": false
   }
  ],
- "reviewAt": "acac2d7c4d38a1d5dd0d7b56ee9c6f94897bf939",
+ "reviewAt": "a7afa4d94b22b062e0b691dc9c295c2d8f9a84ef",
  "fixMoves": [
   {
    "run": 763,
@@ -1141,6 +1655,12 @@
    "kept": 0.833,
    "gained": 3,
    "lost": 2
+  },
+  {
+   "after": 19,
+   "from": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "to": "a7afa4d94b22b062e0b691dc9c295c2d8f9a84ef",
+   "kept": 1
   }
  ]
 }

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `clock` (14 files, 1078 lines) at the frozen 
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D19 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report clock` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.53, or 40 occasions have run.
+Stopped: D37 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $2.66. `skulkr scour report clock` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -34,6 +34,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  17 | codex  |        9 |   3 |       32 |  12 |  10 |       38.8 |    6.8 |    15.1% | $0.33 |    $0.37 |     1.6 |
 |  18 | codex  |        6 |   2 |       34 |  14 |   9 |       44.3 |   10.3 |    16.7% | $0.28 |    $0.36 |     1.0 |
 |  19 | codex  |       11 |   2 |       36 |  13 |  10 |       44.0 |    8.0 |    13.5% | $0.38 |    $0.35 |     1.8 |
+|  20 | claude |       12 |  12 |       48 |  25 |  10 |       77.7 |   29.7 |    23.8% | $2.82 |    $0.32 |     4.3 |
+|  21 | claude |       10 |   3 |       51 |  21 |  17 |       63.4 |   12.4 |    17.5% | $2.07 |    $0.34 |     3.9 |
+|  22 | claude |       10 |   1 |       52 |  19 |  14 |       64.3 |   12.3 |    14.7% | $1.61 |    $0.36 |     3.4 |
+|  23 | claude |        9 |   1 |       53 |  20 |  12 |       68.9 |   15.9 |    14.6% | $1.91 |    $0.39 |     3.7 |
+|  24 | claude |       10 |   0 |       53 |  16 |  16 |       60.7 |    7.7 |    10.5% | $2.27 |    $0.44 |     4.0 |
 
 ## Estimates
 
@@ -42,9 +47,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       18 |       20.4 |    2.4 |     9.3% |       – |
-| all sources    | Chao2     |        19 |       36 |       19.0 |  308.0 |    89.5% |       – |
-| codex × claude | Chapman   |         – |       36 |      344.0 |  308.0 |        – |       0 |
+| claude         | Chao2     |         5 |       17 |       17.6 |    0.6 |     2.9% |       – |
+| all sources    | Chao2     |        24 |       53 |       24.0 |  682.0 |    92.8% |       – |
+| codex × claude | Chapman   |         – |       53 |      735.0 |  682.0 |        – |       0 |
 
 ## Defects
 
@@ -88,3 +93,20 @@ Each source's column counts the occasions that found the defect.
 | D34 | A ramp that touches the end and reverses stops the run only if a frame lands on the turn                                                                        | packages/clock/src/sync.ts:18 (endPassed)                                                                                                  |    18 |     2 |      0 | medium   |
 | D35 | Property-test comparisons accept a finite and an infinite reading as equal                                                                                      | packages/clock/src/pbt.fixture.ts:32 (near)                                                                                                |    19 |     1 |      0 | low      |
 | D36 | Running to a position already reached leaves the host timestamp anchored                                                                                        | packages/clock/src/sync.ts:116 (runForward)                                                                                                |    19 |     1 |      0 | low      |
+| D37 | A clock with a mix playing backward stops at the earliest time its history keeps without telling subscribers                                                    | packages/clock/src/sync.ts:57 (advance)                                                                                                    |    20 |     0 |      5 | medium   |
+| D38 | restart() on a clock that opens at its end to play backward puts it at 0, where it stops at once                                                                | packages/clock/src/clock.ts:316 (restart)                                                                                                  |    20 |     0 |      5 | medium   |
+| D39 | An override that gives only an origin throws away a duration written to the clock                                                                               | packages/clock/src/clock.ts:341 (override), packages/clock/src/run.ts:124 (applyRun)                                                       |    20 |     0 |      2 | medium   |
+| D40 | Declaring or overriding a clock that is not seekable loses the pass end it stands at, even when nothing changed                                                 | packages/clock/src/run.ts:147 (applyRun)                                                                                                   |    20 |     0 |      5 | medium   |
+| D41 | A clock made endless at runtime comes back finite from a record stored as JSON                                                                                  | packages/clock/src/clock.ts:42 (clockPosition), packages/clock/src/clock.ts:201 (createClock)                                              |    20 |     0 |      5 | medium   |
+| D42 | A mix clock whose length grows keeps only the history of its opening length                                                                                     | packages/clock/src/clock.ts:71 (keepFor), packages/clock/src/clock.ts:219 (createClock)                                                    |    20 |     0 |      5 | medium   |
+| D43 | Pausing a clock whose mix was read as inert lets it run on for one more frame                                                                                   | packages/clock/src/clock.ts:238 (the run's rate setter), packages/clock/src/sync.ts:42 (advance)                                           |    20 |     0 |      2 | low      |
+| D44 | A clock restarted from onFrame as it ends loses its first frame, though one restarted from subscribe does not                                                   | packages/clock/src/sync.ts:87 (syncTo)                                                                                                     |    20 |     0 |      3 | low      |
+| D45 | Reopening an ended run under a declaration with more passes shows the start of the next pass                                                                    | packages/clock/src/clock.ts:247 (createClock)                                                                                              |    20 |     0 |      2 | low      |
+| D46 | A target moved into another window while the loop sleeps leaves its clock frozen                                                                                | packages/clock/src/useClockLoop.ts:177 (useClockLoop, check)                                                                               |    20 |     0 |      1 | low      |
+| D47 | Reading accepts a hold on a reading that stands still, which never lets go                                                                                      | packages/clock/src/reading.ts:36 (holdEndOf), packages/clock/src/reading.ts:6 (Reading)                                                    |    20 |     0 |      5 | low      |
+| D48 | ClockSpec accepts keep and keepEvery without a mix and ignores them                                                                                             | packages/clock/src/types.ts:49 (ClockSpec)                                                                                                 |    20 |     0 |      2 | low      |
+| D49 | registry.targets ignores a registration of the same clock shadowed under its id, so a visible clock is gated                                                    | packages/clock/src/registry.ts:43 (targets)                                                                                                |    21 |     0 |      2 | low      |
+| D50 | Clocks shown only in a popout stop when the opener's tab is hidden                                                                                              | packages/clock/src/useClockLoop.ts:145 (useClockLoop)                                                                                      |    21 |     0 |      3 | low      |
+| D51 | Reversing a paused clock's rate notifies subscribers and wakes the loop though nothing changed                                                                  | packages/clock/src/clock.ts:116 (rate setter)                                                                                              |    21 |     0 |      1 | low      |
+| D52 | holdPosition on an ended record that names no pass moves to the next pass when only the loop grows                                                              | packages/clock/src/hold.ts:142 (split)                                                                                                     |    22 |     0 |      1 | low      |
+| D53 | reset() throws for a clock with start: Infinity once it is redeclared endless                                                                                   | packages/clock/src/clock.ts:256 (opening), packages/clock/src/clock.ts:324 (declare)                                                       |    23 |     0 |      2 | low      |

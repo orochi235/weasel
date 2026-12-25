@@ -120,6 +120,17 @@
    "at": "2026-12-20T16:18:47.741Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "found-in-fix",
+   "kind": "ingest",
+   "file": "reviews/11-found-in-fix.md",
+   "costUsd": 0.16919720000000002,
+   "minutes": 0.6433666666666666,
+   "at": "2026-12-25T15:35:21.672Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -1085,6 +1096,40 @@
      10
     ]
    }
+  },
+  {
+   "id": "D41",
+   "claim": "A later composite's backdrop replays the whole earlier text command, including glyphs the page skipped, so the blend shows glyphs the PDF does not draw beneath it",
+   "where": "packages/pdf/src/replay.ts (backdrop replay; also groupOps.ts, and skipNoOutline in packages/pdf/src/textOps.ts:160)",
+   "severity": "",
+   "scenario": "A text command skips a color glyph with no outline and no rasterize hook, then a later blend or group reads its backdrop; the replay draws the skipped glyph, so the blended result differs from the page",
+   "cause": "The backdrop replays the whole text command without the page's glyph skips",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "found-in-fix": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A color glyph is skipped instead of rasterized even when a rasterize hook is supplied",
+   "where": "packages/pdf/src/textOps.ts:130-165 (writeText)",
+   "severity": "",
+   "scenario": "A text command holds a COLR/CBDT/sbix glyph the PDF face cannot embed and opts.rasterize is supplied; the glyph is dropped and reported skipped rather than drawn through the hook and reported as rastered",
+   "cause": "Color glyphs are dropped before reaching the opts.rasterize branch",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "found-in-fix": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1108,13 +1153,20 @@
  },
  "lines": 815,
  "firstArea": "pdf_4",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "748d01f1bf258e4679b5fb3e64c72b89f7ac54a7",
  "fixMoves": [
   {
    "run": 316,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "b33b4f24506f03c20938e9155555a7deeede5ba7",
+   "changed": true
+  },
+  {
+   "run": 800,
+   "after": 10,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "748d01f1bf258e4679b5fb3e64c72b89f7ac54a7",
    "changed": true
   }
  ],
@@ -1135,6 +1187,24 @@
    "after": 10,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "changed": false
+  },
+  {
+   "id": "D28",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "748d01f1bf258e4679b5fb3e64c72b89f7ac54a7",
+   "to": "748d01f1bf258e4679b5fb3e64c72b89f7ac54a7",
+   "changed": false
+  },
+  {
+   "id": "D31",
+   "run": null,
+   "verdict": "filed",
+   "after": 10,
+   "from": "748d01f1bf258e4679b5fb3e64c72b89f7ac54a7",
+   "to": "748d01f1bf258e4679b5fb3e64c72b89f7ac54a7",
    "changed": false
   }
  ],

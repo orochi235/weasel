@@ -4,8 +4,8 @@ Repeated blind reviews of the area `text-dom.overlay` (12 files, 770 lines) at t
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: the next defect would cost about $0.47, over the limit of $0.34 (4× the $0.08 going rate). The next defect should cost about $0.47. `skulkr scour report text-dom.overlay` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.53, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.48). The next defect should cost about $0.72. `skulkr scour report text-dom.overlay` rewrites this file from the ledger.
 
 ## Yield by occasion
 

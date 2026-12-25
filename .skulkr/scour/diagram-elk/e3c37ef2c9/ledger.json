@@ -2,6 +2,7 @@
  "area": "diagram-elk",
  "commit": "e3c37ef2c96e2ad4cdaa5ee1257f366e704f8c98",
  "files": [
+  "packages/diagram-elk/src/elkEnds.ts",
   "packages/diagram-elk/src/elkGraph.fixture.ts",
   "packages/diagram-elk/src/elkPlan.ts",
   "packages/diagram-elk/src/fromElk.ts",
@@ -129,6 +130,66 @@
    "at": "2026-12-22T23:25:09.989Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 2.2854602,
+   "minutes": 3.8499833333333333,
+   "at": "2026-12-25T19:05:46.447Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 2.3345314,
+   "minutes": 4.0300666666666665,
+   "at": "2026-12-25T19:09:51.267Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 2.5349763999999997,
+   "minutes": 4.5027,
+   "at": "2026-12-25T19:14:27.993Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 1.8913414,
+   "minutes": 3.8138500000000004,
+   "at": "2026-12-25T19:18:18.553Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 1.3721826000000001,
+   "minutes": 3.199316666666667,
+   "at": "2026-12-25T19:21:36.118Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -708,6 +769,401 @@
      11
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "An edge naming a corner port is detoured around the box even though ELK already ended it on that port",
+   "where": "packages/diagram-elk/src/elkEnds.ts:46 (pickPort, with faceOf at :152)",
+   "severity": "high",
+   "scenario": "a node declares `{ id: 'ne', at: COMPASS.ne }` (or `sw`, `nw`) and an edge names it. ELK puts such a port on its EAST side (`ne`) or WEST side (`nw`, `sw`), so its route ends exactly on the port with a horizontal leg: end (80,0), next (90,0). `approachFace` answers `right`, but `faceOf` breaks the corner's tie by list order and answers `top`, so no port is \"met\" and `around` replaces the end with (80,0) → (80,-12) → (92,-12) → (92,0) → (90,0): a hook out of the top and back. The route should stay as ELK laid it, since it already ends on the port. For unnamed ends the same tie gives a wrong choice: a route entering the right face of a node with ports `ne` and `se` can only take `se`, and one with only `nw`/`ne` detours around the box. A port cast inside the bounds by an outline has the same mismatch, since ELK compares fractions of the box (600×40, u=.9, v=.5 is EAST) and `faceOf` compares absolute gaps (`top`).",
+   "fix": [
+    "packages/diagram-elk/src/elkEnds.ts",
+    "packages/diagram-elk/src/elkPlan.drawn.test.ts",
+    "packages/diagram-elk/src/toElk.ts"
+   ],
+   "size": "function",
+   "cause": "a port is given one face by an order tiebreak that disagrees with ELK's side for it",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "claude": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Settling a polyline route's end slides its bend through the node or past the next rank",
+   "where": "packages/diagram-elk/src/elkEnds.ts:89 (ontoPort)",
+   "severity": "high",
+   "scenario": "`elkOptions: { 'elk.edgeRouting': 'POLYLINE' }`, which is supported. ELK gives an end a square leg followed by a sloped one wherever a node is shorter than its rank. For a 600-wide, 40-high node whose bottom port is at x=300, take a route (100,40), (100,50), (20,150). The bend is slid along the sloped segment's line to u=300, giving y = 50 + (50-150)*(300-100)/(100-20) = -200. The route leaves the bottom port upward, through the whole node to 200 above it, then slopes back down to (20,150) across it again. With the slope the other way ((180,150)) the bend lands at y=300, past the point it leads to, and the wire doubles back. The slide is only safe when the next segment is perpendicular to the leg; otherwise the bend should keep its distance from the box.",
+   "fix": [
+    "packages/diagram-elk/src/elkEnds.ts",
+    "packages/diagram-elk/src/elkPlan.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded extrapolation along a sloped segment",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "claude": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Clusters ignore the chosen algorithm and direction whenever the algorithm is not layered",
+   "where": "packages/diagram-elk/src/toElk.ts:211 (inheritedOf)",
+   "severity": "high",
+   "scenario": "`elkPlan(graph, { elkOptions: { 'elk.algorithm': 'mrtree' } })` (the README's example) on a graph with a cluster holding a → b, direction `down`. The root still carries the derived `hierarchyHandling: INCLUDE_CHILDREN`, so `separate` is false and the cluster gets only spacing and node placement options. ELK honors INCLUDE_CHILDREN only for algorithms supporting compound graphs (layered). For any other it lays each compound node out on its own, and resolves one with no `algorithm` to layered, with no direction. The cluster's members are therefore laid out by layered, left to right, instead of by mrtree, down. `minimumTransposed` answers the same question correctly by also asking `layeredIn`; `inheritedOf` does not.",
+   "fix": [
+    "packages/diagram-elk/src/toElk.ts",
+    "packages/diagram-elk/src/toElk.options.test.ts"
+   ],
+   "size": "function",
+   "cause": "\"laid out separately\" decided from hierarchyHandling alone, without the algorithm",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "claude": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Root options such as edge routing and layering strategy never reach clusters in the default hierarchy mode",
+   "where": "packages/diagram-elk/src/toElk.ts:213 (inheritedOf)",
+   "severity": "medium",
+   "scenario": "a graph with clusters and `elkOptions: { 'elk.edgeRouting': 'POLYLINE' }`, or `elk.layered.layering.strategy`, `elk.layered.cycleBreaking.strategy`, `elk.layered.crossingMinimization.*`. Under INCLUDE_CHILDREN, `inheritedOf` passes a compound node only options matching `spacing.` or `nodePlacement.`. ELK builds a nested graph from each compound node's own properties and configures its phases (cycle breaking, layering, edge routing, compaction, wrapping) from those; only `direction` is copied down. Edges inside a cluster are routed orthogonally and layered by the default strategy while the top level follows the caller's options, though the README says anything ELK takes can go in `elkOptions`.",
+   "fix": [
+    "packages/diagram-elk/src/toElk.ts",
+    "packages/diagram-elk/src/toElk.options.test.ts"
+   ],
+   "size": "function",
+   "cause": "allowlist of inherited options covers only two of the per-graph families",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "claude": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A cluster end's route is not the line the applied plan draws",
+   "where": "packages/diagram-elk/src/elkPlan.ts:215 (planFrom)",
+   "severity": "medium",
+   "scenario": "edge `aG` from a node to a cluster G, whose ELK route ends at (120, G.top) with last bend (120, G.top-10), while G's top midpoint is x=200. `endAt` is undefined for a cluster, so `routes` keeps ELK's end, and `waypoints` drops it with nothing naming where it was. The cluster is a scene node with ports of its own (the four midpoints by default), so the applied edge is drawn from (120, G.top-10) slanting to the `n` port at (200, G.top). An orthogonal route comes out with a skewed last leg, and `routes` differs from the drawn line, against the README's \"it is the line the applied plan draws. An orthogonal route stays orthogonal.\"",
+   "fix": [
+    "packages/diagram-elk/src/elkPlan.ts",
+    "packages/diagram-elk/src/elkEnds.ts",
+    "packages/diagram-elk/README.md"
+   ],
+   "size": "design",
+   "cause": "cluster ends are never settled onto the port the diagram draws them from",
+   "confidence": "likely",
+   "recurs": "D23",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "claude": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The path around a box is slanted when ELK's end sits far out in a wide margin",
+   "where": "packages/diagram-elk/src/elkEnds.ts:101 (around, `out`)",
+   "severity": "medium",
+   "scenario": "node with `margin: { left: 60, … }` and only a west or east port, default `nodeGap` (clearance 12). ELK enters the footprint's top vertically at x = box.x - 40. No port is on the top face, so `around` ends with `out('top', end)`, which clamps x to box.x - 12. `onto` then joins that to the next bend at x = box.x - 40, giving a diagonal leg in an orthogonal route. The doc comment says the path ends \"level with `end` there\"; the clamp breaks that whenever the end is further beside the box than `clearance`.",
+   "fix": [
+    "packages/diagram-elk/src/elkEnds.ts"
+   ],
+   "size": "function",
+   "cause": "clamping the end's cross coordinate to the clearance rectangle",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "claude": [
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Clearance around a box comes from nodeGap alone, so a detour can overshoot the next bend, hit the next rank, or run along the box",
+   "where": "packages/diagram-elk/src/elkPlan.ts:203 (planFrom)",
+   "severity": "medium",
+   "scenario": "`{ nodeGap: 200, rankGap: 30 }` with an edge whose end needs the way around (no port on the met face): clearance is 50, so the leg taken below the node runs 20 units inside the next rank's nodes, then doubles back to ELK's bend, which is nearer the node than 50. The default has the same doubling back on a small scale: clearance 12 against ELK's default edge-to-node distance of 10. With `nodeGap: 0`, a valid gap, clearance is 0 and the wire is drawn along the node's own border. An `elk.spacing.nodeNode` given in `elkOptions` is not read here at all.",
+   "fix": [
+    "packages/diagram-elk/src/elkPlan.ts",
+    "packages/diagram-elk/src/elkEnds.ts"
+   ],
+   "size": "function",
+   "cause": "clearance not bounded by the rank gap or by the distance to the route's next point",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "claude": [
+     12,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A straight edge gains spurious waypoints from floating-point noise between ELK's end and the port",
+   "where": "packages/diagram-elk/src/elkEnds.ts:87 (ontoPort)",
+   "severity": "medium",
+   "scenario": "nodes with fractional sizes (text-measured width 83.7) or positions, joined by a straight two-point edge. ELK's end is `(at.x + w/2) + d.x` while the port is `(at.x + d.x) + 0.5*w`, which can differ in the last bit. `u(next) === u(port)` is then false with no `after` to slide, so the leg \"jogs\": two waypoints at the middle about 1e-14 apart. The edge should have no waypoints. Applied, it is written with stored bends in the middle of a straight line, and whether it gets them depends on where the diagram sits.",
+   "fix": [
+    "packages/diagram-elk/src/elkEnds.ts"
+   ],
+   "size": "function",
+   "cause": "exact float equality between two differently summed coordinates",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "claude": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An end that names no port ignores the other places a port with sites may sit",
+   "where": "packages/diagram-elk/src/elkPlan.ts:247 (drawnEnds)",
+   "severity": "medium",
+   "scenario": "a node whose ports are `w` and `x` at the top with `sites: [bottom]` (the diagram package's decision symbols declare such a port), and an edge leaving it downward with no port named. `portPoints` lists only each port's `at`, so no port is found on the bottom face and the route is taken around the box to `w` or to the top. Naming `x` and leaving from its bottom place is a direct match, and is how the diagram would draw `x` with the route's next point below.",
+   "fix": [
+    "packages/diagram-elk/src/elkPlan.ts",
+    "packages/diagram-elk/src/toElk.ts"
+   ],
+   "size": "line",
+   "cause": "unnamed ends offered `portsOf` rather than every port's sites",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    16
+   ],
+   "sources": {
+    "claude": [
+     12,
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A straight route from a port with sites can be drawn from a different site than the plan's",
+   "where": "packages/diagram-elk/src/elkPlan.ts:215 (planFrom)",
+   "severity": "low",
+   "scenario": "d (80×40) has port `x` at the bottom with a site on the right; its edge runs straight down to a port near the left end of a 600-wide node one rank below. The route has two points, so no waypoints are written. With none, `resolveEnd` aims the port at the other node's center, about 270 right and 136 down, and `siteToward` picks the right-hand site. The applied edge is drawn slanting from d's right side, while `routes` says a vertical line from its bottom. `sitesFacing` chose the site by the route's next point, which the diagram never sees for a two-point route.",
+   "fix": [
+    "packages/diagram-elk/src/elkPlan.ts"
+   ],
+   "size": "function",
+   "cause": "site chosen by the route's next point here, by the other node's center when drawn with no waypoints",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "claude": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A reordering cluster's member order is not enforced under the default options",
+   "where": "packages/diagram-elk/src/toElk.ts:153 (toElk, `rootOptions` and `inherited`)",
+   "severity": "high",
+   "scenario": "default `INCLUDE_CHILDREN`; cluster G holds `a, b, c, d`, `ordered: ['a','b','c','d']`, with edges `a→d` and `b→c`. Keeping the order means the two wires cross. The model-order options go on the root only, but ELK gives a node a model order only when its direct parent carries such an option, and reads `forceNodeModelOrder` from the graph the layer belongs to. G carries neither and every top-level child is marked `noModelOrder`, so no node has a model order at all and crossing minimization is free to put `d` before `c`. The README and the comment at :150 both say the order is forced. The existing default-mode test passes because its edges put no pressure on the order; only the `SEPARATE_CHILDREN` test does.",
+   "fix": [
+    "packages/diagram-elk/src/toElk.ts",
+    "packages/diagram-elk/src/toElk.options.test.ts",
+    "packages/diagram-elk/README.md"
+   ],
+   "size": "design",
+   "cause": "root model-order options assumed to reach nested graphs",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "claude": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Moving a route end to its port shifts a long leg sideways through nodes the route was clear of",
+   "where": "packages/diagram-elk/src/elkEnds.ts:89 (ontoPort)",
+   "severity": "high",
+   "scenario": "a→b, b→c, a→c, all 240 wide, direction down. ELK spreads a's two free ends along its bottom (x≈80 and 160), and can run a→c straight down beside b, whose right edge is at about x=150. Both ends then move to the center ports at x=120: the first end jogs at the leg's midpoint, which is level with b, and the second slides that bend onto x=120, leaving a straight line from a to c through b. A leg with a bend does the same: `slid` moves the whole leg, however many ranks it crosses, and for an L into a side port it moves the bend to the port's x, which can be past the target's near side, so the wire runs through the target.",
+   "size": "function",
+   "cause": "end shift applied to the whole leg, or at its midpoint, not beside the node",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Named ports on a node with a margin get the wrong side in ELK, because the port's side is never passed",
+   "where": "packages/diagram-elk/src/toElk.ts:235 (leafOf)",
+   "severity": "high",
+   "scenario": "node 80×40 with `margin.bottom: 60` (a label under a figure) and an edge naming its `s` port. The port goes in at (40, 40) of an 80×100 footprint with `FIXED_POS` and no `elk.port.side`. ELK infers NORTH, so the edge leaves upward; `settledRoute` then sees a `top` approach to a bottom port and wraps the wire around the box. Likewise `e` on a 36×36 figure with 60 of margin either side and 20 below is inferred NORTH. A spec's `normal`, documented as the direction an edge leaves along, is dropped the same way.",
+   "size": "function",
+   "cause": "port side/normal not handed to ELK",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Naming one port on a node puts every other edge end on that node at its corner",
+   "where": "packages/diagram-elk/src/toElk.ts:204 (leafOf)",
+   "severity": "medium",
+   "scenario": "`a` has two edges, `a→b` naming port `e` and `a→c` naming none. The named port makes the whole leaf `elk.portConstraints: FIXED_POS`. The unnamed end joins the node itself, and elkjs's `createPort` gives it a new port at position (0,0) with only its side set; `placeHorizontalFixedPosPorts`/`placeVerticalFixedPosPorts` then set only the coordinate across the border. So under `direction: 'down'` every unnamed end leaves from the node's left corner (x=0), all on one point, instead of being centered or spread along the bottom. `c` is lined up with a's left edge rather than its middle, and the route gets a half-width jog when it is moved to port `s`. Adding a named port to one edge shifts the layout of the others.",
+   "size": "function",
+   "cause": "FIXED_POS is per node, and free ends on such a node are given no port or position of their own",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A port at a node's center, or one with no direction, is treated as being on the top face, so wires detour around the node",
+   "where": "packages/diagram-elk/src/elkEnds.ts:52 (pickPort), with faceOf at :150",
+   "severity": "medium",
+   "scenario": "a node 80×40 declares the one port `{ id: 'c', at: { u: 0.5, v: 0.5 } }`, whose normal is `null`: \"no preferred direction — a router goes straight at it\". An edge leaving downward meets the bottom face. `faceOf` puts the center on `top` (a tie at 20 between top and bottom), so nothing is met and the route is drawn from the center up through the top, around a side and back under the node. It should run straight from the center to ELK's next point. A port given `normal: null` elsewhere on the node is held to a face the same way, since `Port.normal` is never read.",
+   "size": "function",
+   "cause": "Port.normal ignored; every port forced onto a face",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "claude": [
+     16
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -739,7 +1195,7 @@
    "changed": true
   }
  ],
- "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "reviewAt": "c99f7a9b04402894c582a67677bc5045ec7ea9e8",
  "fixMoves": [
   {
    "run": 758,
@@ -755,6 +1211,13 @@
    "from": "782bdcc73273934370e309decae47f5b85029b82",
    "to": "10946cad846abef71598bb338fa02e12a642f812",
    "kept": 1
+  },
+  {
+   "after": 11,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "c99f7a9b04402894c582a67677bc5045ec7ea9e8",
+   "kept": 1,
+   "gained": 1
   }
  ]
 }

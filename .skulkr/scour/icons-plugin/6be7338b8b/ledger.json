@@ -7,7 +7,12 @@
   "packages/icons-plugin/src/catalog.ts",
   "packages/icons-plugin/src/collect.ts",
   "packages/icons-plugin/src/dev.ts",
+  "packages/icons-plugin/src/gens.ts",
   "packages/icons-plugin/src/index.ts",
+  "packages/icons-plugin/src/literal.ts",
+  "packages/icons-plugin/src/loaders.ts",
+  "packages/icons-plugin/src/namespace.ts",
+  "packages/icons-plugin/src/outputs.ts",
   "packages/icons-plugin/src/parse.ts",
   "packages/icons-plugin/src/pbt.fixture.ts",
   "packages/icons-plugin/src/rewrite.ts",
@@ -256,6 +261,66 @@
    "costUsd": 0.33302370000000003,
    "minutes": 1.3963833333333333,
    "at": "2026-12-24T01:18:42.603Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 23,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/23-claude.md",
+   "costUsd": 1.7990034000000001,
+   "minutes": 4.3225999999999996,
+   "at": "2026-12-25T19:13:02.406Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 24,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/24-claude.md",
+   "costUsd": 2.0323736,
+   "minutes": 4.211333333333333,
+   "at": "2026-12-25T19:17:19.242Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 25,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/25-claude.md",
+   "costUsd": 1.4314206,
+   "minutes": 4.223716666666666,
+   "at": "2026-12-25T19:21:38.824Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 26,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/26-claude.md",
+   "costUsd": 1.7643487999999998,
+   "minutes": 4.4474,
+   "at": "2026-12-25T19:26:10.957Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 27,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/27-claude.md",
+   "costUsd": 1.48885,
+   "minutes": 4.276433333333333,
+   "at": "2026-12-25T19:30:30.389Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
   }
@@ -604,22 +669,27 @@
    "fix": [
     "packages/icons-plugin/src/index.ts",
     "packages/icons-plugin/src/tables.ts",
-    "packages/icons-plugin/src/catalog.ts"
+    "packages/icons-plugin/src/catalog.ts",
+    "packages/icons-plugin/src/dev.ts"
    ],
    "size": "design",
    "cause": "dev table set taken from the filesystem, build set from the module graph",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
     7,
     8,
-    12
+    12,
+    23,
+    27
    ],
    "sources": {
     "claude": [
      7,
      8,
-     12
+     12,
+     23,
+     27
     ]
    }
   },
@@ -1422,6 +1492,454 @@
      22
     ]
    }
+  },
+  {
+   "id": "D50",
+   "claim": "A dev server never finds the icon tables of transitive dependencies that are not hoisted, as in every pnpm install",
+   "where": "packages/icons-plugin/src/tables.ts:208 (reachableTables)",
+   "severity": "high",
+   "scenario": "an app installed with pnpm depends on one weasel package that itself depends on `@weasel-js/ui` (or any package declaring `weaselIcons`), and does not list ui itself. ui then sits only in `node_modules/.pnpm/…/node_modules/@weasel-js/ui`. The scan reads the direct entries of each `node_modules`, skips every name starting with `.`, and never follows a found package's own dependencies. The function's own comment says vite pre-bundles dependencies past the plugin, so no transform reveals the table later. In dev `virtual:weasel-icons` therefore lacks the `ui` namespace and those icons are missing, while a production build of the same app has them. The same happens under npm for a package nested in another's `node_modules`. The scan should resolve each found package's dependencies.",
+   "size": "function",
+   "cause": "only top-level node_modules entries are scanned, not the dependency graph",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   },
+   "fix": [
+    "packages/icons-plugin/src/tables.ts",
+    "packages/icons-plugin/src/tables.test.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "A second copy's declared table is dropped whole when its namespace is already held, so glyphs only it has go missing",
+   "where": "packages/icons-plugin/src/catalog.ts:37 (tablesFrom)",
+   "severity": "low",
+   "scenario": "two copies of one package are in play, and the farther one has a glyph the nearer lacks. In dev, `take` passes `catalog.holds`, so when a module of the second copy is first transformed its declared table is discarded for sharing a namespace and owner, and its glyph is absent; a build of two installed copies merges both tables and has it. In a build where one copy is source (its `icons.gen` is imported) and the other installed, the installed table is discarded too, and a ref only it holds fails the build with \"is not in …'s table\". Layers already have ranks, and `reread` merges the same declared file glyph by glyph when it is built after the transform, so the result also depends on whether the table was built before or after. The declared table should go in as a lower-ranked layer.",
+   "fix": [
+    "packages/icons-plugin/src/catalog.ts",
+    "packages/icons-plugin/src/dev.ts"
+   ],
+   "size": "function",
+   "cause": "shadowing by namespace and owner instead of merging by rank",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    27
+   ],
+   "sources": {
+    "claude": [
+     23,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Under rolldown a module is read by its extension, ignoring the module type the build gives it",
+   "where": "packages/icons-plugin/src/index.ts:114 (transform)",
+   "severity": "low",
+   "scenario": "only esbuild gets a `lang` from the build's loaders. Under rolldown with `moduleTypes: { '.js': 'ts' }`, a `.js` module holding TypeScript is parsed as js, then jsx, fails, and its `icon()` calls are left unrewritten with a warning, though the bundler compiles it. With `moduleTypes: { '.txt': 'text' }`, the compiled-module pass scans the raw text as JavaScript: text quoting `/* @icon */ 'x:y'` falls back to the regex scan and records a ref, which fails an app build when no table holds it. The esbuild path handles both cases. rolldown gives the module type in the transform hook's third argument.",
+   "fix": [
+    "packages/icons-plugin/src/index.ts",
+    "packages/icons-plugin/src/loaders.ts"
+   ],
+   "size": "function",
+   "cause": "the build's module type is consulted for esbuild only",
+   "confidence": "likely",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "claude": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A rollup build given another build's `cache` ships without the glyphs its cached modules name",
+   "where": "packages/icons-plugin/src/index.ts:135 (transform)",
+   "severity": "low",
+   "scenario": "`rollup({ cache: previousBundle.cache, plugins: [weaselIcons.rollup({ mode: 'app' })] })` with a new plugin instance. rollup skips the transform hooks of each module whose source is unchanged, so `catalog.record` never runs for them. `settle` then sees no uses, and `virtual:weasel-icons` leaves out their glyphs with no error, since the refs were never recorded to be checked. The plugin has no `shouldTransformCachedModule` hook and stores nothing in module `meta`.",
+   "size": "function",
+   "cause": "per-module uses live only in the plugin instance, and transform is assumed to run",
+   "confidence": "likely",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "claude": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A pnpm `packages` flow sequence over several lines, or one holding a brace glob, is misread",
+   "where": "packages/icons-plugin/src/tables.ts:144 (pnpmWorkspacePatterns)",
+   "severity": "low",
+   "scenario": "`packages: [` with its items on the following lines matches neither the one-line flow regex nor the block branch, so the result is `[]`. That still counts as a workspace root, so the upward walk stops there with no workspace packages, and the dev server misses the source tables of any not linked in a `node_modules` it scans. On one line, `packages: [\"packages/{a,b}\"]` is split at the comma inside the quotes into `\"packages/{a` and `b}\"`, which match nothing. Both are valid YAML that pnpm reads.",
+   "size": "function",
+   "cause": "line-based YAML parsing with a naive comma split",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   },
+   "fix": [
+    "packages/icons-plugin/src/tables.ts",
+    "packages/icons-plugin/src/tables.test.ts"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "`import gen = require('./icons.gen')` is not reported as unfollowed",
+   "where": "packages/icons-plugin/src/gens.ts:39 (genUses)",
+   "severity": "low",
+   "scenario": "a `.cts` or `.ts` module has `import gen = require('./icons.gen'); gen.icon('close')`. The node is a `TSImportEqualsDeclaration` holding a `TSExternalModuleReference`, not a call to `require`, so `genUses` finds no use. The call is not rewritten and nothing warns, so the glyph is missing from a trimmed build. `const gen = require('./icons.gen')` and `import * as gen` both warn.",
+   "size": "function",
+   "cause": "unhandled import form",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A source table read for a package first met while serving is not watched",
+   "where": "packages/icons-plugin/src/dev.ts:115 (createDevTables.take)",
+   "severity": "low",
+   "scenario": "a transform reveals a package outside the startup scan and outside vite's root whose manifest has `weaselIcons` with no `table`, or whose built table is missing while `dist` exists. `tablesFrom` reads that package's source tables, but `met`, the list given to `follow`, holds only the tables beside imported gens and the `built` path. The source table is served but never added to the watcher, so regenerating it does nothing until a restart, where the same table found by the startup scan is followed.",
+   "size": "line",
+   "cause": "`declaredTables(d).files` left out of the followed list",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "claude": [
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "`variants` is accepted and silently ignored in library mode",
+   "where": "packages/icons-plugin/src/index.ts:19 (WeaselIconsOptions)",
+   "severity": "low",
+   "scenario": "`weaselIcons.vite({ mode: 'library', variants: { picker: { tags: ['tool'] } } })` typechecks. `resolveId` resolves virtual modules only in app mode, so the variants do nothing, with no message. The options should be a union in which only `mode: 'app'` has `variants`.",
+   "size": "design",
+   "cause": "one options type for two modes",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    26,
+    27
+   ],
+   "sources": {
+    "claude": [
+     23,
+     24,
+     26,
+     27
+    ]
+   },
+   "fix": [
+    "packages/icons-plugin/src/index.ts"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "A rollup watch build loses a module's refs when it leaves the graph in a build that then fails",
+   "where": "packages/icons-plugin/src/index.ts:159 (buildEnd)",
+   "severity": "medium",
+   "scenario": "under `rollup --watch` in app mode, build 1 holds `a.js`, which names `core:undo`. Build 2 drops the import of `a.js` and also names a glyph no table holds: `catalog.keep(live)` deletes `a.js`'s use, then `settle` throws. Rollup replaces its module cache only after a successful build, so it still holds `a.js`. Build 3 fixes the name and restores the import: rollup takes the transformed `a.js` from cache without calling `transform`, `record` never runs, and `core:undo` is silently left out of `virtual:weasel-icons` (its refs are not checked either). The use should be dropped only once the build succeeds, or settling should read only the live uses without deleting the others.",
+   "fix": [
+    "packages/icons-plugin/src/index.ts",
+    "packages/icons-plugin/src/catalog.ts"
+   ],
+   "size": "function",
+   "cause": "uses pruned before the build is known to succeed, while rollup's cache is not",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "claude": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "An unreadable directory anywhere under the app root stops the dev server from starting",
+   "where": "packages/icons-plugin/src/tables.ts:101 (sourceTableFilesUnder)",
+   "severity": "low",
+   "scenario": "the app root holds a directory the user cannot list, such as a database container's data volume owned by another user, or one removed during the walk. `readdirSync(d)` throws EACCES (or ENOENT) out of `reachableTables`, which `configResolved` calls through `devTables.start`, so `vite` and vitest fail at startup. The `unreadable` callback passed to `reachableTables`, which exists to skip and warn, never reaches this walk. The directory should be skipped.",
+   "size": "function",
+   "cause": "directory walk has no error path",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    27
+   ],
+   "sources": {
+    "claude": [
+     24,
+     27
+    ]
+   },
+   "fix": [
+    "packages/icons-plugin/src/tables.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "In dev, a namespace conflict in a declared table is reported once and then hidden",
+   "where": "packages/icons-plugin/src/dev.ts:122 (take)",
+   "severity": "low",
+   "scenario": "a transform meets a package outside the startup scan whose declared table claims a namespace another owner holds. `take` adds the package to `seenPackages`, then `catalog.add` fails and the transform errors. On reload, or for the package's next module, the package is no longer `fresh`, so its table is not read, the transform succeeds, and the package's glyphs are silently absent. Only an unreadable table calls `unread()`; a refused one should too, so that the error persists until it is fixed.",
+   "size": "function",
+   "cause": "package marked seen before its tables are accepted",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25
+   ],
+   "sources": {
+    "claude": [
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "The random variant marker makes source maps differ between identical builds",
+   "where": "packages/icons-plugin/src/virtual.ts:36 (variantMarker)",
+   "severity": "low",
+   "scenario": "an app build with source maps on. The virtual module's loaded source is `export default JSON.parse(\"__WEASEL_ICONS_<16 random hex digits>__:\")`, and `renderChunk` replaces the marker only in the chunk's code. The map's `sourcesContent` for `\\0virtual:weasel-icons` keeps the marker, so two builds of the same modules write different `.map` files, and the map shows a placeholder rather than the tables. A tag derived from the build's inputs, or a fixed source for that module in the map, would keep the output reproducible.",
+   "fix": [
+    "packages/icons-plugin/src/virtual.ts",
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "function",
+   "cause": "random tag reaches the output through sourcesContent",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "claude": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "An import of any file whose name merely ends in `icons.gen` is rewritten with the neighbouring table's namespace",
+   "where": "packages/icons-plugin/src/gens.ts:10 (ICONS_GEN)",
+   "severity": "low",
+   "scenario": "`src/` holds the generated `icons.gen.ts` and `icons.table.json` (namespace `core`) and an unrelated `menu-icons.gen.ts` exporting its own `icon(name)` with no `scopedIcon` call. `import { icon } from './menu-icons.gen'; icon('x')` matches the unanchored pattern, `namespaceIn` finds no call and falls back to the table beside the file, and the call is replaced by `'core:x'`: the module's own function never runs. The scan in `tables.ts` (`GEN`) and `dev.ts` (`GEN_FILE`) both anchor the name to `icons.gen.*`, so the two answers to \"is this an icons.gen module\" differ. Should: require the basename to be `icons.gen`.",
+   "fix": [
+    "packages/icons-plugin/src/gens.ts",
+    "packages/icons-plugin/src/rewrite.test.ts"
+   ],
+   "size": "line",
+   "cause": "regex not anchored at a path separator",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "claude": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A namespace import, default import, re-export, dynamic import or require of an icons.gen that cannot be resolved is dropped with no warning",
+   "where": "packages/icons-plugin/src/rewrite.ts:54 (rewriteIconCalls)",
+   "severity": "low",
+   "scenario": "under esbuild a bare specifier is never followed, so `import * as g from '@pkg/icons.gen'; g.icon('x')` or `export { icon } from '@pkg/icons.gen'` has no namespace. `if (namespace && use.unfollowed)` and the `!namespace` branch, which looks only for a named `icon` specifier, both stay silent, though the calls go unrewritten and their glyphs miss a trimmed build. The same file with `import { icon } from '@pkg/icons.gen'` warns, and with the specifier resolved each of these forms warns too. Should: warn for every form that takes `icon`, resolved or not.",
+   "size": "function",
+   "cause": "warning for unfollowed forms gated on a known namespace",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "claude": [
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "In dev, an unbuilt package's source tables met by a transform are not ranked ahead of its built table",
+   "where": "packages/icons-plugin/src/dev.ts:119 (createDevTables take)",
+   "severity": "low",
+   "scenario": "a transform reveals a package the startup scan did not reach (an alias to a directory outside the workspace) that declares `./dist/icons.table.json`, not built yet, and whose modules seen so far import no `icons.gen`. `declaredTables` answers with its source tables, but `met` holds only the `built` path: `built` is ranked first and the source tables, ranked later by `rankOf(t.file)`, come after it. Once the package builds, its built table overrides the source glyphs, the reverse of the order `start` gives the same package (`own`/`files` before `built`) and of the 2026-12-24 ruling that a built table gives way to the package's source table. The source files are also never passed to `follow`, so regenerating one outside the vite root changes nothing until a restart. Should: put `declaredTables(d).files` in `met` ahead of `built`.",
+   "size": "line",
+   "cause": "`met` omits the source fallback files",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "claude": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A TypeScript alias to a namespace member named `icon` is warned of as a use of the imported `icon`",
+   "where": "packages/icons-plugin/src/scope.ts:229 (unshadowedUses visit)",
+   "severity": "low",
+   "scenario": "`import { icon } from './icons.gen'; import Glyph = Shapes.icon; icon('x');`. The walk visits both sides of the `TSQualifiedName`, and its `right` is a plain `Identifier` named `icon`, so `onOther` runs and the build warns \"icon … is used other than as a direct call in 1 place(s)\" about a member of another object. `MemberExpression` skips its `property` for this reason; `TSQualifiedName` has no such case. Should: visit only `left`.",
+   "size": "line",
+   "cause": "TSQualifiedName's right side treated as a reference",
+   "confidence": "likely",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "claude": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A watch build never reruns when the table beside an `icons.gen` module is written for the first time",
+   "where": "packages/icons-plugin/src/catalog.ts:121 (settle)",
+   "severity": "medium",
+   "scenario": "under `rollup --watch` (chokidar without fsevents, as on Linux), an app imports `./icons.gen` whose `icons.table.json` is not generated yet. The build fails with \"no package in this build provides the icon namespace\". The generator then writes the table, and nothing reruns. `settle` calls `watch(tableFileBeside(g))` with no package, so index.ts's callback skips `outputs.dirFor`, and only the missing path itself is watched, which the watcher passes over (outputs.ts and watch.build.test.ts both say so). A missing table a package declares gets its nearest directory watched, and the dev server does that for both kinds.",
+   "fix": [
+    "packages/icons-plugin/src/catalog.ts",
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "missing-file directory watch applied to declared tables only",
+   "confidence": "likely",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "`scopedIcon` imported under another name is not recognized, so the generated module's namespace is not found",
+   "where": "packages/icons-plugin/src/namespace.ts:18 (scopedCall)",
+   "severity": "low",
+   "scenario": "an app's `icons.gen.ts` holds `import { scopedIcon as scope } from '@weasel-js/icons'; export const icon = scope<never>('my-app');` with no table beside it, as the README describes for app code. `scopedCall` matches the callee's spelling against `/^scopedIcon[\\w$]*$/`, so no namespace is found. Every `icon('ui:close')` in the app stays a call and its glyph is left out of the build, with only a warning that the specifier \"names no icons.gen module this build can read a namespace from\". An aliased `createRequire` is followed through its import (scope.ts `loaderIn`), and this should be too.",
+   "size": "function",
+   "cause": "callee matched by spelling, not through its import",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "The compiled-module pass has no ordering under plain rollup and rolldown, so the output of an SFC plugin listed after the icon plugin is never read",
+   "where": "packages/icons-plugin/src/index.ts:63 (compiledPlugin)",
+   "severity": "medium",
+   "scenario": "`rollup({ plugins: [weaselIcons.rollup({ mode: 'app' }), vue()] })` (or `.rolldown`). `compiledPlugin` relies on `enforce: 'post'`, which only vite reads: unplugin's `toRollupPlugin` never turns it into a hook order, and rollup runs transforms in list order. The pass sees the raw `.vue`/`.svelte` text, fails to parse it (\"icon() calls left unrewritten, the module did not parse\"), and never sees the JS compiled afterwards. Its `icon('x')` calls stay calls and their glyphs are missing from the trimmed build. It should run after the plugins that compile, as its comment and the reference (\"runs after other plugins on modules they compile to JS\") say. `renderChunk` in the same file is given `{ order: 'post' }` for just this reason; the transform is not.",
+   "fix": [
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "function",
+   "cause": "vite-only `enforce` used where rollup needs a hook `order: 'post'`",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "claude": [
+     27
+    ]
+   }
   }
  ],
  "lines": 1172,
@@ -1449,9 +1967,45 @@
    "after": 15,
    "from": "884994ed93b6599345a342c882095dec1ea60d70",
    "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "fixed",
+   "after": 22,
+   "from": "5078e47a46d048e348ce8702b3f6ba396d3f292f",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": true
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "fixed",
+   "after": 22,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D38",
+   "run": null,
+   "verdict": "fixed",
+   "after": 22,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "filed",
+   "after": 27,
+   "from": "38be414785fcb20c10308ee743e22e4348ff3e6c",
+   "to": "38be414785fcb20c10308ee743e22e4348ff3e6c",
+   "changed": false
   }
  ],
- "reviewAt": "5078e47a46d048e348ce8702b3f6ba396d3f292f",
+ "reviewAt": "38be414785fcb20c10308ee743e22e4348ff3e6c",
  "spotTried": [
   "D4"
  ],
@@ -1462,6 +2016,13 @@
    "to": "5078e47a46d048e348ce8702b3f6ba396d3f292f",
    "kept": 0.989,
    "gained": 1
+  },
+  {
+   "after": 22,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "38be414785fcb20c10308ee743e22e4348ff3e6c",
+   "kept": 0.998,
+   "gained": 5
   }
  ]
 }

@@ -1,0 +1,4 @@
+# Found during scour fix 1795 (export), outside its area
+
+## strokeOutset treats a negative scale as 1
+`packages/core/src/canvas/nodeShapes/nodePaint.ts:55` — `strokeOutset(stroke, scale)` divides the stroke's screen-pixel outset by `scale > 0 ? scale : 1`. A negative scale (a mirrored view, or an export at a negative `scale` that flips the image) is a valid magnitude |scale|, but here it reads as 1, so a screen-pixel stroke's reach is computed at zoom 1 instead of at |scale|: a hairline at `scale: -4` reaches four times too far in world units, and at `scale: -0.25` a quarter as far, so bounds and hit/cull outsets are wrong under any mirror. `strokeOutsetPerAxis` (line 64) inherits it. Expected: use `Math.abs(scale)` (and treat only 0 / non-finite as degenerate). 1795 fixed the same pattern in export's `selectionRegion` (D: selection region flipped scale).
