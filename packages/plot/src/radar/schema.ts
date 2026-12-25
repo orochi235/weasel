@@ -40,10 +40,19 @@ function named(
   ];
 }
 
+/** A curve's values by axis. A value past a short curve's end, or a cleared one, is missing (`NaN`), drawn as no point. */
 const valueColumn = (d: RadarData, curve: number): PlotColumn<RadarData> => ({
-  key: `curve.${curve}`, label: d.curves[curve]?.label ?? d.curves[curve]?.id ?? `Curve ${curve + 1}`, type: { kind: 'number' },
-  get: (data, _, r) => data.curves[curve]?.values[r] ?? 0,
-  set: (data, _, r, v) => { const n = numberOf(v); return n !== undefined ? setRadarValue(data, curve, r, n) : data; },
+  key: `curve.${curve}`, label: d.curves[curve]?.label ?? d.curves[curve]?.id ?? `Curve ${curve + 1}`, type: { kind: 'number' }, optional: true,
+  get: (data, _, r) => numberOf(data.curves[curve]?.values[r]),
+  set: (data, _, r, v) => {
+    if (v === undefined) {
+      const held = data.curves[curve]?.values[r];
+      // `NaN === NaN` is false, so setRadarValue's own no-change check misses an already missing value.
+      return held === undefined || Number.isNaN(held) ? data : setRadarValue(data, curve, r, Number.NaN);
+    }
+    const n = numberOf(v);
+    return n !== undefined ? setRadarValue(data, curve, r, n) : data;
+  },
 });
 
 export const radarSchema: PlotSchema<RadarData> = {

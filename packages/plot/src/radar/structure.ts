@@ -1,33 +1,44 @@
 /**
  * Edits to a radar's axes and curves as collections, their ids, and the chart's options, as plain data in and out.
- * Every curve holds a value on each axis, so an axis that comes, goes, or moves takes a value of each curve with it.
+ * A curve holds a value on each axis it reaches, so an axis that comes, goes, or moves takes a curve's value on it
+ * with it. A curve shorter than the axes stays short: no edit fills it out, and a gap one opens is missing (`NaN`),
+ * drawn as no point.
  */
 import { checkDistinctEnds, freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
 import type { RadarAxis, RadarCurve, RadarData } from './types';
 
-/** A curve's values stretched with zeros to the chart's axes. */
-const valuesOf = (data: RadarData, c: RadarCurve): number[] => data.axes.map((_, i) => c.values[i] ?? 0);
+/** A curve's values with axis `from` moved to index `to`: a short curve padded only as far as the move needs, a gap
+ *  the move opens missing (`NaN`), and no padding left trailing. */
+function movedValues(values: readonly number[], from: number, to: number, who: string): number[] {
+  const padded: (number | undefined)[] = Array.from({ length: Math.max(values.length, from + 1, to + 1) }, (_, i) => values[i]);
+  const moved = moveAt(padded, from, to, who);
+  while (moved.length > 0 && moved[moved.length - 1] === undefined) moved.pop();
+  return moved.map((v) => v ?? Number.NaN);
+}
 
 const ID = /^\w+$/;
 
-/** `data` with `axis` inserted before axis `at`, every curve 0 on it; absent, an axis under a fresh id. */
+/** `data` with `axis` inserted before axis `at`, 0 on it in every curve that reaches it (holds values up to `at`); absent,
+ *  an axis under a fresh id. */
 export function insertRadarAxis(data: RadarData, at: number, axis?: RadarAxis): RadarData {
   const next = axis ?? { id: freshName('axis', data.axes.map((a) => a.id), data.axes.length + 1, '') };
   const axes = insertAt(data.axes, at, next, 'insertRadarAxis');
-  return { ...data, axes, curves: data.curves.map((c) => ({ ...c, values: insertAt(valuesOf(data, c), at, 0, 'insertRadarAxis') })) };
+  const curves = data.curves.map((c) => (at > c.values.length ? c : { ...c, values: insertAt(c.values, at, 0, 'insertRadarAxis') }));
+  return { ...data, axes, curves };
 }
 
 /** `data` without axis `axis` and each curve's value on it. Throws on an axis it does not hold. */
 export function removeRadarAxis(data: RadarData, axis: number): RadarData {
   const axes = removeAt(data.axes, axis, 'removeRadarAxis');
-  return { ...data, axes, curves: data.curves.map((c) => ({ ...c, values: removeAt(valuesOf(data, c), axis, 'removeRadarAxis') })) };
+  const curves = data.curves.map((c) => (axis >= c.values.length ? c : { ...c, values: removeAt(c.values, axis, 'removeRadarAxis') }));
+  return { ...data, axes, curves };
 }
 
 /** `data` with axis `from` moved to index `to`, counted once it is taken out, each curve's value on it moving too. */
 export function moveRadarAxis(data: RadarData, from: number, to: number): RadarData {
   if (from === to) return data;
   const axes = moveAt(data.axes, from, to, 'moveRadarAxis');
-  return { ...data, axes, curves: data.curves.map((c) => ({ ...c, values: moveAt(valuesOf(data, c), from, to, 'moveRadarAxis') })) };
+  return { ...data, axes, curves: data.curves.map((c) => ({ ...c, values: movedValues(c.values, from, to, 'moveRadarAxis') })) };
 }
 
 /** `data` with `curve` inserted before curve `at`; absent, a curve of zeros under a fresh id. */

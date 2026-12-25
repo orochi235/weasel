@@ -171,6 +171,20 @@ describe('radar edits', () => {
     expect(() => setRadarValue(GRADES, 5, 0, 1)).toThrow(/curve 5/);
   });
 
+  it('setRadarValue grows a short curve only to the edited axis, a skipped value missing', () => {
+    const short: RadarData = { kind: 'radar', axes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], curves: [{ id: 'y', values: [4] }] };
+    expect(setRadarValue(short, 0, 0, 3).curves[0]!.values).toEqual([3]);
+    expect(setRadarValue(short, 0, 2, 7).curves[0]!.values).toEqual([4, NaN, 7]);
+    // Drawn: only the values it holds get a point.
+    const marks = compileRadar(setRadarValue(short, 0, 0, 3), SIZE, PLOT_THEME, measure).marks;
+    expect(marks.filter((m) => m.key.startsWith('point:0:')).map((m) => m.key)).toEqual(['point:0:0']);
+    // The table reads a missing value as missing and clears one to missing.
+    const table = radarSchema.tables[0]!;
+    const column = table.columns(short, undefined as never).find((c) => c.key === 'curve.0')!;
+    expect(column.get(short, undefined as never, 1)).toBeUndefined();
+    expect(column.set(setRadarValue(short, 0, 2, 7), undefined as never, 2, undefined).curves[0]!.values).toEqual([4, NaN, NaN]);
+  });
+
   it('relabels an axis or a curve, an empty label falling back to its id', () => {
     expect(setRadarAxisLabel(GRADES, 2, 'English').axes[2]).toEqual({ id: 'e', label: 'English' });
     expect(setRadarAxisLabel(GRADES, 0, ' ').axes[0]).toEqual({ id: 'm' });

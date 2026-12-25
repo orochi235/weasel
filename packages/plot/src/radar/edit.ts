@@ -4,12 +4,13 @@ import type { PlotPoint } from '../marks/types';
 import type { RadarLayout } from './compile';
 import type { RadarData } from './types';
 
-/** `data` with curve `curve`'s value on axis `axis` set to `value`. Throws on a curve or axis it does not hold. */
+/** `data` with curve `curve`'s value on axis `axis` set to `value`. A short curve grows only as far as `axis`, any value
+ *  it skips missing (`NaN`), drawn as no point. Throws on a curve or axis it does not hold. */
 export function setRadarValue(data: RadarData, curve: number, axis: number, value: number): RadarData {
   const target = data.curves[curve];
   if (target === undefined || !Number.isInteger(axis) || axis < 0 || axis >= data.axes.length) throw new Error(`setRadarValue: curve ${curve} holds no value on axis ${axis}`);
   if (target.values[axis] === value) return data;
-  const values = data.axes.map((_, i) => (i === axis ? value : target.values[i] ?? 0));
+  const values = Array.from({ length: Math.max(target.values.length, axis + 1) }, (_, i) => (i === axis ? value : target.values[i] ?? Number.NaN));
   return { ...data, curves: data.curves.map((c, i) => (i === curve ? { ...c, values } : c)) };
 }
 
