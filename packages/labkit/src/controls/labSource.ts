@@ -65,7 +65,8 @@ function overOf(input: LabConfigInput): PrefGroup | PrefSection | undefined {
 }
 
 /** A source over a lab's config. A reset of several leaves under one path is one write of that path's value, so
- *  it is one undo step: the whole config's, at `''`, for a reset of the root. */
+ *  it is one undo step: the whole config's, at `''`, for a reset of the root. A target outside the path that one
+ *  of its aliases shows is reset by a write of its own. */
 export function createLabConfigSource(input: LabConfigInput): PrefsSource {
   const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto } = input;
   const over = overOf(input);
@@ -114,10 +115,16 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
       active: isRowActive(resolved, path, shown, over),
     }),
     reset: (paths) => {
+      // Targets outside every requested path, each written once however many aliases show it.
+      const outside = new Map<string, unknown>();
       for (const path of paths) {
         const root = rootOf(path);
         const plan = sourceResetPlan({ ...source, schema: root }, [path]);
         const under = plan.filter((w) => isConfigPathUnder(w.path, path));
+        for (const w of plan) {
+          if (!paths.some((p) => isConfigPathUnder(w.path, p)) && !outside.has(w.path))
+            outside.set(w.path, w.value);
+        }
         if (under.length === 0) continue;
         const planned = new Set(under.map((w) => w.path));
         // A group's value, the whole config's at the root, is written whole, and the write pins every leaf in it
@@ -131,6 +138,7 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
         );
         setConfig(path, configValueAt(next, path));
       }
+      for (const [path, value] of outside) setConfig(path, value);
     },
   };
   return source;

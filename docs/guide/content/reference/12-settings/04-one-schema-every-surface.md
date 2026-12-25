@@ -258,7 +258,8 @@ each leaf through the lab's rules and then labkit's own; `useConfigSchema(instru
 
 It reads `config` and writes through `setConfig(path, value)`: a dotted path for a leaf inside an `f.group`, the bare
 key at the root. A `.resettable()` group's reset is one write of the group's whole value at its own path, and a reset
-of the whole panel writes the whole config at `''`. With `draftConfig`, the values an edit passes through go there and
+of the whole panel writes the whole config at `''`. A setting outside the group that one of its aliases shows is reset
+too, by a write at its own path. With `draftConfig`, the values an edit passes through go there and
 `setConfig` hears only the settled value; without it, a typed field writes only on Enter or blur and a slider as it
 moves. Its source is `createLabConfigSource` (`useLabConfigSource`). Its rows draw under the `lab` policy. The rest of
 its props (`pack`, `layout`, `motif`, `collapse`, and the matrix and dialog rows) belong to
