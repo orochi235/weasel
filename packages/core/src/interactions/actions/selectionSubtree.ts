@@ -177,7 +177,8 @@ export function subtreeIds(scene: AnyScene, id: NodeId): NodeId[] {
 /**
  * The nodes whose stored pose has to change for `ids` to move as a unit: each
  * selected node and its descendants, less any stored in the frame of another
- * node in the set, which that frame carries.
+ * node in the set, which that frame carries ({@link uncarried}: under a
+ * composition that carries nothing, every one of them is written).
  */
 export function translateTargets(
   scene: AnyScene,
@@ -188,10 +189,7 @@ export function translateTargets(
   for (const root of rootsAmong(scene, ids)) {
     for (const id of subtreeIds(scene, root)) moving.add(id);
   }
-  return [...moving].filter((id) => {
-    const storedIn = frame.frame(id);
-    return storedIn === null || !moving.has(storedIn);
-  });
+  return uncarried(frame, [...moving]);
 }
 
 /** The world translation `(dx, dy)` as a translation of `id`'s stored pose,
