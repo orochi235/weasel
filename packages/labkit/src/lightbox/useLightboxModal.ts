@@ -37,9 +37,11 @@ export function useLightboxModal(
   // What had focus when the last lift came down, for a re-lift to give it back.
   const refocus = useRef<Element | null>(null);
   // Where focus goes once a closing lightbox is down.
-  const pending = useRef<{ returnTo: Element | null; order: LightboxOrder; wasTop: boolean } | null>(
-    null,
-  );
+  const pending = useRef<{
+    returnTo: Element | null;
+    order: LightboxOrder;
+    wasTop: boolean;
+  } | null>(null);
   const unmounting = useRef(false);
   useLayoutEffect(() => {
     unmounting.current = false;
@@ -68,7 +70,9 @@ export function useLightboxModal(
   // anything inside, such as an `autofocus`, moves it.
   useLayoutEffect(() => {
     const el = rootRef.current;
-    if (!expanded || !el) return backRef.current();
+    // Reads the latest `back` when called, the cleanup's included.
+    const backNow = () => backRef.current();
+    if (!expanded || !el) return backNow();
     const order = openOrderOf(el.ownerDocument);
     // Lightboxes already open inside this one were opened from where this one returns to;
     // closing them now leaves focus in this one.
@@ -90,7 +94,7 @@ export function useLightboxModal(
       registration.release();
       pending.current = { returnTo: me.returnTo, order, wasTop };
       // Unmounting while open: nothing renders closed after this.
-      if (unmounting.current) backRef.current();
+      if (unmounting.current) backNow();
     };
   }, [expanded, rootRef, focusOnOpen, backRef]);
 

@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { inertOutside } from '@weasel-js/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { liftStack, opensLightbox } from './modal';
 
 // jsdom has no popover support: track the top layer here, in show order.
@@ -139,7 +139,9 @@ describe('opensLightbox', () => {
     const root = label.appendChild(document.createElement('div'));
     const content = root.appendChild(document.createElement('span'));
     expect(opensLightbox(dblclick(content), root)).toBe(true);
-    expect(opensLightbox(dblclick(content.appendChild(document.createTextNode('x'))), root)).toBe(true);
+    expect(opensLightbox(dblclick(content.appendChild(document.createTextNode('x'))), root)).toBe(
+      true,
+    );
   });
 });
 

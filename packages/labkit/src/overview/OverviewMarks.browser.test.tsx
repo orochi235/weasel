@@ -3,9 +3,9 @@ import 'windease/styles.css';
 import '../styles.less';
 import { act, cleanup } from '@testing-library/react';
 import { type AnnotationsApi, defineInstrument, Lab, useAnnotations } from '@weasel-js/labkit';
+import { TrialOverview } from '@weasel-js/labkit/overview';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, expect, test } from 'vitest';
-import { TrialOverview } from '@weasel-js/labkit/overview';
 
 // Where a target sits on the stage is layout, and what reports its moving is a
 // ResizeObserver and the move watcher: only a real browser has them.
