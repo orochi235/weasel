@@ -6,7 +6,6 @@ import type { NodeId } from '@weasel-js/core';
 import type { InsertLiveGesture } from './live';
 import { insertAction } from './action';
 import { insertRepositionAction } from './repositionAction';
-import { GESTURE_KEY } from './session';
 
 type Bounds = { x: number; y: number; width: number; height: number };
 
@@ -32,7 +31,7 @@ describe('insert: a start a behavior shaped', () => {
     const s = scope();
     const shifted: InsertBehavior<unknown> = {
       onMove: (gctx) => {
-        const o = gctx.origin.get(GESTURE_KEY) as InsertPoint;
+        const o = gctx.start;
         return { start: { x: o.x + 10, y: o.y } };
       },
     };
@@ -87,8 +86,7 @@ describe('insert: a start a behavior shaped', () => {
     const s = scope();
     const nudged: InsertBehavior<unknown> = {
       onStart: (gctx) => {
-        const o = gctx.origin.get(GESTURE_KEY) as InsertPoint;
-        gctx.origin.set(GESTURE_KEY, { x: o.x + 5, y: o.y });
+        gctx.start = { x: gctx.start.x + 5, y: gctx.start.y };
       },
     };
     const h = start(s, 'rect', nudged, 10, 10);

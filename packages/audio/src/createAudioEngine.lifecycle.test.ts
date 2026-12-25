@@ -138,6 +138,27 @@ describe('createAudioEngine automatic unlock', () => {
     engine.dispose();
   });
 
+  it('resumes on a gesture a control stops from propagating', async () => {
+    const { ctx, engine } = engineHarness();
+    const control = document.createElement('button');
+    document.body.append(control);
+    control.addEventListener('click', (e) => e.stopPropagation());
+    control.dispatchEvent(new Event('click', { bubbles: true }));
+    await flush();
+    expect(ctx.state).toBe('running');
+    control.remove();
+    engine.dispose();
+  });
+
+  it('removes the capture listeners it added, so a dispose leaves nothing listening', async () => {
+    const { ctx, engine } = engineHarness();
+    engine.dispose();
+    const resume = vi.spyOn(ctx, 'resume');
+    window.dispatchEvent(new Event('pointerup'));
+    await flush();
+    expect(resume).not.toHaveBeenCalled();
+  });
+
   it.each(['touchend', 'click', 'keydown'])('resumes on %s', async (type) => {
     const { ctx, engine } = engineHarness();
     window.dispatchEvent(new Event(type));

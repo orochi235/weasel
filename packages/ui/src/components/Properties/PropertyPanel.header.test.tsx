@@ -46,14 +46,15 @@ describe('PropertyPanel selectability', () => {
     const debug = render(<PropertyPanel stance="debug">x</PropertyPanel>);
     expect(panelOf(debug.container).dataset.selectable).toBe('true');
     const off = render(<PropertyPanel stance="debug" selectable={false}>x</PropertyPanel>);
-    expect(panelOf(off.container).hasAttribute('data-selectable')).toBe(false);
+    expect(panelOf(off.container).dataset.selectable).toBe('false');
   });
 
-  // jsdom computes no user-select, so this reads the stylesheet: a proxy for
-  // the rule existing and reaching the family's own `none` declarations.
-  it('has a rule that lets text select through the whole family', () => {
+  // jsdom computes no user-select, so this reads the stylesheet: a proxy for the family reading one inherited
+  // property that a panel sets either way. PropertyPanel.select.browser.test.tsx checks the computed values.
+  it('lets the nearest panel that says decide for the family inside it', () => {
     const css = readModuleCss(resolve(__dirname, 'Properties.module.css'));
-    const rule = /\.panel\[data-selectable='true'\],\s*\.panel\[data-selectable='true'\] :is\(\.panel, \.list, \.row, \.group, \.subpanel, \.card, \.cardList\)\s*\{\s*-webkit-user-select: text;\s*user-select: text;/;
-    expect(css).toMatch(rule);
+    expect(css).toMatch(/\.cardList\s*\{\s*-webkit-user-select: var\(--_prop-select, none\);\s*user-select: var\(--_prop-select, none\);/);
+    expect(css).toMatch(/\.panel\[data-selectable='true'\]\s*\{\s*--_prop-select: text;/);
+    expect(css).toMatch(/\.panel\[data-selectable='false'\]\s*\{\s*--_prop-select: none;/);
   });
 });

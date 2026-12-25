@@ -38,6 +38,23 @@ describe('reading a Mermaid sankey', () => {
     ]);
   });
 
+  it('reads a quoted field over several lines as one field, numbering later lines after it', () => {
+    expect(plotOf('sankey-beta\n"North\nAmerica",Retail,3\nx,y,1').data).toEqual({
+      kind: 'sankey', links: [{ source: 'North\nAmerica', target: 'Retail', value: 3 }, { source: 'x', target: 'y', value: 1 }],
+    });
+    expect(() => readMermaidSankey('sankey-beta\n"North\nAmerica",Retail,3\nx,y,lots')).toThrow('Mermaid, line 4: "lots" is not a flow');
+    expect(() => readMermaidSankey('sankey-beta\nx,y,1\n"North\nAmerica,Retail,3')).toThrow('Mermaid, line 3: a quoted field is never closed');
+  });
+
+  it('reads a whole row opening accTitle or accDescr as a link, and anything less as accessibility text', () => {
+    const { document, warnings } = readMermaidSankey('sankey-beta\naccTitle: Intake,Retail,3\naccDescr: flows');
+    const page = document.pages[0] as PlotPage;
+    expect(page.data).toEqual({ kind: 'sankey', links: [{ source: 'accTitle: Intake', target: 'Retail', value: 3 }] });
+    expect(page.name).toBeUndefined();
+    expect(warnings).toEqual(['Mermaid accessible descriptions were dropped.']);
+    expect(plotOf('sankey-beta\naccTitle: Flows\na,b,1').name).toBe('Flows');
+  });
+
   it('throws, naming the line, on what it cannot read', () => {
     expect(() => readMermaidSankey('sankey-beta\n\na,b,-1')).toThrow('Mermaid, line 3: "-1" is not a flow; it is a number not below zero');
     expect(() => readMermaidSankey('sankey-beta\na,b,lots')).toThrow('Mermaid, line 2: "lots" is not a flow; it is a number not below zero');

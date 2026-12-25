@@ -9,6 +9,10 @@ export interface ControlPoint {
   /** When true, this control point can't be moved or deleted by the
    *  user. Render as a smaller diamond with locked styling. */
   locked?: boolean;
+  /** Names this point across a consumer's edits: a drag follows the point with this id through a list that was copied
+   *  or reordered, and ends when none has it. Without one, a drag follows the point object, else its place while the
+   *  list keeps its length. */
+  id?: string;
 }
 
 /**
@@ -78,10 +82,11 @@ export interface FunctionLayerOptions {
    *  anchors and doesn't accept pointer input. For derived read-only
    *  curves (e.g. plotting f'(x) alongside f(x)). Default true. */
   interactive?: boolean;
-  /** Override x clamp range for drags and pinned endpoints. Defaults
+  /** The x range the layer's anchors are dragged, nudged and added in, inside the plot's. Defaults
    *  to the editor's modelRange x. Use this to constrain a layer to a
    *  sub-range of the plot (e.g. a bevel curve occupying x ∈ [0, b]
-   *  while the editor's xRange is [0, halfWidth]). */
+   *  while the editor's xRange is [0, halfWidth]). A `'pinned-x'` endpoint
+   *  keeps its own x whatever this says. */
   xClamp?: readonly [number, number];
   /** Names the curve in each anchor's accessible name. Default `'Point'`. */
   label?: string;

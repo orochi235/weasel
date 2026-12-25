@@ -10,8 +10,8 @@
 import { tryParseColor } from '@weasel-js/paint';
 import { warnOnce } from '../warnOnce';
 import { lerpPremultiplied, type ColorSpace } from '@weasel-js/paint';
-import { evalPatch, isValidPatch, patchBounds, type MeshPatch } from './surface';
-import { PatchRaster } from './patchRaster';
+import { evalPatch, isValidPatch, patchBounds, type MeshPatch, type MeshPoint } from './surface';
+import { PatchRaster, type PatchVertex } from './patchRaster';
 import type { Rect } from '@weasel-js/geom';
 
 /** Texels on a side of a bake when the caller names no size. The renderer
@@ -77,15 +77,20 @@ export function meshBounds(patches: readonly MeshPatch[]): MeshRect | null {
 }
 
 /**
- * Corner colors blended at `(u, v)` in `space`, premultiplied as a gradient's
- * stops blend. Three lerps rather than four weights, because a perceptual space
- * has no meaningful four-way mix — OKLCh's hue is an arc, which only two
- * endpoints define.
+ * `patch` at the corners of its `grid` × `grid` cells, column by column. Its corner colors are blended in `space`,
+ * premultiplied as a gradient's stops blend: along both edges, then between them, rather than by four weights, because
+ * a perceptual space has no meaningful four-way mix. OKLCh's hue is an arc, which only two endpoints define.
  */
-function colorAt(corners: Rgba[], u: number, v: number, space: ColorSpace): number[] {
-  const bottom = lerpPremultiplied(corners[0], corners[1], u, space);
-  const top = lerpPremultiplied(corners[3], corners[2], u, space);
-  return lerpPremultiplied(bottom, top, v, space);
+function gridOf(patch: MeshPatch, corners: Rgba[], grid: number, space: ColorSpace, toTexel: (p: MeshPoint) => MeshPoint): PatchVertex[][] {
+  return Array.from({ length: grid + 1 }, (_, i) => {
+    const u = i / grid;
+    const bottom = lerpPremultiplied(corners[0], corners[1], u, space);
+    const top = lerpPremultiplied(corners[3], corners[2], u, space);
+    return Array.from({ length: grid + 1 }, (__, j) => {
+      const v = j / grid;
+      return { at: toTexel(evalPatch(patch, u, v)), color: lerpPremultiplied(bottom, top, v, space) };
+    });
+  });
 }
 
 /**
@@ -114,20 +119,12 @@ export function bakeMesh(
   for (const patch of patches) {
     const rgba = drawableColors(patch);
     if (!rgba) continue;
+    const points = gridOf(patch, rgba, grid, space, toTexel);
     for (let i = 0; i < grid; i++) {
       for (let j = 0; j < grid; j++) {
-        const u0 = i / grid;
-        const u1 = (i + 1) / grid;
-        const v0 = j / grid;
-        const v1 = (j + 1) / grid;
-        const quad = [
-          { at: toTexel(evalPatch(patch, u0, v0)), color: colorAt(rgba, u0, v0, space) },
-          { at: toTexel(evalPatch(patch, u1, v0)), color: colorAt(rgba, u1, v0, space) },
-          { at: toTexel(evalPatch(patch, u1, v1)), color: colorAt(rgba, u1, v1, space) },
-          { at: toTexel(evalPatch(patch, u0, v1)), color: colorAt(rgba, u0, v1, space) },
-        ];
-        raster.fillTriangle(quad[0], quad[1], quad[2]);
-        raster.fillTriangle(quad[0], quad[2], quad[3]);
+        const from = points[i][j], to = points[i + 1][j + 1];
+        raster.fillTriangle(from, points[i + 1][j], to);
+        raster.fillTriangle(from, to, points[i][j + 1]);
       }
     }
     const b = patchBounds(patch);

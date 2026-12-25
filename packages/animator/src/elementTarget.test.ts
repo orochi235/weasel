@@ -13,8 +13,12 @@ describe('createElementTarget', () => {
   it('refuses `get` without `set`, and `set` without `get`', () => {
     const element = fakeElement();
     const style = (v: number) => ({ opacity: v });
+    // @ts-expect-error -- `get` needs `set`.
     expect(() => createElementTarget({ element, style, get: () => 0 })).toThrow(/together/);
+    // @ts-expect-error -- `set` needs `get`, and neither goes with `value`.
     expect(() => createElementTarget({ element, style, value: 0, set: () => {} })).toThrow(/together/);
+    // @ts-expect-error -- `value` goes without `get` and `set`.
+    expect(() => createElementTarget({ element, style, value: 1, get: () => 0, set: () => {} })).toThrow(/not both/);
     let kept = 0;
     const t = createElementTarget({ element, style, get: () => kept, set: (v) => { kept = v; } });
     t.commit(3);
@@ -47,5 +51,20 @@ describe('createElementTarget', () => {
     t.commit(1);
     expect(t.read()).toBe(1);
     expect(element.style.opacity).toBe('1');
+  });
+});
+
+describe('createElementTarget whose CSS changes properties', () => {
+  it('takes a property off the element once a value leaves it out', () => {
+    const element = fakeElement();
+    const style = (v: number): Record<string, string | number> => (v > 0 ? { transform: `translateX(${v}px)`, '--lit': 1 } : {});
+    const t = createElementTarget({ element, value: 4, style });
+    expect(element.style.transform).toBe('translateX(4px)');
+    expect(element.style['--lit']).toBe('1');
+    t.commit(0);
+    expect(element.style.transform).toBe('');
+    expect(element.style['--lit']).toBe('');
+    t.commit(2);
+    expect(element.style.transform).toBe('translateX(2px)');
   });
 });

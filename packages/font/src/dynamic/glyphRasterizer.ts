@@ -26,6 +26,7 @@
 
 import type { FontStyle } from '../fontStyle';
 import { cssFamilyName } from '../cssFamily';
+import { boundsOfPath, pathFromD } from '@weasel-js/geom';
 import { claimFallbackWarning } from '../fallback';
 
 export const BAKE_SIZE = 48;
@@ -76,19 +77,11 @@ export interface GlyphRasterizer {
   rasterizePath?(d: string): RasterizedGlyph;
 }
 
-/** `[minX, minY, maxX, maxY]` over every coordinate pair in path data whose commands take only
- *  absolute pairs (M, L, Q, C, Z): its control points, which hold the outline. */
+/** `[minX, minY, maxX, maxY]` of the outline SVG path data `d` draws, read as SVG reads it (every command, relative
+ *  and arc ones included): empty, with min above max, where it draws nothing. */
 export function pathBounds(d: string): [number, number, number, number] {
-  const b: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
-  const nums = d.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? [];
-  for (let k = 0; k + 1 < nums.length; k += 2) {
-    const x = Number(nums[k]), y = Number(nums[k + 1]);
-    if (x < b[0]) b[0] = x;
-    if (y < b[1]) b[1] = y;
-    if (x > b[2]) b[2] = x;
-    if (y > b[3]) b[3] = y;
-  }
-  return b;
+  const { x, y, width, height } = boundsOfPath(pathFromD(d));
+  return [x, y, x + width, y + height];
 }
 
 /** Ink this far below white did not come from the white fill. */

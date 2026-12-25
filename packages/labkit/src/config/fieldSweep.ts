@@ -1,5 +1,5 @@
 import { resolvePrefUnit } from '@weasel-js/prefs';
-import { present, withUnit } from '@weasel-js/quantity';
+import { endlessAt, present, withUnit } from '@weasel-js/quantity';
 import { rangeSweep, type Sweep, valuesSweep } from '@weasel-js/ui/components/Sequence';
 import { usableStops } from '@weasel-js/ui-input';
 import type { ConfigNode } from './types';
@@ -13,8 +13,10 @@ export interface FieldSweepOptions {
 /**
  * The values a config field's own control offers, as a sweep: a number's
  * `stops` within its range, else its `range` by its `step` (or, where it
- * declares neither, the `step` or `count` given here); an enum's options but
- * its disabled ones; a boolean's off and on.
+ * declares neither, the `step` or `count` given here), and the infinity its
+ * slider stops at past each `endless` end; an enum's options but its disabled
+ * ones; a boolean's off and on. A number with an endless end walks discrete
+ * steps, its scrubber included, since its infinity is one stop.
  */
 export function fieldSweep<T>(node: ConfigNode<T>, options: FieldSweepOptions = {}): Sweep<T> {
   const ann = node.annotations;
@@ -35,25 +37,43 @@ export function fieldSweep<T>(node: ConfigNode<T>, options: FieldSweepOptions = 
   const unit = ann.unit && resolvePrefUnit(ann.unit);
   const shown = ann.display ?? unit?.display;
   const label = (v: number): string => {
+    if (v === Infinity || v === -Infinity) {
+      const display = shown ?? { kind: 'decimal' };
+      return present(
+        v,
+        ann.infinity === undefined ? display : { ...display, infinity: ann.infinity },
+      ).text;
+    }
     const at = unit ? unit.toDisplay(v) : v;
     const text = shown ? present(at, shown).text : String(at);
     return unit ? withUnit(text, unit.suffix, { space: true }) : text;
   };
   const { min, max } = ann;
   const stops = usableStops(ann.stops, min ?? -Infinity, max ?? Infinity).map((s) => s.value);
-  if (stops.length > 0) return valuesSweep(stops, label) as Sweep<unknown> as Sweep<T>;
+  const finite = finiteSweep(stops, label, min, max, ann.step ?? options.step, options.count);
+  if (ann.endless === undefined) return finite as Sweep<unknown> as Sweep<T>;
+  const ends = (sign: 1 | -1): number[] => (endlessAt(ann.endless, sign) ? [sign * Infinity] : []);
+  return valuesSweep(
+    [...ends(-1), ...finite.walk(), ...ends(1)],
+    label,
+  ) as Sweep<unknown> as Sweep<T>;
+}
+
+/** The finite values a number field's slider offers: its usable `stops`, else its range by `step` or `count`. */
+function finiteSweep(
+  stops: readonly number[],
+  label: (v: number) => string,
+  min: number | undefined,
+  max: number | undefined,
+  step: number | undefined,
+  count: number | undefined,
+): Sweep<number> {
+  if (stops.length > 0) return valuesSweep(stops, label);
   if (min === undefined || max === undefined)
     throw new RangeError('a number field sweeps between its `range`; give it one');
-  const step = ann.step ?? options.step;
-  const sweep =
-    step !== undefined
-      ? rangeSweep({ from: min, to: max, step, label })
-      : options.count !== undefined
-        ? rangeSweep({ from: min, to: max, count: options.count, label })
-        : null;
-  if (!sweep)
-    throw new RangeError(
-      'a number field with no `step` or `stops` sweeps with a `step` or `count` given here',
-    );
-  return sweep as Sweep<unknown> as Sweep<T>;
+  if (step !== undefined) return rangeSweep({ from: min, to: max, step, label });
+  if (count !== undefined) return rangeSweep({ from: min, to: max, count, label });
+  throw new RangeError(
+    'a number field with no `step` or `stops` sweeps with a `step` or `count` given here',
+  );
 }

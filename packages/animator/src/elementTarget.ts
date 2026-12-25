@@ -27,25 +27,40 @@ export interface StyledElement {
   ): ElementAnimation;
 }
 
-/** What {@link createElementTarget} takes. */
-export interface ElementTargetOptions<T> {
+/** What every {@link ElementTargetOptions} takes, whichever way it keeps its value. */
+export interface ElementTargetBase<T> {
   /** The element the value is shown on. */
   element: StyledElement;
   /** The CSS a value shows as. A run whose CSS names only `transform`, `translate`, `rotate`,
-   *  `scale`, and `opacity` can run on the browser's compositor. */
+   *  `scale`, and `opacity` can run on the browser's compositor. A property one value's CSS
+   *  names and a later value's leaves out is taken off the element. */
   style(value: T): ElementStyle;
-  /** The value it starts at, which the target then holds. Give `get` and `set` instead to keep
-   *  the value yourself. Either way the element shows the value once the target is made. */
-  value?: T;
-  /** The committed value, where the caller keeps it. Given with `set`, never alone. */
-  get?(): T;
-  /** Commits a value, where the caller keeps it. Given with `get`, never alone. */
-  set?(value: T): void;
   /** How `T` maps to numbers, as `createTarget` takes it. */
   axes?: TargetAxes<T>;
   /** Keyframes a second a run handed to the compositor is sampled into: positive and finite. Default 60. */
   sampleRate?: number;
 }
+
+/** An element target that holds its value itself. */
+export interface ElementTargetHeld<T> extends ElementTargetBase<T> {
+  /** The value it starts at, which the target then holds. The element shows it once the target is made. */
+  value: T;
+  get?: undefined;
+  set?: undefined;
+}
+
+/** An element target whose value the caller keeps. */
+export interface ElementTargetKept<T> extends ElementTargetBase<T> {
+  value?: undefined;
+  /** The committed value, where the caller keeps it. The element shows it once the target is made. */
+  get(): T;
+  /** Commits a value, where the caller keeps it. */
+  set(value: T): void;
+}
+
+/** What {@link createElementTarget} takes: a `value` for the target to hold, or `get` and `set`
+ *  to keep the value yourself, never both. */
+export type ElementTargetOptions<T> = ElementTargetHeld<T> | ElementTargetKept<T>;
 
 /** The properties a browser animates off its main thread. */
 export const COMPOSITOR_PROPERTIES: ReadonlySet<string> = new Set(['transform', 'translate', 'rotate', 'scale', 'opacity']);
@@ -64,11 +79,20 @@ const bindings = new WeakMap<TargetState, ElementBinding>();
 /** The element behind `s`, where {@link createElementTarget} made it. */
 export const bindingOf = (s: TargetState): ElementBinding | undefined => bindings.get(s);
 
-function writeStyle(el: StyledElement, css: ElementStyle): void {
+/** Writes one inline property; an empty `v` removes it. */
+function writeProperty(el: StyledElement, key: string, v: string): void {
+  if (key.startsWith('--')) el.style.setProperty(key, v);
+  else if (key !== '__proto__') (el.style as unknown as Record<string, string>)[key] = v;
+}
+
+/** Writes `css` inline, and removes each property in `written` that it no longer names; `written`
+ *  becomes the properties `css` names. */
+function writeStyle(el: StyledElement, css: ElementStyle, written: Set<string>): void {
+  for (const key of written) if (!Object.hasOwn(css, key)) writeProperty(el, key, '');
+  written.clear();
   for (const key in css) {
-    const v = String(css[key]);
-    if (key.startsWith('--')) el.style.setProperty(key, v);
-    else if (key !== '__proto__') (el.style as unknown as Record<string, string>)[key] = v;
+    writeProperty(el, key, String(css[key]));
+    written.add(key);
   }
 }
 
@@ -87,13 +111,18 @@ export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>
   if (!opts.get && opts.value === undefined) {
     throw new Error('createElementTarget: give `value`, or `get` and `set`');
   }
+  if (opts.get && opts.value !== undefined) {
+    throw new Error('createElementTarget: give `value`, or `get` and `set`, not both');
+  }
   const sampleRate = opts.sampleRate ?? 60;
   if (!(sampleRate > 0 && sampleRate < Infinity)) {
     throw new RangeError(`createElementTarget: sampleRate is a positive number of keyframes a second, not ${sampleRate}`);
   }
   const get = opts.get ?? (() => held);
   const set = opts.set ?? ((v: T) => { held = v; });
-  const write = (v: unknown): void => writeStyle(element, style(v as T));
+  /** The properties it last wrote: a value whose CSS leaves one out takes it off the element. */
+  const written = new Set<string>();
+  const write = (v: unknown): void => writeStyle(element, style(v as T), written);
   const target = createTarget<T>({ get, set, axes: opts.axes, show: write });
   bindings.set(stateOf(target) as unknown as TargetState, {
     element,

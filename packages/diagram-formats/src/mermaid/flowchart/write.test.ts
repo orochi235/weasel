@@ -23,6 +23,7 @@ const FLOW: DiagramData = {
     { id: 'e', lines: ['Lean'], outline: 'parallelogram' },
     { id: 'f', lines: ['Trap'], outline: 'trapezoid' },
     { id: 'g', lines: ['Plain'] },
+    { id: 'h', lines: ['By hand'], outline: 'manualOperation' },
   ],
   edges: [
     { from: 'a', to: 'b', label: 'go | "now"' },
@@ -35,6 +36,15 @@ const FLOW: DiagramData = {
     { id: 'inner', role: 'container', label: 'Inner', members: ['d'] },
   ],
 };
+
+describe('an id holding a combining mark', () => {
+  it('is written as it is and read back as the same id', () => {
+    const id = 'cafe\u0301';
+    const { text } = writeFlowchart(pageOf({ nodes: [{ id }, { id: 'b' }], edges: [{ from: id, to: 'b' }] }));
+    expect(text).toContain(`${id} --> b`);
+    expect(back(pageOf({ nodes: [{ id }, { id: 'b' }], edges: [{ from: id, to: 'b' }] })).data.nodes.map((n) => n.id)).toEqual([id, 'b']);
+  });
+});
 
 describe('writing Mermaid', () => {
   it('leaves out, with a warning, a link whose end is on no shape or box of the page, rather than invent one', () => {

@@ -21,6 +21,7 @@ const FLOW: DiagramData = {
     { id: 'd', lines: ['Hex'], outline: 'hexagon' },
     { id: 'e', lines: ['Lean'], outline: 'parallelogram' },
     { id: 'f', lines: ['Trap'], outline: 'trapezoid' },
+    { id: 'm', lines: ['By hand'], outline: 'manualOperation' },
     { id: 'node', lines: ['Keyword'] },
     { id: 'two words', lines: ['Spaced'] },
   ],

@@ -22,11 +22,17 @@ function arrowAt(rest: string): number {
   return -1;
 }
 
-/** `Low --> High`, `Low -->` or `Low` as an axis's ends. */
+/** One end of an axis, `''` where it is blank: a writer spells an absent low end `" "`, since Mermaid wants text before the arrow. */
+const endOf = (s: string): string => {
+  const t = textOf(s);
+  return t.trim() === '' ? '' : t;
+};
+
+/** `Low --> High`, `Low -->` or `Low` as an axis's ends, a blank one absent. */
 export function axisOf(rest: string): QuadrantAxis {
   const at = arrowAt(rest);
-  const low = textOf(at < 0 ? rest : rest.slice(0, at));
-  const high = at < 0 ? '' : textOf(rest.slice(at + 3));
+  const low = endOf(at < 0 ? rest : rest.slice(0, at));
+  const high = at < 0 ? '' : endOf(rest.slice(at + 3));
   return { ...(low !== '' ? { low } : {}), ...(high !== '' ? { high } : {}) };
 }
 

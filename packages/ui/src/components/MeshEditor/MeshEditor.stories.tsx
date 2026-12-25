@@ -29,11 +29,7 @@ export const TwoPatches: Story = {
   render: (args) => (
     <Live
       {...args}
-      initial={meshFromStops([
-        { offset: 0, color: '#ff3b30ff' },
-        { offset: 0.5, color: '#ffcc00ff' },
-        { offset: 1, color: '#007affff' },
-      ])}
+      initial={meshFromStops({ stops: ['#ff3b30ff', '#ffcc00ff', '#007affff'] })}
     />
   ),
 };

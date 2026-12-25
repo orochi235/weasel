@@ -214,7 +214,16 @@ function plantOps<TPose>(
     ops.push(...kept);
   }
   if (landed.size > 0 && ctx.followerOps) {
-    const followers = ctx.followerOps(landed, reparentLabel);
+    // What each landed node carries moves as it does: onto its slot, or where the drag leaves it.
+    const carriedBy = new Map<string, { dx: number; dy: number }>();
+    if (ctx.frames && ctx.offset) {
+      for (const id of landed.keys()) {
+        const origin = ctx.origin.get(id);
+        const to = slots.get(id) ?? (ctx.current.has(id) ? ctx.frames.toWorld(id, ctx.current.get(id)!) : undefined);
+        if (origin !== undefined && to !== undefined) carriedBy.set(id, ctx.offset(ctx.frames.toWorld(id, origin), to));
+      }
+    }
+    const followers = ctx.followerOps(landed, reparentLabel, carriedBy);
     if (followers === null) return null;
     ops.push(...followers);
   }

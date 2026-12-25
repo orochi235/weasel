@@ -95,8 +95,8 @@ function buildEntry(entry: IndexEntry, held: Built | undefined, answers: AnswerB
 }
 
 /**
- * The cache for `index`, keeping from `previous` each instrument nothing has changed under, each answer book, and
- * the list itself when every instrument in it is the same.
+ * The cache for `index`, keeping from `previous` each instrument nothing has changed under, each answer book whose
+ * frame URL and reload are the same, and the list itself when every instrument in it is the same.
  */
 export function buildInstruments(
   previous: InstrumentCache,
@@ -107,9 +107,13 @@ export function buildInstruments(
   const built = new Map<string, Built>();
   const books = new Map<string, AnswerBook>();
   const list = index.map((entry) => {
-    const answers = previous.books.get(entry.id) ?? createAnswerBook();
+    // What a frame answered holds only for that frame, as its `ready` does: a new frame URL or a reload starts afresh.
+    const held = previous.built.get(entry.id);
+    const sameFrame =
+      held !== undefined && held.frameUrl === inputs.frameUrl && held.generation === (states.generations.get(entry.id) ?? 0);
+    const answers = (sameFrame ? previous.books.get(entry.id) : undefined) ?? createAnswerBook();
     books.set(entry.id, answers);
-    const kept = buildEntry(entry, previous.built.get(entry.id), answers, states, inputs);
+    const kept = buildEntry(entry, held, answers, states, inputs);
     built.set(entry.id, kept);
     return kept.instrument;
   });

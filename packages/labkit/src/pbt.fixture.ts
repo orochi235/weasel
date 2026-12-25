@@ -196,29 +196,31 @@ const leafSpec: fc.Arbitrary<LeafSpec> = fc
   )
   .map(([leaf, extra, hidden]) => ({ ...leaf, ...extra, ...(hidden ? { hidden } : {}) }));
 
+/** Nodes under keys from {@link KEYS}, where a group may still nest `groupsLeft` deep. */
+function shapeWithin(groupsLeft: number): fc.Arbitrary<[string, NodeSpec][]> {
+  const node: fc.Arbitrary<NodeSpec> =
+    groupsLeft === 0
+      ? leafSpec
+      : fc.oneof(
+          { withCrossShrink: true },
+          { arbitrary: leafSpec, weight: 3 },
+          {
+            arbitrary: fc.tuple(shapeWithin(groupsLeft - 1), said, fc.boolean()).map(
+              ([children, extra, resettable]): GroupSpec => ({
+                kind: 'group',
+                children,
+                ...extra,
+                ...(resettable ? { resettable } : {}),
+              }),
+            ),
+            weight: 1,
+          },
+        );
+  return fc.uniqueArray(fc.tuple(key, node), { selector: ([k]) => k, minLength: 1, maxLength: 4 });
+}
+
 /** A schema's top level: nodes under keys from {@link KEYS}, groups nesting up to three deep. */
-export const shapeSpec: fc.Arbitrary<[string, NodeSpec][]> = fc.letrec<{
-  node: NodeSpec;
-  shape: [string, NodeSpec][];
-}>((tie) => ({
-  node: fc.oneof(
-    { depthSize: 'small', withCrossShrink: true },
-    leafSpec,
-    fc.tuple(tie('shape'), said, fc.boolean()).map(
-      ([children, extra, resettable]): GroupSpec => ({
-        kind: 'group',
-        children,
-        ...extra,
-        ...(resettable ? { resettable } : {}),
-      }),
-    ),
-  ),
-  shape: fc.uniqueArray(fc.tuple(key, tie('node')), {
-    selector: ([k]) => k,
-    minLength: 1,
-    maxLength: 4,
-  }),
-})).shape;
+export const shapeSpec: fc.Arbitrary<[string, NodeSpec][]> = shapeWithin(3);
 
 function leafNode(spec: LeafSpec): ConfigEntry {
   switch (spec.kind) {

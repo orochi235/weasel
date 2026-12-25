@@ -571,7 +571,7 @@ describe('a host that commits the placement a tick later', () => {
     expect(drawn).not.toContain('12px');
   });
 
-  it('lets go of the dropped spot at the next press when no new placement ever arrives', () => {
+  it('keeps the dropped spot through a press and lets go of it when that press ends without a drag', () => {
     const fixed: FloatingPlacement = { x: 0, y: 0, anchor: 'top-left' };
     function Refusing() {
       const ref = useRef<HTMLDivElement>(null);
@@ -584,8 +584,48 @@ describe('a host that commits the placement a tick later', () => {
     fireEvent.pointerUp(panel, { pointerId: 1, clientX: 200, clientY: 180 });
     expect(panel.style.left).toBe('112px');
     fireEvent.pointerDown(panel, { pointerId: 1, clientX: 100, clientY: 100 });
-    expect(panel.style.left).toBe('12px');
+    expect(panel.style.left).toBe('112px');
     fireEvent.pointerUp(panel, { pointerId: 1, clientX: 100, clientY: 100 });
+    expect(panel.style.left).toBe('12px');
+  });
+
+  it('starts a second drag from the drop still shown, never jumping back to the old placement', () => {
+    const fixed: FloatingPlacement = { x: 0, y: 0, anchor: 'top-left' };
+    const drawn: string[] = [];
+    function Pending() {
+      const ref = useRef<HTMLDivElement>(null);
+      const { style, startDrag } = useFloatingPlacement({ panelRef: ref, placement: fixed, onPlacementChange: () => {} });
+      drawn.push(String(style.left));
+      return <div data-panel="" onPointerDown={startDrag} ref={ref} style={style} />;
+    }
+    const { panel } = renderPanel(<Pending />);
+    fireEvent.pointerDown(panel, { pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(panel, { pointerId: 1, clientX: 200, clientY: 180 });
+    fireEvent.pointerUp(panel, { pointerId: 1, clientX: 200, clientY: 180 });
+    drawn.length = 0;
+    fireEvent.pointerDown(panel, { pointerId: 1, clientX: 200, clientY: 180 });
+    fireEvent.pointerMove(panel, { pointerId: 1, clientX: 230, clientY: 180 });
+    expect(panel.style.left).toBe('142px');
+    fireEvent.pointerUp(panel, { pointerId: 1, clientX: 230, clientY: 180 });
+    expect(panel.style.left).toBe('142px');
+    expect(drawn).not.toContain('12px');
+  });
+
+  it('puts back the drop still shown when Escape cancels a second drag', () => {
+    const fixed: FloatingPlacement = { x: 0, y: 0, anchor: 'top-left' };
+    function Pending() {
+      const ref = useRef<HTMLDivElement>(null);
+      const { style, startDrag } = useFloatingPlacement({ panelRef: ref, placement: fixed, onPlacementChange: () => {} });
+      return <div data-panel="" onPointerDown={startDrag} ref={ref} style={style} />;
+    }
+    const { panel } = renderPanel(<Pending />);
+    fireEvent.pointerDown(panel, { pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(panel, { pointerId: 1, clientX: 200, clientY: 180 });
+    fireEvent.pointerUp(panel, { pointerId: 1, clientX: 200, clientY: 180 });
+    fireEvent.pointerDown(panel, { pointerId: 1, clientX: 200, clientY: 180 });
+    fireEvent.pointerMove(panel, { pointerId: 1, clientX: 230, clientY: 180 });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(panel.style.left).toBe('112px');
   });
 
   it('lets go of the dropped spot for good once the placement moves, so a reset to the starting object shows it', () => {

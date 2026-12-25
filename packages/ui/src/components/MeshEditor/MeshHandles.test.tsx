@@ -68,9 +68,7 @@ describe('MeshHandles', () => {
   });
 
   it('draws one handle for a corner two patches share', () => {
-    const bands = local(meshFromStops([
-      { offset: 0, color: '#000' }, { offset: 0.5, color: '#888' }, { offset: 1, color: '#fff' },
-    ]));
+    const bands = local(meshFromStops({ stops: ['#000', '#888', '#fff'] }));
     mount(bands);
     // Two bands: six corners and fourteen controls, not eight and sixteen.
     expect(screen.getAllByRole('button')).toHaveLength(20);

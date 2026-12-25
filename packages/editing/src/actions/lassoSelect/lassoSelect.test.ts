@@ -323,7 +323,7 @@ describe('lassoSelectAction behaviors', () => {
     const seen: string[] = [];
     let lastProposed: LassoSelectProposed | undefined;
     drive(dep, [{
-      onStart: (ctx) => { seen.push(`start ${JSON.stringify(ctx.origin.get('gesture'))}`); },
+      onStart: (ctx) => { seen.push(`start ${JSON.stringify(ctx.start)}`); },
       onMove: (_ctx, proposed) => { lastProposed = proposed; },
       onEnd: (ctx) => {
         seen.push(`end ${getScratch(ctx.scratch, LASSO_VERTICES)?.length}`);

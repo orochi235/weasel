@@ -41,4 +41,33 @@ describe('freeSpot', () => {
     const box = { x: far.x - 100, y: far.y - 100, width: 2000, height: 2000 };
     expect(freeSpot([box], size, far)).toEqual({ x: box.x + box.width + PLACE_GAP, y: box.y });
   });
+
+  it('finds a free stretch narrower than any step, the topmost and then leftmost spot', () => {
+    const boxes = [{ x: 0, y: 24, width: 30, height: 80 }, { x: 250, y: 24, width: 40, height: 40 }];
+    expect(freeSpot(boxes, { width: 80, height: 80 }, { x: 0, y: 0, width: 158, height: 128 })).toEqual({ x: 54, y: 24 });
+  });
+
+  it('answers the topmost, then leftmost, clear spot over random boxes', () => {
+    let seed = 7;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    const gapClear = (x: number, y: number, s: { width: number; height: number }, bs: readonly { x: number; y: number; width: number; height: number }[]) =>
+      bs.every((b) => x >= b.x + b.width + PLACE_GAP || x + s.width + PLACE_GAP <= b.x || y >= b.y + b.height + PLACE_GAP || y + s.height + PLACE_GAP <= b.y);
+    for (let round = 0; round < 40; round++) {
+      const v = { x: 0, y: 0, width: 300, height: 200 };
+      const s = { width: 20 + Math.floor(rand() * 60), height: 20 + Math.floor(rand() * 60) };
+      const bs = Array.from({ length: 1 + Math.floor(rand() * 5) }, () => ({
+        x: Math.floor(rand() * 300), y: Math.floor(rand() * 200), width: 5 + Math.floor(rand() * 80), height: 5 + Math.floor(rand() * 80),
+      }));
+      const at = freeSpot(bs, s, v);
+      const inView = at.x >= PLACE_GAP && at.y >= PLACE_GAP && at.x + s.width + PLACE_GAP <= v.width && at.y + s.height + PLACE_GAP <= v.height;
+      // Every whole-unit spot above it, or level with it and to its left, is taken.
+      for (let y = PLACE_GAP; y + s.height + PLACE_GAP <= v.height; y++) {
+        for (let x = PLACE_GAP; x + s.width + PLACE_GAP <= v.width; x++) {
+          if (inView && (y > at.y || (y === at.y && x >= at.x))) break;
+          expect(gapClear(x, y, s, bs)).toBe(false);
+        }
+      }
+      if (inView) expect(gapClear(at.x, at.y, s, bs)).toBe(true);
+    }
+  });
 });

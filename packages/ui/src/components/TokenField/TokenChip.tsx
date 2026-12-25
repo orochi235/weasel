@@ -15,7 +15,10 @@ interface TokenChipProps {
   index: number;
   count: number;
   drag: ReorderDragState;
+  /** The badge, which takes focus. Badge replaces its root when `onRemove` comes or goes. */
   chipRef: Ref<HTMLElement>;
+  /** The chip's slot, the same element for as long as the chip is drawn, and the same box as the badge. */
+  slotRef: Ref<HTMLElement>;
   /** Opens the token's editor; without it the chip is no button. */
   onEdit?: () => void;
   onRemove?: () => void;
@@ -25,13 +28,18 @@ interface TokenChipProps {
 }
 
 /** One token: a badge in a slot that shows where a dragged token would land against it. */
-export function TokenChip({ text, problem, tooltip, id, index, count, drag, chipRef, onEdit, onRemove, reachable, labelProps }: TokenChipProps) {
+export function TokenChip({ text, problem, tooltip, id, index, count, drag, chipRef, slotRef, onEdit, onRemove, reachable, labelProps }: TokenChipProps) {
   const name = text === '' ? 'Empty' : text;
   const side = dropSide(drag.targetIndex, index, count);
   // A chip that is no button still names its value; one holding its remove button is a group, since an image hides it.
-  const still = onEdit === undefined && reachable ? { tabIndex: 0, role: onRemove ? 'group' : 'img', ...labelProps } : labelProps;
+  // Unreachable, it stays out of the tab order even where a tooltip would make it a focusable trigger; the tooltip
+  // still shows on hover.
+  const still = onEdit === undefined && reachable
+    ? { tabIndex: 0, role: onRemove ? 'group' : 'img', ...labelProps }
+    : reachable ? labelProps : { ...labelProps, tabIndex: -1 };
   return (
     <span
+      ref={slotRef}
       data-token=""
       className={s.slot}
       data-drop-before={side === 'before' ? '' : undefined}

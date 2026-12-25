@@ -1,10 +1,33 @@
 /** Which stages a pipeline's main signal runs through, and which decisions on
  *  that run only choose between going on and skipping ahead. */
-import { drawableWires, isControl, kindOf, uniqueStages, type DrawableWire } from './draw';
+import { drawableWires, isControl, kindOf, portOn, uniqueStages, type DrawableWire } from './draw';
 import type { EffectPipeline, EffectStage } from './types';
 
 /** How many stages `mainChain` walks before it stops looking past a loop. */
 const WALK_BUDGET = 20_000;
+
+/** A path as a list: its first stage, then the path on from there. */
+interface Path {
+  id: string;
+  rest: Path | null;
+  length: number;
+}
+
+/** A stage the walk is in: what it leads to, how many of those it has walked, and the longest path found on from it. */
+interface Step {
+  id: string;
+  next: readonly string[];
+  k: number;
+  tail: Path | null;
+  cut: boolean;
+}
+
+const lengthOf = (p: Path | null): number => p?.length ?? 0;
+
+function holds(p: Path | null, id: string): boolean {
+  for (let at = p; at !== null; at = at.rest) if (at.id === id) return true;
+  return false;
+}
 
 /** Stage ids of the longest path over data wires, sources first. */
 export function mainChain(pipeline: EffectPipeline): string[] {
@@ -17,34 +40,55 @@ export function mainChain(pipeline: EffectPipeline): string[] {
   // it is kept; one cut short by a loop depends on the walk and is found again
   // from each, until `budget` stages have been walked, after which every path
   // is kept, so a dense loop answers a long path rather than the longest.
-  const best = new Map<string, string[]>();
+  // The walk keeps its own stack, so a chain of any length fits in it, and a
+  // path is a list sharing the tail it was built on rather than a copy.
+  const best = new Map<string, Path>();
   const walking = new Set<string>();
   let budget = WALK_BUDGET;
-  const from = (id: string): { path: string[]; cut: boolean } => {
-    const known = best.get(id);
-    if (known !== undefined) return { path: known, cut: false };
-    // A stage already on the path closes a loop; the path stops there.
-    if (walking.has(id)) return { path: [], cut: true };
-    budget--;
-    walking.add(id);
-    let tail: string[] = [];
-    let cut = false;
-    for (const to of next.get(id) ?? []) {
-      const step = from(to);
-      cut ||= step.cut;
-      if (step.path.length > tail.length && !step.path.includes(id)) tail = step.path;
+  const from = (root: string): { path: Path | null; cut: boolean } => {
+    const stack: Step[] = [];
+    let answer: { path: Path | null; cut: boolean } | undefined;
+    const enter = (id: string) => {
+      const known = best.get(id);
+      // A stage already on the path closes a loop; the path stops there.
+      if (known !== undefined || walking.has(id)) {
+        answer = known !== undefined ? { path: known, cut: false } : { path: null, cut: true };
+        return;
+      }
+      budget--;
+      walking.add(id);
+      stack.push({ id, next: next.get(id) ?? [], k: 0, tail: null, cut: false });
+    };
+    enter(root);
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1]!;
+      if (answer !== undefined) {
+        top.cut ||= answer.cut;
+        // Only a path kept past the budget can hold a stage still being walked:
+        // short of it, a path through a loop is cut and never kept.
+        if (lengthOf(answer.path) > lengthOf(top.tail) && (budget > 0 || !holds(answer.path, top.id))) top.tail = answer.path;
+        answer = undefined;
+      }
+      if (top.k < top.next.length) {
+        enter(top.next[top.k++]!);
+        continue;
+      }
+      stack.pop();
+      walking.delete(top.id);
+      const path: Path = { id: top.id, rest: top.tail, length: lengthOf(top.tail) + 1 };
+      if (!top.cut || budget <= 0) best.set(top.id, path);
+      answer = { path, cut: top.cut };
     }
-    walking.delete(id);
-    const path = [id, ...tail];
-    if (!cut || budget <= 0) best.set(id, path);
-    return { path, cut };
+    return answer!;
   };
-  let longest: string[] = [];
+  let longest: Path | null = null;
   for (const stage of uniqueStages(pipeline)) {
     const { path } = from(stage.id);
-    if (path.length > longest.length) longest = path;
+    if (lengthOf(path) > lengthOf(longest)) longest = path;
   }
-  return longest;
+  const out: string[] = [];
+  for (let p = longest; p !== null; p = p.rest) out.push(p.id);
+  return out;
 }
 
 export interface Skip {
@@ -58,7 +102,11 @@ export interface Skip {
 }
 
 /** The decisions on `line` that only choose between going on and skipping ahead,
- *  and sit between ordinary stages: one next to another decision stays a symbol. */
+ *  and sit between ordinary stages: one next to another decision stays a symbol.
+ *  A decision only passes its input on when its two exits leave from different
+ *  outputs, are data wires, carry the type that came in, and the skip lands on
+ *  an input of that type; any other keeps its symbol, since an arc standing for
+ *  it would show a choice, a type, or a port it does not have. */
 export function skipDecisions(pipeline: EffectPipeline, line: readonly string[]): Skip[] {
   const wires = drawableWires(pipeline);
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
@@ -70,11 +118,15 @@ export function skipDecisions(pipeline: EffectPipeline, line: readonly string[])
     const entering = wires.filter((d) => d.wire.to.stage === id);
     const leaving = wires.filter((d) => d.wire.from.stage === id);
     if (entering.length !== 1 || leaving.length !== 2 || entering[0]!.wire.from.stage !== line[i - 1]) return;
+    const into = entering[0]!;
     const through = leaving.find((d) => d.wire.to.stage === line[i + 1]);
     const skip = leaving.find((d) => d !== through && line.indexOf(d.wire.to.stage) > i + 1);
     const ordinary = (s: EffectStage | undefined) => s !== undefined && kindOf(s) !== 'decision';
     if (!ordinary(stages.get(line[i - 1]!)) || !ordinary(through?.toStage) || !ordinary(skip?.toStage)) return;
-    if (through !== undefined && skip !== undefined) out.push({ decision, into: entering[0]!, through, skip });
+    if (through === undefined || skip === undefined || through.wire.from.port === skip.wire.from.port) return;
+    const passes = (d: DrawableWire) => d.type === into.type && !isControl(pipeline, d.type);
+    if (!passes(through) || !passes(skip) || portOn(skip.toStage, skip.wire.to.port)?.type !== into.type) return;
+    out.push({ decision, into, through, skip });
   });
   return out;
 }

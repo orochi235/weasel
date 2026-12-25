@@ -103,7 +103,7 @@ describe('ToolRail', () => {
     expect(rect.onPress).toHaveBeenCalledOnce();
   });
 
-  it('runs nothing from an open menu row whose member was disabled or removed since it opened', () => {
+  it('redraws an open menu as its members are disabled or removed, and still runs nothing stale', () => {
     const rect = btn('rect');
     const ellipse = btn('ellipse');
     const star = btn('star');
@@ -112,13 +112,40 @@ describe('ToolRail', () => {
     const { rerender } = renderWithIcons(at(rect, ellipse, star));
     open();
     rerender(at(rect, { ...ellipse, disabled: true }, star));
-    fireEvent.click(screen.getByRole('menuitem', { name: /ellipse/ }));
+    const row = screen.getByRole('menuitem', { name: /ellipse/ });
+    expect(row).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(row);
     rerender(at(rect, ellipse, star));
-    open();
+    if (!screen.queryByRole('menu')) open();
     rerender(at(rect, ellipse));
-    fireEvent.click(screen.getByRole('menuitem', { name: /star/ }));
+    expect(screen.queryByRole('menuitem', { name: /star/ })).toBeNull();
     expect(ellipse.onPress).not.toHaveBeenCalled();
     expect(star.onPress).not.toHaveBeenCalled();
+  });
+
+  it('offers a member restored while its menu is open', () => {
+    const rect = btn('rect');
+    const ellipse = btn('ellipse');
+    const star = btn('star');
+    const at = (...members: ToolRailButton[]) => <ToolRail items={[{ id: 'shapes', members }]} />;
+    const { rerender } = renderWithIcons(at(rect, ellipse));
+    fireEvent.click(screen.getByRole('button', { name: 'rect' }), { detail: 1 });
+    expect(screen.queryByRole('menuitem', { name: /star/ })).toBeNull();
+    rerender(at(rect, ellipse, star));
+    fireEvent.click(screen.getByRole('menuitem', { name: /star/ }));
+    expect(star.onPress).toHaveBeenCalledOnce();
+  });
+
+  it('forwards no pointer or drag handler from a disabled face', () => {
+    const onPointerDown = vi.fn();
+    const onDragStart = vi.fn();
+    const rect = btn('rect', { active: true, disabled: true, disabledReason: 'Locked', onPointerDown, onDragStart });
+    renderWithIcons(<ToolRail items={[{ id: 'shapes', members: [rect, btn('ellipse')] }]} />);
+    const face = screen.getByRole('button', { name: 'rect' });
+    fireEvent.pointerDown(face, { pointerId: 1, button: 0, buttons: 1 });
+    fireEvent.dragStart(face);
+    expect(onPointerDown).not.toHaveBeenCalled();
+    expect(onDragStart).not.toHaveBeenCalled();
   });
 
   it('closes an open stack menu when the rail is disabled', () => {

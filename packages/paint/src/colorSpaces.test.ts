@@ -19,11 +19,6 @@ describe('srgbU8 ↔ Oklab', () => {
   });
 });
 
-// lerpColorArray operates on 0..1 float RGBA — same color space the
-// renderer's stroke.vertexColors / fill.vertexColors fields expect. The
-// OKLab/OKLCh paths bounce through u8 internally for the gamma-LUT, but
-// inputs and outputs stay in float space throughout.
-
 describe('lerpColorArray', () => {
   it('rgb midpoint between red and green is muddy gray (no rounding)', () => {
     const mid = lerpColorArray([1, 0, 0, 1], [0, 1, 0, 1], 0.5, 'rgb');
@@ -36,6 +31,13 @@ describe('lerpColorArray', () => {
     expect(mid[0]).toBeGreaterThan(0.39);
     expect(mid[1]).toBeGreaterThan(0.39);
     expect(mid[2]).toBeLessThan(80 / 255);
+  });
+
+  it('does not round to bytes on the way', () => {
+    const from = [0.1, 0.2, 0.3, 1], to = [0.1, 0.2, 0.3 + 1e-3, 1];
+    for (const space of ['oklab', 'oklch', 'hsl', 'srgb-linear'] as const) {
+      expect(lerpColorArray(from, to, 0.5, space)[2], space).toBeCloseTo(0.3005, 6);
+    }
   });
 
   it('throws on length mismatch', () => {

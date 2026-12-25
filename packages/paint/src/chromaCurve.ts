@@ -1,3 +1,4 @@
+import { sampler } from '@msb235/blits';
 import { lerp } from './scalar';
 
 /**
@@ -19,9 +20,8 @@ export type ChromaCurvePoint = { L: number; C: number };
 
 /** Evaluates a {@link ChromaCurve} at a lightness, clamping outside its range. */
 export function chromaAt(L: number, curve: ChromaCurve): number {
-  const [lo, hi] = curve.lRange;
-  if (L <= lo) return curve.cBot;
-  if (L >= hi) return curve.cTop;
-  if (L <= curve.midL) return lerp(curve.cBot, curve.cPeak, (L - lo) / (curve.midL - lo));
-  return lerp(curve.cPeak, curve.cTop, (L - curve.midL) / (hi - curve.midL));
+  const { lRange: [lo, hi], midL, cBot, cPeak, cTop } = curve;
+  // Where the peak sits at `lo`, a ramp would answer the peak there.
+  if (L <= lo) return cBot;
+  return sampler({ stops: [{ at: lo, value: cBot }, { at: midL, value: cPeak }, { at: hi, value: cTop }] }, lerp)(L);
 }

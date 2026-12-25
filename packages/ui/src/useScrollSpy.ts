@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { scrolledPlaceOf } from '@weasel-js/routing';
-import { prefersReducedMotion } from '@weasel-js/react';
+import { observeLaidOut, prefersReducedMotion } from '@weasel-js/react';
 import { compositeKey, createHolds } from '@weasel-js/registry';
 import { ownMatches } from '@weasel-js/gestures';
 
@@ -94,11 +94,11 @@ function watchSizes(root: HTMLElement, ids: readonly string[], measure: () => vo
       const el = sections.get(id);
       if (el && !watched.has(el)) {
         watched.add(el);
-        resized.observe(el);
+        observeLaidOut(resized, el);
       }
     }
   };
-  resized.observe(root);
+  observeLaidOut(resized, root);
   watch();
   // A section can mount after this ran, rendered lazily or once its data loads.
   const mounted = typeof MutationObserver === 'undefined' ? null : new MutationObserver(watch);

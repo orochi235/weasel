@@ -22,6 +22,27 @@ describe('LabShell', () => {
     expect(screen.getByRole('button', { name: 'action' })).toBeInTheDocument();
   });
 
+  test('draws a footer or header action of 0 inside its own region, and none for false or empty', () => {
+    const { container, rerender } = render(
+      <LabShell title="t" footer={0} header={0}>
+        body
+      </LabShell>,
+    );
+    expect(container.querySelector('.lk-shell-footer')?.textContent).toBe('0');
+    expect(container.querySelector('.lk-shell-header-actions')?.textContent).toBe('0');
+    expect(container.querySelector('.lk-shell-body')?.nextSibling).toBe(
+      container.querySelector('.lk-shell-footer'),
+    );
+    rerender(
+      <LabShell title="t" footer={false} header="">
+        body
+      </LabShell>,
+    );
+    expect(container.querySelector('.lk-shell-footer')).toBeNull();
+    expect(container.querySelector('.lk-shell-header-actions')).toBeNull();
+    expect(container.querySelector('.lk-shell')?.textContent).toBe('tbody');
+  });
+
   test('renders no header bar when bar is false', () => {
     render(
       <LabShell title="My Lab" bar={false} header={<button type="button">action</button>}>
@@ -85,6 +106,57 @@ describe('LabShell', () => {
   test('leaves the document title alone by default', () => {
     document.title = 'before';
     render(<LabShell title="t">x</LabShell>);
+    expect(document.title).toBe('before');
+  });
+
+  test('hands the title between overlapping shells in either release order', () => {
+    for (const first of ['a', 'b'] as const) {
+      document.title = 'before';
+      const a = render(
+        <LabShell title="t" documentTitle="A">
+          x
+        </LabShell>,
+      );
+      const b = render(
+        <LabShell title="t" documentTitle="B">
+          x
+        </LabShell>,
+      );
+      expect(document.title).toBe('B');
+      (first === 'a' ? a : b).unmount();
+      expect(document.title).toBe(first === 'a' ? 'B' : 'A');
+      (first === 'a' ? b : a).unmount();
+      expect(document.title).toBe('before');
+    }
+  });
+
+  test('a covered shell retitled keeps its place under the newer one', () => {
+    document.title = 'before';
+    const a = render(
+      <LabShell title="t" documentTitle="A">
+        x
+      </LabShell>,
+    );
+    const b = render(
+      <LabShell title="t" documentTitle="B">
+        x
+      </LabShell>,
+    );
+    a.rerender(
+      <LabShell title="t" documentTitle="A2">
+        x
+      </LabShell>,
+    );
+    expect(document.title).toBe('B');
+    b.rerender(
+      <LabShell title="t" documentTitle="B2">
+        x
+      </LabShell>,
+    );
+    expect(document.title).toBe('B2');
+    b.unmount();
+    expect(document.title).toBe('A2');
+    a.unmount();
     expect(document.title).toBe('before');
   });
 });

@@ -1,4 +1,5 @@
-import type { PrefLeaf, PrefObject } from '@weasel-js/prefs';
+import { type PrefLeaf, type PrefObject, prefTaggedAs } from '@weasel-js/prefs';
+import type { PrefTagValue } from '@weasel-js/prefs-schema';
 import { BaseNode, ValuelessNode } from './baseNode';
 import { setOwn } from './path';
 import { applyRules, builtinRules } from './rules';
@@ -171,10 +172,34 @@ export type Fields = Readonly<Record<string, ConfigNode>>;
 export type FieldValues<S extends Fields> = { -readonly [K in keyof S]: NodeValue<S[K]> };
 /** The variants of an `f.union`, by the tag value that picks each. */
 export type Variants = Readonly<Record<string, ConfigNode<object> & { readonly kind: 'object' }>>;
-/** The value of an `f.union`: one variant's value, carrying its key under the tag field. */
+/** The value of an `f.union`: one variant's value, carrying its key under the tag field, which a dotted tag
+ *  names as a field of a field (`'paint.type'` is `{ paint: { type } }`), as prefs reads it. */
 export type VariantValues<Tag extends string, V extends Variants> = {
-  [K in keyof V & string]: { [P in Tag]: K } & NodeValue<V[K]>;
+  [K in keyof V & string]: PrefTagValue<Tag, K> & NodeValue<V[K]>;
 }[keyof V & string];
+
+/** Throws where the variant `key`'s fields would collide with the union's `tag`, a path: a field the tag names
+ *  (the union writes it itself), or a field on its way that is not an object, which writing the tag would replace. */
+function refuseTagClash(key: string, variant: ConfigNode, tag: string): void {
+  const steps = tag.split('.');
+  let children = (variant.annotations as { children?: Record<string, PrefLeaf> }).children;
+  for (const [i, step] of steps.entries()) {
+    if (!children || !Object.hasOwn(children, step)) return;
+    const field = children[step] as PrefLeaf;
+    const at = steps.slice(0, i + 1).join('.');
+    if (i === steps.length - 1) {
+      throw new Error(
+        `[labkit] f.union variant "${key}" declares a field "${at}", the union's tag, which the union writes itself; rename the field or the tag`,
+      );
+    }
+    if (field.kind !== 'object') {
+      throw new Error(
+        `[labkit] f.union variant "${key}" declares a field "${at}" that is not an f.object, where the union's tag "${tag}" writes a field inside it; rename the field or the tag`,
+      );
+    }
+    children = (field as PrefObject).children as Record<string, PrefLeaf> | undefined;
+  }
+}
 
 /** The builders for leaves whose value is made of other leaves' values, and for the leaf that has none. */
 export const compound = {
@@ -204,23 +229,19 @@ export const compound = {
 
   /** One of several objects, told apart by the string its `tag` field holds:
    *  `f.union('type', { linear: f.object({ angle: f.number(90) }), radial: f.object({ radius: f.number(1) }) })`.
-   *  It starts as the first variant; a variant's label defaults to its key, title-cased. A variant declaring a
-   *  field named `tag` throws: the tag is the union's to write. */
+   *  It starts as the first variant; a variant's label defaults to its key, title-cased. A dotted `tag` names a
+   *  field of a field, `'paint.type'` the `type` of `paint`, as prefs reads it. A variant declaring the field the
+   *  tag names throws, the tag being the union's to write, and so does one where a field on the tag's way is not an
+   *  `f.object`. */
   union: <const Tag extends string, const V extends Variants>(
     tag: Tag,
     variants: V,
   ): UnionNode<VariantValues<Tag, V>> => {
     const [first] = Object.entries(variants);
     if (!first) throw new Error('[labkit] f.union needs at least one variant');
-    for (const [key, node] of Object.entries(variants)) {
-      const { children } = node.annotations as { children?: Record<string, unknown> };
-      if (children && Object.hasOwn(children, tag)) {
-        throw new Error(
-          `[labkit] f.union variant "${key}" declares a field "${tag}", the union's tag, which the union writes itself; rename the field or the tag`,
-        );
-      }
-    }
-    return new UnionNode({ ...first[1].default, [tag]: first[0] } as VariantValues<Tag, V>, {
+    for (const [key, node] of Object.entries(variants)) refuseTagClash(key, node, tag);
+    const def = prefTaggedAs({ tag }, { ...first[1].default }, first[0]);
+    return new UnionNode(def as VariantValues<Tag, V>, {
       tag,
       variants: Object.fromEntries(
         Object.entries(variants).map(([key, node]) => [key, itemLeaf(node, key) as PrefObject]),

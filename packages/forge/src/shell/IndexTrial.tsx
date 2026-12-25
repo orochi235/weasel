@@ -9,7 +9,7 @@ import { frameDecorators } from '../frame/frameDecorators';
 import { DependenciesContext } from './dependencies';
 import { LiveCopies } from './loupe/LiveCopies';
 import { TrialHost } from './TrialHost';
-import { setRoute } from './useRoute';
+import { swapInPlace } from './useRoute';
 
 const ignoreOpen = () => {};
 
@@ -26,8 +26,7 @@ export function IndexTrial({ bundle, setup, config }: IndexTrialProps) {
   const graph = useContext(DependenciesContext);
   const open = (id: string) => {
     if (!trialId || !lab.instruments.some((instrument) => instrument.name === id)) return;
-    lab.swapTrial(trialId, id);
-    setRoute(id, { inPlace: true });
+    swapInPlace(lab, trialId, id);
   };
   const render = (globals: StoryGlobals, openStory: (id: string) => void) => (
     <IndexPage env={indexEnvOf(bundle, { graph, globals, decorators: frameDecorators(setup), open: openStory })} render={bundle.render} />

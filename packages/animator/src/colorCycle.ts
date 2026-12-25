@@ -15,8 +15,9 @@ export interface CycleVertexColorsOptions {
   direction?: 1 | -1;
   easing?: KeyEasing;
   interpolation?: ColorSpace;
-  /** Custom interpolator. Receives two RGBA arrays in 0..1 floats and a
-   *  progress `t` in 0..1; returns the blended array in 0..1 floats. */
+  /** Custom interpolator, as `ColorInterpolate` describes: called with the whole base array
+   *  rotated to the current phase and the same rotated one anchor further, and the progress
+   *  between them; returns the blended array, as long as `base`, in 0..1 floats. */
   interpolate?: ColorInterpolate;
 }
 
@@ -48,36 +49,33 @@ export function cycleVertexColors(
     throw new RangeError(`cycleVertexColors: msPerCycle is a positive time, not ${opts.msPerCycle}`);
   }
   const interp = resolveInterpolator(opts);
-  const { id, channel } = opts;
+  const { id, channel, msPerCycle } = opts;
   const direction = opts.direction ?? 1;
   const easing = resolveKeyEasing(opts.easing);
 
   const override = (base: readonly number[], tMs: number): number[] => {
     const n = base.length / 4;
     if (n === 0 || !Number.isInteger(n)) return base.slice();
-    const cycles = tMs / opts.msPerCycle;
+    const cycles = tMs / msPerCycle;
     const whole = Math.floor(cycles);
     const phase = wrapPositive((whole + easing(cycles - whole)) * n * direction, n);
     const phaseInt = Math.floor(phase);
     const phaseFrac = phase - phaseInt;
 
-    const out = new Array<number>(base.length);
+    // Every anchor shares one phase, so the interpolator blends the two rotated arrays once.
+    const a = new Array<number>(base.length);
+    const b = new Array<number>(base.length);
     for (let i = 0; i < n; i++) {
       const aIdx = ((i + phaseInt) % n) * 4;
       const bIdx = ((i + phaseInt + 1) % n) * 4;
-      const a = [base[aIdx], base[aIdx + 1], base[aIdx + 2], base[aIdx + 3]];
-      const b = [base[bIdx], base[bIdx + 1], base[bIdx + 2], base[bIdx + 3]];
-      const blended = interp(a, b, phaseFrac);
-      const k = i * 4;
-      out[k] = blended[0];
-      out[k + 1] = blended[1];
-      out[k + 2] = blended[2];
-      out[k + 3] = blended[3];
+      for (let c = 0; c < 4; c++) {
+        a[i * 4 + c] = base[aIdx + c]!;
+        b[i * 4 + c] = base[bIdx + c]!;
+      }
     }
-    return out;
+    return interp(a, b, phaseFrac);
   };
 
-  animator.colorOverrides.set(id, channel, override);
   // Cycle's "value" is a function of the painter's time, not a tween-style
   // progress. We don't register a per-frame ticking animation, so without
   // an explicit keep-alive entry the animator's RAF loop would idle and
@@ -96,9 +94,13 @@ export function cycleVertexColors(
     end();
     releaseKeepAlive?.();
   };
+  // Watching before the override goes in, so a subscriber that replaces or clears it from the
+  // notification `set` sends ends the cycle too.
   const unsubscribe = animator.colorOverrides.subscribe(() => {
     if (animator.colorOverrides.get(id, channel) !== override) cancel();
   });
+  animator.colorOverrides.set(id, channel, override);
+  if (canceled) return { cancel };
   // `cancelAll` ends the entry from outside, and the cycle with it: left painted, it would freeze.
   // A `start` listener can end it before `keepAlive` returns, so everything `end` needs is set up first.
   releaseKeepAlive = animator.keepAlive(end);

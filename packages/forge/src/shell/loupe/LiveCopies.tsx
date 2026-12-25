@@ -16,7 +16,7 @@ import type { ClockHandle } from '@weasel-js/clock';
 import { BorrowedClockContext, ClockContext } from '../../timeline/context';
 import { GLOBALS_KEY } from '../globals';
 import { StoryBody, type StoryBodyProps } from '../StoryBody';
-import { useTrialGlobals } from '../StoryGlobalsContext';
+import { usePinnedGlobals } from '../StoryGlobalsContext';
 import { TrialHost } from '../TrialHost';
 import { resolveComparison, withArgs } from './conditions';
 import { type LiveLenses, LiveLensesContext, type LiveRequest } from './liveLenses';
@@ -37,8 +37,9 @@ export interface LiveCopiesProps {
 
 /** Props for `StoryCopy`. */
 export interface StoryCopyProps {
-  /** The story's own body props; a copy replaces `config`, `setConfig` and `globals`. */
-  body: Omit<StoryBodyProps, 'globals'>;
+  /** The story's own body props; a copy replaces `config`, `setConfig` and `globals`. A copy's render throw stays in
+   *  its own boundary, so it takes no `onError`: a caller watching the trial must not read it as the trial's. */
+  body: Omit<StoryBodyProps, 'globals' | 'onError'>;
   /** The trial's clock; a copy reads it and never drives it. */
   clock: ClockHandle | null;
   globals: StoryGlobals;
@@ -48,16 +49,20 @@ export interface StoryCopyProps {
 /** A story trial's copy: its body under the copy's globals, with the lens's args written over its config. */
 export function StoryCopy({ body, clock, globals, args }: StoryCopyProps) {
   const { config, setConfig } = useCopyConfig(body.config, body.setConfig, args);
+  // After the body, so an `onError` a caller slipped past the type is not the one the copy reports to.
   return (
     <StoryRoleContext.Provider value="copy">
       <ClockContext.Provider value={clock}>
         <BorrowedClockContext.Provider value={clock}>
-          <StoryBody {...body} config={config} setConfig={setConfig} globals={globals} />
+          <StoryBody {...body} config={config} setConfig={setConfig} globals={globals} onError={ignoreError} />
         </BorrowedClockContext.Provider>
       </ClockContext.Provider>
     </StoryRoleContext.Provider>
   );
 }
+
+/** Where a copy's render throw goes: nowhere past its boundary, which shows it. */
+const ignoreError = (): void => {};
 
 /** Whether a write to `path` would land on, inside or over the arg at `arg`. The empty path is the whole config. */
 const covers = (arg: string, path: string) =>
@@ -87,7 +92,7 @@ function AfterCommit({ sync }: { sync: () => void }) {
 
 /** The globals a lens's copy renders under: the comparison resolved over the trial's own, pins included. */
 function useCopyGlobals(request: LiveRequest, trialConfig: unknown): StoryGlobals {
-  const own = useTrialGlobals((trialConfig as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
+  const own = usePinnedGlobals((trialConfig as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
   const { compare, ctx } = request;
   return useMemo<StoryGlobals>(() => resolveComparison(compare, own, ctx).globals, [own, compare, ctx]);
 }

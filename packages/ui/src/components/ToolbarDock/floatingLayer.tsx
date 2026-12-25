@@ -3,7 +3,7 @@ import { useFloatingPlacement } from '../FloatingPanel/useFloatingPlacement';
 import type { BarOrientation } from '../Bar';
 import { DOCK_BAR } from './dockDrop';
 import { DOCK_EMPTY } from './dockTear';
-import { floatStack, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
+import { floatStack, isVerticalEdge, type DockEdge, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import type { DockDragView } from './useDockDrag';
 import s from './ToolbarDock.module.css';
 
@@ -50,10 +50,20 @@ export function FloatingLayer({ layerRef, layout, view, empties, drawn, attach }
   );
 }
 
-/** Where `dock`'s strip lies: past the docks drawn on its edge, after the strips of the empty docks listed before it there. */
+/**
+ * Where `dock`'s strip lies, laid out as the root's grid lays out docks, with the top and bottom edges owning the
+ * corners: past the docks drawn on its edge and the strips of the empty docks listed before it there; a top or bottom
+ * strip inset along its edge by the reach of the drawn left and right docks, and a left or right one by the drawn top
+ * and bottom docks and their strips too. So no strip covers another or a drawn dock. Left and right are logical, as
+ * the grid's areas are.
+ */
 function stripAt(empties: readonly DockSpec[], dock: DockSpec, view: DockDragView | null): CSSProperties {
+  const reach = (edge: DockEdge) => view?.edges[edge] ?? 0;
+  const strips = (edge: DockEdge) => empties.filter((d) => d.edge === edge).length;
+  const past = (edge: DockEdge) => `calc(${reach(edge)}px + ${strips(edge)} * var(--wzl-space-6))`;
   const k = empties.filter((d) => d.edge === dock.edge).indexOf(dock);
-  return { '--dock-empty-from': `${view?.edges[dock.edge] ?? 0}px`, '--dock-empty-k': k } as CSSProperties;
+  const [start, end] = isVerticalEdge(dock.edge) ? [past('top'), past('bottom')] : [`${reach('left')}px`, `${reach('right')}px`];
+  return { '--dock-empty-from': `${reach(dock.edge)}px`, '--dock-empty-k': k, '--dock-empty-start': start, '--dock-empty-end': end } as CSSProperties;
 }
 
 const IGNORE = () => {};

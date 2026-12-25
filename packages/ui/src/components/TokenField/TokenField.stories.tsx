@@ -11,9 +11,9 @@ export default meta;
 
 type Story = StoryObj<typeof TokenField>;
 
-function Strings({ args, reorder }: { args: Story['args']; reorder?: boolean }): ReactElement {
+function Strings({ args }: { args: Story['args'] }): ReactElement {
   const [value, setValue] = useState(['*.ts', '*.tsx', '!*.test.ts', 'src/**', 'packages/*/src/**']);
-  return <TokenField {...(args as TokenFieldProps)} aria-label="Glob" value={value} onChange={setValue} reorder={reorder} placeholder="Add a pattern" />;
+  return <TokenField {...(args as TokenFieldProps)} aria-label="Glob" value={value} onChange={setValue} placeholder="Add a pattern" />;
 }
 
 /** Type and press Enter or a comma to add; click a chip to edit it. Left, Right and Backspace move through them. */
@@ -23,7 +23,8 @@ export const Default: Story = {
 
 /** Drag a chip into place, across lines as they wrap, or press Alt+Left / Alt+Right on one. */
 export const Reorder: Story = {
-  render: (args) => <Strings args={args} reorder />,
+  args: { reorder: true },
+  render: (args) => <Strings args={args} />,
 };
 
 type Option = { value: string; label: string };

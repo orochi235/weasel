@@ -115,6 +115,14 @@ describe('toClip', () => {
     expect(JSON.parse(JSON.stringify(back))).toEqual(CLIP);
   });
 
+  it('keeps each key\'s id through a bind and back, and refuses one that is not a string', () => {
+    const named: ClipSampledTrack = { kind: 'sampled', target: 'pose:box.x', keys: [{ t: 0, value: 0, id: 'a' }, { t: 1200, value: 1, id: 'b' }] };
+    const clip = { ...CLIP, tracks: [named] };
+    expect(JSON.parse(JSON.stringify(toClip(bindClip(clip, binder()))))).toEqual(clip);
+    const bad = { ...CLIP, tracks: [{ ...named, keys: [{ t: 0, value: 0, id: 7 }] }] } as unknown as Clip;
+    expect(() => bindClip(bad, binder())).toThrow(/id/);
+  });
+
   it('keeps a track\'s names through the shallow copy an editor makes of it', () => {
     const live = bindClip(CLIP, binder());
     const x = live.tracks[0] as SampledTrack<number>;

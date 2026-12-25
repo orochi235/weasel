@@ -25,7 +25,7 @@ export interface EffectStage {
   /** Which palette entry or template made this stage. A tag for an editor to
    *  read: no shipped look draws differently for it. */
   type?: string;
-  inputs?: readonly EffectPort[];
+  inputs?: readonly EffectInputPort[];
   outputs?: readonly EffectPort[];
   /** Settings worth showing, in order. */
   params?: readonly EffectParam[];
@@ -47,9 +47,13 @@ export interface EffectPort {
   /** Default the id. */
   label?: string;
   type: string;
-  /** An input that takes any number of wires, which a runner combines: the
-   *  audio runner sums them, as Web Audio does, and `runPipeline` hands the
-   *  evaluator every reached wire's value as an array. Default one wire. */
+}
+
+/** One input of a stage. */
+export interface EffectInputPort extends EffectPort {
+  /** It takes any number of wires, which a runner combines: the audio runner sums them, as Web Audio does, and
+   *  `runPipeline` hands the evaluator every reached wire's value as an array. Default one wire. Inputs only:
+   *  how many wires an output feeds is never limited. */
   many?: boolean;
 }
 

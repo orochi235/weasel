@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useOverlayPortal } from '../../overlays/portalHost';
 import { Input } from '../Input';
 import { Popover, PopoverDialog } from '../Popover';
@@ -39,10 +39,13 @@ export function TokenEditor({ anchor, title, onClose, children }: TokenEditorPro
   );
 }
 
-/** The editor a token gets without one of its own: its label as text, remade into a token as it is typed. */
+/** The editor a token gets without one of its own: its label as text, remade into a token as it is typed. An input
+ *  method's preedit stays local until the composition ends, which commits its text once if it changed anything. */
 export function TokenText({ value, maxLength, onCommit }: { value: string; maxLength?: number; onCommit: (text: string) => void }) {
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
+  /** The text as the composition under way found it, or `null` with none under way. */
+  const composing = useRef<string | null>(null);
   // The host may change the token while it is open; the text follows unless the change is what was just typed.
   if (seen !== value) {
     setSeen(value);
@@ -54,9 +57,17 @@ export function TokenText({ value, maxLength, onCommit }: { value: string; maxLe
       autoFocus
       value={text}
       maxLength={maxLength}
+      onCompositionStart={(e) => { composing.current = e.currentTarget.value; }}
+      onCompositionEnd={(e) => {
+        const before = composing.current;
+        composing.current = null;
+        const composed = e.currentTarget.value;
+        setText(composed);
+        if (composed !== before) onCommit(composed.trim());
+      }}
       onChange={(next) => {
         setText(next);
-        onCommit(next.trim());
+        if (composing.current === null) onCommit(next.trim());
       }}
     />
   );

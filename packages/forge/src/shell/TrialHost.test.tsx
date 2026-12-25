@@ -236,6 +236,69 @@ describe('TrialHost', () => {
     }
   }, 20_000);
 
+  it('audits a pending host only once it is revealed, and never lifts its inert itself', async () => {
+    let settle!: () => void;
+    const ready = new Promise<void>((resolve) => { settle = resolve; });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    const frames = createTrialFrames();
+    try {
+      const { container } = render(
+        <TrialFramesContext.Provider value={frames}>
+          <TrialIdContext.Provider value="t7">
+            <TrialHost layout="padded" setup={{}} config={{}}>
+              {() => <button type="button">Hi</button>}
+            </TrialHost>
+          </TrialIdContext.Provider>
+        </TrialFramesContext.Provider>,
+      );
+      const host = container.querySelector('.fg-story')!;
+      // At the moment axe starts, the host must already be revealed.
+      const seenAtAudit: { pending: boolean; inert: boolean }[] = [];
+      const observer = new MutationObserver(() => {
+        if (host.hasAttribute('inert') === false && host.hasAttribute('data-pending')) seenAtAudit.push({ pending: true, inert: false });
+      });
+      observer.observe(host, { attributes: true });
+      let done = false;
+      const audited = frames.get('t7').audit!().then((outcome) => { done = true; return outcome; });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(done).toBe(false);
+      expect(host.hasAttribute('data-pending')).toBe(true);
+      expect(host.hasAttribute('inert')).toBe(true);
+      settle();
+      const outcome = await audited;
+      observer.disconnect();
+      expect(seenAtAudit).toEqual([]);
+      expect(host.hasAttribute('data-pending')).toBe(false);
+      expect(host.hasAttribute('inert')).toBe(false);
+      expect(outcome.ok && outcome.report.passes).toBeGreaterThan(0);
+    } finally {
+      delete (document as { fonts?: unknown }).fonts;
+    }
+  }, 20_000);
+
+  it('answers that the story went away when the host unmounts while an audit waits for its reveal', async () => {
+    const ready = new Promise<void>(() => {});
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    const frames = createTrialFrames();
+    try {
+      const { unmount } = render(
+        <TrialFramesContext.Provider value={frames}>
+          <TrialIdContext.Provider value="t8">
+            <TrialHost layout="padded" setup={{}} config={{}}>
+              {() => <span>x</span>}
+            </TrialHost>
+          </TrialIdContext.Provider>
+        </TrialFramesContext.Provider>,
+      );
+      const audited = frames.get('t8').audit!();
+      await new Promise((r) => setTimeout(r, 20));
+      unmount();
+      expect(await audited).toEqual({ ok: false, message: 'The story went away' });
+    } finally {
+      delete (document as { fonts?: unknown }).fonts;
+    }
+  });
+
   it('holds its story shown for an audit asked for while it is out of view, rendered before or not', async () => {
     let report!: (isIntersecting: boolean) => void;
     vi.stubGlobal(
@@ -275,6 +338,130 @@ describe('TrialHost', () => {
       vi.unstubAllGlobals();
     }
   }, 20_000);
+
+  it('holds an out-of-view story shown while a finding is highlighted, and lets it go when the highlight clears', async () => {
+    let report!: (isIntersecting: boolean) => void;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          report = (isIntersecting) => callback([{ isIntersecting, rootBounds: null }]);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const frames = createTrialFrames();
+    const boxes = () => document.querySelectorAll('[data-fg-a11y-highlight]');
+    try {
+      const { container } = render(
+        <TrialFramesContext.Provider value={frames}>
+          <TrialIdContext.Provider value="t9">
+            <TrialHost layout="padded" setup={{}} config={{}}>
+              {() => <img id="lost" src="x.png" />}
+            </TrialHost>
+          </TrialIdContext.Provider>
+        </TrialFramesContext.Provider>,
+      );
+      act(() => report(false));
+      expect(container.querySelector('#lost')).toBeNull();
+      const send = frames.get('t9').send!;
+      act(() => send({ type: 'a11y.highlight', targets: [['#lost']] }));
+      await waitFor(() => expect(boxes()).toHaveLength(1));
+      expect(container.querySelector('#lost')).not.toBeNull();
+
+      // Moving to another finding keeps the story mounted throughout.
+      act(() => {
+        send({ type: 'a11y.highlight', targets: [] });
+        send({ type: 'a11y.highlight', targets: [['img']] });
+      });
+      expect(container.querySelector('#lost')).not.toBeNull();
+      await waitFor(() => expect(boxes()).toHaveLength(1));
+      expect(container.querySelector('#lost')).not.toBeNull();
+
+      act(() => send({ type: 'a11y.highlight', targets: [] }));
+      expect(boxes()).toHaveLength(0);
+      await waitFor(() => expect(container.querySelector('#lost')).toBeNull());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('drops a highlight cleared while its hold was still being taken, and releases that hold', async () => {
+    let report!: (isIntersecting: boolean) => void;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          report = (isIntersecting) => callback([{ isIntersecting, rootBounds: null }]);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const frames = createTrialFrames();
+    try {
+      const { container } = render(
+        <TrialFramesContext.Provider value={frames}>
+          <TrialIdContext.Provider value="t10">
+            <TrialHost layout="padded" setup={{}} config={{}}>
+              {() => <img id="gone" src="x.png" />}
+            </TrialHost>
+          </TrialIdContext.Provider>
+        </TrialFramesContext.Provider>,
+      );
+      act(() => report(false));
+      const send = frames.get('t10').send!;
+      act(() => {
+        send({ type: 'a11y.highlight', targets: [['#gone']] });
+        send({ type: 'a11y.highlight', targets: [] });
+      });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(document.querySelectorAll('[data-fg-a11y-highlight]')).toHaveLength(0);
+      await waitFor(() => expect(container.querySelector('#gone')).toBeNull());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reports its CSS variables again when only its globals stylesheet changes, at once or later', async () => {
+    const kept: { style?: (css: string) => void } = {};
+    const setup: FrameSetup = {
+      applyGlobals: (globals, target) => {
+        // jsdom keeps no custom property declared in a sheet, so each var is named by a use of it.
+        target.style(`${target.scope} { color: var(--fg-t-${String(globals.mode)}); }`);
+        kept.style = (css) => target.style(css);
+      },
+    };
+    const frames = createTrialFrames();
+    const tree = (mode: string) => (
+      <StoryGlobalsContext.Provider value={{ mode }}>
+        <TrialFramesContext.Provider value={frames}>
+          <TrialIdContext.Provider value="t11">
+            <TrialHost layout="padded" setup={setup} config={{}}>
+              {() => <span>x</span>}
+            </TrialHost>
+          </TrialIdContext.Provider>
+        </TrialFramesContext.Provider>
+      </StoryGlobalsContext.Provider>
+    );
+    const names = () => frames.get('t11').vars.map((v) => v.name);
+    const { rerender } = render(tree('light'));
+    await act(async () => {});
+    expect(names()).toContain('--fg-t-light');
+
+    rerender(tree('dark'));
+    await act(async () => {});
+    expect(names()).toContain('--fg-t-dark');
+    expect(names()).not.toContain('--fg-t-light');
+
+    // A setup that keeps its target and styles it again with no globals change, as one following the OS scheme does.
+    act(() => kept.style!(`[data-fg-host] { color: var(--fg-t-later); }`));
+    await act(async () => {});
+    expect(names()).toContain('--fg-t-later');
+  });
 
   it('unhides itself once its first commit has rendered', async () => {
     const onRendered = vi.fn();

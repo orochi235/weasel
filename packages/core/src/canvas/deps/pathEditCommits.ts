@@ -211,7 +211,7 @@ export function createTransformPreview(
   return [...[...(written ?? [])].flatMap(([id, w]): TransformPreviewNode[] => {
     const node = sc.get(id as NodeId);
     if (!node) return [];
-    return [w.data === node.data ? { id, pose: w.pose } : { id, pose: w.pose, data: w.data }];
+    return [{ id, ...(w.posed ? { pose: w.pose } : {}), ...(w.data === node.data ? {} : { data: w.data }) }];
   }), ...removals];
 }
 

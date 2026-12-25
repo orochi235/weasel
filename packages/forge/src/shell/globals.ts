@@ -4,7 +4,7 @@ import type { LabMode } from '@weasel-js/labkit';
 import { type ConfigSchema, f } from '@weasel-js/labkit/config';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../protocol/messages';
-import { FORGE_KEYS, GLOBALS_KEY } from '../story/forgeKeys';
+import { FORGE_KEYS, GLOBALS_KEY, isForgePath } from '../story/forgeKeys';
 
 export { GLOBALS_KEY, isForgePath, PLAYHEAD_KEY } from '../story/forgeKeys';
 
@@ -99,8 +99,9 @@ export function followApp(declarations: GlobalDeclarations, values: StoryGlobals
  * one its declaration's `shows` hides or its option disables falls back to the shown, enabled option nearest it in
  * `options`, the earlier on a tie; with none, to `App` where the declaration follows the app. Declarations resolve in
  * order, each `shows` asked with the values resolved so far, and again until none moves, so a value that falls back is
- * what every later `shows` sees, as the toolbar and menu do. `shows` is asked with each `App` resolved against
- * `chrome`; without `chrome` it sees `App` itself.
+ * what every later `shows` sees, as the toolbar and menu do. Where the `shows` never settle that way, the values go on
+ * from where they stand, each moved only while its own option is hidden or disabled. `shows` is asked with each `App`
+ * resolved against `chrome`; without `chrome` it sees `App` itself.
  */
 export function labGlobals(declarations: GlobalDeclarations, stored: unknown, chrome?: LabChrome): StoryGlobals {
   const from = isRecord(stored) ? stored : {};
@@ -114,26 +115,37 @@ export function labGlobals(declarations: GlobalDeclarations, stored: unknown, ch
     }),
   );
   const values: Record<string, unknown> = { ...offered };
-  // Each pass can only move a value toward one its `shows` admits; the cap ends a cycle of `shows` that never settles.
-  for (let pass = 0; pass <= entries.length; pass++) {
+  // Each pass settles from the offered values, which brings a stored choice back once it shows again; the cap ends a
+  // cycle of `shows` that never settles.
+  const pass = (from: (key: string) => unknown): boolean => {
     let moved = false;
     for (const [key, declaration] of entries) {
       const asked = chrome ? followApp(declarations, values, chrome) : values;
-      const next = settledValue(declaration, getOwn(offered, key), asked);
+      const next = settledValue(declaration, from(key), asked);
       if (next !== getOwn(values, key)) {
         setOwn(values, key, next);
         moved = true;
       }
     }
-    if (!moved) break;
-  }
+    return moved;
+  };
+  let settled = false;
+  for (let n = 0; n <= entries.length && !settled; n++) settled = !pass((key) => getOwn(offered, key));
+  // A cycle: go on from the values held now, moving one only while it is itself hidden or disabled at the rest, so the
+  // result is one the toolbar and menu offer wherever this finds one.
+  for (let n = 0; n <= entries.length && !settled; n++) settled = !pass((key) => getOwn(values, key));
   return values;
+}
+
+/** Whether `declaration` has an option for `value` that can be chosen: one that exists and is not disabled. */
+function isEnabledOption(declaration: GlobalDeclaration, value: unknown): boolean {
+  return declaration.options.some((option) => option.value === value && !option.disabled);
 }
 
 /** What `declaration` holds at `asked` for the offered `value`: it, or the nearest option shown and enabled. */
 function settledValue(declaration: GlobalDeclaration, value: unknown, asked: StoryGlobals): unknown {
   if (value === FOLLOW_APP && declaration.follows) return value;
-  const shown = shownOptions(declaration, asked).filter((option) => !option.disabled);
+  const shown = shownOptions(declaration, asked).filter((option) => isEnabledOption(declaration, option.value));
   if (shown.some((option) => option.value === value)) return value;
   if (shown.length === 0) return declaration.follows ? FOLLOW_APP : value;
   const at = (v: unknown) => declaration.options.findIndex((option) => option.value === v);
@@ -144,12 +156,16 @@ function settledValue(declaration: GlobalDeclaration, value: unknown, asked: Sto
 
 /**
  * The lab's values, overridden by the pins in a trial's config that do not follow the lab. Given `declarations`, a pin
- * whose value no option of its declaration offers follows the lab, as a stored lab value no option offers falls back.
+ * whose value no enabled option of its declaration offers follows the lab, as a stored lab value such an option does
+ * not offer falls back. `shows` is not asked: a pin may name any option, whatever the toolbar shows.
  */
 export function effectiveGlobals(lab: StoryGlobals, pins: unknown, declarations?: GlobalDeclarations): StoryGlobals {
   if (!isRecord(pins)) return lab;
-  const offered = (key: string, value: unknown) =>
-    declarations === undefined || (getOwn(declarations, key)?.options.some((option) => option.value === value) ?? false);
+  const offered = (key: string, value: unknown) => {
+    if (declarations === undefined) return true;
+    const declaration = getOwn(declarations, key);
+    return declaration !== undefined && isEnabledOption(declaration, value);
+  };
   const pinned = Object.entries(pins).filter(
     ([key, value]) => Object.hasOwn(lab, key) && value !== FOLLOW_LAB && offered(key, value),
   );
@@ -161,14 +177,32 @@ export function effectiveGlobals(lab: StoryGlobals, pins: unknown, declarations?
  * the same, so a change to a pin or the playhead alone is not a change to the story's config.
  */
 export function storyConfig(config: unknown, previous?: unknown): unknown {
-  if (!isRecord(config) || !Object.keys(config).some((key) => FORGE_KEYS.has(key))) return config;
-  const rest = Object.fromEntries(Object.entries(config).filter(([key]) => !FORGE_KEYS.has(key)));
-  if (isRecord(previous)) {
+  if (!isRecord(config)) return config;
+  // A config holding no forge key is the story's as it is, but is still compared: removing the last pin leaves the
+  // same story entries in a new object.
+  const rest = Object.keys(config).some((key) => FORGE_KEYS.has(key))
+    ? Object.fromEntries(Object.entries(config).filter(([key]) => !FORGE_KEYS.has(key)))
+    : config;
+  if (isRecord(previous) && previous !== rest) {
     const keys = Object.keys(rest);
     const same = (key: string) => Object.hasOwn(previous, key) && Object.is(getOwn(rest, key), getOwn(previous, key));
     if (keys.length === Object.keys(previous).length && keys.every(same)) return previous;
   }
   return rest;
+}
+
+/**
+ * Writes a story's `setConfig(path, value)` onto a trial whose config is `config`, through `write`. The keys forge owns
+ * belong to the trial: a write under one is dropped, and a write to the empty path, which replaces the whole config,
+ * keeps the ones the trial holds over whatever the story's object carries, in one write so undo stays one step.
+ */
+export function writeStoryConfig(config: unknown, write: (path: string, value: unknown) => void, path: string, value: unknown): void {
+  if (isForgePath(path)) return;
+  if (path !== '' || !isRecord(config)) return write(path, value);
+  const held = Object.entries(config).filter(([key]) => FORGE_KEYS.has(key));
+  // A config that is no object has nowhere to keep them; the story asked for exactly it.
+  if (held.length === 0 || !isRecord(value)) return write(path, value);
+  write(path, { ...(storyConfig(value) as Record<string, unknown>), ...Object.fromEntries(held) });
 }
 
 const PIN_ROWS = { layout: 'inline', pack: 'pairs' } as const;

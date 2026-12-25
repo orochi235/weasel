@@ -10,6 +10,8 @@ const shape = (node: ConfigNode<unknown> | undefined) =>
   node && { kind: node.kind, default: node.default, ...node.annotations };
 
 const options = (...values: string[]) => values.map((value) => ({ value, label: value }));
+/** The decoding a choice leaf carries for string options, each standing for itself. */
+const choiceMeta = (...labels: string[]) => ({ forgeChoice: { labels, values: labels, escape: '~' } });
 
 describe('argsToSchema', () => {
   describe('without argTypes', () => {
@@ -52,7 +54,7 @@ describe('argsToSchema', () => {
 
   it("maps 'inline-radio' to a radio enum", () => {
     expect(shape(leaf({ variant: 'minimal' }, { variant: { control: 'inline-radio', options: ['default', 'minimal'] } }, 'variant')))
-      .toEqual({ kind: 'enum', default: 'minimal', options: options('default', 'minimal'), control: 'radio' });
+      .toEqual({ kind: 'enum', default: 'minimal', options: options('default', 'minimal'), control: 'radio', meta: choiceMeta('default', 'minimal') });
   });
 
   it("carries a control's icons onto the options they name", () => {
@@ -84,7 +86,7 @@ describe('argsToSchema', () => {
 
   it("maps 'select' to an enum", () => {
     expect(shape(leaf({ font: 'serif' }, { font: { control: 'select', options: ['sans', 'serif'] } }, 'font')))
-      .toEqual({ kind: 'enum', default: 'serif', options: options('sans', 'serif') });
+      .toEqual({ kind: 'enum', default: 'serif', options: options('sans', 'serif'), meta: choiceMeta('sans', 'serif') });
   });
 
   it('draws options that are not strings as a choice of their string forms', () => {
@@ -108,7 +110,7 @@ describe('argsToSchema', () => {
 
   it('maps options with no control to an enum', () => {
     expect(shape(leaf({ mode: '2d' }, { mode: { options: ['1d', '2d'] } }, 'mode')))
-      .toEqual({ kind: 'enum', default: '2d', options: options('1d', '2d') });
+      .toEqual({ kind: 'enum', default: '2d', options: options('1d', '2d'), meta: choiceMeta('1d', '2d') });
   });
 
   it("maps 'boolean' and 'switch'", () => {

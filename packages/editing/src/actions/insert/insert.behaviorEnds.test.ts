@@ -27,22 +27,22 @@ describe('insert: a chain of behaviors', () => {
     const seen: unknown[] = [];
     const rounds: InsertBehavior<unknown> = { onMove: () => ({ current: { x: 30, y: 10 } }) };
     const watches: InsertBehavior<unknown> = {
-      onMove: (ctx, proposed) => { seen.push(ctx.current.get(ctx.draggedIds[0]!), proposed.current); },
+      onMove: (ctx, proposed) => { seen.push(ctx.current, proposed.current); },
     };
     drag({}, [rounds, watches], 'commit');
     expect(seen).toEqual([{ x: 30, y: 10 }, { x: 30, y: 10 }]);
   });
 });
 
-describe('insert: ctx.origin', () => {
+describe('insert: ctx.start', () => {
   it('is the unshaped start on every move, and the start the shape is drawn from at the release', () => {
     const seen: unknown[] = [];
     const shifts: InsertBehavior<unknown> = {
       onMove: (ctx, { start }) => {
-        seen.push(ctx.origin.get(ctx.draggedIds[0]!));
+        seen.push(ctx.start);
         return { start: { x: start.x + 5, y: start.y } };
       },
-      onEnd: (ctx) => { seen.push(ctx.origin.get(ctx.draggedIds[0]!)); return undefined; },
+      onEnd: (ctx) => { seen.push(ctx.start); return undefined; },
     };
     const deps = { insert: { commit: (bounds: { x: number }) => { seen.push(bounds.x); return 'n' as NodeId; } } };
     drag(deps, [shifts], 'commit');
@@ -85,5 +85,20 @@ describe('insert: how a behavior ends the draw', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(sel()).toEqual(['a']);
     warn.mockRestore();
+  });
+});
+
+describe('insert: ctx.adapter', () => {
+  it('is absent when the insert runs with no scene, and reads the scene when there is one', () => {
+    const seen: boolean[] = [];
+    const reads: InsertBehavior<unknown> = {
+      onStart: (ctx) => { seen.push(ctx.adapter !== undefined); },
+      onEnd: (ctx) => { seen.push(ctx.adapter?.getChildren(null) !== undefined); return undefined; },
+    };
+    drag({}, [reads], 'commit');
+    expect(seen).toEqual([false, false]);
+    seen.length = 0;
+    drag({ scene: createScene({ systemLayers: [{ id: 'main' }] }) }, [reads], 'commit');
+    expect(seen).toEqual([true, true]);
   });
 });

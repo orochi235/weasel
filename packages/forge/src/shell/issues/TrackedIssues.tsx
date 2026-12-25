@@ -46,29 +46,34 @@ export function TrackedIssues({
   const labGlobals = useContext(StoryGlobalsContext);
   const declarations = useContext(GlobalDeclarationsContext);
   const clock = useTrialClockHandle(trialId);
-  // The checkout a report names holds only for the request that answered it.
+  // The checkout a report names holds only for the latest request: an earlier answer, for this base and component or
+  // not, may name a branch or commit since moved. The list shown is kept across a refresh of the same base and component.
   const asking = `${base}\n${component}`;
-  const [answered, setAnswered] = useState<{ asking: string; answer: IssuesAnswer } | null>(null);
-  const answer = answered?.asking === asking ? answered.answer : null;
+  const [asked, setAsked] = useState(0);
+  const askAgain = () => setAsked((n) => n + 1);
+  const [answered, setAnswered] = useState<{ asking: string; asked: number; answer: IssuesAnswer } | null>(null);
+  const answer = answered?.asking === asking && answered.asked === asked ? answered.answer : null;
+  const [failed, setFailed] = useState<{ asking: string; asked: number } | null>(null);
+  const reading = answer === null && !(failed?.asking === asking && failed.asked === asked);
   const [listing, setListing] = useState<Listing>(LISTING);
   const [listedFor, setListedFor] = useState(asking);
   if (listedFor !== asking) {
     setListedFor(asking);
     setListing(LISTING);
   }
-  const [asked, setAsked] = useState(0);
-  const askAgain = () => setAsked((n) => n + 1);
   useEffect(() => {
     const abort = new AbortController();
+    const request = { asking: `${base}\n${component}`, asked };
     fetchIssues(base, component, abort.signal).then(
       (next) => {
         if (abort.signal.aborted) return;
-        setAnswered({ asking: `${base}\n${component}`, answer: next });
+        setAnswered({ ...request, answer: next });
         setListing(listingOf(next));
       },
       (err: unknown) => {
         if (abort.signal.aborted) return;
         setAnswered(null);
+        setFailed(request);
         setListing(couldNot(messageOf(err)));
       },
     );
@@ -115,7 +120,7 @@ export function TrackedIssues({
       {...('issues' in listing
         ? { issues: listing.issues, ...(listing.more ? { moreHref: listing.more } : {}) }
         : { listNote: listing.note })}
-      {...(answer?.repo ? { onReport: report } : {})}
+      {...(answer?.repo ? { onReport: report } : reading ? { reportNote: 'Reading the checkout…' } : {})}
       onOpenReport={askAgain}
     />
   );

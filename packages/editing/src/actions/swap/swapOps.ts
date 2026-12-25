@@ -1,8 +1,8 @@
 import type { ActionDeps } from '@weasel-js/routing';
 import type { NodeId, Op, Scene } from '@weasel-js/core';
 import {
-  documentOf, followerOpsFor, isEnvelope, moveEachOps, nodeDescriptors, poseDescriptorOf, sameValue, scenePoseFrame,
-  translatePoseViaDescriptor, type PoseFrame,
+  documentOf, followerOpsFor, isEnvelope, landedRootOf, moveEachOps, nodeDescriptors, poseDescriptorOf, rehomedFollowers,
+  sameValue, scenePoseFrame, translatePoseViaDescriptor, type PoseFrame,
 } from '@weasel-js/core';
 import { pageIdOf } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
@@ -56,11 +56,12 @@ function reframed(
   worldOf: (id: NodeId) => unknown,
   from: (id: NodeId) => unknown,
   label: string,
+  leftOut: ReadonlySet<NodeId>,
 ): Op[] | null {
   const ops: Op[] = [];
   const keep = (at: NodeId): boolean => {
     const node = scene.get(at);
-    if (node === undefined) return true;
+    if (node === undefined || leftOut.has(at)) return true;
     // A derived pose is not stored, so it has nothing to rewrite.
     if (node.derivePose === undefined) {
       const to = frame.localUnder(parent, worldOf(at));
@@ -100,15 +101,20 @@ export function swapOps(
   const dx = to.x - from.x;
   const dy = to.y - from.y;
 
-  const moved = moveEachOps(doc, [{ ids: [a], dx, dy }, { ids: [b], dx: -dx, dy: -dy }], { poseDescriptor: deps.poseDescriptor }, label);
-  if (moved.length === 0 && (dx !== 0 || dy !== 0)) return null;
+  const pa = placeOf(doc, ia);
+  const pb = placeOf(doc, ib);
+  const pageOf = (parent: NodeId | null) => (parent === null ? null : pageIdOf(doc, parent));
+  const landed = new Map([[a, pageOf(pb.parent)], [b, pageOf(pa.parent)]]);
+  // A follower inside either that the swap sends to another page leaves it; its own move writes it, once.
+  const leaving = new Set([...rehomedFollowers(doc, landed).keys()].filter((id) => landedRootOf(doc, landed, id) !== null));
+  const all = moveEachOps(doc, [{ ids: [a], dx, dy }, { ids: [b], dx: -dx, dy: -dy }], { poseDescriptor: deps.poseDescriptor }, label);
+  if (all.length === 0 && (dx !== 0 || dy !== 0)) return null;
+  const moved = all.filter((op) => !leaving.has((op.args as { id?: NodeId } | undefined)?.id as NodeId));
   const ops: Op[] = [...moved];
   // Written last, from where each node is finally stored: a new parent's frame moves the stored pose again.
   const withGeometry = (): Op[] =>
     [...ops, ...landingDataOps({ scene: doc, descriptorOf, geometryProjection: deps.geometryProjection }, ops, label)];
 
-  const pa = placeOf(doc, ia);
-  const pb = placeOf(doc, ib);
   if (pa.parent === pb.parent) {
     const siblings = [...(pa.parent === null ? doc.roots : doc.childrenOf(pa.parent))] as string[];
     siblings[pa.index] = b;
@@ -130,12 +136,14 @@ export function swapOps(
   for (const [root, parent] of [[ia, pb.parent], [ib, pa.parent]] as const) {
     const d = offsetOf(root);
     const worldOf = (id: NodeId) => translatePoseViaDescriptor(frame.world(id), d.dx, d.dy, descriptorOf(id));
-    const kept = reframed(doc, frame, root, parent, worldOf, storedOf, label);
+    const kept = reframed(doc, frame, root, parent, worldOf, storedOf, label, leaving);
     if (kept === null) return null;
     ops.push(...kept);
   }
-  const pageOf = (parent: NodeId | null) => (parent === null ? null : pageIdOf(doc, parent));
-  const followers = followerOpsFor(doc, new Map([[a, pageOf(pb.parent)], [b, pageOf(pa.parent)]]), label);
+  const followers = followerOpsFor(doc, landed, label, (id, root) => {
+    const d = offsetOf(root);
+    return translatePoseViaDescriptor(frame.world(id), d.dx, d.dy, descriptorOf(id));
+  });
   if (followers === null) return null;
   ops.push(...followers);
   return withGeometry();

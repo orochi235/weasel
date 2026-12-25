@@ -3,7 +3,7 @@ import { pref } from '@weasel-js/prefs';
 import { expect, it, vi } from 'vitest';
 import { PrefControl } from './PrefControl';
 
-const LEAF = pref.ramp('Heat', 'ice', { ice: ['#12233a', '#a9e2f3'], gray: { colors: ['#000', '#fff'], space: 'srgb' } });
+const LEAF = pref.ramp('Heat', 'ice', { ice: ['#12233a', '#a9e2f3'], gray: { stops: ['#000', '#fff'] } });
 
 const strips = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('[style*="--ramp"]')].map((s) => s.style.getPropertyValue('--ramp'));
 

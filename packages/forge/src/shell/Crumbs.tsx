@@ -7,8 +7,9 @@ import { revealInTree } from './treeReveal';
 
 function Crumbs({ entry }: { entry: IndexEntry }) {
   const steps = crumbs(entry);
+  // Whole here, since a narrow trial clips the steps.
   return (
-    <span className="fg-crumbs">
+    <span className="fg-crumbs" title={breadcrumb(entry)}>
       {steps.map((step, i) => (
         <Fragment key={step.path ?? `${step.label}:${i}`}>
           {i > 0 ? (

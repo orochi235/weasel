@@ -52,7 +52,13 @@ export function OverlaysAndFeedback() {
           </Dialog>
           <Button
             onClick={() =>
-              toasts.add('success', 'Saved', { description: 'All changes stored.', ttlMs: null })
+              // One id, so a second press replaces the toast rather than queueing a copy behind it; sticky, so it
+              // stays up as a preview of the theme.
+              toasts.add('success', 'Saved', {
+                id: 'saved',
+                description: 'All changes stored.',
+                ttlMs: null,
+              })
             }
           >
             Toast

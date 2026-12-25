@@ -53,20 +53,20 @@ export function useStoreCommands(
       const merged = next.map((w) => currentById.get(w.id) ?? w);
       store.setState({ trials: merged });
     };
-    const replaceAndFocusAdded = (next: TrialRecord[]): void => {
+    const replaceAndFocusAdded = (next: TrialRecord[]): string | null => {
       const before = new Set(store.getState().trials.map((w) => w.id));
       replaceTrials(next);
       const added = next.find((w) => !before.has(w.id));
       if (added) focus(added.id);
+      return added?.id ?? null;
     };
 
     return {
       instruments,
-      addTrial: (instrumentName, options) => {
+      addTrial: (instrumentName, options) =>
         replaceAndFocusAdded(
           addTrialOp(store.getState().trials, instruments, instrumentName, options),
-        );
-      },
+        ),
       cloneTrial: (id) => {
         replaceAndFocusAdded(cloneTrialOp(store.getState().trials, id, instruments));
       },
@@ -81,13 +81,14 @@ export function useStoreCommands(
       swapTrial: (id, instrumentName, options) => {
         const current = store.getState();
         const next = swapTrialOp(current.trials, instruments, id, instrumentName, options);
-        if (next === current.trials) return;
+        if (next === current.trials) return null;
         const record = next[current.trials.findIndex((w) => w.id === id)] as TrialRecord;
         // Written before the tile registers, which is when the grid reads it.
         const { [id]: extent, ...layoutRest } = current.layout as TrialLayout;
         if (extent) current.setLayout({ ...layoutRest, [record.id]: extent });
         replaceTrials(next);
         if (focusedTrialId === id) focus(record.id);
+        return record.id;
       },
       focusedTrialId,
       focusTrial: focus,

@@ -35,9 +35,10 @@ export interface StandardDeps {
  * its canonical name; the source reads the latest value at invocation time.
  * A key `deps` leaves out reads the source beneath. `activeTool` falls back to
  * the active-tool context first, and `operands` to the registry's `selection`
- * last, whoever sources it. Whenever the scene or
- * the history changes, or the selection does, it tells the registry, so chrome
- * showing an action's `enabled` or `active` state reads it again. A no-op with
+ * last, whoever sources it. Whenever the scene or the history changes, or is
+ * replaced, or the selection or the ids `operands` answers change, it tells the
+ * registry, so chrome showing an action's `enabled` or `active` state reads it
+ * again. A no-op with
  * no registry in scope.
  */
 export function useStandardDeps(deps: StandardDeps): void {
@@ -71,8 +72,13 @@ export function useStandardDeps(deps: StandardDeps): void {
   useEffect(() => scene?.subscribe(() => depReg?.changed?.()), [scene, depReg]);
   useEffect(() => history?.subscribe(() => depReg?.changed?.()), [history, depReg]);
   const selected = deps.selection?.current;
-  useEffect(() => { depReg?.changed?.(); }, [selected, depReg]);
+  // Operands key on the ids they answer, not the provider: a host may build one inline each render.
+  const operandsKey = deps.operands === undefined ? NO_OPERANDS : compositeKey(deps.operands.get());
+  useEffect(() => { depReg?.changed?.(); }, [selected, scene, history, operandsKey, depReg]);
 }
+
+/** {@link useStandardDeps}'s operands key while the caller gives none: no id list's key, which always has a length. */
+const NO_OPERANDS = '-';
 
 /**
  * Kit-standard actions that stay unregistered while another one is

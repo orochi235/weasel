@@ -1,4 +1,4 @@
-import { toolSet, type FeaturePreset, type RectPose } from '@weasel-js/core';
+import { toolSet, type FeaturePreset } from '@weasel-js/core';
 import { clampMinSize } from '@weasel-js/editing';
 import { insert } from '@weasel-js/editing/presets';
 import { BoxInsert } from '../47-diagram/BoxInsert';
@@ -9,7 +9,7 @@ import { stoatRuntime } from './runtime';
 
 // --8<-- [start:min-size]
 /** Stoat's resize behavior since Chapter 14: no box shrinks past 60 by 40 world units. */
-const MIN_SIZE = clampMinSize<RectPose>({ minWidth: 60, minHeight: 40 });
+const MIN_SIZE = clampMinSize({ minWidth: 60, minHeight: 40 });
 // --8<-- [end:min-size]
 
 // --8<-- [start:box-tools]

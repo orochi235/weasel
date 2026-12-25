@@ -1,10 +1,38 @@
+/* Bound to the title's box. Under too little room the folders give way first, each to an ellipsis, and the last step
+ * (the story's name, or an index page's component) only once they have; a step that has focus never shrinks. */
 .fg-crumbs {
   display: inline-flex;
   align-items: baseline;
   gap: 0.35em;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.fg-crumbs__sep {
+  flex-shrink: 0;
+}
+
+.fg-crumbs__step,
+.fg-crumbs__here {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Shrinking in proportion to factor times width, the last step takes a negligible share until the others are spent. */
+.fg-crumbs > :not(.fg-crumbs__sep) {
+  flex-shrink: 100000;
+}
+
+.fg-crumbs > :last-child {
+  flex-shrink: 1;
+}
+
+.fg-crumbs > .fg-crumbs__step:focus-visible {
+  flex-shrink: 0;
 }
 
 .fg-crumbs__sep {

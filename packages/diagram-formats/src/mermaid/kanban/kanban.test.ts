@@ -161,15 +161,47 @@ describe('writing a Mermaid kanban board so its reader takes every item back', (
     expect(back.data.containers![0]!.lanes!.map((l) => l.label)).toEqual(['One', 'Two']);
   });
 
+  const RENAMED = 'Mermaid kanban ids are letters, digits, "_" or "-", one to an item; others were rewritten.';
+
+  it('renames a column sharing a card\'s id to one no later column keeps, and warns', () => {
+    const out = writeKanban(doc([{ id: 'todo', lines: ['Card'] }], [{ id: 'todo', label: 'A', members: ['todo'] }, { id: 'todo_2', label: 'B' }]));
+    expect(page(out.text).data.containers![0]!.lanes!.map((l) => [l.id, l.label])).toEqual([['todo_3', 'A'], ['todo_2', 'B']]);
+    expect(out.warnings).toEqual([RENAMED]);
+  });
+
+  it('warns of a written card\'s id it rewrites, and not of a dropped node\'s', () => {
+    expect(writeKanban(doc([{ id: 'a b', lines: ['A'] }], [{ id: 'todo', members: ['a b'] }])).warnings).toEqual([RENAMED]);
+    expect(writeKanban(doc([{ id: 'a', lines: ['A'] }, { id: 'x y', lines: ['B'] }], [{ id: 'todo', members: ['a'] }])).warnings)
+      .toEqual(['Mermaid kanban cards sit in columns; shapes in none were dropped.']);
+  });
+
   it('writes a card two columns list once, in the first, as the warning says', () => {
     for (const lanes of [[{ id: 'todo', members: ['a'] }, { id: 'doing', members: ['a'] }], [{ id: 'todo', members: ['a', 'a'] }]]) {
       const out = writeKanban(doc([{ id: 'a', lines: ['A'] }], lanes));
       const back = page(out.text);
       expect(back.data.nodes.map((n) => n.id)).toEqual(['a']);
       expect(back.data.containers![0]!.lanes![0]!.members).toEqual(['a']);
+      expect(out.warnings).toContain('Mermaid kanban cards sit in one column; a card listed in more was written in the first only.');
     }
     const generated = page(writeKanban(doc([{ id: 'card-1', lines: ['A'] }], [{ id: 'l', members: ['card-1'] }, { id: 'm', members: ['card-1'] }])).text);
     expect(generated.data.nodes.map((n) => n.id)).toEqual(['card-1']);
+  });
+
+  it('keeps a card\'s text rows and blank rows the wrap would not make, as lines joined by <br>', () => {
+    const rows = (lines: string[]) => page(writeKanban(doc([{ id: 'c', lines }], [{ id: 'todo', members: ['c'] }])).text).data.nodes[0]!.rows;
+    const labels = (lines: string[]) => lines.map((text) => ({ kind: 'label', text }));
+    const out = writeKanban(doc([{ id: 'c', lines: ['Design', 'Review'] }], [{ id: 'todo', members: ['c'] }]));
+    expect(out.text).toContain('c[Design<br>Review]');
+    expect(out.warnings).toEqual([]);
+    expect(rows(['Design', 'Review'])).toEqual(labels(['Design', 'Review']));
+    expect(rows(['A', '', 'B'])).toEqual(labels(['A', '', 'B']));
+    expect(writeKanban(doc([{ id: 'c', lines: ['Make the renderer work in', 'every case'] }], [{ id: 'todo', members: ['c'] }])).text)
+      .toContain('c[Make the renderer work in every case]');
+  });
+
+  it('warns of a card\'s row longer than the wrap, which reads back wrapped', () => {
+    const out = writeKanban(doc([{ id: 'c', lines: ['Make the renderer work in every case, with room'] }], [{ id: 'todo', members: ['c'] }]));
+    expect(out.warnings).toEqual(['Mermaid kanban cards wrap their text at 26 characters; rows that would not read back as they are were rewrapped.']);
   });
 
   it('reads back a metadata value holding a closing bracket and an opening brace', () => {

@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { isPrefLeaf, prefHeadingKey, prefSectionPath, prefTabRuns, type PrefLeaf, type PrefObject, type PrefSection } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
 import { Bar } from '../Bar/Bar';
+import { BarItem } from '../Bar/barParts';
 import { barNodeChildren, type BarNode } from '../PrefsBar/barNodes';
 import type { ControlForm } from '../ActionButton/controlForm';
 import { GroupTabs, type GroupTab } from './GroupTabs';
@@ -16,7 +17,8 @@ export interface ObjectSectionAt {
   indent: boolean;
   /** The path the section is named by (`prefSectionPath`), which a surface asks `disabledAt` about. */
   path: string;
-  /** The control of the field the section marks `heading`, left out of its rows for its heading or panel title. */
+  /** The control of the field the section marks `heading`, left out of its rows for its heading or panel title, and
+   *  the reset of a section marked `resettable`. Drawn beside the title, or ahead of the rows where there is none. */
   control?: ReactNode;
 }
 
@@ -54,6 +56,10 @@ export interface ObjectLeafParts<Cell> {
    * and not among its rows; undefined keeps it a row, as where the surface has its own renderer for it. Default: a row.
    */
   heading?(key: string, leaf: PrefLeaf, section: PrefSection): ReactNode | undefined;
+  /** The reset a section marked `resettable` offers, `path` naming it (`prefSectionPath`): drawn at the end of a bar,
+   *  in a tab ahead of its rows, and beside a framed section's title or ahead of its rows where it has none, with any
+   *  heading control. Default: none. */
+  reset?(section: PrefSection, path: string): ReactNode | undefined;
   /** A section drawn in place, with `inner` its rows: under a heading, in a panel, or as a fragment. */
   frame(key: string, section: PrefSection, inner: ReactNode[], at: ObjectSectionAt): ReactNode[];
 }
@@ -71,7 +77,7 @@ type Placed<Cell> = Drawn<Cell> | { kind: 'none'; key: string; tab: boolean };
 
 type Drawn<Cell> =
   | { kind: 'cell'; key: string; cell: Cell }
-  | { kind: 'bar'; key: string; section: PrefSection; nodes: BarNode[]; off: boolean }
+  | { kind: 'bar'; key: string; section: PrefSection; nodes: BarNode[]; off: boolean; reset?: ReactNode }
   | { kind: 'tab'; key: string; tab: ObjectTab }
   | { kind: 'frame'; key: string; section: PrefSection; inner: ReactNode[]; labeled: boolean; path: string; control?: ReactNode };
 
@@ -88,21 +94,23 @@ function drawnChildren<Cell>(children: PrefObject['children'], parts: ObjectLeaf
     const inside: Before = () => membersOf(before(), key);
     const none = { kind: 'none', key, tab: child.as === 'tab' } as const;
     const off = parts.off?.(path) === true;
+    const reset = child.resettable ? parts.reset?.(child, path) : undefined;
     if (child.as === 'bar') {
       const nodes = barNodes(child.members, parts, path);
-      out.push(nodes.length > 0 ? { kind: 'bar', key, section: child, nodes, off } : none);
+      out.push(nodes.length > 0 ? { kind: 'bar', key, section: child, nodes, off, ...(reset == null ? {} : { reset }) } : none);
       continue;
     }
     const labeled = child.name !== '' && child.as !== 'fragment';
     if (child.as === 'tab') {
       const inner = objectRows(child.members, parts, false, path, inside);
-      const content = [...(parts.lead?.(key, child) ?? []), ...inner];
+      const content = [...(parts.lead?.(key, child) ?? []), ...(reset == null ? [] : [<Fragment key={`reset:${key}`}>{reset}</Fragment>]), ...inner];
       out.push(inner.length === 0 ? none : { kind: 'tab', key, tab: { id: key, name: child.name, section: child, content, disabled: off } });
       continue;
     }
-    const { members, control } = lifted(child, labeled, parts);
+    const { members, control: heading } = lifted(child, labeled, parts);
+    const control = reset == null ? heading : <>{heading}{reset}</>;
     const inner = objectRows(members, parts, labeled, path, inside);
-    out.push(inner.length === 0 && control == null ? none : { kind: 'frame', key, section: child, inner, labeled, path, ...(control == null ? {} : { control }) });
+    out.push(inner.length === 0 && heading == null ? none : { kind: 'frame', key, section: child, inner, labeled, path, ...(control == null ? {} : { control }) });
   }
   return out;
 }
@@ -150,7 +158,10 @@ export function objectRows<Cell>(children: PrefObject['children'], parts: Object
     if (drawn.kind === 'bar') {
       out.push(
         <Bar key={`bar:${drawn.key}`} framed label={drawn.section.name === '' ? undefined : drawn.section.name} overflow={drawn.section.overflow} lead={drawn.section.lead} icon={drawn.section.icon} off={drawn.off}>
-          {barNodeChildren(drawn.nodes, { cells: () => [], attrs: parts.barAttrs })}
+          {[
+            ...barNodeChildren(drawn.nodes, { cells: () => [], attrs: parts.barAttrs }),
+            ...(drawn.reset == null ? [] : [<BarItem key="reset" id={`reset:${drawn.key}`}>{drawn.reset}</BarItem>]),
+          ]}
         </Bar>,
       );
     } else if (drawn.kind === 'frame') {

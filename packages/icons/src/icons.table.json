@@ -44,6 +44,12 @@
       "group": "Shapes",
       "tags": []
     },
+    "trapezoidInverted": {
+      "body": "<path d=\"M2.6 4.71L17.4 4.71L14.65 15.29L5.35 15.29Z\" stroke-linejoin=\"miter\"/>",
+      "fill": "<path d=\"M2.6 4.71L17.4 4.71L14.65 15.29L5.35 15.29Z\" fill=\"currentColor\" stroke=\"none\"/>",
+      "group": "Shapes",
+      "tags": []
+    },
     "trapezoidSide": {
       "body": "<path d=\"M2.6 7.69L17.4 5.38L17.4 14.63L2.6 12.31Z\" stroke-linejoin=\"miter\"/>",
       "fill": "<path d=\"M2.6 7.69L17.4 5.38L17.4 14.63L2.6 12.31Z\" fill=\"currentColor\" stroke=\"none\"/>",

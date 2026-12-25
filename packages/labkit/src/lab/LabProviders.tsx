@@ -6,7 +6,8 @@ import { type LabOver, LabOverContext, useKeptOver } from '../config/over';
 import { LabStoreProvider } from '../state/context';
 import type { LabStore } from '../state/store';
 import { LabActions } from './LabActions';
-import { type LabCommands, LabCommandsContext, LabContext } from './LabContext';
+import type { LabCommands } from './LabContext';
+import { LabContextProvider } from './LabContextProvider';
 
 /** Props for `LabProviders`. */
 export interface LabProvidersProps {
@@ -42,15 +43,13 @@ export function LabProviders({
   return (
     <LabStoreProvider store={store}>
       <LabOverContext.Provider value={kept}>
-        <LabCommandsContext.Provider value={commands}>
-          <LabContext.Provider value={lab}>
-            <LabMarkStoresContext.Provider value={markStores}>
-              <LabActions contextMenus={contextMenus} menuHost={false} root={root}>
-                {children}
-              </LabActions>
-            </LabMarkStoresContext.Provider>
-          </LabContext.Provider>
-        </LabCommandsContext.Provider>
+        <LabContextProvider value={lab} commands={commands}>
+          <LabMarkStoresContext.Provider value={markStores}>
+            <LabActions contextMenus={contextMenus} menuHost={false} root={root}>
+              {children}
+            </LabActions>
+          </LabMarkStoresContext.Provider>
+        </LabContextProvider>
       </LabOverContext.Provider>
     </LabStoreProvider>
   );

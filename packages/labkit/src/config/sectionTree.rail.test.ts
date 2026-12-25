@@ -1,4 +1,4 @@
-import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
+import { isPrefLeaf, type PrefActionContext, type PrefGroup } from '@weasel-js/prefs';
 import { describe, expect, it, vi } from 'vitest';
 import { f } from './builder';
 import { resolveConfigSchema } from './resolve';
@@ -76,8 +76,10 @@ describe('an action in the rail', () => {
     const setConfig = vi.fn();
     const config = { grid: true };
     const { group } = sectionTree(resolved, config, false, setConfig);
-    const hide = groupAt(group, 'view').children.hide as { run: (ctx: { path: string }) => void };
-    hide.run({ path: 'view.hide' });
+    const hide = groupAt(group, 'view').children.hide as unknown as {
+      run: (ctx: PrefActionContext) => void;
+    };
+    hide.run({ path: 'view.hide', read: () => undefined, write: () => {} });
     expect(run).toHaveBeenCalledWith(expect.objectContaining({ path: 'hide', config }));
     expect(setConfig).toHaveBeenCalledWith('grid', false);
   });

@@ -245,18 +245,16 @@ function livePlane(
   };
 }
 
-/** The drag trail in the plane. The dispatcher grows its trail in place, so
- *  only the samples added since the last call are mapped, each with the map in
- *  force when it arrived: a sample marks the plane point under the pointer
- *  then, as `start` does, and a camera moving after does not slide it. */
+/** The drag trail in the plane, for one drag: only the samples added since
+ *  the last call are mapped, each with the map in force when it arrived. A
+ *  sample marks the plane point under the pointer then, as `start` does, and a
+ *  camera moving after does not slide it. The dispatcher may hand over a fresh
+ *  array (its release and cancel pass a copy), so the trail is told by length,
+ *  never by array identity; one shorter than what was mapped starts over. */
 function trailCarrier(): (points: DragSample[], m: PlaneMap) => DragSample[] {
-  let src: DragSample[] | null = null;
   let out: DragSample[] = [];
   return (points, m) => {
-    if (points !== src || points.length < out.length) {
-      src = points;
-      out = [];
-    }
+    if (points.length < out.length) out = [];
     for (let i = out.length; i < points.length; i++) {
       out.push({ ...points[i], ...toPlane(m, points[i]) });
     }

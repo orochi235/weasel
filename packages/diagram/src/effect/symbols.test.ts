@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { boxForContent, contentBox } from '../outline';
-import { outlinePolyline } from '../onOutline';
+import { polygonFromPoints } from '@weasel-js/core/math';
+import { boxForContent, contentBox, outlinePath, registerOutline } from '../outline';
+import { outlinePolyline, portsOnOutline } from '../onOutline';
+import { estimatedLineHeight, estimatedWidth } from '../rowMeasure';
 import { turnedOutline } from '../outlines/table';
 import { BRANCH_SYMBOLS, branchNode, symbolNameFor, thrownToSecond } from './symbols';
 import type { EffectPipeline, EffectStage } from './types';
@@ -79,12 +81,45 @@ describe('branch symbols', () => {
     expect(sw.marks!.find((m) => 'text' in m)).toMatchObject({ at: { u: 0, v: 0.5 }, self: { u: 1, v: 0.5 } });
   });
 
-  it('turns a symbol\'s box and outline with it, keeping a diamond\'s name', () => {
+  it('turns a symbol\'s box and outline with it, a diamond painting the same path', () => {
     const bar = branchNode(bands, P, 'bar', { direction: 'down' });
     const along = branchNode(bands, P, 'bar');
     expect([bar.width, bar.height]).toEqual([along.height, along.width]);
-    expect(branchNode(yesNo, P, 'diamond', { direction: 'down' }).outline).toBe('diamond');
+    const bounds = { x: 10, y: 20, width: 40, height: 100 };
+    const diamond = branchNode(yesNo, P, 'diamond', { direction: 'down' }).outline!;
+    expect(outlinePath(diamond, bounds)).toEqual(outlinePath('diamond', bounds));
+    expect(outlinePath(branchNode(yesNo, P, 'switch', { direction: 'down' }).outline!, bounds)).toEqual(outlinePath('rect', bounds));
     expect(branchNode(yesNo, P, 'demux', { direction: 'down' }).outline).toBe(turnedOutline('trapezoid'));
+  });
+
+  it('turns an override of a built-in\'s name with the symbol, registered before or after the node is built', () => {
+    // A wedge: full height at the left, a point at the right, with its content in the left half.
+    const wedge = {
+      path: ({ x, y, width: w, height: h }: { x: number; y: number; width: number; height: number }) =>
+        polygonFromPoints([{ x, y }, { x: x + w, y: y + h / 2 }, { x, y: y + h }]),
+      content: ({ x, y, width: w, height: h }: { x: number; y: number; width: number; height: number }) =>
+        ({ x, y, width: w / 2, height: h }),
+    };
+    const bounds = { x: 0, y: 0, width: 40, height: 100 };
+    const before = registerOutline('rect', wedge);
+    let node: ReturnType<typeof branchNode>;
+    try {
+      node = branchNode(yesNo, P, 'switch', { direction: 'down' });
+      // Turned: the point now sits at the bottom, and the content box is the top half.
+      expect(contentBox(node.outline!, bounds)).toEqual({ x: 0, y: 0, width: 40, height: 50 });
+      const flat = outlinePolyline(node.outline!, bounds);
+      expect(flat.slice(0, 6)).toEqual([0, 0, 20, 100, 40, 0]);
+    } finally {
+      before();
+    }
+    node = branchNode(yesNo, P, 'switch', { direction: 'down' });
+    const after = registerOutline('rect', wedge);
+    try {
+      expect(contentBox(node.outline!, bounds)).toEqual({ x: 0, y: 0, width: 40, height: 50 });
+    } finally {
+      after();
+    }
+    expect(contentBox(node.outline!, bounds)).toEqual(bounds);
   });
 
   it('turns a hexagon\'s content box and its sizing for content with its silhouette', () => {
@@ -136,6 +171,42 @@ describe('branch symbols', () => {
     expect(at('no').sites).toEqual([{ u: 0.5, v: 0 }]);
   });
 
+  it('gives every input of a diamond with control from below its own point on the outline, signals above controls', () => {
+    const bounds = { x: 0, y: 0, width: 80, height: 80 };
+    for (const direction of ['right', 'down'] as const) {
+      for (let signals = 0; signals <= 4; signals++) {
+        for (let controls = 1; controls <= 5; controls++) {
+          const stage: EffectStage = {
+            id: 'd', title: 'd', kind: 'decision',
+            inputs: [
+              ...Array.from({ length: signals }, (_, i) => ({ id: `s${i}`, type: 'image' })),
+              ...Array.from({ length: controls }, (_, i) => ({ id: `c${i}`, type: 'bool' })),
+            ],
+            outputs: [{ id: 'yes', type: 'image' }, { id: 'no', type: 'image' }],
+          };
+          const node = branchNode(stage, P, 'diamond', { direction, controlSide: direction === 'down' ? 'right' : 'bottom' });
+          for (const input of stage.inputs!) {
+            const at = node.ports!.find((p) => p.id === input.id)!.at;
+            expect(Math.abs(at.u - 0.5) + Math.abs(at.v - 0.5), `${input.id} on the drawn diamond`).toBeCloseTo(0.5, 9);
+          }
+          const placed = portsOnOutline(node.ports!.map((p) => ({
+            id: p.id, nodeId: 'd', normal: null, point: { x: p.at.u * bounds.width, y: p.at.v * bounds.height },
+          })), node.outline!, bounds);
+          const keys = placed.map((p) => `${p.point.x.toFixed(3)},${p.point.y.toFixed(3)}`);
+          expect(new Set(keys).size).toBe(keys.length);
+          // Along the signal's run: down the left for a row, across the top for a column.
+          const run = (id: string) => {
+            const p = placed.find((q) => q.id === id)!.point;
+            return direction === 'right' ? p.y : p.x;
+          };
+          const order = [...stage.inputs!.map((p) => run(p.id))];
+          for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThan(order[i - 1]!);
+          expect(order[order.length - 1]).toBeLessThan(80);
+        }
+      }
+    }
+  });
+
   it('moves a symbol\'s title above it when control comes from below, clear of the control port', () => {
     for (const choice of ['demux', 'switch'] as const) {
       const titles = (side: 'top' | 'bottom') => branchNode(yesNo, P, choice, { controlSide: side }).marks!
@@ -183,6 +254,63 @@ describe('branch symbols', () => {
       expect(cut.self!.v, choice).toBe(1);
       expect(cut.offset!.y, choice).toBeLessThan(0);
     }
+  });
+
+  it('lays a banded symbol\'s cut labels clear of every signal inlet and of one another, along a row or down a column', () => {
+    const formats: readonly ((k: number) => string)[] = [(k) => (0.1 * (k + 1)).toFixed(1), (k) => `${10000 + 2000 * k}.25`];
+    for (const choice of ['bar', 'crossover'] as const) {
+      for (const direction of ['right', 'down'] as const) {
+        for (let n = 2; n <= 7; n++) {
+          for (let signals = 1; signals <= 4; signals++) {
+            for (const format of formats) {
+              const at = Array.from({ length: n - 1 }, (_, k) => Number(format(k)));
+              const steer = signals > 1 ? [{ id: 'x', type: 'number' }] : [];
+              const stage: EffectStage = {
+                id: 'b', title: 'Band', kind: 'decision',
+                inputs: [...steer, ...Array.from({ length: signals }, (_, i) => ({ id: `s${i}`, type: 'number' }))],
+                outputs: Array.from({ length: n }, (_, i) => ({ id: `o${i}`, type: 'number' })),
+                split: { input: signals > 1 ? 'x' : 's0', at },
+              };
+              const node = branchNode(stage, P, choice, { direction });
+              const down = direction === 'down';
+              const length = down ? node.width! : node.height!;
+              const along = (a: { u: number; v: number }) => (down ? a.u : a.v);
+              const across = (a: { u: number; v: number }) => (down ? a.v : a.u);
+              const inlets = node.ports!.filter((p) => p.id.startsWith('s') && across(p.at) === 0).map((p) => along(p.at) * length);
+              expect(inlets, `${choice} ${direction} ${n} ${signals}`).toHaveLength(signals);
+              const spans = node.marks!.flatMap((m) => {
+                if (!('text' in m) || m.text === 'Band') return [];
+                const extent = down ? estimatedWidth(m.text, undefined) : estimatedLineHeight(undefined);
+                const from = along(m.at) * length + (down ? m.offset!.x : m.offset!.y) - along(m.self!) * extent;
+                return [[from, from + extent] as const];
+              });
+              expect(spans).toHaveLength(n - 1);
+              const where = `${choice} ${direction}, ${n} bands, ${signals} inlets, ${at.join(' ')}`;
+              for (const [lo, hi] of spans) {
+                for (const y of inlets) expect(y <= lo + 1e-9 || y >= hi - 1e-9, `${where}: inlet ${y} in ${lo}..${hi}`).toBe(true);
+              }
+              const sorted = [...spans].sort((a, b) => a[0] - b[0]);
+              for (let i = 1; i < sorted.length; i++) expect(sorted[i]![0], where).toBeGreaterThan(sorted[i - 1]![1]);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('moves a cut label clear of every inlet, not only the nearest (two bands, three inlets and a steering input)', () => {
+    const stage: EffectStage = {
+      id: 'b', title: 'Band', kind: 'decision',
+      inputs: [{ id: 'x', type: 'number' }, { id: 'a', type: 'number' }, { id: 'b', type: 'number' }, { id: 'c', type: 'number' }],
+      outputs: [{ id: 'lo', type: 'number' }, { id: 'hi', type: 'number' }],
+      split: { input: 'x', at: [0.5] },
+    };
+    const node = branchNode(stage, P, 'bar');
+    const cut = node.marks!.find((m) => 'text' in m && m.text === '0.5')!;
+    if (!('at' in cut)) throw new Error('no cut label');
+    const top = cut.at.v * node.height! + cut.offset!.y - cut.self!.v * estimatedLineHeight(undefined);
+    const inlets = ['a', 'b', 'c'].map((id) => node.ports!.find((p) => p.id === id)!.at.v * node.height!);
+    for (const y of inlets) expect(y <= top || y >= top + estimatedLineHeight(undefined)).toBe(true);
   });
 
   it('draws a demux as a trapezoid with its exits down the wide side', () => {

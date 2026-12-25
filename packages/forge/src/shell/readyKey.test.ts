@@ -21,4 +21,31 @@ describe('readyKey', () => {
     expect(field(new Uint8Array([1]).buffer)).not.toBe(field(new Uint8Array([2]).buffer));
     expect(field(10n)).not.toBe(field(20n));
   });
+
+  it('tells a default sharing one object between two fields from one holding two equal copies', () => {
+    const field = (initial: unknown) => readyKey(readyOf({ nodes: { pick: { kind: 'custom', initial } } }));
+    const shared = { w: 1 };
+    const when = new Date(0);
+    expect(field({ a: shared, b: shared })).not.toBe(field({ a: { w: 1 }, b: { w: 1 } }));
+    expect(field({ a: when, b: when })).not.toBe(field({ a: new Date(0), b: new Date(0) }));
+    const tags = new Map([['t', 1]]);
+    expect(field([tags, tags])).not.toBe(field([new Map([['t', 1]]), new Map([['t', 1]])]));
+    expect(field({ a: { w: 1 }, b: { w: 1 } })).toBe(field({ a: { w: 1 }, b: { w: 1 } }));
+  });
+
+  it('tells two cyclic defaults apart by what their back edge points at', () => {
+    const field = (initial: unknown) => readyKey(readyOf({ nodes: { item: { kind: 'custom', initial } } }));
+    const toItem = (): unknown => {
+      const item: { links: unknown[] } = { links: [] };
+      item.links.push({ to: 'a' }, item);
+      return item;
+    };
+    const toLinks = (): unknown => {
+      const item: { links: unknown[] } = { links: [] };
+      item.links.push({ to: 'a' }, item.links);
+      return item;
+    };
+    expect(field(toItem())).not.toBe(field(toLinks()));
+    expect(field(toItem())).toBe(field(toItem()));
+  });
 });

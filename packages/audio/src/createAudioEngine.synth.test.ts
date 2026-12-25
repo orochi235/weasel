@@ -291,6 +291,17 @@ describe('engine.schedule', () => {
     expect(seen).toEqual([50]);
   });
 
+  it('a callback that disposes the engine keeps its due siblings from firing', async () => {
+    const { engine, tick } = await harness();
+    const second = vi.fn();
+    engine.schedule(50, () => engine.dispose());
+    engine.schedule(60, second);
+    tick();
+    await Promise.resolve();
+    expect(engine.disposed()).toBe(true);
+    expect(second).not.toHaveBeenCalled();
+  });
+
   it('books nothing after dispose', async () => {
     const { engine, tick } = await harness();
     engine.dispose();

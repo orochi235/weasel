@@ -1,7 +1,7 @@
 import type { View } from 'core/viewport/view';
 import type { PlaneMap } from 'core/viewport/parallax';
 import { pxExtent } from '@weasel-js/geom';
-import type { GestureContext } from '../types';
+import type { GestureContextBase } from '../types';
 import type { ActionDeps } from '@weasel-js/routing';
 import type { KitSettingsStore } from '@weasel-js/react';
 
@@ -10,7 +10,7 @@ import type { KitSettingsStore } from '@weasel-js/react';
  *  (`inPlane` hands a gesture the plane's view), so its scale already carries the plane's. */
 export function screenTolerance(
   px: number,
-  ctx: Pick<GestureContext<unknown>, 'view' | 'plane'>,
+  ctx: Pick<GestureContextBase<unknown>, 'view' | 'plane'>,
 ): { x: number; y: number } {
   const view: View | null = ctx.view;
   return view ? pxExtent(px, view.scale) : { x: px, y: px };

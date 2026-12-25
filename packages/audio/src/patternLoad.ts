@@ -13,7 +13,9 @@ export interface PatternVoicePeaksOptions {
   bus?: string;
   /** The engine's `lookahead` in ms. Default 100. Throws a `RangeError` on one that is negative or not finite, as the engine does. */
   lookahead?: number;
-  /** How long a buffer hit sounds, in ms, finite and 0 or more. Default: one step. */
+  /** How long a buffer hit sounds, in ms, finite and 0 or more. Default: one step for a hit that does not loop. A
+   *  `loop: true` hit sounds until something stops it, so it has no default: give the time until it is stopped
+   *  (with `cancelKey`, say), not the buffer's length, or the estimate throws. */
   hitMs?: (hit: PatternHit) => number;
 }
 
@@ -25,7 +27,8 @@ export interface PatternVoicePeaksOptions {
  * A note or a noise holds its voice through its gate and its envelope's
  * release. With `loop`, what rings past the end of a pass is counted against
  * the start of the next. Throws a `RangeError` on an event that sounds for a time
- * that is not finite: a note or noise whose `length` or release is not, or a hit `hitMs` gives one.
+ * that is not finite: a note or noise whose `length` or release is not, a hit `hitMs` gives one, or a looping hit
+ * `hitMs` does not answer for, since it rings until it is stopped.
  */
 export function patternVoicePeaks(
   events: readonly PatternEvent[],
@@ -47,7 +50,7 @@ export function patternVoicePeaks(
   // The player books an event only on a step inside the pass.
   const spans = events.filter((e) => e.step >= 0 && Math.floor(e.step) < length).map((e) => {
     const sounds = 'sound' in e
-      ? (opts.hitMs?.(e) ?? stepMs)
+      ? (opts.hitMs?.(e) ?? (e.loop === true ? Infinity : stepMs))
       : (e.length ?? 1) * stepMs + resolveEnvelope(e.envelope).release;
     if (!(sounds >= 0 && sounds < Infinity)) {
       throw new RangeError(`@weasel-js/audio: an event at step ${e.step} sounds for a finite number of ms, 0 or more, not ${sounds}`);

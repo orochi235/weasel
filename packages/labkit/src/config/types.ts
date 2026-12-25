@@ -107,8 +107,9 @@ export interface Annotations {
 }
 
 /** What an `f.action`'s run is told where labkit draws it: its path, and the config of the
- *  panel drawing it, with that panel's writer. */
-export interface ConfigActionContext extends PrefActionContext {
+ *  panel drawing it, with that panel's writer. A prefs surface drawing it, once exported by
+ *  `prefsFromConfig`, tells it the same, read and written through that surface. */
+export interface ConfigActionContext extends Pick<PrefActionContext, 'path'> {
   config: Record<string, unknown>;
   setConfig: (path: string, value: unknown) => void;
 }
@@ -352,9 +353,17 @@ export type ConfigPath<T> = unknown extends T
       }[keyof T]
     : never;
 
-/** The key of `T` a dotted path's segment `S` names, a numeric key included. */
+/** The key of `T` a dotted path's segment `S` names, a numeric key and an index signature included:
+ *  a segment names a key when it is one of the strings the key spells (`'0'` is a `${number}`), and
+ *  a segment not yet narrowed to one (`string`) names every key it could be. */
 export type ConfigKeyNamed<T, S extends string> = {
-  [K in keyof T]-?: K extends string | number ? (`${K}` extends S ? K : never) : never;
+  [K in keyof T]-?: K extends string | number
+    ? S extends `${K}`
+      ? K
+      : `${K}` extends S
+        ? K
+        : never
+    : never;
 }[keyof T];
 
 /** {@link ValueAtPath} in each member of the union `T`, `never` where a member has no such path. */
@@ -362,7 +371,9 @@ export type ValueAtPathIn<T, P extends string> = T extends unknown
   ? P extends `${infer Head}.${infer Rest}`
     ? [ConfigKeyNamed<T, Head>] extends [never]
       ? never
-      : ValueAtPath<T[ConfigKeyNamed<T, Head>], Rest>
+      : unknown extends T[ConfigKeyNamed<T, Head>]
+        ? unknown
+        : ValueAtPathIn<NonNullable<T[ConfigKeyNamed<T, Head>]>, Rest>
     : [ConfigKeyNamed<T, P>] extends [never]
       ? never
       : T[ConfigKeyNamed<T, P>]

@@ -1,0 +1,47 @@
+// Checked by the typecheck, never run: each action's behaviors are handed the context that action fills in,
+// and a field another action has is not on it.
+import type { Bounds, BoundsConstraint, InsertBehavior, LassoSelectBehavior, MoveBehavior } from '@weasel-js/core';
+
+// An insert with no scene has no adapter, so a behavior checks for one before reading the scene.
+export const insertReads: InsertBehavior<unknown> = {
+  onStart(ctx) {
+    // @ts-expect-error the adapter is absent when the insert runs with no scene
+    ctx.adapter.getChildren(null);
+    ctx.adapter?.getChildren(null);
+    // The start is a point the behavior may move, not a map keyed by a stand-in id.
+    ctx.start = { x: ctx.start.x + 1, y: ctx.start.y };
+    // @ts-expect-error an insert has no per-id poses
+    void ctx.origin;
+  },
+};
+
+// A resize shapes one box, which a constraint reads by name, not by an id.
+export const resizeReads: BoundsConstraint<Bounds> = {
+  onMove(ctx, { pose }) {
+    const start: Bounds = ctx.startBox;
+    const now: Bounds = ctx.currentBox;
+    // @ts-expect-error a resize has no per-id poses
+    void ctx.origin.get(ctx.draggedIds[1]!);
+    return start.width === now.width ? undefined : { pose };
+  },
+};
+
+// A move keeps a pose per dragged id, and its adapter is always there.
+export const moveReads: MoveBehavior<Bounds> = {
+  onMove(ctx, proposed) {
+    const id = ctx.draggedIds[0]!;
+    const at: Bounds | undefined = ctx.current.get(id) ?? ctx.origin.get(id);
+    ctx.adapter.getChildren(null);
+    return at && proposed.dx !== 0 ? { transform: proposed } : undefined;
+  },
+};
+
+// A lasso's start pose is named, with Shift as held at the press.
+export const lassoReads: LassoSelectBehavior = {
+  onEnd(ctx) {
+    const shift: boolean = ctx.start.shiftHeld;
+    // @ts-expect-error a lasso has no per-id poses
+    void ctx.origin;
+    return shift ? null : undefined;
+  },
+};

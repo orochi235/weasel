@@ -1,8 +1,8 @@
 /**
  * CPU gradient-ramp builder + the GL texture every baked ramp lives in.
  *
- * Each unique stop list is baked once into a 256-texel strip and written to its
- * own **row** of one RGBA texture, keyed by the serialized stops. One
+ * Each unique ramp is baked once into a 256-texel strip and written to its
+ * own **row** of one RGBA texture, keyed by its stops and how they blend. One
  * texture rather than one per ramp is what lets a gradient take a batch texture
  * slot the way a bitmap or a font atlas does: every gradient in a frame samples
  * the same unit, so a run does not break per gradient. The atlas is
@@ -12,8 +12,7 @@
  * blends as the stops do; a shader reads a sample's color through `straightRgb`.
  */
 
-import type { ColorSpace, GradStop } from '@weasel-js/paint';
-import { resolveGradientStops, sampleResolvedStops } from '@weasel-js/paint';
+import { colorRampKey, colorSampler, type ColorRamp } from '@weasel-js/paint';
 import type { GpuDevice, GpuTexture } from '../gpu/types';
 
 /** Texels across one ramp — the resolution a gradient is sampled at. */
@@ -40,21 +39,19 @@ const INITIAL_ROWS = 16;
  * WebGL2 guarantees `MAX_TEXTURE_SIZE` of at least 2048, so this is available
  * everywhere without a `getParameter` — which the GL recorder would answer with
  * a recording function rather than a number. A cap is also what bounds an
- * animating gradient, which mints a new stop list every frame and would
+ * animating gradient, which mints a new ramp every frame and would
  * otherwise grow the atlas until it could not grow again.
  */
 export const RAMP_ATLAS_MAX_ROWS = 1024;
 
-/** Bake gradient stops into a 256-entry premultiplied RGBA lookup strip, which the shader
- *  samples instead of evaluating stops per fragment. `space` is the gradient's
- *  `interpolate` — the ramp is where a non-sRGB blend is paid for, once. */
-export function buildGradientRamp(stops: GradStop[], space: ColorSpace = 'rgb'): Uint8ClampedArray {
+/** Bake a ramp from 0 to 1 into a 256-entry premultiplied RGBA lookup strip, which the shader
+ *  samples instead of evaluating stops per fragment: every blend, hue direction, and easing
+ *  `colorSampler` reads is paid for here, once. Throws naming a color it cannot read. */
+export function buildGradientRamp(ramp: ColorRamp): Uint8ClampedArray {
   const data = new Uint8ClampedArray(RAMP_WIDTH * 4);
-  if (stops.length === 0) return data;
-
-  const resolved = resolveGradientStops(stops);
+  const at = colorSampler(ramp);
   for (let i = 0; i < RAMP_WIDTH; i++) {
-    const [r, g, b, a] = sampleResolvedStops(resolved, i / (RAMP_WIDTH - 1), space);
+    const [r, g, b, a] = at(i / (RAMP_WIDTH - 1));
     data[i * 4]     = r * a * 255;
     data[i * 4 + 1] = g * a * 255;
     data[i * 4 + 2] = b * a * 255;
@@ -64,16 +61,8 @@ export function buildGradientRamp(stops: GradStop[], space: ColorSpace = 'rgb'):
   return data;
 }
 
-/** The row identity: the stop fields the baker reads, read the same way, so a stop whose fields are getters keys
- *  by their values. Two gradients with the same stops and different `interpolate` bake to different texels, so the
- *  space is part of the key. */
-function rampKey(stops: GradStop[], space: ColorSpace): string {
-  // String() keeps NaN and both infinities apart, which JSON writes alike as null and stops resolve each differently.
-  return `${space}|${JSON.stringify(stops.map((s) => [String(s.offset), s.color]))}`;
-}
-
 export class GradientRampAtlas {
-  /** Row per stop list, in least-recently-used order: a hit re-inserts, so the
+  /** Row per ramp, in least-recently-used order: a hit re-inserts, so the
    *  first entry is the row a full atlas recycles. */
   private readonly rowByKey = new Map<string, number>();
   private texture: GpuTexture | null = null;
@@ -92,8 +81,8 @@ export class GradientRampAtlas {
   }
 
   /**
-   * Bake `stops` into a row and return it, reusing the row an identical stop
-   * list already holds.
+   * Bake `ramp` into a row and return it, reusing the row an identical ramp
+   * already holds. A gradient paint is its own ramp.
    *
    * **A returned row outlives the frame only while the atlas has room.** Past
    * `RAMP_ATLAS_MAX_ROWS` an upload recycles the least recently used row, which
@@ -101,8 +90,8 @@ export class GradientRampAtlas {
    * its draw past this call may hold a row across another `upload` without
    * arranging to be flushed first.
    */
-  upload(stops: GradStop[], space: ColorSpace = 'rgb'): number {
-    const key = rampKey(stops, space);
+  upload(ramp: ColorRamp): number {
+    const key = colorRampKey(ramp);
     this.totalQueries++;
     const existing = this.rowByKey.get(key);
     if (existing !== undefined) {
@@ -113,9 +102,9 @@ export class GradientRampAtlas {
     }
 
     // Baked before a row is claimed: a stop that fails to parse must leave every row where it was.
-    const ramp = buildGradientRamp(stops, space);
+    const texels = buildGradientRamp(ramp);
     const row = this.claimRow();
-    this.writeRow(row, ramp);
+    this.writeRow(row, texels);
     // Only once written: a write that throws leaves every row with the ramp it had.
     if (this.rowByKey.size === this.rows) this.rowByKey.delete(this.leastRecent()[0]);
     this.rowByKey.set(key, row);
@@ -123,18 +112,16 @@ export class GradientRampAtlas {
   }
 
   /**
-   * Whether uploading `stops` would move where existing rows sit — by growing
+   * Whether uploading `ramp` would move where existing rows sit — by growing
    * the atlas, which changes every row's `v`, or by recycling one, which
    * rewrites its texels.
    *
    * Anything holding a row past this call asks first and gets itself out of
    * the way, because neither can be undone once it has happened.
    */
-  wouldReshape(stops: GradStop[], space: ColorSpace = 'rgb'): boolean {
-    // An atlas holding nothing has no row to move, so its first growth is free.
-    if (this.rowByKey.size === 0) return false;
-    return !this.rowByKey.has(rampKey(stops, space))
-      && this.rowByKey.size >= this.rows;
+  wouldReshape(ramp: ColorRamp): boolean {
+    // An atlas holding nothing has no row to move, so its first growth is free. The key comes last, as what costs.
+    return this.rowByKey.size > 0 && this.rowByKey.size >= this.rows && !this.rowByKey.has(colorRampKey(ramp));
   }
 
   /**
@@ -207,8 +194,8 @@ export class GradientRampAtlas {
     this.rows = rows;
   }
 
-  private writeRow(row: number, ramp: Uint8ClampedArray): void {
-    this.gpu.writeSubTexture(this.texture!, 0, row, RAMP_WIDTH, 1, ramp);
-    this.pixels.set(ramp, row * RAMP_WIDTH * 4);
+  private writeRow(row: number, texels: Uint8ClampedArray): void {
+    this.gpu.writeSubTexture(this.texture!, 0, row, RAMP_WIDTH, 1, texels);
+    this.pixels.set(texels, row * RAMP_WIDTH * 4);
   }
 }

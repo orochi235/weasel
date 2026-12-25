@@ -37,7 +37,8 @@ import { normalizeVariant, type FontStyle, type FontVariant } from '../fontStyle
 import { cssString } from '../cssFamily';
 import { createOpenTypeParser, openTypeParser } from './opentypeParser';
 import { closeContours } from './closeContours';
-import { isArrayBuffer, readSource, type OutlineSource } from './readOutlineSource';
+import { isArrayBuffer, readShared, type OutlineSource } from './readOutlineSource';
+import { emitOutlineBytes, emitOutlineRemoved, type OutlineCssSource } from './outlineDom';
 
 export type { OutlineSource } from './readOutlineSource';
 
@@ -114,7 +115,6 @@ function slotKey(family: string, weight: number, style: FontStyle): string {
   return `${family}|${weight}|${style}`;
 }
 
-
 /**
  * Register font file bytes for one face, so text set in it can render from
  * outlines.
@@ -174,8 +174,10 @@ export function registerOutlineFace(
     retire: () => {},
   };
   slot.retired = new Promise<void>((r) => { slot.retire = r; });
-  slots.get(key)?.retire();
+  const replaced = slots.get(key);
+  replaced?.retire();
   slots.set(key, slot);
+  if (replaced) emitOutlineRemoved(replaced);
   // Layouts cache which tier each run resolved to and poll `glyphGeneration()`
   // to know when to drop it; a registration that leaves it still is invisible.
   notifyGlyphReady();
@@ -198,6 +200,7 @@ function dropSlot(key: string): boolean {
   const slot = slots.get(key);
   if (!slot || !slots.delete(key)) return false;
   slot.retire();
+  emitOutlineRemoved(slot);
   return true;
 }
 
@@ -328,7 +331,7 @@ function beginLoad(slot: FaceSlot): Promise<void> {
 async function runLoad(slot: FaceSlot): Promise<void> {
   const isCurrent = () => slots.get(slotKey(slot.family, slot.weight, slot.style)) === slot;
   try {
-    const bytes = await readSlot(slot);
+    const bytes = await readShared(slot);
     if (!isCurrent()) return;
     announceBytes(slot, bytes);
     slot.read = null;
@@ -346,6 +349,7 @@ async function runLoad(slot: FaceSlot): Promise<void> {
     if (!isCurrent()) return;
     slot.status = 'failed';
     slots.bump();
+    emitOutlineRemoved(slot);
     // A layout that found this face still loading deferred its judgment on
     // the family; wake it so it can make one.
     notifyGlyphReady();
@@ -356,17 +360,6 @@ async function runLoad(slot: FaceSlot): Promise<void> {
       `atlas or canvas face if it has one, and is otherwise set as an unregistered family is.`);
   }
 }
-
-/**
- * Where DOM text gets one face, from {@link outlineCssSource}. `registration`
- * is the same object until the face is registered again.
- */
-export type OutlineCssSource =
-  /** The registration's `cssSrc`, which names what the bytes cannot. */
-  | { registration: OutlineFaceInfo; src: string }
-  /** A URL source, as `url(…)`: interchangeable with its bytes. */
-  | { registration: OutlineFaceInfo; url: string }
-  | { registration: OutlineFaceInfo; bytes: () => Promise<ArrayBuffer> };
 
 /**
  * Where DOM text gets this face. `null` when nothing is registered.
@@ -381,43 +374,13 @@ export function outlineCssSource(
   if (typeof slot.source === 'string') {
     return { registration: slot, url: `url(${cssString(slot.source)})` };
   }
-  return { registration: slot, bytes: () => readSlot(slot) };
-}
-
-/** `registration` is the one {@link outlineCssSource} names. */
-type BytesListener = (registration: OutlineFaceInfo, bytes: ArrayBuffer) => void;
-let bytesListener: BytesListener | null = null;
-
-/**
- * Hear about a face's bytes the moment they are in hand — handed to
- * `registerFontOutlines` directly, or read because the canvas asked for the
- * face. Never earlier: a URL or thunk registration fetches nothing until then.
- * One listener; in-package only.
- */
-export function onOutlineBytes(listener: BytesListener): void {
-  bytesListener = listener;
+  return { registration: slot, bytes: () => readShared(slot) };
 }
 
 function announceBytes(slot: FaceSlot, bytes: ArrayBuffer): void {
   // A registration replaced or dropped while its bytes loaded must not hand them to the face that replaced it.
   if (slots.get(slotKey(slot.family, slot.weight, slot.style)) !== slot) return;
-  try {
-    bytesListener?.(slot, bytes);
-  } catch {
-    // DOM text falling behind must not cost the canvas its outlines.
-  }
-}
-
-function readSlot(slot: FaceSlot): Promise<ArrayBuffer> {
-  if (slot.readTaken) return readSource(slot.source);
-  if (slot.read) return slot.read;
-  // Held before the source runs, so one that asks for its own face joins this read.
-  let follow!: (bytes: Promise<ArrayBuffer>) => void;
-  const read = new Promise<ArrayBuffer>((r) => { follow = r; });
-  read.catch(() => { if (slot.read === read) slot.read = null; });
-  slot.read = read;
-  follow(readSource(slot.source));
-  return read;
+  emitOutlineBytes(slot, bytes);
 }
 
 /** @internal Test seam — the registry is module state. */

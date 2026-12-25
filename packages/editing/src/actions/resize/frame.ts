@@ -2,7 +2,7 @@ import { lerp, poseFrameOf, poseLinearOf } from '@weasel-js/geom';
 import { settle } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, outsetBox, quantizedPreview, framedBounds, edgeAspect } from '@weasel-js/core';
-import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, RotatedPose, MinSize } from '@weasel-js/core';
+import type { NodeId, Bounds, GestureReaders, BoundsConstraint, ResizeGestureContext, RotatedPose, MinSize } from '@weasel-js/core';
 import { boxFrame, isTurned } from './boxFrame';
 import { grownBox, landedBox, landedWorld, sizedAtAnchor } from './landed';
 import { shortfall, turnedLimit, type ResizeMinimum, type TurnedFloor } from './minimum';
@@ -22,10 +22,10 @@ function draggedInk({ ink, anchor }: ResizeBox, worldDx: number, worldDy: number
 }
 
 /** `proposed` as the constraints rewrite it, each seeing the one before's in
- *  the frame `box` is drawn in, as `ctx.origin` and `ctx.current` carry it. */
+ *  the frame `box` is drawn in, as `ctx.startBox` and `ctx.currentBox` carry it. */
 function constrain(
   constraints: readonly BoundsConstraint<Bounds>[],
-  gctx: GestureContext<Bounds>,
+  gctx: ResizeGestureContext<Bounds>,
   box: Pick<ResizeBox, 'anchor' | 'rotation' | 'transform'>,
   proposed: Bounds,
   aspect: boolean,
@@ -263,8 +263,7 @@ export function nextFrame(session: ResizeSession, readers: GestureReaders, moveC
   const constrained = constrain(session.constraints, gctx, box, shaped, mods.constrain);
 
   const { previews, proposed, lone } = posesInBox(session, constrained, { aspect: mods.constrain });
-  const key = gctx.draggedIds[0]!;
   const ruled = lone ? framedBounds(lone.world, lone.g) : proposed;
-  gctx.current = new Map<string, Bounds>([[key, outsetBox(ruled, box.extents)]]);
+  gctx.currentBox = outsetBox(ruled, box.extents);
   return { previews, proposed, aspect: mods.constrain };
 }

@@ -86,12 +86,14 @@ export function ControlRow<TC extends Record<string, unknown>>(props: ControlRow
   if (leaf.kind !== 'alias' || drawsOwn(resolved, renderers, props.path, leaf))
     return <TargetRow {...props} />;
   const alias = leaf as PrefAlias;
-  const targets = aliasTargetsOf(resolved, props.shown, props.over);
+  // Where the row is given no schema to point into, its aliases point where the panel's do: the schema's own `over`.
+  const over = props.over ?? resolved.over;
+  const targets = aliasTargetsOf(resolved, props.shown, over);
   const target = targets.shown(alias);
   if (target) {
-    const row = <TargetRow {...props} {...target} inside={props.over && targets} />;
+    const row = <TargetRow {...props} {...target} over={over} inside={over && targets} />;
     // A `field` leaf there names a setting of the schema it lives in, not of the panel's.
-    return props.over ? <FieldChoicesFrom schema={props.over}>{row}</FieldChoicesFrom> : row;
+    return over ? <FieldChoicesFrom schema={over}>{row}</FieldChoicesFrom> : row;
   }
   // An alias of nothing is a wiring fault, shown where it sits and not dropped from the panel.
   return (

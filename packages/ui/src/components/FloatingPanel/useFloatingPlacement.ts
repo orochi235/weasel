@@ -63,7 +63,8 @@ const NO_DRAGS: readonly ControlDrag[] = [];
  * no zone tree, so the node model would be all cost. The drag is threshold-gated and captures the pointer only once
  * it is a drag, so a press on a non-native control inside the box still clicks it. The box follows the pointer
  * while dragging; the release reports the result once, and the box stays where it was dropped until `placement`
- * first changes or the next press, whose drag still starts from the drop. That hold compares `placement` by identity,
+ * first changes or a press ends without dragging. A press that drags takes the box from where it is shown, a drop the
+ * host has yet to answer included, and never jumps it back to `placement`. That hold compares `placement` by identity,
  * so a host passes a stable object, not one built afresh each render. Each move places the box from where it was
  * pressed by the pointer's whole travel, so a corner it passed or an edge it was held against does not offset it from
  * the pointer; travel is mapped through the containing block as measured at the press, so the box stays under the
@@ -106,7 +107,7 @@ export function useFloatingPlacement({
   // A drag outlives the render that started it, so the reducer's inputs are
   // read here and not from that render's closure — a container resized
   // mid-drag would otherwise place the panel against its old box.
-  const latest = useLatest({ container, options, item, placement, rest, onPlacementChange });
+  const latest = useLatest({ container, options, item, placement, rest, live, onPlacementChange });
   // The press that has the panel. A later one takes it over, and the one before hears nothing more.
   const holder = useRef<object | null>(null);
 
@@ -115,12 +116,14 @@ export function useFloatingPlacement({
     holder.current = mine;
     const held = (): boolean => holder.current === mine;
     const el = panelRef.current;
-    setLive(null);
+    // The box stays where it is shown until the press drags it or ends; a cancel puts back what was shown here.
+    const before = latest.current.live?.dragging ? null : latest.current.live;
+    // A drag still under way is cancelled by this press, which starts from `placement` instead.
+    if (latest.current.live?.dragging) setLive(null);
     const block = el && containingBlock(el);
     const frame = el && block ? floatingFrame(el, block) : null;
     const startPoint = frame ? clientToBlock(press, frame) : press;
     let last = press;
-    const over = latest.current.placement;
     // windease keeps an anchored placement's own x/y as the drag's base, which a whole-travel delta then offsets.
     const parent = containerRef?.current
       ?? (block === el?.ownerDocument.documentElement ? el?.parentElement : block)
@@ -139,7 +142,7 @@ export function useFloatingPlacement({
       const current = latest.current;
       const bounds = measured && current.container === container ? { ...current, container: measured.size } : current;
       at = dragPlacement(from, point.x - startPoint.x, point.y - startPoint.y, bounds);
-      setLive({ at, over, dragging: true });
+      setLive({ at, over: latest.current.placement, dragging: true });
     };
     return {
       move: follow,
@@ -149,11 +152,18 @@ export function useFloatingPlacement({
         // a move made after the button came up, which says nothing of where it was let go.
         if (release && why !== 'missed') follow(release.at);
         holder.current = null;
+        // A cancelled drag puts back what was shown at the press; a press that never dragged lets go of a held drop.
+        if (why === 'escape' || why === 'lost') {
+          setLive(before);
+          return;
+        }
         if (!release || !at) {
           setLive(null);
           return;
         }
-        setLive({ at, over, dragging: false });
+        // The hold lasts until `placement` moves off the one current at the release, which a host that answered the
+        // previous drop during this drag has already moved to.
+        setLive({ at, over: latest.current.placement, dragging: false });
         latest.current.onPlacementChange(at);
       },
       // A panel replaced or removed takes its press with it, though the hook stays mounted.

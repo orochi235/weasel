@@ -91,8 +91,8 @@ describe('a row’s far end', () => {
   it('draws the end bars after an open length that pushes them to the far end', () => {
     const { container } = render(<ToolbarDock docks={docks} bars={bars} layout={{ docks: { top: [['a', 'b', 'c', 'd']] }, floating: {}, atEnd: ['c', 'd'] }} />);
     const row = container.querySelector('[data-dock-row="0"]')!;
-    const parts = Array.from(row.children, (el) => el.getAttribute('data-dock-bar') ?? (el.hasAttribute('data-dock-end') ? 'end?' : 'spring'));
-    expect(parts).toEqual(['a', 'b', 'spring', 'c', 'd']);
+    const parts = Array.from(row.children, (el) => el.getAttribute('data-dock-bar') ?? (el.hasAttribute('data-dock-ends') ? Array.from(el.children, (c) => c.getAttribute('data-dock-bar')) : 'spring'));
+    expect(parts).toEqual(['a', 'b', 'spring', ['c', 'd']]);
     expect(Array.from(row.querySelectorAll('[data-dock-end]'), (el) => el.getAttribute('data-dock-bar'))).toEqual(['c', 'd']);
   });
 });

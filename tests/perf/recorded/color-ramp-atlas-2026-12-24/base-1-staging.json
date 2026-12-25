@@ -1,0 +1,332 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "paint-staging",
+  "git": {
+    "sha": "b849cf1f47b78827f7f7f7080bca48bf4d7c6fe1",
+    "dirty": true
+  },
+  "timestamp": "2026-12-24T22:30:21.391Z",
+  "machine": {
+    "glRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+    "softwareGl": false,
+    "browser": "chromium 161.0.8219.4",
+    "cpu": "Apple M1 Max",
+    "cores": 10,
+    "os": "Darwin 27.0.0 arm64",
+    "node": "v26.8.1",
+    "loadavg": [
+      15.35,
+      13.51,
+      15.91
+    ]
+  },
+  "params": {
+    "viewport": "800x600",
+    "dpr": 1,
+    "commands": 512,
+    "runs": 3,
+    "profiledFrames": 200
+  },
+  "items": [
+    {
+      "id": "solid",
+      "metrics": {
+        "perCommand": {
+          "value": 0.49804896116256714,
+          "unit": "us",
+          "stat": "median of 3 runs of a frame through its read, per command",
+          "samples": [
+            0.49804896116256714,
+            0.4394538700580597,
+            0.5273446440696716
+          ]
+        },
+        "issuePerCommand": {
+          "value": 1.4843754470348358,
+          "unit": "us",
+          "stat": "median of 3 runs of the median of 40 issues with the GPU drained, per command",
+          "samples": [
+            1.3378895819187164,
+            1.6699247062206268,
+            1.4843754470348358
+          ]
+        },
+        "drawCalls": {
+          "value": 1,
+          "unit": "count",
+          "stat": "one untimed frame"
+        },
+        "readPixels (:0)": {
+          "value": 1.2273632812499917,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "(program) (:0)": {
+          "value": 1.1360546875,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "(idle) (:0)": {
+          "value": 0.7817382812500004,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "isTexture (:0)": {
+          "value": 0.08165039062500001,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "visitNode (:282)": {
+          "value": 0.05712890625,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "pushRect (batch.ts:186)": {
+          "value": 0.031621093749999996,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "pushRect (drawBatch.ts:61)": {
+          "value": 0.02343750000000001,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "dispatch (draw.ts:13)": {
+          "value": 0.023320312500000006,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "runTakes (batchRun.ts:55)": {
+          "value": 0.013066406249999997,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "render (WeaselRenderer.ts:208)": {
+          "value": 0.012353515625,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "visitChild (:337)": {
+          "value": 0.01212890625,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "bufferSubData (:0)": {
+          "value": 0.0053515625,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "takeMatrix (batchRun.ts:101)": {
+          "value": 0.0046582031250000005,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "(anonymous) (:1)": {
+          "value": 0.0038671875,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        }
+      }
+    },
+    {
+      "id": "gradient",
+      "metrics": {
+        "perCommand": {
+          "value": 1.5820302069187164,
+          "unit": "us",
+          "stat": "median of 3 runs of a frame through its read, per command",
+          "samples": [
+            1.5820302069187164,
+            1.5039071440696716,
+            1.7773434519767761
+          ]
+        },
+        "issuePerCommand": {
+          "value": 5.468752235174179,
+          "unit": "us",
+          "stat": "median of 3 runs of the median of 40 issues with the GPU drained, per command",
+          "samples": [
+            5.468752235174179,
+            5.517579615116119,
+            1.2890622019767761
+          ]
+        },
+        "drawCalls": {
+          "value": 1,
+          "unit": "count",
+          "stat": "one untimed frame"
+        },
+        "readPixels (:0)": {
+          "value": 1.2443164062499903,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "(idle) (:0)": {
+          "value": 0.7662402343750023,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "(program) (:0)": {
+          "value": 0.7373535156249994,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "batchPaint (gradient.ts:20)": {
+          "value": 0.5711718750000021,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "stageRamps (batch.ts:147)": {
+          "value": 0.22052734375000022,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "upload (GradientRampAtlas.ts:78)": {
+          "value": 0.1587011718749999,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "isTexture (:0)": {
+          "value": 0.08169921875,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "visitNode (:282)": {
+          "value": 0.06109374999999999,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "pushRampRect (batch.ts:197)": {
+          "value": 0.04768554687499999,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "pushGradientRect (drawBatch.ts:148)": {
+          "value": 0.041474609375,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "corner (drawBatch.ts:155)": {
+          "value": 0.03886718750000001,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "(garbage collector) (:0)": {
+          "value": 0.027402343749999995,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "runTakes (batchRun.ts:55)": {
+          "value": 0.015009765625,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "dispatch (draw.ts:13)": {
+          "value": 0.009746093749999997,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        }
+      }
+    },
+    {
+      "id": "pattern",
+      "metrics": {
+        "perCommand": {
+          "value": 1.8554702401161194,
+          "unit": "us",
+          "stat": "median of 3 runs of a frame through its read, per command",
+          "samples": [
+            1.8554702401161194,
+            1.7480477690696716,
+            2.177733927965164
+          ]
+        },
+        "issuePerCommand": {
+          "value": 1.5624985098838806,
+          "unit": "us",
+          "stat": "median of 3 runs of the median of 40 issues with the GPU drained, per command",
+          "samples": [
+            3.0468739569187164,
+            1.5624985098838806,
+            1.5332028269767761
+          ]
+        },
+        "drawCalls": {
+          "value": 1,
+          "unit": "count",
+          "stat": "one untimed frame"
+        },
+        "readPixels (:0)": {
+          "value": 1.391855468749992,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "(program) (:0)": {
+          "value": 0.7811425781249993,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "(idle) (:0)": {
+          "value": 0.7598046874999999,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "create (src-DJ7jacjv.js:14081)": {
+          "value": 0.4694531250000003,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "patternTileSpace (patternSpace.ts:12)": {
+          "value": 0.3062500000000003,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "tileExtent (patternBatch.ts:57)": {
+          "value": 0.1640527343749999,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "noteTileDrawnAt (patternBatch.ts:68)": {
+          "value": 0.11521484375000002,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "isTexture (:0)": {
+          "value": 0.08228515625000002,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "pushPatternRect (patternBatch.ts:121)": {
+          "value": 0.058583984375,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "visitNode (:282)": {
+          "value": 0.05333984375,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "multiply (src-DJ7jacjv.js:14098)": {
+          "value": 0.05329101562500001,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "gradientSpaceInverse (gradient.ts:151)": {
+          "value": 0.05326171874999999,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "pushGradientRect (drawBatch.ts:148)": {
+          "value": 0.043017578125,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        },
+        "stagePattern (patternBatch.ts:83)": {
+          "value": 0.04234375,
+          "unit": "us",
+          "stat": "self time per command over 200 profiled frames"
+        }
+      }
+    }
+  ]
+}

@@ -1,7 +1,11 @@
 import { createAnalyserTap, type AnalyserTap, type AnalyserTapOptions } from '../analyser';
 import type { Timers } from '../audioTime';
+import { claim } from './claims';
 import { createFader, type Fader } from './fader';
+import { createRun, releaseRun, runEach, startRun, stopRun, type Run } from './run';
 import type { GraphNodeDef } from './types';
+
+export { runEach } from './run';
 
 /**
  * One node of the graph. Edges attach only to the stable `ins` and `out`, and
@@ -10,27 +14,67 @@ import type { GraphNodeDef } from './types';
  */
 export interface NodeWrapper {
   readonly id: string;
-  def: GraphNodeDef;
-  /** One stable gain per input port; each feeds `def.inputs[port]` through `inFaders.get(port)`. */
+  /** The live def and whether its source runs. */
+  run: Run;
+  /** One stable gain per input port; each feeds `run.def.inputs[port]` through `inFaders.get(port)`. */
   readonly ins: Map<string, GainNode>;
   readonly inFaders: Map<string, Fader>;
-  /** The stable output, fed by `def.output` through `outFader`. */
+  /** The stable output, fed by `run.def.output` through `outFader`. */
   readonly out: GainNode;
   outFader: Fader;
   readonly taps: Set<AnalyserTap>;
-  /** Whether `def.start` has run since the last `def.stop`. */
-  running: boolean;
-  /** Whether the last `def.start` threw, so a start while the graph plays tries it again. */
-  failed: boolean;
-  /** Defs a `replace` is fading out, each until its own faders close. */
+  /** Defs a `replace` is fading out, each until its output fader closes. */
   readonly outgoing: Set<Outgoing>;
 }
 
-/** A def on its way out of a wrapper, behind the faders that are closing it. */
+/** A def on its way out of a wrapper: its output fader is closing, and every one of `faders` is cut once it has.
+ *  `run` is the record the wrapper held, moved here, not copied. */
 export interface Outgoing {
-  readonly def: GraphNodeDef;
+  readonly run: Run;
   readonly faders: readonly Fader[];
-  running: boolean;
+}
+
+/** A def's faders: one per input port, from that port's stable gain into the def, and one from its output. */
+export interface DefFaders {
+  readonly ins: Map<string, GainNode>;
+  readonly inFaders: Map<string, Fader>;
+  readonly outFader: Fader;
+}
+
+/**
+ * Build every fader `def` needs, from the port gains `ins` already has (a new gain for a port it lacks) and into
+ * `out`. All or nothing: if any fails, the ones built are cut, the new gains disconnected, and the error rethrown,
+ * so the caller changes nothing until this returns.
+ */
+export function buildFaders(
+  ctx: BaseAudioContext,
+  timers: Timers,
+  def: GraphNodeDef,
+  ins: ReadonlyMap<string, GainNode>,
+  out: GainNode,
+): DefFaders {
+  const made: Fader[] = [];
+  const fresh: GainNode[] = [];
+  const nextIns = new Map<string, GainNode>();
+  const inFaders = new Map<string, Fader>();
+  try {
+    for (const port of Object.keys(def.inputs)) {
+      let gain = ins.get(port);
+      if (!gain) {
+        gain = ctx.createGain();
+        fresh.push(gain);
+      }
+      nextIns.set(port, gain);
+      const fader = createFader(ctx, timers, gain, def.inputs[port]);
+      made.push(fader);
+      inFaders.set(port, fader);
+    }
+    return { ins: nextIns, inFaders, outFader: createFader(ctx, timers, def.output, out) };
+  } catch (error) {
+    for (const f of made) f.cut();
+    for (const g of fresh) g.disconnect();
+    throw error;
+  }
 }
 
 export function createWrapper(
@@ -39,19 +83,12 @@ export function createWrapper(
   id: string,
   def: GraphNodeDef,
 ): NodeWrapper {
-  const ins = new Map<string, GainNode>();
-  const inFaders = new Map<string, Fader>();
-  for (const port of Object.keys(def.inputs)) {
-    const gain = ctx.createGain();
-    const fader = createFader(ctx, timers, gain, def.inputs[port]);
-    ins.set(port, gain);
-    inFaders.set(port, fader);
-    fader.open(0);
-  }
   const out = ctx.createGain();
-  const outFader = createFader(ctx, timers, def.output, out);
+  const { ins, inFaders, outFader } = buildFaders(ctx, timers, def, new Map(), out);
+  for (const f of inFaders.values()) f.open(0);
   outFader.open(0);
-  return { id, def, ins, inFaders, out, outFader, taps: new Set(), running: false, failed: false, outgoing: new Set() };
+  claim(def);
+  return { id, run: createRun(def), ins, inFaders, out, outFader, taps: new Set(), outgoing: new Set() };
 }
 
 export function tapWrapper(ctx: BaseAudioContext, w: NodeWrapper, opts?: AnalyserTapOptions): AnalyserTap {
@@ -67,57 +104,22 @@ export function tapWrapper(ctx: BaseAudioContext, w: NodeWrapper, opts?: Analyse
   return t;
 }
 
-/** A def whose `start` throws is left not running, so a later start tries it again. */
+/** Start the live def's source; see `startRun`. */
 export function startWrapper(w: NodeWrapper, when: number): void {
-  const { def } = w;
-  if (w.running || !def.start) return;
-  let ended = false;
-  w.failed = true;
-  def.start(when, () => {
-    ended = true;
-    if (w.def === def) w.running = false;
-  });
-  w.failed = false;
-  if (!ended) w.running = true;
+  startRun(w.run, when);
 }
 
-/** Run `f` on each of `items`, every one tried even past one that throws; then rethrow the first error.
- *  A def's hooks are the caller's code, so one that throws must not strand the rest of a start or teardown. */
-export function runEach<T>(items: Iterable<T>, f: (item: T) => void): void {
-  let failed: { error: unknown } | null = null;
-  for (const item of items) {
-    try {
-      f(item);
-    } catch (error) {
-      failed ??= { error };
-    }
-  }
-  if (failed) throw failed.error;
-}
-
-/** Start each of `ws`, every one tried even past one that throws; then rethrow the first error. */
-export function startAll(ws: readonly NodeWrapper[], when: number): void {
-  runEach(ws, (w) => startWrapper(w, when));
-}
-
-/** Stops the def and any a `replace` is still fading out. */
+/** Stops the def and any a `replace` is still fading out, each marked stopped as its own stop is called. */
 export function stopWrapper(w: NodeWrapper, when: number): void {
-  const running: { readonly def: GraphNodeDef; running: boolean }[] = [...w.outgoing].filter((o) => o.running);
-  if (w.running) running.push(w);
-  for (const r of running) r.running = false;
-  runEach(running, (r) => r.def.stop?.(when));
+  runEach([...[...w.outgoing].map((o) => o.run), w.run], (r) => stopRun(r, when));
 }
 
 /** Stop, cut and dispose a def leaving; cutting its faders cancels their closes. */
 export function releaseOutgoing(w: NodeWrapper, o: Outgoing, when: number): void {
   w.outgoing.delete(o);
-  const running = o.running;
-  o.running = false;
-  runEach([
-    () => { if (running) o.def.stop?.(when); },
-    () => { for (const f of o.faders) f.cut(); },
-    () => o.def.dispose?.(),
-  ], (step) => step());
+  releaseRun(o.run, when, () => {
+    for (const f of o.faders) f.cut();
+  });
 }
 
 /** Tear down a wrapper whose edges are already cut. Its faders go before
@@ -125,13 +127,11 @@ export function releaseOutgoing(w: NodeWrapper, o: Outgoing, when: number): void
 export function releaseWrapper(w: NodeWrapper, when: number): void {
   runEach([
     () => runEach([...w.outgoing], (o) => releaseOutgoing(w, o, when)),
-    () => stopWrapper(w, when),
-    () => {
+    () => releaseRun(w.run, when, () => {
       for (const f of w.inFaders.values()) f.cut();
       w.outFader.cut();
       for (const t of w.taps) t.dispose();
       w.taps.clear();
-    },
-    () => w.def.dispose?.(),
+    }),
   ], (step) => step());
 }

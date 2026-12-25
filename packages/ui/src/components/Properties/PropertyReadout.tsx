@@ -20,8 +20,9 @@ import { useFieldControl } from '../Field/fieldSemantics';
  */
 export function PropertyReadout(p: PropertyControlProps) {
   const named = useFieldControl({ id: p.id, 'aria-label': p.name });
+  const base = p.kind === 'number' || p.kind === 'quantity' ? `${s.readout} ${s.number}` : s.readout;
   return (
-    <output {...named} className={p.className ? `${s.readout} ${p.className}` : s.readout} data-readout="">
+    <output {...named} className={p.className ? `${base} ${p.className}` : base} data-readout="">
       {readoutBody(p)}
     </output>
   );

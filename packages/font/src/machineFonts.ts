@@ -5,6 +5,8 @@
  */
 
 import { listCanvasFonts, registerCanvasFont } from './dynamic/dynamicAtlas';
+import { cssFamilyName } from './cssFamily';
+import { familyKeys, loadedFamilyKeys } from './dynamic/fontLoads';
 import { registerLocalFontOutlines, type HeldLocalFontOutlines } from './outline/localFonts';
 
 /** A family worth looking for on a machine, and the kind of face it is, for grouping in a menu. */
@@ -62,12 +64,13 @@ function probeWidth(ctx: CanvasRenderingContext2D, font: string): number {
 /**
  * Whether `family` is installed. Text set in `"family", generic` measures as the generic alone when the family is
  * absent, so it is installed when it differs from any of the generics. Comparing against more than one covers a
- * family that is itself a generic's default (Helvetica as macOS's `sans-serif`). The name is quoted because an
- * unquoted multi-word name is an invalid font, which canvas ignores. Anything unexpected reads as "not installed".
+ * family that is itself a generic's default (Helvetica as macOS's `sans-serif`). The name is written as the canvas
+ * tier writes it ({@link cssFamilyName}), since an invalid font, such as a quote left unescaped, is one canvas
+ * ignores, keeping the last font set. Anything unexpected reads as "not installed".
  */
 function isInstalled(ctx: CanvasRenderingContext2D, baselines: readonly number[], family: string): boolean {
   try {
-    return PROBE_GENERICS.some((generic, i) => probeWidth(ctx, `72px "${family}", ${generic}`) !== baselines[i]);
+    return PROBE_GENERICS.some((generic, i) => probeWidth(ctx, `72px ${cssFamilyName(family)}, ${generic}`) !== baselines[i]);
   } catch {
     return false;
   }
@@ -77,7 +80,7 @@ function isInstalled(ctx: CanvasRenderingContext2D, baselines: readonly number[]
 function shapeOf(ctx: CanvasRenderingContext2D, family: string): number | null {
   try {
     ctx.clearRect(0, 0, SHAPE_WIDTH, SHAPE_HEIGHT);
-    ctx.font = `36px "${family}", serif`;
+    ctx.font = `36px ${cssFamilyName(family)}, serif`;
     ctx.fillText(SHAPE_TEXT, 2, 38);
     const { data } = ctx.getImageData(0, 0, SHAPE_WIDTH, SHAPE_HEIGHT);
     let hash = 0x811c9dc5;
@@ -98,18 +101,37 @@ function withoutAliases(ctx: CanvasRenderingContext2D, families: readonly string
   return families.filter((_, i) => shapes[i] === null || !shapes.includes(shapes[i]!, i + 1));
 }
 
+/** The caseless keys of every family the document's font set (`document.fonts`, or a worker's `self.fonts`) holds a
+ *  face for. */
+function webFontKeys(): Set<string> {
+  const fonts = typeof document === 'undefined'
+    ? (globalThis as { fonts?: FontFaceSet }).fonts
+    : document.fonts;
+  const keys = new Set<string>();
+  try {
+    fonts?.forEach?.((face) => { for (const key of loadedFamilyKeys(face.family)) keys.add(key); });
+  } catch {
+    // A font set that cannot be read holds nothing to leave out.
+  }
+  return keys;
+}
+
 /** The families of `families` the machine has installed, in the order given; none where there is no canvas to
- *  measure text with. A family the browser draws as another listed after it is left out, as that family's alias. */
+ *  measure text with. A family the browser draws as another listed after it is left out, as that family's alias.
+ *  A family the document's font set holds a face for is left out too, even where the machine also has it: the probe
+ *  would measure the web font, and the family is the app's own, registered by its own path. */
 export function installedFamiliesIn(families: readonly string[]): string[] {
   const ctx = probeContext();
   if (!ctx) return [];
+  const web = webFontKeys();
+  const candidates = web.size === 0 ? families : families.filter((family) => !familyKeys(family).some((key) => web.has(key)));
   let baselines: number[];
   try {
     baselines = PROBE_GENERICS.map((generic) => probeWidth(ctx, `72px ${generic}`));
   } catch {
     return [];
   }
-  return withoutAliases(ctx, families.filter((family) => isInstalled(ctx, baselines, family)));
+  return withoutAliases(ctx, candidates.filter((family) => isInstalled(ctx, baselines, family)));
 }
 
 /** The families {@link registerAvailableFonts} enrolled, in the order given, and the release of their holds. */
@@ -136,8 +158,11 @@ export function registerAvailableFonts(
  * Resolves the families that gained outlines; rejects where the API is absent or the user refuses.
  */
 export async function enableMachineFontOutlines(): Promise<readonly string[]> {
+  const generation = outlineGeneration;
   const held = await holdMachineFontOutlines();
-  machineOutlineReleases.push(held.release);
+  // Switched off while the permission or the font files were awaited: the faces are not kept.
+  if (generation !== outlineGeneration) held.release();
+  else machineOutlineReleases.push(held.release);
   return held.result.families;
 }
 
@@ -148,6 +173,8 @@ export function holdMachineFontOutlines(): Promise<HeldLocalFontOutlines> {
 
 /** The releases of the faces each {@link enableMachineFontOutlines} call registered. */
 const machineOutlineReleases: (() => void)[] = [];
+/** Moved on by each {@link disableMachineFontOutlines}, so an enable still pending when it ran keeps nothing. */
+let outlineGeneration = 0;
 
 /** The families a `registerCanvasFont` call enrolled, leaving out those the `'canvas'` fallback policy enrolled on a
  *  miss, whose enrollment can lapse. */
@@ -156,7 +183,9 @@ function explicitFamilies(): string[] {
 }
 
 /** Return the families {@link enableMachineFontOutlines} upgraded to distance fields: every outline face it
- *  registered that nothing else holds. A face the app or `enableLocalFontOutlines` registered stays. */
+ *  registered that nothing else holds, including those of a call still pending, which it releases when it resolves.
+ *  A face the app or `enableLocalFontOutlines` registered stays. */
 export function disableMachineFontOutlines(): void {
+  outlineGeneration++;
   for (const release of machineOutlineReleases.splice(0)) release();
 }

@@ -98,7 +98,8 @@ export interface SidebarSection extends AppearanceProps {
   undockAs?: 'tile' | 'floating';
   /** Controls drawn in the section's title bar, after the title. They act on the body, so they are hidden while it is folded. */
   actions?: ReactNode;
-  /** Take the pane's spare height and hold the body to it, so the body scrolls a part of itself under the rest. */
+  /** Take the pane's spare height and hold the body to it. A body with a bounded scroller of its own (`flex: 1 1 0;
+   *  min-height: 0; overflow-y: auto`) fits that box and scrolls that part; a body with none scrolls whole. */
   fill?: boolean;
   body: ReactNode;
 }

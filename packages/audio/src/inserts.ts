@@ -3,13 +3,16 @@ import { nextStep } from './insertPlan';
 import { checkSpan } from './param';
 import { createInsertPump } from './insertPump';
 import { createInsertRoute } from './insertRoute';
-import { buildSlot, retireSlot, writeBypass, type Slot } from './insertSlot';
+import { runEach } from './graph/wrapper';
+import { buildSlot, claimEndpoints, endpointsFree, retireSlot, writeBypass, type Slot } from './insertSlot';
 
 /**
  * Anything with an input and an output node can sit in an insert slot: one of
  * the built-ins (`createFilterEffect` and the rest), or a pair of nodes of your
  * own — `{ input: shaper, output: shaper }` for a single node. Several nodes
- * between the two are fine too. An effect goes in one slot, once.
+ * between the two are fine too. An effect goes in one slot, once, and a node is
+ * in one slot at a time: an effect whose input or output another slot still
+ * holds, in any chain, is refused until that slot has left the graph.
  */
 export interface InsertEffect {
   readonly input: AudioNode;
@@ -48,7 +51,8 @@ export interface InsertAddOptions {
  * crossfade at a time, and `settled()` resolves once it has caught up.
  */
 export interface InsertChain {
-  /** Throws once the bus graph is disposed. */
+  /** Throws once the bus graph is disposed, on an effect already added, and on one whose input or output node a slot
+   *  in any chain still holds. */
   add(effect: InsertEffect, opts?: InsertAddOptions): InsertSlot;
   slots(): InsertSlot[];
   clear(): void;
@@ -101,27 +105,34 @@ export function createInsertChain(
   };
   const order: Slot[] = [];
   let disposed = false;
+  let moves = 0;
 
   const fade = (): number => (ctx.state === 'running' ? fadeMs : 0);
   const route = createInsertRoute(ctx, head, tail);
-  const { pump, settled, stop, release } = createInsertPump(
+  const { pump, settled, hold, stop, release } = createInsertPump(
     ctx, timers, fade, () => nextStep(order, route.live), route.begin,
   );
 
   const slotOf = (effect: InsertEffect, bypassed: boolean): Slot => {
-    const s: Slot = { effect, bypassed, removed: false, nodes: null, handle: null as never };
+    const s: Slot = { effect, bypassed, removed: false, moved: 0, nodes: null, handle: null as never };
     s.handle = {
       effect,
       bypass(on) {
         if (s.bypassed === on) return;
         s.bypassed = on;
-        writeBypass(ctx, s, fade());
+        const ms = fade();
+        writeBypass(ctx, s, ms);
+        // A slot in the graph crossfades its wet and dry; `settled()` waits for that ramp too.
+        if (s.nodes && ms > 0) hold(ctx.currentTime + ms / 1000);
       },
       bypassed: () => s.bypassed,
       moveTo(index) {
         const from = order.indexOf(s);
         if (from < 0) return;
         const to = clampIndex(index, order.length - 1);
+        if (to === from) return;
+        moves += 1;
+        s.moved = moves;
         order.splice(from, 1);
         order.splice(to, 0, s);
         pump();
@@ -132,8 +143,8 @@ export function createInsertChain(
         order.splice(at, 1);
         s.removed = true;
         // `nextStep` only finds a removed slot in the graph; one that is out of it has no later step to dispose it.
-        if (!route.holds(s)) retireSlot(s);
-        pump();
+        // Its dispose hook is the caller's code: one that throws must not skip the pump.
+        runEach([() => { if (!route.holds(s)) retireSlot(s); }, pump], (f) => f());
       },
       index: () => order.indexOf(s),
     };
@@ -145,18 +156,23 @@ export function createInsertChain(
       if (disposed || used.has(effect)) {
         throw new Error(`@weasel-js/audio: ${disposed ? 'the insert chain is disposed' : 'that effect is already in an insert slot'}`);
       }
+      if (!endpointsFree(effect)) {
+        throw new Error('@weasel-js/audio: that effect\'s input or output node is already in an insert slot');
+      }
       const at = clampIndex(addOpts.index ?? order.length, order.length);
       const s = slotOf(effect, addOpts.bypassed ?? false);
       // Wired before anything is committed: an effect that cannot be wired leaves the chain as it was.
       buildSlot(ctx, s);
       used.add(effect);
+      claimEndpoints(effect);
       order.splice(at, 0, s);
       pump();
       return s.handle;
     },
     slots: () => order.map((s) => s.handle),
+    // Every slot is removed even past an effect whose dispose throws; then the first error is rethrown.
     clear() {
-      for (const s of [...order]) s.handle.remove();
+      runEach([...order], (s) => s.handle.remove());
     },
     settled,
   };
@@ -170,8 +186,11 @@ export function createInsertChain(
       const held = route.drop();
       const gone = new Set([...held.live, ...order, ...(held.leaving ? [held.leaving] : [])]);
       order.length = 0;
-      for (const s of gone) retireSlot(s);
-      release();
+      try {
+        runEach(gone, retireSlot);
+      } finally {
+        release();
+      }
     },
   };
 }

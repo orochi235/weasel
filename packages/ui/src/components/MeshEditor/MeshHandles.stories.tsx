@@ -48,11 +48,7 @@ export const SharedSeam: Story = {
   render: (args) => (
     <Live
       {...args}
-      initial={meshFromStops([
-        { offset: 0, color: '#000000ff' },
-        { offset: 0.5, color: '#888888ff' },
-        { offset: 1, color: '#ffffffff' },
-      ])}
+      initial={meshFromStops({ stops: ['#000000ff', '#888888ff', '#ffffffff'] })}
     />
   ),
 };

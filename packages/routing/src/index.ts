@@ -145,7 +145,7 @@ export { actionSettingsParams, readActionSettings } from './interactions/actions
 export type { ActionSettings, ActionSettingsState } from './interactions/actions/actionSettings';
 export type { GestureWhere, LastOperation, LastOperationStore, SelectionSnapshotDep } from './interactions/actions/lastOperation';
 export type { ActionItem } from './interactions/actions/actionItems';
-export { actionItemShortcuts, actionShortcuts, keySpecShortcut } from './interactions/actions/actionShortcuts';
+export { actionItemShortcuts, actionShortcuts, keySpecShortcut, keySpecShortcuts } from './interactions/actions/actionShortcuts';
 export type { ActionShortcut } from './interactions/actions/actionShortcuts';
 export { actionsTagged, taggedActionItems, matchActionItem } from './interactions/actions/actionTags';
 // Both a const table and the union of its values, under one name.
@@ -241,7 +241,7 @@ export type { AssemblyInputs } from './contributions/assemble';
 export { mergeContributions } from './contributions/merge';
 export { createModeMachineShortcuts, createModeShortcutsContribution, modeShortcutSpec } from './contributions/modeShortcuts';
 export type { ModeMachineShortcutsOptions, ModeShortcutHandlers } from './contributions/modeShortcuts';
-export { captureGesture, captureKey, createKeymapStack, describeGesture, describeKeymap, KEYMAP_HOLD, createKeymapContribution, keymapLeaderBindingId, keymapLeaderId, keymapActionShortcuts, keymapShortcuts } from './keymaps';
+export { captureGesture, captureKey, createKeymapStack, describeGesture, describeKeymap, KEYMAP_HOLD, createKeymapContribution, keymapLeaderBindingId, keymapLeaderId, keymapActionShortcuts, keymapShortcuts, perKeycap, runnableBindings } from './keymaps';
 export type { CaptureGestureOptions, CaptureKeyOptions, CaptureKind, CapturedSpec, DescribeKeymapOptions, KeymapDef, KeymapDescription, KeymapRow, KeymapStack, KeymapUnbound, KeymapVerdict, OpenKeymap } from './keymaps';
 
 // ─── tools ────────────────────────────────────────────────────────────────

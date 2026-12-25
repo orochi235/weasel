@@ -214,8 +214,8 @@ describe('sectionTree, sections inside a group', () => {
     sectionTree(resolved, config);
     sectionTree(resolved, config);
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
-      '[labkit] "Pump" (pump) repeats its heading "Pumping". It is drawn in the heading instead; mark it .heading() to say so, or give it a label of its own.',
-      '[labkit] "Fill" (tank.fill) repeats its heading "Filling". It is drawn in the heading instead; mark it .heading() to say so, or give it a label of its own.',
+      '[labkit] "Pump" (pump) repeats its heading "Pumping". Give it a label of its own.',
+      '[labkit] "Fill" (tank.fill) repeats its heading "Filling". Give it a label of its own.',
     ]);
     warn.mockRestore();
   });
@@ -228,8 +228,8 @@ describe('sectionTree, sections inside a group', () => {
         pump: f.boolean(true).label('Running').heading().section('Pumping'),
         tank: f
           .group({
-            fill: f.boolean(true).label('Fill').section('Filling'),
-            level: f.number(1).label('Level').section('Filling'),
+            filling: f.boolean(true).label('Fill').section('Fill'),
+            level: f.number(1).label('Level').section('Fill'),
             open: f.boolean(false).label('Open').heading(),
           })
           .label('Tank'),
@@ -238,14 +238,14 @@ describe('sectionTree, sections inside a group', () => {
     const { group } = sectionTree(resolved, {
       pump: true,
       rate: 1,
-      tank: { fill: true, level: 1, open: false },
+      tank: { filling: true, level: 1, open: false },
     });
     const pumping = groupAt(group, 'pumping');
     expect(pumping.children.pump).toMatchObject({ heading: true });
     expect(pumping.children.rate).not.toMatchObject({ heading: true });
     const tank = groupAt(group, 'tank');
     expect(tank.children.open).toMatchObject({ heading: true });
-    expect(groupAt(tank, 'filling').children.fill).toMatchObject({ heading: true });
+    expect(groupAt(tank, 'fill').children.filling).toMatchObject({ heading: true });
     warn.mockRestore();
   });
 
@@ -257,13 +257,13 @@ describe('sectionTree, sections inside a group', () => {
         fill: f
           .boolean(true)
           .label('Fill')
-          .section('Filling')
+          .section('Fill')
           .render(() => null),
       }),
     );
     const { group } = sectionTree(resolved, { fill: true, rate: 1 });
     expect(groupAt(group, 'pumping').children.rate).not.toMatchObject({ heading: true });
-    expect(groupAt(group, 'filling').children.fill).not.toMatchObject({ heading: true });
+    expect(groupAt(group, 'fill').children.fill).not.toMatchObject({ heading: true });
     warn.mockRestore();
   });
 

@@ -25,14 +25,16 @@ export interface TableMoves {
   move(row: number, share: readonly number[]): RowMove;
   beside(row: number, value: readonly number[] | null): void;
   /** Adds the moves in `columns` to their rows, by how much `cover` of the rows' holds leaves
-   *  of them, and what waits beside the holds. A row whose `stamp` is not `pass` has nothing
-   *  in `shown` from this pass yet, and is put at its committed value and `delta` first. */
+   *  of them, and what waits beside the holds of the rows `owns` answers for. A row whose
+   *  `stamp` is not `pass` has nothing in `shown` from this pass yet, and is put at its
+   *  committed value and `delta` first. */
   add(
     shown: ShownArray, committed: Float64Array, delta: Float64Array | null, cover: Float64Array | null,
-    columns: LaneColumns | null, stamp: PassStamps, pass: number,
+    columns: LaneColumns | null, stamp: PassStamps, pass: number, owns: (row: number) => boolean,
   ): void;
-  /** Pushes onto `out` each row `add` wrote from `columns` and what waits beside the holds. */
-  rowsOf(columns: LaneColumns | null, out: number[]): void;
+  /** Pushes onto `out` each row `add` wrote from `columns` and what waits beside the holds of
+   *  the rows `owns` answers for. */
+  rowsOf(columns: LaneColumns | null, out: number[], owns: (row: number) => boolean): void;
 }
 
 export function createTableMoves(n: number): TableMoves {
@@ -91,7 +93,7 @@ export function createTableMoves(n: number): TableMoves {
       if (value) besides.set(row, value);
       else besides.delete(row);
     },
-    add(shown, committed, delta, cover, columns, stamp, pass) {
+    add(shown, committed, delta, cover, columns, stamp, pass, owns) {
       if (columns) {
         const { cols, tags, count } = columns;
         const whole = !cover && dimmed === 0;
@@ -114,6 +116,7 @@ export function createTableMoves(n: number): TableMoves {
         }
       }
       for (const [row, value] of besides) {
+        if (!owns(row)) continue;
         // A row this pass has not written starts from its committed value and what its holds add.
         const fresh = stamp[row] !== pass;
         stamp[row] = pass;
@@ -124,9 +127,9 @@ export function createTableMoves(n: number): TableMoves {
         }
       }
     },
-    rowsOf(columns, out) {
+    rowsOf(columns, out, owns) {
       if (columns) for (let j = 0; j < columns.count; j++) out.push(rowOf[columns.tags[j]!]!);
-      for (const row of besides.keys()) out.push(row);
+      for (const row of besides.keys()) if (owns(row)) out.push(row);
     },
   };
 }

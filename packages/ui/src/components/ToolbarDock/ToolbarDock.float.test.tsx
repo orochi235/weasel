@@ -5,6 +5,7 @@ import { Bar, type BarOrientation } from '../Bar';
 import { barNodeChildren } from '../PrefsBar';
 import { ToolbarDock } from './ToolbarDock';
 import { useDockHandle } from './dockContext';
+import { rowSlots } from './dockDrop';
 import type { DockBar, DockSpec, ToolbarLayout } from './layout';
 
 // jsdom lays nothing out. The dock is 800 x 600. The top dock stacks rows 30 px deep from y 0 and the bottom one from
@@ -30,7 +31,7 @@ beforeAll(() => {
     if (!row) return rect(0, cross, 600, 30 * rows);
     const i = Number(row.getAttribute('data-dock-row'));
     if (this === row) return rect(0, cross + 30 * i, 600, 30);
-    const j = Array.from(row.children).indexOf(this);
+    const j = rowSlots(row).indexOf(this as HTMLElement);
     return rect(100 * j, cross + 30 * i, 100, 30);
   };
   globalThis.ResizeObserver = class {
@@ -238,6 +239,21 @@ describe('a floating bar', () => {
     expect(document.querySelector('[data-dock-empty]')).toBeNull();
   });
 
+  it('docks on a strip reached by the drag’s one move', () => {
+    const onChange = setup(start([['view']], afloat));
+    press(handle('File'), [350, 215], [[400, 590]]);
+    expect(document.querySelector('[data-dock-empty="bottom"]')).toHaveAttribute('data-dock-drop', 'row');
+    release([400, 590]);
+    expect(onChange.mock.calls[0]![0].docks).toEqual({ top: [['view']], bottom: [['file']] });
+  });
+
+  it('docks on a strip where a release that is itself the drag lets go', () => {
+    const onChange = setup(start([['view']], afloat));
+    press(handle('File'), [350, 215], []);
+    release([400, 590]);
+    expect(onChange.mock.calls[0]![0].docks).toEqual({ top: [['view']], bottom: [['file']] });
+  });
+
   it('docks on the strip a drag shows along a dock whose bars all draw nothing, keeping their place', () => {
     const onChange = setup(start([['view']], afloat, [['ghost']]));
     press(handle('File'), [350, 215], [[350, 250], [400, 590]]);
@@ -313,6 +329,15 @@ describe('Alt+Enter on a handle', () => {
     expect(onChange.mock.calls[1]![0]).toEqual({ docks: { top: [['view'], ['shape', 'file']], bottom: [] }, floating: {} });
     expect(document.activeElement).toBe(handle('File'));
     expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar docked, top dock, row 2, position 2 of 2');
+  });
+
+  it('docks after the last start bar of the row, a hidden one included', () => {
+    const later = vi.fn<(l: ToolbarLayout) => void>();
+    const initial = start([['view', 'ghost']], { file: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } });
+    render(<Held initial={initial} offered={[bars[0]!, bars[1]!, bars[4]!]} onChange={later} />);
+    key(handle('File'));
+    expect(later.mock.calls[0]![0].docks.top).toEqual([['view', 'ghost', 'file']]);
+    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar docked, top dock, row 1, position 2 of 2');
   });
 
   it('docks into the first dock of the bar’s own list, not the first declared', () => {

@@ -1,7 +1,7 @@
 /**
  * `parseBmFont` over atlas documents with any field missing, of the wrong type, non-finite, or null, chars and
- * kernings included: it refuses a document with its own error, naming the field, or reads one whose every glyph and
- * kerning layout reads is a finite number, every glyph on page 0, indexed by code point as the document gives it.
+ * kernings included: it refuses a document with its own error, naming the field, or reads one whose common metrics
+ * and every glyph and kerning layout reads are finite numbers, every glyph on page 0, indexed by code point as the document gives it.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -45,6 +45,7 @@ describe('parseBmFont, property', () => {
         return t.count('refused');
       }
       t.count('read');
+      expect(Number.isFinite(font.common.lineHeight) && Number.isFinite(font.common.base)).toBe(true);
       for (const ch of font.chars) {
         for (const k of CHAR_FIELDS) expect(Number.isFinite(ch[k])).toBe(true);
         expect(ch.page).toBe(0);

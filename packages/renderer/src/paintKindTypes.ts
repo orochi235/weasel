@@ -1,6 +1,6 @@
 /** The types a paint kind's draw half is written against: `paintKinds.ts` registers them. */
 
-import type { ColorSpace, Paint, PaintUnits, GradStop } from '@weasel-js/paint';
+import type { ColorRamp, Paint, PaintUnits } from '@weasel-js/paint';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import type { GpuTexture } from './gpu/types';
 import type { ProgramSource, ShaderUniform } from './shaders/registerProgram';
@@ -75,16 +75,16 @@ export interface PaintBindContext {
    *  frames of one renderer, so it is the key for a kind's texture cache. */
   readonly resources: PaintResources;
   /**
-   * Bake a stop ramp into the frame's ramp atlas and return the atlas and the
+   * Bake a ramp into the frame's ramp atlas and return the atlas and the
    * `v` the ramp's own row sits at — every ramp in a frame shares one
    * texture, so a paint must sample at the returned `v` and not at a constant.
    * Its texels are premultiplied, as `createTexture`'s are.
    *
-   * `space` is the blend the stops are baked through, defaulting to `'rgb'`.
-   * It is part of the atlas key, so the same stops under two spaces take two
-   * rows rather than colliding.
+   * A gradient paint is a ramp as it is. Two ramps that blend differently, by
+   * `interpolate`, `hue`, or a stop's `ease`, take a row each. Throws naming a
+   * color it cannot read, such as a `var()`.
    */
-  ramp(stops: GradStop[], space?: ColorSpace): { readonly texture: PaintTexture; readonly v: number };
+  ramp(ramp: ColorRamp): { readonly texture: PaintTexture; readonly v: number };
   /**
    * A `width × height` texture of premultiplied RGBA8 texels, its first row
    * sampled at `v = 0`, bilinear and clamped. It lives until `deleteTexture`,

@@ -1,26 +1,27 @@
 import { useState } from 'react';
-import { isByAxis, parseTokenValue, serializeTokenValue, type ThemeDefinition, type TokenValue } from '@weasel-js/theme';
+import { isByAxis, serializeTokenValue, type ThemeDefinition, type TokenValue } from '@weasel-js/theme';
+import type { ThemeReferenceError } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Input } from '@weasel-js/ui/components/Input';
 import styles from './ThemeEditor.module.css';
-import { keepNumberness, removePin, setPin, textTypeOf } from './theme/model';
+import { removePin, setPin, textTypeOf, tokenValueFromText } from './theme/model';
 
 export interface PinRepairProps {
   readonly draft: ThemeDefinition;
-  /** Why the draft does not derive, in the engine's words. */
-  readonly error: string;
+  /** The reference the engine could not follow, naming the tokens at fault; null for any other failure, which marks no pin. */
+  readonly fault: Pick<ThemeReferenceError, 'scope' | 'members'> | null;
   readonly onChange: (next: ThemeDefinition, key: string, label?: string) => void;
 }
 
 const isList = (v: unknown): v is readonly (string | number)[] =>
   Array.isArray(v) && v.every((x) => typeof x === 'string' || typeof x === 'number');
 
-/** A token value as text and back: a number stays one, a list keeps its type's spelling. */
+/** A token value as text and back, through the app's one conversion from typed text: a number stays one, a pin
+ *  declared a number becomes one, and a list keeps its type's spelling. */
 function edit(value: unknown, type: unknown): { text: string; parse: (text: string) => TokenValue } | null {
-  if (typeof value === 'string' || typeof value === 'number') return { text: String(value), parse: (text) => keepNumberness(text, value) };
-  if (!isList(value)) return null;
-  const t = textTypeOf(type, value);
-  return { text: serializeTokenValue(t, value), parse: (text) => parseTokenValue(t, text) };
+  if (typeof value !== 'string' && typeof value !== 'number' && !isList(value)) return null;
+  const declared = typeof type === 'string' ? type : undefined;
+  return { text: serializeTokenValue(textTypeOf(type, value), value), parse: (text) => tokenValueFromText(declared, text, value) };
 }
 
 /** A pin's value, bare or under `value`, as text; null for one that varies by axis or holds no token value. */
@@ -32,38 +33,41 @@ function plain(pin: unknown): { text: string; write: (text: string) => unknown }
   return inner && { text: inner.text, write: (text) => ({ ...(pin as object), value: inner.parse(text) }) };
 }
 
-/** Whether `error` names `ref` whole: `accent` is not named by `accent-fg`, nor `fg` by `seeds.fg`. */
-const mentions = (error: string, ref: string): boolean =>
-  new RegExp(`(?<![\\w.-])${ref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-]|\\.\\w)`).test(error);
-
-/** Whether the error names something this pin refers to: `{nope}` in the value, `nope` in the message. A reference
- *  to another of the draft's pins is not it: the error names the pin at fault too, and others refer to that one. */
-const named = (text: string, error: string, pins: ReadonlySet<string>): boolean =>
-  [...text.matchAll(/\{([^{}]+)\}/g)].some(([, ref]) => !pins.has(ref!) && mentions(error, ref!));
+/** Whether the pin on `token` is at fault: the owner of the dangling reference, or a member of the cycle. A semantic
+ *  at fault is not a pin, though it may share a pin's name. */
+const atFault = (token: string, fault: PinRepairProps['fault']): boolean => fault?.scope === 'token' && fault.members.includes(token);
 
 interface Typing {
   readonly text: string;
   readonly write: (text: string) => unknown;
-  readonly wrote: string;
+  /** The pin the edit began on, as JSON. */
+  readonly began: string;
 }
 
-/** A pin's field: the typed text stays as typed, and each keystroke converts against the value the edit began from, so
- *  `0.` on the way to `0.5`, or `Inter, ` on the way to a second family, is not redrawn from the value it parses to. */
+/**
+ * A pin's field. The typed text stays local and is written once, when the edit settles on Enter or blur, converted
+ * against the value the edit began from: a half-typed value (`{nop` on the way to `{nope}`, `0.` on the way to `0.5`)
+ * would otherwise reach the draft, which may derive and close this screen under the typing, and every keystroke would be
+ * a history step. Escape puts the pin's text back, and an unchanged field writes nothing.
+ */
 function PinField({ token, pin, value, onWrite }: { token: string; pin: unknown; value: NonNullable<ReturnType<typeof plain>>; onWrite: (pin: unknown) => void }) {
   const [typing, setTyping] = useState<Typing | null>(null);
-  // Typing only holds while the pin is still what it wrote: an undo, or any other write, shows the pin again.
-  const live = typing !== null && typing.wrote === JSON.stringify(pin) ? typing : null;
+  // Typing only holds while the pin is still the one it began on: an undo, or any other write, shows the pin again.
+  const live = typing !== null && typing.began === JSON.stringify(pin) ? typing : null;
+  const settle = () => {
+    setTyping(null);
+    if (live && live.text !== value.text) onWrite(live.write(live.text));
+  };
   return (
     <Input
       aria-label={token}
       value={live?.text ?? value.text}
-      onChange={(text) => {
-        const write = live?.write ?? value.write;
-        const next = write(text);
-        setTyping({ text, write, wrote: JSON.stringify(next) });
-        onWrite(next);
+      onChange={(text) => setTyping({ text, write: live?.write ?? value.write, began: live?.began ?? JSON.stringify(pin) })}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') settle();
+        else if (e.key === 'Escape') setTyping(null);
       }}
-      onBlur={() => setTyping(null)}
+      onBlur={settle}
     />
   );
 }
@@ -74,12 +78,11 @@ function PinField({ token, pin, value, onWrite }: { token: string; pin: unknown;
  * pins the error names come first. No derived theme is needed to draw this,
  * which is the point: the layers proper cannot open without one.
  */
-export function PinRepair({ draft, error, onChange }: PinRepairProps) {
-  const pins = new Set(Object.keys(draft.pins ?? {}));
+export function PinRepair({ draft, fault, onChange }: PinRepairProps) {
   const rows = Object.entries(draft.pins ?? {})
     .map(([token, pin]) => {
       const value = plain(pin);
-      return { token, pin, value, byAxis: isByAxis(pin), suspect: value !== null && named(value.text, error, pins) };
+      return { token, pin, value, byAxis: isByAxis(pin), suspect: atFault(token, fault) };
     })
     .sort((a, b) => Number(b.suspect) - Number(a.suspect));
   if (rows.length === 0) return null;
@@ -101,7 +104,12 @@ export function PinRepair({ draft, error, onChange }: PinRepairProps) {
               />
             )}
             {suspect && <span className={styles.repairNote}>named in the error</span>}
-            <Button size="sm" aria-label={`Remove pin ${token}`} onClick={() => onChange(removePin(draft, token), `unpin:${token}`, `Reset ${token}`)}>
+            <Button
+              size="sm"
+              // Keeps focus in a field being typed in, which a press would blur and so settle, maybe closing this screen
+              // before the click lands; the pin goes, typing and all.
+              onMouseDown={(e) => e.preventDefault()}
+              aria-label={`Remove pin ${token}`} onClick={() => onChange(removePin(draft, token), `unpin:${token}`, `Reset ${token}`)}>
               Remove
             </Button>
           </li>

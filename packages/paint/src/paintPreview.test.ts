@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { sampleGradientStops } from './gradient';
 import { solid } from './paintDefaults';
 import { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
-import type { Paint } from './paint';
+import type { GradStop, Paint } from './paint';
+import { BLENDS, brightStops, FAR_PLACES, HARD_PAIRS, HUGE_EASES, maxDiff, NAMED_EASES, ROUGH_EASES, worstApart } from './pbt.fixture';
+import { colorSampler, sampleColorRamp } from './ramp';
+import { isPolar } from './colorSpaces';
 
 const STOPS = [
   { offset: 0, color: '#ff0000ff' },
@@ -21,7 +23,7 @@ describe('paintPreviewCss', () => {
       kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
       stops: STOPS, units: 'bounds', opacity: 0.25,
     });
-    expect(css).toMatch(/^linear-gradient\(90\.0deg, color-mix\(in srgb, #ff0000 25%, transparent\) 0\.0%, /);
+    expect(css).toMatch(/^linear-gradient\(90\.0deg, color-mix\(in srgb, #ff0000 25%, transparent\) 0%, /);
   });
 
   it('has nothing to show for absence or for a pattern', () => {
@@ -87,6 +89,91 @@ describe('paintPreviewCss', () => {
     expect(css).toMatch(/^conic-gradient\(from 90\.0deg at 50\.0% 50\.0%, /);
   });
 
+  it('bakes in the hue direction and the easings, a step kept hard', () => {
+    const preview = (extra: object, stop: object = {}) => paintPreviewCss({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds', interpolate: 'hsl', stops: [STOPS[0], { ...STOPS[1], ...stop }], ...extra,
+    } as Paint)!;
+    expect(preview({})).toContain('#ff00ff 50%');
+    expect(preview({ hue: 'longer' })).toContain('#00ff00 50%');
+    expect(preview({ interpolate: 'rgb' }, { ease: { steps: 5 } })).toMatch(/#ff0000 20%, #cc0033 20%/);
+  });
+
+  it('keeps a step hard at either end of the strip', () => {
+    const preview = (ease: GradStop['ease']) => paintPreviewCss({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds',
+      stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff', ease }],
+    })!;
+    expect(preview({ steps: 2 })).toMatch(/^linear-gradient\(90\.0deg, #000000 0%, .*, #808080 95\.8333333333%, #808080 100%, #ffffff 100%\)$/);
+    expect(preview({ steps: 2, jump: 'start' })).toMatch(/^linear-gradient\(90\.0deg, #000000 0%, #808080 0%, #808080 4\.16666666667%, .*, #ffffff 100%\)$/);
+  });
+
+  it('follows an easing with more corners than it takes even samples', () => {
+    const at = (css: string, place: string) => new RegExp(`#(\\w\\w)\\w{4} ${place}%`).exec(css)?.[1];
+    const css = paintPreviewCss({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds',
+      stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff', ease: { linear: Array.from({ length: 51 }, (_, i) => i % 2) } }],
+    })!;
+    expect([at(css, '2'), at(css, '4'), at(css, '6'), at(css, '98')]).toEqual(['ff', '00', 'ff', 'ff']);
+  });
+
+  it('places its stops finely enough for an easing that turns 126 times', () => {
+    const stops = [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff', ease: { linear: Array.from({ length: 128 }, (_, i) => i % 2) } }];
+    const css = paintPreviewCss({ kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds', stops })!;
+    const drawn = [...css.matchAll(/(#\w{6}) ([\d.e-]+)%/g)].map(([, color, place]) => ({ offset: Number(place) / 100, color: color! }));
+    const [want, got] = [colorSampler({ stops }), colorSampler({ stops: drawn })];
+    for (let i = 0; i <= 2000; i++) expect(maxDiff(got(i / 2000), want(i / 2000)), `at ${i / 2000}`).toBeLessThan(1 / 255);
+  });
+
+  const drawn = (stops: readonly unknown[], fields: object = {}): GradStop[] => {
+    const css = paintPreviewCss({ kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds', stops, ...fields } as Paint)!;
+    return [...css.matchAll(/(#[0-9a-f]{6,8}) ([\d.e-]+)%/g)].map(([, color, place]) => ({ offset: Number(place) / 100, color: color! }));
+  };
+
+  it('follows every easing, space, and hue direction to within 2 of 255 levels', () => {
+    const over: string[] = [];
+    for (const [a, b] of HARD_PAIRS) for (const blend of BLENDS) for (const ease of [undefined, ...NAMED_EASES, ...ROUGH_EASES]) {
+      const ramp = { ...blend, stops: [{ offset: 0, color: a }, { offset: 0.5, color: b, ease }, { offset: 0.52, color: a, ease }] };
+      const stops = drawn(ramp.stops, blend);
+      const worst = worstApart(colorSampler({ stops }), colorSampler(ramp), stops.map((s) => s.offset), 300);
+      if (worst > 2) over.push(`${worst.toFixed(2)} ${a} ${b} ${blend.interpolate} ${blend.hue} ${JSON.stringify(ease)}`);
+    }
+    expect(over).toEqual([]);
+  }, 60_000);
+
+  it.each([[16, 'oklch', 'longer'], [24, 'oklch', 'longer'], [40, 'oklch', 'longer'], [40, 'oklch', 'shorter'], [40, 'oklab', 'shorter'], [40, 'hsl', 'longer']] as const)('follows %i stops in %s, %s, to within 2 of 255 levels', (count, interpolate, hue) => {
+    for (const seed of [1, 2, 3]) {
+      const ramp = { interpolate, hue, stops: brightStops(count, seed) };
+      const stops = drawn(ramp.stops, ramp);
+      expect(worstApart(colorSampler({ stops }), colorSampler(ramp), stops.map((s) => s.offset), 2000)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('draws stops however far past its ends, in as many stops as any', () => {
+    for (const [from, to] of FAR_PLACES) for (const ease of [undefined, 'ease-in', { steps: 3 }] as const) {
+      const ramp = { interpolate: 'oklab' as const, stops: [{ offset: from, color: '#ff0000' }, { offset: to, color: '#0000ff', ease }] };
+      const stops = drawn(ramp.stops, ramp);
+      expect(stops.length).toBeLessThan(200);
+      expect(worstApart(colorSampler({ stops }), colorSampler(ramp))).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('draws an easing with the largest numbers there are', () => {
+    for (const ease of HUGE_EASES) for (const blend of BLENDS) {
+      const stops = drawn([STOPS[0], { ...STOPS[1], ease }], blend);
+      expect(stops.length).toBeGreaterThan(20);
+      // An easing thousands of times past a color turns a hue thousands of times around, which no list of stops can show.
+      if (!isPolar(blend.interpolate)) expect(worstApart(colorSampler({ stops }), colorSampler({ ...blend, stops: [STOPS[0]!, { ...STOPS[1]!, ease }] }))).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('shows an easing held in a typed array, a Set, or with a jump there is none of, as the one it draws', () => {
+    const eased = (ease: unknown) => drawn([STOPS[0], { ...STOPS[1], ease }]);
+    expect(eased({ linear: new Float32Array([0, 0.25, 1]) })).toEqual(eased({ linear: [0, 0.25, 1] }));
+    expect(eased({ linear: new Set([0, 0.2, 1]) })).toEqual(eased({ linear: [0, 0.2, 1] }));
+    expect(eased({ linear: [0, new Set([0.2, 0.5]), 1] })).toEqual(eased({ linear: [0, [0.2, 0.5], 1] }));
+    expect(eased({ steps: 2, jump: 2n })).toEqual(eased({ steps: 2 }));
+  });
+
   it('bakes the blend space into the stops rather than leaving it to CSS', () => {
     const rgb = paintPreviewCss({
       kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
@@ -99,10 +186,10 @@ describe('paintPreviewCss', () => {
     expect(lch).not.toBe(rgb);
     // Both ends agree; the middle is where the spaces part.
     for (const css of [lch, rgb]) {
-      expect(css).toContain('#ff0000 0.0%');
-      expect(css).toContain('#0000ff 100.0%');
+      expect(css).toContain('#ff0000 0%');
+      expect(css).toContain('#0000ff 100%');
     }
-    expect(lch).toContain('50.0%');
+    expect(lch).toContain(' 50%');
   });
 });
 
@@ -115,7 +202,7 @@ describe('a gradient preview\'s hard transitions', () => {
         { offset: 0.5, color: '#0000ffff' }, { offset: 1, color: '#0000ffff' },
       ],
     });
-    expect(css).toMatch(/#ff0000\w* 50\.0%, #0000ff\w* 50\.0%/);
+    expect(css).toMatch(/#ff0000\w* 50%, #0000ff\w* 50%/);
   });
 });
 
@@ -125,6 +212,11 @@ describe('sampledCssStops', () => {
 
   it('reads a break from both sides, so a jump between samples stays a hard edge', () => {
     expect(sampledCssStops(jump, 2, pos, [0.3])).toBe('red 0, red 0.3, blue 0.3, blue 0.5, blue 1');
+  });
+
+  it('keeps a jump at either end, and reads no place outside the ramp', () => {
+    const ends = (t: number) => (t < 0 || t > 1 ? 'outside' : t === 0 ? 'red' : t === 1 ? 'blue' : 'gray');
+    expect(sampledCssStops(ends, 2, pos, [0, 1])).toBe('red 0, gray 0, gray 0.5, gray 1, blue 1');
   });
 
   it('places one stop at a break the ramp is smooth through, and none for a break at an end', () => {
@@ -142,8 +234,13 @@ describe('paintChipColor', () => {
     const ramp = (interpolate?: 'oklch') => ({
       kind: 'linear-gradient' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops, ...(interpolate ? { interpolate } : {}),
     });
-    expect(paintChipColor(ramp('oklch'))).toBe(sampleGradientStops(stops, 0.5, 'oklch'));
+    expect(paintChipColor(ramp('oklch'))).toBe(sampleColorRamp(ramp('oklch'), 0.5));
     expect(paintChipColor(ramp('oklch'))).not.toBe(paintChipColor(ramp()));
+  });
+
+  it('samples a chip the way its hue goes', () => {
+    const paint: Paint = { kind: 'radial-gradient', center: { x: 0, y: 0 }, radius: 1, stops: STOPS, interpolate: 'hsl', hue: 'longer' };
+    expect(paintChipColor(paint)).toBe('#00ff00');
   });
 
   it('fades the chip by the paint\'s opacity', () => {

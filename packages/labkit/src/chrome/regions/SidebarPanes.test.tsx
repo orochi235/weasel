@@ -95,8 +95,10 @@ describe('<SidebarPanes>', () => {
       />,
     );
     const seam = container.querySelector('[role="separator"]') as HTMLElement;
-    seam.focus();
-    seam.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    act(() => {
+      seam.focus();
+      seam.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
     expect(onHeightChange).toHaveBeenCalledWith('a', 208);
   });
 
@@ -146,8 +148,10 @@ describe('<SidebarPanes>', () => {
     );
     const seam = screen.getByRole('separator', { name: 'resize Checks' });
     expect(seam.getAttribute('aria-disabled')).toBeNull();
-    seam.focus();
-    seam.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    act(() => {
+      seam.focus();
+      seam.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
     expect(setSectionCollapsed).toHaveBeenCalledWith('b', false);
     expect(container.querySelectorAll('[role="separator"][aria-disabled="true"]')).toHaveLength(0);
   });
@@ -163,8 +167,10 @@ describe('<SidebarPanes>', () => {
       <SidebarPanes contributions={contributions} ctx={folded} viewport={VIEWPORT} />,
     );
     const seam = screen.getByRole('separator', { name: 'resize Vars' });
-    seam.focus();
-    seam.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    act(() => {
+      seam.focus();
+      seam.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    });
     expect(setSectionCollapsed).toHaveBeenCalledWith('b', false);
   });
 

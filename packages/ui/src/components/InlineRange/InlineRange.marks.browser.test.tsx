@@ -4,6 +4,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
+import { rangeFlow } from './rangeFlow';
 
 // The background's layers are resolved CSS, which jsdom does not compute.
 
@@ -71,5 +72,95 @@ describe('InlineRange marks', () => {
   test('measure the fill over the content box, where the thumb travels', () => {
     const { container } = render(<InlineRange aria-label="Width" value={40} marks={[0.5]} onChange={() => {}} />);
     expect(getComputedStyle(container.querySelector('input')!).backgroundOrigin).toBe('content-box, content-box');
+  });
+});
+
+// The fill and the marks against the native thumb, read from the pixels: green thumb, red fill, blue rest, magenta marks.
+describe('InlineRange flow', () => {
+  type Flow = { direction: 'ltr' | 'rtl'; writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' };
+  const FLOWS: [string, Flow][] = [
+    ['ltr', { direction: 'ltr', writingMode: 'horizontal-tb' }],
+    ['rtl', { direction: 'rtl', writingMode: 'horizontal-tb' }],
+    ['vertical-rl', { direction: 'ltr', writingMode: 'vertical-rl' }],
+    ['vertical-lr', { direction: 'ltr', writingMode: 'vertical-lr' }],
+  ];
+  const paint = {
+    inlineSize: '160px',
+    '--wzl-slider-thumb-mix': '100%', '--wzl-accent-fg': 'rgb(0, 200, 0)', '--wzl-bevel-raised': 'none',
+    '--wzl-range-fill': 'rgb(255, 0, 0)', '--wzl-range-rest': 'rgb(0, 0, 255)', '--wzl-range-mark': 'rgb(255, 0, 255)',
+  } as CSSProperties;
+
+  function mount(flow: Flow) {
+    const { container } = render(
+      <div data-flow style={flow}>
+        <div style={{ padding: 8 }}><InlineRange aria-label="At" value={25} style={paint} onChange={() => {}} /></div>
+        <div style={{ padding: 8 }}><InlineRange aria-label="Marked" value={75} marks={[0.25]} style={paint} onChange={() => {}} /></div>
+      </div>,
+    );
+    const [at, marked] = container.querySelectorAll('input');
+    return { root: container.querySelector<HTMLElement>('[data-flow]')!, at: at!, marked: marked! };
+  }
+
+  /** Each colour's pixels as distances along the range from the side it starts on, and across it. */
+  async function read(el: HTMLInputElement) {
+    const style = getComputedStyle(el);
+    const flow = rangeFlow(style.writingMode, style.direction);
+    const { data, width, height } = await pixels(el);
+    const out = { thumb: [] as number[][], fill: [] as number[][], rest: [] as number[][], mark: [] as number[][], length: flow.axis === 'x' ? width : height };
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const [r, g, b] = data.subarray((y * width + x) * 4, (y * width + x) * 4 + 3);
+        const along = flow.axis === 'x' ? (flow.start === 'left' ? x : width - 1 - x) : (flow.start === 'top' ? y : height - 1 - y);
+        const across = flow.axis === 'x' ? y : x;
+        const at = [along, across];
+        if (g! > 150 && r! < 80 && b! < 80) out.thumb.push(at);
+        else if (r! > 200 && b! > 200 && g! < 80) out.mark.push(at);
+        else if (r! > 200 && g! < 80 && b! < 80) out.fill.push(at);
+        else if (b! > 200 && r! < 80 && g! < 80) out.rest.push(at);
+      }
+    }
+    return out;
+  }
+  const mean = (pts: number[][], i: number) => pts.reduce((sum, p) => sum + p[i]!, 0) / pts.length;
+
+  async function expectFollows(at: HTMLInputElement, marked: HTMLInputElement) {
+    const a = await read(at);
+    const m = await read(marked);
+    const slack = 1.5 * devicePixelRatio;
+    expect(a.thumb.length).toBeGreaterThan(0);
+    expect(a.fill.length).toBeGreaterThan(0);
+    expect(a.rest.length).toBeGreaterThan(0);
+    expect(m.mark.length).toBeGreaterThan(0);
+    const thumb = mean(a.thumb, 0);
+    // The thumb at a quarter, from the side the range starts on.
+    expect(thumb / a.length).toBeGreaterThan(0.1);
+    expect(thumb / a.length).toBeLessThan(0.4);
+    // The fill runs from the start to the thumb, the rest from the thumb on.
+    expect(Math.max(...a.fill.map((p) => p[0]!))).toBeLessThan(thumb);
+    expect(Math.min(...a.rest.map((p) => p[0]!))).toBeGreaterThan(thumb);
+    // The thumb sits centered on the track across it.
+    expect(Math.abs(mean(a.thumb, 1) - mean([...a.fill, ...a.rest], 1))).toBeLessThanOrEqual(slack);
+    // The quarter mark sits where the thumb does at a quarter.
+    expect(Math.abs(mean(m.mark, 0) - thumb)).toBeLessThanOrEqual(slack);
+  }
+
+  test.each(FLOWS)('the fill and the marks follow the thumb, %s', async (_, flow) => {
+    const { at, marked } = mount(flow);
+    await expectFollows(at, marked);
+  });
+
+  test.each(FLOWS)('and keep following a stylesheet-only change to %s, with no render', async (_, flow) => {
+    const from: Flow = flow.direction === 'ltr' && flow.writingMode === 'horizontal-tb' ? { direction: 'rtl', writingMode: 'horizontal-tb' } : { direction: 'ltr', writingMode: 'horizontal-tb' };
+    const { root, at, marked } = mount(from);
+    root.style.direction = flow.direction;
+    root.style.writingMode = flow.writingMode;
+    await expect.poll(async () => {
+      try {
+        await expectFollows(at, marked);
+        return true;
+      } catch {
+        return false;
+      }
+    }, { timeout: 2000 }).toBe(true);
   });
 });

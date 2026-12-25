@@ -52,6 +52,20 @@ describe('replace', () => {
     expect(outFaderOf(next, dest).gain.ramps.at(-1)).toEqual({ value: 1, at: now + FADE / 1000 });
   });
 
+  it('fades each def once, at its output: input faders open at once and stay open while the old output closes', () => {
+    const { ctx, graph, dest, a, b } = chain();
+    const oldIn = allPaths(a.output, b.inputs.in)[0].at(-2) as FakeGain;
+    const next = testNode(ctx);
+    graph.replace('b', next.def);
+    const newIn = allPaths(a.output, next.inputs.in)[0].at(-2) as FakeGain;
+    expect(newIn.gain.ramps).toEqual([]);
+    expect(newIn.gain.value).toBe(1);
+    expect(oldIn.gain.value).toBe(1);
+    expect(oldIn.gain.ramps.some((r) => r.value === 0)).toBe(false);
+    expect(outFaderOf(b, dest).gain.ramps.at(-1)?.value).toBe(0);
+    expect(outFaderOf(next, dest).gain.ramps.at(-1)?.value).toBe(1);
+  });
+
   it('disposes the old def once, after the fade', () => {
     const { ctx, graph, settle, b } = chain();
     const next = testNode(ctx);
@@ -247,5 +261,25 @@ describe('replace', () => {
     expect(old.dispose).toHaveBeenCalledTimes(1);
     expect(next.start).toHaveBeenCalledTimes(1);
     expect(graph.isPlaying()).toBe(true);
+  });
+
+  it('at a zero fade, closes the edges into a dropped port and starts the new source past an old hook that throws', () => {
+    const { ctx, graph, dest } = harness({ running: false });
+    const up = testNode(ctx, [], true);
+    const old = testNode(ctx, ['in'], true);
+    old.stop.mockImplementation(() => { throw new Error('stop hook'); });
+    old.dispose.mockImplementation(() => { throw new Error('dispose hook'); });
+    graph.add('up', up.def);
+    graph.add('n', old.def);
+    graph.connect('up', { node: 'n', port: 'in' });
+    graph.connect('n', { output: true });
+    graph.start();
+    const next = testNode(ctx, [], true);
+    expect(() => graph.replace('n', next.def)).toThrow('stop hook');
+    expect(old.dispose).toHaveBeenCalledTimes(1);
+    expect(next.start).toHaveBeenCalledTimes(1);
+    expect(allPaths(up.output, dest)).toHaveLength(0);
+    expect(allPaths(next.output, dest)).toHaveLength(1);
+    expect(() => graph.connect('up', { node: 'n', port: 'in' })).toThrow(/no input port/);
   });
 });

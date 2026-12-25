@@ -71,17 +71,18 @@ function dragAnchor(
   };
 }
 
+/** Deletes the anchor a menu names; false where it names none, a hit on the curve, so the menu is no target here. */
 function deleteFromMenu(
   state: FunctionLayerState,
   hit: { kind: string; payload?: unknown },
   e: MouseEvent,
   extra: EmptyDownArgs<FunctionLayerState>,
   rules: AnchorRules,
-): void {
+): boolean | void {
   const index = fromKeyboard(e)
     ? (isElement(e.target) ? e.target.closest('[data-anchor-index]')?.getAttribute('data-anchor-index') : null)
     : hit.kind === 'anchor' ? (hit.payload as { index: number }).index : null;
-  if (index == null) return;
+  if (index == null) return false;
   e.preventDefault();
   const next = withoutAnchor(state, Number(index), rules);
   if (next) extra.commit(next);
@@ -189,7 +190,7 @@ export function buildFunctionLayer(
     hitTest,
     onPointerDown,
     onContextMenu(state, hit, event, _ctx, extra) {
-      if (interactive) deleteFromMenu(state, hit, event, extra, rules);
+      return interactive ? deleteFromMenu(state, hit, event, extra, rules) : undefined;
     },
     onEmptyPointerDown,
     onKeyDown,

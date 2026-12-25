@@ -1,4 +1,4 @@
-import { Lab, LabContext, type LabContextValue, TrialIdContext } from '@weasel-js/labkit';
+import { Lab, useLabContext, type LabContextValue, TrialIdContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,12 @@ import { storyInstrument } from './storyInstrument';
 import { createTrialFrames, TrialFramesContext, varsReported } from './trialFrames';
 import { flush, installResizeObserver, sayHello } from './labHarness';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
+
+/** Hands `set` the lab around it, on each render. */
+function CaptureLab({ set }: { set: (lab: LabContextValue) => void }) {
+  set(useLabContext());
+  return null;
+}
 
 const entry: IndexEntry = {
   id: 'test-counter--counter',
@@ -110,12 +116,7 @@ describe('FrameView audits its frame', () => {
     const view = renderWithIcons(
       <TrialFramesContext.Provider value={frames}>
         <Lab instruments={[instrument]}>
-          <LabContext.Consumer>
-            {(value) => {
-              lab = value;
-              return null;
-            }}
-          </LabContext.Consumer>
+          <CaptureLab set={(value) => { lab = value; }} />
         </Lab>
       </TrialFramesContext.Provider>,
     );
@@ -161,12 +162,7 @@ describe('FrameView audits its frame', () => {
     const view = renderWithIcons(
       <TrialFramesContext.Provider value={frames}>
         <Lab instruments={[instrument]}>
-          <LabContext.Consumer>
-            {(value) => {
-              lab = value;
-              return null;
-            }}
-          </LabContext.Consumer>
+          <CaptureLab set={(value) => { lab = value; }} />
         </Lab>
       </TrialFramesContext.Provider>,
     );
@@ -319,6 +315,85 @@ describe('A11yPanel', () => {
     expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#b']] });
   });
 
+  describe('hover and focus as two sources', () => {
+    const twoNodes: A11yReport = {
+      ...report,
+      violations: [{ ...report.violations[0]!, nodes: [...report.violations[0]!.nodes, { target: ['#b'], html: '<img>' }] }],
+    };
+    async function pointable(start: A11yReport = twoNodes) {
+      const frames = createTrialFrames();
+      const send = vi.fn<(msg: ToFrame) => void>();
+      frames.connect('t1', { send, audit: vi.fn(async () => ({ ok: true as const, report: start })) });
+      frames.reportA11y('t1', { ok: true, report: start });
+      panel(frames);
+      await flush();
+      const highlights = () => send.mock.calls.map(([msg]) => msg).filter((msg) => msg.type === 'a11y.highlight');
+      return { frames, send, highlights };
+    }
+
+    it('keeps the focused row highlighted after the pointer leaves the findings', async () => {
+      const { highlights } = await pointable();
+      act(() => screen.getByRole('button', { name: 'Highlight #b' }).focus());
+      fireEvent.mouseOver(screen.getByText('Images must have alternate text'));
+      expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#no-alt'], ['#b']] });
+      fireEvent.mouseLeave(screen.getByText('#b').closest('.fg-a11y__finding')!);
+      expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#b']] });
+      act(() => screen.getByRole('button', { name: 'Highlight #b' }).blur());
+      expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [] });
+    });
+
+    it('keeps the hovered finding highlighted after focus leaves', async () => {
+      const { highlights } = await pointable();
+      fireEvent.mouseOver(screen.getByText('Images must have alternate text'));
+      act(() => screen.getByRole('button', { name: 'Highlight #b' }).focus());
+      expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#b']] });
+      act(() => screen.getByRole('button', { name: 'Highlight #b' }).blur());
+      expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#no-alt'], ['#b']] });
+    });
+
+    it('highlights a row whose button is activated without the pointer or focus moving', async () => {
+      const { highlights } = await pointable();
+      const button = screen.getByRole('button', { name: 'Highlight #b' });
+      act(() => {
+        fireEvent.click(button);
+      });
+      expect(document.activeElement).toBe(button);
+      expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#b']] });
+      act(() => button.blur());
+      expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [] });
+    });
+
+    it('drops a hovered finding the new report no longer lists, and does not relight it when it comes back', async () => {
+      const { frames, highlights } = await pointable();
+      fireEvent.mouseOver(screen.getByText('Images must have alternate text'));
+      expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#no-alt'], ['#b']] });
+      act(() => frames.reportA11y('t1', { ok: true, report: { ...twoNodes, violations: [] } }));
+      expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [] });
+      const before = highlights().length;
+      act(() => frames.reportA11y('t1', { ok: true, report: twoNodes }));
+      expect(highlights().slice(before).filter((msg) => msg.type === 'a11y.highlight' && msg.targets.length > 0)).toEqual([]);
+    });
+
+    it('keeps a hovered finding the new report still lists', async () => {
+      const { frames, highlights } = await pointable();
+      fireEvent.mouseOver(screen.getByText('#b'));
+      act(() => frames.reportA11y('t1', { ok: true, report: { ...twoNodes } }));
+      expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#b']] });
+    });
+
+    it('sends nothing pointed at to a connection that replaced the one it was pointed in, under the same trial', async () => {
+      const { frames } = await pointable();
+      fireEvent.mouseOver(screen.getByText('Images must have alternate text'));
+      const next = vi.fn<(msg: ToFrame) => void>();
+      act(() => {
+        frames.connect('t1', { send: next, audit: () => new Promise(() => {}) });
+        frames.reportA11y('t1', { ok: true, report: twoNodes });
+      });
+      await flush();
+      expect(next.mock.calls.filter(([msg]) => msg.type === 'a11y.highlight' && msg.targets.length > 0)).toEqual([]);
+    });
+  });
+
   it('shows the message when axe could not run', async () => {
     const frames = createTrialFrames();
     frames.connect('t1', { send: vi.fn(), audit: vi.fn(async () => ({ ok: false as const, message: 'boom' })) });
@@ -326,6 +401,41 @@ describe('A11yPanel', () => {
     panel(frames);
     await flush();
     expect(screen.getByRole('alert').textContent).toContain('boom');
+  });
+
+  it('shows what a violation measured under its selector, and only the plain reason for a review item', async () => {
+    const frames = createTrialFrames();
+    const summary = 'Fix any of the following:\n  Element has insufficient color contrast of 1.50:1 (foreground #777777, background #888888, expected 4.5:1)';
+    const measured: A11yReport = {
+      ...report,
+      violations: [
+        {
+          ...report.violations[0]!,
+          id: 'color-contrast',
+          nodes: [
+            { target: ['#faint'], html: '<span>x</span>', failureSummary: summary },
+            { target: ['#plain'], html: '<span>y</span>' },
+          ],
+        },
+      ],
+      incomplete: [
+        {
+          ...report.violations[0]!,
+          id: 'color-contrast',
+          nodes: [{ target: ['#glossy'], html: '<span>z</span>', failureSummary: 'Review this', reason: { key: 'pseudoContent' } }],
+        },
+      ],
+    };
+    frames.connect('t1', { send: vi.fn(), audit: vi.fn(async () => ({ ok: true as const, report: measured })) });
+    frames.reportA11y('t1', { ok: true, report: measured });
+    panel(frames);
+    await flush();
+    const item = (target: string) => screen.getByText(target).closest('li')!;
+    const shown = item('#faint').querySelector('.fg-a11y__summary');
+    expect(shown?.textContent).toBe(summary);
+    expect(item('#plain').querySelector('.fg-a11y__reason')).toBeNull();
+    expect(item('#glossy').textContent).not.toContain('Review this');
+    expect(item('#glossy').textContent).toContain('::before or ::after');
   });
 
   it('says beside each review item why axe could not decide it', async () => {

@@ -162,6 +162,121 @@ describe('currentPage', () => {
   });
 });
 
+describe('currentPage with /index', () => {
+  const root = { href: '/', label: 'Root' };
+  const index = { href: '/index', label: 'Index' };
+
+  it('marks the page spelled as the path, whatever the order', () => {
+    for (const pages of [
+      [root, index],
+      [index, root],
+    ]) {
+      expect(pages[currentPage('/index', pages)]).toBe(index);
+      expect(pages[currentPage('/', pages)]).toBe(root);
+    }
+  });
+
+  it('reads /index as the root where no page is spelled that way', () => {
+    expect(currentPage('/index', [root, { href: '/stats', label: 'Stats' }])).toBe(0);
+  });
+
+  it('keeps index.html naming its directory', () => {
+    expect(currentPage('/index.html', [index, root])).toBe(1);
+  });
+
+  it('does the same under a subdirectory', () => {
+    const dir = { href: '/lab/', label: 'Lab' };
+    const sub = { href: '/lab/index', label: 'Lab index' };
+    for (const pages of [
+      [dir, sub],
+      [sub, dir],
+    ]) {
+      expect(pages[currentPage('/lab/index', pages)]).toBe(sub);
+      expect(pages[currentPage('/lab/', pages)]).toBe(dir);
+    }
+    expect(currentPage('/lab/index', [dir])).toBe(0);
+  });
+});
+
+describe('currentPage against the document base', () => {
+  const withBase = (href: string, run: () => void) => {
+    const base = document.createElement('base');
+    base.href = href;
+    document.head.append(base);
+    try {
+      run();
+    } finally {
+      base.remove();
+    }
+  };
+
+  it('reads a hash-only path as a route on the open document', () => {
+    window.history.replaceState(null, '', '/app/');
+    try {
+      const pages = [
+        { href: '/app/', label: 'App' },
+        { href: '/app/#/dev/tools', label: 'Tools' },
+      ];
+      expect(currentPage('#/dev/tools', pages)).toBe(1);
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('resolves a relative href against an explicit <base>, as its link opens it', () => {
+    window.history.replaceState(null, '', '/app/stats');
+    try {
+      const pages = [
+        { href: './stats', label: 'Stats' },
+        { href: './summary', label: 'Summary' },
+      ];
+      withBase('/reports/', () => {
+        expect(currentPage(window.location.href, pages)).toBe(-1);
+        expect(currentPage('/reports/summary', pages)).toBe(1);
+      });
+      expect(currentPage(window.location.href, pages)).toBe(0);
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('reads the live location whatever the base says', () => {
+    window.history.replaceState(null, '', '/app/stats');
+    try {
+      withBase('/reports/', () => {
+        const { result } = renderHook(() =>
+          useCurrentPage([
+            { href: '/reports/stats', label: 'Reports' },
+            { href: '/app/stats', label: 'App' },
+          ]),
+        );
+        expect(result.current).toBe(1);
+      });
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('compares origins with the open page, not a base on another origin', () => {
+    withBase('https://elsewhere.invalid/', () => {
+      expect(currentPage(window.location.href, [{ href: '/', label: 'Root' }])).toBe(-1);
+      expect(
+        currentPage(window.location.href, [{ href: `${window.location.origin}/`, label: 'Root' }]),
+      ).toBe(0);
+    });
+  });
+
+  it("resolves '' as the server does, not as the live page", () => {
+    window.history.replaceState(null, '', '/stats');
+    try {
+      expect(currentPage('', PAGES)).toBe(-1);
+      expect(currentPage('', [{ href: '/', label: 'Root' }])).toBe(0);
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+});
+
 describe('useCurrentPage', () => {
   const ROUTES = [
     { href: '#/', label: 'Route' },

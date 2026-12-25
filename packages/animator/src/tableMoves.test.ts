@@ -10,7 +10,7 @@ describe('createTableMoves', () => {
     const shown = new Float64Array(1);
     const stamp = createStamps(1);
     for (const pass of [1, 2 ** 31, 2 ** 32 + 1]) {
-      moves.add(shown, Float64Array.of(10), null, null, columns, stamp, pass);
+      moves.add(shown, Float64Array.of(10), null, null, columns, stamp, pass, () => true);
       expect(shown[0]).toBe(13);
     }
   });

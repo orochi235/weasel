@@ -95,6 +95,25 @@ describe('insert chain wiring', () => {
     expect(h.order()).toEqual(['A', 'C', 'B']);
   });
 
+  it('keeps the neighbor of an adjacent move sounding: only the moved effect fades out', () => {
+    const h = harness();
+    const a = h.chain.add(h.fx('A'));
+    const b = h.chain.add(h.fx('B'));
+    h.settle();
+    // The last effect's link to the fader fades out only if that effect is the one leaving.
+    const intoFader = () => (h.fader.connectedFrom as FakeGain[]).at(-1)!;
+    let last = intoFader();
+    a.moveTo(1);
+    expect(last.gain.ramps.at(-1)?.value).toBe(1);
+    h.settle();
+    expect(h.order()).toEqual(['B', 'A']);
+    last = intoFader();
+    b.moveTo(1);
+    expect(last.gain.ramps.at(-1)?.value).toBe(1);
+    h.settle();
+    expect(h.order()).toEqual(['A', 'B']);
+  });
+
   it('never forms a cycle while a move is in flight', () => {
     const h = harness();
     const a = h.chain.add(h.fx('A'));
@@ -160,6 +179,46 @@ describe('insert chain wiring', () => {
     const a = h.fx('A');
     h.chain.add(a);
     expect(() => harness().chain.add(a)).toThrow(/already/);
+  });
+});
+
+describe('insert chain node ownership', () => {
+  it('refuses a fresh wrapper around a node another slot holds, in this chain or another', () => {
+    const h = harness();
+    const shaper = h.ctx.createGain();
+    h.chain.add({ input: shaper as never, output: shaper as never });
+    expect(() => h.chain.add({ input: shaper as never, output: shaper as never })).toThrow(/node is already/);
+    expect(() => harness().chain.add({ input: shaper as never, output: shaper as never })).toThrow(/node is already/);
+    const other = h.ctx.createGain();
+    expect(() => h.chain.add({ input: other as never, output: shaper as never })).toThrow(/node is already/);
+    expect(h.chain.slots()).toHaveLength(1);
+  });
+
+  it('frees the nodes once the slot has left the graph, not when remove() is called', () => {
+    const h = harness();
+    const shaper = h.ctx.createGain();
+    const slot = h.chain.add({ input: shaper as never, output: shaper as never });
+    h.settle();
+    slot.remove();
+    expect(() => h.chain.add({ input: shaper as never, output: shaper as never })).toThrow(/node is already/);
+    h.settle();
+    h.chain.add({ input: shaper as never, output: shaper as never });
+    h.settle();
+    expect(h.chain.slots()).toHaveLength(1);
+  });
+
+  it('frees the nodes of every slot on dispose, and of an effect that could not be wired', () => {
+    const h = harness();
+    const shaper = h.ctx.createGain();
+    h.chain.add({ input: shaper as never, output: shaper as never });
+    h.graph.dispose();
+    harness().chain.add({ input: shaper as never, output: shaper as never });
+    const g = harness();
+    const foreign = g.ctx.createGain();
+    const out = g.ctx.createGain();
+    out.connect = () => { throw new Error('InvalidAccessError: another context'); };
+    expect(() => g.chain.add({ input: foreign as never, output: out as never })).toThrow(/InvalidAccessError/);
+    g.chain.add({ input: foreign as never, output: g.ctx.createGain() as never });
   });
 });
 
@@ -247,6 +306,45 @@ describe('insert chain transitions', () => {
     expect(h.timers.size).toBe(0);
   });
 
+  it('settled() waits for a bypass crossfade to end on the audio clock', async () => {
+    const h = harness();
+    const slot = h.chain.add(h.fx('A'));
+    h.settle();
+    slot.bypass(true);
+    let settled = false;
+    void h.chain.settled().then(() => { settled = true; });
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settled).toBe(false);
+    h.ctx._setState('suspended');
+    h.step();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settled).toBe(false);
+    h.ctx._setState('running');
+    h.settle();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settled).toBe(true);
+  });
+
+  it('settles at once on a bypass written while the context is not running', async () => {
+    const h = harness({ running: false });
+    const slot = h.chain.add(h.fx('A'));
+    slot.bypass(true);
+    await expect(h.chain.settled()).resolves.toBeUndefined();
+    expect(h.timers.size).toBe(0);
+  });
+
+  it('a dispose mid-bypass resolves settled() and leaves no timer', async () => {
+    const h = harness();
+    const slot = h.chain.add(h.fx('A'));
+    h.settle();
+    slot.bypass(true);
+    const settled = h.chain.settled();
+    expect(h.timers.size).toBe(1);
+    h.graph.dispose();
+    expect(h.timers.size).toBe(0);
+    await expect(settled).resolves.toBeUndefined();
+  });
+
   it('adds an effect already bypassed, passing the signal through untouched', () => {
     const h = harness();
     const slot = h.chain.add(h.fx('A'), { bypassed: true });
@@ -293,14 +391,14 @@ describe('insert chain transitions', () => {
   it('disposes an effect once when it is removed while fading out for a move', () => {
     const h = harness();
     const dispose = vi.fn();
-    const a = h.chain.add(h.fx('A'));
-    const b = h.chain.add({ ...h.fx('B'), dispose });
+    const a = h.chain.add({ ...h.fx('A'), dispose });
+    h.chain.add(h.fx('B'));
     h.settle();
-    a.moveTo(1);                 // B is the slot that leaves the graph to trade places
-    b.remove();
+    a.moveTo(1);                 // A, the slot moved, leaves the graph to trade places
+    a.remove();
     h.settle();
     expect(dispose).toHaveBeenCalledTimes(1);
-    expect(h.order()).toEqual(['A']);
+    expect(h.order()).toEqual(['B']);
   });
 
   it('resolves settled() when the chain is disposed mid-transition', async () => {
@@ -356,6 +454,68 @@ describe('insert chain transitions', () => {
     expect(() => h.chain.add(h.fx('A'))).toThrow(/disposed/);
     expect(h.chain.slots()).toEqual([]);
     await expect(h.chain.settled()).resolves.toBeUndefined();
+  });
+});
+
+describe('insert chain teardown past a throwing dispose hook', () => {
+  const throwing = () => vi.fn(() => { throw new Error('dispose'); });
+
+  it('clear removes every effect with no fade, then rethrows', () => {
+    const h = harness({ running: false });
+    const first = throwing();
+    const second = vi.fn();
+    h.chain.add({ ...h.fx('A'), dispose: first });
+    h.chain.add({ ...h.fx('B'), dispose: second });
+    expect(() => h.chain.clear()).toThrow('dispose');
+    expect(h.chain.slots()).toEqual([]);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(h.order()).toEqual([]);
+  });
+
+  it('clear removes every effect under a running fade', async () => {
+    const h = harness();
+    const second = vi.fn();
+    h.chain.add({ ...h.fx('A'), dispose: throwing() });
+    h.chain.add({ ...h.fx('B'), dispose: second });
+    h.settle();
+    h.chain.clear();
+    expect(h.chain.slots()).toEqual([]);
+    expect(() => h.step()).toThrow('dispose');
+    h.settle();
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(h.order()).toEqual([]);
+    await expect(h.chain.settled()).resolves.toBeUndefined();
+  });
+
+  it('removing an unrouted effect whose dispose throws still runs the pump', () => {
+    const h = harness();
+    h.chain.add(h.fx('A'));
+    const b = h.chain.add({ ...h.fx('B'), dispose: throwing() });
+    expect(() => b.remove()).toThrow('dispose');
+    h.settle();
+    expect(h.order()).toEqual(['A']);
+  });
+
+  it('dispose retires every slot and resolves a pending settled()', async () => {
+    const h = harness();
+    const second = vi.fn();
+    h.chain.add({ ...h.fx('A'), dispose: throwing() });
+    h.chain.add({ ...h.fx('B'), dispose: second });
+    const settled = h.chain.settled();
+    expect(() => h.graph.dispose()).toThrow('dispose');
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(allPaths(h.input, h.fader)).toHaveLength(1);
+    await expect(settled).resolves.toBeUndefined();
+  });
+
+  it('a bus graph disposes every bus\'s chain past one that throws', () => {
+    const ctx = createFakeAudioContext();
+    const graph = createBusGraph(ctx as never, ['a', 'b']);
+    const second = vi.fn();
+    graph.bus('a').inserts.add({ input: ctx.createGain() as never, output: ctx.createGain() as never, dispose: throwing() });
+    graph.bus('b').inserts.add({ input: ctx.createGain() as never, output: ctx.createGain() as never, dispose: second });
+    expect(() => graph.dispose()).toThrow('dispose');
+    expect(second).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -69,3 +69,18 @@ describe('<SidebarRegion> fill', () => {
     expect(fills({ ...ctx, collapsedSections: { a: true } })).toEqual([false, false]);
   });
 });
+
+describe('<SidebarRegion> titles', () => {
+  const title = 'A title long enough to run past a narrow sidebar’s bar';
+  const contributions: RegionContribution<TrialChromeContext>[] = [
+    { id: 'a', region: 'sidebar', item: { title, body: 'x' } },
+  ];
+
+  it('holds a title in one element that offers the whole of it as a tooltip, and names the fold control with it', () => {
+    render(<SidebarRegion contributions={contributions} ctx={ctx} />);
+    const button = screen.getByRole('button', { name: title });
+    const text = button.querySelector('.lk-sidebar-section__title');
+    expect(text?.textContent).toBe(title);
+    expect(text?.getAttribute('title')).toBe(title);
+  });
+});

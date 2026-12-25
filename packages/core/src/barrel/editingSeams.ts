@@ -35,7 +35,7 @@ export { nodeDescriptors } from '../interactions/actions/poseDescriptorDep';
 export { rootsAmong, storedDelta } from '../interactions/actions/selectionSubtree';
 export { finishTransformOps } from '../interactions/actions/transformFinish';
 export type { CopyPlacement, PlaceCopy } from '../interactions/actions/defaults/copySubtree';
-export type { FollowerMove } from '../interactions/actions/followerMoves';
+export type { CarriedWorld, FollowerMove } from '../interactions/actions/followerMoves';
 export type { GroupingSite } from '../core/pages/pagePlacement';
 export { THROUGH_CHROME } from '../tools/builtin/throughChrome';
 export { ownClipOf } from '../canvas/ownClip';
@@ -61,7 +61,7 @@ export { NO_INK_EXTENTS, inkExtentsBetween, insetBox, outsetBox } from '../core/
 export { leadUnder, remapRotatedLeaf } from '../core/geometry/poseDescriptor';
 export { edgeAspect, movedEdges } from '../interactions/gestures/resizeHandles';
 export { localToWorld, worldDeltaToLocal } from '../core/geometry/targetFrame';
-export { isFollower, keepOnPage, placedPage, rehomedFollowers } from '../core/pages/pagePlacement';
+export { isFollower, keepOnPage, landedRootOf, placedPage, rehomedFollowers } from '../core/pages/pagePlacement';
 export { frameAtOrAbove } from '../core/scene/composePose';
 export { quantizedNodePose, quantizedPreview } from '../core/scene/outputGrid';
 export { sceneMutators } from '../core/scene/sceneMutators';

@@ -1,4 +1,4 @@
-import { Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Children, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { mergeProps, mergeRefs, OverlayContainer, useOverlayPosition, useTooltip } from 'react-aria';
 import { filterDOMProps } from 'react-aria/filterDOMProps';
 import {
@@ -42,10 +42,6 @@ export type TooltipTriggerProps = Omit<TooltipTriggerComponentProps, 'isOpen'> &
   keepEscape?: boolean;
 };
 
-/** Where a `<Tooltip>` writes the id react-aria gives it, for the `TooltipTrigger` around it to tell its own trigger
- *  from another element a tooltip describes. */
-const TooltipIdSlot = createContext<{ current: string | undefined } | null>(null);
-
 /**
  * TooltipTrigger with kit defaults: a {@link TOOLTIP_DELAY_MS} open delay, instant close.
  * Wrap a focusable trigger plus a `<Tooltip>`. Non-RAC triggers (plain
@@ -59,21 +55,31 @@ const TooltipIdSlot = createContext<{ current: string | undefined } | null>(null
 export function TooltipTrigger(props: TooltipTriggerProps) {
   const { delay = TOOLTIP_DELAY_MS, closeDelay = 0, onOpenChange, keepEscape = false, open: controlled, ...rest } = props;
   const [open, setOpen] = useState(rest.defaultOpen ?? false);
-  const tooltipId = useRef<string | undefined>(undefined);
-  const closedByEscape = useEscapePassesThrough(!keepEscape && (controlled ?? open), tooltipId);
+  const trigger = useRef<RefObject<Element | null> | null>(null);
+  const closedByEscape = useEscapePassesThrough(!keepEscape && (controlled ?? open), trigger);
   const changed = useCallback((next: boolean) => {
     if (!next) closedByEscape();
     setOpen(next);
     onOpenChange?.(next);
   }, [onOpenChange, closedByEscape]);
   return (
-    <TooltipIdSlot.Provider value={tooltipId}>
-      <RACTooltipTrigger delay={delay} closeDelay={closeDelay} {...rest} {...(controlled !== undefined ? { isOpen: controlled } : {})} onOpenChange={changed}>
-        <CloseWhenDisabled disabled={rest.isDisabled ?? false} />
-        {rest.children}
-      </RACTooltipTrigger>
-    </TooltipIdSlot.Provider>
+    <RACTooltipTrigger delay={delay} closeDelay={closeDelay} {...rest} {...(controlled !== undefined ? { isOpen: controlled } : {})} onOpenChange={changed}>
+      <CloseWhenDisabled disabled={rest.isDisabled ?? false} />
+      <TriggerProbe intoRef={trigger} />
+      {rest.children}
+    </RACTooltipTrigger>
   );
+}
+
+/** Keeps `intoRef` on the ref React Aria's trigger hands its tooltip, the trigger's own element, read from the context
+ *  directly: a `Tooltip`'s merged props carry its `anchorRect` anchor there instead. */
+function TriggerProbe({ intoRef }: { intoRef: { current: RefObject<Element | null> | null } }) {
+  const context = useContext(TooltipContext) as { triggerRef?: RefObject<Element | null> } | null;
+  const triggerRef = context?.triggerRef ?? null;
+  useEffect(() => {
+    intoRef.current = triggerRef;
+  }, [intoRef, triggerRef]);
+  return null;
 }
 
 /** Closes the trigger's tooltip while `disabled`: React Aria's `isDisabled` only stops hover and focus opening it,
@@ -181,10 +187,6 @@ function useTooltipState(props: OverlayProps): TooltipTriggerState {
 function TooltipOverlay(own: OverlayProps) {
   const [props, ref] = useContextProps(own, undefined, TooltipContext);
   const state = useTooltipState(props);
-  const tooltipIdRef = useContext(TooltipIdSlot);
-  useEffect(() => {
-    if (tooltipIdRef) tooltipIdRef.current = props.id;
-  });
   const { exiting, mounted } = useExitAnimation(ref, state.isOpen);
   const isExiting = props.isExiting || (!state.shouldSkipAnimation && exiting) || false;
   const container = useReactAriaPortalTarget();

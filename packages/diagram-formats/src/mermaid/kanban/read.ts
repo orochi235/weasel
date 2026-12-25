@@ -17,7 +17,7 @@ import { parseKanban } from './parse';
 export const CARD_WIDTH = 180;
 export const COLUMN_WIDTH = 220;
 /** A card's text wraps at this many characters. */
-const CARD_WRAP = 26;
+export const CARD_WRAP = 26;
 /** The pool's id, unless a card or column already has it. */
 export const BOARD_ID = 'board';
 /** The ids a column and a card giving none read as: a column numbered by its place among them, a card by its place
@@ -32,9 +32,36 @@ const HEADERS = 72;
 const GAP = 12;
 const ROW = 18;
 
-/** A card's rows: its text, wrapped, then a `field` row per metadata pair. */
+/** A card's text rows from its text as written: wrapped, and where `<br>` breaks it, each line wrapped on its own, a
+ *  blank one kept as a blank row. */
+export function cardLabels(text: string): string[] {
+  const lines = text.split(/<br\s*\/?>/i).map((l) => decodeEntities(l, true));
+  if (lines.length === 1) return wrapped(lines[0]!, CARD_WRAP);
+  return lines.flatMap((l) => {
+    const rows = wrapped(l, CARD_WRAP);
+    return rows.length > 0 ? rows : [''];
+  });
+}
+
+/** Whether a card's text rows read back as they are ({@link cardLabels}) when written a line each, joined by `<br>`:
+ *  none longer than the wrap or with spaces it would trim, and no sole blank row, which one line cannot hold. */
+export function rowsFit(rows: readonly string[]): boolean {
+  const back = rows.length === 1 ? wrapped(rows[0]!, CARD_WRAP) : rows.flatMap((r) => {
+    const w = wrapped(r, CARD_WRAP);
+    return w.length > 0 ? w : [''];
+  });
+  return back.length === rows.length && back.every((r, k) => r === rows[k]);
+}
+
+/** Whether a card's text rows are what wrapping them joined by spaces gives back, so they need no `<br>`. */
+export const rowsWrapAsIs = (rows: readonly string[]): boolean => {
+  const w = wrapped(rows.join(' '), CARD_WRAP);
+  return w.length === rows.length && w.every((r, k) => r === rows[k]);
+};
+
+/** A card's rows: its text rows ({@link cardLabels}), then a `field` row per metadata pair. */
 export const cardRows = (text: string, meta: readonly [string, string][]): Row[] => [
-  ...wrapped(text, CARD_WRAP).map((t): Row => ({ kind: 'label', text: t })),
+  ...cardLabels(text).map((t): Row => ({ kind: 'label', text: t })),
   ...meta.map(([label, value]): Row => ({ kind: 'field', label, value })),
 ];
 
@@ -57,7 +84,7 @@ export function readKanban(text: string): ImportResult {
     let height = 0;
     const members = c.cards.map((card) => {
       const id = claim(card.id ?? mint.next(CARD), card.line);
-      const rows = cardRows(decodeEntities(card.text, true), card.meta);
+      const rows = cardRows(card.text, card.meta);
       nodes.push({ id, rows, width: CARD_WIDTH });
       height += rows.length * ROW + 16 + GAP;
       return id;

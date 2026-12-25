@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { bakeMesh, meshBounds, MESH_BAKE_SIZE } from './bake';
+import type { ColorSpace } from '@weasel-js/paint';
 import { patchPoints, type MeshPatch, type MeshPoint } from './surface';
 
 function squarePatch(
@@ -129,6 +130,31 @@ describe('bakeMesh', () => {
     expect(b).not.toEqual(a);
     // sRGB's midpoint is a dark purple; OKLCh's travels around and stays bright.
     expect(b[0] + b[1] + b[2]).toBeGreaterThan(a[0] + a[1] + a[2]);
+  });
+
+  describe('with a clear edge', () => {
+    const clear = '#ff000000', blue = '#0000ff';
+    /** `colors` around a square, baked at 64 texels a side. */
+    const square = (space: ColorSpace, ...colors: MeshPatch['colors']) => bakeMesh([squarePatch(undefined, colors)], space, 64)!;
+    const farthest = (a: readonly number[], b: readonly number[]): number => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+
+    it.each(['oklch', 'hsl', 'oklab', 'rgb'] as const)('draws as its quarter turn does, in %s', (space) => {
+      const along = square(space, clear, clear, blue, blue), across = square(space, clear, blue, blue, clear);
+      for (const f of [0.1, 0.25, 0.5, 0.75, 0.9]) {
+        expect(farthest(texel(along, 0.5, f), texel(across, f, 0.5)), `${f} of the way`).toBeLessThanOrEqual(1);
+      }
+    });
+
+    it('keeps the texels a saved OKLCH mesh had in 2.1', () => {
+      const edge = square('oklch', clear, clear, blue, blue);
+      for (const [f, was] of [[0.25, [40, 0, 22, 65]], [0.5, [71, 0, 75, 130]], [0.75, [77, 0, 157, 194]], [0.9, [59, 0, 214, 231]]] as const) {
+        expect(farthest(texel(edge, 0.5, f), was), `${f} of the way`).toBeLessThanOrEqual(2);
+      }
+      const corner = square('oklch', clear, '#00ff00', blue, '#ffff00');
+      for (const [f, was] of [[0.25, [65, 61, 59, 65]], [0.5, [130, 123, 116, 130]], [0.75, [194, 186, 163, 194]]] as const) {
+        expect(farthest(texel(corner, 0, f), was), `${f} of the way up the side of one clear corner`).toBeLessThanOrEqual(2);
+      }
+    });
   });
 
   it('bakes premultiplied texels, so a translucent corner keeps its color under bilinear sampling', () => {

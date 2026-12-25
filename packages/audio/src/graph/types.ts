@@ -7,6 +7,9 @@ export interface GraphNodeDef {
   readonly output: AudioNode;
   /** `rampMs` is always passed; the graph supplies its fade when the caller gives none. */
   readonly params: Readonly<Record<string, (value: number, rampMs: number) => void>>;
+  /** Throws what `params[param]` would throw for `value` over `rampMs`, and writes nothing, so `check` and `apply` can
+   *  refuse a value the param refuses before any patch lands. Optional: without it only the generic finite check runs. */
+  checkParam?(param: string, value: number, rampMs: number): void;
   /** Sources only. `when` is context seconds. Called when the graph starts, or on add/replace while it runs. A source must be startable again after `stop`.
    *  A source that stops on its own, as a non-looping file reaching its end does, calls `ended` so the graph can start it again. */
   start?(when: number, ended?: () => void): void;
@@ -36,18 +39,21 @@ export interface AudioGraphOptions extends Partial<Timers> {
 
 /** A patchable graph of nodes that can be added, wired and set while it plays. */
 export interface AudioGraph {
-  add(id: string, def: GraphNodeDef): void; // throws on a live duplicate id or a def the graph holds; added even when its start throws
+  add(id: string, def: GraphNodeDef): void; // throws on a live duplicate id, a def any graph holds, or one that cannot be attached (see `check`); added even when its start throws
   remove(id: string): void; // no-op on an unknown id
-  replace(id: string, def: GraphNodeDef): void; // keeps connections and taps; throws on unknown id or a def the graph holds
+  replace(id: string, def: GraphNodeDef): void; // keeps connections and taps; throws on unknown id, a def any graph holds, or one that cannot be attached
   connect(from: string, to: GraphTarget): void; // idempotent; throws on unknown id/port or a cycle
   disconnect(from: string, to: GraphTarget): void; // no-op when not connected
   set(id: string, param: string, value: number, rampMs?: number): void; // throws on unknown id/param
-  /** Applies in order; each patch calls the method of the same name.
-   *  A structural error anywhere in the list, or a `set` value or ramp a param refuses, throws before anything changes.
-   *  A param write or a source's start that throws is skipped; the rest apply, then the first error is rethrown. */
+  /** Applies in order; each patch calls the method of the same name, and a batch is accepted as those calls would be:
+   *  a def an earlier patch releases at once (a removal no edge holds open, or any edit at a zero fade) is free again.
+   *  A structural error anywhere in the list, or a `set` value or ramp a param refuses, throws before anything changes;
+   *  a param refuses a value through its def's `checkParam`, or the finite check every param takes.
+   *  A param write or a source's start that throws anyway is skipped; the rest apply, then the first error is rethrown. */
   apply(patches: readonly GraphPatch[]): void;
   /** Throws the structural error `apply` would throw for `patches`, and changes nothing: an `apply` that throws after a
-   *  passing `check` has landed every patch. */
+   *  passing `check` has landed every patch, except a `set` whose write a def without `checkParam` refuses. A def that cannot be attached is a structural error: one whose output or
+   *  input nodes belong to another context, whose output node has no output, or whose input node takes none. */
   check(patches: readonly GraphPatch[]): void;
   /** Start every source now, and every source added later, until `stop`. A source whose start
    *  throws is left stopped while the rest start, and the first error is rethrown. While playing, it

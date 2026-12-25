@@ -65,6 +65,41 @@ describe('useStandardDeps change notices', () => {
     rerender(['a']);
     expect(heard).toHaveLength(1);
   });
+
+  it('says so when the scene, the history, or the ids the operands answer are replaced, and not for a fresh provider of the same ids', () => {
+    const first: S = createScene<object, 'main'>({ systemLayers: [{ id: 'main' }] });
+    const second: S = createScene<object, 'main'>({ systemLayers: [{ id: 'main' }] });
+    const selection = selectionOf([]);
+    let registry!: DepRegistry;
+    type Given = { scene: S; history: S['history']; operands?: readonly string[] };
+    function Probe({ scene, history, operands }: Given) {
+      registry = useDepRegistry();
+      useStandardDeps({
+        scene: scene as never,
+        history,
+        selection,
+        // A provider built inline, a fresh object each render.
+        ...(operands ? { operands: { get: () => operands as readonly NodeId[], set: () => {} } } : {}),
+      });
+      return null;
+    }
+    const view = (g: Given) => <DepRegistryProvider><Probe {...g} /></DepRegistryProvider>;
+    const utils = render(view({ scene: first, history: first.history }));
+    let heard = 0;
+    registry.subscribe!(() => { heard++; });
+    const step = (g: Given): number => {
+      heard = 0;
+      utils.rerender(view(g));
+      return heard;
+    };
+    expect(step({ scene: first, history: first.history, operands: ['a'] })).toBe(1);
+    expect(step({ scene: first, history: first.history, operands: ['a'] })).toBe(0);
+    expect(step({ scene: first, history: first.history, operands: ['b'] })).toBe(1);
+    expect(step({ scene: second, history: first.history, operands: ['b'] })).toBe(1);
+    expect(step({ scene: second, history: second.history, operands: ['b'] })).toBe(1);
+    expect(step({ scene: second, history: second.history })).toBe(1);
+    expect(step({ scene: second, history: second.history })).toBe(0);
+  });
 });
 
 describe('useStandardDeps sources', () => {

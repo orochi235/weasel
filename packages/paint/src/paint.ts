@@ -3,9 +3,11 @@
  * paints these pixels," modeled on SVG's paint-server concept.
  */
 
+import type { Ease } from '@msb235/blits';
 import type { MarkerRef } from './markerRef';
 import type { PatternPaint } from './patternPaint';
 import type { ColorSpace } from './colorSpaces';
+import type { HueInterpolation } from './hue';
 import type { VertexWidth } from './vertexWidth';
 import type { StrokeTrim } from './strokeTrim';
 
@@ -23,12 +25,15 @@ import type { StrokeTrim } from './strokeTrim';
  * defaults to `'rgb'`. `'oklab'` spaces the blend perceptually; `'oklch'`
  * additionally travels around the hue wheel, so red to blue stays saturated
  * instead of passing through a muddy purple. Alpha is linear in every space.
+ * In a space that travels the wheel, `hue: 'longer'` goes the other way around.
+ * A gradient's `stops`, `interpolate`, and `hue` are a `ColorRamp`'s, so any
+ * gradient can be read as one.
  */
 export type Paint =
   | { kind?: 'solid'; color: string; opacity?: number }
   | PatternPaint
-  | { kind: 'linear-gradient'; from: { x: number; y: number }; to: { x: number; y: number }; stops: GradStop[]; units?: PaintUnits; interpolate?: ColorSpace; opacity?: number }
-  | { kind: 'radial-gradient'; center: { x: number; y: number }; radius: number; stops: GradStop[]; units?: PaintUnits; interpolate?: ColorSpace; opacity?: number }
+  | { kind: 'linear-gradient'; from: { x: number; y: number }; to: { x: number; y: number }; stops: GradStop[]; units?: PaintUnits; interpolate?: ColorSpace; hue?: HueInterpolation; opacity?: number }
+  | { kind: 'radial-gradient'; center: { x: number; y: number }; radius: number; stops: GradStop[]; units?: PaintUnits; interpolate?: ColorSpace; hue?: HueInterpolation; opacity?: number }
   | {
     kind: 'conic-gradient';
     center: { x: number; y: number };
@@ -37,6 +42,7 @@ export type Paint =
     stops: GradStop[];
     units?: PaintUnits;
     interpolate?: ColorSpace;
+    hue?: HueInterpolation;
     opacity?: number;
   };
 
@@ -63,6 +69,8 @@ export type PaintUnits = 'bounds' | 'local' | 'world' | 'screen';
 export interface GradStop {
   offset: number;
   color: string;
+  /** Shapes the way into this stop from the one before it. */
+  ease?: Ease;
 }
 
 /** The gradient members of `Paint`, as one type. What a gradient editor

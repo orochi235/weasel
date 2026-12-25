@@ -163,13 +163,34 @@ export function readTarget<T>(s: TargetState<T>): T {
   try { return axes.add(committed, d); } finally { adding = false; }
 }
 
-/** The value `s` shows now, as its axes, in `out` from `at`. */
+/** Where a moving target's read into a `Float32Array` gathers in double precision, one per axis count. */
+const gathers: (Float64Array | undefined)[] = [];
+/** Whether a read is gathering: one a getter or an `axes` function nests in it gets an array of its own. */
+let gathering = false;
+
+/** The value `s` shows now, as its axes, in `out` from `at`. A moving target read into a
+ *  `Float32Array` is gathered in double precision and rounded once, as `read()` would answer it. */
 export function readTargetInto<T>(s: TargetState<T>, out: AxisBuffer, at: number): void {
   if (s.handoff) {
     const a = s.handoff.read();
     for (let i = 0; i < a.length; i++) out[at + i] = a[i]!;
     return;
   }
+  if (!(s.live > 0 && out instanceof Float32Array)) { gatherInto(s, out, at); return; }
+  const n = s.axes.count;
+  const was = gathering;
+  const d = was ? new Float64Array(n) : (gathers[n] ??= new Float64Array(n));
+  gathering = true;
+  try {
+    gatherInto(s, d, 0);
+  } finally {
+    gathering = was;
+  }
+  for (let i = 0; i < n; i++) out[at + i] = d[i]!;
+}
+
+/** {@link readTargetInto} past a handoff, written into `out` as it goes. */
+function gatherInto<T>(s: TargetState<T>, out: AxisBuffer, at: number): void {
   const committed = s.get();
   const { axes } = s;
   const moving = s.live > 0;
@@ -180,4 +201,3 @@ export function readTargetInto<T>(s: TargetState<T>, out: AxisBuffer, at: number
   }
   if (moving) addMoving(s, out, at);
 }
-

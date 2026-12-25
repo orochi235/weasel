@@ -1,7 +1,8 @@
 /**
- * The answer book against a model: the last 50 configs' answers kept by recency of recording and every held config's
- * kept beside them, a config's pins and playhead no part of its key, a path hidden under a hidden branch, errors read
- * as own keys only, and subscribers told only of a changed answer to a config some trial holds.
+ * The answer book against a model: the last 50 configs' answers kept by recency of recording or of a last hold ending,
+ * every held config's kept beside them, the limit kept on every record and release, the version changed by a changed
+ * or dropped non-empty answer, a config's pins and playhead no part of its key, a path hidden under a hidden branch,
+ * errors read as own keys only, and subscribers told only of a changed answer to a config some trial holds.
  */
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -54,6 +55,20 @@ function checkReads(m: Model, r: Real, c: unknown): void {
   }
 }
 
+const EMPTY = stableStringify({ hidden: [], errors: {} });
+/** Drops the oldest unheld answers past the limit; says whether any dropped answer read differently from none. */
+function prune(m: Model): boolean {
+  let changed = false;
+  for (const [oldest, { key: answerKey }] of m.kept) {
+    if (m.kept.size <= KEPT) break;
+    if (m.held.has(oldest)) continue;
+    m.kept.delete(oldest);
+    if (answerKey !== EMPTY) changed = true;
+    t.count('evicted');
+  }
+  return changed;
+}
+
 type Cmd = fc.Command<Model, Real>;
 function recordOne(m: Model, r: Real, c: unknown, a: Answer): void {
   const k = keyOf(c);
@@ -61,15 +76,14 @@ function recordOne(m: Model, r: Real, c: unknown, a: Answer): void {
   const before = m.kept.get(k)?.key ?? stableStringify({ hidden: [], errors: {} });
   m.kept.delete(k);
   m.kept.set(k, { answer: a, key: answerKey });
-  for (const oldest of m.kept.keys()) {
-    if (m.kept.size <= KEPT) break;
-    if (m.held.has(oldest)) continue;
-    m.kept.delete(oldest);
-    t.count('evicted');
-  }
+  const versionBefore = r.book.version();
+  const dropped = prune(m);
   if (answerKey !== before && m.held.has(k)) m.emitted += 1;
   r.book.record({ configKey: k, ...a });
   expect(r.emitted).toBe(m.emitted);
+  // A changed answer, or one dropped that hid something or had errors, changes what the book reads.
+  if (answerKey !== before || dropped) expect(r.book.version()).not.toBe(versionBefore);
+  else expect(r.book.version()).toBe(versionBefore);
   checkReads(m, r, c);
   t.count('record');
   if (m.kept.size === KEPT) t.count('full');
@@ -112,8 +126,18 @@ const release = fc.nat().map((pick): Cmd => ({
     r.releases.delete(id);
     const left = m.held.get(k)! - 1;
     if (left > 0) m.held.set(k, left);
-    else m.held.delete(k);
+    else {
+      // The last hold ending is the config's newest use, and the limit is kept again at once.
+      m.held.delete(k);
+      const kept = m.kept.get(k);
+      if (kept) {
+        m.kept.delete(k);
+        m.kept.set(k, kept);
+      }
+      if (prune(m)) t.count('released-drop');
+    }
     t.count('release');
+    for (let n = 0; n <= 60; n++) checkReads(m, r, { n });
   },
   toString: () => `release(${pick})`,
 }));

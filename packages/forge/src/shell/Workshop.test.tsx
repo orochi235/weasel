@@ -132,6 +132,99 @@ describe('Workshop', () => {
     expect(screen.getAllByRole('region', { name: /^Trial / })).toHaveLength(1);
   });
 
+  it('opens a story again on coming back to its route through an entry with no route, after its trial was closed', async () => {
+    location.hash = '#/x--b';
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    await waitFor(() => expect(screen.getAllByRole('region', { name: /^Trial / })).toHaveLength(1));
+    fireEvent.click(screen.getByRole('radio', { name: 'Tree' }));
+    const folder = screen.getByRole('treeitem', { name: /^X/ });
+    if (folder.getAttribute('aria-expanded') !== 'true') fireEvent.click(within(folder).getByText('X'));
+    fireEvent.click(within(screen.getByRole('treeitem', { name: 'A' })).getByText('A'), { shiftKey: true });
+    await waitFor(() => expect(screen.getAllByRole('region', { name: /^Trial / })).toHaveLength(2));
+    await waitFor(() => expect(location.hash).toBe('#/x--a'));
+    act(() => {
+      location.hash = '';
+    });
+    await act(async () => {});
+    fireEvent.click(within(screen.getByRole('region', { name: 'Trial X > A' })).getByRole('button', { name: /close/i }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Trial X > A' })).toBeNull());
+    act(() => {
+      location.hash = '#/x--a';
+    });
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Trial X > A' })).toBeInTheDocument());
+  });
+
+  it('takes the very trial that was swapped back on Back and Forward, while another trial shows the same story', async () => {
+    location.hash = '#/x--b';
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    await waitFor(() => expect(screen.getAllByRole('region', { name: /^Trial / })).toHaveLength(1));
+    fireEvent.click(screen.getByRole('radio', { name: 'Tree' }));
+    const folder = screen.getByRole('treeitem', { name: /^X/ });
+    if (folder.getAttribute('aria-expanded') !== 'true') fireEvent.click(within(folder).getByText('X'));
+    // t1 shows B; t2, opened after it and focused, shows A.
+    fireEvent.click(within(screen.getByRole('treeitem', { name: 'A' })).getByText('A'), { shiftKey: true });
+    await waitFor(() => expect(screen.getAllByRole('region', { name: /^Trial / })).toHaveLength(2));
+    const order = () => screen.getAllByRole('region', { name: /^Trial / }).map((region) => region.getAttribute('aria-label'));
+    expect(order()).toEqual(['Trial X > B', 'Trial X > A']);
+    // t2 swaps from A to B through the tree.
+    fireEvent.click(within(screen.getByRole('treeitem', { name: 'B' })).getByText('B'));
+    await waitFor(() => expect(order()).toEqual(['Trial X > B', 'Trial X > B']));
+    act(() => history.back());
+    await waitFor(() => expect(location.hash).toBe('#/x--a'));
+    await waitFor(() => expect(order()).toEqual(['Trial X > B', 'Trial X > A']));
+    act(() => history.forward());
+    await waitFor(() => expect(location.hash).toBe('#/x--b'));
+    await waitFor(() => expect(order()).toEqual(['Trial X > B', 'Trial X > B']));
+  });
+
+  describe('Back and Forward across in-place swaps in two trials of one story', () => {
+    const c: IndexEntry = { id: 'x--c', title: 'X', name: 'C', exportName: 'C', file: '/x.stories.tsx' };
+    const names = () =>
+      ['A', 'B', 'C'].flatMap((n) => screen.queryAllByRole('region', { name: `Trial X > ${n}` }).map(() => `Trial X > ${n}`));
+    const pick = (name: string, shiftKey = false) => {
+      fireEvent.click(within(screen.getByRole('treeitem', { name })).getByText(name), { shiftKey });
+    };
+
+    /** Two trials of A, the second focused, with the URL naming A. */
+    async function twoOfA() {
+      location.hash = '#/x--a';
+      renderWithIcons(<Workshop index={[a, b, c]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+      await waitFor(() => expect(screen.getAllByRole('region', { name: /^Trial / })).toHaveLength(1));
+      fireEvent.click(screen.getByRole('radio', { name: 'Tree' }));
+      const folder = screen.getByRole('treeitem', { name: /^X/ });
+      if (folder.getAttribute('aria-expanded') !== 'true') fireEvent.click(within(folder).getByText('X'));
+      pick('A', true);
+      await waitFor(() => expect(names()).toEqual(['Trial X > A', 'Trial X > A']));
+    }
+
+    it('undoes the swap in the trial that made it, though another trial still shows the story Back names', async () => {
+      await twoOfA();
+      pick('B');
+      await waitFor(() => expect(names()).toEqual(['Trial X > A', 'Trial X > B']));
+      act(() => history.back());
+      await waitFor(() => expect(location.hash).toBe('#/x--a'));
+      await waitFor(() => expect(names()).toEqual(['Trial X > A', 'Trial X > A']));
+      act(() => history.forward());
+      await waitFor(() => expect(location.hash).toBe('#/x--b'));
+      await waitFor(() => expect(names()).toEqual(['Trial X > A', 'Trial X > B']));
+    });
+
+    it('undoes and redoes each swap a jump crosses, each in its own trial', async () => {
+      await twoOfA();
+      pick('B');
+      await waitFor(() => expect(names()).toEqual(['Trial X > A', 'Trial X > B']));
+      fireEvent.pointerDown(screen.getByRole('region', { name: 'Trial X > A' }));
+      pick('C');
+      await waitFor(() => expect(names()).toEqual(['Trial X > B', 'Trial X > C']));
+      act(() => history.go(-2));
+      await waitFor(() => expect(location.hash).toBe('#/x--a'));
+      await waitFor(() => expect(names()).toEqual(['Trial X > A', 'Trial X > A']));
+      act(() => history.go(2));
+      await waitFor(() => expect(location.hash).toBe('#/x--c'));
+      await waitFor(() => expect(names()).toEqual(['Trial X > B', 'Trial X > C']));
+    });
+  });
+
   it('sends a lab-wide global chosen in the toolbar to every open frame, and keeps a trial’s pin over it', async () => {
     const globals = {
       mode: {

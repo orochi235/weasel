@@ -1,6 +1,7 @@
 import { followerOpsFor } from '@weasel-js/core';
-import { asNodeId, rebaseLocalPose, sceneViewPoseAdapter, pageIdOf } from '@weasel-js/core/engine';
-import type { Op } from '@weasel-js/core';
+import { asNodeId, composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, pageIdOf, translatePoseViaDescriptor } from '@weasel-js/core/engine';
+import type { NodeId, Op } from '@weasel-js/core';
+import { grabbedPoseAdapter } from '../delta';
 import type { LayoutPass } from '../layout/types';
 import type { MoveSession } from '../session';
 import { rebaseTransformOp } from './rebase';
@@ -48,7 +49,11 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: { d
     landed.set(m.id, page);
     reparentOps.push(...landOps(session, asNodeId(m.id), asNodeId(destId), undefined, destLayer));
   }
+  // Where the drop takes each member in world, for what it carries.
+  const droppedTo = new Map<string, unknown>();
   for (const op of lp.layout.commitDrop(lp.container, lp.children, lp.drop, lp.target)) {
+    const id = (op.args as { id?: string } | undefined)?.id;
+    if (op.name === 'transform' && id !== undefined && draggedIds.has(id)) droppedTo.set(id, (opInWorld(lp.view, op).args as { to: unknown }).to);
     const stored = rebaseOpToLocal(op);
     if (stored === null) return null;
     if (stored !== undefined) dropOps.push(stored);
@@ -68,6 +73,16 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: { d
       label: 'Source reflow',
     }));
   }
-  const followerOps = followerOpsFor(session.scene, landed, session.lifecycle.label);
+  // A follower nested in a member goes where the drop carries the member: its place at the press, moved as the member is.
+  const grabbed = grabbedPoseAdapter(session, commitAdapter);
+  const pressWorld = (id: string) => composeWorldPose(grabbed, id, pc.compose);
+  const carried = (id: NodeId, root: NodeId): unknown => {
+    const to = droppedTo.get(root);
+    if (to === undefined) return undefined;
+    const from = session.descriptorOf(root).getBounds(pressWorld(root));
+    const at = session.descriptorOf(root).getBounds(to);
+    return translatePoseViaDescriptor(pressWorld(id), at.x - from.x, at.y - from.y, session.descriptorOf(id));
+  };
+  const followerOps = followerOpsFor(session.scene, landed, session.lifecycle.label, carried);
   return followerOps === null ? null : [...reparentOps, ...dropOps, ...reflowOps, ...followerOps, ...stayingOps(session, delta, followerOps)];
 }

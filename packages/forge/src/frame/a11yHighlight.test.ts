@@ -28,6 +28,40 @@ describe('resolveTarget', () => {
   });
 });
 
+describe('resolveTarget within an audited root', () => {
+  it('finds the copy inside the root when an earlier copy in the document shares its id', () => {
+    document.body.innerHTML = '<div id="host"><b id="fixed">audited</b></div>';
+    const host = document.getElementById('host')!;
+    // A second host, added after the audit, comes first in the document and repeats the fixed id.
+    const other = document.createElement('div');
+    other.innerHTML = '<b id="fixed">other</b>';
+    document.body.prepend(other);
+    expect(resolveTarget(document, ['#fixed'])?.textContent).toBe('other');
+    expect(resolveTarget(document, ['#fixed'], host)?.textContent).toBe('audited');
+    expect(resolveTarget(document, ['#nowhere'], host)).toBeNull();
+  });
+
+  it('finds the root itself when the selector names it', () => {
+    document.body.innerHTML = '<div id="host" class="h"><b></b></div>';
+    const host = document.getElementById('host')!;
+    expect(resolveTarget(document, ['.h'], host)).toBe(host);
+  });
+
+  it('outlines the audited copy, not an earlier one', () => {
+    document.body.innerHTML = '<div id="host"><b id="fixed">audited</b></div>';
+    const host = document.getElementById('host')!;
+    const other = document.createElement('div');
+    other.innerHTML = '<b id="fixed">other</b>';
+    document.body.prepend(other);
+    const audited = host.querySelector('b')!;
+    vi.spyOn(audited, 'getBoundingClientRect').mockReturnValue(new DOMRect(7, 9, 3, 4));
+    const highlighter = createA11yHighlighter(document, host);
+    highlighter.show([['#fixed']]);
+    expect((boxes()[0] as HTMLElement).style.left).toBe('7px');
+    highlighter.dispose();
+  });
+});
+
 describe('createA11yHighlighter', () => {
   it('draws one box per element found, replaces them on the next show, and clears on an empty one', () => {
     document.body.innerHTML = '<img id="a"><img id="b">';

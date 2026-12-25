@@ -27,16 +27,13 @@ export function chipKey(
   return e.key === 'Backspace' || e.key === 'Delete' ? { kind: 'remove' } : null;
 }
 
-/** Text that ends a token as it is typed. */
-const SEPARATORS = new Set(['Enter', ',']);
-
-/** What a key in the text field holding `draft` does: add the typed token, go back to the last chip, or nothing, with
- *  the key swallowed. Null leaves the key to the field. */
+/** What a key in the text field holding `draft` does: Enter adds the typed token, and Backspace, or the arrow toward
+ *  the chips, at the field's start goes back to the last chip. Null leaves the key to the field: a comma is text,
+ *  which the field splits where it lands. */
 export function fieldKey(
   e: Pick<KeyboardEvent<HTMLInputElement>, 'key' | 'metaKey' | 'ctrlKey' | 'currentTarget'>, draft: string, dir: 'ltr' | 'rtl',
-): 'add' | 'back' | 'swallow' | null {
-  // A comma is never text: typed into an empty field it would become the next token. Enter there is left alone.
-  if (SEPARATORS.has(e.key) && (e.key !== 'Enter' || draft.trim() !== '')) return draft.trim() === '' ? 'swallow' : 'add';
+): 'add' | 'back' | null {
+  if (e.key === 'Enter') return draft.trim() === '' ? null : 'add';
   if (e.currentTarget.selectionStart !== 0 || e.currentTarget.selectionEnd !== 0) return null;
   if (e.key === 'Backspace') return draft === '' ? 'back' : null;
   return !e.metaKey && !e.ctrlKey && arrowDir(e.key, { orientation: 'horizontal', dir }) === -1 ? 'back' : null;

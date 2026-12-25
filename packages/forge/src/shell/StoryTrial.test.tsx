@@ -32,6 +32,9 @@ const [counter] = loadNativeModule(
           <button type="button" onClick={() => setConfig('$globals.mode', 'dark')}>
             pin
           </button>
+          <button type="button" onClick={() => setConfig('', { label: 'fresh', $globals: { mode: 'dark' } })}>
+            reset
+          </button>
           <output>{String(globals.mode)}</output>
         </>
       ),
@@ -108,6 +111,13 @@ describe('StoryTrial', () => {
     expect(screen.getByRole('button', { name: 'taps: 6' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'pin' }));
     expect(JSON.parse(screen.getByTestId('setConfig').textContent ?? '[]')).toEqual([['label', 'taps']]);
+  });
+
+  it("keeps the trial's pins through a story's write of its whole config, in one write", async () => {
+    renderWithIcons(<Harness />);
+    await screen.findByRole('button', { name: 'clicks: 6' });
+    fireEvent.click(screen.getByRole('button', { name: 'reset' }));
+    expect(JSON.parse(screen.getByTestId('setConfig').textContent ?? '[]')).toEqual([['', { label: 'fresh', $globals: { mode: 'lab' } }]]);
   });
 
   it('keeps a render throw inside the boundary, reports it, and retries on the next input', async () => {
@@ -224,6 +234,19 @@ describe('StoryTrial', () => {
     expect([...answers.held.values()]).toEqual([{ mode: 'light' }]);
     unmount();
     expect(answers.held.size).toBe(0);
+  });
+
+  it("hands the story's answers the globals the story renders under, its own declaration included", () => {
+    const held: unknown[] = [];
+    const answers = { subscribe: () => () => {}, version: () => 0, setGlobals: (_: string | null, globals: unknown) => void held.push(globals) };
+    const ctx = { config: { label: 'clicks' }, state: { n: 1 }, setConfig: () => {}, setState: () => {} };
+    renderWithIcons(
+      <StoryGlobalsContext.Provider value={{ mode: 'light' }}>
+        <StoryTrial story={{ ...counter!, answers, globals: { mode: 'dark' } }} setup={{}} ctx={ctx} />
+      </StoryGlobalsContext.Provider>,
+    );
+    expect(screen.getByRole('status').textContent).toBe('dark');
+    expect(held.at(-1)).toEqual({ mode: 'dark' });
   });
 
   it("writes the story's setState and setConfig to the committed trial, not an abandoned render's", async () => {

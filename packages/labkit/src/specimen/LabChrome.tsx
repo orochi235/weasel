@@ -4,11 +4,12 @@ import { FloatingPanel } from '@weasel-js/ui/components/FloatingPanel';
 import { Legend, type LegendEntry } from '@weasel-js/ui/components/Legend';
 import { ScaleBar } from '@weasel-js/ui/components/ScaleBar';
 import { ZoomControl } from '@weasel-js/ui/components/ZoomControl';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { JobHandle, JobStatus } from '../job/types';
 import { JobProgress } from '../primitives/JobProgress';
 import { Split } from '../primitives/Split';
 import { Cell } from './Cell';
+import { useFocusHandoff } from './focusHandoff';
 import { Section } from './Section';
 
 const LEGEND: LegendEntry[] = [
@@ -18,43 +19,80 @@ const LEGEND: LegendEntry[] = [
   { key: 'replaced', label: 'replaced', color: 'var(--wzl-danger)', mark: 'band' },
 ];
 
-/** A job held partway through: Cancel puts it back to idle, which `JobProgress` hides, and Start runs it again. */
-function useSpecimenJob(): JobHandle {
+/** A job held partway through: Cancel puts it back to idle, which `JobProgress` hides, and Start runs it again. Each
+ *  hands focus to the other's button, the only one in `box` once it has mounted. */
+function useSpecimenJob(box: { readonly current: HTMLElement | null }): JobHandle {
   const [status, setStatus] = useState<JobStatus>('running');
-  return useMemo(
-    () => ({
+  const handOff = useFocusHandoff();
+  return useMemo(() => {
+    const toOther = () => box.current?.querySelector('button');
+    return {
       status,
       done: 34,
       total: 120,
       failures: [],
       error: null,
-      start: () => setStatus('running'),
-      cancel: () => setStatus('idle'),
-    }),
-    [status],
-  );
+      start: () => {
+        handOff(box.current, toOther);
+        setStatus('running');
+      },
+      cancel: () => {
+        handOff(box.current, toOther);
+        setStatus('idle');
+      },
+    };
+  }, [status, handOff, box]);
+}
+
+interface TrialEdits {
+  /** Edits Undo can take back; one to start, so Undo has something to do and Redo nothing. */
+  done: number;
+  undone: number;
+  saved: boolean;
+}
+
+/** The My Trial bar's document: a count of edits that Undo and Redo step, and whether Save has stored the latest. */
+function useTrialEdits() {
+  const [edits, setEdits] = useState<TrialEdits>({ done: 1, undone: 0, saved: false });
+  return {
+    ...edits,
+    undo: () =>
+      setEdits((e) => (e.done > 0 ? { done: e.done - 1, undone: e.undone + 1, saved: false } : e)),
+    redo: () =>
+      setEdits((e) =>
+        e.undone > 0 ? { done: e.done + 1, undone: e.undone - 1, saved: false } : e,
+      ),
+    save: () => setEdits((e) => ({ ...e, saved: true })),
+  };
 }
 
 export function LabChrome() {
   const [zoom, setZoom] = useState(1);
-  const job = useSpecimenJob();
+  const jobBox = useRef<HTMLDivElement>(null);
+  const job = useSpecimenJob(jobBox);
+  const trial = useTrialEdits();
   return (
     <Section title="Lab chrome">
       <Cell label="Bar" wide>
         <Bar label="My Trial" lead="label" roving size="sm" framed="band">
           <Bar.Group>
-            <ActionButton label="Undo" onPress={() => {}} />
-            <ActionButton label="Redo" onPress={() => {}} disabled />
+            <ActionButton label="Undo" onPress={trial.undo} disabled={trial.done === 0} />
+            <ActionButton label="Redo" onPress={trial.redo} disabled={trial.undone === 0} />
           </Bar.Group>
           <Bar.Group end>
-            <ActionButton label="Save" onPress={() => {}} />
+            <ActionButton label="Save" onPress={trial.save} disabled={trial.saved} />
           </Bar.Group>
         </Bar>
+        <span className="lk-specimen__label">
+          {trial.done} {trial.done === 1 ? 'edit' : 'edits'}, {trial.saved ? 'saved' : 'unsaved'}
+        </span>
       </Cell>
       <Cell label="Legend, JobProgress">
         <Legend entries={LEGEND} />
-        <JobProgress job={job} />
-        {job.status === 'idle' && <ActionButton label="Start job" onPress={job.start} />}
+        <div ref={jobBox}>
+          <JobProgress job={job} />
+          {job.status === 'idle' && <ActionButton label="Start job" onPress={job.start} />}
+        </div>
       </Cell>
       <Cell label="ScaleBar, ZoomControl">
         <ScaleBar zoom={zoom} />

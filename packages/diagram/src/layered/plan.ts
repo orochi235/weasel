@@ -77,11 +77,33 @@ export function layeredPlan(graph: Graph, options: LayoutOptions = {}): LayeredP
   // Each pass starts its placeholders on the routes the pass before laid out,
   // and the routes kept are the last pass's.
   let last: Pass | undefined;
+  let lastGraph: Graph = graph;
+  const seeded = (g: Graph): Graph => (last === undefined ? g : { ...g, edges: g.edges.map((e) => routed(e, last!)) });
   const moves = untilSettled((g, o) => {
-    last = planPass(last === undefined ? g : { ...g, edges: g.edges.map((e) => routed(e, last!)) }, o);
+    lastGraph = g;
+    last = planPass(seeded(g), o);
     return last.plan.moves;
   }, graph, opts);
+  // The settled moves leave out a node that came back within `tolerance` of where it started, which the last pass
+  // routed around where it put it. Route once more with every node where it is returned.
+  const returned = (id: string, g: Graph, m: LayoutResult) => m.get(id) ?? g.node(id)!.bounds;
+  const elsewhere = graph.nodes.some((n) => {
+    const a = returned(n.id, graph, moves);
+    const b = returned(n.id, lastGraph, last!.plan.moves);
+    return a.x !== b.x || a.y !== b.y;
+  });
+  if (elsewhere) last = planPass(seeded(withPositions(graph, moves)), opts);
   return { ...last!.plan, moves };
+}
+
+/** `graph` with each node in `moves` at its new top-left. */
+function withPositions(graph: Graph, moves: LayoutResult): Graph {
+  const nodes = graph.nodes.map((node) => {
+    const to = moves.get(node.id);
+    return to === undefined ? node : { ...node, bounds: { ...node.bounds, x: to.x, y: to.y } };
+  });
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  return { ...graph, nodes, node: (id) => byId.get(id) };
 }
 
 /** A plan, and which of its edges run between two level nodes: their
@@ -91,8 +113,10 @@ export interface Pass {
   level: ReadonlySet<string>;
 }
 
-/** `edge` carrying the last pass's route as its placeholders' seed. */
+/** `edge` carrying the last pass's route as its placeholders' seed. An authored
+ *  edge keeps its own route, which no pass replaces. */
 export function routed(edge: GraphEdge, { plan, level }: Pass): GraphEdge {
+  if (edge.authored) return edge;
   const { waypoints: _, ...rest } = edge;
   const id = edge.origin?.id ?? edge.id;
   const route = level.has(id) ? undefined : plan.waypoints.get(id);
@@ -174,10 +198,12 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
   const labels = new Map<string, Vec2>();
   const rankOf = new Map<string, number>();
   rows.forEach((row, r) => row.forEach((n) => rankOf.set(n.id, r)));
-  const reach = boxReach(graph, rows, axes);
+  const reach = boxReach(graph, rows, axes, { bands, slots });
   const widthOf = new Map(rows.flat().map((n) => [n.id, extent(n.bounds, axes.cross)]));
+  // An authored edge's route is its author's: the plan publishes none for it.
+  const authored = new Set(graph.edges.filter((e) => e.authored).map((e) => e.origin?.id ?? e.id));
   for (const [edge, chain] of expanded.chains) {
-    if (chain.ends.some((id) => displaced.has(id))) continue;
+    if (authored.has(edge) || chain.ends.some((id) => displaced.has(id))) continue;
     const beside = chain.ids.indexOf(expanded.labels.get(edge) ?? '');
     const points: Vec2[] = [];
     for (const id of chain.ids) {

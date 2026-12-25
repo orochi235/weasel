@@ -3,7 +3,7 @@ import { operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescript
 import type { CommitSelectionMethods, GeometryProjection, PoseDescriptor, InkExtents, SnapBegin, SnapSession } from '@weasel-js/core/engine';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { transformFinisher, type TransformFinisher, gestureReaders, type GestureReaders, readRunLifecycle, runBehaviorStart, type RunLifecycle, localToWorld, outsetBox } from '@weasel-js/core';
-import type { Op, NodeId, Scene, Bounds, BoundsConstraint, GestureContext, ResizeAnchor } from '@weasel-js/core';
+import type { Op, NodeId, Scene, Bounds, BoundsConstraint, ResizeGestureContext, ResizeAnchor } from '@weasel-js/core';
 import { buildGestureContext, captureBox, captureStarts, captureTargets, resolvePolicy, type ResizeStarts } from './capture';
 import { derivedBoxOwner } from '../derivedBox';
 import { boxMinimum, type ResizeMinimum } from './minimum';
@@ -57,7 +57,7 @@ export interface ResizeSession {
   readonly minimum: ResizeMinimum | null;
   readonly constraints: readonly BoundsConstraint<Bounds>[];
   /** Reused across the drag; constraints mutate its `scratch`. */
-  readonly gestureCtx: GestureContext<Bounds>;
+  readonly gestureCtx: ResizeGestureContext<Bounds>;
   readonly applyOps?: (ops: Op[], label: string) => void;
   /** Finishes the committed batch with the other nodes that change with it. */
   readonly finish?: TransformFinisher;

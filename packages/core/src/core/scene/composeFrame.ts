@@ -59,8 +59,9 @@ export interface PoseComposition<TPose> {
 }
 
 /** The absolute-pose strategy: every node stores its world pose, and a
- *  container groups its children without carrying them — moving it moves
- *  nothing else. For a scene whose poses have no frame to fold, such as one
+ *  container groups its children without carrying them — a pose written to it
+ *  moves nothing else, so an action moving a container writes each of its
+ *  descendants too. For a scene whose poses have no frame to fold, such as one
  *  whose readers take every stored pose as world. */
 export const IDENTITY_POSE_COMPOSITION: PoseComposition<never> = {
   compose: (_parent, child) => child,

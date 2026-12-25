@@ -4,7 +4,6 @@ import type { InvocationCtx, ModifierState } from '@weasel-js/routing';
 import type { NodeId } from '@weasel-js/core';
 import type { InsertBehavior, InsertDep, InsertExtras, SnapDep } from '@weasel-js/core/engine';
 import { insertAction } from './action';
-import { GESTURE_KEY } from './session';
 
 type Bounds = { x: number; y: number; width: number; height: number };
 
@@ -78,7 +77,7 @@ describe('insert: a refused move', () => {
     let seen: unknown;
     const r = rig('rect', [{
       onMove: () => (poison ? { current: { x: NaN, y: NaN } } : undefined),
-      onEnd: (ctx) => { seen = ctx.current.get(GESTURE_KEY); return undefined; },
+      onEnd: (ctx) => { seen = ctx.current; return undefined; },
     }]);
     r.handle.onMove!(r.at(40, 30));
     poison = true;

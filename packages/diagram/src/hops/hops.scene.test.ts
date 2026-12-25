@@ -238,12 +238,14 @@ describe('line jumps in a scene', () => {
     expect(hopsOf(scene as never, 'cd')).toEqual([{ at: { x: 250, y: 30 }, over: ['ab'], r: 5 }]);
   });
 
-  it('keeps the pose the frame holds for a connector it hides hops on', () => {
+  it('leaves the pose the frame holds for a connector it hides hops on, changing only its data', () => {
     const { scene, hops } = load(false);
     scene.doc.set(HOPS_DOC_KEY, { size: 5 });
     const dragged = { x: 7, y: 7, width: 0, height: 0 };
     const preview = hops.follower.preview(new Map([['cd', dragged]]), new Map());
-    expect(preview.find((p) => p.id === 'cd')!.pose).toBe(dragged);
+    const cd = preview.find((p) => p.id === 'cd')!;
+    expect('pose' in cd).toBe(false);
+    expect(cd.data).toBeDefined();
   });
 
   it('counts a connector an earlier follower rerouted as moved, so the connectors hopping over it hide their hops', () => {

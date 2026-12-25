@@ -3,7 +3,7 @@
  * the renderer shows once the paint's opacity and the color matrix have run.
  */
 import { lerp } from '@weasel-js/geom';
-import { type CommandPaint, type ResolvedGradientStop, resolveGradientStops, sampleResolvedStops } from '@weasel-js/paint';
+import { type ColorRamp, colorSampler, type CommandPaint, type GradStop, parseColor, placedStops, plainSamples, rampBlend, type StopBlend } from '@weasel-js/paint';
 import { foldUnclamped, type Rgba } from './color';
 
 export type Gradient = Extract<CommandPaint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>;
@@ -16,10 +16,13 @@ export interface RampPiece {
   c1: Rgba;
 }
 
-/** A non-rgb `interpolate` is cut into pieces as short as this many even stops over the ramp make. */
-const SAMPLED_STOPS = 64;
-/** A span between stops of different nonzero alphas is cut into this many pieces. */
-const ALPHA_SPAN_SAMPLES = 16;
+/** How many even pieces a ramp that is not linear in straight RGB begins from, before the ones that stray are cut. */
+const FULL_RAMP_PIECES = 24;
+/** A span between stops of different nonzero alphas begins from this many pieces. */
+const ALPHA_SPAN_PIECES = 16;
+
+/** What a ramp blends by, less its stops. */
+type Blend = Required<Pick<ColorRamp, 'interpolate' | 'hue'>>;
 
 const lerpRgba = (a: Rgba, b: Rgba, f: number): Rgba => a.map((v, i) => lerp(v, b[i], f)) as Rgba;
 const clampRgba = (c: Rgba): Rgba => c.map((v) => Math.min(1, Math.max(0, v))) as Rgba;
@@ -31,11 +34,12 @@ const clampRgba = (c: Rgba): Rgba => c.map((v) => Math.min(1, Math.max(0, v))) a
  */
 export function rampPieces(paint: Gradient, m: readonly number[] | null): RampPiece[] {
   const opacity = paint.opacity ?? 1;
-  const stops = resolveGradientStops(paint.stops);
-  const pieces = distinctPieces(sourcePieces(stops, paint.interpolate ?? 'rgb').flatMap((p) => mappedPieces(lendColor(p), opacity, m)));
+  const { space, hue } = rampBlend(paint);
+  const at = colorSampler(paint);
+  const pieces = distinctPieces(sourcePieces(placedStops(paint.stops), { interpolate: space, hue }).flatMap((p) => mappedPieces(lendColor(p), opacity, m)));
   if (paint.kind === 'conic-gradient') return pieces;
   const colorAt = (t: number) => {
-    const [r, g, b, a] = sampleResolvedStops(stops, t, paint.interpolate);
+    const [r, g, b, a] = at(t);
     return clampRgba(foldUnclamped(a === 0 ? [0, 0, 0, 0] : [r, g, b, a * opacity], m));
   };
   const [before, after] = [colorAt(0), colorAt(1)];
@@ -62,7 +66,7 @@ function sameColor(a: Rgba, b: Rgba): boolean {
 }
 
 /** The ramp in its stops' own colors, flat past either end stop. */
-function sourcePieces(stops: readonly ResolvedGradientStop[], space: NonNullable<Gradient['interpolate']>): RampPiece[] {
+function sourcePieces(stops: readonly GradStop[], blend: Blend): RampPiece[] {
   const out: RampPiece[] = [];
   const flat = (lo: number, hi: number, c: Rgba) => {
     if (!(hi <= lo)) out.push({ lo, hi, c0: c, c1: c });
@@ -73,28 +77,33 @@ function sourcePieces(stops: readonly ResolvedGradientStop[], space: NonNullable
   }
   const first = stops[0];
   const last = stops[stops.length - 1];
-  flat(0, Math.min(1, first.offset), [...first.rgba]);
-  for (let i = 1; i < stops.length; i++) out.push(...spanPieces(stops[i - 1], stops[i], space));
-  flat(Math.max(0, last.offset), 1, [...last.rgba]);
+  flat(0, Math.min(1, first.offset), [...parseColor(first.color)]);
+  for (let i = 1; i < stops.length; i++) out.push(...spanPieces(stops[i - 1], stops[i], blend));
+  flat(Math.max(0, last.offset), 1, [...parseColor(last.color)]);
   return out;
 }
 
 /**
- * The part of the span from `a` to `b` inside 0..1. Stops blend premultiplied, whose color is linear only in
- * `rgb` and where both ends share an alpha or one is transparent, so any other span is sampled.
+ * The part of the span from `a` to `b` inside 0..1. Stops blend premultiplied, whose color is linear only with no
+ * easing, in `rgb`, and where both ends share an alpha or one is transparent, so any other span is sampled.
  */
-function spanPieces(a: ResolvedGradientStop, b: ResolvedGradientStop, space: NonNullable<Gradient['interpolate']>): RampPiece[] {
+function spanPieces(a: GradStop, b: GradStop, blend: Blend): RampPiece[] {
   const lo = Math.max(a.offset, 0);
   const hi = Math.min(b.offset, 1);
   if (hi <= lo) return [];
-  const [a0, a1] = [a.rgba[3], b.rgba[3]];
-  const bySpace = space === 'rgb' ? 1 : Math.max(1, Math.ceil((hi - lo) * (SAMPLED_STOPS - 1) - 1e-9));
-  const count = a0 !== a1 && a0 > 0 && a1 > 0 ? Math.max(bySpace, ALPHA_SPAN_SAMPLES) : bySpace;
-  const at = (k: number) => lerp(lo, hi, k / count);
   // Sampled from this pair alone, so at an offset other stops share, the ends keep this span's colors.
-  const color = (t: number): Rgba => [...sampleResolvedStops([a, b], t, space)];
-  return Array.from({ length: count }, (_, k) => ({ lo: at(k), hi: at(k + 1), c0: color(at(k)), c1: color(at(k + 1)) }));
+  const [a0, a1] = [parseColor(a.color)[3], parseColor(b.color)[3]];
+  const least = a0 !== a1 && a0 > 0 && a1 > 0 ? ALPHA_SPAN_PIECES : 1;
+  const count = blend.interpolate === 'rgb' && b.ease === undefined ? least : Math.max(least, Math.ceil((hi - lo) * FULL_RAMP_PIECES));
+  const samples = plainSamples({ ...blend, stops: [a, b] }, straightBlend, [lo, hi], count);
+  return samples.slice(1).map((to, i) => ({ lo: samples[i].t, hi: to.t, c0: [...samples[i].after], c1: [...to.before] }));
 }
+
+/** What a PDF draws between two colors: straight RGB, and alpha beside it. */
+const straightBlend: StopBlend = (from, to) => {
+  const { c0, c1 } = lendColor({ lo: 0, hi: 1, c0: [...from], c1: [...to] });
+  return (u) => lerpRgba(c0, c1, u);
+};
 
 /** `p` with a transparent end wearing the other end's color: a transparent stop lends its neighbor no color. */
 function lendColor(p: RampPiece): RampPiece {

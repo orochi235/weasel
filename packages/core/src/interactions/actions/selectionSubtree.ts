@@ -86,8 +86,10 @@ export function derivedSources(scene: AnyScene, ids: readonly string[]): NodeId[
  * node whose pose is derived cannot be written itself, so what it derives
  * from stands in for it — a container's children, or the ids a node names —
  * through however many derived nodes that takes, leaving out one reached that
- * way which derives only its path, as {@link moveSources} does. Each id appears once, in the order it
- * was first reached.
+ * way which derives only its path, as {@link moveSources} does. A node with
+ * nothing standing in for it — no `derivePose`, or a container with no
+ * children, which draws at its own pose — is its own source. Each id appears
+ * once, in the order it was first reached.
  */
 export function allShapeSources(scene: AnyScene, ids: readonly string[]): string[] {
   const out = new Set<string>();
@@ -99,7 +101,7 @@ export function allShapeSources(scene: AnyScene, ids: readonly string[]): string
     const deps = node?.derivePose === undefined
       ? []
       : node.dependsOn === 'children' ? scene.childrenOf(asNodeId(id)) : node.dependsOn ?? [];
-    if (deps.length === 0 && node?.dependsOn !== 'children') out.add(id);
+    if (deps.length === 0) out.add(id);
     else for (const dep of deps) visit(dep, true);
   };
   for (const id of ids) visit(id, false);
@@ -175,7 +177,8 @@ export function subtreeIds(scene: AnyScene, id: NodeId): NodeId[] {
 /**
  * The nodes whose stored pose has to change for `ids` to move as a unit: each
  * selected node and its descendants, less any stored in the frame of another
- * node in the set, which that frame carries.
+ * node in the set, which that frame carries ({@link uncarried}: under a
+ * composition that carries nothing, every one of them is written).
  */
 export function translateTargets(
   scene: AnyScene,
@@ -186,10 +189,7 @@ export function translateTargets(
   for (const root of rootsAmong(scene, ids)) {
     for (const id of subtreeIds(scene, root)) moving.add(id);
   }
-  return [...moving].filter((id) => {
-    const storedIn = frame.frame(id);
-    return storedIn === null || !moving.has(storedIn);
-  });
+  return uncarried(frame, [...moving]);
 }
 
 /** The world translation `(dx, dy)` as a translation of `id`'s stored pose,

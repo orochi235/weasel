@@ -7,6 +7,7 @@ import { allPaths } from '../testing/graphWalk';
 import {
   createCompressorNode, createGainNode, createMixNode, createPanNode, createDelayNode, createFilterNode, createReverbNode,
 } from './processors';
+import { createAudioGraph } from './createAudioGraph';
 
 const FADE = 10;
 
@@ -189,5 +190,59 @@ describe('createReverbNode', () => {
     const input = r.inputs.in as never as FakeNode;
     r.params.mix(0.25, 0);
     expect((input.connectedTo[0] as never as FakeGain).gain.value).toBe(0.75);
+  });
+});
+
+describe('a graph check on a built-in param', () => {
+  const graphOn = () => {
+    const ctx = setup();
+    const graph = createAudioGraph(ctx, ctx.destination as never, { fadeMs: FADE });
+    return { ctx, graph };
+  };
+
+  it('refuses a value a delay or reverb param refuses, before any patch lands', () => {
+    const { ctx, graph } = graphOn();
+    const amp = createGainNode(ctx);
+    graph.add('amp', amp);
+    graph.add('delay', createDelayNode(ctx));
+    graph.add('verb', createReverbNode(ctx, { seconds: 0.1 }));
+    const gain = amp.output as never as FakeGain;
+    for (const bad of [
+      { id: 'delay', param: 'time', value: 2500 },
+      { id: 'delay', param: 'feedback', value: 1 },
+      { id: 'delay', param: 'mix', value: 2 },
+      { id: 'verb', param: 'mix', value: -0.5 },
+    ]) {
+      const patches = [
+        { kind: 'set', id: 'amp', param: 'gain', value: 0.25 },
+        { kind: 'set', ...bad },
+      ] as const;
+      expect(() => graph.check(patches)).toThrow(RangeError);
+      expect(() => graph.apply(patches)).toThrow(RangeError);
+      expect(gain.gain.ramps).toEqual([]);
+    }
+    graph.check([{ kind: 'set', id: 'delay', param: 'time', value: 2000 }]);
+  });
+
+  it('checks a node added or replaced earlier in the same batch', () => {
+    const { ctx, graph } = graphOn();
+    graph.add('fx', createGainNode(ctx));
+    expect(() => graph.check([
+      { kind: 'add', id: 'd', def: createDelayNode(ctx, { maxTime: 500 }) },
+      { kind: 'set', id: 'd', param: 'time', value: 600 },
+    ])).toThrow(RangeError);
+    expect(() => graph.check([
+      { kind: 'replace', id: 'fx', def: createDelayNode(ctx) },
+      { kind: 'set', id: 'fx', param: 'feedback', value: -1 },
+    ])).toThrow(RangeError);
+  });
+
+  it('passes the graph fade as the ramp when a set gives none', () => {
+    const { ctx, graph } = graphOn();
+    const seen: number[] = [];
+    const def = { ...createGainNode(ctx), checkParam: (_p: string, _v: number, rampMs: number) => { seen.push(rampMs); } };
+    graph.add('g', def);
+    graph.check([{ kind: 'set', id: 'g', param: 'gain', value: 1 }, { kind: 'set', id: 'g', param: 'gain', value: 1, rampMs: 3 }]);
+    expect(seen).toEqual([FADE, 3]);
   });
 });

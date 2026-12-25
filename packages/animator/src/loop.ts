@@ -1,18 +1,51 @@
-import type { SupervisorFactory, WatchCompletion } from './supervisor';
+import type { Supervisor, SupervisorFactory, WatchCompletion } from './supervisor';
 import type {
   AnimationHandle,
   Animator,
+  CancelOptions,
   LoopFactory,
   LoopOptions,
   TweenLoopOptions,
 } from './types';
+
+/** One pass of a loop: whether its `next` has acted. */
+interface Pass {
+  advanced: boolean;
+}
+
+/** Throws for what pass `i`'s factory returned where the loop could never wait on it: another
+ *  animator's animation, the loop itself, or a loop whose passes lead back to it. */
+function refuseUnwaitable(supervisor: Supervisor, i: number, handle: AnimationHandle): void {
+  if (!supervisor.owns(handle)) {
+    throw new Error(`animator.loop: pass ${i}'s factory returned another animator's animation; start each pass on the loop's own animator`);
+  }
+  if (supervisor.loopsBack(handle)) {
+    throw new Error(`animator.loop: pass ${i}'s factory returned the loop itself, or a loop whose passes lead back to it; neither could ever advance`);
+  }
+}
+
+/** Cancels the loop when `pass` leaves without calling `next`: canceled, or retired for a throw.
+ *  Looked at on the next frame, by when a nested loop or stagger, which leaves before its
+ *  `onDone`, has called it. `inFlight` answers whether `pass` is still the loop's pass in flight. */
+function watchLeaving(
+  supervisor: Supervisor, watchCompletion: WatchCompletion, pass: AnimationHandle, inFlight: () => boolean,
+): void {
+  watchCompletion(pass.id, () => {
+    if (!inFlight()) return;
+    supervisor.setOnFrame(() => {
+      if (inFlight()) supervisor.cancel();
+    });
+  });
+}
 
 /**
  * Loop primitive. Repeatedly invokes `factory(i, next)` to produce a child
  * animation. The factory is responsible for wiring its returned handle's
  * `onDone` to call `next` — that's how the loop advances. Pause/resume/
  * setTimeScale reach the current child and each later one; cancel stops the
- * in-flight child and prevents future iterations. Played backward, it starts each pass before
+ * in-flight child and prevents future iterations; one that comes while a pass is starting cancels what
+ * that pass's factory returns, with the same options. Each pass's `next` acts once, and only while that
+ * pass is the latest started. Played backward, it starts each pass before
  * the one in flight at that pass's end, and ends at the start of pass 0.
  *
  * A factory that throws cancels the loop and what the pass had started, and the throw goes on: to
@@ -35,6 +68,8 @@ export function createLoop(
     throw new RangeError(`animator.loop: count is a whole number of passes or Infinity, not ${max}`);
   }
   let canceled = false;
+  /** The options an outside cancel gave, for a pass whose start that cancel came during. */
+  let canceledWith: CancelOptions | null = null;
   let current: AnimationHandle | null = null;
 
   const supervisor = createSupervisor({ kind: 'loop', cancelKey: opts.cancelKey, label: opts.label });
@@ -42,6 +77,7 @@ export function createLoop(
     // External cancel path (animator.cancel/cancelKey or handle.cancel).
     // Mark canceled so `next` short-circuits; tear down the current child.
     canceled = true;
+    canceledWith = o;
     current?.cancel(o);
     current = null;
   });
@@ -56,37 +92,28 @@ export function createLoop(
 
   // Started at its end inside a loop run back, it starts its last pass at that pass's end.
   const fromEnd = supervisor.atEnd && max < Infinity;
-  /** The pass in flight. */
-  let pass = fromEnd ? max : -1;
+  /** The index of the pass in flight. */
+  let index = fromEnd ? max : -1;
   let first = true;
-  /** Passes started so far. */
-  let starts = 0;
+  /** The latest pass started: its `next` is the only one that acts, and only once. A pass is
+   *  told apart by its start, not its index, since a loop played backward visits an index again. */
+  let latest: Pass | null = null;
 
-  /** A pass that left without calling `next`: canceled, or retired for a throw. */
-  let left: AnimationHandle | null = null;
-  // Looked at on the next frame, by when a nested loop or stagger, which leaves before its
-  // `onDone`, has called `next`. A loop whose pass left without it is canceled.
   const watchPass = (pass: AnimationHandle): void => {
-    watchCompletion(pass.id, () => {
-      if (pass !== current || canceled) return;
-      left = pass;
-      supervisor.setOnFrame(() => {
-        if (left && left === current && !canceled) supervisor.cancel();
-        left = null;
-      });
-    });
+    watchLeaving(supervisor, watchCompletion, pass, () => pass === current && !canceled);
   };
 
-  const next = (): void => {
+  const advance = (): void => {
     if (canceled) return;
     // Played backward, it starts each pass before at its end, and ends at the start of pass 0.
     const back = first ? fromEnd : supervisor.rate() < 0;
     // Its first pass starts as late as the loop did, a late outer item's; later ones on time.
     const late = first ? supervisor.ahead : 0;
     first = false;
-    const i = back ? pass - 1 : pass + 1;
+    const i = back ? index - 1 : index + 1;
+    current = null;
+    supervisor.passes(null);
     if (i < 0 || i >= max) {
-      current = null;
       // Natural completion: deregister the supervisor so isActive() goes
       // false. `canceled` makes a late `next` a no-op.
       canceled = true;
@@ -94,21 +121,30 @@ export function createLoop(
       opts.onDone?.();
       return;
     }
-    pass = i;
-    current = null;
-    const start = ++starts;
+    index = i;
+    const pass: Pass = { advanced: false };
+    latest = pass;
+    const next = (): void => {
+      if (pass !== latest || pass.advanced) return;
+      pass.advanced = true;
+      advance();
+    };
     try {
-      // A factory that advanced the loop before returning, or ended it, has already tracked what runs.
-      const tracked = (): boolean => start !== starts || canceled;
       const started = supervisor.cancelStartsOnError(() => {
         const handle = supervisor.starting(back, () => factory(i, next), late);
-        if (!tracked() && !supervisor.owns(handle)) {
-          throw new Error(`animator.loop: pass ${i}'s factory returned another animator's animation; start each pass on the loop's own animator`);
+        // A factory that advanced the loop before returning, or ended it, has already tracked what runs.
+        if (pass.advanced) return handle;
+        // Canceled while the pass was starting: what it started goes with the loop.
+        if (canceled) {
+          handle.cancel(canceledWith ?? undefined);
+          return handle;
         }
+        refuseUnwaitable(supervisor, i, handle);
         return handle;
       });
-      if (!tracked()) {
+      if (!pass.advanced && !canceled) {
         current = started;
+        supervisor.passes(started);
         watchPass(started);
       }
     } catch (err) {
@@ -122,7 +158,7 @@ export function createLoop(
     }
   };
 
-  next();
+  advance();
 
   return {
     id: supervisor.id,

@@ -47,7 +47,10 @@ const fields = (shape: Readonly<Record<string, Check>>): Check => (v, path) => {
 const vec2 = fields({ x: number, y: number });
 const box = fields({ x: number, y: number, width: size, height: size });
 const endpoint = fields({ stage: string, port: string });
-const port = fields({ id: string, label: optional(string), type: string, many: optional(boolean) });
+const port = fields({ id: string, label: optional(string), type: string });
+/** `many` is read on inputs only. An output carrying it, as a document saved before the type refused it may, still
+ *  loads: `fields` passes keys it does not name. */
+const inputPort = fields({ id: string, label: optional(string), type: string, many: optional(boolean) });
 
 const control: Check = (v, path) => {
   const raw = object(v, path);
@@ -70,7 +73,7 @@ const stage = fields({
   title: string,
   kind: optional(string),
   type: optional(string),
-  inputs: optional(listOf(port)),
+  inputs: optional(listOf(inputPort)),
   outputs: optional(listOf(port)),
   params: optional(listOf(fields({ id: optional(string), label: string, value: string, control: optional(control) }))),
   split: optional(fields({ input: string, at: listOf(number) })),

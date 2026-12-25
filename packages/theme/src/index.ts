@@ -16,6 +16,7 @@ export { parseTokenValue, serializeTokenValue } from './model/dtcg/value';
 export type { RawToken, FlatTokens, TokenValue } from './model/dtcg/types';
 export type { BakedTheme } from './engine/bake';
 export { colorAt, colorCount, colorCssAt, rampSteps, themeTints, type ColorContext, type ColorGates, type ColorList, type ColorListItem, type GeneratedColors, type RampColors, type SerializableColorList } from './values/colorList';
+export { themeColorRamp } from './values/themeColorRamp';
 export { EMPHASES, EMPHASIS_FG, EMPHASIS_SLOTS, type Emphasis, GRADE_SLOTS, GRADE_TOKENS, GRADES, type Grade, STANCES, type Stance } from './values/appearance';
 export { colorSourceCss, colorSourceLiteral, TINT_REF, tintListCss, type ColorSourceContext } from './values/colorSource';
 export {

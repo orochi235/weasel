@@ -61,6 +61,8 @@ export function levelRoutes(input: LevelInput): LevelRoutes {
     const id = e.origin?.id ?? e.id;
     if (seen.has(id)) continue;
     seen.add(id);
+    // Its route is its author's, which layout leaves alone.
+    if (e.authored) continue;
     const from = e.origin?.from ?? e.from;
     const to = e.origin?.to ?? e.to;
     const a = boxes.get(from);

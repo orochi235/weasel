@@ -15,22 +15,28 @@
 
 /* A panel is chrome: a drag across it should move a slider, not paint a
    selection over its labels. What the family shows as a value stays copyable,
-   and a field stays one — Safari carries `none` into an input's caret. */
+   and a field stays one — Safari carries `none` into an input's caret.
+
+   Each member reads one inherited property, so the nearest panel that says
+   (`selectable`, true or false, or a debug stance) decides for everything
+   inside it, nested panels included; a panel that does not say inherits. */
 .panel,
 .list,
 .row,
 .group,
-.subpanel {
-  -webkit-user-select: none;
-  user-select: none;
+.subpanel,
+.card,
+.cardList {
+  -webkit-user-select: var(--_prop-select, none);
+  user-select: var(--_prop-select, none);
 }
 
-/* Opted in with `selectable` (a debug panel's default): the whole family lets
-   text select, reaching past each member's own `none`. */
-.panel[data-selectable='true'],
-.panel[data-selectable='true'] :is(.panel, .list, .row, .group, .subpanel, .card, .cardList) {
-  -webkit-user-select: text;
-  user-select: text;
+.panel[data-selectable='true'] {
+  --_prop-select: text;
+}
+
+.panel[data-selectable='false'] {
+  --_prop-select: none;
 }
 
 .readout,

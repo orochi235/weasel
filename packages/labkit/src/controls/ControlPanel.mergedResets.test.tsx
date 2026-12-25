@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it, vi } from 'vitest';
 import { f } from '../config/builder';
@@ -12,7 +12,12 @@ const grid = (label: string) =>
     .as('fragment')
     .resettable();
 
-function mount(schema: ReturnType<typeof f.schema>, config: object, title?: string) {
+function mount(
+  schema: ReturnType<typeof f.schema>,
+  config: object,
+  title?: string | null,
+  frame: { collapsible?: boolean; grade?: 'info' } = {},
+) {
   const setConfig = vi.fn();
   renderWithIcons(
     <ControlPanel
@@ -20,6 +25,7 @@ function mount(schema: ReturnType<typeof f.schema>, config: object, title?: stri
       config={config as Record<string, unknown>}
       setConfig={setConfig}
       title={title}
+      {...frame}
     />,
   );
   return setConfig;
@@ -46,5 +52,23 @@ describe('<ControlPanel> the reset of a group with no heading of its own', () =>
     const setConfig = mount(f.schema({ grid: grid('Grid') }), { grid: edited }, 'Layout');
     fireEvent.click(screen.getByRole('button', { name: 'Reset Grid' }));
     expect(setConfig.mock.calls).toEqual([['grid', { size: 8, gap: 2 }]]);
+  });
+
+  it('sits above the rows of an untitled panel, bare or framed, and only once in a titled one', () => {
+    const frames = [{}, { collapsible: true }, { grade: 'info' as const }];
+    for (const [title, frame] of [
+      ...frames.map((fr) => [undefined, fr] as const),
+      [null, {}] as const,
+    ]) {
+      const setConfig = mount(f.schema({ grid: grid('Grid') }), { grid: edited }, title, frame);
+      const [reset, ...more] = screen.getAllByRole('button', { name: 'Reset Grid' });
+      expect(more).toHaveLength(0);
+      expect(reset?.closest('.lk-control-panel')).not.toBeNull();
+      fireEvent.click(reset as HTMLElement);
+      expect(setConfig.mock.calls).toEqual([['grid', { size: 8, gap: 2 }]]);
+      cleanup();
+    }
+    mount(f.schema({ grid: grid('Grid') }), { grid: edited }, 'Layout');
+    expect(screen.getAllByRole('button', { name: 'Reset Grid' })).toHaveLength(1);
   });
 });

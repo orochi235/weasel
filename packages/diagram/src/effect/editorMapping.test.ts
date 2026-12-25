@@ -169,6 +169,29 @@ it.each(['~lane:image', 'edge:blur.out->pick.in'])('draws wire %s with a generat
   const built = editorScene(named);
   expect(() => diagramScene(built.data, built.scene)).not.toThrow();
   const edge = built.data.edges.find((e) => e.from === 'src')!;
-  expect(edge.id).toBeUndefined();
+  expect(edge.id).toBe('~wire:0');
   expect(built.wireOf(edgeIdOf(edge))).toBe(id);
+});
+
+it('maps a direct wire under rack to itself, and the through edge of a collapsed decision with the same ends to no wire', () => {
+  const st = (id: string, extra: object = {}) => ({ id, title: id, inputs: [{ id: 'in', type: 'image' }], outputs: [{ id: 'out', type: 'image' }], ...extra });
+  const wire = (a: [string, string], b: [string, string]) => ({ from: { stage: a[0], port: a[1] }, to: { stage: b[0], port: b[1] } });
+  const rackDoc: EffectDoc = {
+    pipeline: {
+      stages: [
+        st('src', { inputs: [] }),
+        { id: 'q', title: 'q', kind: 'decision', inputs: [{ id: 'in', type: 'image' }], outputs: [{ id: 'yes', type: 'image' }, { id: 'no', type: 'image' }] },
+        st('mix', { inputs: [{ id: 'in', type: 'image', many: true }] }), st('blur'), st('out', { outputs: [] }),
+      ],
+      wires: [
+        wire(['src', 'out'], ['q', 'in']), wire(['q', 'yes'], ['mix', 'in']), wire(['q', 'no'], ['out', 'in']),
+        wire(['mix', 'out'], ['blur', 'in']), wire(['blur', 'out'], ['out', 'in']), wire(['src', 'out'], ['mix', 'in']),
+      ],
+    },
+    places: {},
+  };
+  const built = editorScene(rackDoc, 'rack');
+  const joining = built.data.edges.filter((e) => e.from === 'src' && e.to === 'mix');
+  expect(joining).toHaveLength(2);
+  expect(joining.map((e) => built.wireOf(edgeIdOf(e)))).toEqual([ensureWireIds(rackDoc).pipeline.wires[5]!.id, undefined]);
 });

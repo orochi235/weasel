@@ -5,7 +5,13 @@
    The track is painted here rather than left to `accent-color`: a UA fills the
    left of the track with the accent but draws the remainder near-white on a
    dark surface whatever `color-scheme` says, and overriding the track's
-   background removes the accent fill instead of recoloring the remainder. */
+   background removes the accent fill instead of recoloring the remainder.
+
+   Its geometry is written logically, as the browser lays the native thumb out
+   along the range's inline axis: a vertical writing mode turns the range
+   vertical. The fill, the marks and the thumb's centering are physical paint,
+   so they read the sides `useRangeFlow` (rangeFlow.ts) writes for the range's
+   flow; the fallbacks are a left-to-right horizontal range's. */
 .range {
   appearance: none;
   -webkit-appearance: none;
@@ -13,21 +19,28 @@
      back. Border-box because the property rows and labkit set it on every descendant.
      No thumb slop: a native thumb re-centers on the pointer wherever a press lands. */
   box-sizing: border-box;
-  width: calc(100% + 2 * var(--wzl-slider-track-slop));
+  inline-size: calc(100% + 2 * var(--wzl-slider-track-slop));
   min-inline-size: calc(48px + 2 * var(--wzl-slider-track-slop));
   /* The box is taller than the track so the thumb has room to spill; a surface
      where the element itself IS the track overrides this. */
-  height: calc(var(--wzl-range-box-h, 12px) + 2 * var(--wzl-slider-track-slop));
+  block-size: calc(var(--wzl-range-box-h, 12px) + 2 * var(--wzl-slider-track-slop));
   padding: var(--wzl-slider-track-slop);
   margin: calc(-1 * var(--wzl-slider-track-slop));
   /* Transparent so the track pseudo-element shows; a surface that paints the element itself overrides it. */
   background: var(--wzl-range-bg, transparent);
   background-clip: content-box;
   cursor: pointer;
+  /* The flow signal: these logical border colors set physical longhands that change with the computed direction or
+     writing mode, and the transition on those tells `useRangeFlow` of a change made in CSS alone, with no render.
+     Neutral: the border has no width, and each color is currentColor to within a thousandth of its alpha, so a
+     border style given later still draws as currentColor. (Chromium runs no transition on `scroll-margin`.) */
+  border-inline-start-color: color-mix(in srgb, currentColor 99.9%, transparent);
+  border-block-start-color: color-mix(in srgb, currentColor 99.8%, transparent);
+  transition: border-color 1ms;
 }
 
 .range::-webkit-slider-runnable-track {
-  height: var(--wzl-slider-track-h);
+  block-size: var(--wzl-slider-track-h);
   border-radius: var(--wzl-radius-sm);
   background: var(
     --wzl-range-track-bg,
@@ -37,7 +50,7 @@
 }
 
 .range::-moz-range-track {
-  height: var(--wzl-slider-track-h);
+  block-size: var(--wzl-slider-track-h);
   border-radius: var(--wzl-radius-sm);
   background: var(
     --wzl-range-track-bg,
@@ -49,21 +62,25 @@
 .range::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
-  width: var(--wzl-slider-thumb-size);
-  height: var(--wzl-slider-thumb-size);
+  inline-size: var(--wzl-slider-thumb-size);
+  block-size: var(--wzl-slider-thumb-size);
   border: none;
   border-radius: 50%;
   background: color-mix(in srgb, var(--wzl-accent-fg) var(--wzl-slider-thumb-mix), transparent);
   box-shadow: var(--wzl-bevel-raised, none);
-  /* WebKit and Blink hang the thumb from the track's top edge. A transform, not
-     margin-top: Blink rounds a thumb margin to a whole CSS pixel, which leaves an
-     odd track/thumb gap half a pixel off center at every DPR. */
-  transform: translateY(calc((var(--wzl-slider-track-h) - var(--wzl-slider-thumb-size)) / 2));
+  /* WebKit and Blink hang the thumb from the track's block-start edge, its top
+     on a horizontal range. A transform, not a margin: Blink rounds a thumb margin
+     to a whole CSS pixel, which leaves an odd track/thumb gap half a pixel off
+     center at every DPR. The flow says which physical axis, and which way, that is. */
+  transform: translate(
+    calc(var(--wzl-range-thumb-x, 0) * (var(--wzl-slider-track-h) - var(--wzl-slider-thumb-size)) / 2),
+    calc(var(--wzl-range-thumb-y, 1) * (var(--wzl-slider-track-h) - var(--wzl-slider-thumb-size)) / 2)
+  );
 }
 
 .range::-moz-range-thumb {
-  width: var(--wzl-slider-thumb-size);
-  height: var(--wzl-slider-thumb-size);
+  inline-size: var(--wzl-slider-thumb-size);
+  block-size: var(--wzl-slider-thumb-size);
   border: none;
   border-radius: 50%;
   background: color-mix(in srgb, var(--wzl-accent-fg) var(--wzl-slider-thumb-mix), transparent);
@@ -81,12 +98,6 @@
   cursor: not-allowed;
   opacity: 0.55;
   filter: var(--wzl-disabled-filter);
-}
-
-/* A right-to-left range starts at the right, where its native thumb does at `min`; the fill and the marks read these. */
-.range:where(:dir(rtl)) {
-  --wzl-range-start: right;
-  --wzl-range-end: left;
 }
 
 /* `marks` draws in the box's background, where a mark stands past the thin track; the

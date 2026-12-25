@@ -22,6 +22,10 @@ export interface Keyframe<T> {
   /** Reached going backward along the track's path, so a `face` keeps to the path's own way there rather than the
    *  track's, as SMIL's `keyPoints` run back. */
   back?: boolean;
+  /** Names this key across a consumer's edits: an editor dragging it follows the key with this id through a list that
+   *  was copied or reordered, and ends the drag when none has it. Without one, an editor follows the key object, else
+   *  its place while the list keeps its length. */
+  id?: string;
 }
 
 /** A track sampled as a pure function of the playhead. Scrubbing one is free

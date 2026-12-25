@@ -270,4 +270,72 @@ describe('the lab’s menu bar', () => {
     expect(yielding()).toEqual([]);
     expect(screen.getByRole('toolbar', { name: 'Zoom' })).toBeInTheDocument();
   });
+
+  describe('the header controls give way only to menus really offered', () => {
+    /** The header controls marked as the menus' to hold, by label. */
+    const yielding = () =>
+      [...document.querySelectorAll('.lk-lab-header__in-menus')].flatMap((el) =>
+        [...el.querySelectorAll('[aria-label], button')].map(
+          (c) => c.getAttribute('aria-label') ?? c.textContent ?? '',
+        ),
+      );
+    const has = (label: string | RegExp) =>
+      yielding().some((l) => (typeof label === 'string' ? l === label : label.test(l)));
+    const flag = (on: boolean) => ({ 'tools.on': on });
+    const tools = pref.group('Tools', { on: pref.boolean('On', true) }, { as: 'menu' });
+    const off = { path: 'tools.on', is: true } as const;
+
+    it('none, while a condition on the whole bar hides it', async () => {
+      const schema = { ...pref.group('', { tools }), showIf: off };
+      await mount({ instruments: [Staged], menus: { schema, values: flag(false) } });
+      expect(screen.queryByRole('menubar')?.textContent ?? '').toBe('');
+      expect(yielding()).toEqual([]);
+    });
+
+    it('add trial to a shown Lab, while zoom and the theme stay out of a hidden View', async () => {
+      const view = { ...pref.group('Mine', {}, { as: 'menu' }), showIf: off };
+      const schema = pref.group('', { tools, view });
+      await mount({ instruments: [Staged], menus: { schema, values: flag(false) } });
+      expect(has('Add trial')).toBe(true);
+      expect(has('Zoom')).toBe(false);
+      expect(has(/^Theme: /)).toBe(false);
+    });
+
+    it('nothing to a disabled title', async () => {
+      const labMenu = { ...pref.group('Mine', {}, { as: 'menu' }), enableIf: off };
+      const schema = pref.group('', { tools, lab: labMenu });
+      await mount({ instruments: [Staged], menus: { schema, values: flag(false) } });
+      expect(has('Add trial')).toBe(false);
+      expect(has('Zoom')).toBe(true);
+    });
+
+    it('follows a condition that flips while mounted', async () => {
+      const view = { ...pref.group('Mine', {}, { as: 'menu' }), showIf: off };
+      const schema = pref.group('', { tools, view });
+      const lab = (on: boolean) => (
+        <Lab instruments={[Staged]} menus={{ schema, values: flag(on) }}>
+          <Grab />
+        </Lab>
+      );
+      const { rerender } = await renderSettled(lab(false), { wrapper: withIcons });
+      expect(has('Zoom')).toBe(false);
+      await act(async () => rerender(lab(true)));
+      expect(has('Zoom')).toBe(true);
+    });
+
+    it('keeps focus on zoom when the menu bar goes', async () => {
+      const lab = (menuBar: boolean) => (
+        <Lab instruments={[Staged]} menuBar={menuBar}>
+          <Grab />
+        </Lab>
+      );
+      const { rerender } = await renderSettled(lab(true), { wrapper: withIcons });
+      const zoom = screen.getByRole('button', { name: /^Zoom 100%/ });
+      act(() => zoom.focus());
+      await act(async () => rerender(lab(false)));
+      expect(screen.queryByRole('menubar')).toBeNull();
+      expect(document.activeElement).toBe(zoom);
+      expect(zoom.isConnected).toBe(true);
+    });
+  });
 });

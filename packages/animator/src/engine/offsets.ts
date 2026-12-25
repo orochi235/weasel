@@ -173,7 +173,7 @@ export interface TargetBook {
   readonly token: TargetOwner;
   /** Whether another animator is moving `s`, on the main thread or the compositor. */
   elsewhere(s: TargetState): boolean;
-  /** Throws where another animator is moving `s`. */
+  /** Throws where another animator is moving `s`, or where it is a removed table row. */
   check(s: TargetState): void;
   /** Counts one more animation on `s`. Throws where another animator is moving it. */
   attach(s: TargetState): void;
@@ -247,6 +247,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
     return by != null && by !== token;
   };
   const check = (s: TargetState): void => {
+    if (s.closed) throw new Error('animator: this target is a table row that has been removed');
     if (elsewhere(s)) throw new Error('animator: this target is being moved by another animator');
   };
   return {
@@ -261,6 +262,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       rested.delete(s);
       if (s.row) {
         tables.set(s.row.table, (tables.get(s.row.table) ?? 0) + 1);
+        s.row.table.moving(token, 1);
         s.row.table.mark(s.row.index);
       }
     },
@@ -268,6 +270,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       s.live -= 1;
       if (s.row) {
         tables.set(s.row.table, tables.get(s.row.table)! - 1);
+        s.row.table.moving(token, -1);
         s.row.table.mark(s.row.index);
       }
       if (s.live > 0) return;
@@ -292,7 +295,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       }
       adjusted.clear();
       for (const store of stores.keys()) store.frame();
-      for (const t of tables.keys()) t.settle();
+      for (const t of tables.keys()) t.settle(token);
     },
     holding(store, by) {
       const count = (stores.get(store) ?? 0) + by;
@@ -305,7 +308,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       for (const s of rested) if (!elsewhere(s)) shown(s, committedOf);
       rested.clear();
       for (const t of tables.keys()) {
-        t.fill(owner.columns);
+        t.fill(token);
         // Read after the fill: a table's `show` may start a row moving.
         if (tables.get(t) === 0) tables.delete(t);
       }

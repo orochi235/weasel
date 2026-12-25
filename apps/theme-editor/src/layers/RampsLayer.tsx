@@ -18,7 +18,7 @@ import { AnchorList } from '../AnchorList';
 import { PinIcon } from '../PinIcon';
 import styles from '../ThemeEditor.module.css';
 import { ConstraintsPanel, type SetConstraint } from '../palette/ConstraintsPanel';
-import { unmetGates } from '../palette/unmetGates';
+import { infeasibility } from '../palette/unmetGates';
 import { draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
 import { issuesAt } from '../theme/issues';
 import { adoptGenerated, removePin, setPin, setRamp } from '../theme/model';
@@ -33,6 +33,10 @@ export interface RampsLayerProps {
   readonly focused: string | null;
   readonly onFocus: (ramp: string | null) => void;
   readonly onChange: (next: ThemeDefinition, key: string, label?: string) => void;
+  /** Draw `next` without committing it, as an anchor's color pick in flight does. */
+  readonly onPreview?: (next: ThemeDefinition) => void;
+  /** Drop the preview: the pick ended with nothing to commit. */
+  readonly onCancelPreview?: () => void;
 }
 
 const PARAMS = [
@@ -110,7 +114,19 @@ function LightnessParams({ name, entry, draft, lookup, onChange, readOnly }: Edi
 const GATE_DEFAULTS: Readonly<Record<string, unknown>> = { ...DEFAULT_CONSTRAINTS };
 const HEX6 = /^#[0-9a-f]{6}$/i;
 
-function GatesEditor({ name, entry, draft, merged, lookup, onChange, readOnly, infeasible }: EditorProps<CategoricalRampDef> & { readonly merged: ThemeDefinition; readonly infeasible: boolean }) {
+function GatesEditor({
+  name,
+  entry,
+  draft,
+  merged,
+  lookup,
+  onChange,
+  onPreview,
+  onCancelPreview,
+  readOnly,
+  infeasible,
+}: EditorProps<CategoricalRampDef> &
+  Pick<RampsLayerProps, 'onPreview' | 'onCancelPreview'> & { readonly merged: ThemeDefinition; readonly infeasible: boolean }) {
   // A gate written as a variation by axis or a reference is shown as written, never overwritten by a slider.
   const { c, held } = useMemo(() => {
     const entries = isByAxis(entry.gates) ? [] : Object.entries(entry.gates ?? {});
@@ -142,7 +158,7 @@ function GatesEditor({ name, entry, draft, merged, lookup, onChange, readOnly, i
   const edit = (update: (e: CategoricalRampDef) => CategoricalRampDef, key: string) =>
     onChange(setRamp(draft, lookup, name, (e) => update(e as CategoricalRampDef) as RampDef), key);
   const setGate: SetConstraint = (key, value) => edit((e) => ({ ...e, gates: { ...(e.gates as object | undefined), [key]: value } as CategoricalRampDef['gates'] }),`ramps.${name}.gates.${String(key)}`);
-  const unmet = palette && !palette.feasible ? unmetGates(c, palette.stats) : [];
+  const report = infeasible ? infeasibility(c, palette && !palette.feasible ? palette : null) : null;
   // The palette lab picks its surface itself, so the panel has no surface control: the ramp's goes here.
   const surface =
     Object.hasOwn(held, 'surface') || !HEX6.test(c.surface) ? (
@@ -156,18 +172,23 @@ function GatesEditor({ name, entry, draft, merged, lookup, onChange, readOnly, i
     <div className={styles.gates}>
       <PropertyPanel title={`${name} gates`}>
         <ConstraintsPanel c={c} onSet={setGate} fixedCount held={held} setRows={surface} />
-        <AnchorList anchors={c.anchors} onChange={(anchors) => edit((e) => ({ ...e, anchors }), `ramps.${name}.anchors`)} />
+        <AnchorList
+          anchors={c.anchors}
+          onChange={(anchors, key) => edit((e) => ({ ...e, anchors }), `ramps.${name}.anchors.${key}`)}
+          onPreview={onPreview && ((anchors) => onPreview(setRamp(draft, lookup, name, (e) => ({ ...(e as CategoricalRampDef), anchors }) as RampDef)))}
+          onCancel={onCancelPreview}
+        />
       </PropertyPanel>
-      {infeasible && (
+      {report && (
         <p role="status" className={styles.status}>
-          <strong>No arrangement satisfies these gates.</strong> {unmet.join('; ') || 'Loosen a gate.'}
+          <strong>{report.heading}</strong> {report.details.join('; ')}
         </p>
       )}
     </div>
   );
 }
 
-export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus, onChange }: RampsLayerProps) {
+export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus, onChange, onPreview, onCancelPreview }: RampsLayerProps) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [editingGates, setEditingGates] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -310,7 +331,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
             </div>
             {entry.kind === 'lightness' && <LightnessParams name={name} entry={entry} draft={draft} lookup={lookup} onChange={onChange} readOnly={!own} />}
             {entry.kind === 'categorical' && editingGates === name && (
-              <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} readOnly={!own} infeasible={infeasible} />
+              <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onPreview={onPreview} onCancelPreview={onCancelPreview} readOnly={!own} infeasible={infeasible} />
             )}
           </section>
         );

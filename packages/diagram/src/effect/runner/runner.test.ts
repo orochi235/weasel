@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { EffectPipeline, EffectStage } from '../types';
 import { createEffectRunner } from './runner';
-import type { EffectEvaluators, EffectValueKinds } from './types';
+import type { EffectEvaluator, EffectEvaluators, EffectValueKinds } from './types';
+import type { EffectRunner } from './runner';
 
 const num = (id: string) => ({ id, type: 'number' });
 const stage = (id: string, type: string, inputs: string[] = []): EffectStage => ({
@@ -296,5 +297,59 @@ describe('createEffectRunner', () => {
     runner.setSources(undefined);
     await runner.step();
     expect(runner.state.run).toMatchObject({ at: 't' });
+  });
+});
+
+describe('abandoning a step under way', () => {
+  const changes: Record<string, (runner: EffectRunner) => void> = {
+    setPipeline: (runner) => runner.setPipeline({ ...PIPELINE }),
+    setSources: (runner) => runner.setSources({ n: 1 }),
+    setOptions: (runner) => runner.setOptions({ previews: false }),
+    reset: (runner) => runner.reset(),
+  };
+  for (const [name, change] of Object.entries(changes)) {
+    for (const heeds of [true, false]) {
+      it(`aborts the signal its evaluator was handed on ${name}, the evaluator ${heeds ? 'rejecting on it' : 'ignoring it'}`, async () => {
+        const signals: AbortSignal[] = [];
+        let finish!: () => void;
+        let held = true;
+        const inc: EffectEvaluator = async (ctx) => {
+          signals.push(ctx.signal);
+          if (held) {
+            held = false;
+            await new Promise<void>((resolve, reject) => {
+              finish = resolve;
+              if (heeds) ctx.signal.addEventListener('abort', () => { reject(ctx.signal.reason as Error); });
+            });
+          }
+          return EVAL.inc!(ctx);
+        };
+        const runner = createEffectRunner({ pipeline: PIPELINE, evaluators: { ...EVAL, inc } });
+        await runner.step();
+        const stepping = runner.step();
+        await settled();
+        expect(signals[0]!.aborted).toBe(false);
+        change(runner);
+        expect(signals[0]!.aborted).toBe(true);
+        finish();
+        await stepping;
+        if (name === 'reset') expect(runner.state.run).toBeUndefined();
+        else expect(runner.state.run).toMatchObject({ at: 't' });
+        expect(signals.slice(1).every((signal) => !signal.aborted)).toBe(true);
+      });
+    }
+  }
+
+  it('aborts nothing when a pass that ran to its end is dropped', async () => {
+    const signals: AbortSignal[] = [];
+    const runner = createEffectRunner({
+      pipeline: PIPELINE, evaluators: { ...EVAL, inc: (ctx) => { signals.push(ctx.signal); return EVAL.inc!(ctx); } },
+    });
+    await runner.step();
+    await runner.step();
+    await runner.step();
+    runner.setPipeline({ ...PIPELINE });
+    expect(signals).toHaveLength(2);
+    expect(signals.some((signal) => signal.aborted)).toBe(false);
   });
 });

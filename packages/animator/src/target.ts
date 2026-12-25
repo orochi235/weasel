@@ -112,11 +112,14 @@ export interface RowTable {
   /** Says row `index` shows something the pass over the table's columns will not give: an
    *  animation started, stopped, or was redirected since the last frame, or it has a hold. */
   mark(index: number): void;
-  /** Called once a frame's voices are read: a mark that reading took in is dropped. */
-  settle(): void;
-  /** Fills every moving row's value on screen from the voices `columns` answers for the
-   *  table's rows and for its moves, with the table's holds. */
-  fill(columns: (group: object) => LaneColumns | null): void;
+  /** Called once `owner`'s frame has read its voices: every mark is read, and a mark that
+   *  reading took in, on a row `owner` moves or nobody does, is dropped. Another animator's
+   *  marks wait for its own frame. */
+  settle(owner: TargetOwner): void;
+  /** Fills the value on screen of every row `owner` moves from the voices its `columns` answers
+   *  for the table's rows and for its moves, with the table's holds. A row another animator moves
+   *  is left as that one's frame filled it: one table may have rows moved by several. */
+  fill(owner: TargetOwner): void;
   /** An animation's move on row `index`, of which `share` of its voices is the move, per axis.
    *  The pass shows its voices in `place` by how much the row's holds leave of the move. */
   move(index: number, share: readonly number[]): RowMove;
@@ -126,8 +129,12 @@ export interface RowTable {
   holds(): HoldStore;
   /** The rows in use. */
   rows(): number[];
-  /** Fills its rows' values on screen again from the columns the last frame gave it, for new holds. */
-  refill(): void;
+  /** Fills again the rows `owner` moves, as {@link fill} does without calling the table's `show`:
+   *  for new holds. */
+  refill(owner: TargetOwner): void;
+  /** Counts `by` more animations by `owner` on its rows: while one animator alone moves them, a
+   *  pass need not ask whose each row is. */
+  moving(owner: TargetOwner, by: 1 | -1): void;
 }
 
 /** An animation's move on a table's row, as the table keeps it for its pass. */
@@ -219,6 +226,8 @@ export interface TargetState<T = unknown> {
   handoff: Handoff | null;
   /** Whether its owner has been told `adjust` holds something. */
   stale: boolean;
+  /** Whether it is a table row being removed, or removed: no animation starts on it from then. */
+  closed: boolean;
 }
 
 const states = new WeakMap<object, TargetState>();
@@ -263,6 +272,7 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
     adjust: zeroOffset(axes as TargetAxes<unknown>),
     stale: false,
     handoff: null,
+    closed: false,
   };
   const target: Target<T> = {
     read: () => readTarget(s),

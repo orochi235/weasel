@@ -8,26 +8,67 @@ import {
 } from '@weasel-js/labkit';
 import num from '@weasel-js/theme/numeric.module.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { A11yFinding, A11yNode } from '../../protocol/messages';
+import type { A11yFinding, A11yNode, A11yOutcome } from '../../protocol/messages';
 import { useTrialFrame } from '../trialFrames';
 import { plainReason } from './reasons';
 import { compositeKey } from '@weasel-js/registry';
 
-/** Called with the elements an item names while the pointer or focus is on it, and with null when it leaves. */
-type Point = (nodes: readonly A11yNode[] | null) => void;
+/** Which report list a finding sits in: a rule id can be in both, as axe's colour-contrast often is. */
+type Group = 'violations' | 'incomplete';
 
-/** Handlers pointing at `nodes` while the pointer or focus is inside the element they are spread on. */
-function pointAt(point: Point, nodes: readonly A11yNode[]) {
-  const enter = (event: { stopPropagation(): void }) => {
-    event.stopPropagation();
-    point(nodes);
-  };
-  return { onMouseOver: enter, onFocus: enter, onMouseLeave: () => point(null), onBlur: () => point(null) };
+/**
+ * What the pointer or focus is on: a finding, or one of its rows. It names the item rather than holding its nodes, so
+ * the nodes are always the current report's and an item the report no longer lists names nothing.
+ */
+interface Item {
+  group: Group;
+  finding: string;
+  /** The row's node target; absent for the whole finding. */
+  target?: readonly string[];
 }
 
-function Finding({ finding, point }: { finding: A11yFinding; point: Point }) {
+/** Where the pointer and the keyboard focus are, each on its own, and which of them arrived last. */
+interface Pointed {
+  hover: Item | null;
+  focus: Item | null;
+  latest: 'hover' | 'focus';
+}
+
+const NOTHING_POINTED: Pointed = { hover: null, focus: null, latest: 'hover' };
+
+/** Sets or clears one source; the other source stands. */
+type Point = (source: 'hover' | 'focus', item: Item | null) => void;
+
+const sameTarget = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((s, i) => s === b[i]);
+
+/** The nodes `item` names in `outcome`, or null when that report does not list it. */
+function resolveItem(outcome: A11yOutcome | null, item: Item | null): readonly A11yNode[] | null {
+  if (!item || !outcome?.ok) return null;
+  const finding = outcome.report[item.group].find((f) => f.id === item.finding);
+  if (!finding) return null;
+  if (!item.target) return finding.nodes;
+  const target = item.target;
+  const node = finding.nodes.find((n) => sameTarget(n.target, target));
+  return node ? [node] : null;
+}
+
+/** Handlers pointing at `item` while the pointer or focus is inside the element they are spread on. */
+function pointAt(point: Point, item: Item) {
+  const enter = (source: 'hover' | 'focus') => (event: { stopPropagation(): void }) => {
+    event.stopPropagation();
+    point(source, item);
+  };
+  return {
+    onMouseOver: enter('hover'),
+    onFocus: enter('focus'),
+    onMouseLeave: () => point('hover', null),
+    onBlur: () => point('focus', null),
+  };
+}
+
+function Finding({ group, finding, point }: { group: Group; finding: A11yFinding; point: Point }) {
   return (
-    <li className="fg-a11y__finding" {...pointAt(point, finding.nodes)}>
+    <li className="fg-a11y__finding" {...pointAt(point, { group, finding: finding.id })}>
       <p className="fg-a11y__help">
         <a href={finding.helpUrl} target="_blank" rel="noreferrer">
           {finding.help}
@@ -37,12 +78,28 @@ function Finding({ finding, point }: { finding: A11yFinding; point: Point }) {
       <ul className="fg-a11y__nodes">
         {finding.nodes.map((node) => {
           const reason = plainReason(node.reason);
+          const item: Item = { group, finding: finding.id, target: node.target };
           return (
-            <li key={compositeKey([finding.id, ...node.target])} {...pointAt(point, [node])}>
-              <button type="button" className="fg-a11y__target" aria-label={`Highlight ${node.target.join(' ')}`}>
+            <li key={compositeKey([finding.id, ...node.target])} {...pointAt(point, item)}>
+              <button
+                type="button"
+                className="fg-a11y__target"
+                aria-label={`Highlight ${node.target.join(' ')}`}
+                // Activation goes through focus, so a click that moves no focus (an assistive technology's, or a
+                // browser that does not focus a clicked button) still highlights, and blur still ends it.
+                onClick={(event) => {
+                  event.currentTarget.focus();
+                  point('focus', item);
+                }}
+              >
                 <code>{node.target.join(' ')}</code>
               </button>
-              {reason ? <p className="fg-a11y__reason">{reason}</p> : null}
+              {reason ? (
+                <p className="fg-a11y__reason">{reason}</p>
+              ) : node.failureSummary ? (
+                // What a violation measured (the contrast recheck's ratio and colors, or axe's own list of fixes).
+                <p className="fg-a11y__reason fg-a11y__summary">{node.failureSummary}</p>
+              ) : null}
             </li>
           );
         })}
@@ -51,7 +108,7 @@ function Finding({ finding, point }: { finding: A11yFinding; point: Point }) {
   );
 }
 
-function Findings({ title, findings, point }: { title: string; findings: readonly A11yFinding[]; point: Point }) {
+function Findings({ title, group, findings, point }: { title: string; group: Group; findings: readonly A11yFinding[]; point: Point }) {
   if (findings.length === 0) return null;
   return (
     <section className="fg-a11y__group">
@@ -60,7 +117,7 @@ function Findings({ title, findings, point }: { title: string; findings: readonl
       </h3>
       <ul className="fg-a11y__findings">
         {findings.map((finding) => (
-          <Finding key={finding.id} finding={finding} point={point} />
+          <Finding key={finding.id} group={group} finding={finding} point={point} />
         ))}
       </ul>
     </section>
@@ -96,18 +153,48 @@ function TrialA11y({ trialId }: { trialId: string }) {
   }, [audit, start]);
 
   const send = frame.send;
-  const [pointed, setPointed] = useState<readonly A11yNode[] | null>(null);
+  const outcome = frame.a11y;
+  // The pointer and focus sources belong to one connection: a replaced one (a reloaded frame under the same trial)
+  // starts with neither, so nothing pointed at in the old story is sent to the new.
+  const [pointedState, setPointedState] = useState<{ send: typeof send; pointed: Pointed }>({ send, pointed: NOTHING_POINTED });
+  let pointed = pointedState.send === send ? pointedState.pointed : NOTHING_POINTED;
+  // An item the current report no longer lists is dropped from its source, so a later report listing it again does
+  // not light it up under a pointer that never came back.
+  const hoverGone = pointed.hover !== null && resolveItem(outcome, pointed.hover) === null;
+  const focusGone = pointed.focus !== null && resolveItem(outcome, pointed.focus) === null;
+  if (hoverGone || focusGone) {
+    pointed = { ...pointed, hover: hoverGone ? null : pointed.hover, focus: focusGone ? null : pointed.focus };
+  }
+  if (pointedState.send !== send || pointedState.pointed !== pointed) setPointedState({ send, pointed });
+
+  const point = useCallback<Point>(
+    (source, item) =>
+      setPointedState((prev) => {
+        const base = prev.send === send ? prev.pointed : NOTHING_POINTED;
+        const next: Pointed =
+          source === 'hover'
+            ? { ...base, hover: item, latest: item ? 'hover' : base.latest }
+            : { ...base, focus: item, latest: item ? 'focus' : base.latest };
+        return { send, pointed: next };
+      }),
+    [send],
+  );
+
+  // The most recently entered source wins while both stand; either alone stands for itself.
+  const first = pointed.latest === 'focus' ? pointed.focus : pointed.hover;
+  const shown = first ?? (pointed.latest === 'focus' ? pointed.hover : pointed.focus);
+  const nodes = resolveItem(outcome, shown);
+  const targetsKey = nodes ? JSON.stringify(nodes.map((node) => node.target)) : null;
   useEffect(() => {
-    if (!send || !pointed) return;
-    send({ type: 'a11y.highlight', targets: pointed.map((node) => node.target) });
+    if (!send || targetsKey === null) return;
+    send({ type: 'a11y.highlight', targets: JSON.parse(targetsKey) as string[][] });
     return () => send({ type: 'a11y.highlight', targets: [] });
-  }, [send, pointed]);
+  }, [send, targetsKey]);
 
   const rerun = () => {
     if (audit) start(audit);
   };
 
-  const outcome = frame.a11y;
   return (
     <div className="fg-a11y">
       <div className="fg-a11y__controls">
@@ -128,8 +215,8 @@ function TrialA11y({ trialId }: { trialId: string }) {
             {outcome.report.violations.length} violations · {outcome.report.incomplete.length} to review ·{' '}
             {outcome.report.passes} passes
           </p>
-          <Findings title="Violations" findings={outcome.report.violations} point={setPointed} />
-          <Findings title="Needs review" findings={outcome.report.incomplete} point={setPointed} />
+          <Findings title="Violations" group="violations" findings={outcome.report.violations} point={point} />
+          <Findings title="Needs review" group="incomplete" findings={outcome.report.incomplete} point={point} />
         </>
       ) : null}
     </div>

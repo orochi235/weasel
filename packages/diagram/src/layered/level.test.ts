@@ -32,6 +32,18 @@ describe('layered, an edge between two nodes level along the rank axis', () => {
     expect(plan.waypoints.get('ab')).toBeUndefined();
   });
 
+  it('routes no authored edge, which layout leaves alone, even where the way around is clear', () => {
+    const graph = pinnedGraph({ a: { x: 0, y: 0 }, m: { x: 200, y: 0 }, b: { x: 400, y: 0 } }, [['a', 'b']]);
+    const edges = [{ ...graph.edges[0]!, authored: true, waypoints: [{ x: 40, y: -60 }, { x: 440, y: -60 }] }];
+    const authored: Graph = { ...graph, edges, outgoing: (id) => edges.filter((e) => e.from === id), incoming: (id) => edges.filter((e) => e.to === id) };
+    const plan = layeredPlan(authored, { rankGap: 96 });
+    expect(plan.waypoints.has('ab')).toBe(false);
+    const boxes = new Map(authored.nodes.map((n) => [n.id, n.bounds]));
+    const level = levelRoutes({ graph: authored, boxes, axes: axesFor('down'), rankGap: 96 });
+    expect(level.ports.has('ab')).toBe(false);
+    expect(level.waypoints.has('ab')).toBe(false);
+  });
+
   it('goes around beyond both, by the face toward the next rank, when a node sits between them', () => {
     const graph = pinnedGraph({ a: { x: 0, y: 0 }, m: { x: 200, y: 0 }, b: { x: 400, y: 0 } }, [['a', 'b']]);
     const plan = layeredPlan(graph, { rankGap: 96 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { commitOps, createScene, type ActionDeps } from '@weasel-js/core';
 import {
   EDGE_DERIVE_PATH, FLOWCHART_STENCILS, FLOWCHART_TYPE, MIND_MAP_STENCILS, MIND_MAP_TYPE, ORG_CHART_TYPE, ORG_STENCILS,
-  sceneParticipants, stencilInsertOps, type DiagramStencil, type DiagramType,
+  sceneParticipants, stencilInsertOps, type ContainerStencil, type DiagramStencil, type DiagramType,
 } from '@weasel-js/diagram';
 import { autoLayoutAction } from './autoLayout';
 import { CHART_LAYERS, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose, type ChartScene } from './chartDocument';
@@ -25,7 +25,7 @@ function joined() {
   return { scene, ids, participants: sceneParticipants<ChartPose>(scene) };
 }
 
-const stencil = (list: readonly DiagramStencil[], id: string) => list.find((s) => s.id === id)!;
+const stencil = (list: readonly (DiagramStencil | ContainerStencil)[], id: string) => list.find((s) => s.id === id) as DiagramStencil;
 
 /** Shapes all dropped at one spot and joined parent to child, for a layout to sort out. */
 function sketch(shapes: Record<string, DiagramStencil>, edges: readonly (readonly [string, string])[]) {

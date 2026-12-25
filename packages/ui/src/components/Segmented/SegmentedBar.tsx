@@ -12,7 +12,7 @@ import {
   type SingleSelection,
   type Sweep,
 } from '@weasel-js/ui-input';
-import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepGuard, type SegmentSweep } from './segmentSweep';
+import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepGuard, type SegmentSweep, type SegmentSweepEdit } from './segmentSweep';
 import s from './segmentedControl.module.css';
 import { SegmentCell, SLOT_ATTR } from './segmentCell';
 import { SegmentedRow, segmentClassName, segmentPlaceProps, useCurvedRun, useSegmentedTiling, type SegmentedGridProps, type SegmentState } from './segmentedRow';
@@ -92,6 +92,10 @@ export interface SegmentedSweepProps<V> {
   /** Turning off the last segment on turns every one on instead, whether a click, a key or a sweep did it; a sweep
    *  that leaves none on does so as it ends. For a filter, where nothing on shows nothing. Default false. */
   refill?: boolean;
+  /** Runs each sweep as one edit of the consumer's: begun as it starts, committed on release, and canceled by Escape
+   *  or a lost pointer, which then puts nothing back through `onChange` itself. For segments whose state a list of
+   *  booleans cannot put back, such as a mixed one. */
+  sweepEdit?: SegmentSweepEdit;
 }
 
 /**
@@ -265,7 +269,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   return (
     <>
       {holdScope(props, row)}
-      <SegmentSweeper key={curved ? 'curved' : 'straight'} rootRef={roving.rootRef} values={items.map((it) => it.value)} sweepable={usable} model={behavior.model} sweep={sweep} refill={'refill' in props && props.refill} swept={guard.swept} />
+      <SegmentSweeper key={curved ? 'curved' : 'straight'} rootRef={roving.rootRef} values={items.map((it) => it.value)} sweepable={usable} model={behavior.model} sweep={sweep} refill={'refill' in props && props.refill} edit={'sweepEdit' in props ? props.sweepEdit : undefined} swept={guard.swept} />
     </>
   );
 }

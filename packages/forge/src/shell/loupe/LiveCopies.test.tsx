@@ -1,4 +1,4 @@
-import { LabContext, type LabContextValue, type RenderContext, TrialIdContext } from '@weasel-js/labkit';
+import { LabContextProvider, type LabContextValue, type RenderContext, TrialIdContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import type { LensSourceHandle, LensSourceRequest } from '@weasel-js/labkit/loupe';
 import { act, fireEvent, renderHook, within } from '@testing-library/react';
@@ -180,7 +180,7 @@ describe('LiveCopies', () => {
     const entry = { id: 'test-live--live', title: 'Test/Live', name: 'Live', exportName: 'Live', file: '/x.stories.tsx' };
     const trial = { config: { label: 'A' }, state: null, setConfig: () => {}, setState: () => {} } as unknown as RenderContext<unknown, unknown>;
     renderWithIcons(
-      <LabContext.Provider value={{ instruments: [] } as unknown as LabContextValue}>
+      <LabContextProvider value={{ instruments: [] } as unknown as LabContextValue}>
         <LiveLensesContext.Provider value={lenses}>
           <StoryGlobalsContext.Provider value={{ mode: 'light' }}>
             <TrialIdContext.Provider value="t1">
@@ -188,7 +188,7 @@ describe('LiveCopies', () => {
             </TrialIdContext.Provider>
           </StoryGlobalsContext.Provider>
         </LiveLensesContext.Provider>
-      </LabContext.Provider>,
+      </LabContextProvider>,
     );
     attach({ x: 100, y: 100 });
     const copy = slot.querySelector<HTMLElement>('.fg-frame-host[data-fg-host="t1~lens-a~compared"]');
@@ -252,7 +252,7 @@ describe('LiveCopies', () => {
       ),
     };
     renderWithIcons(
-      <LabContext.Provider value={{ instruments: [{ name: 'story' }], swapTrial } as unknown as LabContextValue}>
+      <LabContextProvider value={{ instruments: [{ name: 'story' }], swapTrial } as unknown as LabContextValue}>
         <LiveLensesContext.Provider value={lenses}>
           <StoryGlobalsContext.Provider value={{ mode: 'light' }}>
             <TrialIdContext.Provider value="t1">
@@ -260,7 +260,7 @@ describe('LiveCopies', () => {
             </TrialIdContext.Provider>
           </StoryGlobalsContext.Provider>
         </LiveLensesContext.Provider>
-      </LabContext.Provider>,
+      </LabContextProvider>,
     );
     expect((await main().findByTestId('index-mode')).textContent).toBe('light');
     attach({ x: 100, y: 100 });

@@ -147,14 +147,116 @@ describe('reading Mermaid', () => {
     expect(read.warnings).toContain('Mermaid style lengths that are not numbers were dropped: stroke-width:thick, stroke-dasharray:5 abc.');
   });
 
-  it('warns that a lean-left or inverted-trapezoid shape reads as its mirror image', () => {
+  it('warns that a lean-left shape reads as its mirror image', () => {
     const read = readFlowchart('flowchart LR\n  A[\\x\\] --> B[\\y/]\n  C@{ shape: trap-t }');
-    expect(read.warnings).toContain('Mermaid shapes read as their mirror images: lean-left, inv-trapezoid, trap-t.');
+    expect(read.warnings).toContain('Mermaid shapes read as their mirror images: lean-left.');
+  });
+
+  it('reads an inverted trapezoid, trap-t, and manual as a manual operation', () => {
+    const read = readFlowchart('flowchart LR\n  A[\\x/] --> B@{ shape: trap-t }\n  C@{ shape: manual }');
+    expect(page('flowchart LR\n  A[\\x/] --> B@{ shape: trap-t }\n  C@{ shape: manual }').data.nodes.map((n) => n.outline))
+      .toEqual(['manualOperation', 'manualOperation', 'manualOperation']);
+    expect(read.warnings.some((w) => w.startsWith('Mermaid shapes read as their mirror images'))).toBe(false);
   });
 
   it('reads a `v` direction as down, and warns of one it does not know', () => {
     expect(readFlowchart('graph v\n  A --> B').document.pages[0]).toMatchObject({ direction: 'down' });
     expect(readFlowchart('flowchart XY\n  A --> B').warnings).toContain('Mermaid flowchart directions it does not know were read as top to bottom: XY.');
+  });
+});
+
+describe('an escaped comma in a style value', () => {
+  it('separates dash lengths without ending the property, through linkStyle and classDef', () => {
+    const read = readFlowchart('flowchart TD\nA:::d --> B\nclassDef d stroke-dasharray:2\\,6,fill:#f00\nlinkStyle 0 stroke-dasharray:5\\,3,stroke:#00f');
+    const data = asGraph(read.document.pages[0]!).data;
+    expect(data.edges[0]!.colors).toEqual({ dash: [5, 3], stroke: '#00f' });
+    expect(node(data, 'A').colors).toEqual({ fill: '#f00', dash: [2, 6] });
+    expect(read.warnings).toEqual([]);
+  });
+});
+
+describe('a linkStyle number past the last link', () => {
+  it('is dropped with a warning naming it, counting invisible links, wherever the statement sits', () => {
+    const read = readFlowchart('flowchart TD\nlinkStyle 1,5 stroke:#f00\nA --> B\nB ~~~ C\nlinkStyle 0,3 stroke:#0f0');
+    expect(read.warnings).toContain('Mermaid linkStyle numbers that match no link were dropped: 5, 3.');
+    expect(read.warnings.some((w) => /match no link.*\b[01]\b/.test(w))).toBe(false);
+  });
+});
+
+describe('a class assigned to a named edge', () => {
+  it('styles the edge under linkStyle, over its arrow syntax, wherever the class statement sits', () => {
+    const read = readFlowchart([
+      'flowchart TD', 'class e1,e2 emphasis', 'A e1@==> B', 'B e2@-.-> C', 'C --> D',
+      'classDef emphasis stroke:#f00,stroke-width:5px,color:#0f0,stroke-dasharray:2 2', 'classDef default stroke:#999',
+      'linkStyle default color:#00f', 'linkStyle 1 stroke:#000',
+    ].join('\n'));
+    const edges = asGraph(read.document.pages[0]!).data.edges;
+    expect(edges[0]!.colors).toEqual({ stroke: '#f00', width: 5, label: '#00f', dash: [2, 2] });
+    expect(edges[1]!.colors).toEqual({ stroke: '#000', width: 5, label: '#00f', dash: [2, 2] });
+    expect(edges[2]!.colors).toEqual({ label: '#00f' });
+  });
+});
+
+describe('a Markdown label over several lines', () => {
+  it('reads as the node\'s lines, one per source line', () => {
+    const data = asGraph(readFlowchart('flowchart TD\nA["`- one\n- two`"] --> B').document.pages[0]!).data;
+    expect(node(data, 'A').lines).toEqual(['- one', '- two']);
+  });
+});
+
+describe('a node whose id is a keyword', () => {
+  it('keeps its links when a blank comes between it and the link', () => {
+    const data = asGraph(readFlowchart('flowchart TD; style --> A; class & direction --> B').document.pages[0]!).data;
+    expect(data.edges.map((e) => [e.from, e.to])).toEqual([['style', 'A'], ['class', 'B'], ['direction', 'B']]);
+  });
+});
+
+describe('a subgraph title holding a character reference', () => {
+  it('keeps its id and reads the reference in its title', () => {
+    const data = asGraph(readFlowchart('flowchart TD\nsubgraph g [Review#59; approve]\nA\nend').document.pages[0]!).data;
+    expect(data.containers?.map((c) => [c.id, c.label, c.members])).toEqual([['g', 'Review; approve', ['A']]]);
+  });
+});
+
+describe('subgraphs declared by the same title', () => {
+  it('stay apart, nested or side by side, where the title holds a space', () => {
+    const nested = readFlowchart('flowchart TD\nsubgraph "In review"\nA\nsubgraph "In review"\nB\nend\nend');
+    const data = asGraph(nested.document.pages[0]!).data;
+    expect(data.containers?.map((c) => [c.id, c.label, c.members])).toEqual([
+      ['In review', 'In review', ['A', 'In review-1']], ['In review-1', 'In review', ['B']],
+    ]);
+    expect(nested.warnings).toEqual([]);
+    const siblings = asGraph(readFlowchart('flowchart TD\nsubgraph In review\nA\nend\nsubgraph In review\nB\nend').document.pages[0]!).data;
+    expect(siblings.containers?.map((c) => [c.id, c.members])).toEqual([['In review', ['A']], ['In review-1', ['B']]]);
+  });
+
+  it('join under the first where the title is one word, which is its id, with a warning naming it', () => {
+    const read = readFlowchart('flowchart TD\nsubgraph S [First]\nA\nend\nsubgraph S [Second]\nB\nend');
+    expect(asGraph(read.document.pages[0]!).data.containers?.map((c) => [c.id, c.label, c.members])).toEqual([['S', 'First', ['A', 'B']]]);
+    expect(read.warnings).toEqual(['Mermaid subgraphs declared twice were joined under the first, its title and place kept: S.']);
+  });
+});
+
+describe('a node and a subgraph of one id', () => {
+  it('tells them apart by how each reference is written, edges, inline classes, and metadata alike', () => {
+    const read = readFlowchart([
+      'flowchart TD', 'A e1@--> B', 'subgraph O', '  subgraph S', '    X', '  end', 'end', 'S[Separate node]:::alert --> C', 'S --> D',
+      'S:::calm', 'e1@{ label: "Retry" } --> E', 'classDef alert fill:#f00', 'classDef calm fill:#0f0', 'class S bold',
+      'classDef bold stroke:#00f', 'style S color:#fff',
+    ].join('\n'));
+    const data = asGraph(read.document.pages[0]!).data;
+    expect(data.containers?.map((c) => [c.id, c.members, c.colors])).toEqual([
+      ['O', ['S-1'], undefined], ['S-1', ['X'], { fill: '#0f0', stroke: '#00f', text: '#fff' }],
+    ]);
+    expect(node(data, 'S').colors).toEqual({ fill: '#f00', stroke: '#00f', text: '#fff' });
+    expect(data.edges.map((e) => [e.from, e.to])).toEqual([['A', 'B'], ['S', 'C'], ['S-1', 'D'], ['e1', 'E']]);
+    expect(node(data, 'e1').lines).toEqual(['Retry']);
+    expect(read.warnings).not.toContain('Mermaid edge metadata was dropped.');
+    expect(() => documentSpecs(read.document)).not.toThrow();
+  });
+
+  it('still drops a link\'s metadata written in a statement of its own, with a warning', () => {
+    expect(readFlowchart('flowchart TD\nA e1@--> B\ne1@{ curve: basis }').warnings).toContain('Mermaid edge metadata was dropped.');
   });
 });
 

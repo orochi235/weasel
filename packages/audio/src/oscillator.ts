@@ -1,3 +1,4 @@
+import { lerp } from './lerp';
 import type { Inharmonic, Waveform } from './types';
 
 /** One cycle of a wave: its value at `phase` (0..1) when a sample advances it
@@ -8,9 +9,26 @@ const TAU = 2 * Math.PI;
 /** Points a harmonic wave is measured at to find its peak. */
 const PEAK_POINTS = 4096;
 
-/** Cycles a sample above which a triangle is summed from its odd harmonics.
+/** Cycles a sample from which a triangle is summed from its odd harmonics alone.
  *  Below it the plain shape's first folded harmonic is its 65th, 72 dB down. */
 const TRIANGLE_SUMMED_FROM = 1 / 128;
+/** Cycles a sample below which a triangle is the plain shape alone. Between this and `TRIANGLE_SUMMED_FROM`, an octave,
+ *  the two are blended by `dt`: the sum's corners fall short of the plain shape's peak, and a hard switch would step
+ *  the wave as a glide crossed it. */
+const TRIANGLE_BLEND_FROM = TRIANGLE_SUMMED_FROM / 2;
+
+const plainTriangle = (phase: number): number => (phase < 0.25 ? 4 * phase : phase < 0.75 ? 2 - 4 * phase : 4 * phase - 4);
+
+/** A triangle from its odd harmonics below Nyquist. */
+function summedTriangle(phase: number, dt: number): number {
+  let v = 0;
+  let sign = 1;
+  for (let k = 1; k * dt < 0.5; k += 2) {
+    v += (sign * Math.sin(TAU * k * phase)) / (k * k);
+    sign = -sign;
+  }
+  return (v * 8) / (Math.PI * Math.PI);
+}
 
 /** The correction that rounds a unit step at `t = 0` over the sample either
  *  side of it, which is what keeps a square or a sawtooth from aliasing. */
@@ -42,14 +60,10 @@ const BUILT_IN: Record<'sine' | 'square' | 'sawtooth' | 'triangle', WaveShape> =
     return STEPPED_LEVEL * (2 * t - 1 - polyBlep(t, dt));
   },
   triangle: (phase, dt) => {
-    if (dt < TRIANGLE_SUMMED_FROM) return phase < 0.25 ? 4 * phase : phase < 0.75 ? 2 - 4 * phase : 4 * phase - 4;
-    let v = 0;
-    let sign = 1;
-    for (let k = 1; k * dt < 0.5; k += 2) {
-      v += (sign * Math.sin(TAU * k * phase)) / (k * k);
-      sign = -sign;
-    }
-    return (v * 8) / (Math.PI * Math.PI);
+    if (dt < TRIANGLE_BLEND_FROM) return plainTriangle(phase);
+    if (dt >= TRIANGLE_SUMMED_FROM) return summedTriangle(phase, dt);
+    const t = (dt - TRIANGLE_BLEND_FROM) / (TRIANGLE_SUMMED_FROM - TRIANGLE_BLEND_FROM);
+    return lerp(plainTriangle(phase), summedTriangle(phase, dt), t);
   },
 };
 

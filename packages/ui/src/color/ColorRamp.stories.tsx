@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { oklchDegToHex, chromaAt, type ChromaCurve, colorRamp, type ColorInterpolationSpace, type ColorRampOptions } from '@weasel-js/paint';
+import { oklchDegToHex, chromaAt, type ChromaCurve, colorRamp, type ColorSpace, type ColorRampOptions } from '@weasel-js/paint';
 import st from './ColorRamp.stories.module.css';
 
 const meta: Meta = {
@@ -81,9 +81,9 @@ export const ChromaCurveAlongL: Story = {
   },
 };
 
-const SPACES: ColorInterpolationSpace[] = ['oklch', 'oklab', 'hsl', 'srgb', 'srgb-linear'];
+const SPACES: ColorSpace[] = ['oklch', 'oklab', 'hsl', 'rgb', 'srgb-linear'];
 /** The spaces whose hue goes around the wheel, the only ones a `hue` option moves. */
-const POLAR: ReadonlySet<ColorInterpolationSpace> = new Set(['oklch', 'hsl']);
+const POLAR: ReadonlySet<ColorSpace> = new Set(['oklch', 'hsl']);
 
 function EachSpace({ from, to, options }: { from: string; to: string; options?: ColorRampOptions }) {
   return (

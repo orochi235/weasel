@@ -49,7 +49,10 @@ function groupPlan(deps: ActionDeps) {
     locals.set(id, local);
   }
   const page = parent === null ? null : pageIdOf(scene, parent);
-  const followers = followerOpsFor(scene, new Map(nodes.map((n) => [n.id as string, page])), 'Group');
+  // A follower under a member goes where the members' shift carries it.
+  const shifted = shift.dx !== 0 || shift.dy !== 0;
+  const followers = followerOpsFor(scene, new Map(nodes.map((n) => [n.id as string, page])), 'Group',
+    shifted ? (id) => translatePoseViaDescriptor(frame.world(id), shift.dx, shift.dy, descriptorOf(id)) : undefined);
   if (followers === null) return null;
   // A member, the container it lands in, or a follower it moves is locked: then it is disabled, as Ungroup is.
   const locked = anyLocked(scene, parent === null ? nodes.map((n) => n.id) : [parent, ...nodes.map((n) => n.id)])

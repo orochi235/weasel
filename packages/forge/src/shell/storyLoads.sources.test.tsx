@@ -112,6 +112,22 @@ describe('useStoryLoads, as what an entry loads from changes', () => {
     expect(result.current.loaded.has('x--a')).toBe(false);
   });
 
+  it('loads the new export of an explicit story id whose index entry names another', async () => {
+    const before: IndexEntry = { ...entry('A'), id: 'x--pick' };
+    const after: IndexEntry = { ...before, exportName: 'B' };
+    const importers = { '/x.stories.tsx': () => Promise.resolve({ A: {}, B: {} }) };
+    const exportOf = (loaded: unknown) => (loaded as { story?: LoadedStory } | undefined)?.story?.exportName;
+    const { result, rerender } = renderHook((props: StoryLoadSource) => useStoryLoads(props), { initialProps: source([before], importers) });
+    await act(async () => { result.current.request(before); await tick(); });
+    expect(exportOf(result.current.loaded.get('x--pick'))).toBe('A');
+    rerender(source([after], importers));
+    act(() => result.current.prune([after]));
+    expect(result.current.loaded.has('x--pick')).toBe(false);
+    await act(async () => { result.current.request(after); await tick(); });
+    expect(result.current.faults.has('x--pick')).toBe(false);
+    expect(exportOf(result.current.loaded.get('x--pick'))).toBe('B');
+  });
+
   it('keeps a pending load whose removal a discarded render pruned', async () => {
     const both = [entry('A'), entry('B')];
     const slow = deferred();

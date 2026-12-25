@@ -68,4 +68,59 @@ describe('effectiveSections across kinds', () => {
       star: { name: 'Star', members: { 'data.settings': settings('Simple') } },
     })).toEqual(['data.settings']);
   });
+
+  describe('an alias in several kinds', () => {
+    const alias = (of: string): PrefLeaf => ({ kind: 'alias', name: 'Size', description: '', default: undefined, of }) as unknown as PrefLeaf;
+    const kind = (members: PrefSection['members']): PrefSection => ({ name: 'K', members });
+    const rows = (schemas: Record<string, PrefSection>) =>
+      effectiveSections(Object.keys(schemas), Object.entries(schemas).map(([name, schema]) => ({ name, schema })))
+        .flatMap(panelRowsOf).flatMap((row) => row.leaves.map((l) => `${l.own ?? ''}>${l.path}`));
+
+    it('leaves out an alias whose kinds point it at different paths, so no node is written at another kind\'s', () => {
+      expect(rows({
+        rect: kind({ 'data.width': num('Width'), size: alias('data.width'), 'data.keep': num('Keep') }),
+        circle: kind({ 'data.radius': num('Radius'), size: alias('data.radius'), 'data.keep': num('Keep') }),
+      })).toEqual(['>data.keep']);
+    });
+
+    it('keeps an alias whose kinds point it at the same path', () => {
+      expect(rows({
+        rect: kind({ 'data.width': num('Width'), size: alias('data.width') }),
+        star: kind({ 'data.width': num('Width'), size: alias('data.width') }),
+      })).toEqual(['>data.width', 'size>data.width']);
+    });
+
+    it('leaves out an alias in one kind against a plain leaf of its key in the other', () => {
+      expect(rows({
+        rect: kind({ 'data.width': num('Width'), size: alias('data.width') }),
+        star: kind({ 'data.width': num('Width'), size: num('Size') }),
+      })).toEqual(['>data.width']);
+    });
+  });
+
+  describe('a pair at the top level', () => {
+    const schema = (name: string): PrefSection => ({ name, members: {
+      'data.w': num('Width', { pair: { with: 'data.h' } }),
+      mid: { name: 'Middle', members: { 'data.z': num('Depth') } },
+      'data.h': num('Height'),
+    } });
+    const rows = (kinds: string[]) =>
+      effectiveSections(kinds, kinds.map((name) => ({ name, schema: schema(name) })))
+        .map((section) => section.items.map((item) => ('leaves' in item ? item.leaves.map((l) => l.path).join('+') : item.key)));
+
+    it('does not pair leaves a section stands between, as inside a section', () => {
+      expect(rows(['rect'])).toEqual([['data.w', 'data.h'], ['data.z']]);
+    });
+
+    it('does not pair them across kinds either', () => {
+      expect(rows(['rect', 'star'])).toEqual([['data.w', 'data.h'], ['data.z']]);
+    });
+
+    it('still pairs neighbors at the top level', () => {
+      const pairs = effectiveSections(['k'], [{ name: 'k', schema: { name: 'K', members: {
+        'data.w': num('Width', { pair: { with: 'data.h' } }), 'data.h': num('Height'),
+      } } }]);
+      expect(pairs[0]!.items.map((row) => ('leaves' in row ? row.leaves.length : 0))).toEqual([2]);
+    });
+  });
 });

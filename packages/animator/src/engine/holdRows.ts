@@ -50,7 +50,7 @@ export function startHoldRows(ctx: AnimationContext, o: HoldRowsOptions): RowsHo
   };
   const touch = (): void => {
     for (const row of held.keys()) store.refold(row);
-    rows.refill();
+    rows.refill(ctx.targets.token);
     ctx.wake();
   };
   const leave = (commit: boolean): void => {
@@ -58,7 +58,7 @@ export function startHoldRows(ctx: AnimationContext, o: HoldRowsOptions): RowsHo
       each([...held.keys()], (row) => letGo(row, commit));
     } finally {
       store.drop(layer);
-      rows.refill();
+      rows.refill(ctx.targets.token);
       ctx.wake();
     }
   };

@@ -56,7 +56,7 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
         const { subject, hold, preview } = openRun(ctx, session, () => frame.previews);
         const sample = (moveCtx: InvocationCtx): void => {
           last = moveCtx;
-          frame = acceptFrame(frame, session.gestureCtx, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
+          frame = acceptFrame(frame, { gctx: session.gestureCtx, key: 'currentBox' }, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
           hold.set(preview.poses());
         };
         return {

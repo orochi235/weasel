@@ -71,7 +71,8 @@ describe('createTransformPreview', () => {
     const op = createSetPoseOp({ id: a, from: scene.get(a)!.pose, to: moved, label: 'Move' });
     scene.applyBatch(transformOps(scene, [ext], [op], 'Move')!, 'Move', defaultCommitAdapter(scene));
     const byId = new Map(preview.map((n) => [n.id, n]));
-    expect(byId.get(b)).toEqual({ id: b, pose: scene.get(b)!.pose, data: scene.get(b)!.data });
+    // b's pose is not written, so the preview leaves it to whatever else poses b.
+    expect(byId.get(b)).toEqual({ id: b, data: scene.get(b)!.data });
     expect(byId.get(c)).toEqual({ id: c, pose: scene.get(c)!.pose, data: scene.get(c)!.data });
     expect(scene.get(c)!.data).toEqual({ kept: 1, renumbered: true });
   });

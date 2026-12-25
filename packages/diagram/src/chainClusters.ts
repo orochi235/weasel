@@ -283,24 +283,35 @@ export function widenForMinWidth(
   span: (id: string, gaps: readonly number[]) => { lo: number; hi: number },
 ): void {
   const byId = new Map(clusters.map((g) => [g.id, g]));
-  const boxOf = (g: MinWidthCluster, minWidth: number): { lo: number; hi: number } => {
-    let { lo, hi } = span(g.id, gaps);
-    [lo, hi] = [lo - g.inset.lo, hi + g.inset.hi];
-    for (const id of g.children) {
-      const child = byId.get(id);
-      if (child === undefined) continue;
-      const box = boxOf(child, child.minWidth ?? 0);
-      [lo, hi] = [Math.min(lo, box.lo - g.inset.lo), Math.max(hi, box.hi + g.inset.hi)];
-    }
-    const grow = Math.max(0, minWidth - (hi - lo)) / 2;
-    return { lo: lo - grow, hi: hi + grow };
-  };
   for (const g of clusters) {
     if (g.minWidth === undefined) continue;
-    const box = boxOf(g, 0);
+    const box = rankBoxOf(byId, g, 0, (id) => span(id, gaps));
     if (!(box.lo <= box.hi)) continue;
     const half = Math.max(0, g.minWidth - (box.hi - box.lo)) / 2;
     if (g.before >= 0 && g.before < gaps.length) gaps[g.before]! += half;
     if (g.after >= 0 && g.after < gaps.length) gaps[g.after]! += half;
   }
+}
+
+/**
+ * Where cluster `g`'s box starts and ends along the rank, drawn as `boxAround` draws it: what its members `span`,
+ * its children's boxes (each widened to its own `minWidth`), grown by its inset, then widened evenly to `minWidth`.
+ * `lo > hi` for a cluster with nothing placed.
+ */
+export function rankBoxOf(
+  byId: ReadonlyMap<string, MinWidthCluster>,
+  g: MinWidthCluster,
+  minWidth: number,
+  span: (id: string) => { lo: number; hi: number },
+): { lo: number; hi: number } {
+  let { lo, hi } = span(g.id);
+  [lo, hi] = [lo - g.inset.lo, hi + g.inset.hi];
+  for (const id of g.children) {
+    const child = byId.get(id);
+    if (child === undefined) continue;
+    const box = rankBoxOf(byId, child, child.minWidth ?? 0, span);
+    [lo, hi] = [Math.min(lo, box.lo - g.inset.lo), Math.max(hi, box.hi + g.inset.hi)];
+  }
+  const grow = Math.max(0, minWidth - (hi - lo)) / 2;
+  return { lo: lo - grow, hi: hi + grow };
 }

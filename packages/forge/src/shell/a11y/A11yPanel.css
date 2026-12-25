@@ -103,3 +103,7 @@
   font-size: var(--wzl-font-size-xs);
   word-break: normal;
 }
+
+.fg-a11y__summary {
+  white-space: pre-line;
+}

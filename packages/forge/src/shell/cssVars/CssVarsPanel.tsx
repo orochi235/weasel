@@ -20,7 +20,7 @@ import { icon } from '../../icons.gen';
 import { type Dispatch, type SetStateAction, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
-import { GLOBALS_KEY, withStoryGlobals } from '../globals';
+import { GLOBALS_KEY } from '../globals';
 import { LoupeTrialsContext } from '../loupe/captureContext';
 import { TrialThemeContext, useTrialGlobals } from '../StoryGlobalsContext';
 import { useTrialFrame, varsReported } from '../trialFrames';
@@ -257,9 +257,8 @@ function useDeclaredGlobals(trialId: string | null): StoryGlobals | undefined {
 function FocusedCssVars() {
   const { focusedTrialId, trials, instruments } = useLabContext();
   const record = trials.find((trial) => trial.id === focusedTrialId);
-  const computed = useTrialGlobals((record?.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
   const declared = useDeclaredGlobals(record?.id ?? null);
-  const globals = useMemo(() => withStoryGlobals(computed, declared), [computed, declared]);
+  const globals = useTrialGlobals((record?.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY], declared);
   const themeOf = useContext(TrialThemeContext);
   if (!record) return null;
   const instrument = instruments.find((i) => i.name === record.instrumentName);

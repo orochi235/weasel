@@ -5,12 +5,12 @@
 import { IDENTITY_POSE_COMPOSITION, pointAlongPath, type Path } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { rectsOverlap, worldCoords, maxOf, minOf, type Rect } from '@weasel-js/geom';
-import type { MeasureRowText } from '../body';
 import { SIDE_TRACK_GAP } from '../chainRoutes';
-import { EDGE_DERIVE_PATH } from '../edge';
 import { edgeLabelIdOf } from '../edgeLabel';
 import { diagramScene, edgeIdOf, LABEL_PLACEMENT } from '../fromData';
-import { type DataEdge, type DataCluster, type DataNode, type DiagramData, type DiagramRouter, type DiagramSceneOptions, type DiagramSpec, type EdgeStyle } from '../dataTypes';
+import { clusterLabelIdOf } from '../dataClusters';
+import { specPath } from './specPath';
+import { type DataEdge, type DataCluster, type DataNode, type DiagramData, type DiagramSceneOptions, type DiagramSpec, type EdgeStyle } from '../dataTypes';
 import { nestClusters } from '../clusterTree';
 import { labelCenter } from '../label';
 import { portSitesOf } from '../ports';
@@ -196,16 +196,6 @@ function waypointsOf(grid: LaneGrid, course: Course, ys: readonly number[]): Vec
   return straightened(points);
 }
 
-/** The route a scene draws for an edge between two node specs, as
- *  `diagramScene` built them: the same derivation the scene runs. */
-export function routeOf(
-  from: DiagramSpec, fromPort: string, to: DiagramSpec, toPort: string, router: DiagramRouter, waypoints: readonly Vec2[] | undefined,
-): Path | null {
-  const dep = (s: DiagramSpec) => ({ node: { id: s.id, data: s.data }, pose: s.pose });
-  const edge = { data: { diagram: { from: { port: fromPort }, to: { port: toPort }, router, ...(waypoints ? { waypoints } : {}) } } };
-  return EDGE_DERIVE_PATH(edge, [dep(from), dep(to)] as never);
-}
-
 /** Where along `path` to put a label `size` big, `offset` off it, so it
  *  covers none of `keepOut`: on the left of the route as near its middle as
  *  that allows, else on its right, else undefined. Answers the point to put
@@ -234,14 +224,18 @@ export const worldSpecs = (data: DiagramData, options: Omit<DiagramSceneOptions,
 export const inkOf = (id: string, specs: readonly DiagramSpec[]): Rect[] =>
   specs.filter((s) => s.id === id || s.parent === id || String(s.id).startsWith(`${id}/mark:`)).map((s) => s.pose as Rect);
 
-/** What `routeWires` reads of the laid-out chart. */
+/** What `routeWires` reads of the laid-out chart. `scene` is the look's own
+ *  scene options, theme, styles, measure and router included, so what it
+ *  measures is what is drawn. */
 export interface Laid {
   grid: Omit<LaneGrid, 'ink'>;
   column: ReadonlyMap<string, number>;
-  router: DiagramRouter;
-  measure: MeasureRowText | undefined;
+  scene: LaneScene;
   clusters?: readonly DataCluster[];
 }
+
+/** The scene options every lanes measurement is taken under: the look's own. */
+export type LaneScene = Omit<DiagramSceneOptions, 'composition'>;
 
 /** A cluster's box as the scene draws it, the run of columns it stands over, and the stages it holds. */
 interface Wall {
@@ -268,14 +262,12 @@ function walledIn(grid: LaneGrid, walls: readonly Wall[]): LaneGrid {
 }
 
 /** Each wire's edge, given the waypoints that keep it clear of the stages it
- *  passes and, when it is labeled, a place for its label that covers none;
- *  and how many tracks each lane edge's corridor needs. */
+ *  passes, and how many tracks each lane edge's corridor needs. Labels are
+ *  placed afterwards, on the scene as drawn (`placeLaneLabels`). */
 export function routeWires(
   wires: readonly { edge: DataEdge; style: EdgeStyle }[], nodes: readonly DataNode[], laid: Laid,
 ): { edges: { edge: DataEdge; style: EdgeStyle }[]; tracks: ReadonlyMap<number, number> } {
-  const specs = worldSpecs({ nodes, edges: wires.map((w) => w.edge), ...(laid.clusters !== undefined ? { clusters: laid.clusters } : {}) }, {
-    layout: 'none', router: laid.router, ...(laid.measure !== undefined ? { measure: laid.measure } : {}),
-  });
+  const specs = worldSpecs({ nodes, edges: wires.map((w) => w.edge), ...(laid.clusters !== undefined ? { clusters: laid.clusters } : {}) }, laid.scene);
   const spec = new Map(specs.map((s) => [s.id as string, s]));
   const ink = new Map(nodes.map((n) => [n.id, inkOf(n.id, specs)]));
   const grid: LaneGrid = { ...laid.grid, ink: laid.grid.columns.map((_, c) => [...ink].flatMap(([id, b]) => (laid.column.get(id) === c ? b : []))) };
@@ -292,41 +284,90 @@ export function routeWires(
   const grids = wires.map(({ edge }) => walledIn(grid, walls.filter((w) => !w.holds.has(edge.from) && !w.holds.has(edge.to))));
   const courses = wires.map(({ edge }, w) => (edge.from === edge.to ? undefined : laneCourse(grids[w]!, end(edge.from, edge.fromPort!), end(edge.to, edge.toPort!))));
   const { stretches, tracks } = assignTracks(courses);
-  // Outside the lanes is off the chart: a label goes no further than its wires.
-  const [top, bottom] = [grid.edges[0] ?? 0, grid.edges[grid.edges.length - 1] ?? 0];
-  const keepOut = [...ink.values()].flat()
-    .concat({ x: -1e9, y: top - 1e9, width: 2e9, height: 1e9 }, { x: -1e9, y: bottom, width: 2e9, height: 1e9 });
-  const routes = wires.map(({ edge }, w) => {
+  const edges = wires.map(({ edge, style }, w) => {
     const course = courses[w];
-    const ys = course?.legs.map(({ column, at }) => {
+    if (course === undefined) return { edge, style };
+    const ys = course.legs.map(({ column, at }) => {
       if (typeof at === 'number') return at;
       const s = stretches[w]!.find((t) => t.edge === at.edge && t.lo <= column && column <= t.hi)!;
       return trackY(grid, at.edge, s.track, tracks.get(at.edge)!);
     });
-    const waypoints = course === undefined ? undefined : waypointsOf(grids[w]!, course, ys!);
-    return { waypoints, path: routeOf(spec.get(edge.from)!, edge.fromPort!, spec.get(edge.to)!, edge.toPort!, laid.router, waypoints) };
+    return { edge: { ...edge, routed: waypointsOf(grids[w]!, course, ys) }, style };
+  });
+  return { edges, tracks };
+}
+
+/** Whether `p` is a placement a layout chose, which a new route replaces. */
+const laidOutLabel = (p: DataEdge['labelPlacement']): boolean =>
+  p !== undefined && typeof p.at === 'object' && p.at.laidOut === true;
+
+/**
+ * Each labeled edge of a lanes chart given a place for its label that covers
+ * no stage, no cluster box that holds neither of its ends, no label placed
+ * before it, and nothing off the chart: off the other wires too where there
+ * is room for that. Measured on the scene `data` and `scene` draw, each path
+ * the one that scene derives for its edge, so a theme's label size, the router
+ * and any route a person drew are what count. A label its author placed keeps
+ * its place and is kept off; one a layout placed is placed again.
+ *
+ * Where no place clears, the label is left off its edge, and its edge index
+ * is in `failed`: a label covering a stage is wrong, so the look first makes
+ * room (`lanes` widens the gaps either side of it and places again), and only
+ * a label no room could be made for is dropped.
+ */
+export function placeLaneLabels(data: DiagramData, scene: LaneScene): { edges: DataEdge[]; failed: number[] } {
+  const given: DataEdge[] = data.edges.map((e) => (laidOutLabel(e.labelPlacement) ? (({ labelPlacement: _p, ...rest }) => rest)(e) : e));
+  const specs = worldSpecs({ ...data, edges: given }, scene);
+  const spec = new Map(specs.map((s) => [s.id as string, s]));
+  const pose = (id: string) => spec.get(id)?.pose as Rect | undefined;
+  const stages = data.nodes.filter((n) => !n.id.startsWith('~lane:'));
+  const lanes = data.nodes.filter((n) => n.id.startsWith('~lane:')).flatMap((n) => pose(n.id) ?? []);
+  const [top, bottom] = lanes.length === 0 ? [0, 0] : [minOf(lanes, (b) => b.y), maxOf(lanes, (b) => b.y + b.height)];
+  // Outside the lanes is off the chart: a label goes no further than its wires.
+  const keepOut: Rect[] = stages.flatMap((n) => inkOf(n.id, specs))
+    .concat({ x: -1e9, y: top - 1e9, width: 2e9, height: 1e9 }, { x: -1e9, y: bottom, width: 2e9, height: 1e9 });
+  const clusters = nestClusters(data.clusters ?? [], (id) => stages.some((n) => n.id === id)).map((g) => ({
+    holds: new Set(g.members),
+    boxes: [pose(g.id), pose(clusterLabelIdOf(g.id))].filter((b): b is Rect => b !== undefined),
+  }));
+  const paths = given.map((e) => {
+    const s = spec.get(edgeIdOf(e));
+    return s === undefined ? null : specPath(spec, s, pose);
   });
   // Each wire, as the boxes of its drawn segments, for the labels of the others to keep off.
-  const segments = routes.map(({ path }) => {
+  const segments = paths.map((path) => {
     const c = path?.kind === 'polygon' ? worldCoords(path) : [];
     return Array.from({ length: Math.max(0, c.length / 2 - 1) }, (_, i): Rect => {
       const [x0, y0, x1, y1] = [c[2 * i]!, c[2 * i + 1]!, c[2 * i + 2]!, c[2 * i + 3]!];
       return { x: Math.min(x0, x1) - 1, y: Math.min(y0, y1) - 1, width: Math.abs(x1 - x0) + 2, height: Math.abs(y1 - y0) + 2 };
     });
   });
-  const edges = wires.map(({ edge, style }, w) => {
-    const { waypoints, path } = routes[w]!;
-    const routed: DataEdge = waypoints === undefined ? edge : { ...edge, routed: waypoints };
-    const label = spec.get(edgeLabelIdOf(edgeIdOf(edge)))?.pose as Rect | undefined;
-    // Off the other wires too where there is room for that, else off the stages alone.
-    const others = keepOut.concat(segments.flatMap((boxes, k) => (k === w ? [] : boxes)));
-    const offset = LABEL_PLACEMENT.offset ?? 0;
-    const clear = path === null || label === undefined
-      ? undefined
-      : clearLabel(path, label, offset, others) ?? clearLabel(path, label, offset, keepOut);
-    if (clear === undefined) return { edge: routed, style };
-    keepOut.push(clear.box);
-    return { edge: { ...routed, labelPlacement: { at: { near: clear.near, laidOut: true as const }, offset: clear.offset } }, style };
+  // An author's label is where it is: it is kept off before any is placed.
+  given.forEach((e, w) => {
+    const size = e.label && e.labelPlacement !== undefined ? pose(edgeLabelIdOf(edgeIdOf(e))) : undefined;
+    const path = paths[w];
+    const center = size === undefined || path === null || path === undefined ? null : labelCenter(path, e.labelPlacement!, size);
+    if (center !== null && size !== undefined) keepOut.push({ x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height });
   });
-  return { edges, tracks };
+  const offset = (scene.labelPlacement ?? LABEL_PLACEMENT).offset ?? 0;
+  const failed: number[] = [];
+  const edges = given.map((e, w) => {
+    if (!e.label || e.labelPlacement !== undefined) return e;
+    const path = paths[w];
+      // A label spec's pose is its size: where it sits is derived from its edge.
+    const label = pose(edgeLabelIdOf(edgeIdOf(e)));
+    if (path === null || path === undefined || label === undefined) return e;
+    const walls = clusters.flatMap((g) => (g.holds.has(e.from) || g.holds.has(e.to) ? [] : g.boxes));
+    const own = keepOut.concat(walls);
+    const others = own.concat(segments.flatMap((boxes, k) => (k === w ? [] : boxes)));
+    const clear = clearLabel(path, label, offset, others) ?? clearLabel(path, label, offset, own);
+    if (clear === undefined) {
+      failed.push(w);
+      const { label: _dropped, ...rest } = e;
+      return rest;
+    }
+    keepOut.push(clear.box);
+    return { ...e, labelPlacement: { at: { near: clear.near, laidOut: true as const }, offset: clear.offset } };
+  });
+  return { edges, failed };
 }

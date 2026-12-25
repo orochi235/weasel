@@ -41,7 +41,8 @@ export interface WetDryMix {
   setMix(mix: number, rampMs?: number): void;
 }
 
-const checkMix = (mix: number): number => {
+/** Throws on a mix outside 0..1; returns it. */
+export const checkMix = (mix: number): number => {
   if (!(mix >= 0 && mix <= 1)) throw new RangeError(`@weasel-js/audio: mix ${mix} is outside 0..1`);
   return mix;
 };
@@ -131,7 +132,8 @@ export interface DelayEffect extends InsertEffect, WetDryMix {
   dispose(): void;
 }
 
-const checkFeedback = (value: number): number => {
+/** Throws on a feedback outside -1..1 exclusive; returns it. */
+export const checkFeedback = (value: number): number => {
   if (!(value > -1 && value < 1)) {
     throw new RangeError(`@weasel-js/audio: feedback ${value} must be inside -1..1, or the repeats grow`);
   }
@@ -141,7 +143,8 @@ const checkFeedback = (value: number): number => {
 /** What a `DelayNode`'s longest time must be below, ms: three minutes. */
 const MOST_DELAY_MS = 180_000;
 
-const checkTime = (ms: number, maxTime: number): number => {
+/** Throws on a delay time outside 0..`maxTime` ms; returns it. */
+export const checkTime = (ms: number, maxTime: number): number => {
   if (!(ms >= 0 && ms <= maxTime)) {
     throw new RangeError(`@weasel-js/audio: delay time ${ms} is outside 0..${maxTime} ms`);
   }

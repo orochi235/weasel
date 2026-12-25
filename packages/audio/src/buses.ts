@@ -1,6 +1,7 @@
 import {
   createInsertChain, type InsertChain, type InsertChainOptions, type OwnedInsertChain,
 } from './inserts';
+import { runEach } from './graph/wrapper';
 import { checkGain, writeParam } from './param';
 
 /** Controls for one named bus. `rampMs` slews a gain change over that many
@@ -139,7 +140,8 @@ export function createBusGraph(
     node: (name) => get(name).node,
     names: () => [...states.keys()],
     dispose() {
-      for (const s of states.values()) s.inserts.dispose();
+      // An effect's dispose hook can throw; every other bus's chain still goes.
+      runEach(states.values(), (s) => s.inserts.dispose());
     },
     bus(name) {
       const s = get(name);

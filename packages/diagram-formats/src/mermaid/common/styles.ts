@@ -13,11 +13,18 @@ import { mermaidNumber } from './number';
 /** A style's `key:value` pairs, in order. */
 export type StyleProps = [string, string][];
 
-/** Splits on commas outside parentheses. */
+/** Splits on commas outside parentheses. `\,` is Mermaid's comma inside a value, as in `stroke-dasharray:5\,3`, and reads as
+ *  a plain `,` that splits nothing. */
 function splitTop(text: string): string[] {
   const out = [''];
   let depth = 0;
-  for (const c of text) {
+  for (let k = 0; k < text.length; k++) {
+    const c = text[k]!;
+    if (c === '\\' && text[k + 1] === ',') {
+      out[out.length - 1] += ',';
+      k++;
+      continue;
+    }
     if (c === '(') depth++;
     if (c === ')') depth--;
     if (c === ',' && depth === 0) out.push('');
@@ -149,6 +156,11 @@ export class StyleSheet {
   style(id: string, props: StyleProps): void {
     styleBag([props], this.warnings);
     this.styles.set(id, [...(this.styles.get(id) ?? []), ...props]);
+  }
+
+  /** The properties of the classes assigned to `id`, in order, the `default` class's left out. */
+  classPropsOf(id: string): StyleProps {
+    return (this.classes.get(id) ?? []).flatMap((c) => this.defs.get(c) ?? []);
   }
 
   /** `id`'s colors: the `default` class's, unless `id` is a container, then its classes' in order, then its own style's. */

@@ -13,7 +13,7 @@ element's inline style, where a run can be handed to the browser's compositor.
 
 | Import | Carries | Needs |
 |---|---|---|
-| `@weasel-js/animator` | `createTarget`, `createTargetTable`, `createElementTarget`, `COMPOSITOR_PROPERTIES`, `checkTargetTween`, `checkTargetSpring`; the types `Target`, `TargetOptions`, `TargetAxes`, `AxisBuffer`, `AxisName`, `AxisRef`, `OnTarget`, `TargetTweenOptions`, `TargetSpringOptions`, `TargetPhysicsOptions`, `TargetDecayOptions`, `Interrupt`, `HoldOptions`, `HoldHandle`, `HoldComposite`, `HoldRowsOptions`, `RowsHoldHandle`, `TargetTable`, `TargetTableOptions`, `ShownArray`, `CompositorMode`, `ElementTargetOptions`, `ElementStyle`, `StyledElement`, and `ElementAnimation`. | No React. |
+| `@weasel-js/animator` | `createTarget`, `createTargetTable`, `createElementTarget`, `COMPOSITOR_PROPERTIES`, `checkTargetTween`, `checkTargetSpring`; the types `Target`, `TargetOptions`, `TargetAxes`, `AxisBuffer`, `AxisName`, `AxisRef`, `OnTarget`, `TargetTweenOptions`, `TargetSpringOptions`, `TargetPhysicsOptions`, `TargetDecayOptions`, `Interrupt`, `HoldOptions`, `HoldHandle`, `HoldComposite`, `HoldRowsOptions`, `RowsHoldHandle`, `TargetTable`, `TargetTableOptions`, `ShownArray`, `CompositorMode`, `ElementTargetOptions`, `ElementTargetBase`, `ElementTargetHeld`, `ElementTargetKept`, `ElementStyle`, `StyledElement`, and `ElementAnimation`. | No React. |
 
 `animator.hold` and `animator.holdRows`, and the target forms of `tween`, `spring`, `physics`, and `decay`, are
 members of the `Animator`, which `useAnimator` (`@weasel-js/animator/react`, needing React) or
@@ -269,13 +269,15 @@ thread.
 | `ElementTargetOptions` field | Default | Meaning |
 |---|---|---|
 | `element` | required | A `StyledElement`: anything with `style.setProperty` and `animate`, such as an `HTMLElement` or `SVGElement`. |
-| `style(value)` | required | The CSS a value shows as, an `ElementStyle`: camelCase properties as `Element.animate` takes them (`transform`, `opacity`), or custom properties (`--x`). |
-| `value` | none | The starting value, which the target then keeps itself. The element shows it as the target is made, as it does `get()` where that is given instead. |
-| `get`, `set` | none | Keep the value yourself instead. Given together or not at all. |
+| `style(value)` | required | The CSS a value shows as, an `ElementStyle`: camelCase properties as `Element.animate` takes them (`transform`, `opacity`), or custom properties (`--x`). A property one value's CSS names and a later one's leaves out is taken off the element. |
+| `value` | one of the two | The starting value, which the target then keeps itself (`ElementTargetHeld`). The element shows it as the target is made, as it does `get()` where that is given instead. |
+| `get`, `set` | one of the two | Keep the value yourself instead (`ElementTargetKept`). Given together, and never with `value`. |
 | `axes` | as `createTarget` | `TargetAxes<T>`. |
 | `sampleRate` | `60` | Keyframes a second a handed-off run is sampled into. |
 
-It throws an `Error` for `get` without `set` or the reverse, or for neither `value` nor `get`, and a `RangeError`
+`ElementTargetOptions<T>` is the union of those two forms, sharing `ElementTargetBase<T>`, so the type refuses the
+shapes below too. It throws an `Error` for `get` without `set` or the reverse, for neither `value` nor `get`, or for
+`value` beside `get` and `set`, and a `RangeError`
 for a `sampleRate` that is not positive and finite.
 
 **`compositor`**, on any target form of `tween`, `spring`, `physics`, or `decay`:

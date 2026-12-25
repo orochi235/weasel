@@ -83,10 +83,17 @@ describe('<ThemeWorkbench>', () => {
       expect(screen.getByRole('button', { name: /^Ramps/ })).toBeInTheDocument();
     });
 
-    it('opens the editor once the pin at fault is given a value that derives', () => {
+    it('opens the editor once the pin at fault is given a value that derives, with focus in it', async () => {
       broken();
-      fireEvent.change(screen.getByRole('textbox', { name: 'fg' }), { target: { value: '#101010' } });
+      const fg = screen.getByRole('textbox', { name: 'fg' });
+      // Half-way through retyping the reference, the text would derive as a plain string; the repair stays open.
+      await userEvent.click(fg);
+      await userEvent.keyboard('{Backspace}');
+      expect(screen.getByRole('region', { name: 'Pins' })).toBeInTheDocument();
+      fireEvent.change(fg, { target: { value: '#101010' } });
+      await userEvent.keyboard('{Enter}');
       expect(screen.queryByText(/does not derive/)).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(screen.getByRole('region', { name: /layer$/ }));
     });
   });
 
@@ -127,6 +134,13 @@ describe('<ThemeWorkbench>', () => {
       breakIt();
       expect(screen.getByRole('navigation', { name: 'Layers' })).toBeInTheDocument();
     });
+  });
+
+  it('opens a theme whose mode axis lists no values, showing that issue', () => {
+    const empty: ThemeDefinition = { name: 'empty', axes: { mode: { default: 'dark', values: {} } } };
+    const emptyStored: StoredTheme = { name: 'empty', hash: 'e1', emits: true, definition: empty };
+    renderBench({ themes: [emptyStored], stored: emptyStored, start: { definition: empty, baseHash: 'e1' } });
+    expect(screen.getByText(/axis "mode" has no values/)).toBeInTheDocument();
   });
 
   it('reports how many own tokens a pin overrides, and each layer in the rail', () => {

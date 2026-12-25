@@ -137,7 +137,7 @@ describe('insert snapping', () => {
 
   it('keeps a held start where the session put it, over a behavior\'s onStart', () => {
     const moveStart: InsertBehavior<unknown> = {
-      onStart(ctx) { ctx.origin.set(ctx.draggedIds[0], { x: 3, y: 3 }); },
+      onStart(ctx) { ctx.start = { x: 3, y: 3 }; },
     };
     expect(rig([gridSource(10)]).draw('rect', { x: 13, y: 14 }, { x: 40, y: 40 }, {}, { behaviors: [moveStart] }).bounds)
       .toEqual({ x: 10, y: 10, width: 30, height: 30 });

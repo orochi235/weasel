@@ -395,6 +395,19 @@ describe('ToolPalette — mode eligibility', () => {
     expect(carrying(/select/i)).toBe(false);
   });
 
+  it('cancels a carry when the palette is disabled partway through', () => {
+    const tools = makeTools(selectTool, handTool);
+    const carryTool = (t: Tool) => ({ type: 'test/tool', value: t.id });
+    const ghost = () => <span data-testid="ghost" />;
+    const { rerender } = renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} carryGhost={ghost} />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: /select/i }), { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 60, clientY: 40 });
+    expect(screen.queryByTestId('ghost')).not.toBeNull();
+    rerender(<ToolPalette tools={tools} carryTool={carryTool} carryGhost={ghost} disabled />);
+    expect(screen.queryByTestId('ghost')).toBeNull();
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 60, clientY: 40 });
+  });
+
   it('ineligible button does not invoke setActive when clicked', () => {
     const reg = createModeRegistry({ modes: DEFAULT_MODES, initial: 'path-edit' });
     const tools = makeTools(selectTool, anchorTool, handTool);

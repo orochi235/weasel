@@ -71,7 +71,6 @@ export type LabPageProps = Pick<
   | 'theme'
   | 'nebula'
   | 'title'
-  | 'documentTitle'
   | 'pages'
   | 'path'
   | 'footer'
@@ -101,7 +100,6 @@ export function LabPage({
   theme = interstellarTheme,
   nebula,
   title,
-  documentTitle,
   pages,
   path,
   footer,
@@ -119,6 +117,10 @@ export function LabPage({
   bodyRef,
   children,
 }: LabPageProps) {
+  // A lab presenting from mount leaves its panes out until that first presentation ends (see LabContent's `panes`),
+  // then keeps them: a later enter and exit must keep every trial's canvas, which a pane arriving would remount.
+  const [leftEmbed, setLeftEmbed] = useState(false);
+  if (presentation.embed && !presentation.active && !leftEmbed) setLeftEmbed(true);
   const bar = labBar({
     header,
     menuBar,
@@ -144,7 +146,6 @@ export function LabPage({
         bar={header}
         menuBar={bar.menuBar}
         mode={mode}
-        {...(documentTitle !== undefined ? { documentTitle } : {})}
         {...(pages ? { pages } : {})}
         {...(path !== undefined ? { path } : {})}
         footer={labFooter(footer, chromeAll)}
@@ -154,7 +155,7 @@ export function LabPage({
           chromeAll={chromeAll}
           shortcuts={shortcuts && !presentation.active}
           bodyRef={bodyRef}
-          panes={!presentation.embed}
+          panes={!presentation.embed || leftEmbed}
           // A still is a picture being taken, with nobody there to answer.
           staleNotice={isDev() && presentation.still === null}
         >
@@ -189,8 +190,10 @@ function LabContent({
   chromeAll: LabChromeAll;
   shortcuts: boolean;
   bodyRef: (el: HTMLDivElement | null) => void;
-  /** False for an embed. A split mounts its content only once a ResizeObserver has measured it, so the trial of
-   *  a lab presenting from mount would arrive mid-delivery and take the boxes of the splits above it away. */
+  /** False for a lab presenting from mount, until that presentation first ends. A split mounts its content only
+   *  once a ResizeObserver has measured it, so the trial of such a lab would arrive mid-delivery and take the boxes
+   *  of the splits above it away. Leaving the presentation through `usePresentation().exit()` turns them on, moving
+   *  the trials under the splits once; after that they stay on. */
   panes: boolean;
   /** Whether an edit the dev server cannot put in place is offered as a reload rather than made as one. */
   staleNotice: boolean;

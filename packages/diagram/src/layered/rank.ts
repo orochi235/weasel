@@ -145,19 +145,24 @@ const slackOf = (arc: Arc, rank: readonly number[]): number => rank[arc.head]! -
 function simplex(arcs: readonly Arc[], rank: number[]): void {
   if (arcs.length === 0 || arcs.some((arc) => slackOf(arc, rank) < 0)) return;
   const inTree = feasibleTree(arcs, rank);
+  const net = netOut(rank.length, arcs);
   const cap = 4 * arcs.length + 100;
   // Each pivot changes the weighted total by (cut value × entering slack) ≤ 0, so the
   // last ranking is the best one seen.
   for (let round = 0; round < cap; round++) {
     const tree = postorder(rank.length, arcs, inTree);
+    const below = subtreeSums(tree, arcs, net);
     let leave = -1;
     let tailInside = false;
     for (let a = 0; a < arcs.length && leave === -1; a++) {
       if (!inTree[a]) continue;
-      const cut = cutValue(arcs, a, tree);
-      if (cut.value < 0) {
+      const child = childOf(arcs[a]!, a, tree);
+      const inward = child === arcs[a]!.tail;
+      // Arcs inside the child's subtree count once each way and cancel, so the weight crossing out of it less
+      // the weight crossing in is the sum of its nodes' net outflow.
+      if ((inward ? below[child]! : -below[child]!) < 0) {
         leave = a;
-        tailInside = cut.tailInside;
+        tailInside = inward;
       }
     }
     if (leave === -1) return;
@@ -267,20 +272,29 @@ function insideOf(tree: Rooted, child: number): (v: number) => boolean {
   return (v) => lo <= tree.lim[v]! && tree.lim[v]! <= hi;
 }
 
-/** Tree arc `a`'s cut value: the weight of arcs crossing from its tail's side
- *  to its head's, less that of those crossing back. */
-function cutValue(arcs: readonly Arc[], a: number, tree: Rooted): { value: number; tailInside: boolean } {
-  const treeArc = arcs[a]!;
-  const child = childOf(treeArc, a, tree);
-  const inside = insideOf(tree, child);
-  const tailInside = child === treeArc.tail;
-  let value = 0;
+/** Each node's outgoing arc weight less its incoming. */
+function netOut(count: number, arcs: readonly Arc[]): number[] {
+  const net = new Array<number>(count).fill(0);
   for (const arc of arcs) {
-    const from = inside(arc.tail);
-    if (from === inside(arc.head)) continue;
-    value += from === tailInside ? arc.weight : -arc.weight;
+    net[arc.tail]! += arc.weight;
+    net[arc.head]! -= arc.weight;
   }
-  return { value, tailInside };
+  return net;
+}
+
+/** For each node, the sum of `net` over its subtree: a tree arc's cut value is its child's sum, negated where the
+ *  arc points into the child. One pass in postorder, children before parents. */
+function subtreeSums(tree: Rooted, arcs: readonly Arc[], net: readonly number[]): number[] {
+  const byLim = new Array<number>(net.length);
+  for (let v = 0; v < net.length; v++) byLim[tree.lim[v]! - 1] = v;
+  const sum = [...net];
+  for (const v of byLim) {
+    const a = tree.parentArc[v]!;
+    if (a === -1) continue;
+    const arc = arcs[a]!;
+    sum[arc.tail === v ? arc.head : arc.tail]! += sum[v]!;
+  }
+  return sum;
 }
 
 /** Re-ranks so every tree arc is as short as it may be, holding node 0 where it is. */

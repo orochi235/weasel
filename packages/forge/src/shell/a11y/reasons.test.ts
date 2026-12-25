@@ -14,6 +14,13 @@ describe('plainReason', () => {
     expect(plainReason({ message: 'Unable to determine contrast ratio' })).toBe('Unable to determine contrast ratio');
   });
 
+  it('says axe skipped a nonBmp node without claiming it holds no letters', () => {
+    const said = plainReason({ key: 'nonBmp' });
+    expect(said).toMatch(/^axe didn't check the contrast/);
+    expect(said).toMatch(/some may be letters/);
+    expect(said).not.toMatch(/not text/);
+  });
+
   it('has nothing to say without a reason', () => {
     expect(plainReason(undefined)).toBeNull();
     expect(plainReason({ key: 'neverHeardOfIt' })).toBeNull();

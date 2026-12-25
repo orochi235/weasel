@@ -8,7 +8,7 @@ import type { RotateOptions } from 'interactions/actions/rotateOptions';
  *  `move`, `resize` and `rotate` configure their presets, either way. */
 export interface SceneCanvasSelectTool<TPose> {
   move?: MoveOptions<TPose>;
-  resize?: ResizeOptions<TPose>;
+  resize?: ResizeOptions;
   /** Rotation options, or `false` to hide the rotation handle and bind it to
    *  nothing; the `rotate` action stays, for other tools and `actions.rotate`. */
   rotate?: RotateOptions<TPose> | false;

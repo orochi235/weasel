@@ -24,7 +24,7 @@ describe('useResizePolicyDepSource', () => {
         <Capture onR={(r) => { reg = r; }} />
       </DepRegistryProvider>,
     );
-    const policy = reg.get('resizePolicy') as ResizePolicy<unknown>;
+    const policy = reg.get('resizePolicy') as ResizePolicy;
     expect(policy.label).toBe('Stretch');
     expect(policy.transient).toBe(true);
     expect(policy.onRunStart).toBe(onRunStart);

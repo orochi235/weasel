@@ -1,7 +1,17 @@
+import {
+  type PrefFunctionUnit,
+  type PrefLeaf,
+  type PrefNumberUnit,
+  type PrefUnion,
+  prefVariantOf,
+  repairPrefValue,
+  resolvePrefUnit,
+} from '@weasel-js/prefs';
 import { compact } from '@weasel-js/quantity';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { AUTO } from './auto';
 import { type EnumNode, f } from './builder';
+import { resolveConfigSchema } from './resolve';
 import type { ConfigOf, ConfigPath, ValueAtPath } from './types';
 
 describe('builder', () => {
@@ -61,6 +71,30 @@ describe('builder', () => {
       scale: 2,
       suffix: 'deg',
     });
+  });
+
+  it("keeps a unit class's methods when a suffix is set after or before it", () => {
+    class Remaining implements PrefFunctionUnit {
+      readonly whole: number;
+      constructor(whole: number) {
+        this.whole = whole;
+      }
+      toDisplay(stored: number) {
+        return this.whole - stored;
+      }
+      fromDisplay(shown: number) {
+        return this.whole - shown;
+      }
+    }
+    for (const unit of [
+      f.number(0).unit(new Remaining(100)).suffix('°').annotations.unit,
+      f.number(0).suffix('°').unit(new Remaining(100)).annotations.unit,
+    ]) {
+      const resolved = resolvePrefUnit(unit as PrefNumberUnit);
+      expect(resolved.suffix).toBe('°');
+      expect(resolved.toDisplay(30)).toBe(70);
+      expect(resolved.fromDisplay(70)).toBe(30);
+    }
   });
 
   it('annotates a number with a display format', () => {
@@ -213,6 +247,29 @@ describe('builder / groups', () => {
     expect(() =>
       f.union('type', { a: f.object({ type: f.number(1) }), b: f.object({ r: f.number(1) }) }),
     ).toThrow(/variant "a" declares a field "type"/);
+  });
+
+  it('writes a dotted union tag as a field of a field, as prefs reads it', () => {
+    const paint = f.union('paint.type', {
+      solid: f.object({ opacity: f.number(1), paint: f.object({ gloss: f.number(0) }) }),
+      clear: f.object({}),
+    });
+    expect(paint.default).toEqual({ opacity: 1, paint: { gloss: 0, type: 'solid' } });
+    type Paint = typeof paint.default;
+    expectTypeOf<Paint['paint']['type']>().toEqualTypeOf<'solid' | 'clear'>();
+    expectTypeOf<Extract<Paint, { opacity: number }>['paint']['gloss']>().toEqualTypeOf<number>();
+    const leaf = resolveConfigSchema(f.schema({ paint }), []).group.children.paint as PrefLeaf;
+    expect(prefVariantOf(leaf as PrefUnion, paint.default)?.[0]).toBe('solid');
+    expect(repairPrefValue(leaf, paint.default)).toEqual(paint.default);
+  });
+
+  it("refuses a variant whose field on a dotted tag's way is no object, or that declares the tag", () => {
+    expect(() => f.union('paint.type', { a: f.object({ paint: f.number(1) }) })).toThrow(
+      /variant "a" declares a field "paint" that is not an f\.object/,
+    );
+    expect(() =>
+      f.union('paint.type', { a: f.object({ paint: f.object({ type: f.string('x') }) }) }),
+    ).toThrow(/variant "a" declares a field "paint\.type", the union's tag/);
   });
 
   it('hands out its list, object and map defaults fresh on every call', () => {
