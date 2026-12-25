@@ -142,3 +142,68 @@ describe('an orbit placed by its viewport size', () => {
     expect(result.current.home()).toMatchObject({ distance: 2, yaw: 0, pitch: 0.3 });
   });
 });
+
+describe('a presented view restarted before presentation ends', () => {
+  function presentable() {
+    const listeners = new Set<(view: unknown) => void>();
+    const box = { size: NARROW };
+    const hook = renderHook(
+      ({ presented }) => {
+        const [view, setView] = useState<unknown>(null);
+        const placement = useViewPlacement({
+          instrument: staged,
+          view,
+          setView,
+          presented,
+          viewport: { current: null },
+          measure: () => box.size,
+          onRestart: (listener) => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+          },
+        });
+        return { view, setView, ...placement };
+      },
+      { initialProps: { presented: false } },
+    );
+    const { result, rerender } = hook;
+    act(() => result.current.place(NARROW));
+    act(() => result.current.setView({ zoom: 2, pan: { x: 5, y: 6 } }));
+    box.size = WIDE;
+    rerender({ presented: true });
+    act(() => result.current.place(WIDE));
+    const restart = (view: unknown) =>
+      act(() => {
+        result.current.setView(view);
+        for (const listener of listeners) listener(view);
+      });
+    const leave = () => {
+      box.size = NARROW;
+      rerender({ presented: false });
+    };
+    return { result, restart, leave };
+  }
+
+  it('gives the tile its home view back after a Reset, fitted to the tile', () => {
+    const { result, restart, leave } = presentable();
+    expect(result.current.view).toEqual(fitStage(SIZE, WIDE));
+    restart(null);
+    leave();
+    expect(result.current.view).toEqual(fitStage(SIZE, NARROW));
+  });
+
+  it('gives the tile the loaded view after a snapshot loads', () => {
+    const { result, restart, leave } = presentable();
+    const loaded = { zoom: 3, pan: { x: 1, y: 2 } };
+    restart(loaded);
+    leave();
+    expect(result.current.view).toEqual(loaded);
+  });
+
+  it('gives the tile its own view back after an ordinary move', () => {
+    const { result, leave } = presentable();
+    act(() => result.current.setView({ zoom: 4, pan: { x: 0, y: 0 } }));
+    leave();
+    expect(result.current.view).toEqual({ zoom: 2, pan: { x: 5, y: 6 } });
+  });
+});

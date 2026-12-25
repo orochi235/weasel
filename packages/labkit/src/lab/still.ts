@@ -3,6 +3,9 @@ import { isDev } from '@weasel-js/react';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { runs, runTo } from '../clock/runTo';
 import type { TrialClock, TrialClockHandle } from '../clock/trialClock';
+import { trialClockDeclarations } from '../clock/trialDeclarations';
+import type { LabStore } from '../state/store';
+import { trialBodies } from '../trial/trialBodies';
 
 /** A presented lab held still, for a poster to be taken of it. */
 export interface Still {
@@ -54,15 +57,26 @@ function afterFrames(view: Window, count: number, done: () => void): () => void 
   return () => view.cancelAnimationFrame(id);
 }
 
+/** What a still's countdown counts frames for: the presented trial's body as committed, and its clock. */
+type Shown = readonly [body: object | null, clock: TrialClockHandle | null];
+
+const NOTHING_TO_PRESENT: Shown = [null, null];
+
 /**
  * Hold a lab still: every clock in `clocks` paused at `still.at` as it
  * registers. Answers `'ready'` once what that leaves has been painted, and
  * `'pending'` until then; `null` for a lab that is not a still.
+ *
+ * Painted means the fonts have loaded, trial `presented`'s body has committed, and the clock it declares, if any,
+ * has registered and been held or run to `at`; then {@link SETTLE_FRAMES} frames. A new clock registering, or the
+ * body going away, starts it over. A lab presenting no trial (`presented` null) is painted once its fonts are in.
  */
 export function useStill(
   still: Still | null,
   clocks: ClockRegistry,
   labBody: HTMLElement | null,
+  store: LabStore,
+  presented: string | null,
 ): 'pending' | 'ready' | null {
   useLayoutEffect(() => {
     if (!still) return;
@@ -85,6 +99,8 @@ export function useStill(
     const view = labBody?.ownerDocument.defaultView;
     if (!still || !view) return;
     const { at } = still;
+    const declarations = trialClockDeclarations(store);
+    const bodies = trialBodies(store);
     // Not at registration: a clock's frame listeners attach in effects, and
     // the lab's own clock registers before any trial that plays on it mounts.
     const run = (): void => {
@@ -95,23 +111,43 @@ export function useStill(
         runTo(handle, at);
       }
     };
-    let cancel = (): void => {};
+    /** What is shown now, or null while something the still waits for is not. */
+    const shown = (): Shown | null => {
+      if (presented === null) return NOTHING_TO_PRESENT;
+      const body = bodies.shown(presented);
+      const declared = declarations.get(presented);
+      if (!body || !declared) return null;
+      if (declared.kind === 'none') return [body, null];
+      const handle = clocks.get(presented);
+      return handle ? [body, handle] : null;
+    };
+    let fonts = false;
+    let counted: Shown | null = null;
+    let stop = (): void => {};
+    const check = (): void => {
+      if (!fonts) return;
+      run();
+      const now = shown();
+      if (now && counted && now[0] === counted[0] && now[1] === counted[1]) return;
+      stop();
+      stop = () => {};
+      counted = now;
+      setReady(false);
+      if (now) stop = afterFrames(view, SETTLE_FRAMES, () => setReady(true));
+    };
+    const offs = [clocks.subscribe(check), declarations.subscribe(check), bodies.subscribe(check)];
     let live = true;
     void Promise.resolve(view.document.fonts?.ready).then(() => {
       if (!live) return;
-      run();
-      const unsubscribe = clocks.subscribe(run);
-      const stop = afterFrames(view, SETTLE_FRAMES, () => setReady(true));
-      cancel = () => {
-        unsubscribe();
-        stop();
-      };
+      fonts = true;
+      check();
     });
     return () => {
       live = false;
-      cancel();
+      for (const off of offs) off();
+      stop();
     };
-  }, [still, labBody, clocks, ran]);
+  }, [still, labBody, clocks, ran, store, presented]);
 
   if (!still) return null;
   return ready ? 'ready' : 'pending';

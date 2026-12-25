@@ -14,6 +14,7 @@ import { TrialBodyScope, TrialContexts } from './TrialContexts';
 import { TrialMarkOverlays } from './TrialMarkOverlays';
 import { createTrialActions } from './TrialScope';
 import { TrialStandIn } from './TrialStandIn';
+import { TrialBodyShown } from './trialBodies';
 import { useKeptMarks } from './useKeptMarks';
 import { useTargetCanvas } from './useTargetCanvas';
 import { useTrialCamera } from './useTrialCamera';
@@ -198,7 +199,10 @@ function TrialRuntime({
           loupeSwitch={loupeSwitch}
           mounted={mounted}
         >
-          <TrialGuidesContext.Provider value={guides}>{body}</TrialGuidesContext.Provider>
+          <TrialGuidesContext.Provider value={guides}>
+            {body}
+            <TrialBodyShown store={store} trialId={record.id} />
+          </TrialGuidesContext.Provider>
         </TrialBodyScope>
         <TrialMarkOverlays
           capability={annotationsCap}

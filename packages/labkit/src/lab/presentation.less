@@ -20,32 +20,21 @@
     display: none;
   }
 
-  .lk-shell-header,
-  .lk-shell-footer,
-  .lk-unreadable,
-  .lk-lab__main > .lk-palette-region,
-  .lk-lab__body > .lk-palette-region {
-    display: none;
-  }
-
   // From the lab body down to the presented trial, and from that trial down to
   // its stage, an element holding the next one lends it its box and whatever
   // sits beside them has none. Hidden rather than unmounted, so every canvas
-  // keeps its context through a round trip.
-  .lk-lab__body *:has([data-lk-presented]),
-  [data-lk-presented] *:has(.lk-trial__stage) {
+  // keeps its context through a round trip. The lab marks its own path
+  // (`markPresentedPath`), so none of this reaches into a lab nested in a
+  // trial's stage, nor keeps a tile beside the presented one for the presenting
+  // lab it holds.
+  [data-lk-present-path] {
     display: contents;
   }
 
-  .lk-lab__body *:has([data-lk-presented]) > :not(:has([data-lk-presented]), [data-lk-presented]),
-  [data-lk-presented] > :not(:has(.lk-trial__stage)),
-  [data-lk-presented] *:has(.lk-trial__stage) > :not(:has(.lk-trial__stage), .lk-trial__stage) {
-    display: none;
-  }
-
-  // The stored-record notices beside the lab body, and the overlay contributions beside the trials in it.
-  .lk-unreadable,
-  .lk-lab__body:has([data-lk-presented]) > :not(:has([data-lk-presented]), [data-lk-presented], .lk-lab__layer) {
+  // The stored-record notices and palettes beside the lab body, and the overlay contributions beside the trials in it.
+  [data-lk-presenting] > :not([data-lk-present-path], [data-lk-presented], .lk-lab__layer),
+  [data-lk-present-path] > :not([data-lk-present-path], [data-lk-presented], .lk-trial__stage),
+  [data-lk-presented] > :not([data-lk-present-path], .lk-trial__stage) {
     display: none;
   }
 
@@ -57,6 +46,18 @@
     border-radius: 0;
     background: transparent;
     box-shadow: none;
+  }
+}
+
+// What belongs to the presenting lab alone, and not to a lab nested in its stage: its chrome, and its presented
+// trial's stage.
+@scope (.lk-lab--present) to (.lk-lab) {
+  .lk-shell-header,
+  .lk-shell-footer,
+  .lk-unreadable,
+  .lk-lab__main > .lk-palette-region,
+  .lk-lab__body > .lk-palette-region {
+    display: none;
   }
 
   .lk-trial__stage {

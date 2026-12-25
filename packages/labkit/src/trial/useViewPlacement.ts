@@ -1,6 +1,6 @@
 import { useLatest } from '@weasel-js/core';
 import type { OrbitLimits } from '@weasel-js/kernel3d';
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { layoutSize } from '../canvas/hostBox';
 import type { ViewportSize } from '../canvas/worldSpec';
 import type { Instrument } from '../instrument/types';
@@ -53,6 +53,9 @@ interface ViewPlacementOptions {
   /** How the camera sizes its element, in the px its `onResize` reports.
    *  Omitted, its layout size. */
   measure?: (el: HTMLElement | null) => ViewportSize | null;
+  /** Hears each restart of the trial (a Reset, or a snapshot loaded over it) with the view the restarted record
+   *  holds; returns the stop. A restart while presented replaces the view leaving gives the tile back. */
+  onRestart?: (listener: (view: unknown) => void) => () => void;
 }
 
 /** What {@link useViewPlacement} hands back. */
@@ -69,7 +72,8 @@ export interface ViewPlacement {
  * viewport's size: on the first measurement while the view is `null` — the
  * unplaced marker — at once when reset writes that marker after one, and
  * again on entering presentation, for the presented box. Leaving gives the
- * tile back the view it had. A view still sitting where the last measurement would have placed it is
+ * tile back the view it had, or where a restart replaced the trial's view while presented, the restarted one: placed
+ * for the tile's box where it is the unplaced marker. A view still sitting where the last measurement would have placed it is
  * placed again when the viewport changes size; one that has been moved keeps
  * where it is.
  */
@@ -80,6 +84,7 @@ export function useViewPlacement({
   presented,
   viewport,
   measure = layoutSize,
+  onRestart,
 }: ViewPlacementOptions): ViewPlacement {
   const latest = useLatest({ instrument, view, setView, measure });
   // The tile's view while presented; `undefined` when nothing was refitted.
@@ -93,8 +98,15 @@ export function useViewPlacement({
     wasPresented.current = presented;
     const { instrument: inst, view: current, setView: write, measure: sizeOf } = latest.current;
     if (!presented) {
-      if (tileView.current !== undefined) write(tileView.current);
+      const back = tileView.current;
       tileView.current = undefined;
+      if (back === undefined) return;
+      if (back !== null) {
+        write(back);
+        return;
+      }
+      const size = sizeOf(viewport.current);
+      write(size ? (sizedInitialView(inst, size) ?? null) : null);
       return;
     }
     const size = sizeOf(viewport.current);
@@ -103,6 +115,15 @@ export function useViewPlacement({
     tileView.current = current;
     write(fitted);
   }, [presented, latest, viewport]);
+
+  // The view saved before a Reset or a loaded snapshot is no longer the tile's.
+  useEffect(
+    () =>
+      onRestart?.((restarted) => {
+        if (tileView.current !== undefined) tileView.current = restarted ?? null;
+      }),
+    [onRestart],
+  );
 
   const measured = useRef<ViewportSize | null>(null);
 

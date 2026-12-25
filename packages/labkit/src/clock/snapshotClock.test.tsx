@@ -3,6 +3,9 @@ import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { useContext } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { AUTO } from '../config/auto';
+import { f } from '../config/builder';
+import { defineInstrument } from '../instrument/defineInstrument';
 import type { Instrument } from '../instrument/types';
 import { Lab } from '../lab/Lab';
 import { type LabContextValue, useLabContext } from '../lab/LabContext';
@@ -10,25 +13,6 @@ import { LabStoreContext } from '../state/context';
 import type { LabStore } from '../state/store';
 import { requireAt, requireValue } from '../testing/require';
 import { useTrialClock } from './hooks';
-
-const released = vi.hoisted(() => ({ count: 0 }));
-
-vi.mock('@weasel-js/clock', async (original) => {
-  const clock = await original<typeof import('@weasel-js/clock')>();
-  return {
-    ...clock,
-    holdPosition: (...args: Parameters<typeof clock.holdPosition>) => {
-      const hold = clock.holdPosition(...args);
-      return {
-        ...hold,
-        release: () => {
-          released.count++;
-          hold.release();
-        },
-      };
-    },
-  };
-});
 
 let lab: LabContextValue | null = null;
 let store: LabStore | null = null;
@@ -82,6 +66,10 @@ const looped: Instrument = {
       </button>
     </>
   ),
+};
+
+const setRate = (clock: { rate: number } | null | undefined, rate: number): void => {
+  if (clock) clock.rate = rate;
 };
 
 const shown = () => screen.getByRole('status', { name: 'clock' }).textContent;
@@ -140,17 +128,134 @@ describe('a trial clock in a snapshot', () => {
     expect(shown()).toBe('700');
     expect(labStore.getState().trials[0]?.clock?.elapsed ?? 700).toBe(700);
   });
-  it("lets go of a trial's load hold when the trial closes", async () => {
-    await renderSettled(<Lab instruments={[timed]} />, {
-      wrapper: withIcons,
-    });
+  it('comes back where it stood for a clock that cannot seek', async () => {
+    vi.useFakeTimers();
+    try {
+      const stepped: Instrument = {
+        ...timed,
+        name: 'Stepped',
+        clock: { duration: 3000, seekable: false, step: 100 },
+        render: (ctx) => (
+          <>
+            <Readout />
+            <Probe />
+            <button type="button" onClick={() => setRate(ctx.trial.clock, 1)}>
+              play
+            </button>
+            <button type="button" onClick={() => setRate(ctx.trial.clock, 0)}>
+              pause
+            </button>
+          </>
+        ),
+      };
+      await renderSettled(<Lab instruments={[stepped]} />, { wrapper: withIcons });
+      const run = async (ms: number) => {
+        fireEvent.click(screen.getByRole('button', { name: 'play' }));
+        await act(async () => vi.advanceTimersByTime(ms));
+        fireEvent.click(screen.getByRole('button', { name: 'pause' }));
+      };
+      await run(500);
+      const saved = shown();
+      const trialId = requireAt(requireLab().trials, 0).id;
+      act(() => requireLab().saveSnapshot(trialId, 'early'));
+      await run(1000);
+      expect(shown()).not.toBe(saved);
+      act(() => requireLab().loadSnapshot(trialId, requireAt(requireLab().savedSnapshots, 0).id));
+      expect(shown()).toBe(saved);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('comes back where it stood when the load changes how the clock opens', async () => {
+    const stepping = defineInstrument({
+      name: 'Stepping',
+      config: f.schema({ step: f.number(100) }),
+      initialState: () => ({}),
+      clock: (config) => ({ duration: 3000, step: (config as { step: number }).step }),
+      render: (ctx) => (
+        <>
+          <Readout />
+          <Probe />
+          <button type="button" onClick={() => ctx.trial.clock?.seek(1200)}>
+            seek
+          </button>
+          <button type="button" onClick={() => ctx.trial.clock?.seek(0)}>
+            home
+          </button>
+          <button type="button" onClick={() => ctx.setConfig('step', 50)}>
+            finer
+          </button>
+        </>
+      ),
+    }) as unknown as Instrument;
+    await renderSettled(<Lab instruments={[stepping]} />, { wrapper: withIcons });
+    fireEvent.click(screen.getByRole('button', { name: 'seek' }));
     const trialId = requireAt(requireLab().trials, 0).id;
-    act(() => requireLab().saveSnapshot(trialId, 'held'));
+    act(() => requireLab().saveSnapshot(trialId, 'coarse'));
+    fireEvent.click(screen.getByRole('button', { name: 'finer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'home' }));
+    expect(shown()).toBe('0');
     act(() => requireLab().loadSnapshot(trialId, requireAt(requireLab().savedSnapshots, 0).id));
-    act(() => requireLab().addTrial('Timed'));
-    const before = released.count;
-    act(() => requireLab().closeTrial(trialId));
-    expect(requireLab().trials.map((t) => t.id)).not.toContain(trialId);
-    expect(released.count).toBe(before + 1);
+    expect(shown()).toBe('1200');
+  });
+
+  it('leaves no position behind when the snapshot had no clock', async () => {
+    const switched = defineInstrument({
+      name: 'Switched',
+      config: f.schema({ on: f.boolean(false) }),
+      initialState: () => ({}),
+      clock: (config) => ((config as { on: boolean }).on ? { duration: 3000 } : null),
+      render: (ctx) => (
+        <>
+          <Readout />
+          <Probe />
+          <button type="button" onClick={() => ctx.setConfig('on', true)}>
+            on
+          </button>
+          <button type="button" onClick={() => ctx.trial.clock?.seek(1200)}>
+            seek
+          </button>
+        </>
+      ),
+    }) as unknown as Instrument;
+    await renderSettled(<Lab instruments={[switched]} />, { wrapper: withIcons });
+    const trialId = requireAt(requireLab().trials, 0).id;
+    act(() => requireLab().saveSnapshot(trialId, 'off'));
+    fireEvent.click(screen.getByRole('button', { name: 'on' }));
+    fireEvent.click(screen.getByRole('button', { name: 'seek' }));
+    expect(shown()).toBe('1200');
+    act(() => requireLab().loadSnapshot(trialId, requireAt(requireLab().savedSnapshots, 0).id));
+    expect(shown()).toBe('none');
+    expect(requireAt(requireLab().trials, 0).clock).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'on' }));
+    expect(shown()).toBe('0');
+  });
+
+  it('records no override for a duration an auto setting declares', async () => {
+    // Stored 1000, resolved 3000: the clock runs 3000, as the trial declares it.
+    const auto = defineInstrument({
+      name: 'AutoTimed',
+      config: f.schema({
+        ms: f
+          .number(1000)
+          .auto(() => 3000)
+          .initial(AUTO),
+      }),
+      initialState: () => ({}),
+      clock: (config) => ({ duration: (config as { ms?: number }).ms ?? 1000 }),
+      render: () => (
+        <>
+          <Readout />
+          <Probe />
+        </>
+      ),
+    }) as unknown as Instrument;
+    await renderSettled(<Lab instruments={[auto]} />, { wrapper: withIcons });
+    const trialId = requireAt(requireLab().trials, 0).id;
+    act(() => requireLab().saveSnapshot(trialId, 'auto'));
+    const saved = requireAt(requireLab().savedSnapshots, 0);
+    expect(saved.clock).toBeDefined();
+    expect(saved.clock).not.toHaveProperty('duration');
   });
 });

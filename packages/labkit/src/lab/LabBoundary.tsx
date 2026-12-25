@@ -24,7 +24,7 @@ import {
   TrialRootContext,
 } from '../clock/contexts';
 import { TransportKeysContext } from '../clock/useTransportKeys';
-import { LabOverContext } from '../config/over';
+import { LabOverContext, PendingOverContext } from '../config/over';
 import { FieldChoicesContext } from '../controls/fieldChoices';
 import { LightboxContext } from '../lightbox/LightboxContext';
 import { LightboxLayersContext } from '../lightbox/LightboxLayers';
@@ -67,6 +67,7 @@ const ABSENT: readonly Absent[] = [
   absent(LabContext, null),
   absent(LabCommandsContext, null),
   absent(LabOverContext, null),
+  absent(PendingOverContext, null),
   absent(LabActionsContext, false),
   absent(LabAmbientContext, null),
   absent(LabEntriesContext, new Map()),

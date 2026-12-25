@@ -1,5 +1,6 @@
 import type { History } from '@weasel-js/core';
 import type { AnnotationsApi } from '../annotations/types';
+import { entryIdOf } from '../undo/historyStamps';
 import type { UndoBindings } from './TrialChrome';
 import type { TrialHistorySource } from './trialHistory';
 
@@ -17,6 +18,10 @@ export interface Steps {
   redo(): unknown;
   undoStamp(): number | undefined;
   redoStamp(): number | undefined;
+  /** What names the step on top of undo, apart from its stamp; undefined where the history names none. */
+  undoId(): string | number | undefined;
+  /** What names the step on top of redo. */
+  redoId(): string | number | undefined;
   dropRedo(): void;
   subscribe(listener: () => void): () => void;
 }
@@ -28,6 +33,8 @@ const snapshotSteps = (h: History): Steps => ({
   redo: () => h.redo(),
   undoStamp: () => h.timestampAt(h.undoDepth() - 1),
   redoStamp: () => h.timestampAt(h.undoDepth()),
+  undoId: () => entryIdOf(h, 'undo'),
+  redoId: () => entryIdOf(h, 'redo'),
   dropRedo: () => h.dropRedo(),
   subscribe: (listener) => h.subscribe(listener),
 });
@@ -39,6 +46,8 @@ const ownSteps = (own: TrialHistorySource): Steps => ({
   redo: () => own.redo(),
   undoStamp: () => own.undoStamp?.(),
   redoStamp: () => own.redoStamp?.(),
+  undoId: () => own.undoId?.(),
+  redoId: () => own.redoId?.(),
   dropRedo: () => own.dropRedo?.(),
   subscribe: (listener) => own.subscribe(listener),
 });

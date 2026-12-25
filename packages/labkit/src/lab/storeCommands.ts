@@ -15,14 +15,17 @@ import {
 } from '../trial/trialOps';
 import { markTrialReset } from '../trial/trialResets';
 import type { LabCommands } from './LabContext';
-import { snapshotCommands, useLoadHolds } from './snapshotCommands';
+import { snapshotCommands } from './snapshotCommands';
 import type { TrialLayout } from './Workspace';
+import { trialLayoutKey } from './workspaceStore';
 
 /** What a lab's commands read besides its store. */
 export interface StoreCommandsOptions {
   instruments: InstrumentList;
   clocks: ClockRegistry;
   focusedTrialId: string | null;
+  /** The focused trial as it stands when called, a `focus` made since the last render included. */
+  focusedNow(): string | null;
   /** Move the focus to a trial: one a command opened, or put in the focused one's place. */
   focus(id: string): void;
   configRules?: readonly ConfigRule[] | undefined;
@@ -37,6 +40,7 @@ export function useStoreCommands(
     instruments,
     clocks,
     focusedTrialId,
+    focusedNow,
     focus,
     configRules,
     renderers,
@@ -45,7 +49,6 @@ export function useStoreCommands(
 ): LabCommands {
   const savedSnapshots = useStore(store, (s) => s.savedSnapshots);
   const mode = useStore(store, (s) => s.mode);
-  const loadHolds = useLoadHolds(store);
   const { shown, switched, set, hold } = marks;
   return useMemo<LabCommands>(() => {
     const replaceTrials = (next: TrialRecord[]): void => {
@@ -83,11 +86,13 @@ export function useStoreCommands(
         const next = swapTrialOp(current.trials, instruments, id, instrumentName, options);
         if (next === current.trials) return null;
         const record = next[current.trials.findIndex((w) => w.id === id)] as TrialRecord;
+        // Read before the swap, while `id` is still one of the trials.
+        const focused = focusedNow() === id;
         // Written before the tile registers, which is when the grid reads it.
-        const { [id]: extent, ...layoutRest } = current.layout as TrialLayout;
-        if (extent) current.setLayout({ ...layoutRest, [record.id]: extent });
+        const { [trialLayoutKey(id)]: extent, ...layoutRest } = current.layout as TrialLayout;
+        if (extent) current.setLayout({ ...layoutRest, [trialLayoutKey(record.id)]: extent });
         replaceTrials(next);
-        if (focusedTrialId === id) focus(record.id);
+        if (focused) focus(record.id);
         return record.id;
       },
       focusedTrialId,
@@ -102,7 +107,7 @@ export function useStoreCommands(
         if (handle !== clocks.shared) handle?.reset();
       },
       savedSnapshots,
-      ...snapshotCommands(store, clocks, instruments, loadHolds),
+      ...snapshotCommands(store, clocks),
       deleteSnapshot: (snapshotId) => {
         store.getState().deleteSnapshot(snapshotId);
       },
@@ -119,9 +124,9 @@ export function useStoreCommands(
     };
   }, [
     clocks,
-    loadHolds,
     instruments,
     focusedTrialId,
+    focusedNow,
     focus,
     savedSnapshots,
     mode,

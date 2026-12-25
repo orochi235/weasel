@@ -8725,3 +8725,14 @@ Calls the lanes made without a ruling:
   does overlap pick the page in view. Nothing is remembered on the camera. A view `viewBounds` clamps after a step is
   not that fit, so it falls back to overlap; the camera has no clamp to compare the fit through
   (core.domains.viewports D3).
+## Audit scour fix 1773 (2026-12-25): labkit trial hooks
+
+- 2026-12-25 (the ruling's direction, scour fix 1773): `TrialHistorySource` and the trial's `Steps` gain optional
+  `undoId` / `redoId`, naming the step on top of each stack apart from its stamp. Snapshots, `sceneTrialHistory` and
+  `trialHistoryOf` answer them with entry ids; the trial tells a new step from an undo or a redo by name where a
+  source gives one, and by stamp where it does not, so two steps of a source without them in one millisecond still
+  cannot be told apart.
+- 2026-12-25 (the ruling's direction, scour fix 1773): a lab keeps one record of the writes made through its `over`
+  that no commit has carried yet, which every trial reads and writes through, and drops every write up to a commit
+  once it lands, whatever `values` then holds. So `LabOver.set` must have updated `values` by the commit its call's
+  update lands in, as a React state setter does; a store that lands later reads as its old value until it does.
