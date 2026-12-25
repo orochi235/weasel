@@ -209,7 +209,7 @@ describe('LayeredCurveEditor — built-in undo', () => {
     expect(anchorOf('edited').getAttribute('cy')).toBe('50');
   });
 
-  it('leaves a later change to another layer alone when it undoes an edit', () => {
+  it('leaves a later change to another layer alone when it undoes an edit', async () => {
     let setOther: (s: FunctionLayerState) => void = () => {};
     function Host(): ReactElement {
       const [s, setS] = useState(functionLayerState(POINTS));
@@ -225,6 +225,8 @@ describe('LayeredCurveEditor — built-in undo', () => {
     render(<Host />);
     fireEvent.keyDown(anchorOf('edited'), { key: 'ArrowUp' });
     expect(anchorOf('edited').getAttribute('cy')).not.toBe('50');
+    // The external change comes in a later task, as one from another control does.
+    await act(async () => {});
     act(() => setOther(functionLayerState([{ x: 0, y: 0 }, { x: 0.5, y: 0.9 }, { x: 1, y: 1 }])));
     const moved = anchorOf('other').getAttribute('cy');
     expect(moved).not.toBe('50');
