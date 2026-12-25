@@ -9179,3 +9179,14 @@ Calls the lanes made without a ruling:
   picker's rect each frame React Aria moves it, and a pointer over the picker counts as over its row, which cancels
   the held-back hover. The picker is not a stack level: keys, `carryStack` and the HUD's picker submenu are unchanged
   (ui.components.Menu D84).
+
+## Audit scour fix 1832 (2026-12-25): the text edit overlay
+
+- 2026-12-25 (the ruling's direction, scour fix 1832): the edit overlay hangs the spaces and tabs each line ends in
+  before a hard break or at the end of the text, as the canvas does, by putting each such run in a presentation-only
+  `<span data-hang>` piece (`packages/text-dom/src/overlayHang.ts`) whose negative margin, measured in the overlay's
+  own pixels every time it is placed, takes the run's width back out of the line, on the side the browser lays the
+  spaces out on. `writeRuns` and `normalizeSmallCaps` keep the pieces, so `domToRuns` and the caret offsets read them
+  as plain text. A zero-width inline-block needed no measuring but set a tab from its own start, 2.2 px short of the
+  line's stop. Accepting the shift, and transparent overlay text over the canvas's own, were the alternatives;
+  `pre-wrap` and a single box width had been tried and reverted twice (text-dom.overlay D14).
