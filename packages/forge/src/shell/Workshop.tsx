@@ -5,6 +5,7 @@ import {
   type StorageAdapter,
   useLabContext,
 } from '@weasel-js/labkit';
+import type { ConfigSchema } from '@weasel-js/labkit/config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ShellConfig } from '../config';
 import { DEFAULT_TITLE } from '../title';
@@ -35,9 +36,10 @@ import { GlobalsMenus } from './globalsMenu';
 import type { StoryChanges } from './storyChanges';
 import { GlobalDeclarationsContext, StoryGlobalsContext, TrialThemeContext } from './StoryGlobalsContext';
 import { LAB_DENSITY } from './labDensity';
-import { RouteKnobs } from './RouteKnobs';
+import { linkedConfig, RouteKnobs } from './RouteKnobs';
+import { createRouteSync, RouteSyncContext } from './routeSync';
 import { StoryTree } from './tree/StoryTree';
-import { crossesInPlace, readRoute, readRouteEntry, type RouteEntry, slotOf, swapFollowing, swapsCrossed, useRoute } from './useRoute';
+import { crossesInPlace, readRoute, readRouteEntry, readRouteParams, type RouteEntry, slotOf, swapFollowing, swapsCrossed, useRoute } from './useRoute';
 import { useWindowEvent } from '@weasel-js/react';
 import { useStoryRegistry } from './useStoryRegistry';
 
@@ -122,8 +124,12 @@ function RouteOpener() {
       (previous && crossesInPlace(from.entry, last.current.entry) ? previous : undefined) ??
       lab.trials.find((trial) => trial.id === lab.focusedTrialId) ??
       lab.trials[0];
-    if (target) swapFollowing(lab, target.id, route);
-    else lab.addTrial(route);
+    // Opened at the link's knobs and pins, so the story's initializer reads them rather than its defaults.
+    const schema = lab.instruments.find((i) => i.name === route)?.config as ConfigSchema<unknown> | undefined;
+    const config = schema ? linkedConfig(schema, readRouteParams()) : {};
+    const options = Object.keys(config).length > 0 ? { config } : undefined;
+    if (target) swapFollowing(lab, target.id, route, options);
+    else lab.addTrial(route, options);
   }, [route, lab, moves]);
   return null;
 }
@@ -183,6 +189,7 @@ export function Workshop(props: WorkshopProps) {
   const title = config?.title ?? DEFAULT_TITLE;
   useDocumentTitle(title);
   const [frames] = useState(createTrialFrames);
+  const [routeSync] = useState(createRouteSync);
   const [hosts] = useState(createStoryHosts);
   // Warm frames are for the stories that render in one: every story when no importers are given, else the isolated.
   const pool = useFramePool(frameUrl, importers === undefined || index.some((entry) => entry.isolate !== undefined), changes);
@@ -250,6 +257,7 @@ export function Workshop(props: WorkshopProps) {
           <TrialFramesContext.Provider value={frames}>
             <StoryHostsContext.Provider value={hosts}>
             <LoupeProvider captureBase={props.captureBase} revision={props.revision}>
+            <RouteSyncContext.Provider value={routeSync}>
               <Lab
                 title={title}
                 density={LAB_DENSITY}
@@ -281,6 +289,7 @@ export function Workshop(props: WorkshopProps) {
                 {showsCssVars ? <CssVarsChrome onChrome={setCssVarsChrome} /> : null}
                 <KeysChrome onChrome={setKeysChrome} />
               </Lab>
+            </RouteSyncContext.Provider>
             </LoupeProvider>
             </StoryHostsContext.Provider>
           </TrialFramesContext.Provider>

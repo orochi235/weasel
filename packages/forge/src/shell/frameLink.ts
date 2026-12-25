@@ -144,6 +144,8 @@ export interface FrameLinkLatest {
   globals: StoryGlobals;
   overrides: CssOverrides;
   lab: LabContextValue;
+  /** Whether `init` waits for the route's knobs: the frame seeds the story's state from the config `init` carries. */
+  routeHold: boolean;
 }
 
 export interface FrameLinkOptions {
@@ -168,6 +170,8 @@ export interface FrameLinkOptions {
   globals: StoryGlobals;
   overrides: CssOverrides;
   descriptionKey: string | null;
+  /** Whether `init` waits for the route's knobs, as {@link FrameLinkLatest}'s says; its end sends a held `init`. */
+  routeHold: boolean;
 }
 
 /** What `receive` and `openLink` read of the view: the hook's options at its last render, and its `init`. */
@@ -194,7 +198,7 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
       const key = readyKey(msg);
       current.awaiting = key;
       onReady(latestRef.current.entry, msg);
-      if (current.awaiting === key && key === latestRef.current.descriptionKey) init(current);
+      if (current.awaiting === key && key === latestRef.current.descriptionKey && !latestRef.current.routeHold) init(current);
       break;
     }
     case 'rendered':
@@ -321,7 +325,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
   adopt(adopted: Link): void;
   link: RefObject<Link | null>;
 } {
-  const { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, presses, config, state, globals, overrides, descriptionKey } = opts;
+  const { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, presses, config, state, globals, overrides, descriptionKey, routeHold } = opts;
   const link = useRef<Link | null>(null);
 
   const init = useCallback((current: Link): void => {
@@ -352,7 +356,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
     const current = link.current;
     if (!current) return;
     if (current.awaiting !== null) {
-      if (current.awaiting === descriptionKey) init(current);
+      if (current.awaiting === descriptionKey && !routeHold) init(current);
       return;
     }
     // The frame retries its render on new input and faults again if it still throws.
@@ -363,7 +367,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
         setStatus({ trialId, frames, copy }, current, { kind: painted ? 'rendered' : 'ready' });
       }
     }
-  }, [config, state, globals, descriptionKey, init, trialId, frames, copy]);
+  }, [config, state, globals, descriptionKey, routeHold, init, trialId, frames, copy]);
 
   return { connect, adopt, link };
 }

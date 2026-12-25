@@ -20,6 +20,7 @@ import { useKeptFrame } from './keptFrame';
 import { scrollOf } from './loupe/frameScroll';
 import { type LensFrameCopy, LiveFrameCopies, useCopyConfig } from './loupe/LiveCopies';
 import type { FrameReady } from './readyKey';
+import { useRouteHold } from './routeSync';
 import { TrialFramesContext } from './trialFrames';
 import { useTrialGlobals } from './StoryGlobalsContext';
 
@@ -133,7 +134,9 @@ export function FrameView(props: FrameViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const inView = useNearViewport(hostRef, IN_VIEW_MARGIN);
-  const latestRef = useLatest({ ...props, ctx, globals, overrides, pool, lab, title });
+  // A copy's frame renders the trial's state, seeded already; only the trial's own frame waits for a deep link's knobs.
+  const routeHold = useRouteHold(copy ? null : trialId);
+  const latestRef = useLatest({ ...props, ctx, globals, overrides, pool, lab, title, routeHold });
   const [fault, setFault] = useState<Fault | null>(null);
   // A loaded document stays hidden until its story has rendered, so a new trial never shows the blank page. What is
   // held is which frame rendered, not a flag for the view: a reload's or a new src's frame is another one, and pending
@@ -163,6 +166,7 @@ export function FrameView(props: FrameViewProps) {
     globals,
     overrides,
     descriptionKey,
+    routeHold,
   });
 
   const connectRef = useLatest(connect);

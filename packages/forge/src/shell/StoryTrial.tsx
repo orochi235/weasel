@@ -11,6 +11,7 @@ import { frameDecorators } from '../frame/frameDecorators';
 import { useTrialGlobals } from './StoryGlobalsContext';
 import { GLOBALS_KEY, storyConfig, writeStoryConfig } from './globals';
 import { LiveCopies, StoryCopy } from './loupe/LiveCopies';
+import { useRouteHold } from './routeSync';
 import { StoryBody } from './StoryBody';
 import { TrialHost } from './TrialHost';
 
@@ -35,13 +36,16 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   const config = storyConfig(ctx.config, heldConfig);
   if (config !== heldConfig) setHeldConfig(config);
 
-  const [seed] = useState(() => (ctx.state === null && story.initialState ? () => openingState(story, config) : null));
+  // Seeded from the config committed when it runs, not the first render's: a deep link's knobs may still be on their
+  // way in, and the trial the route owns waits for them.
+  const [seed] = useState(() => (ctx.state === null && story.initialState ? () => openingState(story, storyConfig(latestRef.current.config)) : null));
   const [initialization, setInitialization] = useState<
     { kind: 'pending' } | { kind: 'ready' } | { kind: 'fault'; error: unknown }
   >({ kind: seed ? 'pending' : 'ready' });
   const started = useRef(false);
+  const routeHold = useRouteHold(useContext(TrialIdContext));
   useEffect(() => {
-    if (!seed || started.current) return;
+    if (!seed || started.current || routeHold) return;
     started.current = true;
     let result: { kind: 'ready' } | { kind: 'fault'; error: unknown } = { kind: 'ready' };
     let state: unknown;
@@ -52,7 +56,7 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
     }
     if (result.kind === 'ready') latestRef.current.setState(state);
     setInitialization(result);
-  }, [seed, latestRef]);
+  }, [seed, latestRef, routeHold]);
 
   // Stable, as the frame's were: a story may list them as effect dependencies.
   // The pins belong to the trial; a story cannot see them, so it cannot set them either.

@@ -1,12 +1,16 @@
 import { type InstrumentList, TrialIdContext, useLabContext, useTrialState } from '@weasel-js/labkit';
 import { type ConfigSchema, configValueAt } from '@weasel-js/labkit/config';
 import { useWindowEvent } from '@weasel-js/react';
-import { useEffect, useRef, useState } from 'react';
+import { setOwn } from '@weasel-js/registry';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { isClearedKnob, knobPaths, knobsToParams, paramsToKnobs, paramsToPins, reservedParams, sameLeafValue, withoutPins } from '../route/url';
 import { routedTrial } from './routedTrial';
+import { RouteSyncContext } from './routeSync';
 import { readRouteParams, replaceRouteParams, takeRouteFromTrial, useRoute, useRouteRewrite } from './useRoute';
 
 interface KnobSyncProps {
+  /** The story the route names. */
+  story: string;
   trialId: string;
   schema: ConfigSchema<unknown>;
   config: unknown;
@@ -20,8 +24,9 @@ interface KnobSyncProps {
  * one showing the same story: that trial's knobs are its own, so they are written to the URL, not read from it.
  * A route written again for the story it shows has them written to it too.
  */
-function KnobSync({ trialId, schema, config }: KnobSyncProps) {
+function KnobSync({ story, trialId, schema, config }: KnobSyncProps) {
   const { setConfig } = useTrialState();
+  const sync = useContext(RouteSyncContext);
   const reading = useRef(true);
   const syncedTrial = useRef(trialId);
   const [typed, setTyped] = useState(0);
@@ -66,9 +71,30 @@ function KnobSync({ trialId, schema, config }: KnobSyncProps) {
     }
     const knobs = knobsToParams(schema, config);
     replaceRouteParams((params) => ({ ...knobs, ...withoutPins(reservedParams(params)) }));
-  }, [trialId, schema, config, setConfig, typed]);
+    // The config is the trial's for good now, whatever the first read wrote: a trial waiting to seed can.
+    sync?.markRead(story, trialId);
+  }, [story, sync, trialId, schema, config, setConfig, typed]);
 
   return null;
+}
+
+/**
+ * The config a link's `params` give a trial opening on a story of `schema`, nested as a trial's config is: each knob
+ * they set and each global they pin. A trial opened with it seeds its state from the linked values.
+ */
+export function linkedConfig(schema: ConfigSchema<unknown>, params: Readonly<Record<string, string>>): Record<string, unknown> {
+  const config: Record<string, unknown> = {};
+  for (const [path, value] of Object.entries({ ...paramsToKnobs(schema, params), ...paramsToPins(schema, params) })) {
+    const keys = path.split('.');
+    let at = config;
+    for (const key of keys.slice(0, -1)) {
+      const next = Object.hasOwn(at, key) ? at[key] : undefined;
+      if (next === null || typeof next !== 'object') setOwn(at, key, {});
+      at = at[key] as Record<string, unknown>;
+    }
+    setOwn(at, keys.at(-1)!, value);
+  }
+  return config;
 }
 
 /**
@@ -85,7 +111,7 @@ export function RouteKnobs({ instruments, isReady }: { instruments: InstrumentLi
   if (!trial || !schema) return null;
   return (
     <TrialIdContext.Provider value={trial.id}>
-      <KnobSync key={route} trialId={trial.id} schema={schema as ConfigSchema<unknown>} config={trial.config} />
+      <KnobSync key={route} story={route} trialId={trial.id} schema={schema as ConfigSchema<unknown>} config={trial.config} />
     </TrialIdContext.Provider>
   );
 }

@@ -6,7 +6,8 @@ import { meta, story } from '../story/define';
 import type { IndexEntry } from '../story/types';
 import type { ShellConfig } from '../config';
 import { parseRoute } from '../route/url';
-import { installResizeObserver } from './labHarness';
+import { describeSchema } from '../protocol/schema';
+import { connectFrame, flush, installResizeObserver } from './labHarness';
 import { Workshop } from './Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -281,5 +282,58 @@ describe('knobs in the URL', () => {
     expect(location.hash).toBe('#/x--a?label=Save');
     expect(labelOf(first)).toBe('Save');
     expect(labelOf(second)).toBe('Other');
+  });
+});
+
+describe('a deep link’s knobs reach the story’s initializer', () => {
+  // Seeds its count from the label's length: 6 from the default, 4 from `label=taps`.
+  const counterModule = {
+    default: meta({ title: 'X' }),
+    A: story({
+      config: f.schema({ label: f.string('clicks') }),
+      initialState: (config): { n: number } => ({ n: config.label.length }),
+      render: ({ config, state }) => <output data-testid="story">{`${config.label}:${state?.n ?? 'empty'}`}</output>,
+    }),
+    B: story({ config: f.schema({ count: f.number(1) }), render: () => <output data-testid="story">B</output> }),
+  };
+  const counterImporters = () => ({ '/x.stories.tsx': vi.fn(() => Promise.resolve(counterModule as unknown as Record<string, unknown>)) });
+
+  it('seeds a story still loading from the linked knobs', async () => {
+    history.replaceState(null, '', '/#/x--a?label=taps');
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" importers={counterImporters()} storage={createMemoryAdapter()} />);
+    await shows('taps:4');
+  });
+
+  it('opens an already loaded story at the linked knobs, its initializer reading them', async () => {
+    history.replaceState(null, '', '/#/x--b');
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" importers={counterImporters()} storage={createMemoryAdapter()} />);
+    await shows('B');
+    act(() => {
+      location.hash = '#/x--a?label=taps';
+    });
+    await shows('taps:4');
+  });
+
+  it('holds a framed story’s init until the linked knobs are in its config', async () => {
+    history.replaceState(null, '', '/#/x--a?label=taps');
+    const { container } = renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    await waitFor(() => expect(container.querySelector('iframe.fg-frame-view')).not.toBeNull());
+    const { frame, received } = connectFrame(container.querySelector('iframe.fg-frame-view') as HTMLIFrameElement);
+    frame.send({ type: 'ready', schema: describeSchema(f.schema({ label: f.string('clicks') })), layout: 'centered', viewport: null });
+    await waitFor(() => expect(received.some((m) => m.type === 'init')).toBe(true));
+    await flush();
+    const init = received.find((m) => m.type === 'init');
+    expect(init).toEqual(expect.objectContaining({ type: 'init', config: { label: 'taps' }, state: null }));
+    frame.close();
+  });
+
+  it('leaves a knob typed into the URL of an open story an edit, without seeding it again', async () => {
+    history.replaceState(null, '', '/#/x--a');
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" importers={counterImporters()} storage={createMemoryAdapter()} />);
+    await shows('clicks:6');
+    act(() => {
+      location.hash = '#/x--a?label=taps';
+    });
+    await shows('taps:6');
   });
 });
