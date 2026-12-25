@@ -194,3 +194,15 @@ describe('ROUTE_FIELD_DEFINITIONS.modifiers', () => {
     expect(matchSpec(shift, routeToSpec(parseRoute('[*:*] keyHeld(Shift)')), false)).toBe(true);
   });
 });
+
+describe('describeRoute — a modifier mod also names', () => {
+  it('says where an optional modifier is optional when mod requires its key on one platform', () => {
+    const d = (r: string): string => describeRoute(parseRoute(`[*:*] click ${r}`));
+    expect(d('+mod ?ctrl')).toBe('Fires when the user Mod-clicks anywhere (Ctrl optional on macOS).');
+    expect(d('+mod ?meta')).toBe('Fires when the user Mod-clicks anywhere (Meta optional off macOS).');
+    expect(d('?mod +ctrl')).toBe('Fires when the user Ctrl-clicks anywhere (Mod optional on macOS).');
+    expect(d('?mod +meta')).toBe('Fires when the user Meta-clicks anywhere (Mod optional off macOS).');
+    expect(d('+mod ?shift')).toBe('Fires when the user Mod-clicks anywhere (Shift optional).');
+    expect(d('+mod ?shift ?ctrl')).toBe('Fires when the user Mod-clicks anywhere (Shift optional; Ctrl optional on macOS).');
+  });
+});

@@ -2,7 +2,8 @@ import { getGestureDescriptor, type GestureName } from './gestures';
 import { foldKeyRoute } from './keyRouteGrammar';
 import type { ParsedRoute, PhaseAtom, ParsedModifiers, ModifierKey } from './routeGrammar';
 import { parseTargetSpec } from '../ui/matchTarget';
-import type { TargetSpec } from '../ui/spec';
+import type { ModSpec, TargetSpec } from '../ui/spec';
+import { modRequirements, type KeyRequirements } from '../ui/match';
 
 const MOD_NAMES: Record<ModifierKey, string> = {
   mod: 'Mod', shift: 'Shift', alt: 'Alt', ctrl: 'Ctrl', meta: 'Meta',
@@ -50,15 +51,40 @@ function joinAnd(parts: readonly string[]): string {
   return `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`;
 }
 
-function partitionModifiers(mods: ParsedModifiers): { required: string[]; optional: string[] } {
+/** The physical key a modifier name stands for on a platform: `mod` is Meta on Apple platforms and Ctrl elsewhere. */
+function physicalKey(name: ModifierKey, apple: boolean): keyof KeyRequirements {
+  if (name === 'mod') return apple ? 'meta' : 'ctrl';
+  return name;
+}
+
+/** The required modifiers by name, and the optional ones grouped by where they really are optional. A name and `mod`
+ *  can name one physical key, the stronger requirement winning (`modRequirements`), so `+mod ?ctrl` leaves Ctrl
+ *  optional on macOS only. */
+function partitionModifiers(mods: ParsedModifiers): { required: string[]; optional: string } {
+  const spec: ModSpec = {};
+  for (const name of MOD_ORDER) if (mods[name]) spec[name] = mods[name] === 'required' ? true : 'optional';
+  const onMac = modRequirements(spec, true);
+  const offMac = modRequirements(spec, false);
   const required: string[] = [];
-  const optional: string[] = [];
+  const everywhere: string[] = [];
+  const macOnly: string[] = [];
+  const offMacOnly: string[] = [];
   for (const name of MOD_ORDER) {
     const req = mods[name];
     if (req === 'required') required.push(MOD_NAMES[name]);
-    else if (req === 'optional') optional.push(MOD_NAMES[name]);
+    if (req !== 'optional') continue;
+    const mac = onMac[physicalKey(name, true)] === 'optional';
+    const other = offMac[physicalKey(name, false)] === 'optional';
+    if (mac && other) everywhere.push(MOD_NAMES[name]);
+    else if (mac) macOnly.push(MOD_NAMES[name]);
+    else if (other) offMacOnly.push(MOD_NAMES[name]);
   }
-  return { required, optional };
+  const groups = [
+    everywhere.length > 0 ? `${joinAnd(everywhere)} optional` : '',
+    macOnly.length > 0 ? `${joinAnd(macOnly)} optional on macOS` : '',
+    offMacOnly.length > 0 ? `${joinAnd(offMacOnly)} optional off macOS` : '',
+  ].filter((g) => g !== '');
+  return { required, optional: groups.join('; ') };
 }
 
 function withArticle(noun: string): string {
@@ -240,9 +266,7 @@ export function describeRouteParts(
   const { arg, modifiers } = foldKeyRoute(parsed);
   const { required, optional } = partitionModifiers(modifiers);
   const action = actionClause(parsed, arg, required);
-  const optClause = optional.length > 0
-    ? ` (${joinAnd(optional)} optional)`
-    : '';
+  const optClause = optional ? ` (${optional})` : '';
 
   const parts: RouteDescriptionPart[] = [];
   const head = `fires when ${action}`;
