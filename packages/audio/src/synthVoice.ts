@@ -2,8 +2,8 @@ import { createPart } from '@weasel-js/registry';
 import { envelopeLevel, envelopePoints, resolveEnvelope, type Envelope, type ResolvedEnvelope } from './envelope';
 import { checkFinite, checkSpan } from './param';
 import { checkFilterType, checkNoiseColor, checkWave } from './patchCheck';
-import { toFrequency } from './pitch';
-import type { Inharmonic, NoiseColor, NoteOptions, SynthPartial, VoiceFilter, Waveform } from './types';
+import { toFrequency, type Pitch } from './pitch';
+import type { Glide, Inharmonic, NoiseColor, NoteOptions, SynthPartial, VoiceFilter, Waveform } from './types';
 
 /** Seconds of noise in each cached loop: long enough that the repeat is not
  *  heard as a pitch. */
@@ -157,6 +157,71 @@ export function resolveNote(
     from: toFrequency(note.pitch),
     glideTo: note.glide ? toFrequency(note.glide.to) : undefined,
     partials: isInharmonic(wave) ? resolvePartials(wave) : null,
+  };
+}
+
+const ownPitch = (pitch: Pitch): Pitch => (typeof pitch === 'object' ? { midi: pitch.midi } : pitch);
+
+const ownWave = (wave: Waveform | undefined): Waveform | undefined =>
+  wave === undefined || typeof wave === 'string' ? wave
+    : isInharmonic(wave) ? { partials: wave.partials.map(({ ratio, gain, decay }) => ({ ratio, gain, decay })) }
+    : Array.from(wave);
+
+const ownFilter = (filter: VoiceFilter | undefined): VoiceFilter | undefined => {
+  if (!filter) return undefined;
+  const { type, frequency, Q, gain, envelope, amount } = filter;
+  return { type, frequency, Q, gain, envelope: envelope && resolveEnvelope(envelope), amount };
+};
+
+/** What shapes a note, as the voice owns it from the call: nothing in it is the caller's object. */
+export interface OwnedNote {
+  pitch: Pitch;
+  wave?: Waveform;
+  envelope?: ResolvedEnvelope;
+  glide?: Glide;
+  filter?: VoiceFilter;
+  duration?: number;
+}
+
+/** What shapes a noise voice, as the voice owns it from the call. */
+export interface OwnedNoise {
+  noise: NoiseColor;
+  envelope?: ResolvedEnvelope;
+  filter?: VoiceFilter;
+  duration?: number;
+}
+
+/**
+ * A note checked as {@link resolveNote} checks it, and copied to the bottom, envelopes resolved: a voice booked
+ * ahead plays what was checked at the call, however the caller's object (or a pattern event spread shallowly
+ * from it) changes before the voice starts.
+ */
+export function ownNote(
+  note: Pick<NoteOptions, 'pitch' | 'glide' | 'wave' | 'envelope' | 'filter' | 'duration'>,
+): { patch: OwnedNote; resolved: ResolvedNote } {
+  const resolved = resolveNote(note);
+  const { glide } = note;
+  return {
+    patch: {
+      pitch: ownPitch(note.pitch),
+      wave: ownWave(note.wave),
+      envelope: note.envelope && resolveEnvelope(note.envelope),
+      glide: glide && { to: ownPitch(glide.to), ms: glide.ms, curve: glide.curve },
+      filter: ownFilter(note.filter),
+      duration: note.duration,
+    },
+    resolved,
+  };
+}
+
+/** A noise voice checked as {@link checkNoise} checks it, and copied as {@link ownNote} copies a note. */
+export function ownNoise(noise: { noise: NoiseColor; envelope?: Envelope; filter?: VoiceFilter; duration?: number }): OwnedNoise {
+  checkNoise(noise);
+  return {
+    noise: noise.noise,
+    envelope: noise.envelope && resolveEnvelope(noise.envelope),
+    filter: ownFilter(noise.filter),
+    duration: noise.duration,
   };
 }
 

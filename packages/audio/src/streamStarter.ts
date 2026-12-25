@@ -85,6 +85,8 @@ export function createStreamStarters(ctx: AudioContext, timers: Timers): StreamS
       return el;
     },
     starter(elementOf, opts, started) {
+      // Read at the call, where `restream` checked them: the voice starts later, and the caller's object may change.
+      const { loop, offset } = opts;
       return {
         ready: () => true,
         start(voice) {
@@ -94,8 +96,8 @@ export function createStreamStarters(ctx: AudioContext, timers: Timers): StreamS
             node = ctx.createMediaElementSource(el);
             mediaSources.set(el, node);
           }
-          if (opts.loop !== undefined) el.loop = opts.loop;
-          if (opts.offset !== undefined) el.currentTime = opts.offset / 1000;
+          if (loop !== undefined) el.loop = loop;
+          if (offset !== undefined) el.currentTime = offset / 1000;
           voice.retune = () => { el.playbackRate = Math.min(MAX_ELEMENT_RATE, Math.max(1 / MAX_ELEMENT_RATE, voice.rate)); };
           voice.retune();
           const into = voice.out!.input!;

@@ -65,6 +65,17 @@ describe('engine.stream', () => {
     expect(routes.map((r) => r.length)).toEqual([5]);
   });
 
+  it('starts at the offset and loop it was called with, whatever the caller does to its options after', async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    const opts = { offset: 1500, loop: true };
+    engine.stream(el as never, opts);
+    opts.offset = -1;
+    opts.loop = false;
+    tick();
+    expect([el.currentTime, el.loop]).toEqual([1.5, true]);
+  });
+
   it('opens a URL as a new media element', async () => {
     const made: FakeMediaElement[] = [];
     vi.stubGlobal('Audio', function Audio() {

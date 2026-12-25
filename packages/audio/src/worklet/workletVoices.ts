@@ -1,8 +1,6 @@
 import type { Booking, LiveVoice, Slots, SourceLike, Starter } from '../liveVoice';
-import { checkNoise, isInharmonic, resolveNote } from '../synthVoice';
-import { resolveEnvelope } from '../envelope';
-import type { Pitch } from '../pitch';
-import type { NoiseOptions, NoteOptions, VoiceFilter } from '../types';
+import { ownNoise, ownNote } from '../synthVoice';
+import type { NoiseOptions, NoteOptions } from '../types';
 import type { VoiceOut } from '../voiceChains';
 import type { StealPolicy } from '../voicePool';
 import { loadVoiceProcessor } from './loadVoiceProcessor';
@@ -76,14 +74,6 @@ function workletOut(ctx: BaseAudioContext, post: (event: ToProcessor) => void, i
     free() {},
     abandon() {},
   };
-}
-
-const processorPitch = (pitch: Pitch): Pitch => typeof pitch === 'object' ? { midi: pitch.midi } : pitch;
-
-function processorFilter(filter: VoiceFilter | undefined): VoiceFilter | undefined {
-  if (!filter) return undefined;
-  const { type, frequency, Q, gain, envelope, amount } = filter;
-  return { type, frequency, Q, gain, envelope: envelope && resolveEnvelope(envelope), amount };
 }
 
 /** Keep a bus's processor told of the slots its node voices hold, those held already included. */
@@ -165,29 +155,13 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
     ready: () => ready,
     loaded,
     note(note) {
-      resolveNote(note);
-      const { wave, envelope, glide } = note;
-      const patch = {
-        pitch: processorPitch(note.pitch),
-        wave: wave && isInharmonic(wave)
-          ? { partials: wave.partials.map(({ ratio, gain, decay }) => ({ ratio, gain, decay })) }
-          : typeof wave === 'string' || !wave ? wave : Array.from(wave),
-        envelope: envelope && resolveEnvelope(envelope),
-        glide: glide && { to: processorPitch(glide.to), ms: glide.ms, curve: glide.curve },
-        filter: processorFilter(note.filter),
-        duration: note.duration,
-      };
+      const { patch } = ownNote(note);
       return starter((voice, at, level, pan) => ({
         kind: 'note', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch,
       }));
     },
     noise(noise) {
-      checkNoise(noise);
-      const patch = {
-        noise: noise.noise, duration: noise.duration,
-        envelope: noise.envelope && resolveEnvelope(noise.envelope),
-        filter: processorFilter(noise.filter),
-      };
+      const patch = ownNoise(noise);
       return starter((voice, at, level, pan) => ({
         kind: 'noise', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch,
         // A random point in the loop, so two hits in a row are not the same hit.
