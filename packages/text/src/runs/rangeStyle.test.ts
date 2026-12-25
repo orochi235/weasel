@@ -407,9 +407,23 @@ describe('fontWeight and bold', () => {
     expect(patchRangeStyle({ fontSize: 12 }, { fontSize: undefined })).toEqual({});
   });
 
+  it('clearing a weight drops the bold preset it shadowed, so the node weight shows', () => {
+    expect(applyStyleToRange([{ text: 'a', fontWeight: 400, bold: true }], 0, 1, { fontWeight: undefined }))
+      .toEqual([{ text: 'a' }]);
+    expect(patchRangeStyle({ fontWeight: 400, bold: true }, { fontWeight: undefined })).toEqual({});
+  });
+
+  it('clearing a size drops the scale it hid, and clearing a scale leaves the size', () => {
+    expect(applyStyleToRange([{ text: 'a', fontSize: 18, fontScale: 0.5 }], 0, 1, { fontSize: undefined }))
+      .toEqual([{ text: 'a' }]);
+    expect(patchRangeStyle({ fontSize: 18, fontScale: 0.5 }, { fontScale: undefined })).toEqual({ fontSize: 18 });
+  });
+
   it('a patch naming both keys writes both as given', () => {
     expect(applyStyleToRange([{ text: 'a', bold: true }], 0, 1, { bold: false, fontWeight: 400 }))
       .toEqual([{ text: 'a', fontWeight: 400 }]);
+    expect(applyStyleToRange([{ text: 'a' }], 0, 1, { bold: true, fontWeight: 400 }))
+      .toEqual([{ text: 'a', bold: true, fontWeight: 400 }]);
   });
 });
 

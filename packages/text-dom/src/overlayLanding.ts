@@ -82,11 +82,15 @@ function strays(caret: Range, at: TextEditSelection): boolean {
   return caret.startContainer.nodeType !== 3 || (caret.startOffset === 0 && at.start > 0);
 }
 
-/** `runs` in the style of where they land, their own emphasis on top. */
+/** `runs` in the style of where they land, their own emphasis on top. A key a
+ *  run holds as `undefined` is absent: it sets nothing, so it neither hides
+ *  the landing style's value nor supersedes its pair. */
 export function styledFor(style: RunStylePatch, runs: readonly StyledRun[]): StyledRun[] {
   return runs.map((run) => {
-    const styled: Record<string, unknown> = { ...style, ...run };
-    for (const key of supersededKeys(run)) delete styled[key];
+    const own: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(run)) if (value !== undefined) own[key] = value;
+    const styled: Record<string, unknown> = { ...style, ...own };
+    for (const key of supersededKeys(own as RunStylePatch)) delete styled[key];
     return styled as unknown as StyledRun;
   });
 }

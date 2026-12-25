@@ -208,11 +208,16 @@ const EXCLUSIVE: readonly (readonly [keyof RunStylePatch, keyof RunStylePatch])[
  * The keys a patch clears without naming them. Of each pair saying one thing
  * two ways (`bold` and `fontWeight`, `fontSize` and `fontScale`) a run keeps
  * at most one: writing either drops the other. Naming both writes both.
- * `bold` is named by being present at all, since `bold: false` clears a weight
- * too; the other keys only by a value, as `undefined` takes the key off.
+ * A key is named by being present at all, `undefined` included: clearing
+ * `fontWeight` means inheriting the node's weight, so a `bold` it shadowed
+ * must not come back and draw 700; clearing `fontSize` likewise drops a scale
+ * it hid; and `bold: false` clears a weight too. `fontScale` is the one key
+ * named only by a value: a scale under a size that wins over it shows
+ * nothing, so taking it off leaves the size.
  */
 export function supersededKeys(patch: RunStylePatch): (keyof RunStylePatch)[] {
-  const names = (key: keyof RunStylePatch): boolean => (key === 'bold' ? 'bold' in patch : patch[key] !== undefined);
+  const names = (key: keyof RunStylePatch): boolean =>
+    (key === 'fontScale' ? patch.fontScale !== undefined : Object.hasOwn(patch, key));
   const out: (keyof RunStylePatch)[] = [];
   for (const [a, b] of EXCLUSIVE) {
     if (names(a) && !Object.hasOwn(patch, b)) out.push(b);
