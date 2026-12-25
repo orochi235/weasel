@@ -6,6 +6,7 @@ import {
   PropertyPanel,
   useCollapse,
 } from '@weasel-js/ui/components/Properties';
+import { slotShows } from '@weasel-js/ui/components/Field';
 import { useOverlayPortal } from '@weasel-js/ui/portal-host';
 import { type ReactElement, type ReactNode, useRef, useState } from 'react';
 import type { ResolvedConfig } from '../config/types';
@@ -157,8 +158,9 @@ export function ControlMatrix({
     },
   };
 
-  // With a title row to sit in, the headers leave the table for it.
-  const lifted = title !== undefined;
+  // With a title row to sit in, the headers leave the table for it. A null, false or empty title draws no row, by the
+  // test PropertyPanel draws it by.
+  const lifted = slotShows(title);
   const table = (
     <div className={className ? `lk-control-matrix ${className}` : 'lk-control-matrix'}>
       {anchor}
@@ -263,18 +265,15 @@ function MatrixFrame({
   heads: ReactNode;
   children: ReactElement;
 }): ReactElement {
-  if (
-    title === undefined &&
-    !Object.values(appearance).some((v) => v !== undefined) &&
-    !fold.folds
-  ) {
+  const titled = slotShows(title);
+  if (!titled && !Object.values(appearance).some((v) => v !== undefined) && !fold.folds) {
     return children;
   }
   return (
     <PropertyPanel
       className="lk-control-matrix-panel"
       title={title}
-      actions={title !== undefined && !fold.folded ? heads : undefined}
+      actions={titled && !fold.folded ? heads : undefined}
       {...appearance}
       {...(fold.folds
         ? {

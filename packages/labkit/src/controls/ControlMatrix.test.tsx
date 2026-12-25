@@ -328,4 +328,17 @@ describe('<ControlMatrix>', () => {
     setup();
     expect(screen.queryByRole('button', { name: 'Window' })).toBeNull();
   });
+
+  it('draws a null or false title as no title: headers in their columns, no panel', () => {
+    for (const title of [null, false, '']) {
+      const onColumnClick = vi.fn();
+      const { container, unmount } = setup({ title, onColumnClick });
+      expect(container.querySelector('thead.is-lifted')).toBeNull();
+      expect(container.querySelector('.lk-control-matrix-panel')).toBeNull();
+      const header = container.querySelector('thead') as HTMLElement;
+      fireEvent.click(within(header).getByRole('button', { name: 'Window' }));
+      expect(onColumnClick).toHaveBeenCalledWith(columns[1]);
+      unmount();
+    }
+  });
 });

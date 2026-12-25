@@ -2,6 +2,7 @@ import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
 import type { AppearanceProps } from '@weasel-js/ui/appearance';
 import { type HoldProps, holdScope } from '@weasel-js/ui/components/Disabled';
+import { slotShows } from '@weasel-js/ui/components/Field';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
 import { PrefsSource } from '@weasel-js/ui/components/PrefsSource';
 import {
@@ -297,10 +298,11 @@ function PanelBody<TC extends Record<string, unknown>>({
   });
 
   const rows = { pack, layout, grid: gridPack };
-  const titled =
-    title === undefined
-      ? { path: undefined, control: undefined }
-      : lift(title, loosePaths(resolved.group, ''));
+  // Whether the title draws, by the test PropertyPanel draws it by: a null, false or empty one is no title.
+  const hasTitle = slotShows(title);
+  const titled = hasTitle
+    ? lift(title, loosePaths(resolved.group, ''))
+    : { path: undefined, control: undefined };
   const list = (
     <PropertyList
       pack={gridPack}
@@ -313,13 +315,13 @@ function PanelBody<TC extends Record<string, unknown>>({
   );
   const rootFold = panelFold({ collapsible, defaultCollapsed, collapsed, onCollapse, twisty });
   const panel =
-    title === undefined && !Object.values(appearance).some((v) => v !== undefined) && !rootFold ? (
+    !hasTitle && !Object.values(appearance).some((v) => v !== undefined) && !rootFold ? (
       list
     ) : (
       <PropertyPanel
         className="lk-control-panel-frame"
         title={title}
-        actions={title === undefined ? undefined : rootActions(titled.control, rows)}
+        actions={hasTitle ? rootActions(titled.control, rows) : undefined}
         {...appearance}
         spacing={spacing}
         {...rootFold}
