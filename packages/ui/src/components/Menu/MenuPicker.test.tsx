@@ -72,3 +72,9 @@ it('leaves the menu alone when the pointer moves, presses, or clicks in a color 
   expect(menu.getAttribute('aria-activedescendant')).toBeNull();
   expect(row('Stroke').getAttribute('aria-expanded')).toBe('true');
 });
+
+it('edits a color row holding no color as unset, not as black', () => {
+  openPicker([{ kind: 'color', key: 'stroke', label: 'Stroke', value: undefined, alpha: true, set: () => {} }]);
+  expect(screen.getByRole('slider')).toBeDisabled();
+  expect(document.querySelector('[data-unset]')).not.toBeNull();
+});

@@ -43,6 +43,8 @@ export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, o
           <PopoverDialog className={s.picker} aria-label={`${e.label} color`}>
             <ColorField
               value={value}
+              // A row holding no color is not black: the slider waits for a pick, and every pick is a change.
+              unset={value === undefined}
               alpha={e.alpha}
               aria-label={e.label}
               onChange={(hex) => c.setColor(e, hex)}
