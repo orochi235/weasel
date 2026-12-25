@@ -327,6 +327,13 @@ describe('GradientEditor stops', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
+    it('disables Add stop, as it does Remove', () => {
+      renderWithIcons(<ReadOnly reason="Locked"><GradientEditor value={THREE} onChange={() => {}} /></ReadOnly>);
+      expect(screen.getByRole('button', { name: 'Add stop' })).toBeDisabled();
+      renderWithIcons(<GradientEditor value={THREE} readOnly onChange={() => {}} />);
+      expect(screen.getAllByRole('button', { name: 'Add stop' })[1]).toBeDisabled();
+    });
+
     it('switches neither the kind nor the blend space', () => {
       const onChange = vi.fn();
       renderWithIcons(<ReadOnly reason="Locked"><GradientEditor value={THREE} onChange={onChange} /></ReadOnly>);

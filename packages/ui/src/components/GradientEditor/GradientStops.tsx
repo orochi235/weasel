@@ -161,7 +161,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
         place={order.indexOf(selected) + 1}
         count={stops.length}
         removable={removable}
-        onAdd={order.length < 2 ? undefined : () => {
+        onAdd={order.length < 2 || props.disabled || props.readOnly ? undefined : () => {
           const place = order.indexOf(selected);
           const neighbor = order[place + 1] ?? order[place - 1];
           insert((stops[selected].offset + stops[neighbor].offset) / 2);
