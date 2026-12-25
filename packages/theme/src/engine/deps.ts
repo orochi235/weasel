@@ -26,13 +26,17 @@ const SEED_REF = /^\{seeds\.([\w-]+)\}$/;
 /** The head of a `var(--wzl-name …)` reference, any fallback after it left in place. */
 export const VAR_REF = /(?<![\w-])var\(\s*--wzl-([\w-]+)/gi;
 
-/** Keys `scan` passes over: a `by`'s axis name, and text `derive` never settles. */
-const UNREAD = new Set(['by', 'description', 'describe']);
+/** An entry's own text, which `derive` never settles. Only an entry's own keys are text: deeper, a key is a name. */
+const ENTRY_TEXT = new Set(['description', 'describe']);
 
 const node = (): Node => ({ axes: new Set(), seeds: new Set(), edges: new Set() });
 
-/** Collect `by` axes, seed references, and `{token}` and `var(--wzl-token)` references anywhere in a value. */
-function scan(v: unknown, into: Node): void {
+/**
+ * Collect `by` axes, seed references, and `{token}` and `var(--wzl-token)` references anywhere in a value. `entry` is
+ * set while `v` is an entry or one of its by-axis branches, where `description` and `describe` are its text; under a
+ * `by` every key but `by` is an axis value, and inside an entry's records (a ramp's `anchor`) every key is a step.
+ */
+function scan(v: unknown, into: Node, entry = true): void {
   if (typeof v === 'string') {
     const s = v.trim();
     const seed = SEED_REF.exec(s);
@@ -45,12 +49,16 @@ function scan(v: unknown, into: Node): void {
     return;
   }
   if (Array.isArray(v)) {
-    for (const x of v) scan(x, into);
+    for (const x of v) scan(x, into, false);
     return;
   }
   if (typeof v === 'object' && v !== null) {
-    if (isByAxis(v)) into.axes.add(v.by);
-    for (const [k, x] of Object.entries(v)) if (!UNREAD.has(k)) scan(x, into);
+    if (isByAxis(v)) {
+      into.axes.add(v.by);
+      for (const [k, x] of Object.entries(v)) if (k !== 'by') scan(x, into, entry);
+      return;
+    }
+    for (const [k, x] of Object.entries(v)) if (!(entry && ENTRY_TEXT.has(k))) scan(x, into, false);
   }
 }
 
