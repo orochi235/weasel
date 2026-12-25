@@ -112,7 +112,7 @@ describe('handle snapping', () => {
   it('draws its guide past a handle lengthened in the drag', () => {
     const drag = start({ angleStep: 45 * DEG_TO_RAD, reachRad: 6 * DEG_TO_RAD });
     drag.move(polar(44, 80));
-    const [mark] = drag.marks() as Array<{ from: Point; to: Point }>;
+    const [mark] = drag.marks() as unknown as ReadonlyArray<{ from: Point; to: Point }>;
     expect(Math.hypot(mark.to.x, mark.to.y)).toBeCloseTo(100, 3);
     const h = drag.out();
     expect(Math.hypot(h.x, h.y)).toBeCloseTo(80, 3);

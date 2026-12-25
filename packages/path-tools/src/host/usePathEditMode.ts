@@ -40,7 +40,7 @@ export function usePathEditMode(scene: ModeMachineHost, opts: UsePathEditModeOpt
     ...(id != null ? { initial: mode, initialTargetId: id } : {}),
     journalSoftModes: () => latest.current.journalSoftModes?.() ?? true,
   });
-  const [made, judged, seen] = useMemo(() => {
+  const [made, judged, toldRef] = useMemo(() => {
     const host = createMachinePathEditHost(machine, {
       mode,
       ...(anchors ? { anchors } : {}),
@@ -61,13 +61,13 @@ export function usePathEditMode(scene: ModeMachineHost, opts: UsePathEditModeOpt
   }, [machine, mode, anchors, latest]);
   // Every notification tells subscribers the path open then, renders between or not.
   useLayoutEffect(() => made.pathEdit.subscribe(() => {
-    if (seen.current !== undefined) seen.current = made.pathEdit.editingId();
-  }), [made, seen]);
+    if (toldRef.current !== undefined) toldRef.current = made.pathEdit.editingId();
+  }), [made, toldRef]);
   // A new `editable` can open or close the path with no mode switch to say so.
   useLayoutEffect(() => {
     const now = made.pathEdit.editingId();
-    if (seen.current !== undefined && now !== seen.current) judged.emit();
-    seen.current = now;
+    if (toldRef.current !== undefined && now !== toldRef.current) judged.emit();
+    toldRef.current = now;
   });
   return made;
 }
