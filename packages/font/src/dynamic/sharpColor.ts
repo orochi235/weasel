@@ -8,7 +8,7 @@
  */
 
 import type { BmFontChar } from '../FontAtlas';
-import { onSharpPagesEmptied, requestBake, retryStarved } from './bakeQueue';
+import { noteRequest, onSharpPagesEmptied, requestBake, retryStarved } from './bakeQueue';
 import { BAKE_SIZE, type RasterizedColorGlyph } from './glyphRasterizer';
 import { PAGE_SIZE } from './dynamicPages';
 
@@ -72,6 +72,7 @@ function requestLevel(source: Source, level: number): SharperColorGlyph | null {
   const levels = levelsOf(source);
   const known = levels[level];
   if (known !== undefined) {
+    if (known) noteRequest('sharp');
     if (known?.glyph.page === -1) retryStarved(known.glyph);
     return known;
   }

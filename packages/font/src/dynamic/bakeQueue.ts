@@ -37,13 +37,33 @@ interface Room {
   /** The glyphs the scheduled emptying is for. One whose bake is dropped before it runs no longer needs the room,
    *  and an emptying left with none is not run. */
   reclaimFor: Set<BmFontChar>;
+  /** The scheduled emptying is for a starved glyph asked for again, so the room that replaces this one starts
+   *  `'emptying'`. */
+  retryEmptying: boolean;
+  /**
+   * The starvation retry. `'emptying'` from an emptying a starved glyph asked for until the pages refill; a glyph
+   * that starves again meanwhile makes it `'blocked'`, which holds every retry until a frame asks for a working set
+   * other than the one that blocked it: other starved glyphs, or another number of glyphs. So text needing more than
+   * the pages hold does not empty them every frame, and text that shrinks or changes gets its starved glyphs back.
+   */
+  retry: 'idle' | 'emptying' | 'blocked';
+  /** The working set that blocked the retry: this room's starved glyphs, and how many glyphs the frame asked of it.
+   *  Read at the first frame boundary after it blocked; null until then. */
+  blockedOn: { starved: ReadonlySet<BmFontChar>; requests: number } | null;
+  /** The starved glyphs text has asked for again since the frame began. */
+  askedStarved: Set<BmFontChar>;
+  /** How many glyphs text has asked of this room since the frame began, measured or cached. */
+  requests: number;
 }
 
-const newRoom = (): Room => ({
+const newRoom = (retry: Room['retry'] = 'idle'): Room => ({
   packer: new ShelfPacker(PAGE_SIZE, MAX_PAGES), settled: true, emptied: false, reclaimScheduled: false,
-  reclaimFor: new Set(),
+  reclaimFor: new Set(), retryEmptying: false, retry, blockedOn: null, askedStarved: new Set(), requests: 0,
 });
-const emptiedRoom = (): Room => ({ ...newRoom(), settled: false, emptied: true });
+/** The room that replaces `room` when its pages are emptied. */
+const emptiedRoom = (room: Room): Room => ({
+  ...newRoom(room.retryEmptying ? 'emptying' : 'idle'), settled: false, emptied: true,
+});
 
 let fieldRoom = newRoom();
 let colorRoom = newRoom();
@@ -66,10 +86,6 @@ let asked = 0;
 /** Glyphs that found no room while their pages refilled after an emptying,
  *  kept so that asking for one again once the pages settle can empty them. */
 let starved = new Map<BmFontChar, PendingBake>();
-/** Set by an emptying a starved glyph asked for, and cleared by a newly
- *  measured glyph: one that starves again then waits for the text to change,
- *  so text needing more than the pages hold does not empty them every frame. */
-let starvedRetry: 'idle' | 'emptying' | 'blocked' = 'idle';
 let forgetGlyphs: () => void = () => {};
 let forgetSharp: () => void = () => {};
 const warned = new Set<string>();
@@ -91,7 +107,7 @@ export function onSharpPagesEmptied(forget: () => void): void {
  */
 export function requestBake(char: BmFontChar, raster: Raster, sharp = false): void {
   asked++;
-  if (starvedRetry === 'blocked') starvedRetry = 'idle';
+  roomOf({ char, raster, sharp }).requests++;
   if (raster.width === 0 || raster.height === 0) {
     char.page = 0; // blank glyph (space): nothing to bake
     return;
@@ -109,6 +125,12 @@ function queueBake(job: PendingBake): void {
   }
 }
 
+/** Text asked again for a glyph already measured, on the field, color or sharp color pages: part of the working
+ *  set a blocked retry compares against. */
+export function noteRequest(set: 'field' | 'color' | 'sharp'): void {
+  (set === 'field' ? fieldRoom : set === 'color' ? colorRoom : sharpRoom).requests++;
+}
+
 /**
  * Text asked again for `char`, a glyph with no rect. One that found no room
  * while the pages refilled is baked again once they have settled, which
@@ -117,7 +139,10 @@ function queueBake(job: PendingBake): void {
  */
 export function retryStarved(char: BmFontChar): void {
   const job = starved.get(char);
-  if (!job || starvedRetry === 'blocked' || !roomOf(job).settled) return;
+  if (!job) return;
+  const room = roomOf(job);
+  room.askedStarved.add(char);
+  if (room.retry === 'blocked' || !room.settled) return;
   starved.delete(char);
   asked++;
   queueBake({ ...job, retried: true });
@@ -166,7 +191,10 @@ function noRoom(room: Room, job: PendingBake, empty: () => void): void {
     warnOnce('weasel DynamicGlyphAtlas: a glyph is larger than a page and will not render.');
   } else if (!room.settled) {
     starved.set(job.char, job);
-    if (starvedRetry === 'emptying') starvedRetry = 'blocked';
+    if (room.retry === 'emptying') {
+      room.retry = 'blocked';
+      room.blockedOn = null;
+    }
     // A sharp bake that finds no room leaves its glyph on a softer one, so it
     // goes unsaid.
     if (room === sharpRoom) return;
@@ -175,9 +203,9 @@ function noRoom(room: Room, job: PendingBake, empty: () => void): void {
       `(${MAX_PAGES} × ${PAGE_SIZE}²); the rest will not render.`);
   } else {
     room.reclaimFor.add(job.char);
+    if (job.retried) room.retryEmptying = true;
     if (room.reclaimScheduled) return;
     room.reclaimScheduled = true;
-    if (job.retried) starvedRetry = 'emptying';
     later(() => {
       // An emptying that ran first has already replaced this room.
       if (roomOf(job) !== room) return;
@@ -199,9 +227,9 @@ function warnOnce(message: string): void {
  * drawn has already placed quads on the rects this gives away.
  */
 function reclaim(): void {
-  fieldRoom = emptiedRoom();
-  colorRoom = emptiedRoom();
-  sharpRoom = emptiedRoom();
+  fieldRoom = emptiedRoom(fieldRoom);
+  colorRoom = emptiedRoom(colorRoom);
+  sharpRoom = emptiedRoom(sharpRoom);
   pending = [];
   starved = new Map();
   clearPages();
@@ -213,7 +241,7 @@ function reclaim(): void {
 /** `reclaim` for the sharp color pages alone. Every glyph keeps its base bake
  *  and draws from that until a sharper one lands again. */
 function reclaimSharp(): void {
-  sharpRoom = emptiedRoom();
+  sharpRoom = emptiedRoom(sharpRoom);
   pending = pending.filter((job) => !job.sharp);
   for (const [char, job] of starved) if (job.sharp) starved.delete(char);
   clearSharpPages();
@@ -245,14 +273,48 @@ function flushPending(): void {
  *  `renderSceneToPixels` path passes Infinity so print never defers. */
 export function resetBakeBudget(n: number = DEFAULT_BAKE_BUDGET): void {
   budget = n;
-  const rooms = [fieldRoom, colorRoom, sharpRoom];
   const quiet = asked === 0 && pending.length === 0;
-  if (quiet && starvedRetry === 'emptying' && !rooms.some((room) => room.emptied)) starvedRetry = 'idle';
-  for (const room of rooms) {
+  let wake = false;
+  for (const room of [fieldRoom, colorRoom, sharpRoom]) {
+    const couldRetry = retryable(room);
+    if (quiet && room.retry === 'emptying' && !room.emptied) room.retry = 'idle';
+    if (room.retry === 'blocked') {
+      if (room.blockedOn === null) room.blockedOn = { starved: starvedIn(room), requests: room.requests };
+      else if (room.requests > 0 && (room.requests !== room.blockedOn.requests || !sameSet(room.askedStarved, room.blockedOn.starved))) {
+        room.retry = 'idle';
+        room.blockedOn = null;
+      }
+    }
+    room.askedStarved.clear();
+    room.requests = 0;
     if (quiet && !room.emptied) room.settled = true;
     room.emptied = false;
+    // A starved glyph's retry waited on this; the frame that asks for it again has to be drawn.
+    wake ||= !couldRetry && retryable(room);
   }
   asked = 0;
+  // Unless this frame has asked for them already.
+  if (wake) later(() => { if ([fieldRoom, colorRoom, sharpRoom].some(retryable)) notifyGlyphBaked(); });
+}
+
+/** Whether a starved glyph of `room` would bake again if text asked for it now, with no emptying on the way that
+ *  will redraw the text anyway. */
+function retryable(room: Room): boolean {
+  if (!room.settled || room.retry === 'blocked' || room.reclaimScheduled) return false;
+  for (const job of starved.values()) if (roomOf(job) === room) return true;
+  return false;
+}
+
+function starvedIn(room: Room): Set<BmFontChar> {
+  const out = new Set<BmFontChar>();
+  for (const [char, job] of starved) if (roomOf(job) === room) out.add(char);
+  return out;
+}
+
+function sameSet<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
+  if (a.size !== b.size) return false;
+  for (const x of a) if (!b.has(x)) return false;
+  return true;
 }
 
 /** @internal test seam — forget every bake and all the room given out. */
@@ -264,7 +326,6 @@ export function _resetBakeQueueForTests(): void {
   sharpRoom = newRoom();
   pending = [];
   starved = new Map();
-  starvedRetry = 'idle';
   flushScheduled = false;
   asked = 0;
   warned.clear();

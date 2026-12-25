@@ -28,7 +28,7 @@ import type { BmFont, BmFontChar } from '../FontAtlas';
 import { getFontFallbackPolicy } from '../fallback';
 import { notifyGlyphReady, notifyGlyphReadySoon, _clearGlyphReadySubscribers } from '../glyphReady';
 import { PAGE_SIZE, MAX_PAGES, _resetPagesForTests } from './dynamicPages';
-import { dropBakes, onPagesEmptied, requestBake, retryStarved, _resetBakeQueueForTests } from './bakeQueue';
+import { dropBakes, noteRequest, onPagesEmptied, requestBake, retryStarved, _resetBakeQueueForTests } from './bakeQueue';
 import { familyKeys, watchFontLoads } from './fontLoads';
 import { canvasWeight, createCanvasRasterizer, BAKE_SIZE, type GlyphRasterizer } from './glyphRasterizer';
 import { addSharpSource, sharpBakesOf } from './sharpColor';
@@ -291,6 +291,7 @@ export function getDynamicFace(
     requestGlyph(cp: number): BmFontChar {
       const cached = font.charMap.get(cp);
       if (cached) {
+        noteRequest('field');
         if (cached.page === -1) retryStarved(cached);
         return cached;
       }
@@ -304,6 +305,7 @@ export function getDynamicFace(
     requestCluster(text: string): BmFontChar | null {
       const cached = clusters.get(text);
       if (cached) {
+        noteRequest('color');
         if (cached.page === -1) retryStarved(cached);
         return cached;
       }
@@ -326,6 +328,7 @@ export function getDynamicFace(
     requestShaped(key: string, d: string): BmFontChar | null {
       const cached = shaped.get(key);
       if (cached !== undefined) {
+        if (cached) noteRequest('field');
         if (cached?.page === -1) retryStarved(cached);
         return cached;
       }
