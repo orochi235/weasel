@@ -39,9 +39,9 @@ export const journeySchema: PlotSchema<JourneyData> = {
           set: (d, s, r, v) => { const n = integerOf(v); return n !== undefined && n >= 1 && n <= 5 ? setJourneyScore(d, s[0]!, r, n) : d; },
         },
         {
-          key: 'actors', label: 'Actors', type: { kind: 'string', placeholder: 'Me, Cat' },
+          key: 'actors', label: 'Actors', type: { kind: 'string', placeholder: 'Me, Cat' }, optional: true,
           get: (d, s, r) => taskOf(d, s, r)?.actors.join(', '),
-          set: (d, s, r, v) => (typeof v === 'string' ? setJourneyActors(d, s[0]!, r, listOf(v)) : d),
+          set: (d, s, r, v) => (v === undefined || typeof v === 'string' ? setJourneyActors(d, s[0]!, r, listOf(v ?? '')) : d),
         },
       ],
       insert: (d, s, at) => insertJourneyTask(d, s[0]!, at),
