@@ -277,9 +277,7 @@ describe('createRoutedSource', () => {
     // The page scrolls `right` under the still reticle.
     vi.mocked(document.elementsFromPoint).mockImplementation(() => [right, document.body]);
     routed.remeasure();
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(captures).toEqual([{ reason: 'from b' }]);
+    await vi.waitFor(() => expect(captures).toEqual([{ reason: 'from b' }]));
   });
 
   it("captures from the region under the capture's own reticle, ahead of the cell's last update", async () => {

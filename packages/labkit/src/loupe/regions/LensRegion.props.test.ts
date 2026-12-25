@@ -2,7 +2,7 @@ import { describe, expectTypeOf, it } from 'vitest';
 import type { SceneViewSource } from '../sources/sceneSource';
 import type { LensRegionProps } from './LensRegion';
 
-declare const scene: SceneViewSource<unknown, string, unknown>;
+const scene = {} as SceneViewSource<unknown, string, unknown>;
 const render = () => null;
 const canvas = {} as HTMLCanvasElement;
 
