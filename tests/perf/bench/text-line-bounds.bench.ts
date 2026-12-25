@@ -8,7 +8,7 @@ import { registerFont } from '@weasel-js/font';
 import { textLineBounds, type TextBoundsPose } from '@weasel-js/text';
 import { benchFontJson, proseOf } from './fixtures';
 
-const KERNED = benchFontJson();
+const KERNED = benchFontJson() as Record<string, unknown>;
 const PLAIN = { ...KERNED, kernings: [] };
 const encoder = new TextEncoder();
 globalThis.fetch = ((url: string) => {
