@@ -1,7 +1,15 @@
 ---
-'@weasel-js/diagram-formats': patch
+'@weasel-js/diagram-formats': major
 ---
 
-Reading a Mermaid radar throws, naming the line, on a curve that names its values by axis when an axis id is declared twice; positional curves still read.
+A Mermaid radar curve that names its values by axis is refused with its line when an axis id is declared twice.
 
-<!-- entry: fix -->
+Positional curves over repeated axis ids still read. Give each axis its own id, or list the curve's values in axis order:
+
+```text
+axis fixed["Fixed"], variable["Variable"]
+curve budget{fixed: 4, variable: 2}
+curve budget{4, 2}
+```
+
+<!-- entry: breaking fix -->

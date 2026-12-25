@@ -2,6 +2,6 @@
 '@weasel-js/diagram-formats': patch
 ---
 
-Reading a Mermaid sankey reads a whole CSV row whose source opens with `accTitle:` or `accDescr:` as a link; a line that is not a whole row stays accessibility text.
+A Mermaid sankey CSV row whose source opens with `accTitle:` or `accDescr:` reads as a link. A line that is not a whole row stays accessibility text.
 
 <!-- entry: fix data -->

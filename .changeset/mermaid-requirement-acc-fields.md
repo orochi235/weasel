@@ -2,6 +2,6 @@
 '@weasel-js/diagram-formats': patch
 ---
 
-Reading a Mermaid requirement diagram keeps a field named `accTitle` or `accDescr` inside its block, rather than taking it as the page's accessible title or description.
+A Mermaid requirement field named `accTitle` or `accDescr` stays a field of its block instead of naming or describing the page.
 
 <!-- entry: fix data -->
