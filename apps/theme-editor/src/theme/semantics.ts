@@ -151,15 +151,26 @@ export function ruleKindOptions(ramps: Ramps, targets: RuleTargets) {
   });
 }
 
+/** Whether `rule` lands on a ramp step, which makes it a color whatever type it states: a step, offset or contrast rule, or a
+ *  reference to a step of one of `ramps`. */
+function landsOnRamp(rule: SemanticRule, ramps: Ramps): boolean {
+  if ('step' in rule || 'offset' in rule || 'contrast' in rule) return true;
+  if (!('ref' in rule) || typeof rule.ref !== 'string') return false;
+  const target = refName(rule.ref);
+  return Object.entries(ramps).some(([ramp, steps]) => steps.some((step) => `${ramp}-${step}` === target));
+}
+
 /**
  * A new rule of `kind` on the first target it can use, carrying over the type, description and check of the one it
- * replaces. Throws for a kind {@link ruleKindProblem} says cannot be written here.
+ * replaces. The type carried is the one `current` states, else the one it implies: color where it lands on a ramp step,
+ * else `implied`, the type derive gave its token. Throws for a kind {@link ruleKindProblem} says cannot be written here.
  */
-export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps, targets: RuleTargets): SemanticRule {
+export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps, targets: RuleTargets, implied?: string): SemanticRule {
   const problem = ruleKindProblem(kind, ramps, targets);
   if (problem !== undefined) throw new Error(`cannot start a ${kind} rule: ${problem}`);
+  const known = current.type ?? (landsOnRamp(current, ramps) ? 'color' : implied);
   const common = {
-    ...(current.type !== undefined ? { type: current.type } : {}),
+    ...(known !== undefined ? { type: known } : {}),
     ...(current.description !== undefined ? { description: current.description } : {}),
     ...(current.check !== undefined ? { check: current.check } : {}),
   };
@@ -202,6 +213,8 @@ export interface SemanticCell {
 export interface SemanticRowView {
   readonly name: string;
   readonly summary: string;
+  /** The type derive gave the token, where any shown selection produced one. */
+  readonly type: string | undefined;
   readonly pinned: boolean;
   /** A pin this definition holds, which it can revert; an inherited pin it cannot. */
   readonly ownPin: boolean;
@@ -270,6 +283,7 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
     return {
       name,
       summary: ruleSummary(rule),
+      type: views.map((v) => getOwn(v.result.tokens, name)?.type).find((t) => t !== undefined),
       pinned: cells.some((c) => c.pin !== undefined),
       ownPin: Object.hasOwn(draft.pins ?? {}, name),
       cells,

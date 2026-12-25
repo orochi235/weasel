@@ -116,6 +116,16 @@ describe('defaultRule', () => {
     expect(defaultRule('literal', current, ramps, t)).toHaveProperty('type', 'dimension');
   });
 
+  it('carries the type an untyped rule implies into a literal, so the literal is not left needing one', () => {
+    const ramps = { gray: ['50', '500'] };
+    expect(defaultRule('literal', { ramp: 'gray', step: '500' }, ramps, NO_TARGETS)).toEqual({ type: 'color', value: '' });
+    expect(defaultRule('literal', { ramp: 'gray', contrast: { min: 4.5, against: ['bg'] } }, ramps, NO_TARGETS)).toEqual({ type: 'color', value: '' });
+    expect(defaultRule('literal', { from: 'bg', offset: 1, dir: 'away' }, ramps, NO_TARGETS)).toEqual({ type: 'color', value: '' });
+    expect(defaultRule('literal', { ref: 'gray-500' }, ramps, NO_TARGETS)).toEqual({ type: 'color', value: '' });
+    expect(defaultRule('literal', { ref: 'space-md' }, ramps, NO_TARGETS, 'dimension')).toEqual({ type: 'dimension', value: '' });
+    expect(defaultRule('literal', { ref: 'space-md' }, ramps, NO_TARGETS)).toEqual({ value: '' });
+  });
+
   it('offers, and starts, only a kind that has what it points at', () => {
     const current = { ref: 'gray-800', type: 'color' };
     const ramps = { gray: ['50', '100'] };

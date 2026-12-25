@@ -262,7 +262,7 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, target
           )}
           {varies && <PropertyField kind="enum" control="toggle" label="Editing" value={branch} options={values.map((v) => ({ value: v, label: v }))} onChange={setBranch} />}
           {current !== undefined && !isByAxis(current) && (
-            <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={ruleKindOptions(here, pointable)} onChange={(kind) => write(defaultRule(kind, current, here, pointable), 'kind')} />
+            <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={ruleKindOptions(here, pointable)} onChange={(kind) => write(defaultRule(kind, current, here, pointable, row.type), 'kind')} />
           )}
         </PropertyGroup>
         <PropertyGroup title="Fields">
