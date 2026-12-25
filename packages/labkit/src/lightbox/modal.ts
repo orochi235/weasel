@@ -1,5 +1,5 @@
 import { claimAttribute } from '@weasel-js/react';
-import type { Claim } from '@weasel-js/registry';
+import { type Claim, createPart } from '@weasel-js/registry';
 
 /**
  * Elements whose double-click already means something: a press there edits,
@@ -49,47 +49,55 @@ export function opensLightbox(
   return owner === null || !root.contains(owner);
 }
 
+/** How many open lightboxes hold each lifted element: the last to let go takes it out of the top layer. */
+const holdersOf = createPart((_el: HTMLElement) => ({ count: 0 }));
+
 /**
  * Lifts `stack` into the top layer in order, so the first ends up lowest, and
  * returns the undo. The first member it lifts carries the dimming. Every member
  * but `self` is marked a layer, which the stylesheet stretches over the window.
- * A member no longer in the document is skipped. One already lifted, by an
- * outer lightbox sharing it, stays that one's: left where it is below `self`,
- * raised again above it, and never dropped by this undo. The attributes it sets
- * are claims, so a layer's own `popover` comes back after. A member that fails
- * to lift undoes the rest before the error propagates. Does nothing where the
- * browser has no popover support.
+ * A member no longer in the document is skipped. One already lifted, by another
+ * open lightbox sharing it, is left where it is below `self` and raised again
+ * above it, and stays lifted until the last lightbox holding it lets go. The
+ * attributes it sets are claims, so a layer's own `popover` comes back after.
+ * A member that fails to lift undoes the rest before the error propagates.
+ * Does nothing where the browser has no popover support.
  */
 export function liftStack(stack: readonly HTMLElement[], self: HTMLElement): () => void {
   if (typeof self.showPopover !== 'function') return () => {};
-  const lifted: { el: HTMLElement; claims: Claim<string>[] }[] = [];
+  const held: { el: HTMLElement; claims: Claim<string>[] }[] = [];
   const raised: HTMLElement[] = [];
   const undo = (): void => {
-    for (const { el, claims } of lifted.reverse()) {
+    for (const { el, claims } of held.reverse()) {
+      const holders = holdersOf(el);
+      holders.count -= 1;
       // Hide before releasing: changing `popover` on an open popover closes it.
-      if (el.matches(':popover-open')) el.hidePopover();
+      if (holders.count === 0 && el.matches(':popover-open')) el.hidePopover();
       for (const claim of claims) claim.release();
     }
-    lifted.length = 0;
+    held.length = 0;
     for (const el of raised) raise(el);
   };
   try {
     let above = false;
+    let dimmed = false;
     for (const el of stack) {
       if (el === self) above = true;
       if (!el.isConnected) continue;
-      if (el.matches(':popover-open')) {
-        if (above && el !== self) {
-          raise(el);
-          raised.push(el);
-        }
-        continue;
-      }
+      const open = el.matches(':popover-open');
       const claims = [claimAttribute(el, 'popover', 'manual')];
       if (el !== self) claims.push(claimAttribute(el, 'data-lk-lightbox-layer', ''));
-      if (lifted.length === 0) claims.push(claimAttribute(el, 'data-lk-lightbox-scrim', ''));
-      lifted.push({ el, claims });
-      el.showPopover();
+      if (!open && !dimmed) {
+        claims.push(claimAttribute(el, 'data-lk-lightbox-scrim', ''));
+        dimmed = true;
+      }
+      held.push({ el, claims });
+      holdersOf(el).count += 1;
+      if (!open) el.showPopover();
+      else if (above && el !== self) {
+        raise(el);
+        raised.push(el);
+      }
     }
   } catch (err) {
     undo();
@@ -98,9 +106,12 @@ export function liftStack(stack: readonly HTMLElement[], self: HTMLElement): () 
   return undo;
 }
 
-/** Moves an open popover to the top of the top layer. */
-function raise(el: HTMLElement): void {
+/** Moves an open popover to the top of the top layer, keeping focus where it was inside it. */
+export function raise(el: HTMLElement): void {
   if (!el.isConnected || !el.matches(':popover-open')) return;
+  const focused = el.ownerDocument.activeElement as HTMLElement | null;
   el.hidePopover();
   el.showPopover();
+  if (focused && el.contains(focused) && focused !== el.ownerDocument.activeElement)
+    focused.focus({ preventScroll: true });
 }

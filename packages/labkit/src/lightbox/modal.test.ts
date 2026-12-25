@@ -83,6 +83,22 @@ describe('liftStack', () => {
     expect(buffer.hasAttribute('popover')).toBe(false);
   });
 
+  it('keeps a layer shared with an outer lightbox lifted when the outer one closes first', () => {
+    const buffer = attached();
+    const outer = attached();
+    const inner = attached();
+    const undoOuter = liftStack([buffer, outer], outer);
+    const undoInner = liftStack([buffer, inner], inner);
+    undoOuter();
+    expect(topLayer).toEqual([buffer, inner]);
+    expect(buffer.getAttribute('popover')).toBe('manual');
+    expect(buffer.hasAttribute('data-lk-lightbox-layer')).toBe(true);
+    undoInner();
+    expect(topLayer).toEqual([]);
+    expect(buffer.hasAttribute('popover')).toBe(false);
+    expect(buffer.hasAttribute('data-lk-lightbox-layer')).toBe(false);
+  });
+
   it('gives a layer back its own popover value once closed', () => {
     const layer = attached();
     layer.setAttribute('popover', 'auto');
