@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
 import { ColorModeControl } from './ColorModeControl';
+import { Field } from '../Field';
 
 describe('ColorModeControl', () => {
   it('is a radiogroup named "Color mode" with Auto, Light and Dark', () => {
@@ -9,6 +10,14 @@ describe('ColorModeControl', () => {
     const group = screen.getByRole('radiogroup', { name: 'Color mode' });
     const radios = group.querySelectorAll('[role="radio"]');
     expect([...radios].map((r) => r.getAttribute('aria-label'))).toEqual(['Auto', 'Light', 'Dark']);
+  });
+
+  it('takes the name of a Field around it, and keeps an aria-label of its own over it', () => {
+    const { unmount } = renderWithIcons(<Field label="Appearance"><ColorModeControl value="auto" onChange={() => {}} /></Field>);
+    expect(screen.getByRole('radiogroup', { name: 'Appearance' })).toBeTruthy();
+    unmount();
+    renderWithIcons(<Field label="Appearance"><ColorModeControl value="auto" onChange={() => {}} aria-label="Theme" /></Field>);
+    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy();
   });
 
   it('draws each segment as its mode glyph', () => {
