@@ -66,7 +66,8 @@ function placement(png: PNG): ((x: number, y: number) => [number, number]) | nul
   const r0 = rectAt(0);
   const sx = (maxX - minX + 1) / r0.w;
   const sy = (maxY - minY + 1) / r0.h;
-  if (sx < 0.75 || sy < 0.75) return null;
+  // Under 0.4 an 8-unit band is narrower than about three pixels, and its middle could take an antialiased edge.
+  if (sx < 0.4 || sy < 0.4) return null;
   return (x, y) => [Math.floor(minX + (x - r0.x) * sx), Math.floor(minY + (y - r0.y) * sy)];
 }
 
