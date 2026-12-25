@@ -349,6 +349,13 @@ describe('perforation placement', () => {
     expect(counts.size).toBe(1);
   });
 
+  it('keeps every two neighbors a diameter apart in a straight line, even set evenly about a corner', () => {
+    for (let phase = 0; phase < 1; phase += 0.01) {
+      const pts = centers(draw(Perforations, { holeRadius: 8, holeSpacing: 11 }, 60, 24, undefined, phase), 60, 24);
+      for (const gap of gaps(pts)) expect(gap).toBeGreaterThanOrEqual(16 - 1e-6);
+    }
+  });
+
   it('draws one hole where two would sit closer than the spacing', () => {
     expect(draw(Perforations, { holeRadius: 1, holeSpacing: 80 }, 25, 25).querySelectorAll('ellipse')).toHaveLength(1);
   });
