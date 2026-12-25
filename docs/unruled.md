@@ -8336,3 +8336,7 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, scour fix 1768): `lineMark` and `areaMark` keep plain arrays for their points
   and throw, naming the mark's key, on none; their docs say "At least one". A nonempty tuple type was the
   alternative, and it would make every caller cast an array it built or clipped (plot.marks D33).
+- 2026-12-25 (the ruling's direction, scour fix 1768): an axis label that no range inside the chart's bounds keeps on
+  the chart is not written: where even one of a gantt's or an xychart's axis labels cannot be, none is, its tick and
+  grid line stay, and the range is left uninset rather than pushed past the chart for it. A gantt tries each tick count
+  for one whose labels fit before settling for none (plot.gantt D50).

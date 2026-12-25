@@ -110,6 +110,19 @@ describe('the time axis\'s unit', () => {
   });
 });
 
+describe('an axis label too wide for the chart', () => {
+  it('is left out, its tick kept, and the timeline stays on the chart', () => {
+    const data = chart([day('A', '2026-01-05')], { axisFormat: 'x'.repeat(35) });
+    const { marks, layout } = compileGantt(data, { width: 120, height: 200 }, PLOT_THEME, measure);
+    expect(layout.plot.x).toBeGreaterThanOrEqual(12);
+    expect(layout.plot.x + layout.plot.width).toBeLessThanOrEqual(108);
+    expect(marks.filter((m) => m.key.startsWith('axis:time:label:'))).toEqual([]);
+    expect(marks.filter((m) => m.key.startsWith('axis:time:tick:')).length).toBeGreaterThan(0);
+    const bar = marks.find((m) => m.key === 'task:0:0')!;
+    expect(bar.pose.x + bar.pose.width).toBeLessThanOrEqual(108 + 1e-9);
+  });
+});
+
 describe('epoch seconds', () => {
   const task = (start: string, end: string): GanttTask => ({ name: 't', start: { kind: 'date', date: start }, end: { kind: 'date', date: end } });
 

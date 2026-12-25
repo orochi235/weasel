@@ -56,8 +56,8 @@ export function compileGantt(
   const headings = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, boldFont(theme.font)).width) + 2 * GAP : 0;
   const sectionWidth = Math.min(headings, Math.max(0, (size.width - 2 * PAD) / 2));
   const bounds = { from: PAD + sectionWidth, to: size.width - PAD, min: PAD, max: size.width - PAD };
-  const { left, right, axis: axisScale, tickUnit } = fitGanttAxis(domain, data.axisFormat, bounds, theme, measure);
-  const axis = { theme, measure, side: 'bottom' as const };
+  const { left, right, axis: axisScale, labeled, tickUnit } = fitGanttAxis(domain, data.axisFormat, bounds, theme, measure);
+  const axis = { theme, measure, side: 'bottom' as const, labeled };
   const room = axisRoom({ ...axis, scale: axisScale, at: 0 });
   const rows = data.sections.reduce((n, s) => n + s.tasks.length, 0);
   const avail = Math.max(1, size.height - PAD - room - top);
