@@ -41,6 +41,14 @@ function check(m: Model, r: Real): void {
   for (const run of r.runs) expect(run.text.length, 'an empty run').toBeGreaterThan(0);
   for (let i = 1; i < r.runs.length; i++) {
     const at = r.runs.slice(0, i).reduce((n, x) => n + x.text.length, 0);
+    // A boundary splitting a surrogate pair reads as one character, styled by its high half's run, so there the
+    // runs' own styling is compared instead.
+    if (splitsPair(m.text, at)) {
+      const { text: _a, ...left } = r.runs[i - 1]!;
+      const { text: _b, ...right } = r.runs[i]!;
+      expect(left, `runs ${i - 1} and ${i} style alike: ${JSON.stringify(r.runs)}`).not.toEqual(right);
+      continue;
+    }
     const pair = styleAtRange(r.runs, at - 1, at + 1);
     expect(Object.values(pair).includes(MIXED), `runs ${i - 1} and ${i} style alike: ${JSON.stringify(r.runs)}`).toBe(true);
   }

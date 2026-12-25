@@ -10,7 +10,8 @@
 
 import type { BidiClass } from './types';
 import type { IsolatingRunSequence } from './sequences';
-import { canonicalBracket, pairedBracket } from './tables';
+import { canonicalBracket } from './brackets';
+import { pairedBracket } from './tables';
 
 /** BD16 — the pairing stack is capped, and overflow abandons N0 entirely. */
 const MAX_PAIRING_DEPTH = 63;

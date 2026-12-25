@@ -27,6 +27,13 @@ export interface ExplicitResult {
   /** X9 — true where the character is an embedding or pop code, or `BN`. */
   removed: boolean[];
   paragraphLevel: 0 | 1;
+  /**
+   * BD9 over the original classes, as `pairIsolates` gives it: the matching
+   * PDI's index at an initiator, `classes.length` at an unmatched one, `-1`
+   * elsewhere. An override rewrites an isolate's own class to L or R, so the
+   * isolate topology is read from here, never from `classes`.
+   */
+  isolates: Int32Array;
 }
 
 type Override = 'neutral' | 'L' | 'R';
@@ -160,7 +167,7 @@ export function resolveExplicit(
     }
   }
 
-  return { levels, classes, removed, paragraphLevel };
+  return { levels, classes, removed, paragraphLevel, isolates: pdiOf };
 }
 
 /** Convenience for callers that want X9's removals applied as a filter. */

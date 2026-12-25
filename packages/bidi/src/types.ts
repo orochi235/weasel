@@ -25,9 +25,10 @@ export type BidiClass =
   // Explicit isolates
   | 'LRI' | 'RLI' | 'FSI' | 'PDI';
 
-/** One half of a bracket pair, for the `N0` rule via `BD16`. */
+/** One half of a bracket pair, for the `N0` rule via `BD16`. Records are
+ *  shared table entries, so they are read-only and frozen. */
 export interface PairedBracket {
   /** The code point that closes this one, or opens it. */
-  pair: number;
-  kind: 'open' | 'close';
+  readonly pair: number;
+  readonly kind: 'open' | 'close';
 }

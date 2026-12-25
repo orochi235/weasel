@@ -8987,3 +8987,15 @@ Calls the lanes made without a ruling:
   solid border 1 unit wide, a default under its own colors, rather than taking the theme container's width and dash.
   The ruling said to draw them as the merged style holds them, but the theme's container is dashed, so every unstyled
   fragment would have turned dashed. Dividers stay dashed, at the border's width (diagram.sequence.tools D10, D17).
+
+## Audit scour fix 1796 (2026-12-25): text runs, bidi, and the edit overlay
+
+- 2026-12-25 (the ruling's direction, scour fix 1796): a patch names `fontWeight` or `fontSize` by holding the key at
+  all, `undefined` included, as it already named `bold`, so clearing the weight drops a `bold` it shadowed and clearing
+  the size drops a `fontScale` it hid, and the node's value shows rather than the stale key. `fontScale` stays named only
+  by a value, since taking off a scale a size hides changes nothing. A pasted run's explicit `undefined` sets nothing
+  where it lands (`styledFor`) (text.runs D15).
+- 2026-12-25 (the ruling's direction, scour fix 1796): small caps stay settled by `resolveRuns` before layout, not moved
+  into layout; `resolveRuns`, `resolveRunsInto` and `hasOwnSmallCaps` take an optional last `shaper`, defaulting to the
+  registered one as `layoutRuns` does, and a caller overriding `layoutRuns`' shaper is told to pass the same one to
+  both (text.runs D21).
