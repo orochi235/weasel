@@ -51,6 +51,15 @@ export function answersOf(instruments: InstrumentList): Record<string, AnswerSou
   return out;
 }
 
+/** The ids of the tools each instrument declares, keyed by name, for those that declare `tools`. */
+export function toolIdsOf(instruments: InstrumentList): Record<string, readonly string[]> {
+  const out: Record<string, readonly string[]> = {};
+  for (const { name, tools } of instruments) {
+    if (tools) setOwn(out, name, tools.tools.map((t) => t.id));
+  }
+  return out;
+}
+
 /** Each instrument's `migrateConfig`, keyed by name, for those that declare one. */
 export function configMigrationsOf(
   instruments: InstrumentList,

@@ -1,8 +1,11 @@
+import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../config/auto';
 import type { Instrument } from '../instrument/types';
 import type { TrialTool } from '../tools/types';
 import { emptyDocument } from './document';
+import { remoteState } from './labRecordReads';
+import { trialRecord } from './labRecords';
 import { createLabStore } from './store';
 import type { CreateLabStoreOptions, LabDocument } from './types';
 
@@ -424,6 +427,43 @@ describe('setInstruments', () => {
       .getState()
       .setInstruments([{ ...tooled, tools: { tools: [tool('pen')], initial: 'pen' } }]);
     expect(store.getState().trials[0]?.activeToolId).toBeUndefined();
+  });
+
+  it('opens a stored trial without a tool its instrument no longer declares, and keeps one it does', () => {
+    const tool = (id: string): TrialTool => ({ id, label: id, icon: id as TrialTool['icon'] });
+    const tooled = { ...small, tools: { tools: [tool('pen')], initial: 'pen' } } as Instrument;
+    const stored = (id: string, activeToolId: string) => ({
+      ...trial(id, 'Grid', { size: 4 }),
+      activeToolId,
+    });
+    const store = createLabStore({
+      instruments: [tooled],
+      initial: { ...emptyDocument('auto'), trials: [stored('a', 'box'), stored('b', 'pen')] },
+    });
+    expect(store.getState().trials[0]?.activeToolId).toBeUndefined();
+    expect(store.getState().trials[1]?.activeToolId).toBe('pen');
+  });
+
+  it('reads a trial another tab wrote without a tool its instrument no longer declares', () => {
+    const tool = (id: string): TrialTool => ({ id, label: id, icon: id as TrialTool['icon'] });
+    const tooled = { ...small, tools: { tools: [tool('pen')], initial: 'pen' } } as Instrument;
+    const store = createLabStore({ instruments: [tooled] });
+    const records = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p:' });
+    const next = remoteState(
+      store.getState(),
+      store.getState().instrumentHooks,
+      records,
+      [
+        {
+          name: trialRecord('a'),
+          value: { ...trial('a', 'Grid', { size: 4 }), activeToolId: 'box' },
+          origin: 'remote',
+        },
+      ],
+      new Map(),
+    );
+    expect(next.trials?.[0]?.id).toBe('a');
+    expect(next.trials?.[0]?.activeToolId).toBeUndefined();
   });
 
   it('serializes an instrument added after the store was built', () => {

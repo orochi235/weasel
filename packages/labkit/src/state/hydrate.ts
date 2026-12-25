@@ -6,6 +6,7 @@ import { deserializeTrials } from './helpers';
 import { type SavedTrialUndo, withEditConfigs } from './savedUndo';
 import type {
   CreateLabStoreOptions,
+  InstrumentHooks,
   InstrumentSerializers,
   SavedSnapshot,
   SerializedTrial,
@@ -13,11 +14,25 @@ import type {
   UnreadableRecord,
 } from './types';
 
-/** How a stored config is brought up to date on the way in. */
+/** How a stored trial is brought up to date with its instrument on the way in: its config, and its tool. */
 export type ConfigHydration = Pick<
   CreateLabStoreOptions,
   'configDefaults' | 'configMigrations' | 'configSchemas'
->;
+> &
+  Pick<InstrumentHooks, 'toolIds'>;
+
+/** `trial` without a tool its instrument no longer declares, so its slot falls back to the definition's
+ *  `initial`; `trial` itself otherwise. */
+function withDeclaredTool<T extends { instrumentName: string; activeToolId?: string | null }>(
+  trial: T,
+  hydration: ConfigHydration,
+): T {
+  const id = trial.activeToolId;
+  const tools = hydration.toolIds && ownAt(hydration.toolIds, trial.instrumentName);
+  if (id == null || !tools || tools.includes(id)) return trial;
+  const { activeToolId: _dropped, ...rest } = trial;
+  return rest as T;
+}
 
 function hydratedConfig(
   hydration: ConfigHydration,
@@ -117,7 +132,8 @@ export function storedEntries<T>(what: string, entries: readonly T[]): T[] {
 }
 
 /** Rebuild stored trials: migrate each config and its seed, fill the config's gaps from its
- *  instrument's defaults and repair its values against its schema, then run the deserializer against the result. A
+ *  instrument's defaults and repair its values against its schema, drop a tool the instrument no longer declares,
+ *  then run the deserializer against the result. A
  *  trial either step throws on is left out, with a warning, and reported to
  *  `onUnreadable`. */
 export function hydrateTrials(
@@ -134,7 +150,7 @@ export function hydrateTrials(
         deserializeTrials(
           [
             {
-              ...withMovedSeed(t, hydration),
+              ...withDeclaredTool(withMovedSeed(t, hydration), hydration),
               config: hydratedConfig(hydration, t.instrumentName, t.config),
               ...hydratedUndo(hydration, t),
             },
@@ -218,10 +234,19 @@ function broughtUpToDate<T extends { id: string; instrumentName: string; config:
 /**
  * A held trial carried across to an instrument set after it was loaded, as a reload under it would read it:
  * its config brought up to date as {@link rehydrated} does, and its state put through the old instrument's
- * `serialize` (none: as it is) and then the new one's `deserialize` against that config. One whose config will
- * not migrate, or whose state the new instrument cannot decode, comes back as it was.
+ * `serialize` (none: as it is) and then the new one's `deserialize` against that config, and a tool the new one
+ * no longer declares dropped. One whose config will not migrate, or whose state the new instrument cannot decode,
+ * comes back as it was but for its tool.
  */
 export function rehydratedTrial(
+  held: TrialRecord,
+  before: InstrumentSerializers,
+  after: ConfigHydration & { serializers: InstrumentSerializers },
+): TrialRecord {
+  return withDeclaredTool(carriedTrial(held, before, after), after);
+}
+
+function carriedTrial(
   held: TrialRecord,
   before: InstrumentSerializers,
   after: ConfigHydration & { serializers: InstrumentSerializers },

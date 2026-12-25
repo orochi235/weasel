@@ -17,7 +17,6 @@ import type {
   InstrumentHooks,
   LabMode,
   LabStoreState,
-  TrialRecord,
   UnreadableRecord,
 } from './types';
 import {
@@ -97,7 +96,7 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
       const s = get();
       const trials = s.trials.map((w) =>
         changed.has(w.instrumentName)
-          ? withDeclaredTool(rehydratedTrial(w, hooks.serializers, next), instruments)
+          ? rehydratedTrial(w, hooks.serializers, next)
           : w,
       );
       const savedSnapshots = s.savedSnapshots.map((sn) =>
@@ -139,14 +138,4 @@ function loadedState(
     layout: initial.layout,
     undockedPanels: initial.undockedPanels,
   };
-}
-
-/** `trial` without a tool its instrument's definition no longer declares, so its slot falls back to the
- *  definition's `initial`. */
-function withDeclaredTool(trial: TrialRecord, instruments: InstrumentList): TrialRecord {
-  const id = trial.activeToolId;
-  const tools = instruments.find((i) => i.name === trial.instrumentName)?.tools?.tools;
-  if (id == null || !tools || tools.some((t) => t.id === id)) return trial;
-  const { activeToolId: _dropped, ...rest } = trial;
-  return rest;
 }

@@ -186,6 +186,9 @@ export interface InstrumentHooks {
   configMigrations: Record<string, (stored: unknown) => unknown>;
   configSchemas: Record<string, ResolvedConfig>;
   answers: Record<string, AnswerSource>;
+  /** The ids of the tools each instrument declares, keyed by name: a stored trial's tool that its instrument no
+   *  longer declares is dropped on the way in. A name with no entry keeps whatever tool its trials hold. */
+  toolIds?: Record<string, readonly string[]>;
 }
 
 /** Per-instrument serialize/deserialize hooks, keyed by instrument name. An

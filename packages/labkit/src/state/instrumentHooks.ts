@@ -4,6 +4,7 @@ import {
   configMigrationsOf,
   configSchemasOf,
   serializersOf,
+  toolIdsOf,
 } from '../instrument/serializers';
 import type { InstrumentList } from '../instrument/types';
 import type { CreateLabStoreOptions, InstrumentHooks } from './types';
@@ -17,6 +18,7 @@ export function initialHooks(options: CreateLabStoreOptions): InstrumentHooks {
     configMigrations: options.configMigrations ?? {},
     configSchemas: options.configSchemas ?? {},
     answers: {},
+    toolIds: {},
   };
 }
 
@@ -28,6 +30,7 @@ function hooksOf(instruments: InstrumentList): InstrumentHooks {
     configSchemas: configSchemasOf(instruments),
     configMigrations: configMigrationsOf(instruments),
     answers: answersOf(instruments),
+    toolIds: toolIdsOf(instruments),
   };
 }
 
@@ -57,6 +60,7 @@ export function mergedHooks(old: InstrumentHooks, instruments: InstrumentList): 
     configSchemas: { ...unlisted(old.configSchemas), ...fresh.configSchemas },
     configMigrations: { ...unlisted(old.configMigrations), ...fresh.configMigrations },
     answers: { ...unlisted(old.answers), ...fresh.answers },
+    toolIds: { ...unlisted(old.toolIds ?? {}), ...fresh.toolIds },
   };
 }
 
