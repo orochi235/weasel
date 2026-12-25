@@ -25,10 +25,11 @@ const inside = (inner: Rect, outer: Rect): boolean =>
   && inner.x + inner.width <= outer.x + outer.width + 1e-6
   && inner.y + inner.height <= outer.y + outer.height + 1e-6;
 
-/** The body and rows `stencil` builds on a click at the origin, as inserted nodes, each posed where it draws. */
-export function builtNodes(stencil: DiagramStencil): Built[] {
+/** The body and rows `stencil` builds on a click at `at` (default the origin), as inserted nodes, each posed where
+ *  it draws. */
+export function builtNodes(stencil: DiagramStencil, at: { x: number; y: number } = { x: 0, y: 0 }): Built[] {
   let n = 0;
-  const { ops } = stencilInsertOps(stencil, { x: 0, y: 0, width: 0, height: 0 }, { layer: 'main', newId: () => `${stencil.id}${++n}`, measure });
+  const { ops } = stencilInsertOps(stencil, { ...at, width: 0, height: 0 }, { layer: 'main', newId: () => `${stencil.id}${++n}`, measure });
   const nodes = ops.map((op) => (op.args as { node: Built }).node);
   const world = worldPosesOf(nodes as never, RIGID_POSE_COMPOSITION);
   return nodes.map((node) => ({ ...node, pose: world.get(node.id) as Rect }));
@@ -74,6 +75,7 @@ function expectStencilBuilds(stencil: DiagramStencil): void {
     expect(measure(row.data.text ?? '', style).width, `${stencil.id}'s row text`).toBeLessThanOrEqual(row.pose.width);
   }
   expect(stencil.icon, `${stencil.id}'s glyph`).toBeDefined();
+  expectFigureAtClick(stencil, { x: 100, y: 100 });
 }
 
 /** The drawing of a figure stencil stands wholly above the strip its label lays out in. */
@@ -83,4 +85,13 @@ export function expectLabelUnder(stencil: DiagramStencil): void {
   const content = contentBox(stencil.outline, body!.pose);
   expect(drawn.y + drawn.height, stencil.id).toBeLessThanOrEqual(content.y + 1e-6);
   expect(content.y + content.height, stencil.id).toBeCloseTo(body!.pose.y + body!.pose.height, 6);
+}
+
+/** A click at `at` places `stencil` with the figure its outline draws centered on the point, whatever strip it keeps
+ *  for a label. */
+export function expectFigureAtClick(stencil: DiagramStencil, at: { x: number; y: number }): void {
+  const [body] = builtNodes(stencil, at);
+  const drawn = boundsOfPath(outlinePath(stencil.outline, body!.pose));
+  expect(drawn.x + drawn.width / 2, `${stencil.id}'s figure, across`).toBeCloseTo(at.x, 6);
+  expect(drawn.y + drawn.height / 2, `${stencil.id}'s figure, down`).toBeCloseTo(at.y, 6);
 }

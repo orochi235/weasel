@@ -16,8 +16,8 @@ import { DEFAULT_NODE_STYLE, type DiagramSceneData, type NodeStyle } from './dat
 import { outlineOf } from './dataTypes';
 import { asideFace, rowTextStyle } from './rowStyle';
 import type { IconSpec } from '@weasel-js/icons';
-import type { Outline } from './outline';
-import type { Rect } from '@weasel-js/geom';
+import { outlinePath, type Outline } from './outline';
+import { boundsOfPath, type Rect } from '@weasel-js/geom';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** One shape a palette offers. `size` is what a click places, grown to fit its rows; `rows` default
@@ -83,10 +83,16 @@ export function stencilBody(
   return { spec, measure, size: { width, height } };
 }
 
-/** A zero-size box — a click rather than a drag — becomes `size` centered on where it landed. */
-function placedBounds({ width, height }: { width: number; height: number }, b: Rect): Rect {
+/** A zero-size box — a click rather than a drag — becomes `size` with the figure `outline` draws centered on where it
+ *  landed: a start dot over its label strip lands on the point, not the box around both. */
+function placedBounds(outline: Outline, { width, height }: { width: number; height: number }, b: Rect): Rect {
   if (b.width > 0 && b.height > 0) return b;
-  return { x: b.x + b.width / 2 - width / 2, y: b.y + b.height / 2 - height / 2, width, height };
+  const cx = b.x + b.width / 2;
+  const cy = b.y + b.height / 2;
+  const box = { x: cx - width / 2, y: cy - height / 2, width, height };
+  const drawn = boundsOfPath(outlinePath(outline, box));
+  if (!(drawn.width > 0 || drawn.height > 0)) return box;
+  return { ...box, x: box.x + cx - (drawn.x + drawn.width / 2), y: box.y + cy - (drawn.y + drawn.height / 2) };
 }
 
 /**
@@ -111,7 +117,7 @@ export function stencilInsertOps<TLayer extends string>(
   const id = opts.newId();
   const style = { ...(opts.style ?? DEFAULT_NODE_STYLE), ...stencil.style };
   const { spec, measure, size } = stencilBody(stencil, opts);
-  const at = placedBounds(size, bounds);
+  const at = placedBounds(stencil.outline, size, bounds);
   const font = opts.font ?? DEFAULT_FONT;
   const themeFontSize = opts.themeFontSize ?? (opts.font === undefined ? DEFAULT_FONT.fontSize : undefined);
   const sized = themeFontSize !== undefined ? { themeFontSize } : {};
