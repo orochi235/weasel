@@ -29,10 +29,10 @@ describe('a later span over an earlier played one', () => {
         { id: 'red', label: 'red', start: 0, ms: 1000, state: 'done', color: 'red' },
         { id: 'blue', label: 'blue', start: 300, ms: 500, color: 'blue', ...later },
       ];
-      render(<div style={{ width: 1002 }}><SpanStrip aria-label="s" window={{ from: 0, to: 1000 }} at={900} spans={spans} /></div>);
-      for (const x of [350, 550, 750]) expect(topAt(x)?.closest('[data-state]')?.getAttribute('title'), `at ${x}`).toBe('blue');
-      expect(topAt(100)?.closest('[data-state]')?.getAttribute('title')).toBe('red');
-      expect(topAt(100)?.closest('[data-fill]')).not.toBeNull();
+      render(<div style={{ width: 402 }}><SpanStrip aria-label="s" window={{ from: 0, to: 1000 }} at={900} spans={spans} /></div>);
+      for (const x of [140, 220, 300]) expect(topAt(x)?.closest('[data-state]')?.getAttribute('title'), `at ${x}`).toBe('blue');
+      expect(topAt(40)?.closest('[data-state]')?.getAttribute('title')).toBe('red');
+      expect(topAt(40)?.closest('[data-fill]')).not.toBeNull();
     });
   }
 });

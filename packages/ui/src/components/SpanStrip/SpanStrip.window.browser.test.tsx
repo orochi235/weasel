@@ -24,7 +24,8 @@ describe('a span the window cuts', () => {
       const to = follower ? 70_000 : 60_000;
       render(<div style={{ width: 400 }}><SpanStrip aria-label="s" window={{ from: 30_000, to }} at={45_000} spans={spans} /></div>);
       const box = strip().getBoundingClientRect();
-      const [live, played] = [...strip().querySelectorAll('[title="Review"] > *')].map(textRect);
+      const segment = strip().querySelector('[title="Review"]')!;
+      const [live, played] = [segment.firstElementChild!, segment.querySelector('[data-fill] > *')!].map(textRect);
       expect(live!.width).toBeGreaterThan(0);
       expect(live!.left).toBeGreaterThanOrEqual(box.left);
       expect(live!.right).toBeLessThanOrEqual(box.right);
