@@ -2,15 +2,28 @@ import { Lab } from '@weasel-js/labkit';
 import { LABS, THEME_EDITOR_LAB } from '@shared/labs';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Input } from '@weasel-js/ui/components/Input';
-import { useCallback, useEffect, useState } from 'react';
+import { deepEqual } from '@weasel-js/registry';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from './ThemeEditor.module.css';
 import { ThemeWorkbench } from './ThemeWorkbench';
 import { bundledThemeApi, httpThemeApi, type ThemeApi } from './theme/api';
-import { clearDraft, clearDraftHistory, draftNames, loadDraft, loadLastTheme, persistLastTheme, pruneDraftHistories } from './theme/draftStorage';
+import {
+  clearDraft,
+  clearDraftHistory,
+  draftNames,
+  loadDraft,
+  loadLastTheme,
+  persistDraft,
+  persistLastTheme,
+  pruneDraftHistories,
+  type StoredDraft,
+} from './theme/draftStorage';
 import { starterDefinition, themeNameProblem } from './theme/starter';
 import type { StoredTheme } from '@weasel-js/theme/engine';
 
 const KEPT_DRAFT = 'the browser refused to remove the stored draft, so it would open again';
+const SUPERSEDED_KEPT = 'Saved, but the browser refused to remove the draft the save replaced: it is still stored and may open again after a reload.';
+const sameJson = (a: unknown, b: unknown) => deepEqual(a, b, { undefinedAsAbsent: true });
 
 interface Loaded {
   readonly api: ThemeApi;
@@ -85,6 +98,28 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
     (theme: StoredTheme) => setLoaded((l) => l && { ...l, themes: l.themes.map((t) => (t.name === theme.name ? theme : t)) }),
     [],
   );
+  // Drafts a save made obsolete that the browser would not remove: never reopened this session.
+  const superseded = useRef(new Map<string, StoredDraft>());
+  const [notices, setNotices] = useState<ReadonlyMap<string, string>>(() => new Map());
+  // Here, not in the workbench, which may have unmounted before the save landed: the stored draft that began at the hash
+  // the save started from is the saved file now, so it goes when it holds nothing more, and otherwise takes the new hash.
+  const saved = useCallback(
+    (theme: StoredTheme, fromHash: string | null) => {
+      replace(theme);
+      const stale = loadDraft(theme.name);
+      if (!stale || stale.baseHash !== fromHash) return;
+      if (!sameJson(stale.definition, theme.definition)) {
+        void persistDraft({ definition: stale.definition, baseHash: theme.hash });
+        return;
+      }
+      superseded.current.set(theme.name, stale);
+      void clearDraft(theme.name).then((ok) => {
+        if (ok) return;
+        setNotices((n) => new Map(n).set(theme.name, SUPERSEDED_KEPT));
+      });
+    },
+    [replace],
+  );
 
   if (!loaded) {
     return (
@@ -106,7 +141,9 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
   const current = loaded.themes.find((t) => t.name === name) ?? loaded.themes[0];
   if (!current) return <NoThemes onNew={create} />;
   const onDisk = current.hash !== '' || loaded.listed.has(current.name);
-  const stored = loadDraft(current.name);
+  const kept = loadDraft(current.name);
+  const old = superseded.current.get(current.name);
+  const stored = kept && old && kept.baseHash === old.baseHash && sameJson(kept.definition, old.definition) ? null : kept;
   // A draft outlives its file: once the file is gone, its base hash names nothing to reload or save over.
   const draft = stored && !onDisk ? { ...stored, baseHash: null } : stored;
   const reload = async () => {
@@ -133,7 +170,8 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
         persistLastTheme(next);
         setName(next);
       }}
-      onSaved={replace}
+      onSaved={saved}
+      notice={notices.get(current.name) ?? null}
       onReload={reload}
       onDiscard={discard}
       onNew={create}

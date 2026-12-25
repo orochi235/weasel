@@ -3,7 +3,8 @@
  * with an add, a release, or an override runs it inside the notice of whatever step came before, so changes
  * nest. Batches can hold a malformed table, which refuses the whole batch. Every ref, owner, and the entries are
  * checked against a model after each step, and what a listener reads mid-notice agrees with itself. Then a
- * listener that retries a failed variant from inside the failure's notice, against a count of loader failures.
+ * listener that retries a failed variant from inside the failure's notice, against a count of loader failures,
+ * and one that replaces the variants from inside another replacement's notice.
  */
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import * as fc from 'fast-check';
@@ -269,5 +270,37 @@ describe('a variant retried from its failure notice', () => {
     } finally {
       console.error = errors;
     }
+  }, timeoutFor(100, 10));
+});
+
+describe('variants replaced from inside a replacement\'s notice', () => {
+  it('announces each replacement complete, and the nested one wins', async () => {
+    const names = fc.uniqueArray(fc.constantFrom('a', 'b', 'c', '__proto__', 'toString'), { maxLength: 4 });
+    const loaders = (set: string[]) => Object.fromEntries(set.map((n) => [n, async () => ({ default: [{ namespace: 'v', owner: '@v', icons: { [n]: glyph(n) } }] })]));
+    await fc.assert(fc.asyncProperty(names, names, names, fc.boolean(), async (first, outer, nested, react) => {
+      const r = createIconRegistry();
+      r.provideVariants(loaders(first));
+      await Promise.all(first.map((n) => r.loadVariant(n)));
+      const known = () => ['a', 'b', 'c', '__proto__', 'toString'].filter((n) => r.variantState(n) !== 'unknown').sort();
+      const heard: string[][] = [];
+      let armed = react;
+      r.subscribe(() => {
+        heard.push(known());
+        if (!armed) return;
+        armed = false;
+        r.provideVariants(loaders(nested), { replace: true });
+      });
+      r.provideVariants(loaders(outer), { replace: true });
+      const final = react && heard.length > 0 ? nested : outer;
+      // Each notice comes after a whole replacement: the first sees the outer set, a second the nested one.
+      expect(heard[0] ?? [...outer].sort()).toEqual([...outer].sort());
+      if (heard.length > 1) expect(heard[1]).toEqual([...nested].sort());
+      expect(heard.length).toBeLessThanOrEqual(react ? 2 : 1);
+      expect(known()).toEqual([...final].sort());
+      for (const n of ['a', 'b', 'c', '__proto__', 'toString'] as const) {
+        // A loaded variant keeps its tables only while every replacement names it.
+        expect(r.get(`v:${n}`)?.body).toBe(first.includes(n) && outer.includes(n) && final.includes(n) ? n : undefined);
+      }
+    }), runs(100));
   }, timeoutFor(100, 10));
 });

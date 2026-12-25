@@ -111,6 +111,14 @@ for (const asset of ['rect', 'Arrange', 'Menu bar', 'Selection']) {
     await expect.poll(() => tree(page).getByRole('treeitem').count()).toBeGreaterThan(0);
     await tree(page).getByRole('treeitem').first().click();
     await expect(attrs(page).getByRole('textbox', { name: 'Name', exact: true })).toBeVisible();
+    // The preview draws the asset below its header, rather than nothing or a note saying why it cannot.
+    const stage = preview(page).locator(':scope > :not(header)');
+    await expect(stage).toHaveCount(1);
+    await expect(stage).toBeVisible();
+    await expect.poll(async () => (await stage.innerText()).trim().length).toBeGreaterThan(0);
+    await expect(stage.getByText(/share the key|can be drawn|menu is empty|no renderer/)).toHaveCount(0);
+    const box = (await stage.boundingBox())!;
+    expect(box.width * box.height).toBeGreaterThan(0);
   });
 }
 
@@ -120,10 +128,14 @@ test('in a narrower window the panes give way rather than run off the edge', asy
   await expect.poll(() => editor.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   await expect(tool(page, 'Preferences')).toBeInViewport({ ratio: 1 });
   await preview(page).getByRole('button', { name: 'View', exact: true }).click();
-  // The preview's rows stack once two across would not fit.
-  const [a, b] = await Promise.all(['Grid density', 'Accent every'].map((name) =>
-    preview(page).getByLabel(name, { exact: true }).first().boundingBox()));
-  expect(a!.y + a!.height <= b!.y || b!.x >= a!.x + a!.width).toBe(true);
+  // The preview's rows stack once two across would not fit: each takes at least 120px, so a form narrower than
+  // two of those and the gap between them has one column. 1100 may still leave room for two, which is right, so
+  // narrow the preview's form as dragging its edge does, to a width where two cannot fit.
+  const stage = preview(page).locator(':scope > :not(header)');
+  await stage.evaluate((el) => (el as HTMLElement).style.setProperty('--preview-w', '260px'));
+  const boxes = () => Promise.all(['Grid density', 'Accent every'].map(async (name) =>
+    (await preview(page).getByLabel(name, { exact: true }).first().boundingBox())!));
+  await expect.poll(async () => { const [a, b] = await boxes(); return b.y >= a.y + a.height; }, { message: 'Accent every starts below Grid density' }).toBe(true);
 });
 
 test('every pane fits the window, and the page does not scroll', async ({ page }) => {
@@ -133,16 +145,22 @@ test('every pane fits the window, and the page does not scroll', async ({ page }
 
 test('dragging a row above another reorders the group, and Alt+Up moves the selected row', async ({ page }) => {
   const ids = () => tree(page).getByRole('treeitem').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-tree-id')));
+  // Both rows still in the tree, the first above the second: a row that vanished is not one moved up.
+  const above = async (first: string, second: string) => {
+    const all = await ids();
+    const [i, j] = [all.indexOf(first), all.indexOf(second)];
+    return i >= 0 && j >= 0 && i < j;
+  };
   const from = (await row(page, /^Snap to grid/).locator(':scope > *').first().boundingBox())!;
   const to = (await row(page, /^Show grid/).locator(':scope > *').first().boundingBox())!;
   await page.mouse.move(from.x + 40, from.y + from.height / 2);
   await page.mouse.down();
   for (let k = 1; k <= 12; k++) await page.mouse.move(from.x + 40, from.y + (to.y + 3 - from.y) * k / 12);
   await page.mouse.up();
-  await expect.poll(async () => { const all = await ids(); return all.indexOf('view/grid/snap') < all.indexOf('view/grid/visible'); }).toBe(true);
+  await expect.poll(() => above('view/grid/snap', 'view/grid/visible')).toBe(true);
   await row(page, /^Spacing hints/).click();
   await page.keyboard.press('Alt+ArrowUp');
-  await expect.poll(async () => { const all = await ids(); return all.indexOf('view/spacingHints') < all.indexOf('view/symmetry'); }).toBe(true);
+  await expect.poll(() => above('view/spacingHints', 'view/symmetry')).toBe(true);
 });
 
 test('a Shown if condition hides the pref in the preview until it holds', async ({ page }) => {

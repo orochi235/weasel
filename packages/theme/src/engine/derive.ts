@@ -8,7 +8,7 @@ import { pinAt, pinToken } from './pinValues.ts';
 import { checkReferences, inferTypes } from './references.ts';
 import { withoutUnsafeNames } from './safeNames.ts';
 import { checkSemantics, deriveSemantics, type Position } from './semantics.ts';
-import { stepsProblem } from './steps.ts';
+import { declaredSteps, stepsProblem } from './steps.ts';
 import { createTokenSink, type TokenSink } from './tokenSink.ts';
 import type { DeriveResult, Issue } from './types.ts';
 
@@ -115,13 +115,24 @@ function putScales(scales: ThemeDefinition['scales'], ctx: SettleContext, sink: 
   }
 }
 
+/** Every `<entry>-<step>` token a ramp or scale of `def` declares at some selection. */
+function stepTokens(def: ThemeDefinition): Set<string> {
+  const names = new Set<string>();
+  for (const layer of [def.ramps, def.scales]) {
+    for (const [name, entry] of Object.entries(layer ?? {})) for (const step of declaredSteps(entry, def)) names.add(`${name}-${step}`);
+  }
+  return names;
+}
+
 /** Write each pin over what the rules produced, keeping the rule's token as `generated`. */
-function applyPins(pins: Readonly<Record<string, Varying<PinValue>>>, ctx: SettleContext, sink: TokenSink): void {
+function applyPins(pins: Readonly<Record<string, Varying<PinValue>>>, def: ThemeDefinition, ctx: SettleContext, sink: TokenSink): void {
   const { tokens, provenance } = sink;
+  let steps: Set<string> | undefined;
   for (const [name, v] of Object.entries(pins)) {
     const prior = hasOwnKey(tokens, name) ? tokens[name] : undefined;
-    // A by-axis pin that leaves this selection out overrides nothing here.
-    if (prior && !pick(v, ctx.sel).ok) continue;
+    // A by-axis pin that leaves this selection out overrides nothing here, and over a ramp or scale step that exists only
+    // at other selections it is that step's pin there: here, where neither the step nor the pin has a value, it is no fault.
+    if (!pick(v, ctx.sel).ok && (prior || (steps ??= stepTokens(def)).has(name))) continue;
     const token = pinToken(v, `pins.${name}`, prior, ctx);
     if (!token) {
       if (!prior) sink.failed.add(name);
@@ -170,7 +181,7 @@ export function derive(definition: ThemeDefinition, selection: AxisChoice = {}, 
     else failed.add(name);
   }
 
-  applyPins(pins, ctx, sink);
+  applyPins(pins, def, ctx, sink);
 
   checkReferences(tokens, failed);
   checkSemantics(semantics, sel, tokens, known, issues);

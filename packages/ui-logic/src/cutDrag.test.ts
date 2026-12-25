@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { LIST_END } from '@weasel-js/ui-logic';
-import { startCutDrag, type CutDragHost } from './cutDragSession';
+import { LIST_END } from './cuts';
+import { startCutDrag, type CutDragHost } from './cutDrag';
 
 const ROW = 20;
 /** Rows stacked down from 0, `ROW` pixels each; a point in the gap above row `i` is `ROW * i + 1`. */

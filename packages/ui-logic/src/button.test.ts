@@ -37,6 +37,12 @@ describe('measureButton', () => {
     expect(m.baseline).toBe(18);
   });
 
+  it('carries the label text it measured, its white space collapsed, across runs too', () => {
+    expect(measureButton({ label: '  Save   copy ' }, UNBOUNDED, env()).layout.labelText).toBe('Save copy');
+    expect(measureButton({ label: 'Save copy', runs: [{ text: 'Save  ' }, { text: ' copy', weight: ['bolder'] }] }, UNBOUNDED, env()).layout.labelText).toBe('Save copy');
+    expect(measureButton({ iconOnly: true, icon: 'x' }, UNBOUNDED, env()).layout.labelText).toBe('');
+  });
+
   it('adds icons and gaps, and reads the small size and the pad override', () => {
     const m = measureButton({ label: 'Go', size: 'sm', leadingIcon: 'x' }, UNBOUNDED, env({ '--wzl-button-pad-x': '4px' }));
     expect([m.width, m.height]).toEqual([12 + 6 + 12 + 8, 22]);

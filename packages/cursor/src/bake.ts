@@ -1,8 +1,9 @@
+import { closeCssComment } from './cssTokens';
 import { fallbackKeyword } from './fallback';
-import { readCursorPath } from './path';
+import { drawnCursorPath, readCursorPath } from './path';
 import { chromeLineWidthScale, cursorPaintOps } from './paint';
 import type { CursorPaintOp } from './paint';
-import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, cursorOverflow, glyphPaths, rotationFitsInBox } from './types';
+import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, FIT_EPSILON, cursorOverflow, glyphPaths, rotationFitsInBox } from './types';
 import type { CursorGlyph } from './types';
 import { wrapPositive } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
@@ -48,16 +49,18 @@ const CURSOR_KEYWORDS = new Set([
 ]);
 
 /** The baked image's fallback cursor. Accepts a cursor keyword, optionally following URL images or
- *  URL-based image sets with hotspots. CSS comments may separate tokens. Blank values use 'default',
- *  and invalid lists throw a RangeError. */
+ *  URL-based image sets with hotspots. CSS comments may separate tokens, and one the end leaves open is closed.
+ *  Blank values use 'default', and invalid lists throw a RangeError. */
 export function bakeFallback(fallback: string | undefined): string {
-  if (fallback === undefined || fallback.trim() === '') return 'default';
+  // Blank as CSS reads it, not as `trim` does: a nonbreaking space is an identifier, and no keyword.
+  if (fallback === undefined) return 'default';
   const keyword = fallbackKeyword(fallback);
   if (keyword === '') return 'default';
   if (keyword === undefined || !CURSOR_KEYWORDS.has(keyword)) {
     throw new RangeError(`cursor fallback ${JSON.stringify(fallback)} is not a cursor value`);
   }
-  return fallback;
+  // Closed, or a comment the fallback leaves open swallows whatever is written after the cursor value.
+  return closeCssComment(fallback);
 }
 
 /**
@@ -102,7 +105,7 @@ function renderOp(op: CursorPaintOp): string {
     ? ` stroke="${attr(op.stroke.color)}" stroke-width="${attr(op.stroke.width)}"` +
       ` stroke-linecap="round" stroke-linejoin="round"`
     : '';
-  return `<path d="${attr(op.d)}" fill="${attr(fill)}"${stroke}/>`;
+  return `<path d="${attr(drawnCursorPath(op.d))}" fill="${attr(fill)}"${stroke}/>`;
 }
 
 /** What a baked image holds, in CSS px but for `angle`. */
@@ -122,8 +125,8 @@ export interface BakeFrame {
 /** An overflow this small, in px, is rounding and earns no pixel of padding. */
 const PAD_EPSILON = 1e-6;
 
-/** The image a glyph bakes into at `size` CSS px and a rotation step: its box, padded by whole pixels to hold the
- *  turned hotspot and paint held at chrome weight. */
+/** The image a glyph bakes into at `size` CSS px and a rotation step: its box, padded by whole pixels to hold all its
+ *  paint at the line scale it is drawn at, and the pixel its turned hotspot names. */
 export function bakeFrame(glyph: CursorGlyph, size: number, step: number): BakeFrame {
   const angle = (step / CURSOR_ANGLE_STEPS) * Math.PI * 2;
   const zoom = size / glyph.box;
@@ -133,21 +136,24 @@ export function bakeFrame(glyph: CursorGlyph, size: number, step: number): BakeF
   const c = glyph.box / 2;
   const dx = glyph.hotspot[0] - c;
   const dy = glyph.hotspot[1] - c;
-  const hx = Math.cos(angle) * dx - Math.sin(angle) * dy;
-  const hy = Math.sin(angle) * dx + Math.cos(angle) * dy;
-  const overflow = Math.max(
-    Math.abs(hx) - c,
-    Math.abs(hy) - c,
-    lineWidthScale !== undefined && lineWidthScale > 1 ? cursorOverflow(glyph, lineWidthScale, angle) : 0,
-  );
-  const px = Math.max(0, Math.ceil(overflow * zoom - PAD_EPSILON));
+  const hotspot = [
+    (c + Math.cos(angle) * dx - Math.sin(angle) * dy) * zoom,
+    (c + Math.sin(angle) * dx + Math.cos(angle) * dy) * zoom,
+  ] as const;
+  // Every paint, at the line scale drawn; an overflow inside the fit guards' slack is none, at any zoom.
+  const overflow = cursorOverflow(glyph, lineWidthScale ?? 1, angle);
+  let px = overflow > FIT_EPSILON ? Math.ceil(overflow * zoom - PAD_EPSILON) : 0;
+  // The hotspot's pixel, numbered 0 to the width less one: a pad of at least -h, and more than h less the size. The
+  // slack never passes the fit guards' once scaled, or a tiny image pads a hotspot well inside it.
+  const slack = Math.min(PAD_EPSILON, FIT_EPSILON * zoom);
+  for (const h of hotspot) px = Math.max(px, Math.ceil(-h - slack), Math.floor(h - size + slack) + 1);
   // At a size near the smallest double, a pixel is past the double range in glyph units.
-  const pad = Number.isFinite(px / zoom) ? px : 0;
+  const pad = px > 0 && Number.isFinite(px / zoom) ? px : 0;
   return {
     angle,
     pad,
     imageSize: size + 2 * pad,
-    hotspot: [pad + (c + hx) * zoom, pad + (c + hy) * zoom],
+    hotspot: [pad + hotspot[0], pad + hotspot[1]],
     lineWidthScale,
   };
 }
@@ -158,7 +164,7 @@ export function bakeFrame(glyph: CursorGlyph, size: number, step: number): BakeF
  * Ships SVG rather than a bitmap because Chrome rasterizes an SVG data-URI
  * cursor at device scale — it is already crisp on a retina display, so there
  * is no PNG pipeline and no `image-set()` here. See the spec. Throws for a path outside the authored dialect, absolute
- * `M`, `L`, `A` and `Z`.
+ * `M`, `L`, circular `A` and `Z`.
  */
 export function bakeCursor(glyph: CursorGlyph, opts: BakeOptions = {}): string {
   const size = bakeSize(opts.size);

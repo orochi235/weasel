@@ -7,10 +7,13 @@ import { IDLE_PRESS, isPressKey, pressStep, type PressInput, type PressState } f
 import {
   envPx, exactly, measureButton, type ButtonFace, type ButtonLayout, type ButtonSize, type HeadlessComponent,
 } from '@weasel-js/ui-logic';
-import { hudMeasureEnv, startX } from '../measureEnv';
-import { ellipsize, textWidth } from '../menu/textWidth';
+import { hudFace, hudMeasureEnv, startX } from '../measureEnv';
+import { ellipsize } from '../menu/textWidth';
 import { textCommandFromRuns } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
+import { toIconSpec } from '@weasel-js/icons';
+import { iconCommands, type GlyphSource } from '../glyph';
+import { spinnerCommands } from '../spinner';
 
 /** The events a button reports through `subscribe`. */
 export type ButtonEvent = 'press' | 'hover' | 'leave';
@@ -73,6 +76,9 @@ export interface HudButtonTarget {
   readonly textColor?: string;
   readonly fontFamily?: string;
   readonly fontSize?: number;
+  /** Where the glyphs `icon`, `leadingIcon`, and `trailingIcon` name are found, as a menu finds its rows' icons. A
+   *  name with no source, or one the source lacks, draws nothing in its part. */
+  readonly icons?: GlyphSource;
 }
 
 const fontOverride = (fontSize: number | undefined) =>
@@ -97,14 +103,25 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
     const out: DrawCommand[] = [{
       kind: 'path', path: roundRectPath(b.x, b.y, b.width, b.height, radius), fill: solidFill(color),
     }];
-    const font = { fontFamily: target.fontFamily ?? ctx.defaultFont, fontSize: layout.metrics.font.size };
+    // The face the measure fitted the label in: its weight and style as well as its size.
+    const face = hudFace(layout.metrics.font, target.fontFamily ?? ctx.defaultFont);
+    const { font } = face;
+    const ink = target.textColor ?? t['--wzl-fg'];
+    // Every part the measure laid out, each in its rect, which already reads right to left where the ctx does.
     for (const { part, rect } of layout.parts) {
-      if (part !== 'label') continue;
-      // Held to the label part's width, which the measure trims to what the button leaves it.
-      const label = ellipsize(state.label ?? '', rect.width, font.fontSize, font.fontFamily);
+      const at = { x: b.x + rect.x, y: b.y + rect.y, width: rect.width, height: rect.height };
+      if (part === 'spinner') { out.push(...spinnerCommands(at, ink)); continue; }
+      if (part !== 'label') {
+        const name = part === 'icon' ? state.icon : part === 'leading' ? state.leadingIcon : state.trailingIcon;
+        const spec = toIconSpec(name);
+        if (spec && target.icons) out.push(...iconCommands(target.icons, spec, { x: at.x, y: at.y, size: at.width, color: ink }));
+        continue;
+      }
+      // The text the measure fitted, held to the label part's width, which it trims to what the button leaves it.
+      const label = ellipsize(layout.labelText, rect.width, font.fontSize, font.fontFamily, face.measure);
       out.push(textCommandFromRuns(
-        b.x + startX(rect, ctx.direction === 'rtl' ? textWidth(label, font.fontSize, font.fontFamily) : 0, ctx.direction), b.y,
-        [{ text: label, fill: solidFill(target.textColor ?? t['--wzl-fg']) }],
+        b.x + startX(rect, ctx.direction === 'rtl' ? face.width(label) : 0, ctx.direction), b.y,
+        [{ text: label, fill: solidFill(ink) }],
         font,
         undefined, b.height, 'center',
       ));

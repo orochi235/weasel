@@ -33,4 +33,26 @@ describe('fitted', () => {
       expect(JSON.stringify(fitted(saved, budget)).length).toBeLessThanOrEqual(budget);
     }
   });
+
+  /** `history` with its first `n` cuts made, oldest undo first, then the farthest redo. */
+  const cutN = (history: SerializedHistory, n: number): SerializedHistory => {
+    let out = history;
+    for (let i = 0; i < n; i += 1) {
+      const [oldest, ...undoStack] = out.undoStack;
+      const [, ...redoStack] = out.redoStack;
+      out = oldest
+        ? { ...out, undoStack, floor: oldest.id, droppedEntries: out.droppedEntries + 1 }
+        : { ...out, redoStack, droppedEntries: out.droppedEntries + 1 };
+    }
+    return out;
+  };
+
+  it('cuts no step the budget had room for, on the undo and the redo stack', () => {
+    for (let budget = 0; budget <= JSON.stringify(saved).length; budget += 1) {
+      const out = fitted(saved, budget);
+      const cuts = out.droppedEntries - saved.droppedEntries;
+      if (cuts === 0 || (out.undoStack.length === 0 && out.redoStack.length === 0)) continue;
+      expect(JSON.stringify(cutN(saved, cuts - 1)).length).toBeGreaterThan(budget);
+    }
+  });
 });

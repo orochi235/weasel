@@ -25,12 +25,36 @@ describe('bakeCursor', () => {
     expect(bakeCursor(PENCIL, { size: 30 })).toContain('") 6 24,');
   });
 
-  it('holds the hotspot to a pixel inside the image', () => {
+  it('pads the image so a hotspot on its far edge names a pixel inside it, where the glyph puts it', () => {
     const corner: CursorGlyph = { ...PENCIL, hotspot: [24, 24] };
-    expect(bakeCursor(corner, { size: 24 })).toContain('") 23 23,');
-    // A one-pixel image has one pixel, at 0.
-    expect(bakeCursor(corner, { size: 1 })).toContain('") 0 0,');
-    expect(bakeCursor(corner, { size: 24.5 })).toContain('") 24 24,');
+    // Pixels run 0 to the width less one, so a hotspot at 24 in a 24 px box needs a pixel of padding.
+    expect(decodeURIComponent(bakeCursor(corner, { size: 24 }))).toContain('width="26"');
+    expect(bakeCursor(corner, { size: 24 })).toContain('") 25 25,');
+    expect(bakeCursor(corner, { size: 1 })).toContain('") 2 2,');
+    expect(bakeCursor(corner, { size: 24.5 })).toContain('") 26 26,');
+  });
+
+  it('pads past the box by the hotspot, one more pixel than it overshoots', () => {
+    const aim: CursorGlyph = { ...PENCIL, hotspot: [26, 12] };
+    const css = bakeCursor(aim);
+    expect(decodeURIComponent(css)).toContain('width="30" height="30" viewBox="-3 -3 30 30"');
+    expect(css).toContain('") 29 15,');
+  });
+
+  it('pads for the halo of an upright custom glyph that reaches past its box', () => {
+    const edge: CursorGlyph = { box: 24, hotspot: [12, 12], paths: [{ role: 'stroke', d: 'M 1 6 L 1 18', width: 2 }] };
+    // The stroke and its halo reach 2.3 units each way, to x = -1.3: two pixels at 24.
+    expect(decodeURIComponent(bakeCursor(edge))).toContain('width="28" height="28" viewBox="-2 -2 28 28"');
+    expect(bakeCursor(edge)).toContain('") 14 14,');
+  });
+
+  it('bakes every built-in glyph that fits its box without padding', () => {
+    for (const name of Object.keys(GLYPHS) as (keyof typeof GLYPHS)[]) {
+      if (name === 'brush') continue;
+      for (const size of [1, 7.5, 24, 64, 128]) {
+        expect(decodeURIComponent(bakeCursor(GLYPHS[name], { size }))).toContain(`viewBox="0 0 24 24"`);
+      }
+    }
   });
 
   it('always ends in a keyword fallback', () => {
@@ -50,6 +74,10 @@ describe('bakeCursor', () => {
   it('falls back to default for a blank fallback, and refuses one that is not a cursor value', () => {
     expect(bakeCursor(PENCIL, { fallback: '' })).toMatch(/, default$/);
     expect(bakeCursor(PENCIL, { fallback: '  ' })).toMatch(/, default$/);
+    expect(bakeCursor(PENCIL, { fallback: '\t\r\n\f' })).toMatch(/, default$/);
+    // JavaScript's trim calls a nonbreaking space blank; CSS reads it as an identifier, which is no keyword.
+    expect(() => bakeCursor(PENCIL, { fallback: '\u00a0' })).toThrow(RangeError);
+    expect(() => bakeCursor(PENCIL, { fallback: '\u2003\ufeff' })).toThrow(RangeError);
     expect(() => bakeCursor(PENCIL, { fallback: 'pointer; color: red' })).toThrow(RangeError);
   });
 
@@ -177,8 +205,22 @@ describe('bakeCursor rotation', () => {
     expect(decodeURIComponent(css)).toContain('width="30" height="30" viewBox="-3 -3 30 30"');
     expect(css).toContain('") 15 1,');
     expect(() => bakeCursor(offset, { size: 128, angle: Math.PI / 4 })).toThrow(RangeError);
-    // A quarter turn lands on the box's edge, which the image already holds.
-    expect(decodeURIComponent(bakeCursor({ ...offset, hotspot: [12, 0] }, { angle: Math.PI / 2 }))).toContain('width="24"');
+    // A quarter turn lands on the box's far edge, past the last pixel: one pixel of padding holds it.
+    const edge = bakeCursor({ ...offset, hotspot: [12, 0] }, { angle: Math.PI / 2 });
+    expect(decodeURIComponent(edge)).toContain('width="26"');
+    expect(edge).toContain('") 25 13,');
+  });
+
+  it('turns a glyph whose stray arc SVG leaves out, and emits no such arc for Chromium to cap as a dot', () => {
+    const glyph: CursorGlyph = {
+      box: 24, hotspot: [12, 12],
+      paths: [{ role: 'ink', d: 'M 10 10 L 14 10 L 12 14 Z' }, { role: 'stroke', d: 'M 1 1 A 3 3 0 0 1 1 1', width: 2 }],
+    };
+    const svg = decodeURIComponent(bakeCursor(glyph, { angle: Math.PI / 2 }));
+    expect(svg).toContain('d="M 1 1"');
+    expect(svg).not.toContain('A 3 3');
+    // A path with no such arc is emitted as written.
+    expect(decodeURIComponent(bakeCursor(ARROW))).toContain('d="M 12 4 L 12 20"');
   });
 
   it('quantizes to 22.5 degrees', () => {
@@ -226,6 +268,28 @@ it.each([
   expect(bakeCursor(PENCIL, { fallback })).toContain(fallback);
 });
 
+describe('a comment the end of a fallback leaves open', () => {
+  it.each([
+    ['crosshair /* x', 'crosshair /* x*/'],
+    ['crosshair /* x *', 'crosshair /* x **/'],
+    ['crosshair /*/', 'crosshair /*/*/'],
+    ['url(a.png), crosshair/*', 'url(a.png), crosshair/**/'],
+    ['crosshair /* closed */', 'crosshair /* closed */'],
+  ])('ends there as CSS reads it, and is closed in the value baked from %j', (fallback, baked) => {
+    expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${baked}`)).toBe(true);
+  });
+
+  it('is blank alone, and leaves no keyword after an image', () => {
+    expect(bakeCursor(PENCIL, { fallback: '/*' })).toMatch(/, default$/);
+    expect(bakeCursor(PENCIL, { fallback: '/* crosshair' })).toMatch(/, default$/);
+    expect(() => bakeCursor(PENCIL, { fallback: 'url(a.png), /* crosshair' })).toThrow(RangeError);
+  });
+
+  it('does not open inside a string', () => {
+    expect(bakeCursor(PENCIL, { fallback: 'url("a/*b.png"), crosshair' }).endsWith(', url("a/*b.png"), crosshair')).toBe(true);
+  });
+});
+
 it.each([
   '\\70\r\nointer',
   'url(icon\\2E png), pointer',
@@ -250,6 +314,9 @@ describe('math in a fallback', () => {
     ['calc(1, 2)', false], ['clamp(1, 2, 3)', true], ['clamp(1, 2)', false], ['min(1, 2, 3)', true], ['pow(2)', false],
     ['round(up, 2.5)', true], ['round(up 2.5)', false], ['mod(5, 2x)', false], ['sin(45deg)', true], ['asin(1)', false],
     ['sin(asin(1))', true], ['sign(-2px)', true], ['(2)', false], ['2px', false],
+    ['calc(1px * 2px / 1px / 1px)', true], ['calc(4 / 2x * 1x)', true], ['calc(1x * 1x)', false],
+    ['calc(1px * 1px + 1px)', false], ['sqrt(1px * 1px)', false], ['calc(1px * 1px / (2px * 1px))', true],
+    ['sign(1px * 1px)', true], ['sin(1deg * 1deg / 1deg)', true], ['sin(1deg * 1deg)', false],
   ])('takes a hotspot of %s: %s', (x, ok) => {
     expect(taken(`url(cursor.png) ${x} 4, crosshair`)).toBe(ok);
     expect(taken(`url(cursor.png) 4 ${x}, crosshair`)).toBe(ok);
@@ -259,6 +326,8 @@ describe('math in a fallback', () => {
     ['calc(1x + 1)', false], ['calc(1x + 1dppx)', true], ['calc(2 * 1x)', true], ['calc(1x * 1x)', false],
     ['calc(2x / 2)', true], ['calc(2x / 2x)', false], ['calc(1dppx +)', false], ['max(1x, 96dpi)', true],
     ['max(1x, 2)', false], ['round(1.5x)', false], ['round(1.5x, 1x)', true], ['-1x', false], ['2', false], ['calc(2)', false],
+    ['calc(1x * 1x / 1x)', true], ['calc(1 / (1 / 1x))', true], ['calc(4 / 2x)', false], ['calc(1x * 1px / 1px)', true],
+    ['max(1x * 1x / 1x, 2x)', true], ['max(1x * 1x, 2x)', false],
   ])('takes an image-set resolution of %s: %s', (resolution, ok) => {
     for (const option of [resolution, `${resolution} type("image/png")`, `type("image/png") ${resolution}`]) {
       expect(taken(`image-set(url("a.png") ${option}), crosshair`)).toBe(ok);

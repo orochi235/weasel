@@ -210,6 +210,28 @@ describe('useTools hotkeyEngaged', () => {
     act(() => { ctx.pushHotkey('b'); });
     expect(one.hotkeyEngaged).toBe('a');
   });
+
+  it('reports the whole hotkey stack the dispatcher walks, held entries of any slot, and again when a lower hold changes', () => {
+    let tools!: ToolsApi<unknown>;
+    let ctx!: ActiveToolContextValue;
+    function Host(): null {
+      tools = useTools({ registry: { a, b } });
+      ctx = useActiveToolContext();
+      return null;
+    }
+    render(<ActiveToolContextProvider><Host /></ActiveToolContextProvider>);
+    act(() => { ctx.pushHotkey('b'); });
+    act(() => { ctx.pushHotkey('a'); });
+    act(() => { ctx.pushHotkey('ambient-hand'); });
+    expect(tools.hotkeyStack).toEqual(['b', 'a', 'ambient-hand']);
+    expect(tools.hotkeyEngaged).toBe('a');
+    const before = tools;
+    act(() => { ctx.popHotkey('b'); });
+    expect(tools.hotkeyStack).toEqual(['a', 'ambient-hand']);
+    // The newest hold is unchanged, and the api is still a new one, so `onToolsCreated` reports the lower change.
+    expect(tools.hotkeyEngaged).toBe('a');
+    expect(tools).not.toBe(before);
+  });
 });
 
 describe('useTools routedNow', () => {

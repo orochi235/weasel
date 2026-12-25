@@ -250,6 +250,11 @@ export interface PrebundleOptions {
   readonly servedFiles?: readonly string[];
   /** Re-bundles when a bundled file changes. A test runner's server has no restart to give it, so it passes `false`. */
   readonly watch?: boolean;
+  /**
+   * Bundles nothing and serves every package from source, as `WEASEL_DEV_SOURCE=1` does. A server whose own
+   * transform has to see package source passes `true`: the bundles are built by the optimizer's plugins, never its.
+   */
+  readonly fromSource?: boolean;
 }
 
 /** The trees served from source and the story trees whose packages are bundled, as `env` asks. */
@@ -272,10 +277,10 @@ export function storyServing(
  * source, with every package that depends on it.
  *
  * A saved package file re-bundles and reloads the page, in a few seconds rather than an HMR
- * patch. `WEASEL_DEV_SOURCE=1` serves the packages file by file again, with HMR.
+ * patch. `WEASEL_DEV_SOURCE=1`, or `fromSource`, serves the packages file by file again, with HMR.
  */
 export function prebundleWorkspace(repoRoot: string, ownDirs: string[], options: PrebundleOptions = {}): Plugin {
-  const off = process.env.WEASEL_DEV_SOURCE === '1';
+  const off = options.fromSource === true || process.env.WEASEL_DEV_SOURCE === '1';
   const { sourceDirs, storyTrees } = storyServing(ownDirs, options.storyTrees ?? []);
   const read = sourceFilter((options.stories ?? false) || storyTrees.length > 0);
   const input = sourceFilter((options.stories ?? false) || storyTrees.length > 0, BUNDLED_FILE);

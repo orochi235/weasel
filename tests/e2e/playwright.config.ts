@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { pickSuitePort } from '../../scripts/lib/suitePort.ts';
+import { VITE_CACHE_ENV, suiteCacheDir } from '../../scripts/lib/e2e-vite-cache.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../..');
@@ -27,9 +28,11 @@ export default defineConfig({
     // an extra copy on exactly this port instead, leaving a developer's dev
     // server alone.
     // WEASEL_UNWATCHED keeps a late file event from restarting the server mid-test.
-    env: { WAKE_EXTRA: String(port), WEASEL_UNWATCHED: '1' },
+    // The optimizer cache is this run's own, removed by the teardown.
+    env: { WAKE_EXTRA: String(port), WEASEL_UNWATCHED: '1', [VITE_CACHE_ENV]: suiteCacheDir(repoRoot, 'site', port) },
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },
+  globalTeardown: resolve(repoRoot, 'scripts/lib/e2e-vite-cache.ts'),
   retries: 0,
 });

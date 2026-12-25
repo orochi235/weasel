@@ -87,15 +87,15 @@ type See = (x: number, y: number) => void;
 /** The angles, about an arc's center, where a visitor's measure can peak. */
 type Extrema = (x: number, y: number) => readonly number[];
 
-/** Visits the extrema of the circular arc from `(cx, cy)`, then its end. `arc` is one group of an `A`'s arguments. */
-function walkArc(d: string, cx: number, cy: number, arc: readonly number[], see: See, extrema: Extrema): void {
+/** Visits the extrema of the circular arc from `(cx, cy)`, then its end. `arc` is one group of an `A`'s arguments, its
+ *  end not `(cx, cy)`: SVG omits an arc whose ends meet. */
+function walkArc(cx: number, cy: number, arc: readonly number[], see: See, extrema: Extrema): void {
   const [rx, ry, , largeArc, sweep, x, y] = arc as [number, number, number, number, number, number, number];
-  // A zero radius draws a line to the arc's end, and an arc ending where it starts has no extent.
-  if (rx === 0 || ry === 0 || (x === cx && y === cy)) {
+  // A zero radius draws a line to the arc's end.
+  if (rx === 0 || ry === 0) {
     see(x, y);
     return;
   }
-  if (Math.abs(rx) !== Math.abs(ry)) throw new Error(`cursor glyph path has an elliptical arc (${rx} by ${ry}): ${d}`);
   const dx = x - cx;
   const dy = y - cy;
   const half = Math.hypot(dx, dy) / 2;
@@ -104,6 +104,7 @@ function walkArc(d: string, cx: number, cy: number, arc: readonly number[], see:
   // Centre sits off the chord midpoint by this much, perpendicular to it.
   const off = Math.sqrt(Math.max(0, r * r - half * half));
   const sign = largeArc === sweep ? -1 : 1;
+  // Ends a few subnormals apart can have a chord that rounds to 0.
   const ux = half > 0 ? -dy / (half * 2) : 0;
   const uy = half > 0 ? dx / (half * 2) : 0;
   const ox = (cx + x) / 2 + sign * off * ux;
@@ -119,33 +120,47 @@ function walkArc(d: string, cx: number, cy: number, arc: readonly number[], see:
   see(x, y);
 }
 
-/** Visits what a path paints: the endpoints and requested extrema of every segment. A move alone paints nothing. */
+/** Visits what a path paints: the endpoints and requested extrema of every segment that draws. A point is visited
+ *  only once a segment leaves it, so a move alone, or a move followed only by arcs SVG omits, paints nothing. */
 function walk(d: string, see: See, extrema: Extrema): void {
   let cx = 0;
   let cy = 0;
   let sx = 0;
   let sy = 0;
+  // Whether the current point is still unvisited, nothing yet drawn from it.
+  let pending = false;
+  const leave = (): void => {
+    if (pending) see(cx, cy);
+    pending = false;
+  };
   for (const { cmd, args } of readCursorPath(d)) {
-    if (cmd === 'M') {
-      [sx, sy] = args as [number, number];
-      cx = sx;
-      cy = sy;
-      if (args.length === 2) continue;
-    }
-    // Every other command draws from here, a close included: its round cap paints even with no length.
-    see(cx, cy);
     if (cmd === 'Z') {
+      // A close draws from here even with no length: its round cap paints.
+      leave();
       cx = sx;
       cy = sy;
     } else if (cmd === 'A') {
       for (let i = 0; i + 7 <= args.length; i += 7) {
         const arc = args.slice(i, i + 7);
-        walkArc(d, cx, cy, arc, see, extrema);
-        [cx, cy] = arc.slice(5) as [number, number];
+        const [x, y] = arc.slice(5) as [number, number];
+        if (x === cx && y === cy) continue;
+        leave();
+        walkArc(cx, cy, arc, see, extrema);
+        cx = x;
+        cy = y;
       }
     } else {
-      // Pairs past a move's first are lines.
-      for (let i = cmd === 'M' ? 2 : 0; i + 2 <= args.length; i += 2) {
+      // A move's first pair moves; every pair after it, and every `L` pair, is a line.
+      let i = 0;
+      if (cmd === 'M') {
+        [sx, sy] = args as [number, number];
+        cx = sx;
+        cy = sy;
+        pending = true;
+        i = 2;
+      }
+      for (; i + 2 <= args.length; i += 2) {
+        leave();
         [cx, cy] = args.slice(i, i + 2) as [number, number];
         see(cx, cy);
       }
@@ -154,7 +169,7 @@ function walk(d: string, see: See, extrema: Extrema): void {
 }
 
 /** Slack for authored decimals: a ring drawn flush with the edge, as `brush` is, fits rather than failing on rounding, which a half-circle's center picks up at 1e-7. */
-const FIT_EPSILON = 1e-6;
+export const FIT_EPSILON = 1e-6;
 
 /** How far a path's paint reaches past its geometry: its halo, or a halo-less detail's own half width. */
 function reach(p: CursorPath): number {

@@ -2,7 +2,7 @@
  * Property tests of menu placement on whole-pixel layouts: a menu, a submenu, and a button's menu land inside the
  * viewport whenever they fit in it, on any anchor, row, or button, the ones past an edge included; each takes its
  * first side whenever that side fits; a menu larger than the viewport pins to its near edge; and `'rtl'` places
- * as `'ltr'` does in a mirrored viewport.
+ * as `'ltr'` does in a mirrored viewport whenever the menu fits in it, on neither side of its anchor included.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -45,9 +45,8 @@ describe('placeMenu', () => {
       const forward = d === 'ltr' ? a.x >= b.x && a.x + s.width <= b.x + b.width : a.x <= b.x + b.width && a.x - s.width >= b.x;
       if (forward) { expect(p.x).toBe(d === 'ltr' ? a.x : a.x - s.width); t.count('forward'); }
       if (a.y >= b.y && a.y + s.height <= b.y + b.height) expect(p.y).toBe(a.y);
-      // Which edge an rtl menu favors when it fits on neither side is open (docs/unruled.md).
-      const either = a.x - s.width >= b.x && a.x <= b.x + b.width || a.x >= b.x && a.x + s.width <= b.x + b.width;
-      if (either) expect(-(placeMenu(s, { x: -a.x, y: a.y }, mirrorRect(b), d === 'ltr' ? 'rtl' : 'ltr').x + s.width) + 0).toBe(p.x + 0);
+      // Which edge an rtl menu wider than the viewport favors is open (docs/unruled.md).
+      if (s.width <= b.width) expect(-(placeMenu(s, { x: -a.x, y: a.y }, mirrorRect(b), d === 'ltr' ? 'rtl' : 'ltr').x + s.width) + 0).toBe(p.x + 0);
     }), runs(RUNS));
     t.atLeast('fits x', RUNS / 6);
     t.atLeast('fits y', RUNS / 6);
@@ -65,8 +64,7 @@ describe('placeSubmenu', () => {
       const forward = d === 'ltr' ? after >= b.x && after + s.width <= b.x + b.width : row.x <= b.x + b.width && row.x - s.width >= b.x;
       if (forward) { expect(p.x).toBe(d === 'ltr' ? after : row.x - s.width); t.count('forward'); }
       if (row.y >= b.y && row.y + s.height <= b.y + b.height) expect(p.y).toBe(row.y);
-      const either = row.x - s.width >= b.x && row.x <= b.x + b.width || after >= b.x && after + s.width <= b.x + b.width;
-      if (either) expect(-(placeSubmenu(s, mirrorRect(row), mirrorRect(b), d === 'ltr' ? 'rtl' : 'ltr').x + s.width) + 0).toBe(p.x + 0);
+      if (s.width <= b.width) expect(-(placeSubmenu(s, mirrorRect(row), mirrorRect(b), d === 'ltr' ? 'rtl' : 'ltr').x + s.width) + 0).toBe(p.x + 0);
     }), runs(RUNS));
     t.atLeast('fits x', RUNS / 6);
     t.atLeast('forward', RUNS / 25);
@@ -91,9 +89,15 @@ describe('placeMenuUnder', () => {
         if (sd === 'right') expect(p.x).toBe(under.x + under.width);
         if (sd === 'left') expect(p.x).toBe(under.x - s.width);
       }
+      if ((sd === 'top' || sd === 'bottom') && s.width <= b.width) {
+        const m = placeMenuUnder(s, mirrorRect(under), mirrorRect(b), sd, d === 'ltr' ? 'rtl' : 'ltr');
+        expect(-(m.x + s.width) + 0).toBe(p.x + 0);
+        t.count('mirrored');
+      }
     }), runs(RUNS));
     t.atLeast('fits x', RUNS / 6);
     t.atLeast('fits y', RUNS / 6);
     for (const sd of ['top', 'bottom', 'left', 'right']) t.atLeast(`on ${sd}`, RUNS / 100);
+    t.atLeast('mirrored', RUNS / 6);
   }, timeoutFor(RUNS, 1));
 });

@@ -187,7 +187,9 @@ the glyph; a glyph with no slot throws. `placeCursorPath(d, k, dx, dy)` is the p
 
 - **Size limit.** `bakeCursor` throws a `RangeError` past `CURSOR_MAX_CSS_PX` (128), rather than emit a cursor
   the browser would drop silently. Sizes are in CSS px; the hotspot is scaled to integer CSS px. The image grows by
-  whole pixels to hold a chrome-weight halo or a hotspot outside the box, and the limit is on the grown image.
+  whole pixels to hold all of the glyph's paint, halos included, at the line weight it is drawn at, and a pixel for
+  the hotspot, numbered 0 to the width less one, so a hotspot on or past the box's far edge adds one. The limit is
+  on the grown image.
 - **Rotation steps.** A baked angle is quantized to `CURSOR_ANGLE_STEPS` (16, so 22.5°) and turned about the
   box center in a viewBox that does not grow. Fewer steps snap visibly against a rotating selection; more grow
   the cache for nothing. A turn that would carry paint out of the box throws.

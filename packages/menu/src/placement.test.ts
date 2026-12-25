@@ -15,6 +15,12 @@ describe('placeMenu', () => {
     expect(placeMenu(size, { x: 300, y: 100 }, bounds, 'rtl')).toEqual({ x: 100, y: 100 });
     expect(placeMenu(size, { x: 100, y: 100 }, bounds, 'rtl')).toEqual({ x: 100, y: 100 });
   });
+  it('under rtl slides to the left edge when neither side fits, as ltr slides to the right one', () => {
+    const narrow = { x: 0, y: 0, width: 300, height: 600 };
+    expect(placeMenu({ width: 200, height: 50 }, { x: 150, y: 0 }, narrow).x).toBe(100);
+    expect(placeMenu({ width: 200, height: 50 }, { x: 150, y: 0 }, narrow, 'rtl').x).toBe(0);
+    expect(placeMenuUnder({ width: 200, height: 50 }, { x: 140, y: 0, width: 20, height: 10 }, narrow, 'bottom', 'rtl').x).toBe(0);
+  });
   it('under rtl pins a menu wider than the bounds to the left edge when the anchor is past the right', () => {
     const narrow = { x: 0, y: 0, width: 100, height: 600 };
     expect(placeMenu({ width: 150, height: 50 }, { x: 200, y: 0 }, narrow, 'rtl').x).toBe(0);

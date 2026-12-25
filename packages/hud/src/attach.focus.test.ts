@@ -97,6 +97,28 @@ describe('focus from the pointer', () => {
     expect(hud.focusVisible).toBe(false);
   });
 
+  it('tells the widget a press focused it, and tells it nothing of the kind for hud.focus', () => {
+    const how = vi.fn();
+    const a = box('a', 0, [], { onFocusChange: how });
+    hud.add(a.w);
+    press(el, 5, 5);
+    expect(how).toHaveBeenLastCalledWith(true, { pointer: true });
+    hud.focus(null);
+    hud.focus(a.w);
+    expect(how).toHaveBeenLastCalledWith(true);
+  });
+
+  it('leaves a list unscrolled when a press on one of its visible rows focuses it', () => {
+    const rowsOf = Array.from({ length: 8 }, (_, i) => ({ id: `r${i}`, label: `Row ${i}`, selected: i === 7 }));
+    const l = hud.list({ id: 'l', x: 0, y: 0, width: 100, height: 40, rows: rowsOf, selectionMode: 'single', onActivate: () => {} });
+    press(el, 5, 5);
+    expect(hud.focused).toBe(l);
+    expect(l.scrollTop).toBe(0);
+    hud.focus(null);
+    hud.focus(l);
+    expect(l.scrollTop).toBeGreaterThan(0);
+  });
+
   it('a press on empty canvas blurs', () => {
     const a = box('a', 0);
     hud.add(a.w);

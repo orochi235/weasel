@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createEmitter } from '@weasel-js/registry';
 import { createIconRegistry, type IconRegistry, type IconTable, type IconVariantLoader } from '../index';
 
 const IconRegistryContext = createContext<IconRegistry | null>(null);
@@ -18,38 +19,68 @@ function useOwnedRegistry(
   icons: IconRegistryProviderProps['icons'],
   variants: IconRegistryProviderProps['variants'],
 ): { registry: IconRegistry; held: IconRegistryProviderProps['icons'] } {
-  // The first tables register here so the first render can draw them; the effect below takes over their release.
-  const [{ registry, seed }] = useState(() => {
+  // The first tables register here so the first render can draw them; the effect below takes them over once,
+  // and the registry keeps no hold on them after that.
+  const [{ registry, takeSeed, holding }] = useState(() => {
     const created = createIconRegistry();
     if (variants) created.provideVariants(variants);
-    return { registry: created, seed: icons && { icons, release: created.add(icons) } };
+    let seed = icons && { icons, release: created.add(icons) };
+    return { registry: created, takeSeed: () => { const taken = seed; seed = undefined; return taken; }, holding: createHolding(icons) };
   });
-  // Which tables the registry holds, read on its own notices: an add or a release always sends one.
-  const holding = useRef(icons);
-  const readHeld = () => holding.current;
-  const held = useSyncExternalStore(registry.subscribe, readHeld, readHeld);
-  const seedTaken = useRef(false);
-  const provided = useRef(variants);
+  // Which tables the registry holds, announced by the effect that registers them: adding an empty list notifies no one.
+  const held = useSyncExternalStore(holding.subscribe, holding.get, holding.get);
   useEffect(() => {
+    const seed = takeSeed();
     let release: (() => void) | undefined;
-    if (!seedTaken.current) {
-      seedTaken.current = true;
-      if (seed && seed.icons === icons) release = seed.release;
-      else seed?.release();
-    }
-    holding.current = icons;
+    if (seed?.icons === icons) release = seed?.release;
+    else seed?.release();
     release ??= icons ? registry.add(icons) : undefined;
+    holding.set(icons);
     return () => {
-      holding.current = undefined;
+      holding.set(undefined);
       release?.();
     };
-  }, [registry, seed, icons]);
+  }, [registry, takeSeed, holding, icons]);
+  const provided = useRef(variants);
+  // Teardown waits a microtask: StrictMode's rehearsal and a new `variants` set up again at once and cancel it,
+  // so a load in flight survives them; a real unmount drops every variant, and a load in flight with it.
+  const teardown = useRef<{ cancelled: boolean } | null>(null);
+  const dropped = useRef(false);
   useEffect(() => {
-    if (provided.current === variants) return;
-    provided.current = variants;
-    registry.provideVariants(variants ?? {}, { replace: true });
+    if (teardown.current) teardown.current.cancelled = true;
+    teardown.current = null;
+    if (dropped.current || provided.current !== variants) {
+      dropped.current = false;
+      provided.current = variants;
+      registry.provideVariants(variants ?? {}, { replace: true });
+    }
+    return () => {
+      const pending = { cancelled: false };
+      teardown.current = pending;
+      queueMicrotask(() => {
+        if (pending.cancelled) return;
+        teardown.current = null;
+        dropped.current = true;
+        registry.provideVariants({}, { replace: true });
+      });
+    };
   }, [registry, variants]);
   return { registry, held };
+}
+
+/** A value read through `useSyncExternalStore`, told to its readers whenever it is set to another. */
+function createHolding<T>(initial: T) {
+  const readers = createEmitter();
+  let value = initial;
+  return {
+    get: () => value,
+    set(next: T) {
+      if (Object.is(next, value)) return;
+      value = next;
+      readers.emit();
+    },
+    subscribe: readers.subscribe,
+  };
 }
 
 /** Holds one icon registry for everything below it. */

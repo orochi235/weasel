@@ -9,6 +9,10 @@ export interface ActionState {
   active: boolean | undefined;
   /** Why it cannot run, when it says — an `ActionDisabledReason`. */
   disabledReason?: string;
+  /** Set when it cannot run because its declared eligibility rejects the scope it would run in, rather than because
+   *  its `enabled` predicate said no: the same scope the verdict was reached in, so a reader needs to ask nothing
+   *  again to say which. */
+  ineligible?: true;
 }
 
 const noSubscribe = (): (() => void) => () => {};
@@ -31,14 +35,14 @@ export function useActionStates(items: readonly ActionItem[]): ActionState[] {
   const read = (item: ActionItem): ActionState => {
     const deps = itemDepsFor(item, scope, depReg);
     const active = checkActive(item.action, deps, item.params);
-    if (!itemEligibleFor(item, scope, depReg)) return { disabled: true, active };
+    if (!itemEligibleFor(item, scope, depReg)) return { disabled: true, active, ineligible: true };
     const { enabled, reason } = itemEnabledFor(item, deps);
     return { disabled: !enabled, active, ...(reason !== undefined ? { disabledReason: reason } : {}) };
   };
   // The snapshot is what the chrome shows, so a notice that changes none of
   // it costs no render.
-  const key = (state: ActionState): [boolean, boolean | null, string | null] =>
-    [state.disabled, state.active ?? null, state.disabledReason ?? null];
+  const key = (state: ActionState): [boolean, boolean | null, string | null, boolean] =>
+    [state.disabled, state.active ?? null, state.disabledReason ?? null, state.ineligible === true];
   const states = (): string => JSON.stringify(items.map((item) => key(read(item))));
   const subscribe = useCallback((listener: () => void) => {
     const deps = (depReg?.subscribe ?? noSubscribe)(listener);

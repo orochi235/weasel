@@ -92,7 +92,8 @@ Three dev pages are hash routes beside the editor, each loaded only when opened 
 `LabShell` (`src/dev/DevShell.tsx`): `#/dev/toolkits` (Toolkit Builder), `#/dev/registry` (Bundle Inspector), and
 `#/dev/assets` (Assets). They have no `EditorShell`, so `main.tsx` gives them a `WeaselProvider` and `DEV_DEVTOOLS`.
 Debug › `debug.open` opens one in a new tab. Setting `WEASEL_CALLBACK_SOURCE=1` before `npm run dev:draw` adds source
-links to the dev inspector's callback rows; it rewrites every module on every transform, so it is off by default.
+links to the dev inspector's callback rows; it rewrites every module on every transform, and turns off the workspace
+prebundling so the packages' modules reach that transform too, so it is off by default.
 
 `apps/draw/examples/` holds one SVG per feature, to open with File › Open: each lays out the cases the feature acts
 on, labeled with what to try. `apps/draw/tests-e2e/` holds its Playwright specs.

@@ -159,6 +159,39 @@ describe('<TokenLayer>', () => {
     expect(screen.getByRole('button', { name: 'Reset brand-ink' })).toBeInTheDocument();
   });
 
+  it("edits only the shown branch of a pin the draft inherits, leaving the parent's other branch to show", () => {
+    const parent = { ...tiny, pins: { 'brand-ink': { by: 'mode', dark: { value: '#111111', type: 'color' }, light: { value: '#eeeeee', type: 'color' } } } } as ThemeDefinition;
+    const leaf = { name: 'leaf', extends: 'tiny' } as ThemeDefinition;
+    const onChange = renderLayer('pins', leaf, [], { mode: 'dark' }, lookupOf(parent, leaf));
+    fireEvent.change(screen.getByRole('textbox', { name: 'brand-ink value' }), { target: { value: '#222222' } });
+    expect(nextDef(onChange).pins?.['brand-ink']).toEqual({ by: 'mode', dark: { value: '#222222', type: 'color' } });
+  });
+
+  it('edits only the shown branch of a nested mode and density pin the draft inherits', () => {
+    const nested = { by: 'mode', dark: { by: 'density', compact: { value: '#111111', type: 'color' }, comfortable: { value: '#121212', type: 'color' } }, light: { value: '#eeeeee', type: 'color' } };
+    const parent = { ...tiny, pins: { 'brand-ink': nested } } as unknown as ThemeDefinition;
+    const leaf = { name: 'leaf', extends: 'tiny' } as ThemeDefinition;
+    const onChange = renderLayer('pins', leaf, [], { mode: 'dark', density: 'compact' }, lookupOf(parent, leaf));
+    fireEvent.change(screen.getByRole('textbox', { name: 'brand-ink value' }), { target: { value: '#222222' } });
+    expect(nextDef(onChange).pins?.['brand-ink']).toEqual({ by: 'mode', dark: { by: 'density', compact: { value: '#222222', type: 'color' } } });
+  });
+
+  it('fills the shown branch of a child pin holding only the other mode, from the parent\'s structure', () => {
+    const parent = { ...tiny, pins: { 'brand-ink': { by: 'mode', dark: { value: '#111111', type: 'color' }, light: { value: '#eeeeee', type: 'color' } } } } as ThemeDefinition;
+    const leaf = { name: 'leaf', extends: 'tiny', pins: { 'brand-ink': { by: 'mode', light: { value: '#dddddd', type: 'color' } } } } as ThemeDefinition;
+    const onChange = renderLayer('pins', leaf, [], { mode: 'dark' }, lookupOf(parent, leaf));
+    fireEvent.change(screen.getByRole('textbox', { name: 'brand-ink value' }), { target: { value: '#222222' } });
+    expect(nextDef(onChange).pins?.['brand-ink']).toEqual({ by: 'mode', light: { value: '#dddddd', type: 'color' }, dark: { value: '#222222', type: 'color' } });
+  });
+
+  it('offers no reset in Components for a pin the parent holds over a generated token', () => {
+    const parent = { ...tiny, pins: { 'panel-border-style': { value: 'dashed', type: 'string' } } } as ThemeDefinition;
+    const leaf = { name: 'leaf', extends: 'tiny' } as ThemeDefinition;
+    renderLayer('components', leaf, [], { mode: 'dark' }, lookupOf(parent, leaf));
+    expect(screen.getByRole('textbox', { name: 'panel-border-style value' })).toHaveValue('dashed');
+    expect(screen.queryByRole('button', { name: 'Reset panel-border-style' })).toBeNull();
+  });
+
   it('edits only the branch of a by-axis seed the row shows', () => {
     const def = { ...tiny, seeds: { unit: { by: 'mode', dark: 4, light: 6 } } } as ThemeDefinition;
     const onChange = renderLayer('seeds', def);
@@ -179,6 +212,40 @@ describe('<TokenLayer>', () => {
     try {
       renderLayer('pins', tiny, ['brand-ink']);
       expect(scrollIntoView).toHaveBeenCalled();
+    } finally {
+      proto.scrollIntoView = had;
+    }
+  });
+
+  it('opens a folded section to reach the token a jump names, again after it is folded again, and not on an edit', () => {
+    const scrollIntoView = vi.fn();
+    const proto = Element.prototype as unknown as { scrollIntoView?: () => void };
+    const had = proto.scrollIntoView;
+    proto.scrollIntoView = scrollIntoView;
+    try {
+      const layer = (highlight: readonly string[], def: ThemeDefinition = tiny) => (
+        <TokenLayer layer="pins" draft={def} result={derive(def, { mode: 'dark' }, lookupOf(def))} merged={mergeChain(def, lookupOf(def))} selection={{ mode: 'dark' }} highlight={highlight} onChange={vi.fn()} />
+      );
+      const none: readonly string[] = [];
+      const { rerender } = renderWithIcons(layer(none));
+      const fold = () => fireEvent.click(screen.getByRole('button', { name: 'Color' }));
+      const row = () => screen.queryByRole('textbox', { name: 'brand-ink value' });
+      fold();
+      expect(row()).toBeNull();
+      const jump = ['brand-ink'];
+      rerender(layer(jump));
+      expect(row()).toBeInTheDocument();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      fold();
+      expect(row()).toBeNull();
+      // An edit, the jump unchanged, leaves the section folded.
+      const edited = { ...tiny, pins: { 'brand-ink': { value: '#654321', type: 'color' } } } as ThemeDefinition;
+      rerender(layer(jump, edited));
+      rerender(layer(jump, tiny));
+      expect(row()).toBeNull();
+      rerender(layer(['brand-ink']));
+      expect(row()).toBeInTheDocument();
+      expect(scrollIntoView).toHaveBeenCalledTimes(2);
     } finally {
       proto.scrollIntoView = had;
     }

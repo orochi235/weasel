@@ -127,6 +127,7 @@ lives there ([§5.10](10-input-scopes.md#the-active-tool-in-a-tree)).
 | `routed` | The tool input routes to and whose cursor shows: the newest held tool the active mode allows, else the active tool if the mode allows it, else `null`. |
 | `routedNow()` | `routed` as it is at the call: a `setActive` or a mode change earlier in the same event shows here. |
 | `hotkeyEngaged` | The newest tool of this registry on the hotkey stack, or `null`. |
+| `hotkeyStack` | Every held tool id, oldest first, as the dispatcher walks it, of any slot and not narrowed to this registry. |
 | `engageHotkey(id)` | Pushes a hold of `id`. Throws for an id not in `registry`. |
 | `disengageHotkey()` | Releases the newest hold this api made; with none, releases nothing, so a tool held on its key stays held. |
 | `ambient` | Every always-on entry, in registration order. |

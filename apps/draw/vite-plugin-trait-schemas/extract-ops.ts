@@ -3,7 +3,9 @@
  * exports, followed through its re-exports. The args object's type is resolved
  * through the checker, so an args type declared in another file is found too.
  * Args types that can't be resolved emit an empty `params` list rather than
- * throwing.
+ * throwing. Parameters after the args object are listed apart, by their own
+ * names, so a callback such as `createArrangeOp`'s `compute` does not read as
+ * a key of the args.
  */
 import {
   Node,
@@ -29,6 +31,7 @@ export function extractOps(project: Project, repoRoot: string): Record<string, O
     out[name] = {
       id: name,
       params: paramsOf(fn),
+      trailingParams: trailingParamsOf(fn),
       returnType: returnTypeOf(fn),
       jsdoc: readJsDoc(fn),
       source: srcRef(fn, repoRoot),
@@ -59,4 +62,27 @@ function paramsOf(fn: FunctionDeclaration): readonly PropertyDescriptor[] {
     }
   }
   return [];
+}
+
+/** Each parameter after the first, as a factory's signature declares it, its doc from the factory's `@param` tag. */
+function trailingParamsOf(fn: FunctionDeclaration): readonly PropertyDescriptor[] {
+  const tagged = new Map<string, string>();
+  for (const tag of fn.getJsDocs().flatMap((d) => d.getTags())) {
+    if (!Node.isJSDocParameterTag(tag)) continue;
+    const text = tag.getCommentText()?.trim();
+    if (text) tagged.set(tag.getName(), text);
+  }
+  return fn.getParameters().slice(1).map((param) => {
+    const name = param.getName();
+    const typeNode = param.getTypeNode();
+    const init = param.getInitializer();
+    const doc = tagged.get(name);
+    return {
+      name,
+      type: typeNode ? typeNode.getText() : param.getType().getText(param),
+      optional: param.isOptional(),
+      ...(init ? { defaultLiteral: init.getText() } : {}),
+      ...(doc ? { doc } : {}),
+    };
+  });
 }

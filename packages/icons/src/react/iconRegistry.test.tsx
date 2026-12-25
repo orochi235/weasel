@@ -2,8 +2,8 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import { StrictMode, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { IconTable } from '../index';
-import { IconRegistryProvider, useIconGlyph, useIconVariant } from '../react';
+import type { IconRegistry, IconTable, IconVariantModule } from '../index';
+import { IconRegistryProvider, useIconGlyph, useIconRegistry, useIconVariant } from '../react';
 
 const core: IconTable = {
   namespace: 'core', owner: '@weasel-js/core',
@@ -139,6 +139,51 @@ describe('icon registry provider', () => {
     await waitFor(() => expect(container.textContent).toBe('loaded <path d="r"/>'));
     await act(async () => rerender(tree({ all: loader })));
     expect(container.textContent).toBe('unknown none');
+  });
+
+  it('registers nothing from a variant load still in flight when it unmounts', async () => {
+    let resolve: (mod: IconVariantModule) => void = () => {};
+    const loader = vi.fn(() => new Promise<IconVariantModule>((r) => { resolve = r; }));
+    let registry: IconRegistry | null = null;
+    function Probe() {
+      registry = useIconRegistry();
+      useIconVariant('all');
+      return null;
+    }
+    const { unmount } = render(<IconRegistryProvider icons={core} variants={{ all: loader }}><Probe /></IconRegistryProvider>);
+    await waitFor(() => expect(loader).toHaveBeenCalledTimes(1));
+    unmount();
+    await act(async () => resolve({ default: [more] }));
+    expect(registry!.get('core:redo')).toBeUndefined();
+    expect(registry!.variantState('all')).toBe('unknown');
+  });
+
+  it('releases the tables a variant loaded when it unmounts', async () => {
+    let registry: IconRegistry | null = null;
+    function Probe() {
+      registry = useIconRegistry();
+      useIconVariant('all');
+      return null;
+    }
+    const { unmount } = render(
+      <IconRegistryProvider icons={core} variants={{ all: async () => ({ default: [more] }) }}><Probe /></IconRegistryProvider>,
+    );
+    await waitFor(() => expect(registry!.variantState('all')).toBe('loaded'));
+    expect(registry!.get('core:redo')).toBeDefined();
+    unmount();
+    await act(async () => {});
+    expect(registry!.get('core:redo')).toBeUndefined();
+    expect(registry!.get('core:undo')).toBeUndefined();
+  });
+
+  it('loads a variant once under StrictMode, its rehearsal unmount dropping nothing', async () => {
+    const loader = vi.fn(async () => ({ default: [more] }));
+    function Probe() {
+      return <span>{useIconVariant('all').state}</span>;
+    }
+    render(<StrictMode><IconRegistryProvider icons={core} variants={{ all: loader }}><Probe /></IconRegistryProvider></StrictMode>);
+    await waitFor(() => expect(screen.getByText('loaded')).toBeTruthy());
+    expect(loader).toHaveBeenCalledTimes(1);
   });
 
   it('server-renders a glyph and a variant listing from the registry as it stands', () => {

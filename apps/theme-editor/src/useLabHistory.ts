@@ -1,4 +1,4 @@
-import { createHistory, createSwapOp, type History, type SwapArgs } from '@weasel-js/history';
+import { createHistory, createSwapOp, type History, type Journal, type SwapArgs } from '@weasel-js/history';
 import { deepEqual } from '@weasel-js/registry';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { type LabHistoryStore, type SavedLabHistory, useSavedLabHistory } from './historyStorage';
@@ -39,13 +39,19 @@ export interface LabHistory<T> {
   state: T;
   /** The state the history holds, which is what to persist: never a preview. */
   committed: T;
-  /** Replace the state. `key` groups a drag into one undo entry. Drops a preview. */
+  /** Replace the state. `key` groups a drag into one undo entry. Drops a preview, and commits an edit in flight as one
+   *  step ending on `next`. */
   update: (next: T, key: string, label?: string) => void;
   /** Draw `next` without entering history, as a color pick in flight does, until a commit, a cancel, an undo or redo,
    *  or any other write drops it. Nothing saves it. */
   preview: (next: T) => void;
   /** Drop the preview, so the committed state is drawn again, untouched. */
   cancelPreview: () => void;
+  /** A control's edit in flight (a slider drag's tick): drawn, and kept in a journal that is not a step, until
+   *  {@link update} commits it as one step or {@link cancelInput} takes it all back. Never persisted as the state. */
+  input: (next: T, key: string, label?: string) => void;
+  /** End an edit in flight with nothing kept: the state is exactly what it was before it began, and no step is left. */
+  cancelInput: () => void;
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
@@ -91,6 +97,12 @@ export function useLabHistory<T>(initial: T, store?: LabHistoryStore<T>): LabHis
   }, []);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [previewing, setPreviewing] = useState<{ readonly value: T } | null>(null);
+  // An edit in flight, and the state it began on: what is committed and what a save keeps while it runs.
+  const journal = useRef<{ readonly j: Journal; readonly base: T } | null>(null);
+  const committedHolder = useMemo(
+    () => ({ current: { get value() { return journal.current ? journal.current.base : holder.current.value; } } }),
+    [],
+  );
 
   useEffect(
     () =>
@@ -101,34 +113,69 @@ export function useLabHistory<T>(initial: T, store?: LabHistoryStore<T>): LabHis
       }),
     [history],
   );
-  useSavedLabHistory(history, holder, kept.current);
+  useSavedLabHistory(history, committedHolder, kept.current);
+
+  const swap = useCallback((next: T, label: string, key: string) => stateSwap(holder.current, { before: holder.current.value, after: next }, label, key), []);
+
+  const input = useCallback(
+    (next: T, key: string, label = key) => {
+      setPreviewing(null);
+      if (Object.is(holder.current.value, next)) return;
+      journal.current ??= { j: history.beginJournal({ label }), base: holder.current.value };
+      journal.current.j.applyOps([swap(next, label, key)], label);
+      rerender();
+    },
+    [history, swap],
+  );
+
+  const cancelInput = useCallback(() => {
+    const open = journal.current;
+    if (!open) return;
+    journal.current = null;
+    open.j.cancel();
+    rerender();
+  }, []);
 
   const update = useCallback(
     (next: T, key: string, label = key) => {
       setPreviewing(null);
+      const open = journal.current;
+      if (open) {
+        if (!Object.is(holder.current.value, next)) open.j.applyOps([swap(next, label, key)], label);
+        journal.current = null;
+        // A drag that ended where it began leaves no step.
+        if (Object.is(holder.current.value, open.base)) open.j.cancel();
+        else open.j.commit(label);
+        rerender();
+        return;
+      }
       if (Object.is(holder.current.value, next)) return;
-      history.apply(stateSwap(holder.current, { before: holder.current.value, after: next }, label, key), label);
+      history.apply(swap(next, label, key), label);
     },
-    [history],
+    [history, swap],
   );
 
   const preview = useCallback((next: T) => setPreviewing({ value: next }), []);
   const cancelPreview = useCallback(() => setPreviewing(null), []);
   const undo = useCallback(() => {
     setPreviewing(null);
+    cancelInput();
     history.undo();
-  }, [history]);
+  }, [history, cancelInput]);
   const redo = useCallback(() => {
     setPreviewing(null);
+    cancelInput();
     history.redo();
-  }, [history]);
+  }, [history, cancelInput]);
 
   return {
     state: previewing ? previewing.value : holder.current.value,
-    committed: holder.current.value,
+    committed: journal.current ? journal.current.base : holder.current.value,
     update,
     preview,
     cancelPreview,
+    input,
+    cancelInput,
     undo,
     redo,
     canUndo: history.canUndo(),

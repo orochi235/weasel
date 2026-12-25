@@ -45,6 +45,11 @@ describe('measureRowList', () => {
     expect(m.baseline).toBeCloseTo(5.5 + 10);
   });
 
+  it('carries each row\'s label text as it measured it, its white space collapsed', () => {
+    const m = measureRowList({ rows: [{ id: 'a', label: ' Layer    one ' }] }, UNBOUNDED, env);
+    expect(m.layout.rows[0]!.labelText).toBe('Layer one');
+  });
+
   it('lets the label fill what the leading and trailing parts leave', () => {
     const m = measureRowList({ rows }, exactly(200, 49), env);
     const [a, b] = m.layout.rows;
