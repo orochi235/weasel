@@ -23,6 +23,16 @@ describe('plainSamples', () => {
     expect(over).toEqual([]);
   }, 60_000);
 
+  it.each<[string, string, Ease | undefined]>([
+    ['#a600ff', '#de3bc6', undefined],
+    ['#c6ff64', '#5a240094', { linear: [-0.3986163472756743, 0.49111409299075603, 1.4521985730156304, -0.6036880232393741] }],
+    ['#65332b', '#37ae57', { linear: [-0.28994648978114124, 0.9856601806357503, 0.17873585708439355, 0.06907653491944077, 1.3858499169349672, 1.1995493108406663] }],
+    ['#690061', '#6853ff', { linear: [0.4128633232787251, 1.4897436548024416, 0.5235731689259411] }],
+  ])('follows a thin sliver where %s to %s and its blend meet the edge of the gamut apart', (a, b, ease) => {
+    const ramp: ColorRamp = { stops: [a, { offset: 1, color: b, ease }], interpolate: 'oklch', hue: 'longer' };
+    expect(worstApart(colorSampler({ stops: hexStops(ramp), interpolate: 'oklch' }), colorSampler(ramp), [], 20_000)).toBeLessThanOrEqual(2);
+  });
+
   it('finds a jump no break names, as where the gamut folds beside pure blue, and keeps it hard', () => {
     const ramp: ColorRamp = { stops: ['#ff0000', { offset: 1.7, color: '#0000ff', ease: 'easeOutElastic' }], interpolate: 'oklab' };
     const step = (t: number) => (t < 0.31234567 ? [0, 0, 0, 1] : [1, 1, 1, 1]) as [number, number, number, number];

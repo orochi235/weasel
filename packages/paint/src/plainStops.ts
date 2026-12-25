@@ -32,6 +32,8 @@ const MAX_DEPTH = 24;
 const NARROWEST = 1e-6;
 /** How near a jump is found, as a share of the span. */
 const JUMP_WIDTH = 1e-9;
+/** How near the edge of the gamut is found, as a share of the interval. */
+const EDGE_WIDTH = 1 / 1024;
 /** No ramp gets another round of stops once it has this many, or this many times those it began with. */
 const ENOUGH = 512;
 const ENOUGH_TIMES = 4;
@@ -96,6 +98,29 @@ function worstPlace(off: (u: number) => number, lo: number, hi: number): number 
   return atX > atY ? x : y;
 }
 
+/** Which channels of `color` are at an end of their range, as bits. */
+function clipped(color: Rgba): number {
+  let bits = 0;
+  for (let i = 0; i < 3; i++) bits |= (color[i]! <= SAME ? 1 : color[i]! >= 1 - SAME ? 2 : 0) << (2 * i);
+  return bits;
+}
+
+/** Each place between two of `probes` where `read` meets or leaves the edge of the gamut. The ramp and its blend turn
+ *  there, and not together, so they can part between probes that agree. */
+function edgesBetween(read: (u: number) => Rgba, probes: readonly Probe[]): number[] {
+  return probes.slice(1).flatMap((to, i) => {
+    const from = probes[i]!, start = clipped(from.color);
+    if (clipped(to.color) === start) return [];
+    let [lo, hi] = [from.u, to.u];
+    while (hi - lo > EDGE_WIDTH) {
+      const u = (lo + hi) / 2;
+      if (clipped(read(u)) === start) lo = u;
+      else hi = u;
+    }
+    return [hi];
+  });
+}
+
 /** What `read` gives at each place the blend is held to it, `u` of the way from `from` to `to`. */
 function probe(read: (u: number) => Rgba, from: Rgba, to: Rgba): Probe[] {
   let last: Probe = { u: 0, color: from };
@@ -126,9 +151,14 @@ function stopBetween(readAt: (t: number) => Rgba, blend: StopBlend, from: RampSa
     if (jump) return stop(jump.u, jump.before, jump.after);
   }
   const drawn = blend(from.after, to.before);
-  const strays = probes.map(({ u, color }, i) => (i === 0 || i === probes.length - 1 ? 0 : apart(drawn(u), color)));
+  const drawnProbes = probes.map(({ u }): Probe => ({ u, color: drawn(u) }));
+  const strays = probes.map(({ color }, i) => (i === 0 || i === probes.length - 1 ? 0 : apart(drawnProbes[i]!.color, color)));
   const most = Math.max(...strays);
-  if (most <= TOLERANCE) return null;
+  if (most <= TOLERANCE) {
+    const off = (u: number) => apart(drawn(u), read(u));
+    const edge = [...edgesBetween(read, probes), ...edgesBetween(drawn, drawnProbes)].find((u) => off(u) > TOLERANCE);
+    return edge === undefined ? null : stop(edge, read(edge));
+  }
   const middle = read(0.5);
   if (probes.every(({ color }) => apart(color, middle) <= TOLERANCE)) {
     from.after = to.before = middle;
