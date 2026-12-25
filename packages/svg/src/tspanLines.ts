@@ -10,6 +10,7 @@ import { trimNumber } from './transform';
 import { escapeText } from '@weasel-js/registry';
 import { breaksAttrs, splitAtBreaks } from './hardBreaks';
 import { holdsGlyphs } from './textWhitespace';
+import { runFromOf } from './runOpacityFrom';
 
 /**
  * How many lines a line-opening `<tspan>` steps down. A browser skips the
@@ -235,7 +236,7 @@ function sameStyle(a: StyledRun, b: StyledRun): boolean {
   const style = (run: StyledRun): string => JSON.stringify(
     Object.entries(run).filter(([k, v]) => k !== 'text' && v !== undefined).sort(([j], [k]) => (j < k ? -1 : 1)),
   );
-  return style(a) === style(b);
+  return style(a) === style(b) && JSON.stringify(runFromOf(a)) === JSON.stringify(runFromOf(b));
 }
 
 /**

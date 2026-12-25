@@ -19,6 +19,9 @@ import { getOwn } from '@weasel-js/registry';
 import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from './strokeOutlineSvg';
 import { fadeRun } from './fadePaint';
+import { paintOpacitiesFromOf } from './smilShapes';
+import { takeRunsFrom, withRunFrom } from './runOpacityFrom';
+import type { SvgAnimatedFrom } from './types';
 import { holdsOnlyText, isCharacterData, shownText, textIn, tspanStretches } from './nestedTspans';
 import { drawsRun, leftOutOfText } from './hiddenElement';
 import { tagOf } from './svgTag';
@@ -51,7 +54,7 @@ export function readRuns(
   gradients: GradientTable,
   leafStyle: StyleContext,
   onWarn: (m: string) => void,
-): { runs: StyledRun[]; lead: number; firstX?: number } {
+): { runs: StyledRun[]; lead: number; firstX?: number; runsFrom?: (SvgAnimatedFrom | null)[] } {
   const runLines: StyledRun[][] = [[]];
   const fontSize = resolveScreenLength(textStyle.fontSize ?? 16, 1);
   const moves = new TextMoves(el, onWarn, fontSize);
@@ -132,7 +135,9 @@ export function readRuns(
   if (fontSizeOf(leafStyle) === 0) {
     for (const line of runLines) for (const r of line) if (r.fontSize == null && r.fontScale == null) r.fontScale = 0;
   }
-  return { runs: joinLines(runLines, leading, seps), lead, ...(firstX !== undefined ? { firstX } : {}) };
+  const runs = joinLines(runLines, leading, seps);
+  const runsFrom = takeRunsFrom(runs);
+  return { runs, lead, ...(firstX !== undefined ? { firstX } : {}), ...(runsFrom ? { runsFrom } : {}) };
 }
 
 /** `run`, marked to keep its white space where `xml:space` on `from` or around it says to. */
@@ -207,7 +212,10 @@ class ChainStyle {
     if (out.baselineShift === 0 && out.script == null) delete out.baselineShift;
     const opacity = chain.reduce((o, e) => o * (ownOf(e, 'tspan', 'opacity') ?? 1), 1);
     const stroked = this.pinned(out, chain, flat);
-    return opacity < 1 ? fadeRun(this.painted(stroked, chain), opacity) : stroked;
+    const run = opacity < 1 ? fadeRun(this.painted(stroked, chain), opacity) : stroked;
+    // A paint the run holds takes its opacity from the element holding its letters, and an animated one from there up.
+    const holder = flat ?? chain.at(-1) ?? this.text;
+    return withRunFrom(run, paintOpacitiesFromOf(holder, { fill: !!run.fill, stroke: !!run.stroke?.paint }, opacity));
   }
 
   /** `run` with its stroke's width in pixels where `vector-effect` on the element holding the letters says to, and in user

@@ -19,6 +19,8 @@ import { multiply } from './transform';
 import { contentOffset } from './contentOffset';
 import { transformOf } from './cssGeometry';
 import { tagOf } from './svgTag';
+import { atFragment } from './fragment';
+import type { GradientTable } from './readGradients';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */
@@ -33,6 +35,8 @@ interface Watch {
   readonly dashes: Map<Element, number>;
   /** The elements being read whose own transform is animated and singular, innermost last, each with the matrix above it. */
   readonly singular: { el: Element; above: Matrix }[];
+  /** The document's paint servers, whose own opacity a fill or stroke referencing one paints at. */
+  readonly gradients?: GradientTable;
 }
 
 /** An element's `<animateTransform>`s a clip took, in document order, each with whether it adds. */
@@ -41,9 +45,11 @@ export type TransformStack = readonly { type: string; sum: boolean }[];
 const watches = new WeakMap<Document, Watch>();
 
 /** Records the elements of `elements` as `noteShape` and `underTransform` reach them in `doc`, an element's transform
- *  with its stack in `stacks`. */
-export function watchShapes(doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>, stacks: ReadonlyMap<Element, TransformStack> = new Map()): void {
-  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, lengths: new Map(), dashes: new Map(), singular: [] });
+ *  with its stack in `stacks`. `gradients` resolves a paint server a paint's intrinsic alpha is read from. */
+export function watchShapes(
+  doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>, stacks: ReadonlyMap<Element, TransformStack> = new Map(), gradients?: GradientTable,
+): void {
+  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, lengths: new Map(), dashes: new Map(), singular: [], gradients });
 }
 
 /** Whether SMIL animates `el`'s `attribute` (`transform` for an `<animateTransform>`). */
@@ -130,12 +136,18 @@ export function takeShapes(doc: Document): { shapes?: Readonly<Record<string, An
   };
 }
 
-/** The alpha of the color `el` paints its `attr` in, 1 for a paint server or none. */
-function colorAlphaOf(el: Element, attr: 'fill' | 'stroke'): number {
+/** The alpha `el` paints its `attr` at before `fill-opacity` or `stroke-opacity` multiplies in: its color's own, or a
+ *  paint server's own opacity (a pattern's picture may carry one), or the fallback color's where the reference names
+ *  nothing; 1 for none. */
+function colorAlphaOf(el: Element, attr: 'fill' | 'stroke', gradients: GradientTable | undefined): number {
   const style = styleAt(el);
   const raw = resolveCurrentColor(style[attr] ?? null, style);
   const paint = raw == null ? undefined : readProperty(attr, raw);
-  return paint?.kind === 'solid' ? paint.alpha : 1;
+  if (paint?.kind === 'solid') return paint.alpha;
+  if (paint?.kind !== 'ref') return 1;
+  const server = gradients && atFragment(paint.id, (id) => gradients.get(id));
+  if (server) return server.opacity ?? 1;
+  return paint.fallback?.kind === 'solid' ? paint.fallback.alpha : 1;
 }
 
 /** The stroke `el` would draw in a color, its lengths times `scale` and its dashes `dashScale` too, where its `stroke` is `none`; undefined where it
@@ -159,10 +171,28 @@ const LENGTHS: ReadonlySet<SvgAnimatedPaint> = new Set(['stroke', 'stroke-width'
  *  element above it that sets it, where that one's is animated. Undefined where none is. A copy a `<use>` draws
  *  takes it as the copy inherits: through the elements down to the one referenced, then the `<use>` and up. */
 export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
+  return fromOf(el, PAINTS);
+}
+
+/** The paint opacities of {@link animatedFromOf}, for the letters of a run `el` holds where the run paints a
+ *  fill or stroke of its own: `fill` and `stroke` say which. `k` is the static opacity the run is faded by
+ *  besides, which each `alpha` takes in, so the alpha is all the run's paint shows but the animated value. */
+export function paintOpacitiesFromOf(el: Element, paints: { fill: boolean; stroke: boolean }, k: number): SvgAnimatedFrom | undefined {
+  const props: SvgAnimatedPaint[] = [...(paints.fill ? ['fill-opacity' as const] : []), ...(paints.stroke ? ['stroke-opacity' as const] : [])];
+  const out = props.length > 0 ? fromOf(el, props) : undefined;
+  if (!out || k === 1) return out;
+  for (const prop of props) {
+    const from = out[prop];
+    if (from) out[prop] = { ...from, alpha: (from.alpha ?? 1) * k };
+  }
+  return out;
+}
+
+function fromOf(el: Element, props: readonly SvgAnimatedPaint[]): SvgAnimatedFrom | undefined {
   const watch = watches.get(el.ownerDocument);
   if (!watch) return undefined;
   let out: SvgAnimatedFrom | undefined;
-  for (const prop of PAINTS) {
+  for (const prop of props) {
     for (let at: Element | null = el; at; at = instanceParentOf(at)) {
       const animated = watch.elements.get(at)?.has(prop) === true;
       if (!animated && !setsOwn(at, prop)) continue;
@@ -176,7 +206,7 @@ export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
         out ??= {};
         const latent = prop === 'stroke' ? latentStrokeOf(el, scale ?? 1, dashScale) : undefined;
         out[prop] = {
-          id: at.id, value, ...(color ? { alpha: colorAlphaOf(el, color) } : {}), ...(scale !== undefined ? { scale } : {}),
+          id: at.id, value, ...(color ? { alpha: colorAlphaOf(el, color, watch.gradients) } : {}), ...(scale !== undefined ? { scale } : {}),
           ...(dashes && dashScale !== 1 ? { dashScale } : {}), ...(latent ? { latent } : {}),
         };
       }

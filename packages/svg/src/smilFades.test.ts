@@ -4,7 +4,7 @@ import { createScene, nodeAsShown, type NodeId, type PoseComposition, type RectP
 import type { StyledRun } from '@weasel-js/text';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
 
-type Data = { runs?: StyledRun[]; image?: { opacity?: number }; fill?: { paint?: { opacity?: number } } };
+type Data = { runs?: StyledRun[]; image?: { opacity?: number }; fill?: { paint?: { opacity?: number } }; stroke?: { paint?: { opacity?: number } } };
 
 /** `body` parsed, drafted into a scene and bound; `dataAt(source, ms)` is what element `source`'s node shows there. */
 function play(body: string) {
@@ -44,5 +44,50 @@ describe('opacity fades', () => {
       + '<rect id="r" width="5" height="5" fill="red"/><image id="i" href="a.png" width="10" height="10"/></g>');
     expect(dataAt('r', 500).fill?.paint?.opacity).toBeCloseTo(0.5, 5);
     expect(dataAt('i', 500).image?.opacity ?? 1).toBeCloseTo(1, 5);
+  });
+
+  describe('a text\'s animated paint opacity reaches the runs that take it, and no others', () => {
+    /** The text's runs at the animation's midpoint, by their letters. */
+    const runsAt = (attr: 'fill' | 'stroke', paint: string, spans: string) => {
+      const { dataAt } = play(`<text id="t" x="0" y="10" ${attr}="${paint}" ${attr}-opacity=".8">`
+        + `<animate attributeName="${attr}-opacity" from="1" to="0" dur="1s"/>ab${spans}</text>`);
+      const data = dataAt('t', 500);
+      const byText = new Map(data.runs?.map((r) => [r.text, r]));
+      return { data, byText };
+    };
+
+    it('fades the node\'s own fill, which its plain runs paint in', () => {
+      const { data, byText } = runsAt('fill', '#ff0000', '<tspan font-weight="bold">cd</tspan>');
+      expect(data.fill?.paint?.opacity).toBeCloseTo(0.5, 5);
+      expect(byText.get('cd')?.fill).toBeUndefined();
+    });
+
+    it('fades a span with a fill of its own once, at the animated value in place of the static one', () => {
+      const { byText } = runsAt('fill', '#ff0000', '<tspan fill="#0000ff">cd</tspan>');
+      expect(byText.get('cd')?.fill?.paint?.opacity).toBeCloseTo(0.5, 5);
+    });
+
+    it('leaves a span that sets its own fill-opacity at it', () => {
+      const { byText } = runsAt('fill', '#ff0000', '<tspan fill-opacity=".7">cd</tspan>');
+      expect(byText.get('cd')?.fill?.paint?.opacity).toBeCloseTo(0.7, 5);
+    });
+
+    it('fades a span with a stroke of its own once', () => {
+      const { data, byText } = runsAt('stroke', '#000000', '<tspan stroke="#00ff00">cd</tspan>');
+      expect(data.stroke?.paint?.opacity).toBeCloseTo(0.5, 5);
+      expect(byText.get('cd')?.stroke?.paint?.opacity).toBeCloseTo(0.5, 5);
+    });
+
+    it('leaves a span that sets its own stroke-opacity at it', () => {
+      const { byText } = runsAt('stroke', '#000000', '<tspan stroke-opacity=".7">cd</tspan>');
+      expect(byText.get('cd')?.stroke?.paint?.opacity).toBeCloseTo(0.7, 5);
+    });
+  });
+
+  it('keeps the opacity of a pattern\'s picture under an animated fill-opacity', () => {
+    const { dataAt } = play('<defs><pattern id="p" patternUnits="userSpaceOnUse" width="10" height="10">'
+      + '<image href="tile.png" width="10" height="10" opacity=".25"/></pattern></defs>'
+      + '<rect id="r" width="10" height="10" fill="url(#p)" fill-opacity=".5"><animate attributeName="fill-opacity" from=".5" to="1" dur="1s"/></rect>');
+    expect(dataAt('r', 500).fill?.paint?.opacity).toBeCloseTo(0.1875, 5);
   });
 });

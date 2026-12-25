@@ -17,6 +17,8 @@ export interface Fades {
 /** A leaf draft's fades, and its paints as they are before any opacity fades them. */
 export interface DraftFade extends Fades {
   readonly unfaded: SvgKitLeafData;
+  /** Beside `unfaded.runs`, what reaches each run's own paints: `SvgTextNode.runsAnimatedFrom`. */
+  readonly runs?: readonly (SvgAnimatedFrom | null)[];
 }
 
 export const NO_FADES: Fades = { by: {}, rest: 1 };
@@ -52,19 +54,34 @@ export interface FadeWalk {
 type PaintHolder = { paint?: { opacity?: number } };
 const isPaintHolder = (v: unknown): v is PaintHolder => typeof v === 'object' && v !== null;
 
-/** `data` with the animated `fill-opacity` and `stroke-opacity` `from` names out of its paints, which keep their
- *  color's own alpha: a fade multiplies the animated value back in. */
-function withoutOwnOpacity(data: SvgKitLeafData, from: SvgAnimatedFrom | undefined): SvgKitLeafData {
-  const without = (holder: unknown, own: { value: number; alpha?: number } | undefined): unknown => {
-    if (own === undefined || !isPaintHolder(holder) || !holder.paint) return holder;
-    const opacity = own.alpha ?? (own.value > 0 ? (holder.paint.opacity ?? 1) / own.value : holder.paint.opacity);
-    return { ...holder, paint: { ...holder.paint, opacity } };
-  };
+/** `holder`'s paint without the animated opacity `own` names, at its intrinsic alpha: a fade multiplies the
+ *  animated value back in. */
+function without(holder: unknown, own: { value: number; alpha?: number } | undefined): unknown {
+  if (own === undefined || !isPaintHolder(holder) || !holder.paint) return holder;
+  const opacity = own.alpha ?? (own.value > 0 ? (holder.paint.opacity ?? 1) / own.value : holder.paint.opacity);
+  return { ...holder, paint: { ...holder.paint, opacity } };
+}
+
+/** `data` with the animated `fill-opacity` and `stroke-opacity` `from` names out of its own paints, and those
+ *  `runs` names out of each run's, which keep their intrinsic alpha. */
+function withoutOwnOpacity(data: SvgKitLeafData, from: SvgAnimatedFrom | undefined, runs: readonly (SvgAnimatedFrom | null)[] | undefined): SvgKitLeafData {
   const out: Record<string, unknown> = { ...data };
   if (from?.['fill-opacity']) out.fill = without(out.fill, from['fill-opacity']);
   if (from?.['stroke-opacity']) out.stroke = without(out.stroke, from['stroke-opacity']);
+  if (runs && Array.isArray(out.runs)) {
+    out.runs = (out.runs as Record<string, unknown>[]).map((run, i) => {
+      const own = runs[i];
+      if (!own) return run;
+      const fill = own['fill-opacity'];
+      const stroke = own['stroke-opacity'];
+      return { ...run, ...(fill ? { fill: without(run.fill, fill) } : {}), ...(stroke ? { stroke: without(run.stroke, stroke) } : {}) };
+    });
+  }
   return out as SvgKitLeafData;
 }
+
+const runsFromOf = (source: SvgNode): readonly (SvgAnimatedFrom | null)[] | undefined =>
+  (source.kind === 'text' ? source.runsAnimatedFrom : undefined);
 
 /** A walk of the fades `clip` animates. */
 export function createFadeWalk(clip: Clip | undefined): FadeWalk {
@@ -82,8 +99,10 @@ export function createFadeWalk(clip: Clip | undefined): FadeWalk {
     },
     fadeOf(source, unfaded) {
       const from = source.animatedFrom;
-      const reached = Object.keys(walk.now.by).length > 0 || from?.['fill-opacity'] !== undefined || from?.['stroke-opacity'] !== undefined;
-      return reached ? { ...walk.now, unfaded: withoutOwnOpacity(unfaded(), from) } : undefined;
+      const runs = runsFromOf(source);
+      const reached = Object.keys(walk.now.by).length > 0 || from?.['fill-opacity'] !== undefined || from?.['stroke-opacity'] !== undefined
+        || runs !== undefined;
+      return reached ? { ...walk.now, unfaded: withoutOwnOpacity(unfaded(), from, runs), ...(runs ? { runs } : {}) } : undefined;
     },
   };
   return walk;
