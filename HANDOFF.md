@@ -114,16 +114,20 @@ Read it before dispatching anything; the next task is the first one it has no "c
 
 - **Branch `ramps`, worktree `.worktrees/ramps`.** Its install comes from `node scripts/link-workspaces.mjs`, never `npm ci`, and is
   done, with blits 3.1.0 unpacked into its `node_modules/@msb235/blits`. A local test there needs `CI=1`, or it reads an old blits.
-- **Tasks 1 to 3 are done and reviewed clean:** `Ramp` in blits 3.1.0 (released), `ColorRamp` and the one color blend in paint, and
-  the renderer drawing from it. The branch is on blits 3.1.0: core, animator, and paint take `^3.1.0` as a peer.
-- **Next: merge `main` into `ramps`** (main has moved theme's files into `src/apply` and `src/engine`, which Task 5's file list
-  predates), then Task 4 (SVG, PDF, and the gradient editor), Task 5 (`rampScale`, `themeColorRamp`, the demo), and Task 6 (landing).
-  Each is a fresh implementer and then a fresh reviewer. The ledger lists what Task 4 owes beyond its brief.
+- **Tasks 1 to 4 are done and reviewed:** `Ramp` in blits 3.1.0 (released), `ColorRamp` and the one color blend in paint, the
+  renderer drawing from it, and SVG, PDF, CSS, and the gradient editor carrying `hue` and `ease`. The branch is on blits 3.1.0:
+  core, animator, and paint take `^3.1.0` as a peer.
+- **Next: merge `main` into `ramps` again** (last merged 2026-12-24 ~22:15 EST, and main has taken hundreds of commits since), then
+  Task 5 (`rampScale`, `themeColorRamp`, the demo), whose dispatch carries the ledger's "Leftovers for Task 5" and "Task 5's dispatch
+  also needs" lines, then Task 6 (landing) with the final whole-branch review. Each task is a fresh implementer and then a fresh reviewer.
 - **`.superpowers/sdd/2026-12-24-ramps/agent-rules.md`** is the rules file every brief points to: this machine, the fleet, commits.
 - Mike, 2026-12-24 ~19:45 EST, word for word: "pass the baton as needed between steps". So hand off between tasks without asking.
 - **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp; OKLab and OKLCH
   gradients may shift slightly (only a clear-to-translucent OKLCH one did, by up to 4 of 255); mesh gradients ignore `hue` and
   `ease`; one OKLCH blend alone is dearer (about 0.36 to 0.63 us, rough); gradient frame time is unchanged within noise.
+- **Limits accepted in Task 4, told to Mike 2026-12-25 and unanswered so far:** a tween between two gradients can be off mid-way, by up
+  to 34 of 255 levels in narrow bands where a hue goes the longer way (91 before the branch), and visibly between complex gradients
+  (12 to 40 stops set apart, extreme easings). Its two ends are exact. Reasons are rulings T to X in the ledger.
 - **The published 2.1.0 packages have a fault with blits 3.1.0,** whose `last()` copies a plain object, so `scene.overrides.read` answers
   a new pose each time. Fixed on the branch (6e2bdf2400), and out with weasel's next release.
 - **Not run yet on blits 3.1.0:** the site, draw, and forge projects. The batch run covers them.
