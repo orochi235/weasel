@@ -1,8 +1,12 @@
-import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { type KeyboardEvent, type RefObject, useEffect, useInsertionEffect, useLayoutEffect, useRef, version } from 'react';
 import { imeKey } from '@weasel-js/ui-input';
 import { useIdleSettle } from '../../useIdleSettle';
 import { idleValue, offsetIn, settled, stepFor, type Bounds, type FieldStep } from './typedNumber';
 import { useTypedDraft } from './useTypedDraft';
+
+const [major = 0, minor = 0] = version.split('.').map(Number);
+/** Before 19.2, React skips the insertion cleanups of a tree removed while a Suspense boundary hides it. */
+const SKIPS_HIDDEN_REMOVALS = major < 19 || (major === 19 && minor < 2);
 
 /** What a field's text commits through. */
 export interface TypingCallbacks {
@@ -33,7 +37,7 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   // React sends no blur for an input it removes, so typing still held at unmount settles as blur would settle it. Above
   // the hook, whose own cleanup cancels the edit.
   const settleNow = useRef<() => void>(() => {});
-  useLayoutEffect(() => () => settleNow.current(), []);
+  useSettleOnRemoval(settleNow);
   const { draft, typing, take, commit, type, pause } = useTypedDraft({
     value, disabled, reads: (typed) => settled(read(typed), bounds), callbacks: { onInput, onChange, onCancel },
   });
@@ -150,4 +154,39 @@ function fieldKey(e: KeyboardEvent<HTMLInputElement>, typing: boolean, canceled:
   } else if (!(e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) && spin(e.key)) {
     e.preventDefault();
   }
+}
+
+/**
+ * Calls `settle` when the field is removed, and not when a Suspense boundary or an Activity hides it: a hidden field
+ * is still mounted, and its typing shows again on reveal. Hiding disconnects layout effects, and an Activity's
+ * passive ones too, but never insertion effects, so an insertion cleanup marks a removal. It only marks: settling calls
+ * the caller, and an insertion effect may schedule no update.
+ */
+function useSettleOnRemoval(settle: RefObject<() => void>): void {
+  const removed = useRef(false);
+  const hidden = useRef(false);
+  const passiveOff = useRef(false);
+  useInsertionEffect(() => {
+    removed.current = false;
+    return () => {
+      removed.current = true;
+      // Removed while an Activity hides it, no layout or passive cleanup is left to run.
+      if (hidden.current && passiveOff.current) queueMicrotask(() => settle.current());
+    };
+  }, [settle]);
+  useLayoutEffect(() => {
+    hidden.current = false;
+    return () => {
+      if (removed.current) settle.current();
+      else hidden.current = true;
+    };
+  }, [settle]);
+  // Removed while a Suspense boundary hides it, the layout cleanup has already run, but the passive one has not.
+  useEffect(() => {
+    passiveOff.current = false;
+    return () => {
+      if (hidden.current && (removed.current || SKIPS_HIDDEN_REMOVALS)) settle.current();
+      else passiveOff.current = true;
+    };
+  }, [settle]);
 }
