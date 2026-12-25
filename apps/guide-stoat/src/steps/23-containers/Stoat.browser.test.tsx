@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
@@ -57,6 +58,8 @@ function inSlot(index: number, count: number): At {
 /** Stoat at 100%, where a world unit is a CSS pixel on the first page, with ways to drag on the canvas, press
  *  keys, and read the history, the list of boxes, and the pages' captions. */
 async function atHome() {
+  // Wide enough for the canvas at its full 560 by 320 beside the sidebar, so its CSS pixels are the points above.
+  await page.viewport(1280, 800);
   const view = render(<Stoat />);
   const canvas = view.container.querySelector('canvas')!;
   const button = (name: string) => view.getByRole('button', { name });

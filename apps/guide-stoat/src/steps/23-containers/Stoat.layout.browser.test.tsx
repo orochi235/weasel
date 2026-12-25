@@ -1,0 +1,102 @@
+import '@weasel-js/theme/tokens.css';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
+import { Stoat } from './Stoat';
+
+const WIDTH_RECORD = 'stoat.prefs.panels.width';
+/** The paper's color, as `pixelAt` reads it. */
+const PAPER = '255,255,255,255';
+
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+function colorAt(canvas: HTMLCanvasElement, x: number, y: number): string {
+  const dpr = canvas.width / canvas.getBoundingClientRect().width;
+  return pixelAt(canvas, Math.round(x * dpr), Math.round(y * dpr)).join();
+}
+
+/** Stoat in a frame of its own, once its canvas has the size its stage gives it. */
+async function inFrame(width: number, height = 800) {
+  await page.viewport(width, height);
+  const view = render(<div style={{ width, height }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
+  const canvas = stage.querySelector('canvas')!;
+  const seam = view.container.querySelector<HTMLElement>('.stoat-seam')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  const overview = view.getByRole('group', { name: 'Overview' }).querySelector('canvas')!;
+  const settled = async () => {
+    await expect.poll(() => canvas.getBoundingClientRect().width).toBe(stage.clientWidth);
+    // The canvas learns its new size from a resize observer, a frame after layout; Fit page fits the size it knows.
+    await expect.poll(() => canvas.width).toBe(Math.round(stage.clientWidth * devicePixelRatio));
+  };
+  await settled();
+  return { view, app, stage, canvas, seam, panels, overview, settled };
+}
+
+it.each([1024, 832, 420])('keeps the widest sidebar inside a %ipx frame, and fits the whole page beside it', async (width) => {
+  const { view, app, canvas, seam, panels, settled } = await inFrame(width);
+  fireEvent.keyDown(seam, { key: 'End' });
+  await settled();
+  expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
+
+  // Just inside the first page's right-hand corners the canvas shows paper, and above the page it shows none.
+  fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
+  const { width: w, height: h } = canvas.getBoundingClientRect();
+  const scale = Math.min((w - 32) / 600, (h - 32) / 300);
+  const shown = () => [
+    colorAt(canvas, w / 2 + 300 * scale - 4, h / 2 + 150 * scale - 4) === PAPER,
+    colorAt(canvas, w / 2 + 300 * scale - 4, h / 2 - 150 * scale + 4) === PAPER,
+    colorAt(canvas, w / 2, h / 2 - 150 * scale - 6) === PAPER,
+  ];
+  await expect.poll(shown).toEqual([true, true, false]);
+});
+
+it.each([200, 480])('holds a stored width of %ipx to the overview and the frame, and keeps the preference', async (stored) => {
+  const record = JSON.stringify({ $at: 0, value: stored });
+  localStorage.setItem(WIDTH_RECORD, record);
+  const { view, panels, overview } = await inFrame(600);
+  // The overview fits inside the sidebar at any width it shows, so the sidebar never scrolls sideways.
+  const right = () => overview.getBoundingClientRect().right;
+  await expect.poll(right).toBeLessThanOrEqual(panels.getBoundingClientRect().right);
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
+  if (stored === 480) await expect.poll(() => panels.getBoundingClientRect().width).toBeLessThan(480);
+  expect(localStorage.getItem(WIDTH_RECORD)).toBe(record);
+
+  await page.viewport(1280, 800);
+  view.container.querySelector<HTMLElement>('div')!.style.width = '1280px';
+  if (stored === 480) await expect.poll(() => panels.getBoundingClientRect().width).toBe(480);
+  expect(localStorage.getItem(WIDTH_RECORD)).toBe(record);
+});
+
+it.each([700, 420])('keeps the dispatch log and the panels in reach in a short frame %ipx wide', async (width) => {
+  const { view, app, stage, seam, panels } = await inFrame(width, 300);
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
+  // A full log: more records than fit its least height.
+  const canvas = stage.querySelector('canvas')!;
+  const { left, top } = canvas.getBoundingClientRect();
+  for (let i = 0; i < 5; i++) {
+    const at = { button: 0, pointerId: 1, isPrimary: true, clientX: left + 4, clientY: top + 4 };
+    fireEvent.pointerDown(canvas, { ...at, buttons: 1 });
+    fireEvent.pointerUp(canvas, at);
+  }
+  await expect.poll(() => log.children.length).toBeGreaterThan(1);
+  expect(stage.clientHeight).toBe(320);
+  expect(log.clientHeight).toBeGreaterThanOrEqual(96);
+  expect(log.scrollHeight).toBeGreaterThan(log.clientHeight);
+  app.scrollTop = app.scrollHeight;
+  const bottom = app.getBoundingClientRect().bottom;
+  expect(panels.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom);
+  expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom);
+  if (width === 700) {
+    const column = view.container.querySelector<HTMLElement>('.stoat-main')!;
+    const heights = [column, seam, panels].map((el) => el.getBoundingClientRect().height);
+    expect(heights).toEqual([heights[0], heights[0], heights[0]]);
+  }
+});

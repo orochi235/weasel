@@ -251,6 +251,7 @@ The first test pins that the lane places a box added past its edge, that a secon
 one undo reverses both, because the reflow is inside the entry. The second pins a drag into the lane: Start takes
 the first slot, the box already there takes the second, and the history gains one entry. The third reads the
 inspector: Later, on page 2, shows the X Start has on page 1, and a box in the lane shows its X in the lane's
-millimeters. The fourth pins "Add page" as one entry that undo removes. The last saves, undoes, and reopens,
-then adds a box to show the lane's layout came back by its key. They run in a real browser because the canvas
-needs WebGL.
+millimeters. The fourth pins "Add page" as one entry that undo removes. The fifth saves, undoes, and reopens,
+then adds a box to show the lane's layout came back by its key. The last hides a page, then the page run, then the
+layer, and checks that each takes the page's caption with it and that undo brings it back. They run in a real
+browser because the canvas needs WebGL, in a viewport wide enough for the whole canvas beside the panels.
