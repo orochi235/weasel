@@ -81,7 +81,8 @@ export function badgeText(tab: TabWeasel | null): string {
 }
 
 /** Probe a tab and show the answer on its badge, unless `current` says a later probe or a navigation has
- *  overtaken it while the probe ran. */
+ *  overtaken it while the probe ran. Returns what it read either way, for a caller that gates its answer the same
+ *  way (`watchBadges`). */
 export async function refreshBadge(api: ExtensionApi, tabId: number, current: () => boolean = () => true): Promise<TabWeasel | null> {
   const tab = await probeTab(api, tabId);
   if (!current()) return tab;

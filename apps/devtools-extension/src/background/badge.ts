@@ -4,7 +4,6 @@
  * popup asks for one more whenever it opens. Tabs already open when the extension installs or reloads
  * get no update, so each is probed then.
  */
-import { createLatest, type Latest } from '@weasel-js/registry';
 import type { ExtensionApi } from '../browserApi';
 import { refreshBadge, type TabWeasel } from '../tabWeasel';
 
@@ -13,19 +12,43 @@ export const BADGE_DELAYS = [0, 1000, 3000] as const;
 type Refresh = (tabId: number, current: () => boolean) => Promise<TabWeasel | null>;
 
 export interface Badges {
-  /** Probe a tab now, as one more of its probes: an answer a later probe or a navigation overtakes leaves the badge alone. */
+  /** Probe a tab now, as one more of its probes, and answer what its badge shows once the probe lands: a probe a later
+   *  one overtakes answers with that one's result, one a navigation drops probes the new page, and a closed tab
+   *  answers null. */
   probe(tabId: number): Promise<TabWeasel | null>;
+}
+
+/** A tab's probes: the newest started, and the navigations and closing that overtake them. */
+interface TabProbes {
+  started: number;
+  navigations: number;
+  closed: boolean;
+  /** The newest probe's answer. */
+  newest: Promise<TabWeasel | null> | null;
 }
 
 export function watchBadges(api: ExtensionApi, refresh: Refresh = (tabId, current) => refreshBadge(api, tabId, current)): Badges {
   // Per tab, so a probe that answers after a later one, or after the tab navigated, leaves the badge alone.
-  const probes = new Map<number, Latest>();
+  const probes = new Map<number, TabProbes>();
   // Per tab, so a closed tab's pending probes are cancelled rather than re-adding it to `probes`.
   const pending = new Map<number, Set<ReturnType<typeof setTimeout>>>();
   const probe = (tabId: number): Promise<TabWeasel | null> => {
-    let latest = probes.get(tabId);
-    if (!latest) probes.set(tabId, (latest = createLatest()));
-    return refresh(tabId, latest.take());
+    let t = probes.get(tabId);
+    if (!t) probes.set(tabId, (t = { started: 0, navigations: 0, closed: false, newest: null }));
+    const tp = t;
+    const mine = ++tp.started;
+    const navigations = tp.navigations;
+    const current = (): boolean => !tp.closed && tp.started === mine && tp.navigations === navigations;
+    const answer = Promise.resolve(refresh(tabId, current)).then((tab): TabWeasel | null | Promise<TabWeasel | null> => {
+      if (current()) return tab;
+      if (tp.closed) return null;
+      // A later probe took over: what it shows is the answer.
+      if (tp.started !== mine) return tp.newest;
+      // The page this probe read has gone: read the one there now.
+      return probe(tabId);
+    });
+    tp.newest = answer;
+    return answer;
   };
   const cancelPending = (tabId: number): void => {
     for (const timer of pending.get(tabId) ?? []) clearTimeout(timer);
@@ -34,7 +57,8 @@ export function watchBadges(api: ExtensionApi, refresh: Refresh = (tabId, curren
   api.tabs?.onUpdated.addListener((tabId, info) => {
     if (info.status === 'loading') {
       cancelPending(tabId);
-      probes.get(tabId)?.drop();
+      const t = probes.get(tabId);
+      if (t) t.navigations++;
       void clearBadge(api, tabId);
     }
     if (info.status !== 'complete') return;
@@ -51,7 +75,8 @@ export function watchBadges(api: ExtensionApi, refresh: Refresh = (tabId, curren
   });
   api.tabs?.onRemoved?.addListener((tabId) => {
     cancelPending(tabId);
-    probes.get(tabId)?.drop();
+    const t = probes.get(tabId);
+    if (t) t.closed = true;
     probes.delete(tabId);
   });
   api.runtime.onInstalled?.addListener(() => {
