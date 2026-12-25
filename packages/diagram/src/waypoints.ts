@@ -107,7 +107,8 @@ function middleOf(drawn: readonly Vec2[], a: number, b: number): Vec2 {
 }
 
 /** The handles an edge shows: a bar per segment under `orthogonal` and
- *  `avoid`, else a dot per waypoint and a hollow dot per leg. */
+ *  `avoid`, else a dot per waypoint and a hollow dot per leg, but none on a
+ *  leg of no length, which has nowhere to insert into. */
 export function routeHandles(drawn: readonly Vec2[], stops: readonly Vec2[], router: Router): RouteHandle[] {
   if (router === orthogonal || router === avoid) {
     const out: RouteHandle[] = [];
@@ -125,6 +126,7 @@ export function routeHandles(drawn: readonly Vec2[], stops: readonly Vec2[], rou
   for (let leg = 0; leg + 1 < stops.length; leg++) {
     const a = stops[leg]!;
     const b = stops[leg + 1]!;
+    if (same(a, b)) continue;
     out.push({
       kind: 'insert', leg,
       at: at === null ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : middleOf(drawn, at[leg]!, at[leg + 1]!),

@@ -44,6 +44,15 @@ describe('routeHandles', () => {
       { kind: 'segment', index: 2, axis: 'x', at: { x: 250, y: 120 } },
     ]);
   });
+
+  it('offers no insert handle on a leg of no length, as after a waypoint snapped onto the next', () => {
+    const w = { x: 200, y: 100 };
+    const stops = [EAST.point, w, w, WEST.point];
+    const drawn = straight({ from: EAST, to: WEST, waypoints: [w, w] });
+    expect(routeHandles(drawn, stops, straight).map((h) => (h.kind === 'insert' ? `insert ${h.leg}` : h.kind))).toEqual([
+      'vertex', 'vertex', 'insert 0', 'insert 2',
+    ]);
+  });
 });
 
 describe('waypoint edits', () => {
