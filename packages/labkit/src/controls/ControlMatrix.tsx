@@ -2,6 +2,7 @@ import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
 import type { AppearanceProps } from '@weasel-js/ui/appearance';
 import {
   type CollapseProps,
+  type Fold,
   PropertyPanel,
   useCollapse,
 } from '@weasel-js/ui/components/Properties';
@@ -13,7 +14,14 @@ import { FieldChoicesContext, useFieldChoicesOf } from './fieldChoices';
 import type { OpenCell } from './MatrixEditor';
 import { ColumnHeader, ColumnHeads, columnNameOf, headClassFor } from './MatrixHeads';
 import { MatrixPopover } from './MatrixPopover';
-import { MatrixRow, type MatrixRowScope, type OpenAt, type RowSpec, rowSpecsOf } from './MatrixRow';
+import {
+  fallbackAt,
+  MatrixRow,
+  type MatrixRowScope,
+  type OpenAt,
+  type RowSpec,
+  rowSpecsOf,
+} from './MatrixRow';
 import { type MatrixTarget, matrixTargetAt } from './matrixTarget';
 
 /** One column of a {@link ControlMatrix}: a config group, every one the same shape. */
@@ -109,6 +117,8 @@ export function ControlMatrix({
 }: ControlMatrixProps): ReactElement {
   const hintFor = inheritHint ?? firstColumnHint(columns[0]);
   const [openAt, setOpenAt] = useState<OpenAt | null>(null);
+  // Read here rather than in the frame: a folded matrix draws no cell, so it holds no open one either.
+  const fold = useCollapse({ collapsible, defaultCollapsed, collapsed, onCollapsedChange, twisty });
   const choices = useFieldChoicesOf(schema.group);
   const overChoices = useFieldChoicesOf(over ?? schema.group);
   // An alias cell's leaf names a setting of the schema it lives in, not of the matrix's: its closed cell and its
@@ -125,8 +135,10 @@ export function ControlMatrix({
   const specs = rowSpecsOf(rows, columns, cellAt, visible);
   // Only which cell is open is kept: its column, whether that column is the fallback, its label and what it shows
   // are read afresh each render, since an edit can stop it drawing or move the setting its alias names, and new
-  // props can reorder, rename or drop its row or column, or turn inheritance on or off.
-  const live = openAt && openCellAt(openAt, { columns, specs, inherit, visible, cellAt });
+  // props can reorder, rename or drop its row or column, turn inheritance on or off, or fold the matrix. Cleared
+  // then, so unfolding does not open it again.
+  const live =
+    openAt && !fold.folded && openCellAt(openAt, { columns, specs, inherit, visible, cellAt });
   if (openAt && !live) setOpenAt(null);
   const scope: MatrixRowScope = {
     columns,
@@ -198,7 +210,8 @@ export function ControlMatrix({
       <MatrixFrame
         title={title}
         appearance={appearance}
-        fold={{ collapsible, defaultCollapsed, collapsed, onCollapsedChange, twisty }}
+        fold={fold}
+        twisty={twisty}
         heads={<ColumnHeads columns={columns} inherit={inherit} onClick={onColumnClick} />}
       >
         {table}
@@ -230,7 +243,7 @@ function openCellAt(
   if (!column || !spec) return null;
   const path = `${column.key}.${spec.row.key}`;
   const cell = visible(path) ? cellAt(path) : undefined;
-  return cell ? { path, column, first: inherit && index === 0, label: spec.label, cell } : null;
+  return cell ? { path, column, first: fallbackAt(inherit, index), label: spec.label, cell } : null;
 }
 
 /** The table on its own, or in a `<PropertyPanel>` when it has a title, an appearance or a fold. A titled
@@ -238,17 +251,18 @@ function openCellAt(
 function MatrixFrame({
   title,
   appearance,
-  fold: foldProps,
+  fold,
+  twisty,
   heads,
   children,
 }: {
   title: ReactNode;
   appearance: AppearanceProps;
-  fold: CollapseProps;
+  fold: Fold;
+  twisty: CollapseProps['twisty'];
   heads: ReactNode;
   children: ReactElement;
 }): ReactElement {
-  const fold = useCollapse(foldProps);
   if (
     title === undefined &&
     !Object.values(appearance).some((v) => v !== undefined) &&
@@ -267,7 +281,7 @@ function MatrixFrame({
             collapsible: true,
             collapsed: fold.folded,
             onCollapsedChange: fold.toggle,
-            twisty: foldProps.twisty,
+            twisty,
           }
         : {})}
     >

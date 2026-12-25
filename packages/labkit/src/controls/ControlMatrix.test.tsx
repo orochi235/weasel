@@ -275,6 +275,28 @@ describe('<ControlMatrix>', () => {
     expect(screen.getByRole('button', { name: 'Inherit' })).toBeTruthy();
   });
 
+  it('closes an open cell when its owner folds the matrix, and does not reopen it on unfolding', () => {
+    const props = { schema, config, setConfig: vi.fn(), rows, columns, onCollapsedChange: () => {} };
+    for (const title of ['Looks', undefined]) {
+      const { rerender, unmount } = render(<ControlMatrix {...props} title={title} collapsed={false} />);
+      fireEvent.click(cell('Window Glow'));
+      expect(screen.getByRole('dialog', { name: 'Window Glow' })).toBeTruthy();
+      rerender(<ControlMatrix {...props} title={title} collapsed />);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      rerender(<ControlMatrix {...props} title={title} collapsed={false} />);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('closes an open cell when its own twisty folds the matrix', () => {
+    render(<ControlMatrix {...{ schema, config, setConfig: vi.fn(), rows, columns }} title="Looks" collapsible />);
+    fireEvent.click(cell('Window Glow'));
+    expect(screen.getByRole('dialog', { name: 'Window Glow' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Looks/, expanded: true }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('has no Inherit for the fallback column', () => {
     setup();
     fireEvent.click(cell('Defaults Glow'));
