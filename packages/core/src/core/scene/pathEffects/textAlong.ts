@@ -3,8 +3,8 @@
  * whole shape as one item — laid end to end along a path, each turned to it.
  */
 import {
-  DEG_TO_RAD, boundsOfPath, clamp01, multiply, pathShape, placeAlongRun, rotate, runLength, trackRun, transformPath, translate,
-  type Affine, type Path, type RunAlign, type RunPlace, type TrackSide, wrapPositive,
+  DEG_TO_RAD, boundsOfPath, clamp01, multiply, pathShape, placeLineAlong, rotate, runLength, transformPath, translate,
+  type Affine, type Path, type RunAlign, type RunPlace, type TrackSide,
 } from '@weasel-js/geom';
 import { finiteOr } from '@weasel-js/registry';
 import type { DerivedPart } from '../derivedParts';
@@ -49,18 +49,14 @@ export function textAlongParts(effect: TextAlongEffect, items: readonly EffectIt
   const at = unit(effect.start ?? 0) * L;
   const gap = effect.overflow === 'fit' ? fitGap(lengths, roomAt(at, L, k, closed)) : 0;
   const total = runLength(lengths, gap);
-  const c = at + (0.5 - k) * total;
-  const about = closed ? wrapPositive(c / L, 1) : unit(c / L);
-  const run = trackRun(shape, 0, 1, { side: effect.side ?? 'auto', about });
   const shift = finiteOr(effect.shift, 0);
-  const places = placeAlongRun(run, lengths, { gap, align: 'center', at: run.reversed ? L - c : c, shift, wrap: closed });
+  const { run, places, drawn } = placeLineAlong(shape, lengths, at + (0.5 - k) * total, { side: effect.side ?? 'auto', gap, shift });
   const center = effect.anchor === 'center';
   const out: DerivedPart[] = [];
   const laid: (LaidItem | null)[] = [];
-  const firstStart = places[0]!.center - lengths[0]! / 2;
   places.forEach((place, i) => {
     // By center (SVG textPath's rule), not by RunPlace.clipped, which judges by extent.
-    if (dropped(place, closed ? firstStart : null, L)) {
+    if (!drawn[i] || (!closed && pastEnd(place, L))) {
       laid.push(null);
       return;
     }
@@ -77,22 +73,15 @@ export function textAlongParts(effect: TextAlongEffect, items: readonly EffectIt
 /** `source`'s whole outline as one item: its bounds' left at x = 0 and their vertical middle on the anchor line. */
 export function wholeItem(source: EffectSource): EffectItem {
   const b = boundsOfPath(source.world);
-  return {
-    length: b.width,
-    middle: 0,
-    parts: [{
-      path: transformPath(source.world, translate(-b.x, -(b.y + b.height / 2))),
-      fill: source.fill,
-      stroke: source.stroke,
-    }],
-  };
+  const toItem = translate(-b.x, -(b.y + b.height / 2));
+  const parts = source.parts ?? [{ path: source.world, fill: source.fill, stroke: source.stroke }];
+  return { length: b.width, middle: 0, parts: parts.map((part) => ({ ...part, path: transformPath(part.path, toItem) })) };
 }
 
-/** SVG `textPath`'s rule: an item is not drawn once its middle is past an open path's ends, or on a closed path a whole
- *  lap or more on from the first item's start. Judged within a hair of rounding. */
-function dropped(place: RunPlace, firstStart: number | null, L: number): boolean {
+/** SVG `textPath`'s rule on an open path: an item is not drawn once its middle is past either end. Judged within a
+ *  hair of rounding. (On a closed path, `placeLineAlong`'s `drawn` holds the rule.) */
+function pastEnd(place: RunPlace, L: number): boolean {
   const hair = 1e-9 * Math.max(1, L);
-  if (firstStart !== null) return place.center - firstStart >= L - hair;
   return place.center < -hair || place.center > L + hair;
 }
 

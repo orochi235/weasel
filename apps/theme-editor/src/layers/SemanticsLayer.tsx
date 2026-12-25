@@ -4,10 +4,10 @@ import type { Lookup } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from '../ThemeEditor.module.css';
-import { draftChain, type DerivedDraft } from '../theme/draft';
+import { deriveDraft, draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
 import { issuesAt } from '../theme/issues';
 import { removePin, setSemantic } from '../theme/model';
-import { rampStepsWhere, semanticRows, type SemanticRowView } from '../theme/semantics';
+import { NO_TARGETS, rampStepsWhere, ruleTargets, semanticRows, type RuleTargets, type SemanticRowView } from '../theme/semantics';
 import { SemanticDrawer } from './SemanticDrawer';
 
 export interface SemanticsLayerProps {
@@ -30,6 +30,28 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
   const chain = useMemo(() => draftChain(draft, lookup, derived), [draft, lookup, derived]);
   const ramps = useMemo(() => (where: Readonly<Record<string, string>>) => rampStepsWhere(chain, where), [chain]);
   const [selected, setSelected] = useState<string | null>(null);
+  // What the open rule can point at, judged at the selections where the branch being edited applies. A branch of an
+  // axis the workbench is not showing is derived at that value on its own.
+  const targets = useMemo(() => {
+    const cache = new Map<string, RuleTargets>();
+    return (name: string) => (where: Readonly<Record<string, string>>): RuleTargets => {
+      const key = `${name}\u0000${JSON.stringify(where)}`;
+      const held = cache.get(key);
+      if (held) return held;
+      const agrees = (v: ModeView) => Object.entries(where).every(([axis, value]) => getOwn(v.selection, axis) === value);
+      let views = derived.views.filter(agrees);
+      if (views.length === 0) {
+        try {
+          views = deriveDraft(draft, lookup, { ...derived.primary.selection, ...where }).views.filter(agrees);
+        } catch {
+          views = [];
+        }
+      }
+      const out = views.length === 0 ? NO_TARGETS : ruleTargets(name, chain, views);
+      cache.set(key, out);
+      return out;
+    };
+  }, [draft, lookup, derived, chain]);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelector('[data-highlight]')?.scrollIntoView?.({ block: 'nearest' });
@@ -125,6 +147,7 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
           axes={chain.axes ?? {}}
           ramps={ramps}
           semantics={rows.map((r) => r.name)}
+          targets={targets(open.name)}
           issues={issuesOf(open.name)}
           onRule={(rule, key) => onChange(setSemantic(draft, open.name, rule), key)}
           onRevert={() => revert(open.name)}

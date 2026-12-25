@@ -1,6 +1,9 @@
 /**
- * `<SceneViewCanvas>` — pointer-inert, read-only render of a `Scene` at a
- * given `View` into its own `<canvas>` DOM element.
+ * `<SceneViewCanvas>` — read-only render of a `Scene` at a given `View` into
+ * its own `<canvas>` DOM element. It owns that surface and a renderer context
+ * on it, whose API follows `backend` (a WebGPU view holds no WebGL 2 context).
+ * It runs no gestures of its own: `input` is for a host that takes the pointer
+ * through `canvasRef`.
  *
  * It paints through `useFrameLoop` rather than from React: a render and an
  * override commit both just mark the surface dirty. The mount paint is
@@ -249,8 +252,9 @@ function PageSceneView<TData, TLayer extends string, TPose>(
 }
 
 /**
- * Pointer-inert read-only scene view. It attaches no event listeners;
- * consumers attach their own through `canvasRef`, a plain prop because
+ * Read-only scene view. It runs no gestures and attaches no event listeners;
+ * a host that takes the pointer attaches its own through `canvasRef` and sets
+ * `input`. `canvasRef` is a plain prop because
  * `forwardRef` erases the component's generics. `width` and `height` are CSS
  * pixels and size the drawing buffer; a `className` rule that sizes the
  * element stretches that buffer to fit. Given neither, it fills its parent.

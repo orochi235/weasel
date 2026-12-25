@@ -1,6 +1,6 @@
 import { getOwn, hasOwnKey, setOwn } from '@weasel-js/registry';
-import { fullAxisChoice, isByAxis, pick, type AxisChoice, type Varying } from '../axes.ts';
-import type { PinValue, ThemeDefinition } from '../definition.ts';
+import { fullAxisChoice, isByAxis, pick, type AxisChoice, type Varying } from '../model/axes.ts';
+import type { PinValue, ThemeDefinition } from '../model/definition.ts';
 import { axisIssues } from './axisIssues.ts';
 import { isRecord, rampColors, scaleValues, settle, type SettleContext } from './entries.ts';
 import { foldChain, stepKey, type Lookup } from './merge.ts';

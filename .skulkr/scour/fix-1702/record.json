@@ -1,0 +1,296 @@
+{
+ "run": 1702,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.44-sound",
+   "ledgerCommit": "6f8b5f3241d5c515927841d4fc8e33cf979516a9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ab9546a975bad0a872ce775441040e74dfc4d514",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/44-sound/Sound.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/44-sound/pattern.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/44-sound/pattern.ts",
+        "apps/guide-stoat/src/steps/44-sound/Sound.tsx",
+        "apps/guide-stoat/src/steps/44-sound/engine.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/44-sound/Sound.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/44-sound/Sound.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/44-sound/Sound.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/44-sound/SnapClick.tsx",
+        "apps/guide-stoat/src/steps/44-sound/click.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/44-sound/patternInstrument.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "- `[D2]` a failed audio resume is unhandled (scour): fixed a3c01494a1, b4303d8ff7. The engine is kept, and the status says it could not start and to press again.",
+       "sha": "a3c01494a1"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- `[D8]` turning sound off keeps the stopped player (scour): fixed b38d0deb2c",
+       "sha": "b38d0deb2c"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- `[D7]` Play loses the first note but logs it (scour): fixed b38d0deb2c",
+       "sha": "b38d0deb2c"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- `[D6]` the booking rows push the seam off the canvas (scour): fixed cd103f7954. Its browser test has not run.",
+       "sha": "cd103f7954"
+      },
+      {
+       "id": "D4",
+       "verdict": "not a defect",
+       "line": "- `[D4]` widening the log collapses the canvas on a phone (scour): not a defect (no longer applies). dd2571f218 fits the log with step 37's `useSplit`, which splits a row too narrow for both minimums in half. By its arithmetic, a 360px viewport leaves about 163px for each pane, and an existing browser test covers a 375px frame.",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- `[D5]` an interruption reads as sound off (scour): fixed a3c01494a1",
+       "sha": "a3c01494a1"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "- `[D1]` a dropped click is still logged (scour): fixed b38d0deb2c",
+       "sha": "b38d0deb2c"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- `[D3]` the readout outlives its engine (scour): fixed b38d0deb2c. Its browser test has not run.",
+       "sha": "b38d0deb2c"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1702-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 9,
+       "total": 9
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.0901476705882356,
+     "minutes": 10.95683137254902
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.17-presets",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ab9546a975bad0a872ce775441040e74dfc4d514",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/17-presets/commands.ts",
+        "apps/guide-stoat/src/steps/17-presets/edits.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/17-presets/commands.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/17-presets/edits.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/17-presets/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/17-presets/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/17-presets/Stoat.css"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/17-presets/Stoat.css"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/17-presets/SelectionList.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/17-presets/Stoat.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `[D17]` Recolor writes to locked boxes (scour): fixed 6671da4a13. It refuses rather than skipping the locked box, as steps 14 and 15 do.",
+       "sha": "6671da4a13"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- `[D15]` a slower first Open replaces a later one (scour): fixed 881ad08a8f",
+       "sha": "881ad08a8f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- `[D14]` canceling a color drag leaves an undo entry (scour): fixed fd29315928",
+       "sha": "fd29315928"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` drawing on a locked boxes layer throws (scour): fixed a5f40593f3. The tests cover a lock before and during the drag, but not the restored selection, because the scene deselects anything on a locked layer.",
+       "sha": "a5f40593f3"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- `[D20]` a drawn box ignores the entered group (scour): fixed a5f40593f3",
+       "sha": "a5f40593f3"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `[D19]` a narrow frame pushes the panels out (scour): fixed 970a87a466. Its browser tests have not run.",
+       "sha": "970a87a466"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- `[D16]` the sidebar goes narrower than the overview (scour): fixed 970a87a466. Its browser test has not run.",
+       "sha": "970a87a466"
+      },
+      {
+       "id": "D21",
+       "verdict": "not a defect",
+       "line": "- `[D21]` a hidden or locked row clears the selection (scour): not a defect (no longer applies). 00af6a6dfb already makes such a row decline the click and marks it `aria-disabled`.",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- `[D13]` the color slider stays enabled with Start gone (scour): fixed fd29315928",
+       "sha": "fd29315928"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1702-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 9,
+       "total": 9
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.226416129411765,
+     "minutes": 12.326435294117648
+    }
+   ]
+  }
+ ],
+ "commit": "ab9546a975bad0a872ce775441040e74dfc4d514",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-24T22:36:29.179Z"
+}

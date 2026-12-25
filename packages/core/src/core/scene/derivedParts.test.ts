@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PATH_L, PATH_M, PATH_Z, boundsOfPath, pathContainsPoint, reversePath, type PolygonPath } from '@weasel-js/geom';
 import { derivedPartsOf, pathFromParts } from './derivedParts';
 
@@ -45,5 +45,23 @@ describe('pathFromParts', () => {
     expect(boundsOfPath(whole).x + boundsOfPath(whole).width).toBe(400);
     expect(pathContainsPoint(whole, 50, 50)).toBe(false);
   });
-});
 
+  it.each([false, true])('keeps each open part\'s own open-fill policy, reversed: %s', (reversed) => {
+    const triangle = (x: number, openFill: 'close' | 'none'): PolygonPath => ({
+      kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L, PATH_L]),
+      coords: new Float32Array([x, 0, x + 100, 0, x, 100]), fillRule: 'nonzero', openFill,
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const parts = [{ path: triangle(0, 'close') }, { path: triangle(200, 'none') }];
+      const whole = pathFromParts(reversed ? parts.reverse() : parts)!;
+      expect(pathContainsPoint(whole, 20, 20)).toBe(true);
+      expect(pathContainsPoint(whole, 220, 20)).toBe(false);
+      const b = boundsOfPath(whole);
+      expect([b.x, b.x + b.width, b.y + b.height]).toEqual([0, 300, 100]);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});

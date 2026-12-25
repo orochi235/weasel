@@ -64,4 +64,15 @@ describe('xychart structure', () => {
     compiles(range);
     compiles(y);
   });
+
+  it('refuses equal explicit ends on either axis, and starts a range on no rows at 0 to 1', () => {
+    const d: XyChartData = { kind: 'xychart', series: [{ kind: 'bar', values: [1, 2, 3] }] };
+    const range = setXyXKind(d, 'range');
+    expect(() => setXyRangeBound(range, 'max', 0)).toThrow(new RangeError('The two explicit X bounds must be different.'));
+    expect(() => setXyRangeBound(range, 'min', 3)).toThrow(RangeError);
+    expect(setXyRangeBound(range, 'min', 2).x).toEqual({ kind: 'range', min: 2, max: 3 });
+    const y = setXyValueBound(d, 'min', 5);
+    expect(() => setXyValueBound(y, 'max', 5)).toThrow(new RangeError('The two explicit Y bounds must be different.'));
+    expect(setXyXKind(EMPTY, 'range').x).toEqual({ kind: 'range', min: 0, max: 1 });
+  });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from './scene';
 import { asNodeId, type RectPose } from './types';
-import type { LayoutStrategy } from '../../layout/types';
+import type { LayoutChild, LayoutContainer, LayoutStrategy } from '../../layout/types';
 
 const base = {
   snap: { pickTarget: () => null },
@@ -84,5 +84,51 @@ describe('layout pass resizing', () => {
     expect(seen.A).toEqual([{ x: 0, y: 0, width: 50, height: 10 }]);
     scene.setPose(id('a1'), { x: 0, y: 5, width: 10, height: 10 });
     expect(seen.A).toEqual([{ x: 0, y: 0, width: 50, height: 10 }, undefined]);
+  });
+});
+
+describe('layout pass settling in more than one turn', () => {
+  /** Children left to right in child order, each keeping its size; with `fits`, the container's width hugs them. */
+  function row(fits: boolean): LayoutStrategy<RectPose> {
+    const place = (container: LayoutContainer, children: readonly LayoutChild<RectPose>[]) => {
+      let x = container.bounds.x;
+      return new Map(children.map((c) => {
+        const pose = { ...c.pose, x, y: container.bounds.y };
+        x += c.pose.width;
+        return [c.id, pose];
+      }));
+    };
+    return {
+      ...base,
+      childPoses: place,
+      ...(fits ? {
+        fit: (container: LayoutContainer, children: readonly LayoutChild<RectPose>[]) => ({
+          poses: place(container, children),
+          bounds: { ...container.bounds, width: children.reduce((w, c) => w + c.pose.width, 0) },
+        }),
+      } : {}),
+    };
+  }
+
+  it('reports no move for a node a later turn put back where it was', () => {
+    const box = (x: number, width: number, height = 10): RectPose => ({ x, y: 0, width, height });
+    const scene = createScene<null, 'l', RectPose>({
+      systemLayers: [{ id: 'l' }],
+      initial: [
+        { id: id('R'), kind: 'group', layer: 'l', pose: box(0, 200), data: null, layout: row(false) },
+        { id: id('I'), kind: 'group', layer: 'l', pose: box(0, 60), data: null, parent: id('R'), layout: row(true) },
+        { id: id('i1'), kind: 'mark', layer: 'l', pose: box(0, 40), data: null, parent: id('I') },
+        { id: id('S'), kind: 'mark', layer: 'l', pose: box(40, 10), data: null, parent: id('R') },
+      ],
+    });
+    const moved: string[] = [];
+    scene.onReflow((moves) => { for (const m of moves) moved.push(m.id); });
+    scene.batch('Edit', () => {
+      scene.setPose(id('R'), box(0, 200, 20));
+      scene.setPose(id('i1'), box(0, 40, 5));
+    });
+    expect(scene.get(id('I'))!.pose.width).toBe(40);
+    expect(scene.get(id('S'))!.pose.x).toBe(40);
+    expect(moved).not.toContain('S');
   });
 });

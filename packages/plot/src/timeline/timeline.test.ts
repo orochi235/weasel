@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { handlesOf } from '../editing/editors';
-import { PLOT_THEME, seriesColor } from '../theme';
+import { PLOT_THEME, seriesColor, type PlotFont } from '../theme';
 import { compileTimeline, timelineSlotAt } from './compile';
 import { moveTimelinePeriod, setTimelineEvent, setTimelinePeriodLabel, setTimelineSectionName, timelinePeriodAt } from './edit';
 import { timelineEditor } from './editor';
+import { timelineSchema } from './schema';
 import type { TimelineData } from './types';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
@@ -61,6 +62,31 @@ describe('compileTimeline', () => {
     expect(get('title')!.data.text).toBe('History');
   });
 
+  it('sets a period, event, or section name too wide for its box smaller until it fits, whole, in a short chart too', () => {
+    const sized = (text: string, font: PlotFont) => ({ width: Math.ceil(text.length * font.fontSize * 0.6), height: Math.ceil(font.fontSize * 1.2) });
+    const data: TimelineData = {
+      kind: 'timeline',
+      sections: [{
+        name: 'The long industrial age of steam',
+        periods: [{ label: 'Industrial revolution begins', events: ['Spinning jenny invented here'] }, { label: 'Railways spread everywhere', events: [] }],
+      }],
+    };
+    for (const height of [400, 90]) {
+      const { marks } = compileTimeline(data, { width: 240, height }, PLOT_THEME, sized);
+      const get = (key: string) => marks.find((m) => m.key === key)!;
+      for (const [label, box] of [['period:0:label', 'period:0:box'], ['period:1:label', 'period:1:box'], ['event:0:0:label', 'event:0:0:box'], ['section:0:label', 'section:0:header']] as const) {
+        const text = get(label);
+        const within = get(box).pose;
+        expect(text.data.style?.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
+        expect(text.pose.x).toBeGreaterThanOrEqual(within.x);
+        expect(text.pose.x + text.pose.width).toBeLessThanOrEqual(within.x + within.width + 1e-9);
+      }
+      expect(get('period:0:label').data.text).toBe('Industrial revolution begins');
+      const [a, b] = [get('period:0:label').pose, get('period:1:label').pose];
+      expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+    }
+  });
+
   it('keeps every key unique, and draws nothing but the title for an empty timeline in a tiny box', () => {
     const { marks } = byKey(HISTORY);
     expect(new Set(marks.map((m) => m.key)).size).toBe(marks.length);
@@ -85,6 +111,23 @@ describe('timeline edits', () => {
     expect(setTimelineEvent(HISTORY, 1, 0, '  ').sections[1]!.periods[0]!.events).toEqual(['Google']);
     expect(() => setTimelineEvent(HISTORY, 3, 0, 'x')).toThrow(/no event 0/);
     expect(() => setTimelinePeriodLabel(HISTORY, 9, 'x')).toThrow(/no period 9/);
+  });
+
+  it('names the first section and clears it back to none, while a later section keeps its name', () => {
+    const column = timelineSchema.tables[0]!.columns(HISTORY, [])[0]!;
+    const section = { edit: 'section', section: 0 };
+    const named = column.set(HISTORY, [], 0, 'Early');
+    expect(named.sections[0]!.name).toBe('Early');
+    expect(timelineEditor.text!(HISTORY, section, 'Early')).toEqual(named);
+    for (const cleared of [column.set(named, [], 0, ''), column.set(named, [], 0, undefined), timelineEditor.text!(named, section, '  ')]) {
+      expect(cleared).toEqual(HISTORY);
+      expect('name' in cleared.sections[0]!).toBe(false);
+      expect(byKey(cleared).get('section:0:label')).toBeUndefined();
+    }
+    expect(column.set(HISTORY, [], 1, '')).toBe(HISTORY);
+    expect(column.set(HISTORY, [], 1, undefined)).toBe(HISTORY);
+    expect(timelineEditor.text!(HISTORY, { edit: 'section', section: 1 }, '')).toBe(HISTORY);
+    expect(column.set(HISTORY, [], 1, 3)).toBe(HISTORY);
   });
 
   it('moves a period, joining the section it lands in and dropping one left empty', () => {

@@ -13,12 +13,17 @@ afterAll(() => unregister());
 const node = (id: string, x: number, y: number) => ({ id, lines: [id], width: 60, height: 40, at: { x, y }, pinned: true });
 
 /** `row` reorders its three members along x; `bag` holds `b1` and does not reorder; `free` stands outside both. */
+/** `stack` holds a tall member and a short one beside it, lower down; `grid` holds two rows of two. Neither reorders. */
 const DATA: DiagramData = {
-  nodes: [node('r1', 60, 140), node('r2', 160, 140), node('r3', 260, 140), node('b1', 460, 140), node('free', 60, 400), { ...node('dia', 60, 600), outline: 'diamond' }],
+  nodes: [node('r1', 60, 140), node('r2', 160, 140), node('r3', 260, 140), node('b1', 460, 140), node('free', 60, 400), { ...node('dia', 60, 600), outline: 'diamond' },
+    { ...node('tall', 1010, 40), height: 100 }, { ...node('short', 1110, 80), height: 20 },
+    node('g1', 1410, 40), node('g2', 1510, 40), node('g3', 1410, 120), node('g4', 1510, 120)],
   edges: [],
   containers: [
     { id: 'row', role: 'container', label: 'Row', members: ['r1', 'r2', 'r3'], reorder: 'x', box: { x: 40, y: 100, width: 320, height: 100 }, pinned: true },
     { id: 'bag', role: 'container', label: 'Bag', members: ['b1'], box: { x: 440, y: 100, width: 200, height: 160 }, pinned: true },
+    { id: 'stack', role: 'container', label: 'Stack', members: ['tall', 'short'], box: { x: 1000, y: 0, width: 300, height: 200 }, pinned: true },
+    { id: 'grid', role: 'container', label: 'Grid', members: ['g1', 'g2', 'g3', 'g4'], box: { x: 1400, y: 0, width: 300, height: 200 }, pinned: true },
   ],
 };
 
@@ -79,6 +84,32 @@ describe('the item drop', () => {
     carry(0, 0).onEnd!(ctxAt(600, 230), 'commit');
     carry(0, 0).onEnd!(ctxAt(800, 600), 'commit');
     expect(report.mock.calls.map(([d]) => [d.target, d.container, d.index])).toEqual([['bag', 'bag', 1], [null, null, null]]);
+  });
+
+  it('places a drop in reading order after every member it is past, a tall one beside a short one included', () => {
+    const { report, carry, ctxAt } = setup();
+    // Beside the tall member's lower half, below the short one: past both in reading order.
+    carry(0, 0).onEnd!(ctxAt(1020, 120), 'commit');
+    // Between two members of one row, and at the end of the first of two rows.
+    carry(0, 0).onEnd!(ctxAt(1490, 60), 'commit');
+    carry(0, 0).onEnd!(ctxAt(1590, 60), 'commit');
+    expect(report.mock.calls.map(([d]) => [d.container, d.index])).toEqual([['stack', 2], ['grid', 1], ['grid', 2]]);
+  });
+
+  it('reports a drop on a container\'s header as that container, held by the level around it', () => {
+    const { report, carry, ctxAt } = setup();
+    carry(0, 0).onEnd!(ctxAt(600, 103), 'commit');
+    expect(report.mock.calls.map(([d]) => [d.target, d.container, d.index])).toEqual([['bag', null, null]]);
+  });
+
+  it('says why at the pointer when the host refuses a drop on bare canvas', () => {
+    const canDrop = (_item: unknown, t: { target: string | null }) => (t.target === null ? { refuse: 'Drop inside a container' } : true);
+    const { report, carry, ctxAt } = setup({ canDrop });
+    const handle = carry(0, 0);
+    handle.onMove!(ctxAt(800, 600));
+    expect(overlaysOf(handle)).toEqual([{ kind: 'reason', at: { x: 800, y: 600 }, text: 'Drop inside a container' }]);
+    handle.onEnd!(ctxAt(800, 600), 'commit');
+    expect(report).not.toHaveBeenCalled();
   });
 
   it('draws a target the host refuses as refused with its reason, and reports nothing on release there', () => {

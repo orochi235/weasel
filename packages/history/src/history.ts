@@ -185,6 +185,8 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   });
   const { pushOrCoalesce, record, recordRan } = recorder;
 
+  const heldEntries = (): Entry[] => [...undoStack, ...redoStack, ...[...forks.state().forks.values()].flat(2)];
+
   const history: History = {
     ...createStackView(undoStack, redoStack),
     apply(op, label) {
@@ -220,6 +222,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       reported('goto', (into) => walkOrReturn(n, into));
     },
     ...retentionActions(forks, redoStack, clock),
+    heldEntryIds: () => new Set(heldEntries().map((e) => e.id)),
     getVersion: clock.current,
     subscribe: clock.subscribe,
     observe: clock.observe,
@@ -255,7 +258,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       return { restored: true, unresolved };
     },
   };
-  HELD_ENTRIES.set(history, () => [...undoStack, ...redoStack, ...[...forks.state().forks.values()].flat(2)]);
+  HELD_ENTRIES.set(history, heldEntries);
   JOURNAL_ACCESS.set(history, {
     appliedOps: () => appliedHalves(undoStack),
     record,

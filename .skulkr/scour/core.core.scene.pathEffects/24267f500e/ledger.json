@@ -4,6 +4,7 @@
  "files": [
   "packages/core/src/core/scene/nodeTypes.ts",
   "packages/core/src/core/scene/notifier.ts",
+  "packages/core/src/core/scene/opMemory.ts",
   "packages/core/src/core/scene/opTable.ts",
   "packages/core/src/core/scene/outerOps.ts",
   "packages/core/src/core/scene/outputGrid.ts",
@@ -30,6 +31,62 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1628012,
+   "minutes": 0.15671666666666667,
+   "at": "2026-12-24T04:30:20.148Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.38288160000000004,
+   "minutes": 1.5345,
+   "at": "2026-12-24T04:32:03.795Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3347892,
+   "minutes": 1.3637000000000001,
+   "at": "2026-12-24T04:33:47.150Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3667036,
+   "minutes": 1.7446333333333333,
+   "at": "2026-12-24T04:35:44.991Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4805604,
+   "minutes": 1.93415,
+   "at": "2026-12-24T04:37:48.880Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -50,6 +107,276 @@
      1
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "The post-edit pass calls storedOf without the resize anchor, so a resize can commit a different pose from its last preview and move the edge the drag held fixed",
+   "where": "packages/core/src/core/scene/outputGrid.ts:76",
+   "severity": "medium",
+   "scenario": "With a pitch of 10 and an idempotent rule that snaps the held edge, a left-handle resize previews a width-6 box at x = 4 with its right edge at 10; on commit the rule snaps the left edge to 0, moving the right edge to 6",
+   "cause": "resize anchor omitted at commit, falling back to the top-left default",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "size": "function",
+   "confidence": "likely"
+  },
+  {
+   "id": "D3",
+   "claim": "The history path calls a registered operation's apply or revert without its receiver, so a handler whose methods use `this` can throw on a standalone scene.recordOp or during undo and redo",
+   "where": "packages/core/src/core/scene/opTable.ts:86",
+   "severity": "medium",
+   "scenario": "A custom operation whose methods use the handler object as `this` applies successfully inside scene.batch but can throw on a standalone scene.recordOp call or on undo and redo",
+   "cause": "method selected by a conditional expression and called without its receiver",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D4",
+   "claim": "Joining matching bands replaces the first band's endpoint with a shorter later item's end, so a continuous underline, overline or strikethrough ends early under fit spacing",
+   "where": "packages/core/src/core/scene/pathEffects/textAlongBands.ts:45",
+   "severity": "low",
+   "scenario": "With overflow: 'fit' on a straight 15-unit track, items of lengths 20 and 2 get a gap of -7 and extents 0..20 and 13..15; joining their bands replaces the endpoint 20 with 15, cutting five units from the decoration",
+   "cause": "band join assumes item ends are in order",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D5",
+   "claim": "Loading a scene can re-snap locked nodes that a grid edit left alone",
+   "where": "packages/core/src/core/scene/outputGrid.ts:106 (quantizedSpecs)",
+   "severity": "medium",
+   "scenario": "Lock a node whose width is off the next grid, change the document grid, and save. quantizePass skips the locked node, but loadState runs quantizedSpecs on every saved spec and changes its width on reload. The saved and reloaded locked geometry should agree.",
+   "fix": [
+    "packages/core/src/core/scene/scene.ts"
+   ],
+   "size": "design",
+   "cause": "load-time quantization bypasses lock policy",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A nested edit from a subscriber can flush settled callbacks before the outer notification finishes",
+   "where": "packages/core/src/core/scene/notifier.ts:35 (flush)",
+   "severity": "low",
+   "scenario": "A batch queues a whenSettled callback and has two scene subscribers. The first subscriber performs one guarded follow-up edit synchronously. That edit's notification flushes the outer batch's callback before the outer notification reaches its second subscriber. The outer callback should run after its notification has finished reaching subscribers.",
+   "size": "function",
+   "cause": "flush tracks edit holds but ignores notifications in progress",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Relayering a source can leave path-effect geometry stale",
+   "where": "packages/core/src/core/scene/pathEffects/derive.ts:112 (current)",
+   "severity": "medium",
+   "scenario": "A consumer supplies an EffectSourceReader that chooses a source outline by dep.node.layer. Scene.setLayer changes only the layer of that source. The enclosing scene memo checks layers and re-enters the derivation, but its private cache returns the old outline and bounds. Both should reflect the source's new layer.",
+   "size": "function",
+   "cause": "dependency layer is absent from the inner memo key",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Text decorations draw bridges over gaps between path contours",
+   "where": "packages/core/src/core/scene/pathEffects/textAlongBands.ts:66 (ribbonPart)",
+   "severity": "medium",
+   "scenario": "Lay underlined text over a guide with two separated line segments in one path, with the underline spanning their move-to break. Glyphs are laid on the segments, but the ribbon polygon connects samples on opposite sides of the jump and paints across the empty space. The underline should be split at the run's lift.",
+   "size": "function",
+   "cause": "ribbon sampling ignores track lifts",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A settled callback that throws when no notification is held lets its error escape to the caller of whenSettled",
+   "where": "packages/core/src/core/scene/notifier.ts:89 (whenSettled)",
+   "severity": "low",
+   "scenario": "Call whenSettled with a callback that throws, first inside a deferred edit and then outside one. The deferred call logs the error and lets the edit return. The immediate call propagates the exception even though whenSettled promises to log callback errors. The same callback can therefore abort its caller depending on whether the caller happens to be in a batch.",
+   "size": "function",
+   "cause": "immediate path bypasses callback error handling",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Applying a roughen effect to a painted tween loses the tween's paint",
+   "where": "packages/core/src/core/scene/pathEffects/effects.ts:73 (effectParts)",
+   "severity": "medium",
+   "scenario": "Use a tween between filled shapes as the source of a roughen effect. The tween's own painter draws the fills from its derived parts, but readEffectSource supplies the joined outline with paint taken from the tween node's data, which pathEffectNode initializes with no fill or stroke. Roughen uses that paint for the whole output, so the visibly filled source yields unpainted geometry instead of roughened painted parts. Zigzag and puckerBloat take the same paint path.",
+   "fix": [
+    "packages/core/src/domains/pathEffects/readSource.ts",
+    "packages/core/src/core/scene/pathEffects/source.ts"
+   ],
+   "size": "design",
+   "cause": "multipart source reduced to node-level paint",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A collapsed tween spine piles count-spaced steps onto one point",
+   "where": "packages/core/src/core/scene/pathEffects/tween.ts:87 (tweenParts)",
+   "severity": "low",
+   "scenario": "Use a zero-width, zero-height spine, such as a path whose anchors have all been dragged together, with a three-step count tween. When measurePath returns a zero-length measure, the tween still places all three steps at distance zero, although tweenParts promises no result for a spine with no length.",
+   "size": "line",
+   "cause": "measure presence checked without its length",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Different registered op kinds can produce the same coalesce key and merge into one undo entry",
+   "where": "packages/core/src/core/scene/opTable.ts:88 (coalesceKeyFor)",
+   "severity": "medium",
+   "scenario": "Register separate absolute-value edits for a shape and its border, with kinds app:style and app:style:border and respective keys border:box1 and box1. Record one of each within the coalescing window. Both keys become app:style:border:box1, and history retains only the first base op and the last forward op. Undo leaves the border edit in place because it reverts only the shape edit.",
+   "size": "line",
+   "cause": "ambiguous delimiter in composite coalescing key",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An outer op's non-scene change can disappear from undo",
+   "where": "packages/core/src/core/scene/outerOps.ts:80 (causing)",
+   "severity": "medium",
+   "scenario": "Apply a reversible editor op that changes a scene node's pose and updates an adapter-owned value, with an inverse for both writes. The pose edit is captured, so the history entry keeps only the pose op. Undo restores the pose and leaves the adapter-owned value set. The outer op API accepts both writes and undo should restore both.",
+   "fix": [
+    "packages/core/src/core/scene/recorder.ts"
+   ],
+   "size": "design",
+   "cause": "captured scene ops replace the whole outer op",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -68,8 +395,28 @@
     "at": "2026-11-25T21:14:25.542Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4542
  },
  "lines": 1507,
- "firstArea": "core.core.scene.part2_2"
+ "firstArea": "core.core.scene.part2_2",
+ "reviewAt": "1ae5be6fdb82e697a1849070c3774ede14d8b8c8",
+ "fixMoves": [
+  {
+   "run": 459,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "99bad036cbee17be0d463767dd3c9aed1a0ae078",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "99bad036cbee17be0d463767dd3c9aed1a0ae078",
+   "to": "1ae5be6fdb82e697a1849070c3774ede14d8b8c8",
+   "kept": 0.889,
+   "gained": 1
+  }
+ ]
 }

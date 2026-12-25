@@ -11,11 +11,13 @@
   "packages/labkit/src/testing/lab.ts",
   "packages/labkit/src/testing/lens.ts",
   "packages/labkit/src/testing/liveTest.ts",
+  "packages/labkit/src/testing/require.ts",
   "packages/labkit/src/theme/Interstellar.stories.less",
   "packages/labkit/src/theme/Interstellar.stories.tsx",
   "packages/labkit/src/theme/base.less",
   "packages/labkit/src/theme/index.ts",
   "packages/labkit/src/theme/interstellar.ts",
+  "packages/labkit/src/theme/seam.less",
   "packages/labkit/src/tools/labTool.ts",
   "packages/labkit/src/tools/types.ts",
   "packages/labkit/src/undo/editStamp.ts",
@@ -24,7 +26,8 @@
   "packages/labkit/src/undo/stateOp.ts",
   "packages/labkit/src/undo/useUndoKeys.ts",
   "packages/labkit/src/vite/index.ts",
-  "packages/labkit/src/vite/labRoutes.ts"
+  "packages/labkit/src/vite/labRoutes.ts",
+  "packages/labkit/src/vite/labStale.ts"
  ],
  "occasions": [
   {
@@ -113,6 +116,73 @@
    "at": "2026-12-05T00:06:09.625Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1376572,
+   "minutes": 0.055766666666666666,
+   "at": "2026-12-24T06:59:03.898Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 0
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.32317039999999997,
+   "minutes": 1.2017,
+   "at": "2026-12-24T07:00:19.358Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3463784,
+   "minutes": 1.2938666666666667,
+   "at": "2026-12-24T07:01:39.660Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.39760890000000004,
+   "minutes": 1.7769666666666666,
+   "at": "2026-12-24T07:03:28.595Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3409992,
+   "minutes": 1.4058833333333334,
+   "at": "2026-12-24T07:04:55.366Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3180653,
+   "minutes": 1.1291666666666667,
+   "at": "2026-12-24T07:06:04.442Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -258,6 +328,286 @@
      5
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "Pruning stamps can lose the ordering of a live undo branch",
+   "where": "packages/labkit/src/undo/historyStamps.ts:14 (heldIds)",
+   "severity": "medium",
+   "scenario": "Keep an alternate scene future containing a session-only guide edit or an unnamed state step, then record enough edits to reach the pruning threshold. History serialization omits session-only entries and can truncate at unnamed ops. The still-live branch loses stamps and, after switching back, its edits fall back to whole-millisecond timestamps. An annotation made earlier in the same millisecond can then be undone ahead of a later scene edit.",
+   "fix": [
+    "packages/history/src/historyTypes.ts",
+    "packages/history/src/history.ts",
+    "packages/labkit/src/undo/historyStamps.ts",
+    "packages/history/src/forks.ts"
+   ],
+   "size": "design",
+   "cause": "persistence projection used as live branch inventory",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A failed history restore still advances the global restored timestamp",
+   "where": "packages/labkit/src/undo/historyStamps.ts:68 (restoringStamps)",
+   "severity": "medium",
+   "scenario": "Restore a history with a newer stamp while a rebuild throws. The stamp map rolls back but restoredEditStamp still reports the failed restore's stamp. When useCrossRedo first observes an existing local edit at or below that stamp, it treats that edit as restored and can leave the other history's redo available.",
+   "fix": [
+    "packages/labkit/src/undo/editStamp.ts",
+    "packages/labkit/src/undo/historyStamps.ts"
+   ],
+   "size": "design",
+   "cause": "global clock mutation outside restore rollback",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The Interstellar live panel discards edits",
+   "where": "packages/labkit/src/theme/Interstellar.stories.tsx:127 (LivePanelPreview)",
+   "severity": "low",
+   "scenario": "Drag Opacity, edit Name, or toggle Visible in the live preview. Every handler discards the incoming value and the controlled fields keep their original values instead of reflecting the interaction.",
+   "size": "function",
+   "cause": "constant controlled values with empty change handlers",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Clean routing rejects valid pages whose names begin with two dots",
+   "where": "packages/labkit/src/vite/labRoutes.ts:48 (pageUrlFor)",
+   "severity": "low",
+   "scenario": "Give a lab a page named `..report.html` and navigate to its extensionless switcher URL `/..report`. The router rejects the path before checking its HTML file even though the basename stays inside the site directory.",
+   "size": "line",
+   "cause": "parent traversal check matches filename prefixes",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A live step that rejects late resumes the expired test's error handler",
+   "where": "packages/labkit/src/testing/liveTest.ts:43 (live)",
+   "severity": "low",
+   "scenario": "Await a wrapped async step in a try/catch that performs cleanup or recovery. If the attempt times out before the step rejects, its fulfillment path would check the expired attempt, but its rejection path propagates the original error. An error-specific handler can still run recovery for the expired attempt during the retry, even though the wrapper promises to reject resumption once the attempt ends.",
+   "size": "line",
+   "cause": "liveness check missing from rejection path",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The Interstellar story renders the active Forge theme instead of Interstellar",
+   "where": "packages/labkit/src/theme/Interstellar.stories.tsx:146 (Overview)",
+   "severity": "medium",
+   "scenario": "Open Overview or Palette with Forge's default Weasel theme. The swatches, token values and backdrop come from the surrounding theme, so the page titled Interstellar shows Weasel's values and can omit the cosmic backdrop. Both stories should supply the theme they document.",
+   "size": "function",
+   "cause": "no story theme provider",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "When a best-effort history restore is rejected, the incoming stamps stay installed",
+   "where": "packages/labkit/src/undo/historyStamps.ts:70 (restoringStamps)",
+   "severity": "medium",
+   "scenario": "Restore a scene history in best-effort mode while it still has live entries, with a snapshot from an incompatible recorded form. The scene returns restored:false and keeps its stacks, but its adapter passes that result through a void callback and the wrapper keeps the incoming stamp map. If old and incoming entries share IDs, undo ordering reads stamps belonging to another history. A rejected restore should preserve the old map.",
+   "fix": [
+    "packages/labkit/src/scene/sceneTrialHistory.ts",
+    "packages/labkit/src/trial/trialHistoryOf.ts"
+   ],
+   "size": "function",
+   "cause": "restore success inferred from absence of an exception",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Clean URLs ending in .html cannot address pages whose file names have two .html suffixes",
+   "where": "packages/labkit/src/vite/labRoutes.ts:46 (pageUrlFor)",
+   "severity": "low",
+   "scenario": "A lab lists report.html.html as a page, with no report.html beside it. LabSwitcher strips the last .html and links to /report.html. The route plugin rejects that URL based on its suffix before checking whether report.html itself exists, so the generated link does not reach the page.",
+   "size": "line",
+   "cause": "testing the URL suffix before testing file existence",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A camera can snap using another camera's zoom",
+   "where": "packages/labkit/src/rulers/trialGuides.ts:98 (useTrialGuides)",
+   "severity": "medium",
+   "scenario": "Mount two ruler-enabled cameras in one trial at different zooms and enable guides and snapping. An action in the camera whose offer is not current uses the current offer's view for its snap tolerance, so the same screen-distance drag can snap in one mounting order and miss in the other. Each camera's actions should use its own view.",
+   "fix": [
+    "packages/labkit/src/rulers/useTrialRulers.ts"
+   ],
+   "size": "function",
+   "cause": "camera dependencies share the trial's current ruler claim",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Clean page routes can return HTML to a client that explicitly refuses it",
+   "where": "packages/labkit/src/vite/labRoutes.ts:22 (isDocumentRequest)",
+   "severity": "low",
+   "scenario": "A GET for a clean lab route with Accept application/json, text/html;q=0 and no document destination is rewritten to the HTML page. A zero quality value excludes HTML, so the request should pass through.",
+   "size": "function",
+   "cause": "substring matching ignores media type quality",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The backdrop example wraps a color list in an invalid extra array",
+   "where": "packages/labkit/src/theme/Interstellar.stories.tsx:93 (NebulaPreview)",
+   "severity": "low",
+   "scenario": "Follow the sample with colors set to an array such as ['#3b5bdb', '#7048e8']. The shown nebula={[colors]} passes a nested array, which the Lab nebula type rejects. The prop accepts the existing list directly.",
+   "size": "line",
+   "cause": "documented example adds an array wrapper",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The theme swatches overflow a narrow preview",
+   "where": "packages/labkit/src/theme/Interstellar.stories.less:67 (.lk-theme-doc__swatch-grid)",
+   "severity": "low",
+   "scenario": "Open Palette in a 280px-wide preview pane. The page's 64px total horizontal padding leaves 216px for the grid, but the minimum track is 240px, so the swatch extends beyond the available content width instead of fitting a single column.",
+   "size": "line",
+   "cause": "fixed minimum track exceeds available width",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -276,7 +626,8 @@
     "at": "2026-11-26T05:11:20.800Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2268
  },
  "lines": 1245,
  "spotFixes": [
@@ -297,9 +648,36 @@
    "from": "92de14332088b03b97437ee38cc2de5f27dda9d8",
    "to": "8d2ec1e73c1f704d682904712dfbab0f88f4da2f",
    "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "e6a16ba4193d1f11e2752b20b456f418d7a1084f",
+   "to": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
+   "changed": true
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
+   "to": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
+   "to": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
+   "changed": false
   }
  ],
- "reviewAt": "8d2ec1e73c1f704d682904712dfbab0f88f4da2f",
+ "reviewAt": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
  "firstArea": "labkit.part2_2",
  "fixMoves": [
   {
@@ -308,6 +686,22 @@
    "from": "8f9ea73ebb69aa55be649ff732ed9fc43b5d9ec5",
    "to": "92de14332088b03b97437ee38cc2de5f27dda9d8",
    "changed": true
+  },
+  {
+   "run": 763,
+   "after": 8,
+   "from": "8d2ec1e73c1f704d682904712dfbab0f88f4da2f",
+   "to": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+   "to": "e6a16ba4193d1f11e2752b20b456f418d7a1084f",
+   "kept": 0.943,
+   "gained": 3
   }
  ]
 }

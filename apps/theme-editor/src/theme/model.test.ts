@@ -3,7 +3,7 @@ import { derive, mergeChain } from '@weasel-js/theme/engine';
 import { describe, expect, it } from 'vitest';
 import { child, lookupOf, weasel } from './fixtures';
 import { layerEntries } from './entries';
-import { adoptGenerated, clearAt, countTokens, jumpLayerFor, removePin, ruleSummary, runtimeTheme, setPin, setRamp, stepOf, tokenValueFromText, writeAt } from './model';
+import { adoptGenerated, clearAt, countTokens, jumpLayerFor, layerNames, removePin, ruleSummary, runtimeTheme, setPin, setRamp, stepOf, tokenValueFromText, writeAt } from './model';
 
 const lookup = lookupOf(child);
 
@@ -122,6 +122,11 @@ describe('stepOf', () => {
     expect(stepOf('surface', derive(weasel, { mode: 'light' }, lookup))).toBe('gray-50');
     expect(stepOf('shadow', derive(weasel, { mode: 'dark' }, lookup))).toBeUndefined();
   });
+
+  it('follows a group-qualified reference as the runtime resolves it', () => {
+    const grouped: ThemeDefinition = { name: 'grouped', extends: 'weasel', semantics: { surface: { ref: 'color.gray-100' } } };
+    expect(stepOf('surface', derive(grouped, { mode: 'light' }, lookupOf(grouped)))).toBe('gray-100');
+  });
 });
 
 describe('writeAt and clearAt', () => {
@@ -150,9 +155,9 @@ describe('jumpLayerFor', () => {
     const result = derive(child, { mode: 'dark' }, lookup);
     const inherited = Object.keys(weasel.pins ?? {}).find((n) => !Object.hasOwn(child.pins ?? {}, n) && result.provenance[n]?.pinned && result.provenance[n]?.layer !== 'pins')!;
     expect(inherited).toBeDefined();
-    expect(jumpLayerFor(child, result, inherited)).toBe(result.provenance[inherited].layer);
-    expect(jumpLayerFor(child, result, 'surface')).toBe('pins');
-    expect(jumpLayerFor(weasel, derive(weasel, { mode: 'dark' }, lookup), inherited)).toBe('pins');
+    expect(jumpLayerFor(child, result, inherited, { mode: 'dark' })).toBe(result.provenance[inherited].layer);
+    expect(jumpLayerFor(child, result, 'surface', { mode: 'dark' })).toBe('pins');
+    expect(jumpLayerFor(weasel, derive(weasel, { mode: 'dark' }, lookup), inherited, { mode: 'dark' })).toBe('pins');
   });
 
   it('opens a page that lists an inherited pin over no generated token, unmarked as an override', () => {
@@ -160,9 +165,28 @@ describe('jumpLayerFor', () => {
     const result = derive(child, { mode: 'dark' }, lookup);
     const pure = Object.keys(weasel.pins ?? {}).find((n) => !Object.hasOwn(child.pins ?? {}, n) && result.provenance[n]?.layer === 'pins')!;
     expect(pure).toBeDefined();
-    const layer = jumpLayerFor(child, result, pure);
+    const layer = jumpLayerFor(child, result, pure, { mode: 'dark' });
     const entry = layerEntries(layer, child, result, { mode: 'dark' }, merged).find((e) => e.name === pure);
     expect(entry).toMatchObject({ overridden: false });
     expect(layerEntries('pins', child, result, { mode: 'dark' }, merged).find((e) => e.name === 'radius-md')).toMatchObject({ overridden: true });
+  });
+
+  it("treats the branch a partial pin leaves to its parent as the parent's, not the child's own", () => {
+    const partial: ThemeDefinition = {
+      name: 'partial',
+      extends: 'parent',
+      pins: { surface: { by: 'mode', dark: { value: '#0a0a14', type: 'color' } } },
+    };
+    const parent: ThemeDefinition = { ...child, name: 'parent', pins: { surface: child.pins!.surface } };
+    const lk = lookupOf(parent, partial);
+    const merged = mergeChain(partial, lk);
+    const light = derive(partial, { mode: 'light' }, lk);
+    const dark = derive(partial, { mode: 'dark' }, lk);
+    expect(jumpLayerFor(partial, dark, 'surface', { mode: 'dark' })).toBe('pins');
+    expect(jumpLayerFor(partial, light, 'surface', { mode: 'light' })).toBe(light.provenance.surface.layer);
+    expect(light.provenance.surface.layer).not.toBe('pins');
+    expect(layerNames('pins', partial, light, { mode: 'light' }, merged)).not.toContain('surface');
+    expect(layerNames('pins', partial, dark, { mode: 'dark' }, merged)).toContain('surface');
+    expect(layerEntries('pins', partial, dark, { mode: 'dark' }, merged).find((e) => e.name === 'surface')).toMatchObject({ overridden: true });
   });
 });

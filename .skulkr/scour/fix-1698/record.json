@@ -1,0 +1,223 @@
+{
+ "run": 1698,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.40-export_2",
+   "ledgerCommit": "6f8b5f3241d5c515927841d4fc8e33cf979516a9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1cca67219e15ca75ff9007a375b308dcd5ec0968",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/clipboard.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/Stoat.tsx",
+        "apps/guide-stoat/src/steps/40-export/clipboard.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/centers.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/centers.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/centers.ts",
+        "apps/guide-stoat/src/steps/40-export/connect.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/connect.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/edits.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/edits.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/toolbars.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/toolbars.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/40-export/StylePanel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "not a defect",
+       "line": "- [D2] paste status gives every omission the first reason (scour): not a defect (no longer applies). a7c10bd6fb landed it: `omissionNote` names each reason once with its own count.",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "not a defect",
+       "line": "- [D12] a clean paste leaves the last warning up (scour): not a defect (no longer applies). 4ed3c886ee landed it: both paste paths report every paste through `reportPaste`, with an empty list when nothing was left out.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] the overview crops the large document (scour): fixed 986d805e58",
+       "sha": "986d805e58"
+      },
+      {
+       "id": "D1",
+       "verdict": "not a defect",
+       "line": "- [D1] resizing from the overview skips the 60 by 40 minimum (scour): not a defect (no longer applies). c5cb8879ae landed it: the overview gets `selectTool={DRAG_OPTIONS}`.",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "not a defect",
+       "line": "- [D14] hiding a page leaves its paper (scour): not a defect (no longer applies). 4c3efc38c1 landed it: `useShownPages` filters what the paper layer draws.",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] Connect snaps to boxes in a collapsed group (scour): fixed 6b76417bcb. The same edit went into the copies in steps 36 and 46; step 47 has no `centers.ts`.",
+       "sha": "6b76417bcb"
+      },
+      {
+       "id": "D3",
+       "verdict": "not a defect",
+       "line": "- [D3] Connect snaps to a hidden box (scour): not a defect (no longer applies). 5018b9743c landed it: `collect` skips hidden and locked boxes through `nodeGates`. The new `centers.test.ts` here covers it.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] a picture over a box blocks a connection to it (scour): fixed dcd0e8ba45",
+       "sha": "dcd0e8ba45"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] a modified click on a connection handle is claimed and dropped (scour): fixed e09c84e938",
+       "sha": "e09c84e938"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] Add box fills a hidden lane (scour): fixed 47c315a828",
+       "sha": "47c315a828"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] an added box reuses a surviving box's label (scour): fixed 85f98b38ee",
+       "sha": "85f98b38ee"
+      },
+      {
+       "id": "D9",
+       "verdict": "not a defect",
+       "line": "- [D9] the Start color slider writes to a locked box (scour): not a defect (no longer applies). `BoxColorSlider` is already in this step: it is disabled with a reason while Start is locked or gone, and its tests cover a lock mid-drag.",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "not a defect",
+       "line": "- [D18] canceling the Start color slider replaces a gradient (scour): not a defect (no longer applies). The same slider previews through an override and drops it on cancel; its tests cover a gradient and the redo branch.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "not a defect",
+       "line": "- [D11] Style offers edits a locked selection will refuse (scour): not a defect (the state can't be reached). The scene drops a node from the selection as soon as it, its group, or its layer is locked, so the panel never holds a locked box. I wrote the fix and tested a locked box, one of two boxes locked, a locked group, and a locked layer. The locked boxes were deselected each time, so I dropped the fix.",
+       "sha": null
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1698-apps.guide-stoat.src.steps.40-export_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 23,
+       "total": 23
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.6204858,
+     "minutes": 27.25915
+    }
+   ]
+  }
+ ],
+ "commit": "1cca67219e15ca75ff9007a375b308dcd5ec0968",
+ "on": "main",
+ "started": "2026-12-24T22:06:47.163Z"
+}

@@ -35,7 +35,7 @@ export function stencilBoundsAt(center: { x: number; y: number }): RectPose {
 }
 
 /** Makes a stencil's box in `bounds` through a canvas's `insert` dep, the one way Stoat makes a box: it comes with
- *  its label, lands on the page under its middle, and is one undo entry that leaves it selected. The stencil's colors
+ *  its label, lands in the group entered or on the page under its middle, and is one undo entry that leaves it selected. The stencil's colors
  *  travel as the insert's style, which Stoat's dep reads ahead of the preferences. */
 export function insertStencil(
   insert: InsertDep,

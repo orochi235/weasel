@@ -17,10 +17,13 @@ import { membersOf } from './reorderModel';
 
 /** Where a carried item is over. */
 export interface ItemDropTarget {
-  /** The shape or the container it would be dropped on, or `null` for the bare canvas. */
+  /** The shape or the container under the pointer, its header included, or
+   *  the lane around it; `null` for the bare canvas. */
   target: string | null;
-  /** The container or lane that would hold it: the target when that is one,
-   *  else the one around the pointer. `null` at the top level. */
+  /** The container or lane that would hold it: the innermost one whose body,
+   *  below any header, holds the pointer and admits the item. So over a
+   *  container's header this is not the target but the one around it.
+   *  `null` at the top level. */
   container: string | null;
   /** Its place among `container`'s members, as they stand along the
    *  container's `reorder` axis, else in reading order: top to bottom, then
@@ -40,8 +43,12 @@ function placeAmong(scene: DiagramScene, container: string, at: Vec2): { index: 
     return bounds === null ? [] : [{ id, bounds }];
   });
   if (axis === undefined) {
-    const before = (b: Bounds) => at.y > b.y + b.height || (at.y >= b.y && at.x > b.x + b.width / 2);
-    return { index: boxed.filter((m) => before(m.bounds)).length, gap: null };
+    // Past the last member in reading order the pointer is past, so the place is always a prefix of that order.
+    const past = (b: Bounds) => at.y > b.y + b.height || (at.y >= b.y && at.x > b.x + b.width / 2);
+    const read = [...boxed].sort((p, q) => p.bounds.y - q.bounds.y || p.bounds.x - q.bounds.x);
+    let index = 0;
+    read.forEach((m, i) => { if (past(m.bounds)) index = i + 1; });
+    return { index, gap: null };
   }
   const slots = slotsAlong(axis, [...boxed].sort((p, q) => p.bounds[axis] - q.bounds[axis]));
   const gap = slots.gaps[nearestGap(slots.gaps.map((g) => g.a[axis]), at[axis])] ?? null;
@@ -56,10 +63,10 @@ export function itemDropTargetAt(
 ): ItemDropTarget & { gap: ReorderGap | null } {
   const point = { x: at.x, y: at.y };
   const hit = bodyAt(participants, point);
-  const node = hit !== null && diagramContainerOf(hit.participant.node) === null ? hit.end.nodeId : null;
   const container = diagramDropParentAt(scene as unknown as DropParentScene, point, null);
   const place = container === null ? null : placeAmong(scene, container, point);
-  return { target: node ?? container, container, index: place?.index ?? null, at: point, gap: place?.gap ?? null };
+  // What is drawn under the pointer, a container's header included; a lane is no participant, so the holder stands in.
+  return { target: hit?.end.nodeId ?? container, container, index: place?.index ?? null, at: point, gap: place?.gap ?? null };
 }
 
 /** How closely a drop outline follows a curve, in world units. */

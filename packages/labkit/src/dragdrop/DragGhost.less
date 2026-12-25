@@ -1,6 +1,9 @@
 .lk-drag-ghost {
+  box-sizing: border-box;
+  // As wide as its text wherever it is: a width shrunk to the room beside the pointer would change as it moves.
+  width: max-content;
   padding: var(--wzl-space-2) var(--wzl-space-4);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .lk-drag-ghost__reason {

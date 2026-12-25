@@ -1,19 +1,21 @@
-import { useLatest, type RectPose, type Scene, type SceneCanvasHit } from '@weasel-js/core';
+import { targetTransformOf, useLatest, worldPoseOf, worldToLocal, type NodeId, type RectPose, type Scene, type SceneCanvasHit } from '@weasel-js/core';
 import { rectContainsPoint } from '@weasel-js/geom';
 import { useCallback } from 'react';
 import type { DiagramSceneData } from './dataTypes';
-import { worldRectOf } from './overlays';
 import { diagramNodeOf } from './trait';
 
 type DiagramScene = Scene<DiagramSceneData, 'main', RectPose>;
 
-/** Whether world point `at` is on `id`'s header band. */
+/** Whether world point `at` is on `id`'s header band: the top of its box in
+ *  the box's own frame, so a rotated or transformed body is read as drawn. */
 export function onHeaderBand(scene: DiagramScene, id: string, at: { x: number; y: number }): boolean {
   const node = scene.get(id as never);
   const header = node === undefined ? undefined : diagramNodeOf(node)?.header;
-  const box = header === undefined ? null : worldRectOf(scene, id);
-  if (header === undefined || box === null) return false;
-  return rectContainsPoint({ ...box, height: Math.min(header.height, box.height) }, at.x, at.y);
+  const pose = header === undefined ? undefined : worldPoseOf(scene, id as NodeId);
+  if (header === undefined || pose === undefined) return false;
+  const local = worldToLocal(targetTransformOf(pose), at.x, at.y);
+  return local !== null
+    && rectContainsPoint({ x: pose.x, y: pose.y, width: pose.width, height: Math.min(header.height, pose.height) }, local.x, local.y);
 }
 
 /** Hears clicks on header bands: pass it as the canvas's `onClick`. */

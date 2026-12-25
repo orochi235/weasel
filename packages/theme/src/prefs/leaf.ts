@@ -2,7 +2,7 @@
 
 import { rgbaToHex, tryParseColor } from '@weasel-js/paint';
 import type { PrefLeaf, PrefLinearUnit, PrefNumber } from '@weasel-js/prefs';
-import { readCssNumber } from '../cssNumber.ts';
+import { readCssNumber } from '../values/cssNumber.ts';
 import type { TokenRow } from './tokens.ts';
 
 const NUMERIC_TYPES: ReadonlySet<string> = new Set(['dimension', 'number', 'duration', 'fontWeight']);

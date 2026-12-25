@@ -59,9 +59,11 @@ function start(options: HandleSnapOptions | null, path: PolygonPath = curve(), p
     drag: { start: at, current: at, delta: { x: 0, y: 0 }, affordance },
   };
   const handle: OngoingHandle = (editAnchorsAction.invoker as OngoingInvoker).start(ctx);
-  const move = (world: { x: number; y: number }, modifiers = NO_MODS) => handle.onMove!({ ...ctx, world, modifiers });
+  // The release carries the pointer and keys the last move left.
+  let last = ctx;
+  const move = (world: { x: number; y: number }, modifiers = NO_MODS) => handle.onMove!(last = { ...ctx, world, modifiers });
   const out = () => {
-    handle.onEnd!(ctx, 'commit');
+    handle.onEnd!(last, 'commit');
     return pathToAnchors(committed.path!).anchors[0]![0]!.outHandle!;
   };
   return { handle, move, out, marks: () => store.get() };

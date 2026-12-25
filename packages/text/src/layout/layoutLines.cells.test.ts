@@ -97,6 +97,14 @@ describe('layoutRuns — one cell per code point', () => {
     }
   });
 
+  it('puts a soft hyphen between two kerned letters at the boundary they share', async () => {
+    await registerFixture('inter', [{}]);
+    const [a, shy, b] = layoutAndPaint([RUN_PLAIN('A\u00adB')], { maxWidth: Infinity, lineHeight: 1.2, align: 'left' })
+      .lines[0].cells;
+    // The fixture kerns A before B by -1.
+    expect([a.x + a.advance, shy.x, shy.advance, b.x]).toEqual([22, 22, 0, 22]);
+  });
+
   it('numbers cells by code point while srcIndex stays UTF-16', async () => {
     await registerBareFixture();
     const out = layoutAndPaint([RUN_PLAIN('A\u{1F600}B')], { maxWidth: Infinity, lineHeight: 1.2, align: 'left' });

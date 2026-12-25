@@ -28,6 +28,23 @@ const ALIGN = { start: 'left', middle: 'center', end: 'right' } as const;
 /** `font` set bold, as a bold text mark is measured and painted. */
 export const boldFont = (font: PlotFont): PlotFont => ({ ...font, fontWeight: 700 });
 
+/** The least size {@link fittedFont} shrinks text to, however little room it has. */
+const MIN_FONT_SIZE = 1;
+
+/** `font` at the largest size up to its own, down to 1px, at which `text`, set bold when `bold`, is at most `room` wide
+ *  by `measure`. Text is shrunk and never cut, since in-place editing starts from the drawn text. A measure that rounds
+ *  can need a second step. */
+export function fittedFont(text: string, room: number, font: PlotFont, measure: PlotMeasure, bold = false): PlotFont {
+  let size = font.fontSize;
+  for (let step = 0; step < 4; step++) {
+    const sized = { ...font, fontSize: size };
+    const wide = measure(text, bold ? boldFont(sized) : sized).width;
+    if (wide <= room || size <= MIN_FONT_SIZE) break;
+    size = Math.max(MIN_FONT_SIZE, Math.min(size * room / wide, size - 0.5));
+  }
+  return size === font.fontSize ? font : { ...font, fontSize: size };
+}
+
 /** One line of text, its box measured with `measure` and placed by its anchor. */
 export function textMark(opts: TextMarkOptions): PlotMark {
   const font = opts.bold ? boldFont(opts.font) : opts.font;

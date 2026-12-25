@@ -1,0 +1,387 @@
+{
+ "area": "apps.guide-stoat.src.steps.32-editor_3",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/32-editor/edits.ts",
+  "apps/guide-stoat/src/steps/32-editor/file.ts",
+  "apps/guide-stoat/src/steps/32-editor/fonts.ts",
+  "apps/guide-stoat/src/steps/32-editor/handle.ts",
+  "apps/guide-stoat/src/steps/32-editor/label.ts",
+  "apps/guide-stoat/src/steps/32-editor/lane.ts",
+  "apps/guide-stoat/src/steps/32-editor/link.ts",
+  "apps/guide-stoat/src/steps/32-editor/menus.ts",
+  "apps/guide-stoat/src/steps/32-editor/paint.ts",
+  "apps/guide-stoat/src/steps/32-editor/prefs.ts",
+  "apps/guide-stoat/src/steps/32-editor/preset.ts",
+  "apps/guide-stoat/src/steps/32-editor/properties.ts",
+  "apps/guide-stoat/src/steps/32-editor/rulers.ts",
+  "apps/guide-stoat/src/steps/32-editor/shell.ts",
+  "apps/guide-stoat/src/steps/32-editor/stencilDrop.ts",
+  "apps/guide-stoat/src/steps/32-editor/stencilHandler.ts",
+  "apps/guide-stoat/src/steps/32-editor/stencils.ts",
+  "apps/guide-stoat/src/steps/32-editor/theme.ts",
+  "apps/guide-stoat/src/steps/32-editor/toolbars.tsx",
+  "apps/guide-stoat/src/steps/32-editor/tools.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1777245,
+   "minutes": 1.0177833333333333,
+   "at": "2026-12-24T09:54:20.677Z",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.370975,
+   "minutes": 1.5372833333333333,
+   "at": "2026-12-24T09:55:54.860Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3090649,
+   "minutes": 1.1127833333333335,
+   "at": "2026-12-24T09:57:05.725Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3966368,
+   "minutes": 1.7806666666666666,
+   "at": "2026-12-24T09:58:56.255Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.44333849999999997,
+   "minutes": 1.9638166666666665,
+   "at": "2026-12-24T10:00:55.933Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Add box counts boxes made by unrelated commands when choosing its next label",
+   "where": "apps/guide-stoat/src/steps/32-editor/edits.ts:43 (addBox)",
+   "severity": "low",
+   "scenario": "Draw a box with the Box tool before first using Add box. The first Add box is labeled Box 2 and uses the second slot's paint because addedBoxesOf counts every box outside the four opening IDs. The first box made by Add box should use Box 1 and the first paint.",
+   "size": "design",
+   "cause": "box identity used as a proxy for creation source",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An older Open can overwrite the most recently chosen document",
+   "where": "apps/guide-stoat/src/steps/32-editor/file.ts:35 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose a large saved file, then reopen the picker after it closes and choose a small saved file while the first file is still being read. The small file loads first, but the earlier read can finish last and replace its scene, history, and status. The file chosen last should win. The earlier 11-save chapter already guards this sequence with a per-scene latest request.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/commands.ts"
+   ],
+   "size": "function",
+   "cause": "asynchronous reads lack a request identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Moving linked boxes into partial overlap reverses the arrow",
+   "where": "apps/guide-stoat/src/steps/32-editor/link.ts:30 (endsOf)",
+   "severity": "medium",
+   "scenario": "Connect two 120-unit-wide boxes while separated, then move the destination until it is 100 units to the right of the source on the same row. Each center remains outside the other box, so both edge intersections pass the check. The source edge is at x=120 and the destination edge at x=100 relative to the source left edge. The arrow points left across the overlap even though the destination is on the right. The link should be suppressed when its endpoints cross along the center line.",
+   "size": "function",
+   "cause": "independent edge checks omit endpoint ordering",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Start's color slider stays active after Start is deleted",
+   "where": "apps/guide-stoat/src/steps/32-editor/toolbars.tsx:90 (HistoryBar)",
+   "severity": "medium",
+   "scenario": "Select Start and delete it. The slider still offers an editable blue value and accepts keyboard or pointer input, but setBoxColor returns immediately because there is no Start box. The control should indicate that its target is unavailable.",
+   "size": "function",
+   "cause": "missing target shares the fallback value for an off-palette fill",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Canceling a color drag can replace Start's gradient with blue",
+   "where": "apps/guide-stoat/src/steps/32-editor/toolbars.tsx:103 (HistoryBar)",
+   "severity": "medium",
+   "scenario": "Run Recolor until Start receives Done's gradient, move the color slider, then cancel the edit. The slider's default rollback sends its initial thumb value to onInput. That value was zero because the gradient has no palette index, so the callback writes blue instead of restoring the gradient. A canceled edit should restore the original fill.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/edits.ts"
+   ],
+   "size": "design",
+   "cause": "rollback uses the displayed palette index instead of the original fill",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Add box is enabled when the lane is locked",
+   "where": "apps/guide-stoat/src/steps/32-editor/edits.ts:35 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Lock the lane in the Paint order tab while it has a free slot, then press B. The action is enabled and calls scene.add under a locked parent, which the scene rejects with an exception. The action should report that the lane is locked.",
+   "size": "line",
+   "cause": "eligibility checks capacity but ignores the parent's lock",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A locked box prevents Recolor from repainting the unlocked boxes",
+   "where": "apps/guide-stoat/src/steps/32-editor/edits.ts:60 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock one box in Paint order and run Edit → Recolor. The batch includes a write to that box, which scene.update refuses. The batch cannot recolor the editable boxes. Recolor should rotate the fills of the editable boxes and preserve the locked box.",
+   "size": "line",
+   "cause": "recolor includes locked nodes in the mutation batch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The history color slider stays active and sends edits when its box is locked",
+   "where": "apps/guide-stoat/src/steps/32-editor/toolbars.tsx:98 (HistoryBar)",
+   "severity": "medium",
+   "scenario": "Delete Start or lock Start in Paint order, then drag Start's color. In the first case the enabled control cannot change anything. In the second it calls scene.update through setBoxColor, which refuses the locked write by throwing. The control should be unavailable in either state.",
+   "size": "function",
+   "cause": "slider editability ignores the target's existence and lock",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/edits.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "A canceled color drag leaves its history entry open, so the next drag joins it",
+   "where": "apps/guide-stoat/src/steps/32-editor/toolbars.tsx:103 (HistoryBar)",
+   "severity": "low",
+   "scenario": "Drag the color slider, cancel it, then immediately drag it again. The slider sends the old value via onInput and skips onChange on cancellation. Both writes use the same coalesce key and cancellation never seals the entry, so the next drag can fold into the canceled drag's history. Cancellation should end the history transaction.",
+   "size": "function",
+   "cause": "only successful slider edits seal history",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/edits.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Opening a scene document accepts box data that crashes Stoat",
+   "where": "apps/guide-stoat/src/steps/32-editor/file.ts:35 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a Weasel scene document with a node whose app data is `{ \"role\": \"box\" }` and whose id is `start`. The generic snapshot decoder accepts this application data and Open installs it. HistoryBar then calls colorIndexOf, which reads the missing fill's paint. Open should reject incompatible Stoat data before replacing the live scene.",
+   "size": "function",
+   "cause": "unchecked application data at the file boundary",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Duplicate can grow a full lane past four boxes",
+   "where": "apps/guide-stoat/src/steps/32-editor/lane.ts:27 (LaneDrops)",
+   "severity": "medium",
+   "scenario": "Fill the lane with four boxes, select a child box, and invoke Duplicate from the editor. The copy operation inserts under the source parent without asking canDropInto, producing a fifth lane child although dragging another box in or using Add box refuses the same capacity change.",
+   "fix": [
+    "packages/editing/src/actions/edit/duplicate.ts"
+   ],
+   "size": "design",
+   "cause": "lane capacity is enforced on drops and Add box only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Start's color slider shows blue when Start has a custom color that is not in the palette",
+   "where": "apps/guide-stoat/src/steps/32-editor/toolbars.tsx:90 (HistoryBar)",
+   "severity": "low",
+   "scenario": "Paint Start with a color outside BOX_COLORS, give it the gradient via Recolor, or delete it. The active slider reports the first swatch as its value in all cases. It should represent an off-palette fill and disable or hide itself when Start is gone.",
+   "size": "function",
+   "cause": "missing and off-palette cases collapsed to swatch zero",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.32-editor",
+ "lines": 966,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  }
+ ]
+}

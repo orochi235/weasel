@@ -121,6 +121,7 @@ export {
   GLYPH_MODE_R8,
   glyphFieldScale,
   glyphNeedsArea,
+  glyphQuadMargin,
   SYNTH_BOLD_AMOUNT,
   syntheticBoldGrowth,
 } from './textSdf';

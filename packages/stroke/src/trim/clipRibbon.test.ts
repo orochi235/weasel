@@ -5,7 +5,7 @@
  * interpolated length passes the window too.
  */
 import { describe, expect, it } from 'vitest';
-import { PATH_L, PATH_M, pathFromD, pathLengthTable, pointAlongPath, type Path } from '@weasel-js/geom';
+import { PATH_L, PATH_M, lengthAtCurve, pathFromD, pathLengthTable, pointAlongPath, type Path } from '@weasel-js/geom';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { Stroke, StrokeTrim } from '@weasel-js/paint';
 import { tessellateStroke } from '../tessellate/stroke';
@@ -142,8 +142,47 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
         expect(clipRibbon(path, stroke, { flattenTolerance: 5 }).subpaths[0].polyline.points, d).toHaveLength(4);
         expect(tessellateStroke(path, { ...stroke, trim }, { flattenTolerance: 5 }).indices.length, d).toBeGreaterThan(0);
         for (const t of [trim, { start: trim.start }, { end: trim.end }]) {
-          expect(disagreements(path, stroke, t, none, 5), `${d} ${cap} ${JSON.stringify(t)}`).toEqual([]);
+          // A cut in the overshoot past the chord's end ends the trimmed run on the curve, and this on the chord.
+          const cuts = [t.start, t.end].flatMap((at) => (at === undefined ? [] : [pointAlongPath(path, at)!.point]));
+          const off = disagreements(path, stroke, t, none, 5).filter(([x, y]) => cuts.every((c) => Math.hypot(x - c.x, y - c.y) > (BASE.width as number)));
+          expect(off, `${d} ${cap} ${JSON.stringify(t)}`).toEqual([]);
         }
+      }
+    }
+  });
+
+  it('asks the path, not the flattening, whether a cut is at a run\'s start or the run is a dot', () => {
+    const none = { start: 0, end: 0 };
+    // The cut at 0.1 projects onto the start of the curve's one chord; the dot before it is outside the trim.
+    const reversal = pathFromD('M0 0 L0 0 M40 40 Q36 40 80 40');
+    const nearDot = ([x, y]: [number, number]) => Math.hypot(x, y) < 10;
+    for (const cap of ['round', 'square'] as const) {
+      const stroke: Stroke = { ...BASE, cap };
+      const trimmed = tessellateStroke(reversal, { ...stroke, trim: { start: { length: 0.1 } } }, { flattenTolerance: 5 });
+      expect(Array.from(trimmed.vertices).some((v, i) => i % 2 === 0 && Math.hypot(v, trimmed.vertices[i + 1]) < 10), cap).toBe(false);
+      expect(disagreements(reversal, stroke, { start: { length: 0.1 } }, none, 5).filter(nearDot), cap).toEqual([]);
+    }
+    // A curve the flattening leaves no length, cut, is the straight piece between its cuts.
+    const collapsed = pathFromD('M0 0 Q40 0 0 0');
+    expect(clipRibbon(collapsed, BASE, { flattenTolerance: 100 }).subpaths[0].polyline.points).toEqual([0, 0, 0, 0]);
+    for (const cap of ['butt', 'round'] as const) {
+      const stroke: Stroke = { ...BASE, cap };
+      expect(tessellateStroke(collapsed, { ...stroke, trim: { end: 0.25 } }, { flattenTolerance: 100 }).indices.length).toBeGreaterThan(0);
+      expect(disagreements(collapsed, stroke, { end: 0.25 }, none, 100), cap).toEqual([]);
+    }
+  });
+
+  it('dashes a piece it rebuilds inside a bend the flattening keeps none of', () => {
+    // Both cuts project onto the start of the one chord, but the stretch between them is longer than a dash; the
+    // second window runs on from the subpath before into the bend.
+    const path = pathFromD('M-50 60 L50 60 M0 0 Q-20 20 100 0');
+    const table = pathLengthTable(path);
+    const at = (t: number) => ({ length: lengthAtCurve(table, { run: 1, segment: 0, t }) });
+    const none = { start: 0, end: 0 };
+    for (const cap of ['butt', 'round'] as const) {
+      const stroke: Stroke = { ...BASE, width: 2, cap, dash: [1, 20] };
+      for (const trim of [{ start: at(0.02), end: at(0.12) }, { start: 0.2, end: at(0.12) }]) {
+        expect(disagreements(path, stroke, trim, none, 30), `${cap} ${JSON.stringify(trim)}`).toEqual([]);
       }
     }
   });
@@ -221,6 +260,21 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     }
   });
 
+  it('keeps the dot or cap a dash puts exactly on a cut', () => {
+    // [0, 10] puts a dot on every tenth unit; [10, 10] starts a dash at 0, 20, … and ends one at 10, 30, ….
+    const line = pathFromD('M0 0 L100 0');
+    const cases: [readonly number[], number, number][] = [
+      [[0, 10], 20, 80], [[0, 10], 20, 95], [[0, 10], 5, 80],
+      [[10, 10], 20, 80], [[10, 10], 10, 70], [[10, 10], 20, 70], [[10, 10], 10, 80],
+    ];
+    for (const cap of ['round', 'square'] as const) {
+      for (const [dash, start, end] of cases) {
+        const trim = { start: { length: start }, end: { length: end } };
+        expect(disagreements(line, { ...BASE, cap, dash: [...dash] }, trim), `${cap} [${dash}] ${start}–${end}`).toEqual([]);
+      }
+    }
+  });
+
   it('rebuilds an end whose last chord is shorter than any length it measures', () => {
     const path = pathFromD('M0 0 L10 0 L10 0.0000000001');
     const stroke: Stroke = { ...BASE, cap: 'round' };
@@ -247,6 +301,14 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
   it('keeps a tapered corner the shape tessellation gives it while the overlap strip cuts its segments', () => {
     const stroke: Stroke = { ...BASE, join: 'miter', vertexWidths: [10, 40, 40] };
     expect(disagreements(pathFromD('M0 0 L100 0 L100 100'), stroke, { end: 101 / 200 })).toEqual([]);
+  });
+
+  it('keeps a corner that bevels for its taper beveled under a dash that cuts its segments', () => {
+    const stroke: Stroke = { ...BASE, width: 1, join: 'miter', vertexWidths: [2, 6, 6], dash: [20, 75] };
+    const path = pathFromD('M0 0 L100 0 L100 100');
+    for (const trim of [{}, { start: 0.4 }, { start: 0.45, end: 0.6 }]) {
+      expect(disagreements(path, stroke, trim), JSON.stringify(trim)).toEqual([]);
+    }
   });
 
   it('draws nothing for an empty window', () => {
@@ -290,5 +352,14 @@ describe('clipRibbon with a start inset', () => {
     expect(piece.points[0]).toBe(1000010);
     expect(piece.lengths![0]).toBe(10);
     expect(piece.lengths!.at(-1)).toBe(100);
+  });
+
+  it('measures a run from where its inset cut, though the path comes back through that point later', () => {
+    // The inset lands at (50, 0) in the first segment; the third segment ends on (50, 0) again, far later.
+    const path = pathFromD('M0 0 L100 0 L100 100 L50 0 L0 100');
+    const stroke = { ...BASE, width: 4 };
+    const [piece] = clipRibbon(path, stroke, { startInset: 50 }).subpaths[0].pieces;
+    expect(piece.lengths![0]).toBe(50);
+    expect(disagreements(path, stroke, { end: { length: 80 } }, { start: 50, end: 0 })).toEqual([]);
   });
 });

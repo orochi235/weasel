@@ -29,6 +29,23 @@ function run(opts: { selected: string[]; editable: string[]; under: string | nul
 }
 
 describe('enterPathEdit', () => {
+  it('opens the shape a double-click pressed, though its release drifted onto another shape or off both', () => {
+    const at = (p: { x: number; y: number }) => (p.x < 10 ? 'a' : p.x < 20 ? 'b' : null);
+    const drift = (release: { x: number; y: number }) => {
+      const setEditingId = vi.fn();
+      const deps = {
+        editAnchors: { getEditablePath: () => ({}), setEditingId },
+        operands: { get: () => [] },
+        selection: selectionOf([]),
+        nodeAtPoint: at,
+      };
+      (enterPathEditAction.invoker as ImmediateInvoker).run(deps as never, { world: release, press: { x: 9, y: 5 } });
+      return setEditingId;
+    };
+    expect(drift({ x: 11, y: 5 })).toHaveBeenCalledWith('a');
+    expect(drift({ x: 30, y: 5 })).toHaveBeenCalledWith('a');
+  });
+
   it('opens the editable path under the pointer, not the first selected one', () => {
     expect(run({ selected: ['a', 'b'], editable: ['a', 'b'], under: 'b' })).toHaveBeenCalledWith('b');
   });

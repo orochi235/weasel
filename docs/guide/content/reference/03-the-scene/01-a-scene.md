@@ -217,7 +217,7 @@ What a second editing session's subscribers hear is [§3.17](17-editing-sessions
 | `nodes` | `ReadonlyMap<NodeId, SceneNode>` | Every node, by id. Live. |
 | `roots` | `readonly NodeId[]` | The ids of the nodes with no parent, in sibling order. One list holds the roots of every layer. Live. |
 | `get(id)` | A node, or `undefined` | The node `id` names, or `undefined` when it is not in the scene. |
-| `childrenOf(id)` | `readonly NodeId[]` | `id`'s children, first painted first. Empty for a childless node or an unknown id. |
+| `childrenOf(id)` | `readonly NodeId[]` | `id`'s children in sibling order, the order `move` and `reorder` index. Empty for a childless node or an unknown id. Children on different layers paint layer by layer: read paint order from `renderOrder`. |
 | `ancestorsOf(id)` | `readonly NodeId[]` | `id`'s parent, its parent's parent, and so on up to a root, nearest first. Empty for a root or an unknown id. |
 | `renderOrder()` | `Iterable<NodeId>` | Every node id in paint order. |
 | `renderOrderNodes()` | `readonly SceneNode[]` | The same sequence, as the nodes themselves. Prefer it wherever the ids would only be resolved back to nodes. |

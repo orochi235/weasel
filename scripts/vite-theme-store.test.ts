@@ -6,7 +6,7 @@ import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import type { ViteDevServer } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { StoredTheme } from '../packages/theme/src/store';
+import type { StoredTheme } from '../packages/theme/src/model/store';
 import type { ThemeStore } from './theme-store';
 import { handleThemeRequest, themeStorePlugin } from './vite-theme-store';
 

@@ -65,6 +65,12 @@ export interface EffectSource {
    *  a real "none". */
   fill: Fill | null;
   stroke: Stroke | null;
+  /** The painted pieces it shows, where it shows more than one paint, as a
+   *  tween or another effect does: each with its paint resolved as its
+   *  painter resolves it. `world` is their outline joined, and `fill` and
+   *  `stroke` the node's own. An effect that paints in its source's paint
+   *  works on these. */
+  parts?: readonly DerivedPart[];
   /** The pieces it lays one by one along a path — a text node's grapheme
    *  clusters. Called only by an effect that lays items. */
   items?: () => readonly EffectItem[];

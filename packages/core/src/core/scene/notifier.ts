@@ -19,7 +19,8 @@ export interface Notifier {
    *  The version still counts each one. */
   muted<T>(fn: () => T): T;
   /** Run `fn` now, or, while a call is held, once the outermost holder is done
-   *  and after the subscribers it notifies: for a change notice of another
+   *  and after the subscribers it notifies, including any pass over them that
+   *  was already under way when it was queued: for a change notice of another
    *  kind that an edit can cause, so it never reports the edit half applied.
    *  A function queued twice in one hold runs once; one that throws is logged,
    *  and the rest still run. */
@@ -30,17 +31,31 @@ export function createNotifier(): Notifier {
   const changed = createEmitter();
   let version = 1;
   let held = 0;
+  // Passes over the subscribers in progress: an edit a subscriber makes must
+  // not run what the outer edit queued before that pass reaches the rest.
+  let emitting = 0;
   let pending = false;
   const settled = new Set<() => void>();
+  const run = (fn: () => void): void => {
+    try {
+      fn();
+    } catch (err) {
+      console.error('weasel: a settled callback threw', err);
+    }
+  };
+  const emit = (): void => {
+    emitting++;
+    try {
+      changed.emit();
+    } finally {
+      emitting--;
+    }
+  };
   const flush = (): void => {
-    if (held > 0) return;
+    if (held > 0 || emitting > 0) return;
     for (const fn of settled) {
       settled.delete(fn);
-      try {
-        fn();
-      } catch (err) {
-        console.error('weasel: a settled callback threw', err);
-      }
+      run(fn);
     }
   };
 
@@ -51,7 +66,7 @@ export function createNotifier(): Notifier {
         pending = true;
         return;
       }
-      changed.emit();
+      emit();
       flush();
     },
     version: () => version,
@@ -65,7 +80,7 @@ export function createNotifier(): Notifier {
         settle?.();
         if (held === 0 && pending) {
           pending = false;
-          changed.emit();
+          emit();
         }
         flush();
       }
@@ -86,7 +101,7 @@ export function createNotifier(): Notifier {
       }
     },
     whenSettled(fn) {
-      if (held === 0) fn();
+      if (held === 0) run(fn);
       else settled.add(fn);
     },
   };

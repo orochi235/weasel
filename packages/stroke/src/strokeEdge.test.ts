@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder, type Path } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
-import { nearestStrokeEdge } from './strokeEdge';
+import { cornerOf, nearestStrokeEdge } from './strokeEdge';
 
 const LINE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
 const stroke: Stroke = { paint: { color: '#000' }, width: 4 };
@@ -163,5 +163,15 @@ describe('nearestStrokeEdge on a path with cut corners', () => {
     expect(hit.x).toBeCloseTo(50, 6);
     expect(hit.gap).toBeCloseTo(Math.hypot(30, 1), 6);
     expect(nearestStrokeEdge(LINE, { ...stroke, trim: { start: 0.6, end: 0.4 } }, 50, 1)).toBeNull();
+  });
+});
+
+describe('cornerOf', () => {
+  it('reads a polyline without anchor arrays as each point its own anchor', () => {
+    // Points 1 and 2 both came from source anchor 7: the segment between them is that corner's cut.
+    const sources = Uint32Array.from([3, 7, 7, 9]);
+    const pl = { points: new Float32Array([0, 0, 10, 0, 12, 2, 12, 12]), closed: false };
+    expect(cornerOf(pl as never, sources, 1, 2)).toBe(7);
+    expect(cornerOf(pl as never, sources, 0, 1)).toBeUndefined();
   });
 });

@@ -6,7 +6,7 @@ import { CANVAS, type StoatLayer } from './Stoat';
 import { loadFirstDocument } from './document';
 import type { StoatData } from './drawBox';
 import { recolor } from './edits';
-import { openFromFile, saveToFile } from './file';
+import { dropOpens, openFromFile, saveToFile } from './file';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -34,13 +34,17 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   // The frame's file hooks are `useCommand` with the usual key bound: Alt+N, Mod+O, and Mod+S. What each command
   // does is still Stoat's: the frame knows nothing of the file's format, or of where it is kept.
   useNewCommand('stoat.new', 'New', () => {
+    // A file still being read would replace the new document when it arrived.
+    dropOpens(scene);
     loadFirstDocument(scene);
     report('New document');
     onDocument();
   }, { icon: icon('ui:page') });
-  useOpenCommand('stoat.open', 'Open', () => void openFromFile(scene).then(({ loaded, status }) => {
-    report(status);
-    if (loaded) onDocument();
+  useOpenCommand('stoat.open', 'Open', () => void openFromFile(scene).then((opened) => {
+    // Another document has been asked for since, and it reports for itself.
+    if (!opened) return;
+    report(opened.status);
+    if (opened.loaded) onDocument();
   }), { icon: icon('ui:open') });
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
   // The zoom commands zoom about the canvas's center.

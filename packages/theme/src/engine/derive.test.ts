@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import type { LightnessRampDef, ThemeDefinition } from '../definition';
+import type { LightnessRampDef, ThemeDefinition } from '../model/definition';
 import { toLch } from './color/oklch';
 import { derive } from './derive';
 import { categoricalRamp, lightnessRamp } from './ramps';

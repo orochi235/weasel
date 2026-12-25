@@ -122,4 +122,43 @@ describe('arrival window', () => {
     expect(scene.get(asNodeId('a'))?.parent).toBeNull();
     expect(handler).not.toHaveBeenCalled();
   });
+
+  it('hears an arrival a caught untracked edit took out and its rollback put back, in its original order', () => {
+    const scene = setup();
+    const handler = vi.fn(placeAll);
+    scene.setArrivalHandler(handler);
+    scene.batch('Outer', () => {
+      scene.move(asNodeId('a'), asNodeId('box'));
+      scene.move(asNodeId('b'), asNodeId('box'));
+      expect(() => scene.untracked(() => {
+        scene.move(asNodeId('a'), null);
+        throw new Error('boom');
+      })).toThrow('boom');
+    });
+    expect(scene.get(asNodeId('a'))?.parent).toBe('box');
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler.mock.calls[0]![0].get(asNodeId('box'))).toEqual(['a', 'b']);
+    expect(scene.get(asNodeId('a'))?.pose).toEqual(PLACED);
+  });
+
+  it('gives a container added after a caught inner batch discarded one of the same id its own starting pose', () => {
+    const scene = setup();
+    const handler = vi.fn(placeAll);
+    scene.setArrivalHandler(handler);
+    const X = asNodeId('x');
+    const wide: Pose = { x: 0, y: 0, width: 80, height: 10 };
+    const addX = (pose: Pose): void => {
+      scene.add({ kind: 'group', id: X, layer: 'base', pose, data: null });
+      scene.add(leaf('c', 'x'));
+    };
+    const fill: Op = { name: 'fill', args: {}, apply: () => addX(POSE), invert: () => fill };
+    const boom: Op = { name: 'boom', args: {}, apply: () => { throw new Error('boom'); }, invert: () => boom };
+    scene.batch('Outer', () => {
+      expect(() => scene.applyBatch([fill, boom], 'Inner', {})).toThrow('boom');
+      expect(scene.get(X)).toBeUndefined();
+      addX(wide);
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler.mock.calls[0]![3].get(X)).toEqual(wide);
+  });
 });

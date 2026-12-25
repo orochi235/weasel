@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ThemeDefinition } from '@weasel-js/theme';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { serializeDefinition } from '../packages/theme/src/store';
+import { serializeDefinition } from '../packages/theme/src/model/store';
 import { createThemeStore, type ThemeStore } from './theme-store';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');

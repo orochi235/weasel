@@ -231,9 +231,11 @@ export {
   MapNode,
   NumberNode,
   ObjectNode,
+  RowNode,
   SeparatorNode,
   StringNode,
   UnionNode,
+  ValuelessNode,
   ValueNode,
 } from './config/builder';
 export { type FieldSweepOptions, fieldSweep } from './config/fieldSweep';

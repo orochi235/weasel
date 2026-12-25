@@ -1,0 +1,469 @@
+{
+ "area": "hud.widgets.window",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/hud/src/widgets/rect.ts",
+  "packages/hud/src/widgets/text.ts",
+  "packages/hud/src/widgets/widgets.stories.module.css",
+  "packages/hud/src/widgets/window/roundZones.ts",
+  "packages/hud/src/widgets/window/window.ts",
+  "packages/hud/src/widgets/window/windowDrag.ts",
+  "packages/hud/src/widgets/window/windowFrame.ts",
+  "packages/hud/src/widgets/window/windowLayout.ts",
+  "packages/hud/src/widgets/window/windowLook.ts",
+  "packages/hud/src/widgets/window/zones.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1436612,
+   "minutes": 0.12235,
+   "at": "2026-12-23T22:28:50.004Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2862341,
+   "minutes": 1.2512333333333334,
+   "at": "2026-12-23T22:30:10.578Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.30255560000000004,
+   "minutes": 1.2218,
+   "at": "2026-12-23T22:31:27.211Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.29533509999999996,
+   "minutes": 1.0193833333333333,
+   "at": "2026-12-23T22:32:38.541Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.27857149999999997,
+   "minutes": 0.97635,
+   "at": "2026-12-23T22:33:39.393Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Content press released across the border within the drag threshold fires onContentClick with a frame point; release zone unchecked",
+   "where": "packages/hud/src/widgets/window/windowDrag.ts:82",
+   "severity": "medium",
+   "scenario": "pointer down just inside the content, release on the adjacent border within the drag threshold; onContentClick is called with a frame point",
+   "size": "line",
+   "cause": "release branch skips the release-zone check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud.widgets",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Close hit zone spans the full titlebar height in the close columns, so presses below the drawn close box close the window",
+   "where": "packages/hud/src/widgets/window/zones.ts:52",
+   "severity": "low",
+   "scenario": "with defaults, a press and release at y=22 from the top closes the window, though the box ends at y=19",
+   "size": "line",
+   "cause": "hit test ignores the close box's vertical extent",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud.widgets",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Resizing a titled window from the top edge can leave its titlebar and close control above the canvas and unreachable, since resize is not clamped to the host on drag or release",
+   "where": "packages/hud/src/widgets/window/windowDrag.ts (createWindowDrag)",
+   "severity": "medium",
+   "scenario": "With the canvas size unchanged, drag the top edge of a titled window above the canvas and release: the titlebar and close control stay offscreen and the window can no longer be moved by its titlebar",
+   "cause": "only the move case clamps to the host; edge resize is not clamped on settle",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D4",
+   "claim": "Round windows ignore the configured minimum height",
+   "where": "packages/hud/src/widgets/window/windowLayout.ts:40 (windowLayoutFor)",
+   "severity": "medium",
+   "scenario": "Create a round window with minWidth 80 and minHeight 160, then resize it to a 100 px diameter. Construction, setBounds, and dragging all allow the height to fall below 160 even though the window can satisfy both minima by using a 160 px square.",
+   "size": "function",
+   "cause": "round minimum derived only from minWidth",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Round corner resize cannot shrink along one axis",
+   "where": "packages/hud/src/widgets/window/roundZones.ts:49 (squareDrag)",
+   "severity": "medium",
+   "scenario": "Grab the southeast rim of a 200 px round window and drag 30 px left with no vertical movement. The rectangular proposal is 170 × 200 and the square stays 200 × 200. Moving inward along either axis should shrink a rim that responds along the southeast diagonal.",
+   "fix": [
+    "packages/hud/src/widgets/window/windowDrag.ts"
+   ],
+   "size": "function",
+   "cause": "maximum extent substitutes for projecting pointer travel",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A drag that starts on the close box can close the window on release",
+   "where": "packages/hud/src/widgets/window/windowDrag.ts:92 (release)",
+   "severity": "medium",
+   "scenario": "Press the close box, drag out of it, then return and release over the close box. Move events mark the press as dragged, but release still calls onClose. The close box should activate on a click.",
+   "size": "line",
+   "cause": "missing drag check on close activation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A rect window can lose its entire move grip",
+   "where": "packages/hud/src/widgets/window/windowLayout.ts:38 (windowLayoutFor)",
+   "severity": "medium",
+   "scenario": "Make a bare passing rectangle with metrics { edge: 10, grip: 10 }. The entire top strip is assigned to the north resize band, and every interior point passes input. The window has no way to move even though the layout promises a grip for passing interiors.",
+   "size": "function",
+   "cause": "grip height allowed to equal resize band",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/hud/src/widgets/window/windowFrame.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Pressing the visible top of the close box resizes the window instead of closing it",
+   "where": "packages/hud/src/widgets/window/zones.ts:46 (zoneAt)",
+   "severity": "medium",
+   "scenario": "With default metrics the close box starts 5 px below the top edge, while the north resize band runs 6 px deep. A click in the first pixel of the close box starts a resize. A larger closeSize such as 20 exposes the same mismatch over 4 px of box height and reaches the visible close glyph.",
+   "fix": [
+    "packages/hud/src/widgets/window/windowFrame.ts",
+    "packages/hud/src/widgets/window/windowLayout.ts"
+   ],
+   "size": "function",
+   "cause": "close box centered across resize boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Host clamping moves the frame after its content has been drawn",
+   "where": "packages/hud/src/widgets/window/window.ts:178 (createWindow.draw)",
+   "severity": "medium",
+   "scenario": "Show a 100 px wide window at x=300 on a 500 px canvas with a content painter, then narrow the canvas to 350 px. The HUD reads contentRect and builds the old clip before drawing the frame. The frame's draw clamps x to 250, leaving the painter and clip at the previous position for that render. The same separation occurs on a first draw that clamps the window.",
+   "fix": [
+    "packages/hud/src/layerDraw.ts",
+    "packages/hud/src/widget.ts"
+   ],
+   "size": "design",
+   "cause": "bounds changed during the second draw pass",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Cancelling a drag can undo the clamp applied when the host resized",
+   "where": "packages/hud/src/widgets/window/windowDrag.ts:68 (createWindowDrag)",
+   "severity": "medium",
+   "scenario": "Begin moving a 100 px wide window from x=400 on a 500 px canvas. While the drag is active, narrow the canvas to 350 px and let the window redraw. Escape cancels the edit and sends x=400 back through host.place without clamping. The window ends wholly outside the canvas, and later draws see the same host dimensions so they do not recover it.",
+   "fix": [
+    "packages/hud/src/widgets/window/window.ts"
+   ],
+   "size": "function",
+   "cause": "edit rollback bypasses current host geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A compact bare passing window can have no content area",
+   "where": "packages/hud/src/widgets/window/windowLayout.ts:39 (windowLayoutFor)",
+   "severity": "medium",
+   "scenario": "Create a 40 × 30 bare passing rectangle with minWidth 40, minHeight 30, and metrics { edge: 16, grip: 18 }. The accepted bounds yield a content height of -4, so a configured painter is skipped and there is no passing interior. A usable minimum must account for the frame bands as well as the requested minima. The round equivalent can also lose its interior when the side is at most twice the rim inset.",
+   "size": "function",
+   "cause": "caller minima replace the geometric minimum",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Window titles can extend below the titlebar",
+   "where": "packages/hud/src/widgets/window/windowFrame.ts:121 (drawWindowFrame)",
+   "severity": "medium",
+   "scenario": "Pass a title copied from a two-line label, such as \"Preview\\nDetails\", to a default titled window. Ellipsizing never turns explicit line breaks into one line, and the resulting text command is not clipped to the titlebar. Text layout can paint a line into the interior instead of showing a one-line title.",
+   "size": "line",
+   "cause": "width truncation used without normalizing line breaks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Cached title truncation survives asynchronous font loading, leaving a stale truncation",
+   "where": "packages/hud/src/widgets/window/window.ts:143 (createWindow.deps)",
+   "severity": "medium",
+   "scenario": "Draw a narrow window with a title before its default font loads, then draw it after the face arrives. The title was truncated using estimated widths, and HUD frame caching can reuse the already truncated string because the font name and widget revision are unchanged. If the real font is narrower, the extra title characters that now fit remain missing until an unrelated frame invalidation.",
+   "size": "function",
+   "cause": "font generation missing from frame dependencies",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/hud/src/widgets/window/window.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "The grip's visible lower dots can pass presses through to the canvas",
+   "where": "packages/hud/src/widgets/window/windowFrame.ts:115 (drawWindowFrame)",
+   "severity": "low",
+   "scenario": "Use a bare passing window with a compact 10 px grip and the default 6 px resize band. The lower dots are centered at y+10 and extend beyond the grip, so pressing the lower half goes to the passing interior. The dots should sit inside the actual move strip.",
+   "fix": [
+    "packages/hud/src/widgets/window/windowLayout.ts"
+   ],
+   "size": "function",
+   "cause": "grip glyph can exceed the move strip",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A custom stance with border-style none still draws a window border",
+   "where": "packages/hud/src/widgets/window/windowFrame.ts:102 (drawWindowFrame)",
+   "severity": "low",
+   "scenario": "Give a stance a positive border width and border-style none. The corresponding DOM panel hides its border, but the HUD window maps none to solid and draws the ring.",
+   "size": "line",
+   "cause": "unsupported border styles fall back to solid",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "hud.widgets",
+ "carried": {
+  "area": "hud.widgets",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1728434,
+    "minutes": 0.1759,
+    "at": "2026-11-26T05:07:18.855Z",
+    "findings": 3
+   }
+  ],
+  "lines": 1900
+ },
+ "firstArea": "hud.widgets_2",
+ "reviewAt": "041f031c4c2418ffc4a976c5ad743c67f730fdec",
+ "fixMoves": [
+  {
+   "run": 755,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "fa8b746943e40ae8e8ba66a035b57a8073bb163d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "fa8b746943e40ae8e8ba66a035b57a8073bb163d",
+   "to": "041f031c4c2418ffc4a976c5ad743c67f730fdec",
+   "kept": 0.914
+  }
+ ],
+ "lines": 980
+}

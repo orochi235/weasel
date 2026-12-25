@@ -48,7 +48,7 @@ export const GROUP_FACTORIES: InsertNodeFactories = {
 };
 
 /** How far a box's corners round, in world units. */
-const CORNER = 10;
+export const CORNER = 10;
 
 /** The painter for Stoat's boxes: a rounded rect in the box's fill and stroke. */
 export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {

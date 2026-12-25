@@ -5,6 +5,7 @@
   "packages/core/src/core/scene/strategyView.ts",
   "packages/core/src/core/scene/testing/makeScene.ts",
   "packages/core/src/core/scene/touchJournal.ts",
+  "packages/core/src/core/scene/treeChecks.ts",
   "packages/core/src/core/scene/treeEdits.ts",
   "packages/core/src/core/scene/treeOrder.ts",
   "packages/core/src/core/scene/treeReads.ts",
@@ -80,6 +81,62 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.16396119999999997,
+   "minutes": 0.16116666666666668,
+   "at": "2026-12-24T03:48:59.974Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.35736460000000003,
+   "minutes": 1.4867166666666667,
+   "at": "2026-12-24T03:50:31.060Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3670884,
+   "minutes": 1.5348166666666667,
+   "at": "2026-12-24T03:52:04.862Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.37067970000000006,
+   "minutes": 1.6036,
+   "at": "2026-12-24T03:53:45.363Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3853388,
+   "minutes": 1.4424,
+   "at": "2026-12-24T03:55:14.602Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -122,6 +179,274 @@
      6
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "A bare scene.add() notifies subscribers before the new node's unregistered inline function fields are patched on, and the later patch sends no notification",
+   "where": "packages/core/src/core/scene/treeEdits.ts:140 (add)",
+   "severity": "medium",
+   "scenario": "A direct scene.add() of a node with an unregistered function field such as derivePath; a subscriber that builds a view from the notification sees the node without the function and keeps that result until another edit triggers a refresh",
+   "cause": "add() calls record(), which notifies, before patchNodeFunctions()",
+   "recurs": "D2",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Loading a version 1 or 2 scene localizes children against the parent's authored pose rather than its derived pose, shifting children of a container whose pose derives from explicit dependencies",
+   "where": "packages/core/src/core/scene/worldSave.ts:46 (localizeWorldPoses)",
+   "severity": "medium",
+   "scenario": "Legacy scene with an authored parent at x = 10, derived parent at x = 30 and a child saved at world x = 50; the child reloads at x = 70",
+   "cause": "legacy conversion and the loaded scene use different frame origins",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A held childrenOf() view of a group with no child list yet is a standalone empty array that never reflects the first child added",
+   "where": "packages/core/src/core/scene/treeReads.ts:28 (childrenOf)",
+   "severity": "medium",
+   "scenario": "Caller holds the childrenOf() view of a newly created group, then a first child is added; the held view stays empty while a fresh childrenOf() call sees the child",
+   "cause": "childrenOf() returns a detached empty array and the first insert creates a different array on the node",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/treeReads.ts",
+    "packages/core/src/core/scene/nodeStore.ts",
+    "packages/core/src/core/scene/kitOps.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D6",
+   "claim": "Undo can skip an add solely because the new node depends on itself",
+   "where": "packages/core/src/core/scene/treeChecks.ts:36 (newlyDependedOn)",
+   "severity": "low",
+   "scenario": "Add an explicitly named node with its own id in dependsOn, as can happen when retargeting a graph edge to the node being inserted. The reverse index accepts the cycle. Undo considers the node itself a new dependent and skips removal, although removing it leaves no live dependent referencing that id.",
+   "size": "line",
+   "cause": "the node being removed counts as an outside dependent",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A missing id can expand to live nodes in the public removal closure",
+   "where": "packages/core/src/core/scene/treeEdits.ts:153 (removalClosure)",
+   "severity": "low",
+   "scenario": "Create a connector that names an endpoint id before the endpoint enters the scene, as setDependsOn explicitly supports. Ask for removalClosure of the missing endpoint. The reverse dependency walk returns the connector as well as the missing endpoint, although Scene.removalClosure documents that ids outside the scene come back unchanged.",
+   "fix": [
+    "packages/core/src/core/scene/nodeStore.ts"
+   ],
+   "size": "function",
+   "cause": "closure traversal follows reverse edges from missing roots",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "childrenOf documents paint order but returns sibling order across layers",
+   "where": "packages/core/src/core/scene/types.ts:121 (Scene.childrenOf)",
+   "severity": "low",
+   "scenario": "Add a foreground child first and a background child second to a group on the background layer. A caller using the last child as the topmost painted child under the documented ordering picks the background child. Rendering paints the foreground child on top because layer order takes precedence.",
+   "size": "line",
+   "cause": "the read contract conflates sibling order with layer-major paint order",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Redoing a removal can erase an untracked reparent",
+   "where": "packages/core/src/core/scene/treeChecks.ts:85 (cannotTake)",
+   "severity": "medium",
+   "scenario": "Remove a child from A, undo, then move the same child into B in an untracked edit. Redo passes because the node is the same, has no children or dependents, and was originally a detached root. Redo detaches from B, and the next undo restores under A using the old snapshot. The redo is stale because its snapshot cannot reverse the removal it actually performs.",
+   "fix": [
+    "packages/core/src/core/scene/treeChecks.ts",
+    "packages/core/src/core/scene/kitOps.ts",
+    "packages/core/src/core/scene/treeEdits.ts"
+   ],
+   "size": "function",
+   "cause": "replay does not verify the live parent of a detached root",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Descendant layout effects can write during the read-only transition",
+   "where": "packages/core/src/core/scene/useEditingSession.ts:22 (useEditingSession)",
+   "severity": "medium",
+   "scenario": "A host changes its existing session's readOnly prop from false to true and passes the session to a child whose layout effect runs on that update and writes to the session. React runs the child's layout effect before the host's layout effect, so the scene accepts that edit during the commit for readOnly=true.",
+   "size": "design",
+   "cause": "the new gate value takes effect after descendant layout effects",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "hasChildren narrows readonly arrays to mutable arrays",
+   "where": "packages/core/src/core/scene/treeShape.ts:9 (hasChildren)",
+   "severity": "medium",
+   "scenario": "A consumer checks hasChildren(scene.get(group)!) and then calls node.children.reverse() inside the branch. The guard allows this to typecheck even though the child list is readonly. Reversing it mutates the actual sibling list without recording an edit or invalidating the cached render order.",
+   "size": "line",
+   "cause": "mutable array in the type predicate",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Redoing a removal discards untracked changes to the removed nodes on the next undo",
+   "where": "packages/core/src/core/scene/treeChecks.ts:85 (cannotTake)",
+   "severity": "medium",
+   "scenario": "Remove a mark, undo, and use untracked to set its pose to a new position. Redo the removal and undo it again. The check accepts the same node incarnation, and the revert restores the pose from the original removal snapshot, losing the untracked position even though Scene.untracked promises undo and redo never restore an untracked write.",
+   "fix": [
+    "packages/core/src/core/scene/treeEdits.ts",
+    "packages/core/src/core/scene/kitOps.ts"
+   ],
+   "size": "design",
+   "cause": "repeated removal always restores the first snapshot",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Hook-created sessions stop following their source's read-only switch until the host renders",
+   "where": "packages/core/src/core/scene/useEditingSession.ts:18 (useEditingSession)",
+   "severity": "medium",
+   "scenario": "Pass an editing session to the hook without an explicit readOnly option, then call setReadOnly(true) on the source from a viewer control. The source notifies its subscribers, but the hook never subscribes to it. The child session remains writable until an unrelated host render, even though the hook computes its implicit mode from the source.",
+   "size": "function",
+   "cause": "a reactive source flag is sampled only during render",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Default composition can return a pose outside its declared type",
+   "where": "packages/core/src/core/scene/useSceneOptions.ts:13 (UseSceneOptions)",
+   "severity": "medium",
+   "scenario": "Use a RectPose subtype with a required transform tuple and omit composition. The option type accepts it. A mirrored parent and mirrored child cancel out when folded by the default rigid composition, whose withLinear removes the resulting identity transform. The composed pose is still typed with a required transform, so a consumer that destructures it throws.",
+   "size": "design",
+   "cause": "a RectPose subtype is assumed closed under rigid composition",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -140,8 +465,28 @@
     "at": "2026-11-25T21:14:39.378Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3615
  },
  "lines": 1191,
- "firstArea": "core.core.scene.part3_3"
+ "firstArea": "core.core.scene.part3_3",
+ "reviewAt": "fdd38ba9f7ea9457a240b73224f85b4d2f5c0390",
+ "fixMoves": [
+  {
+   "run": 460,
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "99bad036cbee17be0d463767dd3c9aed1a0ae078",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "99bad036cbee17be0d463767dd3c9aed1a0ae078",
+   "to": "fdd38ba9f7ea9457a240b73224f85b4d2f5c0390",
+   "kept": 0.898,
+   "gained": 1
+  }
+ ]
 }

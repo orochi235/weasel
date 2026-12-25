@@ -42,6 +42,39 @@
    "at": "2026-12-20T07:17:45.019Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3904733,
+   "minutes": 1.78865,
+   "at": "2026-12-24T07:39:19.836Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4323129,
+   "minutes": 1.9660833333333334,
+   "at": "2026-12-24T07:41:18.829Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5214319000000001,
+   "minutes": 2.5428833333333336,
+   "at": "2026-12-24T07:43:52.800Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -140,18 +173,25 @@
    "severity": "medium",
    "scenario": "Lock Start or its layer in Paint order and drag Start's color slider. The slider still calls setBoxColor, and scene.update throws on the locked node. The slider should refuse the edit.",
    "fix": [
-    "apps/guide-stoat/src/steps/17-presets/edits.ts"
+    "apps/guide-stoat/src/steps/17-presets/edits.ts",
+    "apps/guide-stoat/src/steps/17-presets/Stoat.tsx"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "missing effective lock check",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     3,
+     4,
+     5
     ]
    }
   },
@@ -167,12 +207,18 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     3,
+     4,
+     5
     ]
    }
   },
@@ -182,18 +228,27 @@
    "where": "apps/guide-stoat/src/steps/17-presets/Stoat.tsx:142 (StoatEditor)",
    "severity": "medium",
    "scenario": "Lock the boxes layer with the row empty, then click Add Box or press B. The count still admits the command, but addBox attempts insertion onto the locked layer and the scene refuses it. The command should be disabled with the lock reason.",
-   "size": "line",
+   "size": "function",
    "cause": "availability checks capacity alone",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     3,
+     4,
+     5
     ]
-   }
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/17-presets/edits.ts"
+   ]
   },
   {
    "id": "D8",
@@ -246,18 +301,21 @@
    "fix": [
     "apps/guide-stoat/src/steps/17-presets/Stoat.tsx",
     "apps/guide-stoat/src/steps/17-presets/BoxInsert.tsx",
-    "apps/guide-stoat/src/steps/17-presets/edits.ts"
+    "apps/guide-stoat/src/steps/17-presets/edits.ts",
+    "apps/guide-stoat/src/steps/17-presets/drawBox.ts"
    ],
    "size": "design",
    "cause": "caption geometry stored independently of the box",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    5
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     5
     ]
    }
   },
@@ -298,8 +356,248 @@
      2
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "Start's color slider remains enabled after Start is deleted",
+   "where": "apps/guide-stoat/src/steps/17-presets/Stoat.tsx:196 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Select Start and delete it, then adjust Start's color. The slider still offers all its stops but setBoxColor returns without writing anything. The control should be unavailable while it has no target.",
+   "size": "line",
+   "cause": "missing target availability check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Canceling a color drag can leave an undo entry and merge it with the next drag",
+   "where": "apps/guide-stoat/src/steps/17-presets/Stoat.tsx:200 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Recolor so Start has a gradient, drag its color thumb, then press Escape. The input callback has already committed a color, and a rollback to the thumb's starting value can only write the palette's blue, not the original gradient. Cancellation also never runs the onChange that seals the coalescing key, so a subsequent drag can share the canceled drag's entry. Escape should restore the original fill and history.",
+   "fix": [
+    "apps/guide-stoat/src/steps/17-presets/edits.ts"
+   ],
+   "size": "function",
+   "cause": "transient slider inputs write directly to history",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A slower first Open can replace a document chosen later",
+   "where": "apps/guide-stoat/src/steps/17-presets/file.ts:24 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose a file whose read is slow, then open a second, smaller file while the first read is pending. The picker releases as soon as the file is chosen, so both reads can proceed. If the second resolves first, it loads successfully and the first then overwrites the scene, history, and status. The latest chosen file should win.",
+   "fix": [
+    "apps/guide-stoat/src/steps/17-presets/commands.ts"
+   ],
+   "size": "function",
+   "cause": "no latest-open guard around asynchronous reads",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The sidebar can be resized narrower than its fixed overview canvas",
+   "where": "apps/guide-stoat/src/steps/17-presets/Stoat.tsx:72 (SIDE)",
+   "severity": "low",
+   "scenario": "Drag the sidebar seam to the 200 px minimum or reach it with arrow keys. The fixed 240 px overview, before panel padding, no longer fits. Its right edge requires horizontal scrolling inside the sidebar, so the overview stops showing the whole page at once. The overview should fit at supported sidebar widths.",
+   "fix": [
+    "apps/guide-stoat/src/steps/17-presets/Stoat.css"
+   ],
+   "size": "line",
+   "cause": "minimum sidebar width is smaller than its fixed canvas",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Recolor submits writes to locked boxes",
+   "where": "apps/guide-stoat/src/steps/17-presets/edits.ts:48 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work using Paint order, then choose Edit → Recolor. Work remains in the paint-order walk, so the command submits a data op for it and the default adapter's scene.update refuses the write. A locked box should cause an explicit refusal or be excluded from the operation.",
+   "fix": [
+    "apps/guide-stoat/src/steps/17-presets/commands.ts",
+    "apps/guide-stoat/src/steps/17-presets/edits.ts"
+   ],
+   "size": "function",
+   "cause": "global recolor builds ops without checking effective locks",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Open accepts scene documents whose data Stoat cannot render",
+   "where": "apps/guide-stoat/src/steps/17-presets/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a valid kit scene document exported from a scene with null node data. The decoder validates the kit envelope and snapshot structure, then the generic type arguments cast the payload to StoatData without validating it. Open replaces the current scene, after which the box painter or the Boxes list reads role on null and throws. Stoat should reject the incompatible file before replacing the current scene.",
+   "size": "function",
+   "cause": "generic document decode treated as application data validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Narrow frames push the panels outside the editor",
+   "where": "apps/guide-stoat/src/steps/17-presets/Stoat.css:49 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Render the guide in a 700px-wide frame, or expand the sidebar in a frame smaller than the combined canvas and panel widths. The fixed 560px canvas remains at its intrinsic width, while the sidebar cannot shrink below its assigned width and the body has no horizontal scrolling. The panels extend beyond the editor frame and its vertical panel scrollbar can sit beyond the visible area. The layout should keep the controls reachable within the assigned frame.",
+   "size": "function",
+   "cause": "fixed-width canvas and nonshrinking sidebar in an unscrollable row",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Draw box ignores the active insertion container",
+   "where": "apps/guide-stoat/src/steps/17-presets/BoxInsert.tsx:24 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Enter the opening group and draw with the Box tool. The kit insert session resolves the active insertion parent for its preview and supplies the insertion site at commit, but the custom commit always inserts a root on boxes at the world bounds. Moving or turning the group afterward leaves the newly drawn box behind. The box should land in the resolved container with the corresponding local pose.",
+   "size": "function",
+   "cause": "custom commit hardcodes a root and discards placement context",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Activating a hidden or locked box row in the selection list clears the current selection",
+   "where": "apps/guide-stoat/src/steps/17-presets/SelectionList.tsx:40 (SelectionList)",
+   "severity": "medium",
+   "scenario": "Select Start, hide Work in Paint order, then click Work's row without modifiers. The click policy replaces the selection with Work and the scene filters Work out, clearing Start. Hidden and locked rows should decline activation and expose their disabled state.",
+   "size": "function",
+   "cause": "missing selectability check before replacement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Drawing a box while the boxes layer is locked throws at release",
+   "where": "apps/guide-stoat/src/steps/17-presets/BoxInsert.tsx:17 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer, switch to the Box tool and drag on the page. The custom insert dep sends its insert ops to scene.add through the commit adapter, which throws on the locked layer. The dep should refuse the insertion cleanly, including if the layer becomes locked during the drag.",
+   "size": "function",
+   "cause": "custom commit omits a destination lock check",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "target": 1600,
- "lines": 1163
+ "lines": 1163,
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 822,
+   "after": 2,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "f57e5435da0919a8a3d02127190bf1c7547191ef",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "f57e5435da0919a8a3d02127190bf1c7547191ef",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.993
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  }
+ ]
 }

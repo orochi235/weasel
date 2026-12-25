@@ -7,9 +7,11 @@ import type { Action, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import {
   averageAnchorsAt, editAnchorSetTracked, joinAnchorsAt, joinSubpathEnds, subpathEndAt, type AnchorSet, type AverageAxis,
-  type JoinOptions, type PolygonPath,
+  type JoinOptions, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
-import { anchorEditWouldChange, commitAnchorEdit, commitAnchorFrame, openPathEditOf } from './anchorEditing';
+import {
+  anchorEditWouldChange, anchorFrameWouldChange, commitAnchorEdit, commitAnchorFrame, openPathEditOf,
+} from './anchorEditing';
 import { turnedOrigins, turnedSubpathsFor } from '../pathCommands/turnedOrigins';
 import { icon } from '../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
@@ -69,16 +71,18 @@ export const averageAnchorsAction: Action & { requires: string[] } = {
  *  `options` says (`joinAnchorsAt`). */
 export const joinSelectedAnchors = (options: JoinOptions): AnchorEdit => (set, selected) =>
   selected.length === 2 && joinAnchorsAt(set, selected[0], selected[1], options);
-const join = joinSelectedAnchors({});
 
 /**
- * Commit the join of the two `selected` end anchors, as {@link joinSelectedAnchors} makes it, in one history entry,
- * each point of a subpath the join turns around marked reversed so its per-anchor data, such as left and right
- * stroke widths, turns with it. False when it commits nothing.
+ * The join of the two `selected` end anchors of the open path, as {@link joinSelectedAnchors} makes it, each point of
+ * a subpath the join turns around marked reversed so its per-anchor data, such as left and right stroke widths,
+ * turns with it. Null when it joins nothing. What both the commit and `enabled` read, so an extension sees the same
+ * origins in each.
  */
-export function commitAnchorJoin(dep: EditAnchorsDep, label: string, selected: readonly number[], options: JoinOptions): boolean {
+export function anchorJoinFrame(
+  dep: EditAnchorsDep, selected: readonly number[], options: JoinOptions,
+): { path: PolygonPath; origins: readonly (PointOrigin | null)[] } | null {
   const path = dep.getEditablePath(dep.editingId) as PolygonPath | undefined;
-  if (path?.kind !== 'polygon' || selected.length !== 2 || selected[0] === selected[1]) return false;
+  if (path?.kind !== 'polygon' || selected.length !== 2 || selected[0] === selected[1]) return null;
   const turned = new Set<number>();
   const made = editAnchorSetTracked(path, (set) => {
     const a = subpathEndAt(set, selected[0]);
@@ -87,8 +91,13 @@ export function commitAnchorJoin(dep: EditAnchorsDep, label: string, selected: r
     for (const s of turnedSubpathsFor(a, b)) turned.add(s);
     return joinSubpathEnds(set, a, b, options);
   });
+  return made && { path: made.path, origins: turnedOrigins(path, made.origins, turned) };
+}
+
+/** Commit {@link anchorJoinFrame} in one history entry. False when it commits nothing. */
+export function commitAnchorJoin(dep: EditAnchorsDep, label: string, selected: readonly number[], options: JoinOptions): boolean {
   // Joining renumbers the anchors, so the selection is cleared.
-  return commitAnchorFrame(dep, label, made && { path: made.path, origins: turnedOrigins(path, made.origins, turned) }, []);
+  return commitAnchorFrame(dep, label, anchorJoinFrame(dep, selected, options), []);
 }
 
 /**
@@ -117,7 +126,7 @@ export const joinAnchorsAction: Action & { requires: string[] } = {
   enabled: (deps) => {
     const dep = openPathEditOf(deps);
     if (!dep || dep.selectedAnchors.size !== 2) return ActionDisabledReason.SelectionRequired;
-    return anchorEditWouldChange(deps, (set) => join(set, [...openPathEditOf(deps)!.selectedAnchors]))
+    return anchorFrameWouldChange(dep, anchorJoinFrame(dep, [...dep.selectedAnchors], {}))
       ? true : ActionDisabledReason.NotApplicable;
   },
 };

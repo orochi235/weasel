@@ -168,5 +168,76 @@ describe('createNestedHitTester', () => {
       expect(t.pickBest({ x: 5, y: 5 }, true, ['g'])).toBe('leaf');
       expect(t.pickOutermost({ x: 150, y: 150 })).toBeNull();
     });
+
+    it('climbs the hierarchy the adapter gives, for nodes that carry no parent field', () => {
+      for (const flag of [{ hidden: true }, { locked: true }]) {
+        const nodes: { id: string; layer: string; pose: ReturnType<typeof box>; isGroup?: boolean; hidden?: boolean; locked?: boolean }[] = [
+          { id: 'under', layer: 'a', pose: box(0, 0) },
+          { id: 'g', layer: 'a', pose: box(0, 0), isGroup: true, ...flag },
+          { id: 'over', layer: 'a', pose: box(0, 0) },
+        ];
+        const parents: Record<string, string> = { over: 'g' };
+        const t = createNestedHitTester(
+          {
+            getNode: (id) => nodes.find((n) => n.id === id),
+            getNodes: () => nodes,
+            getPose: (id) => nodes.find((n) => n.id === id)!.pose,
+            getParent: (id) => parents[id] ?? null,
+          },
+          { composePose: (_parent, child) => child, isGroup: (_id, obj) => obj?.isGroup === true },
+        );
+        expect(t.pickOutermost({ x: 5, y: 5 })).toBe('under');
+        expect(t.pickBest({ x: 5, y: 5 }, true, [])).toBe('under');
+      }
+    });
+
+    describe('with layers', () => {
+      const over = (layers: { id: string; visible: boolean; locked?: boolean }[], nodes: Flagged[]) => createNestedHitTester(
+        {
+          getNode: (id) => nodes.find((n) => n.id === id),
+          getNodes: () => nodes,
+          getPose: (id) => nodes.find((n) => n.id === id)!.pose,
+          getParent: (id) => nodes.find((n) => n.id === id)?.parent ?? null,
+          getLayers: () => layers,
+        },
+        { composePose: (_parent, child) => child, isGroup: (_id, obj) => obj?.isGroup === true },
+      );
+
+      it('passes over a node on a hidden or locked layer', () => {
+        for (const top of [{ id: 'top', visible: false }, { id: 'top', visible: true, locked: true }]) {
+          const t = over([{ id: 'base', visible: true }, top], [
+            { id: 'under', parent: null, layer: 'base', pose: box(0, 0) },
+            { id: 'over', parent: null, layer: 'top', pose: box(0, 0) },
+          ]);
+          expect(t.pickOutermost({ x: 5, y: 5 })).toBe('under');
+          expect(t.pickBest({ x: 5, y: 5 }, true, [])).toBe('under');
+        }
+      });
+
+      it('keeps a container on a hidden layer in the chain of a child on a shown one', () => {
+        const t = over([{ id: 'base', visible: true }, { id: 'top', visible: false }], [
+          { id: 'g', parent: null, layer: 'top', pose: box(0, 0), isGroup: true },
+          { id: 'leaf', parent: 'g', layer: 'base', pose: box(0, 0) },
+        ]);
+        expect(t.pickOutermost({ x: 5, y: 5 })).toBe('g');
+        expect(t.pickBest({ x: 5, y: 5 }, true, ['g'])).toBe('leaf');
+      });
+    });
+
+    it('leaves an unpickable container out of the chain, its contents still picked', () => {
+      const t = testerOver([
+        { id: 'outer', parent: null, layer: 'a', pose: box(0, 0), isGroup: true },
+        { id: 'middle', parent: 'outer', layer: 'a', pose: box(0, 0), isGroup: true, pickable: false } as Flagged,
+        { id: 'leaf', parent: 'middle', layer: 'a', pose: box(0, 0) },
+      ]);
+      expect(t.pickOutermost({ x: 5, y: 5 })).toBe('outer');
+      expect(t.pickBest({ x: 5, y: 5 }, true, ['outer'])).toBe('leaf');
+      const bare = testerOver([
+        { id: 'outer', parent: null, layer: 'a', pose: box(0, 0), isGroup: true, pickable: false } as Flagged,
+        { id: 'leaf', parent: 'outer', layer: 'a', pose: box(0, 0) },
+      ]);
+      expect(bare.pickOutermost({ x: 5, y: 5 })).toBe('leaf');
+      expect(bare.pickBest({ x: 5, y: 5 }, false, [])).toBe('leaf');
+    });
   });
 });

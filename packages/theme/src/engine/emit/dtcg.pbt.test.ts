@@ -4,10 +4,10 @@
  */
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { enumerateAxisChoices } from '../../axes';
-import { fromDtcg, type DtcgDocument } from '../../fromDtcg';
+import { enumerateAxisChoices } from '../../model/axes';
+import { fromDtcg, type DtcgDocument } from '../../model/dtcg/fromDtcg';
 import { chainTheme, outcome, runs, tally, timeoutFor } from '../../pbt.fixture';
-import { resolveTheme, themeAxes } from '../../resolveTheme';
+import { resolveTheme, themeAxes } from '../../model/resolveTheme';
 import { toDtcg } from './dtcg';
 
 const RUNS = 300;

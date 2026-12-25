@@ -63,12 +63,11 @@ export function emitCap(
     const rOut = verts.length / 2;
     verts.push(ox - nx, oy - ny);
     anchorA.push(endA); anchorB.push(endB); anchorT.push(endT);
-    // Two triangles forming the cap rectangle. Wind so triangles are CCW
-    // viewed from the front; orientation symmetric for start vs. end caps.
+    // Two triangles forming the cap rectangle, wound as the segments' quads are (positive area).
     if (atEnd) {
-      idx.push(leftIdx, lOut, rOut, leftIdx, rOut, rightIdx);
-    } else {
       idx.push(leftIdx, rOut, lOut, leftIdx, rightIdx, rOut);
+    } else {
+      idx.push(leftIdx, lOut, rOut, leftIdx, rOut, rightIdx);
     }
     return [lOut, rOut];
   }
@@ -96,14 +95,14 @@ export function emitCap(
       verts.push(fx, fy);
       anchorA.push(endA); anchorB.push(endB); anchorT.push(endT);
       if (prevIdx !== leftIdx) {
-        if (atEnd) idx.push(prevIdx, newIdx, leftIdx);
-        else       idx.push(prevIdx, leftIdx, newIdx);
+        if (atEnd) idx.push(prevIdx, leftIdx, newIdx);
+        else       idx.push(prevIdx, newIdx, leftIdx);
       }
       rim.push(newIdx);
       prevIdx = newIdx;
     }
-    if (atEnd) idx.push(prevIdx, rightIdx, leftIdx);
-    else       idx.push(prevIdx, leftIdx, rightIdx);
+    if (atEnd) idx.push(prevIdx, leftIdx, rightIdx);
+    else       idx.push(prevIdx, rightIdx, leftIdx);
     return rim;
   }
   return [];
@@ -144,9 +143,8 @@ export function outsideOf(a: Seg, b: Seg): boolean | null {
 
 /**
  * Whether the outer edge at the join of `a` and `b` tapers along either by
- * more than `varyingThreshold`, which forces a bevel: the miter apex math
- * computes against outer edges parallel to the segment direction, an
- * assumption that breaks on tapered trapezoids (outer edges fan in/out).
+ * more than `varyingThreshold`, which forces a bevel whatever the join's style
+ * (`Stroke.varyingWidthJoinThreshold`).
  */
 function tapersPast(a: Seg, b: Seg, onPositive: boolean, varyingThreshold: number): boolean {
   return outerTaper(a, onPositive) > varyingThreshold || outerTaper(b, onPositive) > varyingThreshold;
@@ -194,8 +192,6 @@ export function emitJoin(
   const aBase = segBaseIdx[j];
   const bBase = segBaseIdx[(j + 1) % segs.length];
 
-  const adx = a.bx - a.ax, ady = a.by - a.ay;
-  const bdx = b.bx - b.ax, bdy = b.by - b.ay;
   const onPositive = outsideOf(a, b);
   if (onPositive === null) return null;                          // straight on, no wedge
 
@@ -223,12 +219,7 @@ export function emitJoin(
   if (join === 'bevel' || forceBevelForVarying) return beveled();
 
   if (join === 'miter') {
-    // Compute apex: intersection of A's outer edge extended forward and
-    // B's outer edge extended backward. If miter length > MITER_LIMIT * half,
-    // fall back to bevel.
-    const aOX = verts[aOuterEnd * 2], aOY = verts[aOuterEnd * 2 + 1];
-    const bOX = verts[bOuterStart * 2], bOY = verts[bOuterStart * 2 + 1];
-    const apex = lineLineIntersect(aOX, aOY, adx, ady, bOX, bOY, -bdx, -bdy);
+    const apex = miterApex(a, b, onPositive);
     if (!apex) return beveled();
     if (miterTooLong(a, b, apex, onPositive, miterLimit)) return beveled();
     // A miter join's outer face is a kite quadrilateral with vertices
@@ -251,24 +242,55 @@ export function emitJoin(
     return { negative: onPositive, between: [apexIdx] };
   }
 
-  const between = emitRoundJoin(a, aOuterEnd, bOuterStart, onPositive, verts, idx, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT, inner);
+  const between = emitRoundJoin(a, b, aOuterEnd, bOuterStart, onPositive, verts, idx, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT, inner);
   return { negative: onPositive, between };
 }
+
+/** `s`'s edge on the +n side (`side` 1) or the −n side (−1), from its start to its end: where its widths put it,
+ *  whatever an inner join later moved its corners to. */
+function edgeOf(s: Seg, side: 1 | -1): [number, number, number, number] {
+  const atA = side * (side > 0 ? s.posA : s.negA), atB = side * (side > 0 ? s.posB : s.negB);
+  return [s.ax + s.nxUnit * atA, s.ay + s.nyUnit * atA, s.bx + s.nxUnit * atB, s.by + s.nyUnit * atB];
+}
+
+/**
+ * The tip of the miter joining `a` into `b`, where their outer edges (the −n ones when `negative`) meet extended
+ * past the corner: `a`'s forward from its end, `b`'s backward from its start. A tapered edge is extended along
+ * itself, not along its segment. Null where they do not meet that way, ahead of both, so the join bevels: parallel
+ * edges, or a width that jumps across the corner far enough to put the crossing behind one of them.
+ */
+function miterApex(a: Seg, b: Seg, negative: boolean): [number, number] | null {
+  const side = negative ? -1 : 1;
+  const [a0x, a0y, a1x, a1y] = edgeOf(a, side);
+  const [b0x, b0y, b1x, b1y] = edgeOf(b, side);
+  const adx = a1x - a0x, ady = a1y - a0y;
+  const bdx = b0x - b1x, bdy = b0y - b1y;
+  const denom = adx * bdy - ady * bdx;
+  if (Math.abs(denom) < 1e-9 * Math.hypot(adx, ady) * Math.hypot(bdx, bdy)) return null;
+  const ex = b0x - a1x, ey = b0y - a1y;
+  // How far along each edge, in its own lengths, the crossing lies past the corner.
+  const t = (ex * bdy - ey * bdx) / denom;
+  const u = (ex * ady - ey * adx) / denom;
+  if (t < -MITER_ROUNDING || u < -MITER_ROUNDING) return null;
+  return [a1x + t * adx, a1y + t * ady];
+}
+
+/** How far behind the corner, in edge lengths, a miter tip may land from rounding alone. */
+const MITER_ROUNDING = 1e-9;
 
 /**
  * Whether the miter of the join of `a` into `b`, its tip at `apex` on the outer edges (the −n ones when
  * `negative`), runs past `miterLimit`: its length, from where the inner edges meet to the tip, as SVG measures it,
- * against the wider of the two segments' widths at the corner. The same lines and widths meet whichever way the
- * path runs, and an edge offset across the path measures as any other.
+ * against the wider of the two segments' widths at the corner. The inner edges are read where the widths put them,
+ * as the outer are, so tip and corner lie on the same lines; they meet whichever way the path runs, and an edge
+ * offset across the path measures as any other.
  */
 function miterTooLong(a: Seg, b: Seg, apex: [number, number], negative: boolean, miterLimit: number): boolean {
   // The inner edges are the +n ones when the outer are −n.
-  const sign = negative ? 1 : -1;
-  const inA = negative ? a.posB : a.negB, inB = negative ? b.posA : b.negA;
-  const inner = lineLineIntersect(
-    a.bx + sign * a.nxUnit * inA, a.by + sign * a.nyUnit * inA, a.bx - a.ax, a.by - a.ay,
-    b.ax + sign * b.nxUnit * inB, b.ay + sign * b.nyUnit * inB, b.ax - b.bx, b.ay - b.by,
-  );
+  const side = negative ? 1 : -1;
+  const [a0x, a0y, a1x, a1y] = edgeOf(a, side);
+  const [b0x, b0y, b1x, b1y] = edgeOf(b, side);
+  const inner = lineLineIntersect(a1x, a1y, a1x - a0x, a1y - a0y, b0x, b0y, b0x - b1x, b0y - b1y);
   if (!inner) return true;
   const width = Math.max(a.posB + a.negB, b.posA + b.negA);
   return pastMiterLimit(Math.hypot(apex[0] - inner[0], apex[1] - inner[1]), width, miterLimit);
@@ -281,56 +303,57 @@ export function pastMiterLimit(length: number, width: number, miterLimit: number
 
 const ROUND_STEP_RAD = 10 * DEG_TO_RAD;   // ~10° per fan triangle
 
+/**
+ * A round join's wedge: an arc about the joint from `a`'s outer edge to `b`'s, its radius running from the one to
+ * the other, fanned from the joint, about which an arc of any two radii is star-shaped. Where the inner corners were
+ * moved onto `inner`, two triangles fill between it and the joint. Each end's direction is its segment's outer
+ * normal, so an edge at the joint itself (a radius of 0) still turns the arc through the whole join. Returns the
+ * arc's own vertices, in order.
+ */
 function emitRoundJoin(
-  a: Seg, aOuterEnd: number, bOuterStart: number, onPositive: boolean,
+  a: Seg, b: Seg, aOuterEnd: number, bOuterStart: number, onPositive: boolean,
   verts: number[], idx: number[],
   anchorA: number[], anchorB: number[], anchorT: number[],
   cornerA: number, cornerB: number, cornerT: number,
   inner: number,
 ): number[] {
-  // The arc is about the joint; the fan is drawn from the inner corner the
-  // segments meet at, where they meet there, else from the joint itself.
   const cx = a.bx, cy = a.by;
-  const pivotIdx = inner >= 0 ? inner : cornerVertex(a, verts, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT);
-
-  const startX = verts[aOuterEnd * 2] - cx;
-  const startY = verts[aOuterEnd * 2 + 1] - cy;
-  const endX = verts[bOuterStart * 2] - cx;
-  const endY = verts[bOuterStart * 2 + 1] - cy;
-  const r0 = Math.hypot(startX, startY), r1 = Math.hypot(endX, endY);
-
-  const startAngle = Math.atan2(startY, startX);
-  const endAngle = Math.atan2(endY, endX);
-  // Outer-side sweep: for CCW turns (cross > 0, onPositive true) outer is on
-  // the -n side and the arc sweeps from R1 (south of joint) clockwise to R0
-  // (east of joint) — i.e., negative sweep. For CW turns, sweep is positive.
-  // Pick the SHORT arc that crosses the outer wedge. For onPositive=true
-  // (CW turn in screen coords with y-down), the outer wedge sits where the
-  // natural sweep is positive; for onPositive=false, where it is negative.
-  // If the natural sweep has the wrong sign, wrap by ±2π.
+  const jIdx = cornerVertex(a, verts, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT);
+  // The outside is the −n edge when `onPositive`; each radius is that edge's distance from the joint.
+  const side = onPositive ? -1 : 1;
+  const r0 = onPositive ? a.negB : a.posB, r1 = onPositive ? b.negA : b.posA;
+  const startAngle = Math.atan2(side * a.nyUnit, side * a.nxUnit);
+  const endAngle = Math.atan2(side * b.nyUnit, side * b.nxUnit);
+  // Turning toward +n the outside sweeps counterclockwise (positive), else clockwise.
   let sweep = endAngle - startAngle;
   if (onPositive && sweep < 0) sweep += 2 * Math.PI;
   else if (!onPositive && sweep > 0) sweep -= 2 * Math.PI;
 
   const steps = Math.max(1, Math.ceil(Math.abs(sweep) / ROUND_STEP_RAD));
   const stepAngle = sweep / steps;
+  // Wound as the segments' quads are (positive area).
+  const tri = (p: number, q: number, r: number) => {
+    if (onPositive) idx.push(p, q, r);
+    else idx.push(p, r, q);
+  };
 
   const arc: number[] = [];
   let prevIdx = aOuterEnd;
   for (let i = 1; i < steps; i++) {
     const ang = startAngle + i * stepAngle;
-    // Each side of a join can have its own width; the arc runs between them.
     const r = r0 + ((r1 - r0) * i) / steps;
     verts.push(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
     const newIdx = verts.length / 2 - 1;
     anchorA.push(cornerA); anchorB.push(cornerB); anchorT.push(cornerT);
-    if (onPositive) idx.push(prevIdx, pivotIdx, newIdx);
-    else            idx.push(prevIdx, newIdx, pivotIdx);
+    tri(jIdx, prevIdx, newIdx);
     arc.push(newIdx);
     prevIdx = newIdx;
   }
-  if (onPositive) idx.push(prevIdx, pivotIdx, bOuterStart);
-  else            idx.push(prevIdx, bOuterStart, pivotIdx);
+  tri(jIdx, prevIdx, bOuterStart);
+  if (inner >= 0) {
+    tri(inner, aOuterEnd, jIdx);
+    tri(inner, jIdx, bOuterStart);
+  }
   return arc;
 }
 
@@ -342,8 +365,8 @@ function emitBevel(
   inner: number,
 ): void {
   const jIdx = inner >= 0 ? inner : cornerVertex(a, verts, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT);
-  if (onPositive) idx.push(aOuterEnd, jIdx, bOuterStart);
-  else            idx.push(aOuterEnd, bOuterStart, jIdx);
+  if (onPositive) idx.push(aOuterEnd, bOuterStart, jIdx);
+  else            idx.push(aOuterEnd, jIdx, bOuterStart);
 }
 
 /** A fresh vertex at the joint, `a`'s end. */

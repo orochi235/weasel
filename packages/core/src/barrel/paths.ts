@@ -163,6 +163,7 @@ export type {
   AnchorMarkerShape,
   PathForm,
   PathRepresentation,
+  PathInsertion,
   PathInWorldPose,
   PathStation,
   PointAlongPathOptions,

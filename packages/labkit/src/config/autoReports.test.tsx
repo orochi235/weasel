@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
-import { Suspense, startTransition, use, useState } from 'react';
-import { expect, it } from 'vitest';
+import { Suspense, startTransition, use, useEffect, useState } from 'react';
+import { describe, expect, it } from 'vitest';
 import { type AutoReports, useAutoReports } from './autoReports';
 
 const never = new Promise<never>(() => {});
@@ -37,4 +37,62 @@ it('keeps a report through a render React abandons with its path pinned', async 
   await act(async () => startTransition(() => set({ auto: new Set(), stall: true })));
   act(() => set({ auto, stall: false }));
   expect(seen.reports?.get('count')).toBe(7);
+});
+
+describe('a report', () => {
+  type Seen = { reports?: AutoReports; report?: (path: string, value: unknown) => void };
+  function mount(count: () => number) {
+    const seen: Seen = {};
+    let setAuto!: (next: ReadonlySet<string>) => void;
+    function Host() {
+      const [auto, set] = useState<ReadonlySet<string>>(new Set(['count']));
+      setAuto = set;
+      const { reports, report } = useAutoReports(auto);
+      seen.reports = reports;
+      seen.report = report;
+      const built = count();
+      // The README's effect.
+      useEffect(() => report('count', built), [report, built]);
+      return null;
+    }
+    render(<Host />);
+    return { seen, setAuto: (next: string[]) => act(() => setAuto(new Set(next))) };
+  }
+
+  it('is made afresh by the documented effect after a pin and unpin with the result unchanged', () => {
+    const { seen, setAuto } = mount(() => 12);
+    expect(seen.reports?.get('count')).toBe(12);
+    setAuto([]);
+    expect(seen.reports?.get('count')).toBeUndefined();
+    setAuto(['count']);
+    expect(seen.reports?.get('count')).toBe(12);
+  });
+
+  it('from an earlier auto stretch, arriving late, is dropped', () => {
+    const { seen, setAuto } = mount(() => 12);
+    const stale = seen.report;
+    setAuto([]);
+    setAuto(['count']);
+    act(() => seen.report?.('count', 20));
+    act(() => stale?.('count', 99));
+    expect(seen.reports?.get('count')).toBe(20);
+    act(() => stale?.('count', undefined));
+    expect(seen.reports?.get('count')).toBe(20);
+  });
+
+  it('made while its path is pinned is not held', () => {
+    const { seen, setAuto } = mount(() => 12);
+    setAuto([]);
+    act(() => seen.report?.('count', 5));
+    setAuto(['count']);
+    // The effect reports afresh; the value made while pinned never shows.
+    expect(seen.reports?.get('count')).toBe(12);
+  });
+
+  it('keeps its function through a new set of the same paths', () => {
+    const { seen, setAuto } = mount(() => 12);
+    const first = seen.report;
+    setAuto(['count']);
+    expect(seen.report).toBe(first);
+  });
 });

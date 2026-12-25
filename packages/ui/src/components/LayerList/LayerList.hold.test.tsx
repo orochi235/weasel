@@ -74,6 +74,7 @@ describe('LayerList held', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Show Beta' }).getAttribute('aria-readonly')).toBe('true');
     expect(screen.getByRole('button', { name: 'Remove Beta' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Lock Beta' }).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('nested scopes: the nearest reason wins and disabled={false} adds nothing', () => {
@@ -82,4 +83,21 @@ describe('LayerList held', () => {
     for (const fn of Object.values(calls)) expect(fn).not.toHaveBeenCalled();
     expect(rowOf('Alpha')).toHaveAccessibleDescription('Busy');
   });
+});
+
+describe('LayerList held: row context menu', () => {
+  const cases: Array<[string, (node: ReactNode) => ReactNode, Partial<LayerListProps>, boolean]> = [
+    ['disabled', (n) => n, { disabled: true }, false],
+    ['disabled for a reason', (n) => n, { disabled: true, disabledReason: 'Locked' }, false],
+    ['disabled by scope', (n) => <Disabled reason="Busy">{n}</Disabled>, {}, false],
+    ['read-only', (n) => <ReadOnly reason="Shared">{n}</ReadOnly>, {}, true],
+  ];
+  for (const [name, wrap, props, calls] of cases) {
+    it(`${name}: ${calls ? 'still reports' : 'does not report'} a right-click on a row`, () => {
+      const onRowContextMenu = vi.fn();
+      render(<>{wrap(<LayerList items={ITEMS} onRowContextMenu={onRowContextMenu} {...props} />)}</>);
+      fireEvent.contextMenu(screen.getByText('Beta'));
+      expect(onRowContextMenu).toHaveBeenCalledTimes(calls ? 1 : 0);
+    });
+  }
 });

@@ -24,6 +24,7 @@
   "packages/plot/src/xychart/compile.ts",
   "packages/plot/src/xychart/edit.ts",
   "packages/plot/src/xychart/editor.ts",
+  "packages/plot/src/xychart/geometry.ts",
   "packages/plot/src/xychart/schema.ts",
   "packages/plot/src/xychart/structure.ts",
   "packages/plot/src/xychart/summary.ts",
@@ -74,6 +75,28 @@
    "at": "2026-12-20T05:44:50.963Z",
    "matcher": "claude-opus-5-5",
    "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3311438,
+   "minutes": 1.34375,
+   "at": "2026-12-24T00:48:41.574Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3709158,
+   "minutes": 1.7722833333333334,
+   "at": "2026-12-24T00:50:34.311Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -231,13 +254,17 @@
    "sightings": [
     2,
     3,
-    4
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
-     4
+     4,
+     5,
+     6
     ]
    },
    "fix": [
@@ -397,12 +424,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    4
+    4,
+    5
    ],
    "sources": {
     "codex": [
      2,
-     4
+     4,
+     5
     ]
    }
   },
@@ -474,13 +503,19 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     5
     ]
-   }
+   },
+   "fix": [
+    "packages/plot/src/sankey/compile.ts",
+    "packages/plot/src/marks/paths.ts"
+   ]
   },
   {
    "id": "D19",
@@ -538,6 +573,219 @@
      4
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "Timeline period labels overlap adjacent periods on narrow charts",
+   "where": "packages/plot/src/timeline/compile.ts:79 (compileTimeline)",
+   "severity": "medium",
+   "scenario": "Put two ordinary long period labels in a 240 px chart with few events. The period centers are less than 120 px apart, but the labels keep their full measured widths and overlap each other. Event and section labels have the same problem. Text should fit or be truncated within its available column or section span.",
+   "size": "function",
+   "cause": "text sizing considers height only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Sankey node labels can extend past the chart bounds",
+   "where": "packages/plot/src/sankey/compile.ts:20 (nodeLabels)",
+   "severity": "medium",
+   "scenario": "In a 240 px chart with one link, give its source a name whose measured text is 260 px wide. The source label starts just to the right of the source bar and extends past the chart edge even when there are no other labels to collide with. The label placement should fit the available chart width.",
+   "size": "function",
+   "cause": "label collision filtering checks other labels only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Zoomed-out line summaries draw across portions that are clipped from the full line",
+   "where": "packages/plot/src/xychart/summary.ts:116 (binClippedLine)",
+   "severity": "medium",
+   "scenario": "Chart a line with values [2, 20, 2] on a 0–10 axis, using a summary bin spanning all three slots. The detailed line has two disconnected visible pieces. The summary puts both pieces into one bin and draws a continuous mean across the bin, including the middle where the line is entirely outside the domain. Adjacent bins can also connect the two pieces.",
+   "size": "function",
+   "cause": "clipped fragments pooled into a single bin set",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Line point markers at an explicit value bound spill across the plot edge",
+   "where": "packages/plot/src/xychart/compile.ts:211 (seriesMarks)",
+   "severity": "low",
+   "scenario": "With Y fixed at 0–10, a line point with value 10 is centered on the top edge and its 3.5 px radius draws outside the plot, while the line is clipped at the edge. A point at the lower bound similarly spills into the category-axis area. The point's visible geometry should respect the plot boundary.",
+   "fix": [
+    "packages/plot/src/marks/boxes.ts"
+   ],
+   "size": "function",
+   "cause": "the domain check clips point centers only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A row label passed when inserting a row on a numeric-axis chart is silently discarded",
+   "where": "packages/plot/src/xychart/structure.ts:31 (eachRow)",
+   "severity": "low",
+   "scenario": "Call insertXyRow on a chart with a numeric X axis, passing the same explicit label argument used by callers for categorical charts. The series gains the row, but the early range-axis return discards the requested label. The call shape should distinguish numbered insertion from insertion with a name.",
+   "size": "design",
+   "cause": "the insertion signature accepts labels for both axis kinds",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Radar settings silently substitute a different rim value when the bounds match",
+   "where": "packages/plot/src/radar/schema.ts:17 (bound)",
+   "severity": "low",
+   "scenario": "Enter 5 for Center value and then 5 for Rim value. The settings show 5 for both, but radarDomain silently uses [5, 6] and draws the rim at 6. The schema should reject coincident explicit bounds or expose the effective bound.",
+   "fix": [
+    "packages/plot/src/radar/structure.ts"
+   ],
+   "size": "function",
+   "cause": "schema accepts coincident explicit bounds",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The timeline schema cannot restore an unnamed section",
+   "where": "packages/plot/src/timeline/schema.ts:22 (timelineSchema)",
+   "severity": "low",
+   "scenario": "Start with an unnamed first section, enter a name in its Section cell, then clear it. The schema sends an empty string to a setter that ignores it, leaving the header visible. This field should represent both the named and unnamed states supported by TimelineSection.",
+   "fix": [
+    "packages/plot/src/timeline/edit.ts"
+   ],
+   "size": "function",
+   "cause": "optional model field has no clearing operation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Equal numeric X bounds leave spread-out marks on a constant axis",
+   "where": "packages/plot/src/xychart/compile.ts:84 (categoryAxis)",
+   "severity": "low",
+   "scenario": "On a range chart with three bars, enter 10 for both X from and X to. The numeric scale maps 10 to the midpoint, while the bars still occupy three distinct positions across the chart. The range editor should reject coincident bounds or the mark positions should agree with the constant scale.",
+   "fix": [
+    "packages/plot/src/xychart/schema.ts",
+    "packages/plot/src/xychart/structure.ts"
+   ],
+   "size": "function",
+   "cause": "slot positions bypass the numeric scale",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "XY data cells can fill a missing value but cannot clear an existing one",
+   "where": "packages/plot/src/xychart/schema.ts:42 (valueColumn)",
+   "severity": "medium",
+   "scenario": "In a line series, fill a blank interior cell, then clear the cell. Missing values are supported and displayed as blank by the getter, but the setter ignores undefined and preserves the entered value. The line stays connected where clearing the cell should restore a gap.",
+   "size": "function",
+   "cause": "value setter handles finite numbers only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Synthetic bin-edge samples change the displayed mean of a summarized line",
+   "where": "packages/plot/src/xychart/summary.ts:129 (binClippedLine)",
+   "severity": "medium",
+   "scenario": "Two visible line samples valued 0 and 10 straddle a bin edge halfway between them, with one original sample in each bin. The crossing at 5 is counted as an extra observation in both bins, so their means become 2.5 and 7.5 instead of 0 and 10. Boundary intersections should extend the visible reach without changing the mean of the samples already in each bin.",
+   "fix": [
+    "packages/plot/src/xychart/bins.ts"
+   ],
+   "size": "function",
+   "cause": "reach samples also count toward the mean",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -560,7 +808,7 @@
   "lines": 3058
  },
  "firstArea": "plot.part2_2",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "6846533cbbb2e5a6c2df5d083e033012d5d2f44a",
  "drifts": [
   {
    "after": 0,
@@ -568,7 +816,33 @@
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.878,
    "gained": 2
+  },
+  {
+   "after": 4,
+   "from": "3a78b8bddebd682ca0df6ccf2608907bfe47d314",
+   "to": "6846533cbbb2e5a6c2df5d083e033012d5d2f44a",
+   "kept": 0.968
   }
  ],
- "lines": 1522
+ "lines": 1522,
+ "fixMoves": [
+  {
+   "run": 832,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "3a78b8bddebd682ca0df6ccf2608907bfe47d314",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "6846533cbbb2e5a6c2df5d083e033012d5d2f44a",
+   "to": "6846533cbbb2e5a6c2df5d083e033012d5d2f44a",
+   "changed": false
+  }
+ ]
 }

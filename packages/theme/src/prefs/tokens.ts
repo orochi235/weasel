@@ -1,14 +1,14 @@
 // Every token of a theme as the prefs bridge reads it: what it is, and the CSS it resolves to at each selection.
 
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { enumerateAxisChoices, isByAxis, axisChoiceKey, type AxisDefs, type AxisChoice } from '../axes.ts';
-import { tokensAt } from '../chainTokens.ts';
-import { refTarget } from '../dtcg/resolve.ts';
+import { enumerateAxisChoices, isByAxis, axisChoiceKey, type AxisDefs, type AxisChoice } from '../model/axes.ts';
+import { tokensAt } from '../model/chainTokens.ts';
+import { refTarget } from '../model/dtcg/resolve.ts';
 import { TOKEN_MANIFEST, type TokenManifestEntry } from '../generated/manifest.ts';
 import { TOKEN_HOOKS, type TokenHook } from '../hooks.ts';
-import { resolveTheme, themeAxes, themeChain } from '../resolveTheme.ts';
-import type { Theme } from '../theme.ts';
-import { tokenGroupOf } from '../tokenGroup.ts';
+import { resolveTheme, themeAxes, themeChain } from '../model/resolveTheme.ts';
+import type { Theme } from '../model/theme.ts';
+import { tokenGroupOf } from '../model/tokenGroup.ts';
 
 const PREFIX = '--wzl-';
 

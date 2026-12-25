@@ -16,7 +16,9 @@ export function boundAction<L extends PrefLeaf>(
   if (!run) return leaf;
   return {
     ...leaf,
-    run: (ctx: { path: string }) =>
-      run({ ...ctx, ...(path === undefined ? {} : { path }), config, setConfig }),
+    // A method, not an arrow: prefs calls `leaf.run(…)`, so a `run` written as a method reads its leaf as `this`.
+    run(this: unknown, ctx: { path: string }) {
+      return run.call(this, { ...ctx, ...(path === undefined ? {} : { path }), config, setConfig });
+    },
   };
 }

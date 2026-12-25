@@ -1,64 +1,55 @@
 import type { PolygonPath } from '../path';
 import type { Point } from './cubicMath';
 import { anchorsToPath, pathToAnchors, type PenAnchor } from './anchors';
-import { insertAnchorOnSegment } from './anchorEdits';
-import { cornerCuts, type CornerCut } from './corners';
 
 /** What stays put of a path while some of its anchors move. */
 export interface PathAwayFromAnchors {
-  /** The segments touching none of the moving anchors, as open runs; a
-   *  subpath none of them is on stays as it was. */
+  /** The segments whose drawn extent no move of the moving anchors can
+   *  change, as open runs; a subpath none of them is on stays as it was. */
   path: PolygonPath;
   /** Every anchor that is not moving, a lone one with no segment left at it
    *  included. */
   anchors: Point[];
 }
 
-/** An open run of `sub` from anchor `from` through `count` segments, its
- *  outer handles dropped, or null when the corners at its ends take all of it.
- *  An end anchor the path cuts a corner at ends the run where that cut meets
- *  the run's edge, as the whole path draws it: an open run's end resolves no corner. */
-function run(
-  sub: readonly PenAnchor[], from: number, count: number, cutAt: (i: number) => CornerCut | undefined,
-): PenAnchor[] | null {
+/** An open run of `sub` from anchor `from` through `count` segments, its outer handles dropped. Neither end takes a
+ *  corner: an end beside a dropped segment that had one would be a corner the move can change. */
+function run(sub: readonly PenAnchor[], from: number, count: number): PenAnchor[] {
   const out: PenAnchor[] = [];
   for (let j = 0; j <= count; j++) out.push({ ...sub[(from + j) % sub.length] });
   delete out[0].inHandle;
   delete out[out.length - 1].outHandle;
-  const last = out[out.length - 1].corner ? cutAt((from + count) % sub.length) : undefined;
-  const first = out[0].corner ? cutAt(from % sub.length) : undefined;
-  let headT = first?.endT ?? 0;
-  if (last) {
-    if (count === 1) {
-      if (headT >= last.startT) return null;
-      headT = last.startT > 0 ? headT / last.startT : 0;
-    }
-    trimTail(out, last.startT);
+  return out;
+}
+
+/**
+ * Which anchors of a subpath of `n` anchors have a corner whose cut a move of
+ * the `moves` anchors can change. A corner's cut depends on its angle and its
+ * two segments' lengths, so a corner beside a moving anchor can change; and
+ * the trims of corners at the two ends of one segment share that segment's
+ * length, so a change carries on through each run of consecutive corners.
+ * Only an interior anchor of an open subpath takes a corner.
+ */
+function changingCorners(n: number, closed: boolean, cornered: (i: number) => boolean, moves: (i: number) => boolean): boolean[] {
+  const changing = new Array<boolean>(n).fill(false);
+  const neighbors = (i: number) => (closed ? [(i + n - 1) % n, (i + 1) % n] : [i - 1, i + 1].filter((j) => j >= 0 && j < n));
+  const todo: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (cornered(i) && neighbors(i).some(moves)) { changing[i] = true; todo.push(i); }
   }
-  if (first) trimHead(out, headT);
-  return out.length < 2 ? null : out;
-}
-
-/** Cut `out`'s last segment at `t` and drop what follows it, the whole segment at `t` 0. */
-function trimTail(out: PenAnchor[], t: number): void {
-  if (t >= 1) return;
-  if (t > 0) insertAnchorOnSegment({ anchors: [out], closed: [false] }, { sub: 0, segIdx: out.length - 2, t });
-  out.pop();
-  delete out[out.length - 1].outHandle;
-}
-
-/** Cut `out`'s first segment at `t` and drop what comes before it, the whole segment at `t` 1. */
-function trimHead(out: PenAnchor[], t: number): void {
-  if (t <= 0) return;
-  if (t < 1) insertAnchorOnSegment({ anchors: [out], closed: [false] }, { sub: 0, segIdx: 0, t });
-  out.shift();
-  delete out[0].inHandle;
+  for (let i = todo.pop(); i !== undefined; i = todo.pop()) {
+    for (const j of neighbors(i)) if (!changing[j] && cornered(j)) { changing[j] = true; todo.push(j); }
+  }
+  return changing;
 }
 
 /**
  * The part of `path` that holds still while the anchors at `moving` (flat
- * indices, as anchor editing numbers them) are dragged: every segment with a
- * moving anchor at either end is dropped, and so are the moving anchors.
+ * indices, as anchor editing numbers them) are dragged, however they move:
+ * every segment with a moving anchor at either end is dropped, and so is every
+ * segment ending at a corner whose cut the move can change ({@link changingCorners}),
+ * since the edge that corner trims is drawn longer or shorter as it moves.
+ * Every anchor not moving is kept in `anchors`.
  */
 export function pathAwayFromAnchors(path: PolygonPath, moving: Iterable<number>): PathAwayFromAnchors {
   const set = pathToAnchors(path);
@@ -66,18 +57,16 @@ export function pathAwayFromAnchors(path: PolygonPath, moving: Iterable<number>)
   const subs: PenAnchor[][] = [];
   const closed: boolean[] = [];
   const anchors: Point[] = [];
-  const cuts = new Map(cornerCuts(path).map((c) => [c.index, c]));
   let base = 0;
   set.anchors.forEach((sub, s) => {
     const n = sub.length;
     const moves = (i: number) => flat.has(base + (i % n));
-    const at = base;
-    const cutAt = (i: number) => {
-      const cut = cuts.get(at + i);
-      return cut && cut.anchor.x === sub[i].x && cut.anchor.y === sub[i].y ? cut : undefined;
-    };
     for (let i = 0; i < n; i++) if (!moves(i)) anchors.push({ x: sub[i].x, y: sub[i].y });
     const first = sub.findIndex((_, i) => moves(i));
+    const isClosed = set.closed[s];
+    const cornered = (i: number) => (isClosed || (i > 0 && i < n - 1)) && sub[i].corner != null;
+    const changing = first < 0 ? [] : changingCorners(n, isClosed, cornered, (i) => moves(i));
+    const holds = (i: number) => !moves(i) && !changing[i % n];
     if (first < 0) {
       subs.push(sub);
       closed.push(set.closed[s]);
@@ -88,14 +77,11 @@ export function pathAwayFromAnchors(path: PolygonPath, moving: Iterable<number>)
       let runFrom = -1;
       for (let j = 0; j <= segs; j++) {
         const k = start + j;
-        const kept = j < segs && !moves(k) && !moves(k + 1);
+        const kept = j < segs && holds(k) && holds(k + 1);
         if (kept && runFrom < 0) runFrom = k;
         if (!kept && runFrom >= 0) {
-          const piece = run(sub, runFrom % n, k - runFrom, cutAt);
-          if (piece) {
-            subs.push(piece);
-            closed.push(false);
-          }
+          subs.push(run(sub, runFrom % n, k - runFrom));
+          closed.push(false);
           runFrom = -1;
         }
       }

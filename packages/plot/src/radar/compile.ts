@@ -33,12 +33,14 @@ const radarRings = (data: RadarData): number => {
 };
 
 /** The value range a radar spans: its own ends, else 0 out to its largest value; a missing end lies a unit past a set
- *  one it would fall beyond. */
+ *  one it would fall beyond. Two equal set ends, from a file or a host, keep the rim and put the center a unit inside. */
 export function radarDomain(data: RadarData): [number, number] {
   const min = data.min ?? (data.max !== undefined && data.max <= 0 ? data.max - 1 : 0);
   let max = data.max ?? min;
   if (data.max === undefined) for (const c of data.curves) for (const v of c.values) if (Number.isFinite(v) && v > max) max = v;
-  return max === min ? [min, min + 1] : [min, max];
+  if (max !== min) return [min, max];
+  // Equal explicit ends keep the rim asked for and widen inward.
+  return data.min !== undefined && data.max !== undefined ? [max - 1, max] : [min, min + 1];
 }
 
 const labelOf = (item: { id: string; label?: string }): string => item.label ?? item.id;

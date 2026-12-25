@@ -7,7 +7,7 @@ import {
   prefHoldsValue,
 } from '@weasel-js/prefs';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
-import { BaseNode, conditioned } from './baseNode';
+import { BaseNode, conditioned, RowNode, ValuelessNode } from './baseNode';
 import {
   ActionNode,
   AliasNode,
@@ -49,8 +49,10 @@ export {
   MapNode,
   NumberNode,
   ObjectNode,
+  RowNode,
   SeparatorNode,
   UnionNode,
+  ValuelessNode,
 };
 
 /** Whether a schema entry is a branch rather than a leaf. */
@@ -131,8 +133,9 @@ export class EnumNode<T extends string> extends BaseNode<T> {
   }
 
   /** Relabel the choices. Named `labels` rather than `options` because
-   *  `options` is the node's own extras bag. */
-  labels(options: readonly ConfigOption[]): this {
+   *  `options` is the node's own extras bag. Only the declared choices can be relabeled: a schema wanting another
+   *  one declares it in `f.enum`. */
+  labels(options: readonly ConfigOption<T>[]): this {
     return this.ann({ options });
   }
 }

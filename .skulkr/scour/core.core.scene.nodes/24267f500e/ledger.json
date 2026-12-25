@@ -4,6 +4,7 @@
  "files": [
   "packages/core/src/core/scene/layoutPass.ts",
   "packages/core/src/core/scene/layoutTypes.ts",
+  "packages/core/src/core/scene/layoutWriters.ts",
   "packages/core/src/core/scene/lockGuard.ts",
   "packages/core/src/core/scene/minSize.ts",
   "packages/core/src/core/scene/nestedHit.ts",
@@ -12,6 +13,7 @@
   "packages/core/src/core/scene/nodeFnFields.ts",
   "packages/core/src/core/scene/nodeFnTypes.ts",
   "packages/core/src/core/scene/nodeGates.ts",
+  "packages/core/src/core/scene/nodeLineage.ts",
   "packages/core/src/core/scene/nodeLod.ts",
   "packages/core/src/core/scene/nodeMemo.ts",
   "packages/core/src/core/scene/nodeStore.ts"
@@ -82,6 +84,62 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1743972,
+   "minutes": 0.21436666666666668,
+   "at": "2026-12-24T05:38:08.262Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3171043,
+   "minutes": 1.0994833333333334,
+   "at": "2026-12-24T05:39:17.651Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3434389,
+   "minutes": 1.2602333333333333,
+   "at": "2026-12-24T05:40:37.577Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4493091,
+   "minutes": 2.03795,
+   "at": "2026-12-24T05:42:43.513Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3802475,
+   "minutes": 1.4025666666666665,
+   "at": "2026-12-24T05:44:10.251Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -214,6 +272,277 @@
      6
     ]
    }
+  },
+  {
+   "id": "D6",
+   "claim": "Nested picking (outermost pick and alt-click step-in) can return an ancestor container marked `pickable: false`",
+   "where": "packages/core/src/core/scene/nestedHit.ts:80 (ancestorChain / pickOutermost / pickBest)",
+   "severity": "medium",
+   "scenario": "Clicking a pickable child inside a container marked `pickable: false` returns the container; alt-clicking can stop on an unpickable intermediate container",
+   "cause": "ancestorChain collects every parent without checking `pickable`, which only the leaf scan checks",
+   "recurs": "D5",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/scene/nestedHit.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Changing a node's `locked` flag does not invalidate dependents, so derived geometry that reads the dependency's `node.locked` stays stale",
+   "where": "packages/core/src/core/scene/nodeFlags.ts:49",
+   "severity": "medium",
+   "scenario": "A custom connector that routes by its endpoint's `node.locked` keeps drawing the old route after the endpoint is locked or unlocked, and after undo",
+   "cause": "Both flag handlers mutate the node in place and call invalidateDependents only for `hidden`, and the depMemo recheck does not compare `locked`",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D8",
+   "claim": "Dependency invalidation clears only the stored dependent's memo, not the memo on its shown copy, so a dependent with a data preview keeps geometry based on a dependency's old visibility",
+   "where": "packages/core/src/core/scene/nodeStore.ts:112 (invalidateDependents)",
+   "severity": "low",
+   "scenario": "During a connector data preview, its endpoint is hidden; a connector whose derivation reads the endpoint's `node.hidden` can remain visible",
+   "cause": "With a data override active the derivation is memoized on the copy from nodeAsShown, which invalidation does not reach, and the memo recheck does not compare `hidden`",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Nested hit testing loses inherited flags (hidden/locked) for adapters that store hierarchy separately from the nodes",
+   "where": "packages/core/src/core/scene/nestedHit.ts:57 (gatesNow)",
+   "severity": "medium",
+   "scenario": "Use the documented adapter shape with pose and flags on each object and the hierarchy supplied by getParent. Lock or hide a group and click a child. The gates stop at the child because getNode returns no parent field, while ancestorChain follows getParent and may return the locked or hidden group. Both paths should honor the same hierarchy and skip that subtree.",
+   "size": "function",
+   "cause": "separate sources of parent relationships",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A derivation that reads its own node's hidden flag keeps its pre-edit result after the flag changes",
+   "where": "packages/core/src/core/scene/nodeFlags.ts:49 (createNodeFlags)",
+   "severity": "low",
+   "scenario": "A derivePath callback returns null when its own node.hidden is true. After setHidden(true), query the path directly through the scene's derivation API. The memo still has the old path because invalidateDependents walks other nodes and the edited node's identity, pose, data, and dependencies are unchanged. The same omission applies to callbacks that read their own locked flag.",
+   "size": "function",
+   "cause": "flag edits omit the edited node's own derivation memo",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Replaying permanent removals retains every removed node ID, so the set grows without bound",
+   "where": "packages/core/src/core/scene/nodeLineage.ts:96 (createPeerTakes)",
+   "severity": "medium",
+   "scenario": "Keep two scenes synchronized by feeding history steps from one into replay on the other, as in scene.replay.test.ts. Repeatedly insert and permanently remove fresh IDs on the source. The peer accumulates one Map key and WeakRef per ID, even after its node is collected. Only an inverse remove for that ID or a history reset deletes the key, so a long-running peer grows with total removals rather than retained history.",
+   "size": "design",
+   "cause": "weak values in an unbounded strong-key map",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/nodeLineage.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Resizing a turned (rotated) layout container moves children that the layout omitted from its result",
+   "where": "packages/core/src/core/scene/layoutPass.ts:246 (apply)",
+   "severity": "medium",
+   "scenario": "In a rigid-composition scene, a layout hook grows a 90-degree container from width 100 to 120 at its existing corner and returns poses only for the children it rearranged. Changing the dimensions changes the center of rotation, so an omitted child's unchanged local pose acquires a different world position. LayoutArrival documents that a child omitted from its world-pose map keeps its pose.",
+   "size": "function",
+   "cause": "changing the parent frame without rebasing omitted child poses",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Nested picking ignores visibility and locks set on scene layers, so nodes on a hidden or locked layer can be picked",
+   "where": "packages/core/src/core/scene/nestedHit.ts:57 (gatesNow)",
+   "severity": "medium",
+   "scenario": "An adapter supplies scene nodes on two layers, with the top node on a hidden or locked layer. Neither leaf picking nor ancestor resolution sees the layer state, so the top node can be picked through either entry point. Picking should pass over the hidden or locked candidate.",
+   "size": "design",
+   "cause": "the adapter contract cannot pass layer state to the gates",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/nestedHit.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Nested picking hits children that are not drawn because their group's paint replaces them",
+   "where": "packages/core/src/core/scene/nestedHit.ts:75 (hitLeaf)",
+   "severity": "medium",
+   "scenario": "Configure isGroup and use a boolean group with consumesChildren: true, such as a difference with a cutout over a back mark. An input shape's bounds cover the cutout and the scan can select that invisible input with Alt, or select the boolean group with a plain click. The painted traversal prunes those inputs and the cutout should pass through.",
+   "size": "function",
+   "cause": "leaf scan ignores the gate for consumed descendants",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/nestedHit.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Saving while a reused ID is vacant merges two different nodes' undo identities",
+   "where": "packages/core/src/core/scene/nodeLineage.ts:127 (adoption)",
+   "severity": "medium",
+   "scenario": "Record an add of A, replace it with B under the same ID in an untracked edit, then record a removal of B. Save while the ID is vacant. OpMemory omits both alternate identities because no live node occupies the ID, and adoption uses one placeholder for both. After reopening, undoing B's removal restores B and links it to that placeholder. Undoing A's add then deletes B, although A's undo is stale and should leave B in place.",
+   "fix": [
+    "packages/core/src/core/scene/opMemory.ts"
+   ],
+   "size": "design",
+   "cause": "vacant IDs serialize without distinct historical identities",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Layout pass reports a node as moved when a later turn puts it back where it was",
+   "where": "packages/core/src/core/scene/layoutPass.ts:201 (runLayoutPass write)",
+   "severity": "low",
+   "scenario": "In one batch, queue an outer row before its inner auto-sizing container. With the inner container initially 60 units wide, the first outer turn puts its following sibling at x=60. The inner fit shrinks to 40, requeues the outer row, and the next turn puts the sibling back at its original x=40. The final output still contains the sibling, so arrival settlement and onReflow report a pose write with identical endpoints.",
+   "size": "function",
+   "cause": "final writes are compared only with the previous turn",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Layout frame methods lose their receiver (`this`) when the scene normalizes them",
+   "where": "packages/core/src/core/scene/layoutPass.ts:78 (resolveLayoutFrame)",
+   "severity": "medium",
+   "scenario": "Pass a class instance implementing LayoutFrame for a custom pose, with bounds reading the instance's unit conversion and remap using the same conversion. The scene copies those methods onto a new object and calls them with that object as this. The conversion is missing, or a private field access throws, on the first layout. Calling the hooks on the supplied frame would preserve its configuration.",
+   "fix": [
+    "packages/core/src/core/scene/layoutPass.ts"
+   ],
+   "size": "function",
+   "cause": "frame hooks copied without preserving their receiver",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -232,8 +561,28 @@
     "at": "2026-11-25T21:14:25.542Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4542
  },
  "lines": 1500,
- "firstArea": "core.core.scene.part2_1"
+ "firstArea": "core.core.scene.part2_1",
+ "reviewAt": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
+ "fixMoves": [
+  {
+   "run": 445,
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
+   "to": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
+   "kept": 0.788,
+   "gained": 2
+  }
+ ]
 }

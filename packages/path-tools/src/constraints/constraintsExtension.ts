@@ -156,6 +156,7 @@ export function createConstraintsExtension(style: Partial<ConstraintGlyphStyle> 
       const { points, shape } = markedOn(target, toScreen);
       return constraintMarkAt(points, constraints, screen, MARK_CLICK_PX, shape);
     },
+    markIdentity: (node, index) => constraintsOf(node.data)[index],
     deleteMark(target, index, store, edit) {
       const current = constraintsOf(target.node.data);
       if (index >= current.length) return;

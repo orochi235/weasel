@@ -20,8 +20,10 @@ export const enterTextEditAtAction = defineAction({
   invoker: {
     timing: 'immediate',
     run: (deps, params) => {
-      const world = params?.world;
-      const hit = world ? deps.textEdit?.textAt(world) : null;
+      // A double-click's gate is asked at its press, and its run opens the text there too, not wherever the
+      // release drifted.
+      const at = params?.press ?? params?.world;
+      const hit = at ? deps.textEdit?.textAt(at) : null;
       if (hit) deps.textEdit!.startEdit(hit.id, { caret: hit.caret });
     },
   },

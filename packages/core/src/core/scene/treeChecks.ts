@@ -67,9 +67,10 @@ export function createTreeChecks<TData, TLayer extends string, TPose>(
     return null;
   };
   /** Removing `id` would leave a live node depending on it that `goes` does not cover pointing at none. */
+  /** Taking away `id` must leave no live node but itself, and none `goes` passes, depending on it. */
   const strandsDependent = (id: NodeId, goes: (dependent: NodeId) => boolean): Misfit | null => {
     for (const d of dependents.dependentsOf(id)) {
-      if (nodes.has(d) && !goes(d)) return { why: `cannot remove node "${id}" while node "${d}" depends on it` };
+      if (d !== id && nodes.has(d) && !goes(d)) return { why: `cannot remove node "${id}" while node "${d}" depends on it` };
     }
     return null;
   };
@@ -135,7 +136,7 @@ export function createRemovalChecks<TData, TLayer extends string, TPose>(
       const live = nodes.get(id);
       if (live === undefined) return unknownNode(id);
       if (lineage.differs(noted?.[i], live)) return anotherNode(id);
-      const unfit = strandsChild(id, taken ?? undefined) ?? strandsDependent(id, (d) => d === id || taken?.has(d) === true);
+      const unfit = strandsChild(id, taken ?? undefined) ?? strandsDependent(id, (d) => taken?.has(d) === true);
       if (unfit) return unfit;
       // Only the detached roots leave a parent's children; an inner node moved out would be left listed there.
       if (roots && !roots.has(id) && (live.parent === null || !taken!.has(live.parent))) {

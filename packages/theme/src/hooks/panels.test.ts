@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTheme } from '../resolveTheme';
-import { weaselTheme } from '../theme';
+import { resolveTheme } from '../model/resolveTheme';
+import { weaselTheme } from '../model/theme';
 import { fallbacksOf, stylesheet } from './hookReads.fixture';
 import { PANEL_HOOKS } from './panels';
 

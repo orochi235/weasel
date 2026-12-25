@@ -138,20 +138,49 @@ function sessionMembers(scene: Scene<unknown, string, unknown>, state: SessionSt
   };
 }
 
+/** A session's read-only switch in its two halves, for `useEditingSession`: turning it (and its version) without a
+ *  word, which an insertion effect may do, and then telling its subscribers, which only a later effect may. */
+interface ReadOnlySwitch {
+  /** Whether it changed. */
+  turn(next: boolean): boolean;
+  tell(): void;
+}
+
+const switches = new WeakMap<object, ReadOnlySwitch>();
+
+/** Turn `session`'s read-only switch without telling its subscribers; whether it changed. Tell them with
+ *  {@link tellReadOnlyTurned}. */
+export function turnReadOnlyQuietly(session: EditingSession<unknown, string, unknown>, next: boolean): boolean {
+  return switches.get(session)!.turn(next);
+}
+
+/** Tell `session`'s subscribers its read-only switch turned. */
+export function tellReadOnlyTurned(session: EditingSession<unknown, string, unknown>): void {
+  switches.get(session)!.tell();
+}
+
 /** `session` with the read-only switch over it, and its own subscribers hearing the switch turn. */
 function gated(session: Scene<unknown, string, unknown>, initial: boolean): object {
   let readOnly = initial;
   let turns = 0;
   const heard = new Set<{ listener: () => void }>();
-  return Object.create(session, {
+  const flip: ReadOnlySwitch = {
+    turn(next) {
+      if (next === readOnly) return false;
+      readOnly = next;
+      turns += 1;
+      return true;
+    },
+    tell() {
+      for (const entry of [...heard]) if (heard.has(entry)) entry.listener();
+    },
+  };
+  const gate = Object.create(session, {
     ...readOnlyGate(session, () => readOnly),
     readOnly: { get: () => readOnly },
     setReadOnly: {
       value(next: boolean) {
-        if (next === readOnly) return;
-        readOnly = next;
-        turns += 1;
-        for (const entry of [...heard]) if (heard.has(entry)) entry.listener();
+        if (flip.turn(next)) flip.tell();
       },
     },
     subscribe: {
@@ -164,6 +193,8 @@ function gated(session: Scene<unknown, string, unknown>, initial: boolean): obje
     },
     getVersion: { value: () => session.getVersion() + turns },
   }) as object;
+  switches.set(gate, flip);
+  return gate;
 }
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ThemeDefinition } from '../definition';
+import type { ThemeDefinition } from '../model/definition';
 import { THEME_SOURCES } from '../generated/themes';
-import { resolveTheme, themeAxes } from '../resolveTheme';
+import { resolveTheme, themeAxes } from '../model/resolveTheme';
 import { gateFailures, TEXT_PAIRINGS } from '../testing/themeGate';
 import classic from './mac-classic.theme.json' with { type: 'json' };
 import { classicMacTheme, platinumTheme } from './platinum';

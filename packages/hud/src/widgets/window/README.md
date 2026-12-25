@@ -12,7 +12,8 @@ Content is drawn in the *same* registered layer as the frames, not a second
 one. Registration order is draw order and the last-registered layer wins, so a
 separately-registered content layer created after `attachHud` would paint over
 its own frame. Sharing the layer also makes frame/content desync impossible
-during a drag.
+during a drag, and the layer calls the window's `layout` before either pass,
+so a canvas resize that pulls the window back moves both in the same frame.
 
 Painter commands are in **absolute canvas coordinates**. The group they land in
 carries a clip but no transform, so a painter that treats `rect`'s origin as
@@ -28,12 +29,14 @@ during a resize.
 `zones.ts` holds the geometry: which of the eight resize bands, the titlebar,
 the close box or the interior a point falls in, and what a drag from each does
 to the bounds. Two things there are easy to get wrong and are pinned by tests —
-corners resolve before edges, and west/north clamping holds the opposite edge
+corners resolve before edges (the close box before both), and west/north clamping holds the opposite edge
 rather than clamping the extent, which would otherwise walk the window sideways
 once it bottoms out.
 
-The `close` hit zone is the full titlebar-height strip at the right, wider than
-the drawn glyph. That is a forgiving hit target, not a mismatch.
+The `close` zone is the close box as drawn, the part of it inside the
+titlebar, and it is tested before the resize bands, so a press anywhere on the
+box closes even where the box reaches into the north band. A bare window has no
+close box.
 
 ## Interior presses
 

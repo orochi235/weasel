@@ -1,12 +1,12 @@
 import { colorLiteralToHex, type ColorSource, type Palette } from '@weasel-js/paint';
 import React, { createContext, useCallback, useContext, useMemo, useRef, useLayoutEffect } from 'react';
-import { applyTheme } from './applyTheme';
-import { themeTints, type ColorList } from './colorListItems';
-import { colorSourceCss, colorSourceLiteral, tintListCss } from './colorSource';
-import { fullAxisChoice, axisChoiceKey, wzlValue, type AxisChoice } from './axes';
-import { resolveTheme, themeAxes, type ResolvedTheme } from './resolveTheme';
-import { weaselTheme, type Theme } from './theme';
-import { useResolvedColorMode } from './useColorMode';
+import { applyTheme } from './apply/applyTheme';
+import { themeTints, type ColorList } from './values/colorListItems';
+import { colorSourceCss, colorSourceLiteral, tintListCss } from './values/colorSource';
+import { fullAxisChoice, axisChoiceKey, wzlValue, type AxisChoice } from './model/axes';
+import { resolveTheme, themeAxes, type ResolvedTheme } from './model/resolveTheme';
+import { weaselTheme, type Theme } from './model/theme';
+import { useResolvedColorMode } from './apply/useColorMode';
 
 export {
   useColorModePreference,
@@ -14,8 +14,8 @@ export {
   type ColorModePreferenceOptions,
   type ColorModePreferenceState,
   type ColorModeStorage,
-} from './useColorMode';
-export { isColorModePreference, type ColorMode, type ColorModePreference } from './colorMode';
+} from './apply/useColorMode';
+export { isColorModePreference, type ColorMode, type ColorModePreference } from './apply/colorMode';
 
 /** What `<ThemeProvider>` publishes: the theme, the full selection in force, the
  *  fully resolved token record for that pair, and the tint list and palette in force. */

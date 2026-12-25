@@ -24,9 +24,12 @@ export interface CommitSelectionMethods {
 }
 
 /** Build the adapter the default actions commit through when the consumer
- *  supplies no `applyOps` hook of its own — it applies ops straight to the
- *  scene. Path and text ops are not covered; those surfaces belong to their
- *  own owners.
+ *  supplies no `applyOps` hook of its own. It only builds the adapter (the
+ *  scene's readers and mutators) and applies nothing:
+ *  `scene.applyBatch(ops, label, defaultCommitAdapter(scene))` applies a batch
+ *  through it, as {@link commitOps} does, and so can an `applyOps` hook that
+ *  records history of its own. Path and text ops are not covered; those
+ *  surfaces belong to their own owners.
  *
  *  Pass `selection` (the edit's operands, through {@link operandMethods}) and
  *  selection reads and writes go through it rather than the scene, so a batch's

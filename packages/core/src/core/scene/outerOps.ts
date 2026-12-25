@@ -54,7 +54,7 @@ export interface OuterOps {
 /** A kit op under the key of the outer op that caused it, so two edits merge
  *  when their outer ops would have. */
 function keyed(kit: Op, outerKey: string | undefined): Op {
-  const key = outerKey === undefined || kit.coalesceKey === undefined ? undefined : `${outerKey}>${kit.coalesceKey}`;
+  const key = outerKey === undefined || kit.coalesceKey === undefined ? undefined : JSON.stringify([outerKey, kit.coalesceKey]);
   return { name: kit.name, args: kit.args, coalesceKey: key, replayMemory: kit.replayMemory, apply: kit.apply, invert: kit.invert };
 }
 

@@ -117,7 +117,14 @@ function slotKey(family: string, weight: number, style: FontStyle): string {
 
 /**
  * Register font file bytes for one face, so text set in it can render from
- * outlines above the size threshold.
+ * outlines.
+ *
+ * When the face also has an SDF tier (a baked atlas or a canvas font), fill
+ * takes outlines above `OUTLINE_MIN_SCREEN_PX` on screen and the SDF below it.
+ * A face with no other tier (outline-only) draws from outlines at every size,
+ * advances and line breaking included. A stroked run takes outlines at any
+ * size, because no other tier strokes glyphs: without an outline face for its
+ * variant the stroke is not drawn, though the fill still is.
  *
  * Registration is cheap and synchronous: nothing is fetched, and the parser
  * is not even imported, until a frame actually asks for a glyph from this
@@ -125,8 +132,8 @@ function slotKey(family: string, weight: number, style: FontStyle): string {
  *
  * The variant must match exactly what the layout tier resolved — this is
  * deliberately *not* a fallback chain. Painting 400-weight outlines at
- * 700-weight advances looks worse than the SDF it replaced; a miss falls back
- * to SDF instead.
+ * 700-weight advances looks worse than the SDF it replaced; a miss draws from
+ * whatever SDF tier the variant has instead.
  *
  * Returns a function that drops this registration again, as
  * {@link unregisterFontOutlines} does, unless a later one replaced it.

@@ -157,13 +157,14 @@ describe('editAnchorsAction — REAL invoker (anchors)', () => {
     const handle = invoker.start(startCtx, undefined);
 
     // Move anchor 0 to (99, 99).
-    handle.onMove!({
+    const moved: InvocationCtx = {
       ...startCtx,
       world: { x: 99, y: 99 },
       drag: { ...startCtx.drag!, current: { x: 99, y: 99 }, delta: { x: 99, y: 99 } },
-    });
+    };
+    handle.onMove!(moved);
 
-    handle.onEnd!(startCtx, 'commit');
+    handle.onEnd!(moved, 'commit');
     expect(applyEditCount).toBeGreaterThan(0);
   });
 
@@ -229,12 +230,13 @@ describe('editAnchorsAction — REAL invoker (anchors)', () => {
       drag: { start: { x: 5, y: -5 }, current: { x: 5, y: -5 }, delta: { x: 0, y: 0 }, affordance },
     };
     const handle = invoker.start(startCtx, undefined);
-    handle.onMove!({
+    const moved: InvocationCtx = {
       ...startCtx,
       world: { x: 20, y: -10 },
       modifiers: { ...startCtx.modifiers, shift: true },
-    });
-    handle.onEnd!(startCtx, 'commit');
+    };
+    handle.onMove!(moved);
+    handle.onEnd!(moved, 'commit');
     // The handle ran from (0,0) toward (1,-1); (20,-10) projects onto that line at (15,-15).
     const out = pathToAnchors(committed!).anchors[0][0].outHandle!;
     expect(out.x).toBeCloseTo(15, 4);
@@ -260,11 +262,12 @@ describe('editAnchorsAction — REAL invoker (anchors)', () => {
     const handle = invoker.start(startCtx, undefined);
     // Before any move: not yet active.
     expect(handle.previewIds!()).toBeNull();
-    handle.onMove!({
+    const moved: InvocationCtx = {
       ...startCtx,
       world: { x: 7, y: 8 },
       drag: { ...startCtx.drag!, current: { x: 7, y: 8 }, delta: { x: 7, y: 8 } },
-    });
+    };
+    handle.onMove!(moved);
     expect(Array.from(handle.previewIds!() ?? [])).toEqual(['node-a']);
     // Pose-as-polygon: previewPose is the polygon itself.
     const previewPose = handle.previewPose!('node-a') as PolygonPath;
@@ -272,7 +275,7 @@ describe('editAnchorsAction — REAL invoker (anchors)', () => {
     expect(previewPose.coords[1]).toBeCloseTo(8);
     // Pose-as-polygon doesn't emit previewData.
     expect(handle.previewData!('node-a')).toBeNull();
-    handle.onEnd!(startCtx, 'commit');
+    handle.onEnd!(moved, 'commit');
     expect(handle.previewIds!()).toBeNull();
   });
 

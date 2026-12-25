@@ -107,6 +107,7 @@ export function anchorStateFrom(
       // resolve correctly.
       getPose: (id) => (toCamera ? toCamera(id, dep.getEditablePath(id)) : dep.getEditablePath(id)),
       getNode: (id) => dep.getNodeShape(id),
+      getEditablePath: (id) => dep.getEditablePath(id),
       ...(dep.extensions ? { extensions: dep.extensions } : {}),
       getOutline: (id) => {
         const path = dep.getOutlinePath?.(id) ?? dep.getEditablePath(id);

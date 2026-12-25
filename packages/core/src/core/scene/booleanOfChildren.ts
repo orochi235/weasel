@@ -38,7 +38,10 @@ export function setDepClipReader(read: DepClip): void {
   clipOf = read;
 }
 
-/** `dep`'s outline as one operand: a group's is the union of everything shown inside it, cut to its own clip. */
+/**
+ * `dep`'s outline as one operand: a group's is the union of everything shown inside it, cut to its own clip.
+ * A group whose clip shows none of it is an operand with an empty region; `null` is for one with no outline.
+ */
 export function operandOf(dep: DerivedDep<unknown>): Path | null {
   if (dep.node.kind !== 'group') return outlineOf(dep);
   const inside = outlinesOf(dep.children ?? []);
@@ -46,8 +49,7 @@ export function operandOf(dep: DerivedDep<unknown>): Path | null {
   if (shown === null) return null;
   const clip = clipOf(dep);
   if (clip === null) return shown;
-  const cut = booleanOfPaths('intersect', [shown, clip]);
-  return cut.commands.length === 0 ? null : cut;
+  return booleanOfPaths('intersect', [shown, clip]);
 }
 
 function outlinesOf(deps: readonly (DerivedDep<unknown> | undefined)[]): Path[] {
@@ -63,8 +65,9 @@ function outlinesOf(deps: readonly (DerivedDep<unknown> | undefined)[]): Path[] 
 /**
  * A boolean group's path: `data.boolean` over its children's outlines, back
  * to front, so subtract takes everything in front from the backmost child. A
- * group among them is one operand, the union of what it shows. A hidden child
- * is no operand. `null` when no child has an outline, which draws nothing.
+ * group among them is one operand, the union of what it shows, and one whose
+ * clip shows nothing is an empty operand: intersect over it is empty. A hidden
+ * child is no operand. `null` when no child has an outline, which draws nothing.
  */
 export function booleanOfChildren(
   node: { data?: unknown },

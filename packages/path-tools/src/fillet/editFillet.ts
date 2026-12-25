@@ -19,7 +19,7 @@ import {
   type PolygonPath,
 } from '@weasel-js/geom';
 import { editingLayer, inPlane, pathOperationTags, type EditAnchorsDep } from '@weasel-js/core';
-import { createPathEditPreview } from '../pathEdit/editAnchors/preview';
+import { createPathEditPreview, pressedPathHolds } from '../pathEdit/editAnchors/preview';
 import { icon } from '../icons.gen';
 import { framesByIndex, isFrameSelected, withCornerRadii } from './cornerRadii';
 import type {} from '../actionParamSchema';
@@ -119,16 +119,22 @@ export const editFilletAction = inPlane(defineAction({
       let active = false;
       const preview = createPathEditPreview(dep, dep.editingId, () => (active ? { path: current } : null));
       if (!preview) return {};
+      // A path something else changed mid-drag is no longer the one rounded: nothing previews and nothing commits.
+      const holds = pressedPathHolds(dep, id);
       return {
         kind: 'edit-corner',
         onMove(move): void {
+          if (!holds()) {
+            active = false;
+            return;
+          }
           trim = trimAt(move.world);
           current = withRadius(origin, targets, trim, newShapeOf(resolveParams(opts?.params)));
           active = true;
         },
         onEnd(end, reason): void {
           active = false;
-          if (reason === 'cancel') return;
+          if (reason === 'cancel' || !holds()) return;
           trim = trimAt(end.world);
           commit(withRadius(origin, targets, trim, newShapeOf(resolveParams(opts?.params))));
         },

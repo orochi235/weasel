@@ -131,10 +131,15 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
   };
 }
 
-/** A label's placement, its near point moved onto the page. */
+/** A label's placement, its near point and the one where it stood before a drag moved onto the page. */
 function placementOf(trait: Record<string, unknown> | null, page: Vec2): DiagramLabel | undefined {
   const label = trait?.label as DiagramLabel | undefined;
   if (label === undefined) return undefined;
+  return { ...ownPlacement(label, page), ...(label.draggedFrom !== undefined ? { draggedFrom: ownPlacement(label.draggedFrom, page) } : {}) };
+}
+
+/** `label`'s author-set fields, its near point moved onto the page. */
+function ownPlacement(label: DiagramLabel, page: Vec2): DiagramLabel {
   const at = typeof label.at === 'object' ? { ...label.at, near: moved(label.at.near, page) } : label.at;
   return {
     at, ...(label.offset !== undefined ? { offset: label.offset } : {}), ...(label.inset !== undefined ? { inset: label.inset } : {}),

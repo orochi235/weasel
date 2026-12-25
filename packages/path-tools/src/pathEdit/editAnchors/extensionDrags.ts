@@ -13,18 +13,53 @@ import type {
 
 type Wheel = { deltaX: number; deltaY: number; deltaZ: number };
 
-/** Each extension's share of the drag `start` describes, in extension order. */
+/** Run every step of a teardown, each even when one before it throws; the first throw is rethrown after. */
+export function runEach(steps: Iterable<() => void>): void {
+  let failure: { error: unknown } | undefined;
+  for (const step of steps) {
+    try {
+      step();
+    } catch (error) {
+      failure ??= { error };
+    }
+  }
+  if (failure) throw failure.error;
+}
+
+/** Undo what a start that threw had opened, then rethrow what it threw: that error, not a teardown's, is the
+ *  one to report. */
+export function unwindAndThrow(error: unknown, steps: Iterable<() => void>): never {
+  try {
+    runEach(steps);
+  } catch {
+    // The start's own error is the one the caller sees.
+  }
+  throw error;
+}
+
+/** The steps that end every extension's drag, for a teardown that runs them among others. */
+export function extensionDragEnds(drags: readonly PathEditDrag[]): (() => void)[] {
+  return drags.map((drag) => () => drag.end?.());
+}
+
+/** Each extension's share of the drag `start` describes, in extension order. One that throws ends the drags
+ *  started before it, then the throw goes on. */
 export function startExtensionDrags(
   extensions: readonly PathEditExtension[] | undefined,
   start: PathEditDragStart,
 ): PathEditDrag[] {
   const out: PathEditDrag[] = [];
-  for (const ext of extensions ?? []) {
-    const drag = ext.drag?.(start);
-    if (drag) out.push(drag);
+  try {
+    for (const ext of extensions ?? []) {
+      const drag = ext.drag?.(start);
+      if (drag) out.push(drag);
+    }
+  } catch (error) {
+    unwindAndThrow(error, extensionDragEnds(out));
   }
   return out;
 }
+
 
 /** The anchors an anchor drag of `dragging` moves and each one's share, the
  *  largest any extension gives; null when none gives weights. */
@@ -59,17 +94,4 @@ export function claimWheel(drags: readonly PathEditDrag[], wheel: Wheel): boolea
 /** Every extension's overlays for `current`. */
 export function extensionOverlays(drags: readonly PathEditDrag[], current: AnchorSet): OngoingOverlay[] {
   return drags.flatMap((drag) => drag.overlays?.(current) ?? []);
-}
-
-/** Tell every extension the drag is over, each even when one before it throws; the first throw is rethrown after. */
-export function endExtensionDrags(drags: readonly PathEditDrag[]): void {
-  let failure: { error: unknown } | undefined;
-  for (const drag of drags) {
-    try {
-      drag.end?.();
-    } catch (error) {
-      failure ??= { error };
-    }
-  }
-  if (failure) throw failure.error;
 }

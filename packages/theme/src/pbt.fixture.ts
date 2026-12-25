@@ -3,10 +3,10 @@
  * values, and literal values, so references hit, miss, and loop. Test-only: nothing in the package imports it.
  */
 import * as fc from 'fast-check';
-import { mergeAxes, type AxisDef, type AxisDefs, type Varying } from './axes';
-import type { RawToken } from './dtcg/types';
-import { themeAxes } from './resolveTheme';
-import type { Theme } from './theme';
+import { mergeAxes, type AxisDef, type AxisDefs, type Varying } from './model/axes';
+import type { RawToken } from './model/dtcg/types';
+import { themeAxes } from './model/resolveTheme';
+import type { Theme } from './model/theme';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
 export function runs(n: number): { numRuns: number } {

@@ -8,7 +8,8 @@ import { isPlainObject } from '@weasel-js/registry';
 import type { NodeLineage, Noted, OtherNodes } from './nodeLineage';
 import type { NodeId } from './types';
 
-/** What a saved op remembers. `others` lists the nodes it adds or removes whose ids another node held by then. */
+/** What a saved op remembers. `others` lists the nodes it adds or removes whose ids another node, or none, held by
+ *  then. */
 interface SavedMemory {
   readonly skipped?: 'apply' | 'revert';
   readonly others?: OtherNodes;
@@ -93,13 +94,14 @@ export class OpMemory implements ReplayMemory {
     if (next instanceof OpMemory) next.skipped = this.skipped;
   }
 
-  /** The nodes this op notes whose ids now name another node. */
+  /** The nodes this op notes whose ids now name another node or none. */
   private others(): OtherNodes | undefined {
     const { kind, payload, env: { lineage, nodes } } = this;
     const out: [string, number][] = [];
     const list = (id: NodeId, noted: Noted): void => {
       const live = nodes.get(id);
-      if (noted !== undefined && live !== undefined && lineage.differs(noted, live)) out.push([id, lineage.numberOf(noted)]);
+      // While the id is vacant every node that held it is listed, or a reopened history would take them all for one.
+      if (noted !== undefined && (live === undefined || lineage.differs(noted, live))) out.push([id, lineage.numberOf(noted)]);
     };
     if (kind === 'kit:add') list(idOf(payload), this.made);
     else if (kind === 'kit:remove') takenBy(payload).forEach(({ id }, i) => list(id, this.taken?.[i]));

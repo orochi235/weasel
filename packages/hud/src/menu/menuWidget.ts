@@ -1,6 +1,4 @@
 import { createMenuController, isChoosable, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
-import { faceGeneration } from '@weasel-js/font';
-import { textEngineGeneration } from '@weasel-js/text';
 import type { ClaimableGesture, OpenMenu } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
 import { maxOf, minOf } from '@weasel-js/geom';
@@ -203,7 +201,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     get accessibleName() { return name; },
     accessibleTree,
     textInput,
-    deps: (ctx) => [...rev.deps(), ctx.defaultFont, ctx.tokens, ctx.direction, faceGeneration(), textEngineGeneration(), opts.icons?.getVersion()],
+    deps: (ctx) => [...rev.deps(), ctx.defaultFont, ctx.tokens, ctx.direction, opts.icons?.getVersion()],
     draw: (ctx) => {
       panels.adopt(ctx);
       if (!settled) { settled = true; panels.reveal(); }

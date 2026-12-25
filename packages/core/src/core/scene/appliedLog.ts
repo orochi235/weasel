@@ -20,12 +20,16 @@ export interface AppliedLogEnv {
   touched(kind: string, payload: unknown): void;
   /** Called before an op is taken back, with its kind and payload. */
   touching(kind: string, payload: unknown): void;
+  /** Mark what the open edit has noted of its writes (its arrivals, its passes' summary), when `atomically`
+   *  opens; the answer puts that back once a throw's writes are taken back. */
+  savepoint(): () => void;
 }
 
 export interface AppliedLog {
   /**
    * Run `fn` as all-or-nothing: if it throws, every kit op it applied is
-   * reverted, newest first, and every session's selection goes back to where it was. A
+   * reverted, newest first, and every session's selection and the edit's own notes of its writes go back to
+   * where they were. A
    * revert that throws is logged and skipped; `fn`'s throw is the one rethrown.
    * The log is at kit-op grain rather than per external op, because one
    * external op can issue several scene mutations (a container move cascading
@@ -53,6 +57,7 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
         const ids = selection.get();
         selectionsBefore.push(() => selection.replace(ids));
       });
+      const restoreNotes = env.savepoint();
       applied = log;
       try {
         const result = fn();
@@ -70,7 +75,8 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
             try {
               op.running(reverted);
               env.touching(kind, payload);
-              (reverted ? handler.apply : handler.revert)(payload);
+              if (reverted) handler.apply(payload);
+              else handler.revert(payload);
               env.touched(kind, payload);
               op.ran(reverted);
             } catch (back) {
@@ -79,6 +85,7 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
           }
         });
         for (const restore of selectionsBefore) restore();
+        restoreNotes();
         if (log.length > 0) env.notify();
         throw err;
       } finally {

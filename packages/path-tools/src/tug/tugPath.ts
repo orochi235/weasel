@@ -9,7 +9,7 @@ import {
 } from '@weasel-js/geom';
 import { type EditAnchorsDep, editingLayer, inPlane, pathOperationTags } from '@weasel-js/core';
 import { openPathEditOf } from '../pathEdit/anchorEditing';
-import { createPathEditPreview } from '../pathEdit/editAnchors/preview';
+import { createPathEditPreview, pressedPathHolds } from '../pathEdit/editAnchors/preview';
 import type {} from '../actionParamSchema';
 
 /** Params `tugPath` reads on every move. */
@@ -105,6 +105,8 @@ export const tugPathAction = inPlane(defineAction({
       let current: { path: PolygonPath; origins?: readonly (PointOrigin | null)[] } | null = null;
       const preview = createPathEditPreview(dep, id, () => current);
       if (!preview) return {};
+      // A path something else changed mid-drag is no longer the one tugged: nothing previews and nothing commits.
+      const holds = pressedPathHolds(dep, id);
       const step = (params: Readonly<TugPathParams> | undefined, toward: { x: number; y: number }, flip: boolean) => {
         const mode = modeOf(params, flip);
         distance = lengthToward(origin, end, mode, toward, distance);
@@ -123,12 +125,12 @@ export const tugPathAction = inPlane(defineAction({
             y: frame.point.y + moveCtx.world.y - press.y,
           };
           moves.push({ toward, flip: moveCtx.modifiers.shift });
-          current = step(resolveParams(opts?.params), toward, moveCtx.modifiers.shift);
+          current = holds() ? step(resolveParams(opts?.params), toward, moveCtx.modifiers.shift) : null;
         },
         onEnd(_endCtx, reason): void {
           const done = current;
           current = null;
-          if (reason === 'cancel' || !done) return;
+          if (reason === 'cancel' || !done || !holds()) return;
           commit(done);
         },
         replay(params): void {

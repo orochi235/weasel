@@ -28,6 +28,16 @@ describe('LayerList keyboard', () => {
     expect(row('Beta')).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('is a treegrid with only onRename, its open field in a gridcell', () => {
+    list({ items: TREE, onRename: vi.fn(), collapsedIds: ['g'] });
+    expect(screen.getByRole('treegrid', { name: 'Layers' })).toBeInTheDocument();
+    expect(screen.queryByRole('treeitem')).toBeNull();
+    fireEvent.keyDown(row('Beta'), { key: 'F2' });
+    const field = screen.getByLabelText('Rename Beta');
+    expect(field.closest('[role="gridcell"]')).not.toBeNull();
+    expect(field.closest('[role="treeitem"]')).toBeNull();
+  });
+
   it('keeps the toggles out of the tab order', () => {
     list({ onRemove: () => {}, onVisibilityChange: () => {}, onLockChange: () => {} });
     for (const name of ['Remove Alpha', 'Show Alpha', 'Lock Alpha']) expect(screen.getByLabelText(name)).toHaveAttribute('tabindex', '-1');
@@ -198,6 +208,25 @@ describe('LayerList rename', () => {
     expect(onRename.mock.calls).toEqual([['a', 'Alpha']]);
   });
 
+  it('keeps a label changed from outside while an untouched field is open, and reports an edit made after', () => {
+    for (const end of ['enter', 'blur'] as const) {
+      const finish = (field: HTMLElement) =>
+        end === 'enter' ? fireEvent.keyDown(field, { key: 'Enter' }) : fireEvent.blur(field);
+      const onRename = vi.fn();
+      const { rerender, unmount } = list({ items: [{ id: 'a', label: 'Alpha' }], onRename });
+      fireEvent.doubleClick(screen.getByText('Alpha'));
+      rerender(<LayerList items={[{ id: 'a', label: 'Beta' }]} onRename={onRename} />);
+      finish(screen.getByRole('textbox'));
+      expect(onRename, end).not.toHaveBeenCalled();
+      fireEvent.doubleClick(screen.getByText('Beta'));
+      rerender(<LayerList items={[{ id: 'a', label: 'Gamma' }]} onRename={onRename} />);
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Delta' } });
+      finish(screen.getByRole('textbox'));
+      expect(onRename.mock.calls, end).toEqual([['a', 'Delta']]);
+      unmount();
+    }
+  });
+
   it('offers no rename on a fixed, locked, or unrenamable row, or without onRename', () => {
     const onRename = vi.fn();
     const { rerender } = list();
@@ -228,6 +257,23 @@ describe('LayerList rename', () => {
       rerender(<LayerList items={during} onRename={onRename} {...hold} />);
       rerender(<LayerList items={items} onRename={onRename} />);
       expect(screen.queryByLabelText('Rename Alpha')).toBeNull();
+      expect(onRename).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
+  it('closes a rename whose row is folded away under any layer around it', () => {
+    const items: LayerListItem[] = [
+      { id: 'g', label: 'Group', children: [{ id: 'h', label: 'Inner', children: [{ id: 'a', label: 'Alpha' }] }] },
+    ];
+    for (const fold of [['h'], ['g']]) {
+      const onRename = vi.fn();
+      const { rerender, unmount } = list({ items, onRename, collapsedIds: [] });
+      fireEvent.doubleClick(screen.getByText('Alpha'));
+      fireEvent.change(screen.getByLabelText('Rename Alpha'), { target: { value: 'Draft' } });
+      rerender(<LayerList items={items} onRename={onRename} collapsedIds={fold} />);
+      rerender(<LayerList items={items} onRename={onRename} collapsedIds={[]} />);
+      expect(screen.queryByLabelText('Rename Alpha'), fold.join()).toBeNull();
       expect(onRename).not.toHaveBeenCalled();
       unmount();
     }

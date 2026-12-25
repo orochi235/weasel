@@ -94,14 +94,10 @@ function painting(
  * the same runs cleared it. That keeps an entry across every zoom that crosses
  * no run size, where keying on `min` itself would miss on every frame.
  * Stroked runs need no term of their own: a stroke pulls its run onto the
- * outline tier at every `min`.
- *
- * `-1` is an absent threshold, which must stay distinct from one no run
- * reaches: an outline-only face aside, neither draws outlines, but only the
- * first leaves a stroked run on its atlas.
+ * outline tier at every `min`. An absent threshold is one no run reaches.
  */
 function outlineBucket(runs: readonly ResolvedRun[], min: number | undefined): number {
-  if (min === undefined) return -1;
+  if (min === undefined) return 0;
   let n = 0;
   for (let i = 0; i < runs.length; i++) {
     const size = runs[i].fontSize;

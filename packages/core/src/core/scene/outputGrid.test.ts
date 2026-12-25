@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { alignToGrid, snapToPitch, type OutputGrid } from '@weasel-js/geom';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { buildSceneViewCommands } from 'canvas/sceneViewRender';
-import { createScene } from './scene';
+import { createScene, loadScene } from './scene';
 import { asNodeId, type RectPose, type Scene } from './types';
 import type { QuantizeRule } from './useSceneOptions';
 import { OUTPUT_GRID_KEY, quantizeSize } from './outputGrid';
@@ -118,6 +118,34 @@ describe('the quantize pass', () => {
     expect(whole(dots(scene.get(STROKE)!.data.strokeWidth!, finer))).toBe(true);
     scene.unlocked(() => scene.setPose(BOX, { ...held, width: 3.3 }));
     expect(scene.get(BOX)!.pose.width).toBe(3.3);
+  });
+
+  it('leaves a node locked by its flag, an ancestor, or its layer as saved, through loadState and loadScene', () => {
+    type L = 'main' | 'held';
+    const plain = createScene<Data, L, RectPose>({ systemLayers: [{ id: 'main' }, { id: 'held' }] });
+    const group = plain.add({ kind: 'group', layer: 'main', pose: ODD, data: { kind: 'free' } });
+    const own = plain.add({ kind: 'mark', layer: 'main', data: { kind: 'box' }, pose: ODD });
+    const under = plain.add({ kind: 'mark', layer: 'main', parent: group, data: { kind: 'box' }, pose: { ...ODD, x: 0, y: 0 } });
+    const onLayer = plain.add({ kind: 'mark', layer: 'held', data: { kind: 'box' }, pose: ODD });
+    const loose = plain.add({ kind: 'mark', layer: 'main', data: { kind: 'box' }, pose: ODD });
+    plain.setLocked(own, true);
+    plain.setLocked(group, true);
+    plain.setLayerLocked('held', true);
+    const json = { ...plain.toJSON(), doc: { [OUTPUT_GRID_KEY]: GRID } };
+    const into = createScene<Data, L, RectPose>({ systemLayers: [{ id: 'main' }, { id: 'held' }], quantize: RULE });
+    into.loadState(json);
+    for (const scene of [loadScene<Data, L, RectPose>(json, { quantize: RULE }), into]) {
+      for (const id of [own, under, onLayer]) expect(scene.get(id)!.pose).toEqual(plain.get(id)!.pose);
+      expect(dots(scene.get(loose)!.pose.width)).toBeCloseTo(25, 9);
+    }
+  });
+
+  it('reloads a locked node a grid change left off the new grid where it was saved', () => {
+    const scene = makeScene();
+    scene.setLocked(BOX, true);
+    const held = scene.get(BOX)!.pose;
+    scene.doc.set(OUTPUT_GRID_KEY, { pitch: 72 / 300, origin: { x: 0, y: 0 } });
+    expect(loadScene<Data, 'main', RectPose>(scene.toJSON(), { quantize: RULE }).get(BOX)!.pose).toEqual(held);
   });
 
   it('stops when the grid is cleared, and changes no stored value', () => {

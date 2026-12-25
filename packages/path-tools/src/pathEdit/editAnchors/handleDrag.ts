@@ -57,7 +57,8 @@ export function lockHandle(press: HandlePress, pointer: WorldPoint, locks: Handl
   return { to: pointer, guide: null };
 }
 
-/** The line through `anchor` toward `toward`, reaching past `reach` on both sides. */
+/** The ray from `anchor` toward `toward`, reaching past `reach`: the angle lock holds a handle on its own side of
+ *  the anchor (`handleAlongItsAngle` stops it there), so the guide marks only that side. */
 function lineGuide(anchor: Point, toward: Point, reach: number): OngoingOverlay {
   const d = distance(anchor, toward);
   if (d === 0) return { kind: 'polyline', points: [anchor, anchor], role: 'lock' };
@@ -66,7 +67,7 @@ function lineGuide(anchor: Point, toward: Point, reach: number): OngoingOverlay 
   const uy = ((toward.y - anchor.y) / d) * span;
   return {
     kind: 'polyline',
-    points: [{ x: anchor.x - ux, y: anchor.y - uy }, { x: anchor.x + ux, y: anchor.y + uy }],
+    points: [{ x: anchor.x, y: anchor.y }, { x: anchor.x + ux, y: anchor.y + uy }],
     role: 'lock',
   };
 }

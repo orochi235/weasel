@@ -9,13 +9,14 @@
  * advance (8).
  */
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
-import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
+import { registerFont, setFontFallbackPolicy, FIXTURE_FONT } from '@weasel-js/font';
+import { _resetFallbackForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from './test-seams';
 import { caretIndexAt, textPoseContainsPoint } from './hitTest';
 import type { TextPose } from './pose';
 import { bidi } from '@weasel-js/bidi';
 import { registerBidi } from './layout/bidiRegistry';
+import { layoutTextPose } from './layout/textPoseLayout';
 
 const pose: TextPose = { x: 10, y: 20, width: 100, height: 40, text: 'hi' };
 
@@ -257,6 +258,50 @@ describe('caretIndexAt', () => {
     // The cluster's midpoint is 11; spanning 0..23 put it at 11.5.
     expect(caretIndexAt(10.75, 5, p)).toBe(0);
     expect(caretIndexAt(11.25, 5, p)).toBe(2);
+  });
+
+  it('reaches a stop inside a cell that tracking set the next one back over', () => {
+    // 'A' advances 23 - 13 = 10 and the second 'A' 23 - 29 = -6, so the pens are 0, 10 and 4: the second cell runs
+    // from 10 back to 4, inside the first, and its end stop at 4 is the only place offset 2 is.
+    const p = textPose({
+      text: 'AA', runs: [{ text: 'A', letterSpacing: -13 }, { text: 'A', letterSpacing: -29 }],
+    });
+    expect(caretIndexAt(4, 5, p)).toBe(2);
+    expect(caretIndexAt(1, 5, p)).toBe(0);
+    expect(caretIndexAt(9, 5, p)).toBe(1);
+  });
+
+  it('spans every cell one source character drew, wherever tracking carries them', async () => {
+    const caps = {
+      ...FIXTURE_FONT,
+      chars: [...FIXTURE_FONT.chars, { ...FIXTURE_FONT.chars[0], id: 83, xadvance: 20 }],
+    };
+    const prior = global.fetch;
+    global.fetch = vi.fn().mockImplementation((url: string) => (url.endsWith('.json')
+      ? Promise.resolve({ ok: true, json: () => Promise.resolve(caps) })
+      : prior(url))) as typeof fetch;
+    await registerFont('caps', {}, '/fonts/caps.json', '/fonts/caps.png');
+    _resetLayoutCacheForTests();
+    // Each S advances 20 - 25 = -5: pens at 0 and -5, so the ß's caret cell runs from 0 back to -10.
+    const p = textPose({
+      text: '\u00df', style: { fontFamily: 'caps', fontSize: SIZE, textTransform: 'uppercase', letterSpacing: -25 },
+    });
+    expect(caretIndexAt(-2, 5, p)).toBe(0);
+    expect(caretIndexAt(-8, 5, p)).toBe(1);
+  });
+
+  it('clamps a click above the text to 0, though the leading run is not laid out yet', async () => {
+    setFontFallbackPolicy('none');
+    const declared = registerFont('slow', {}, '/fonts/slow.json', '/fonts/slow.png', { lazy: true }).catch(() => {});
+    try {
+      _resetLayoutCacheForTests();
+      const p = textPose({ text: 'ABAB', runs: [{ text: 'AB', fontFamily: 'slow' }, { text: 'AB' }] });
+      expect(layoutTextPose(p).laid.lines[0]!.cells[0]!.srcIndex).toBe(2);
+      expect(caretIndexAt(5, -50, p)).toBe(0);
+    } finally {
+      await declared;
+      _resetFallbackForTests();
+    }
   });
 
   it('stops on the side of the character under the pointer where the direction changes', async () => {

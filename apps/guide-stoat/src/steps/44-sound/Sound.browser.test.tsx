@@ -78,8 +78,11 @@ async function mount() {
     }));
   };
   const status = () => within(bar).getByRole('status', { name: 'Sound status' }).textContent;
+  const sound = () => within(bar).getByRole('button', { name: 'Sound' });
   return {
+    canvas,
     color,
+    sound,
     status,
     /** Presses inside Start, lifts it `rise` world units in steps, and lets go. */
     lift: (rise: number) => {
@@ -89,11 +92,14 @@ async function mount() {
     },
     /** The press that starts audio, as a person makes it, and the wait for the engine's context to run. */
     soundOn: async () => {
-      await userEvent.click(within(bar).getByRole('button', { name: 'Sound' }));
+      await userEvent.click(sound());
       await expect.poll(status).toBe('On');
     },
     snapBox: () => within(bar).getByRole('checkbox', { name: 'Snap' }),
     play: () => within(trial).getByRole('button', { name: 'Play' }),
+    canvasSeam: () => app.getByRole('separator', { name: 'Resize canvas' }),
+    /** The lab's readout: the step last booked, its note, and how far ahead it was. */
+    lastBooked: () => [...within(trial).getByLabelText('Last booked').querySelectorAll('dd')].map((dd) => dd.textContent),
     /** The log's rows, newest first. The empty log's one row has a single cell. */
     bookings: () => within(log).queryAllByRole('row')
       .map((row) => within(row).queryAllByRole('cell').map((cell) => cell.textContent ?? ''))
@@ -157,6 +163,30 @@ it("books the pattern's notes a step apart at the lab's tempo", async () => {
     // Each time is shown to a tenth of a ms.
     expect(Math.abs(note.at - before.at - steps * stepMs)).toBeLessThan(0.11);
   });
+});
+
+it('forgets the last step booked when sound is turned off and on again', async () => {
+  const app = await mount();
+  await app.soundOn();
+  await userEvent.click(app.play());
+  await expect.poll(app.lastBooked).not.toEqual(['–', '–', '–']);
+  await userEvent.click(app.sound());
+  await expect.poll(app.status).toBe('Off: press Sound to start');
+  await app.soundOn();
+  expect(app.lastBooked()).toEqual(['–', '–', '–']);
+  expect(app.play().getAttribute('aria-pressed')).toBe('false');
+});
+
+it('scrolls a full log inside the height the canvas was dragged to', async () => {
+  const app = await mount();
+  await app.soundOn();
+  await userEvent.click(app.play());
+  await expect.poll(() => app.bookings().length, { timeout: 5000 }).toBe(6);
+  fireEvent.keyDown(app.canvasSeam(), { key: 'Home' });
+  await expect.poll(() => app.canvas.getBoundingClientRect().height).toBe(160);
+  // Between them is the row's bottom border and the column's gap.
+  const blank = app.canvasSeam().getBoundingClientRect().top - app.canvas.getBoundingClientRect().bottom;
+  expect(blank).toBeLessThan(20);
 });
 
 it('keeps the canvas and the log inside a narrow frame, wherever the seam goes', async () => {

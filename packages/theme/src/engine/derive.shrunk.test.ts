@@ -1,6 +1,6 @@
 /** Counterexamples `derive.pbt.test.ts` shrank to, kept as plain examples. */
 import { describe, expect, it } from 'vitest';
-import type { ThemeDefinition } from '../definition';
+import type { ThemeDefinition } from '../model/definition';
 import { derive } from './derive';
 
 const GRAY = { kind: 'lightness', steps: ['50', '900'], lightness: [0.97, 0.16] } as const;

@@ -56,19 +56,6 @@ Owner tags, after the priority (2026-10-26):
   each have a test that locks a written node, a held child and a follower's node mid-drag, and the release changes
   nothing, does not throw, and reports `onRunEnd(false)`.
 
-- **(P3) [human] Should a `tools` patch tool at a preset's own id skip the insert-builds check?**
-  `resolveToolRegistry` (`packages/core/src/canvas/SceneCanvas/toolRegistry.ts`) leaves out a caller's
-  `tools={{ rect: myRectTool }}` when its `insert` binding names a kind nothing on the canvas builds, but mounts
-  the same tool unchecked under any other id. d35ead741d made the check read the patch tool on purpose, and
-  `toolRegistry.test.ts` "says once that a preset's own tool is left out" holds it. Scour defect
-  core.canvas.SceneCanvas.part2_1 D15 asks for the opposite. Closes on a ruling either way.
-
-- **(P3) [human] How long should the `actions` prop wait before warning that a partial entry has no default?**
-  `useActionsPropResolver` warns after one microtask, so an action a contribution registers in a later commit
-  (after the handle is `ready`, or after a viewport config change) draws a false "no default with this id"
-  warning before the merge applies. Any fixed wait is a guess; warning only at unmount or on a dev-only timer
-  are the other shapes. Scour defect core.canvas.SceneCanvas.part2_1 D4.
-
 - **(P3) [maintainer] External-content ingestion — the drag ghost seen in a real OS drag.** While a drag
   hovers, the dispatcher calls the drop action's `preview`, and `ingest` draws a placeholder box per claimable
   file (or one for text) through `previewPaths` (`packages/core/src/domains/ingestion/ghost.ts`). No test can
@@ -354,6 +341,20 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P1) [maintainer] prefs: grouped scopes that inherit, as skulkr has them** (2026-12-24). Spec:
+  `docs/superpowers/specs/2026-12-24-prefs-lineage-design.md`, approved. A scoped pref has one
+  shared value and one per option, and nothing between: options can't be grouped, so a value can't be set for a group
+  and followed by what is under it. skulkr has both halves by hand: its tiers resolve by the longest covering id prefix
+  (`src/tiers.mjs`: a shorter prefix's rule is inherited, a member overrides it, and `cascade` clears the overrides
+  below), and its Agents and Gates prefs tabs (`dashboard/src/audits/GatesTab.tsx`) switch the whole form between all
+  repositories and one. Wanted in `prefs-schema` and `prefs`: a selector whose options have parents, read from the
+  nearest ancestor that has a value; which ancestor a value came from; and clearing one option's value so it follows
+  its parent again (`store.reset` takes only a path). Wanted in ui's `PrefsForm`: a scope switch over the whole form,
+  inherited rows marked apart from overridden ones with what the parent says and a "follow again" button, and at a
+  parent, which children differ. `SplitRow` and the `auto` rows' `inheritHint` are the pieces to build on. Closes when
+  a pref resolves through at least three levels in the store, and a form with skulkr's Gates tab's behavior is built
+  from `PrefsForm` with no inheritance code of its own.
+
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
   renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
   presumably becomes a new package with no React in it (job record, states, progress, cancel, persistence
@@ -365,13 +366,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   fix 295": the condition reader takes `{ $by, $in }` as split by each stored scope's selector, except on an object,
   map, union, or app-defined leaf with no `scopes`. The prefs store still reads that shape as split on those leaves, so
   the two disagree there. Closes when the call is ruled and the store follows it.
-
-- **(P3) [human] When a HUD contribution detaches, should the presses its window holds open be canceled?**
-  `createOpenPresses().watch`'s unwatch (`packages/hud/src/openPresses.ts`) clears a release's queued sweep and
-  sends nothing, and `openPresses.test.ts` "unwatching drops a sweep its release had queued" holds that on purpose
-  (c8c694973d). Scour hud D15 asks the opposite: a long-pressed stepper chip whose release sweep is pending when the
-  contribution re-attaches (a theme change re-memos `useHudContribution`) stays lit and keeps repeating, since the
-  HUD outlives the attachment. Closes when unwatch's doc says which, with a test.
 
 - **(P3) [maintainer] The loupe can magnify only the canvas, not the window around it** (2026-11-22). Wanted: a
   ring toggle, `Canvas | Window`, where Window magnifies everything in the tab, toolbars, panels and the lens itself
@@ -426,14 +420,13 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   theme in the reader's mode, and a scene reads a theme color with `useColorHex`
   (`ViewportDemo`'s background). Left after the 2026-10-21 pass through every demo in light mode:
   `Kernel3dDemo`'s room, `ScoreDemo`'s roll and `EffectChartDemo`'s ground stay dark in both
-  modes, which may be the look they want; undecided. Separately, the `.ckd-canvas` stage is
-  `#6a6a6a` in both modes, and the scene labels drawn on it (`#a89878` in `AudioDemo`,
-  `RigDemo` and `EasingsDemo`, `#1a130d` in `StrokeMarkersDemo`) are hard to read in either;
-  whether the stage follows the mode is undecided, and the labels follow from that. The code
+  modes, which may be the look they want; undecided. Separately, the `.ckd-canvas` stage follows
+  the mode (white in light, `#6a6a6a` in dark), and the scene labels drawn on it (`#a89878` in `AudioDemo`,
+  `RigDemo` and `EasingsDemo`, `#1a130d` in `StrokeMarkersDemo`) keep one color in both. The code
   panel's header still darkens with `rgba(0, 0, 0, 0.18)`: it sits on a sunken panel, and the
   theme's step toward `fg` would lighten it in dark mode.
-  Closes when the maintainer has ruled on the three dark scenes and on whether the stage follows the
-  mode, and the stage's labels and the code panel's header read in both modes.
+  Closes when the maintainer has ruled on the three dark scenes, and the stage's labels and the code
+  panel's header read in both modes.
 
 - **(P3) [maintainer] Confirm Safari's trackpad pinch in real Safari.** `useGestureDispatcher`
   dispatches WebKit `gesturechange` as a `pinch` gesture, which `viewport.zoom`
@@ -451,8 +444,7 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   every segment sits inside its track at one height, none clips its label, and a focused segment
   draws a 2px outline, so nothing measured is known to be off. Since then `minimal` takes its font
   size from `size`, where both sizes drew at the `sm` font; nobody has looked at its `md`. The per-item `after`
-  slot (2026-11-30) adds two: an icon-only segment inside a cell gets text padding, and the slot on a curved
-  `Along` row is unchecked.
+  slot (2026-11-30) on a curved `Along` row is unchecked.
   Closes when the maintainer has looked at every variant at `md` and `sm` in a browser and called it
   done.
 
@@ -541,10 +533,10 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ---
 
-- **(P3) [maintainer] Which modifier-click on a Tree twisty folds more than one row?** Proposed (2026-12-01, not
-  confirmed): Option-click folds that branch at every level, as Finder, Xcode, and DevTools do; Cmd/Ctrl-click folds
-  every branch in the tree. Today `TreeRowLead.tsx` returns early on any modifier. Hook points: `fold()`,
-  `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the keys are confirmed and
+- **(P3) [maintainer] Which modifier-click on a Tree twisty folds one branch at every level?** Proposed (2026-12-01, not
+  confirmed): Option-click folds that branch at every level, as Finder, Xcode, and DevTools do. A Cmd/Ctrl- or
+  Shift-click folds every branch in the tree. Hook points: `fold()`,
+  `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the key is confirmed and
   it lands.
 
 ## forge
@@ -554,13 +546,6 @@ in the workshop page as a lab trial with controls. A story that sets `isolate`
 renders in an iframe ("frame") instead; that path is frozen, kept for as long
 as any story needs it, and `check:forge-isolate` holds the count. It is the
 only story runner in the repo.
-
-- **(P2) [human] Should a hash change to a forge story with no `t` take a paused playhead to its start?**
-  (2026-11-30; scour area forge.timeline, D7.) Today `RoutePlayhead` leaves the clock where it stands, and
-  `timeline.test.tsx` "leaves the clock alone when the hash holds none" holds that. The scour reads it as a bug:
-  going Back to an entry with no `t` leaves the playhead paused off its start, and `toUrl` writes the old `t` back
-  into that entry. A fix was tried and reverted on `inline-spot-fixes-2` because it breaks that test. Decide which
-  rule holds; then fix or rule D7 dismissed in skulkr.
 
 - **(P3) [design] The lab header's shortcuts do nothing while a story's iframe has focus** (scour
   forge.shell.part1_4 D10). Key events stay in the frame's document, so ⌘I (Info) and every other header item's
@@ -628,15 +613,6 @@ only story runner in the repo.
   (`apps/site/releaseIcons.ts`) has no entry for them, so their chips draw no glyph; the badges are drawn in
   `apps/site/icons/packages.mjs` and need the maintainer's sketch first. `releaseIcons.test.ts` holds the list
   and fails on a new package without one. Closes when every one has one.
-
-- **(P3) [waiting] `watchRecovery.test.ts`'s "pushes an unreported edit to a stylesheet another one imports once it
-  has been quiet" fails on the fleet some of the time.** On 2026-12-13 it failed on two nodes (the batch run of
-  f51daa2abd and a lone run on studio) and passed in the batch run of 6425f8a516 and alone on this machine. Each
-  failure had a push with no `[watch] part.css changed with no file event` warning, so vite's own watcher seems to have
-  reported the edit to `part.css`, which the test tells it to ignore; read from the log, not confirmed. The ledger held
-  no fleet pass for the file between 2026-12-06 and that batch, though the test landed on 2026-12-11 (c496409424).
-  Closes when a failure's pushed payload is logged and names its source, which makes it a fix, or on 2027-01-31 with no
-  further failure, delete it.
 
 - **(P3) [waiting] `segmentsAlong`'s first "a lit end segment fills the well round its cap" case failed
   intermittently** (full fleet run of `main` at `437648aa4`, 2026-10-26). Since ac92a714c the test waits
@@ -720,17 +696,8 @@ these entries are what is left of them.
 - **(P3) [human] Does a repeat null from a pyramid's `bake` do work?** `TilePyramid.run` counts every null
   answer against `budget.tiles` (`packages/tiles/src/pyramid.ts`, `run`), so an async baker that answers null
   until its worker finishes bakes only `tiles` keys at a time (scour tiles D7). Core's `tileSplit` baker does
-  part of a tile on each repeat call, so its nulls are work; and it throws the part away when an edit meets it,
-  while the pyramid assumes a null bake keeps its pre-edit work and marks the finished tile stale, costing one
-  extra bake per edit that meets a tile mid-bake (scour tiles D14). Decide the contract: whether a repeat null
-  counts against the cap, and whether an edit restarts a bake in flight (`dirty` would then clear its
-  in-flight record). Closes when `TileBudget` and `bake`'s doc say which and both follow it.
-- **(P3) [human] Past exact tile indices, should a plane pyramid draw live instead of coarse?** The plane
-  scheme's `levelFor` (`packages/tiles/src/scheme.ts`) caps the level where tile indices stay exact, so a view
-  1e18 units out zoomed to level 3 draws tiles of a far coarser level, blurred (scour tiles D10). Answering a
-  non-finite level there would make `run` draw live, as past `maxLevel`, but `scheme.test.ts` "keeps the level
-  where every tile index on screen is an exact integer" asserts a finite clamped level on purpose (b095133f3b).
-  Closes when the scheme's doc says which and a test holds it.
+  part of a tile on each repeat call, so its nulls are work. Decide the contract: whether a repeat null
+  counts against the cap. Closes when `TileBudget` and `bake`'s doc say which and both follow it.
 
 ## Backends (WebGL future)
 
@@ -825,19 +792,6 @@ these entries are what is left of them.
   now reports a failed step's exit code and signal. Closes when it fails that way again and those say why, or
   after five more full runs without it.
 
-- **(P3) [waiting] `typedoc/headerComments.test.mjs` "open no file with a doc comment on an export list" failed
-  under the full suite** on studio at `c38ba3732` (2026-11-15), its retry too, taking 11.9 s against 1.3 s alone.
-  It passed alone here and on studio's tree at the same commit, and passed in the next full run. It reads every
-  `packages/*/src` file, so the likely cause is a file another project writes there mid-run; none was found, and
-  the log omits which files it flagged. Closes on a second sighting with the flagged paths printed (fix the
-  writer) or when 2026-12-15 passes without one.
-
-- **(P3) [waiting] `diagram/src/avoid/avoid.scene.test.ts` "previews a drag frame without writing the scene"
-  got an empty preview once under the full suite** on teitou at `4d760ec147` (2026-11-17), then passed 6 of 6
-  runs alone here, 3 of 3 alone on teitou, and the next full run. The router keeps no time budget, so load
-  alone should not change its answer. Closes on a second sighting (find the order-dependent state) or on
-  2026-12-17 with none, delete it.
-
 - **(P3) [waiting] `workerRender.browser.test.tsx` "dims a node by the alpha the page computes" read a null pixel
   once under the full suite** at `b7ed8c10f` (2026-11-11), then passed 3 of 3 runs alone. Waiting on a second
   sighting under load.
@@ -869,18 +823,11 @@ these entries are what is left of them.
 
 `apps/chart`, a Visio-style diagram editor with a pipeline mode, built on `@weasel-js/diagram`.
 
-- **(P3) [human] How should a DOT node placed by `pos` stay centered there once its box grows to fit its label?**
-  `positions` (`packages/diagram-formats/src/dot/positions.ts`) sets `at` to the `pos` center minus half the 54×36
-  default, and `DataNode.width` is only a minimum, so a long label grows the box from that corner and the node ends up
-  right of `pos`, where Graphviz centers it. The reader can't measure text; the fix is either measuring at read time
-  or recording the center for the scene to honor. Scour defect diagram-formats D68. Closes on a ruling either way.
-
-- **(P3) [maintainer] Check `@weasel-js/rig`'s and `@weasel-js/diagram-formats`' trusted-publisher
-  registration.** Both are on the registry at 1.11.1 under `latest` and `pre` (`npm view`,
-  2026-10-21); whether each is registered as a trusted publisher (`docs/releasing.md`, "Setting up a
-  new package") can only be read on npmjs.com.
-  Closes when the maintainer has read both packages' settings on npmjs.com and registered any that was
-  missing.
+- **(P3) [agent] weaselchart imports a DOT node placed by `pos` off center once its box grows to fit its label.**
+  `readDocument` centers the grown box when given `{ measure }`, but `importChart` (`apps/chart/src/importExport.tsx`)
+  reads without one, so a long label grows the box from its least size's corner and the node ends up right of `pos`,
+  where Graphviz centers it. Scour defect diagram-formats D68. Closes when `importChart` reads with the measure it
+  draws with.
 
 ## Scour filings (2026-12-20)
 
@@ -988,9 +935,9 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   a `Display` kind that both formats and parses, and parse typed text through it. Closes when a test typing into a
   field whose `format` scales its value writes the unscaled value.
 
-- **(P3) [agent] A `WeaselRenderer` constructor that throws after `openWebGPU` returns leaves the canvas claimed until
-  the page reloads (found beside scour fix 775).** Release the claim (`releaseCanvasContext`) on that path. Closes when a
-  test that makes the constructor throw can open the same canvas again.
+- **(P3) [agent] No test covers a `WeaselRenderer` constructor that throws after `openWebGPU` returns releasing its
+  canvas (found beside scour fix 775).** Closes when a test that makes the constructor throw can open the same canvas
+  again.
 - **(P3) [agent] A hot-replaced shader shows on WebGPU only at the next frame the host happens to draw: nothing asks
   for a redraw (found beside scour fix 775).** Have registering with `replace: true` request a frame. Closes when a
   test sees an idle renderer draw after a replacement.

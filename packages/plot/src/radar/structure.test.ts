@@ -42,6 +42,9 @@ describe('radar structure', () => {
     expect(d).toMatchObject({ max: 10, graticule: 'polygon', ticks: 4 });
     expect(setRadarOption(setRadarOption(setRadarOption(d, 'max', undefined), 'graticule', undefined), 'ticks', undefined)).toEqual(R);
     expect(() => setRadarOption(R, 'ticks', 0)).toThrow(/at least 1/);
+    expect(() => setRadarOption(d, 'min', 10)).toThrow(new RangeError('The two explicit radar bounds must be different.'));
+    expect(() => setRadarOption(setRadarOption(R, 'min', 5), 'max', 5)).toThrow(RangeError);
+    expect(setRadarOption(d, 'min', 2)).toMatchObject({ min: 2, max: 10 });
     compiles(d);
   });
 });

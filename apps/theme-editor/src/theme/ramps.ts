@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
-import { isByAxis, type ResolvedTheme, type ThemeDefinition } from '@weasel-js/theme';
-import { declaredSteps, toLch, type DeriveResult, type LightnessRampDef, type RampDef } from '@weasel-js/theme/engine';
+import { isByAxis, type AxisChoice, type ResolvedTheme, type ThemeDefinition } from '@weasel-js/theme';
+import { alwaysDeclaredSteps, solidHex, toLch, type DeriveResult, type LightnessRampDef, type RampDef } from '@weasel-js/theme/engine';
 import { maxOf, minOf } from '@weasel-js/geom';
 
 export interface StepView {
@@ -21,28 +21,53 @@ export interface RampView {
   /** |ΔL| between neighbors, one fewer than the steps. */
   readonly dL: readonly number[];
   readonly generatedDL: readonly number[];
-  /** Largest step in L over the smallest; null under two measurable steps. */
+  /** Largest step in L over the smallest, Infinity when one gap collapses; null under two measurable gaps or when all collapse. */
   readonly spread: number | null;
   readonly generatedSpread: number | null;
   readonly anyPinned: boolean;
 }
 
-const HEX = /^#[0-9a-f]{6}$/i;
-const lightnessOf = (hex: string) => (HEX.test(hex) ? toLch(hex).L : Number.NaN);
+const lightnessOf = (hex: string) => {
+  const solid = solidHex(hex);
+  return solid === undefined ? Number.NaN : toLch(solid).L;
+};
 const deltas = (Ls: readonly number[]) => Ls.slice(1).map((L, i) => Math.abs(L - Ls[i]));
 
+/** Largest gap over smallest. A collapsed gap (0) beside a real one is Infinity; all collapsed says nothing, so null. */
 function spreadOf(ds: readonly number[]): number | null {
-  const usable = ds.filter((d) => Number.isFinite(d) && d > 0);
-  return usable.length < 2 ? null : maxOf(usable) / minOf(usable);
+  const usable = ds.filter((d) => Number.isFinite(d));
+  if (usable.length < 2) return null;
+  const max = maxOf(usable);
+  const min = minOf(usable);
+  return max === 0 ? null : min === 0 ? Number.POSITIVE_INFINITY : max / min;
 }
 
-export function rampView(name: string, entry: RampDef, result: DeriveResult, resolved: ResolvedTheme, merged: ThemeDefinition): RampView {
+/**
+ * A ramp or scale entry's steps wherever `where` holds (axis to value), in order: the steps it declares at every selection
+ * that agrees with `where`. An axis `where` names that `chain` lacks narrows nothing; at a full selection these are the
+ * steps `derive` gives there, in its order.
+ */
+export function stepsWhere(entry: unknown, chain: ThemeDefinition, where: Readonly<Record<string, string>>): string[] {
+  const axes = Object.fromEntries(
+    Object.entries(chain.axes ?? {}).map(([axis, def]) => {
+      const value = getOwn(where, axis);
+      const kept = value === undefined ? undefined : getOwn(def.values, value);
+      return [axis, kept === undefined ? def : { default: value!, values: Object.fromEntries([[value!, kept]]) }];
+    }),
+  );
+  return alwaysDeclaredSteps(entry, { ...chain, axes });
+}
+
+/** The ramp as `selection` shows it: its steps there, in that order, each a token the ramp (or a pin over it) produced. */
+export function rampView(name: string, entry: RampDef, result: DeriveResult, resolved: ResolvedTheme, merged: ThemeDefinition, selection: AxisChoice): RampView {
   const final = resolved as Readonly<Record<string, string>>;
-  const steps = declaredSteps(entry, merged).flatMap((step): StepView[] => {
+  const steps = stepsWhere(entry, merged, selection).flatMap((step): StepView[] => {
     const token = `${name}-${step}`;
     const derived = getOwn(result.tokens, token);
     if (!derived) return [];
     const p = getOwn(result.provenance, token);
+    // A semantic, component or scale of the same name replaced the step: it is not part of this ramp.
+    if (p?.layer !== 'ramps' && p?.layer !== 'pins') return [];
     const hex = final[`--wzl-${token}`] ?? String(derived.value);
     const generated = p?.pinned && typeof p.generated?.value === 'string' ? p.generated.value : undefined;
     return [{ step, token, hex, L: lightnessOf(hex), pinned: p?.pinned ?? false, generated }];

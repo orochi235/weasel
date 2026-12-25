@@ -7,7 +7,9 @@
  * on the first edit.
  */
 import { scopedShapeClaims } from 'canvas/nodeShapeRegistry';
-import { asPolygonPath, pathInWorld, rectPath, worldEditToStorage, type Path, type PolygonPath } from '@weasel-js/geom';
+import {
+  asPolygonPath, pathInWorld, rectPath, worldEditToStorage, type Path, type PointOrigin, type PolygonPath,
+} from '@weasel-js/geom';
 import type { GesturePreviewSource } from 'canvas/gestureBounds';
 import { previewDataIn, previewPoseIn } from 'canvas/drawEnvelope';
 import { findNodeShape } from 'canvas/NodeShape';
@@ -113,13 +115,15 @@ function formInUse(
  * node keeps its rotation. On a node whose path was drawn from a form one of
  * `extensions` reads, `worldPath` is an edit of what {@link pathEditPathOf}
  * gave, and the representation turns it into the drawn path; a form none
- * reads, or that no longer describes the path, is dropped. Null when `node`
+ * reads, or that no longer describes the path, is dropped. `origins`, where
+ * the edit tracked them, go to the representation's `store`. Null when `node`
  * has no editable polygon.
  */
 export function storeEditablePath(
   node: EditableShape | undefined | null,
   worldPath: PolygonPath,
   extensions: readonly PathEditExtension[] = [],
+  origins?: readonly (PointOrigin | null)[],
 ): EditableShape | null {
   const storage = classifyPathStorage(node);
   if (!storage) return null;
@@ -127,7 +131,7 @@ export function storeEditablePath(
   let data = node!.data;
   if (pathFormOf(data)) {
     const held = representationOf(extensions, data);
-    const solved = held ? held.representation.store(resolveEditablePathOf(node)!, held.form, worldPath) : null;
+    const solved = held ? held.representation.store(resolveEditablePathOf(node)!, held.form, worldPath, origins) : null;
     path = solved?.path ?? worldPath;
     data = solved ? { ...(data as object), representation: solved.form } : withoutPathForm(data);
   }

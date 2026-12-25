@@ -30,10 +30,10 @@ export interface RecorderEnv {
   makeOp(kind: string, payload: unknown): Op;
   ranOp(ran: OpMemory): Op;
   /** An op ran that no entry will hold. */
-  unrecorded(kind: string): void;
+  unrecorded(kind: string, payload: unknown): void;
   log: AppliedLog;
-  arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon' | 'mark' | 'restore'>;
-  passes: Pick<EditPasses, 'any' | 'open' | 'note' | 'run' | 'abandon' | 'mark' | 'restore'>;
+  arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon'>;
+  passes: Pick<EditPasses, 'any' | 'open' | 'note' | 'run' | 'abandon'>;
   selection(): readonly NodeId[];
   /** Write one pose an arrival settle decided. */
   writePose(id: string, pose: unknown): void;
@@ -124,10 +124,6 @@ interface Collecting {
  *  changed something. */
 function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapter: unknown): number {
   const mark = into.ops.length;
-  // The applied log reverts a throw's writes; these take back what the
-  // arrival window and the passes noted of them.
-  const arrivalMark = env.arrivals.mark();
-  const passMark = env.passes.mark();
   const outer: Op[] = [];
   let applied = 0;
   try {
@@ -145,8 +141,6 @@ function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapt
   } catch (err) {
     unwind(outer);
     into.ops.length = mark;
-    env.arrivals.restore(arrivalMark);
-    env.passes.restore(passMark);
     throw err;
   }
   appendAll(into.outer, outer);
@@ -246,7 +240,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
         log.logApplied(ran, false);
         const into = mode.records() ? collecting!.ops : mode.untracked() ? null : captured;
         if (into) into.push(env.ranOp(ran));
-        else env.unrecorded(kind);
+        else env.unrecorded(kind, payload);
       });
     }
     notifier.notify();

@@ -8,18 +8,19 @@
  * before it are slots with nothing in them.
  *
  * A run a shaper shapes takes its glyphs from the shaping instead, a cluster
- * at a time (`shapedRuns.ts`), and its kerning is already in their advances.
+ * at a time (`shapedRuns.ts`), and its kerning is already in their advances:
+ * the pair table applies only at a run's edges and beside what shaping left out.
  */
 import {
-  glyphIn, glyphMetricsOf, resolveColorCluster, cachedFontVariant, resolveGlyph, warnNoMetrics,
-  type BmFont, type BmFontChar, type GlyphMetrics, type ResolvedGlyph, type ResolveResult,
+  glyphIn, glyphMetricsOf, resolveColorCluster, cachedFontVariant, resolveGlyph, warnNoMetrics, isDefaultIgnorable,
+  type BmFont, type BmFontChar, type FontStyle, type GlyphMetrics, type ResolvedGlyph, type ResolveResult,
 } from '@weasel-js/font';
 import { graphemeEnds } from '../measure/graphemes';
 import type { ResolvedRun } from '../runs/resolveRuns';
 import { isHardLineBreak } from './lineBreak/lineBreaks';
 import { SOFT_HYPHEN } from './lineBreak/wrapLines';
 import type { ShapedCluster, TextShaper } from './shaperSeam';
-import { shapeRun, type ShapedSlot } from './shapedRuns';
+import { shapeRun } from './shapedRuns';
 import type { TabStop } from './tabStops';
 
 /** A mark that takes no width of its own, which kerning reads through. */
@@ -105,6 +106,20 @@ export interface Hyphen {
 export function measureRuns(
   runs: readonly ResolvedRun[], tabSize: number, pool?: Entry[], into?: Entry[], shaper: TextShaper | null = null,
 ): Entry[] {
+  const ends: ClusterEnds = endsTaken ? { run: [], joined: new Uint8Array(0) } : ENDS;
+  const outermost = ends === ENDS;
+  if (outermost) endsTaken = true;
+  try {
+    return measureInto(ends, runs, tabSize, pool, into, shaper);
+  } finally {
+    if (outermost) endsTaken = false;
+  }
+}
+
+function measureInto(
+  scratch: ClusterEnds, runs: readonly ResolvedRun[], tabSize: number, pool: Entry[] | undefined,
+  into: Entry[] | undefined, shaper: TextShaper | null,
+): Entry[] {
   const entries: Entry[] = into ?? [];
   // Written by index and cut to length once: `length = 0` drops the backing
   // store, so pushing after it reallocated the list every call.
@@ -112,11 +127,18 @@ export function measureRuns(
   /** The entry the next one kerns against; none across a break, a tab, or a
    *  run with no metrics. */
   let prev: Entry | undefined;
+  /** The run whose shaping gave `prev` its advance, which holds the kerning
+   *  before the next glyph of that shaping; -1 when none did. */
+  let prevShapedIn = -1;
   let srcIndex = 0;
   /** Where each run's drawn text opens in the runs' texts joined, and which
    *  offsets there close a cluster: a run boundary can fall inside one. */
   let drawnBase = 0;
-  const joinedEnds = clusterEndsAcross(runs);
+  const joinedEnds = clusterEndsAcross(runs, scratch);
+  /** Whether the cluster being walked has held only default-ignorable code
+   *  points so far: one made only of those draws nothing and is not tracked
+   *  (`trackedEnd`), whichever tier serves it. */
+  let drawsNothing = true;
 
   for (let runIndex = 0; runIndex < runs.length; runIndex++) {
     const run = runs[runIndex];
@@ -133,8 +155,8 @@ export function measureRuns(
     }
     const runBase = srcIndex;
     const map = run.srcMap;
-    const clusterEnds = graphemeEnds(run.text, CLUSTER_ENDS);
-    const shaped = shapeRun(run, resolved, shaper);
+    const clusterEnds = graphemeEnds(run.text, scratch.run);
+    const shaped = shapeRun(runs, runIndex, resolved, shaper);
     let cluster = 0;
     let clusterStart = 0;
     /** The color glyph of the cluster being walked, when it has one. */
@@ -158,9 +180,13 @@ export function measureRuns(
       const runClusterEnd = at + len === clusterEnds[cluster];
       if (runClusterEnd) clusterStart = clusterEnds[cluster++];
       const clusterEnd = joinedEnds === null ? runClusterEnd : joinedEnds[drawnBase + at + len] === 1;
+      drawsNothing &&= cp >= SOFT_HYPHEN && isDefaultIgnorable(cp);
       // World units, deliberately not scaled by fontSize: the same tracking
-      // opens the same gap whatever size the run is set at.
-      const tracking = clusterEnd ? run.letterSpacing : 0;
+      // opens the same gap whatever size the run is set at. A soft hyphen's
+      // is the hyphen's it may draw, so it is kept for that.
+      const hyphenTracking = clusterEnd ? run.letterSpacing : 0;
+      const tracking = drawsNothing ? 0 : hyphenTracking;
+      if (clusterEnd) drawsNothing = true;
       // A transformed run draws characters its source does not have; each
       // takes the source span of the character it was mapped from.
       const srcStart = map ? runBase + map.starts[at] : runBase + at;
@@ -168,11 +194,11 @@ export function measureRuns(
       at += len;
       srcIndex = map ? runBase + map.length : srcEnd;
 
-      if (slot !== undefined && slot.cluster.text.length > len && (color || isHardLineBreak(cp) || cp === SOFT_HYPHEN || cp === 9 || cp === 32)) {
+      if (slot !== undefined && slot.cluster !== null && slot.cluster.text.length > len && (color || isHardLineBreak(cp) || cp === SOFT_HYPHEN || cp === 9 || cp === 32)) {
         unshapedEnd = at - len + slot.cluster.text.length;
       }
       const mark = isNonspacingMark(cp);
-      const kerningBefore = prev && !mark
+      const kerningBefore = prev && !mark && !(slot !== undefined && prevShapedIn === runIndex)
         ? prev.metrics.kernOf(prev.cp, cp) * (prev.fontSize / prev.metrics.size)
         : 0;
       // A slot with nothing in it: no glyph, no width, and none of the
@@ -192,25 +218,37 @@ export function measureRuns(
       } else if (cp === SOFT_HYPHEN) {
         // Invisible and untracked on every tier, whatever glyph a face maps
         // it to, until its line is known; kerning reads through it.
-        blank.hyphen = hyphenFor(run, resolved, fontSize, prev, tracking);
+        blank.hyphen = hyphenFor(run, resolved, fontSize, prev, hyphenTracking);
         entries[n++] = blank;
       } else if (cp === 9 || cp === 32) {
         if (cp === 32) { blank.tracking = tracking; blank.kerningBefore = kerningBefore; }
         entries[n++] = whiteSpace(blank, run, resolved, metrics, tabSize);
         prev = cp === 32 ? blank : undefined;
-      } else if (slot !== undefined) {
+        prevShapedIn = -1;
+        // A space the shaping gave a cluster of its own takes its width, kerning included, from there.
+        if (cp === 32 && slot !== undefined && (slot.cluster === null || slot.cluster.text.length === len)) {
+          blank.advance = slot.advance * fontSize;
+          prevShapedIn = runIndex;
+        }
+      } else if (slot !== undefined && slot.cluster !== null) {
         blank.tracking = tracking;
-        entries[n++] = shape(blank, slot);
+        entries[n++] = shape(blank, slot.cluster, slot.advance);
         prev = undefined;
       } else {
         const hit = resolveGlyph(resolved, run.fontFamily, run.fontWeight, run.fontStyle, cp, true, HIT);
+        // The shaper measured the run's own face, so its advance is not another tier's glyph's.
+        const shapedAdvance = hit !== null && hit.resolved === resolved && slot !== undefined;
         if (hit) {
           blank.kerningBefore = kerningBefore;
           blank.tracking = tracking;
           ink(blank, hit);
+          if (shapedAdvance) blank.advance = slot.advance * fontSize;
         }
         entries[n++] = blank;
-        if (!mark) prev = blank;
+        if (!mark) {
+          prev = blank;
+          prevShapedIn = shapedAdvance ? runIndex : -1;
+        }
       }
     }
     drawnBase += text.length;
@@ -219,16 +257,25 @@ export function measureRuns(
   return entries;
 }
 
-/** Per UTF-16 offset into the texts of `runs` joined, 1 where a grapheme
- *  cluster closes. Refilled for each measure that needs it. */
-let JOINED_ENDS = new Uint8Array(64);
+/** Where a measure under way keeps the grapheme clusters it reads. */
+interface ClusterEnds {
+  /** The cluster ends of the run being measured, refilled for each. */
+  readonly run: number[];
+  /** Per UTF-16 offset into the runs' texts joined, 1 where a cluster closes.
+   *  Refilled for each measure that needs it, and replaced to grow. */
+  joined: Uint8Array;
+}
+/** The outermost measure's, kept for the next. A measure a shaper starts from
+ *  inside another finds them taken and builds its own. */
+const ENDS: ClusterEnds = { run: [], joined: new Uint8Array(64) };
+let endsTaken = false;
 /** UTF-16 units past which a measure builds its own ends rather than growing the shared ones for good. */
 const JOINED_ENDS_MAX = 1 << 16;
 
-/** {@link JOINED_ENDS} for `runs`, or null when no run boundary can fall
+/** `scratch.joined` for `runs`, or null when no run boundary can fall
  *  inside a cluster: one between two units below U+0300, other than a CR,
  *  never does, so each run's own clusters are the answer. */
-function clusterEndsAcross(runs: readonly ResolvedRun[]): Uint8Array | null {
+function clusterEndsAcross(runs: readonly ResolvedRun[], scratch: ClusterEnds): Uint8Array | null {
   let spans = false;
   let last = -1;
   for (let i = 0; i < runs.length && !spans; i++) {
@@ -241,25 +288,24 @@ function clusterEndsAcross(runs: readonly ResolvedRun[]): Uint8Array | null {
   let joined = '';
   for (let i = 0; i < runs.length; i++) joined += runs[i].text;
   const n = joined.length + 1;
-  if (n <= JOINED_ENDS_MAX && JOINED_ENDS.length < n) JOINED_ENDS = new Uint8Array(Math.min(JOINED_ENDS_MAX, Math.max(n, JOINED_ENDS.length * 2)));
-  const out = n <= JOINED_ENDS_MAX ? JOINED_ENDS.fill(0, 0, n) : new Uint8Array(n);
-  const ends = graphemeEnds(joined, CLUSTER_ENDS);
+  if (n <= JOINED_ENDS_MAX && scratch.joined.length < n) {
+    scratch.joined = new Uint8Array(Math.min(JOINED_ENDS_MAX, Math.max(n, scratch.joined.length * 2)));
+  }
+  const out = n <= JOINED_ENDS_MAX ? scratch.joined.fill(0, 0, n) : new Uint8Array(n);
+  const ends = graphemeEnds(joined, scratch.run);
   for (let k = 0; k < ends.length; k++) out[ends[k]] = 1;
   return out;
 }
 
 /** Test helper. Do not call from product code. */
 export function _joinedEndsSizeForTests(): number {
-  return JOINED_ENDS.length;
+  return ENDS.joined.length;
 }
 
 /** No nonspacing mark sits below U+0300, so Latin text builds no string to ask. */
-function isNonspacingMark(cp: number): boolean {
+export function isNonspacingMark(cp: number): boolean {
   return cp >= 0x300 && NONSPACING_MARK.test(String.fromCodePoint(cp));
 }
-
-/** The cluster ends of the run being measured, refilled for each. */
-const CLUSTER_ENDS: number[] = [];
 
 /** What `resolveGlyph` answers into, which `ink` copies out of at once. */
 const HIT: ResolvedGlyph = { resolved: null as unknown as ResolveResult, metrics: null as unknown as GlyphMetrics, advance: 0, font: null, glyph: null };
@@ -322,18 +368,27 @@ function whiteSpace(e: Entry, run: ResolvedRun, resolved: ResolveResult, metrics
   return e;
 }
 
-/** The hyphen a soft hyphen in `run` draws when a line wraps at it, kerned
- *  against `prev`: in the run's own tier first, then the dynamic tier. */
-function hyphenFor(
-  run: ResolvedRun, resolved: ResolveResult, fontSize: number, prev: Entry | undefined, tracking: number,
-): Hyphen | null {
-  const { fontFamily: family, fontWeight: weight, fontStyle: style } = run;
+/** The hyphen a soft hyphen draws when a line wraps at it, in a run that asked for
+ *  `(family, weight, style)` and resolved to `resolved`: U+2010, then U+002D, in the
+ *  run's own tier, then the same in the dynamic tier; null where none serves. */
+export function softHyphenGlyph(
+  resolved: ResolveResult, family: string, weight: number, style: FontStyle,
+): { cp: number; hit: ResolvedGlyph } | null {
   let cp = HYPHEN;
   let hit = glyphIn(resolved, cp);
   if (!hit) hit = glyphIn(resolved, cp = HYPHEN_MINUS);
   if (!hit) hit = resolveGlyph(resolved, family, weight, style, cp = HYPHEN, false);
   if (!hit) hit = resolveGlyph(resolved, family, weight, style, cp = HYPHEN_MINUS, false);
-  if (!hit) return null;
+  return hit ? { cp, hit } : null;
+}
+
+/** The hyphen a soft hyphen in `run` draws when a line wraps at it, kerned against `prev`. */
+function hyphenFor(
+  run: ResolvedRun, resolved: ResolveResult, fontSize: number, prev: Entry | undefined, tracking: number,
+): Hyphen | null {
+  const glyph = softHyphenGlyph(resolved, run.fontFamily, run.fontWeight, run.fontStyle);
+  if (!glyph) return null;
+  const { cp, hit } = glyph;
   return {
     cp, resolved: hit.resolved, metrics: hit.metrics, font: hit.font, glyph: hit.glyph,
     advance: hit.advance * (fontSize / hit.metrics.size),
@@ -353,10 +408,10 @@ export function hyphenate(e: Entry, opensLine: boolean): void {
   e.shaped = null; e.drawsInk = true;
 }
 
-/** Fill the empty slot `e` with what shaping gave its code point, in place. */
-function shape(e: Entry, slot: ShapedSlot): Entry {
-  e.shaped = slot.cluster;
-  e.advance = slot.advance * e.fontSize;
-  e.drawsInk = slot.cluster.d !== null;
+/** Fill the empty slot `e` with what shaping gave its code point, `advance` in ems, in place. */
+function shape(e: Entry, cluster: ShapedCluster, advance: number): Entry {
+  e.shaped = cluster;
+  e.advance = advance * e.fontSize;
+  e.drawsInk = cluster.d !== null;
   return e;
 }

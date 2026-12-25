@@ -5,8 +5,8 @@
  */
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { enumerateAxisChoices, type AxisChoice } from '../axes';
-import { resolveTokens } from '../dtcg/resolve';
+import { enumerateAxisChoices, type AxisChoice } from '../model/axes';
+import { resolveTokens } from '../model/dtcg/resolve';
 import { outcome, runs, tally, timeoutFor } from '../pbt.fixture';
 import { AXES, deepFreeze, definition, DOCUMENTED_THROW } from './definition.fixture';
 import { axisDependencies } from './deps';

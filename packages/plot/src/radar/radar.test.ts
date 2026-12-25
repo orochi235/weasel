@@ -80,6 +80,9 @@ describe('compileRadar', () => {
     expect(radarDomain({ ...GRADES, max: undefined, curves: [{ id: 'c', values: [3, 7] }] })).toEqual([0, 7]);
     expect(radarDomain({ kind: 'radar', axes: [], curves: [], min: 2 })).toEqual([2, 3]);
     expect(radarDomain({ kind: 'radar', axes: [], curves: [], max: -3 })).toEqual([-4, -3]);
+    // Equal set ends from a file keep the rim asked for and widen inward.
+    expect(radarDomain({ kind: 'radar', axes: [], curves: [], min: 5, max: 5 })).toEqual([4, 5]);
+    expect(radarDomain({ kind: 'radar', axes: [], curves: [], min: 5 })).toEqual([5, 6]);
     const long = Array.from({ length: 3_000_000 }, (_, i) => i % 50);
     expect(radarDomain({ kind: 'radar', axes: [], curves: [{ id: 'c', values: long }] })).toEqual([0, 49]);
   });

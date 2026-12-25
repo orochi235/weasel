@@ -11,6 +11,7 @@ import type { EffectSource } from 'core/scene/pathEffects/source';
 import type { DerivedDep } from 'core/scene/types';
 import { pathPaintOf } from 'canvas/nodeShapes/nodePaint';
 import { withInheritedPaint } from 'core/scene/inheritedPaint';
+import { derivedPartsOf, resolvePartPaint } from 'core/scene/derivedParts';
 
 /** `dep` as a path effect's source, or `null` when it has no outline. A
  *  source whose painter lays it out as items (`effectItems`) carries them,
@@ -42,7 +43,12 @@ function readShape(
   const { fill, stroke } = pathPaintOf(data, dep.inherited);
   const paint = { fill, stroke: stroke ?? null };
   const shown = dep.path;
-  if (shown !== null) return { world: shown, ...paint };
+  if (shown !== null) {
+    // A derivation that paints in parts, a tween or another effect, shows each part in its own paint.
+    const parts = derivedPartsOf(shown);
+    if (parts === undefined) return { world: shown, ...paint };
+    return { world: shown, ...paint, parts: parts.map((part) => ({ ...part, ...resolvePartPaint(part, data, dep.inherited) })) };
+  }
   const local = entry?.silhouette?.(dep.node, dep.pose, shapes ? { shapes } : undefined) ?? null;
   if (local === null) return null;
   const world = pathThroughPoseFrame(local, dep.pose);

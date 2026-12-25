@@ -67,7 +67,7 @@ export {
 } from './plotScene';
 
 export { PLOT_AGGREGATE_BELOW_PX, plotShape, registerPlotShape, type PlotShapeOptions, type RegisterPlotShapeOptions } from './plotShape';
-export { binXySeries, type XyBins } from './xychart/bins';
+export { binXySeries, type XyBins, type XyReach } from './xychart/bins';
 export { handlesOf, plotEditorOf, type PlotEditor, type PlotHandle, type PlotRemoval } from './editing/editors';
 export { commitPlotDelete, plotDeletes } from './editing/deleteMarks';
 export { foldPlotText, isPlotText, plotTextDatumOf, usePlotTextEdit } from './editing/textEdit';

@@ -153,11 +153,11 @@ describe('anchorOriginsOf', () => {
     return anchorOriginsOf(path, tracked.path, tracked.origins);
   };
 
-  it('names the anchor each anchor came from, and the two an inserted one sits between', () => {
+  it('names the anchor each anchor came from, and the two an inserted one sits between, marked made', () => {
     expect(origins(square(), (set) => translateAnchorBy(set, 2, 5, 5)))
       .toEqual([{ a: 0, b: 0, t: 0 }, { a: 1, b: 1, t: 0 }, { a: 2, b: 2, t: 0 }, { a: 3, b: 3, t: 0 }]);
     const [, made] = origins(square(), (set) => { insertAnchorOnSegment(set, { sub: 0, segIdx: 0, t: 0.25 }); });
-    expect(made).toEqual({ a: 0, b: 1, t: 0.25 });
+    expect(made).toEqual({ a: 0, b: 1, t: 0.25, made: true });
   });
 
   it('marks the anchors of a subpath that now runs the other way, and not those of one turned to start elsewhere', () => {

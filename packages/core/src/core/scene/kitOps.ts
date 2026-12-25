@@ -68,7 +68,7 @@ export interface KitOpsEnv<TData, TLayer extends string, TPose> {
 
 /** Move a node from under `left` to `joined` at `index`, for `kit:move` either way. */
 function movesNode<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, TLayer, TPose>) {
-  const { detach, attach, invalidateChildDerivedFrom, invalidateDependents, requireNode } = env.store;
+  const { detach, attach, invalidateChildDerivedFrom, fieldWritten, requireNode } = env.store;
   return (id: NodeId, left: NodeId | null, joined: NodeId | null, index: number): void => {
     // Checked before anything moves: an op that throws partway is never logged, so nothing would take it back.
     if (joined !== null) requireNode(joined);
@@ -77,7 +77,7 @@ function movesNode<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, TL
     // Both ends: the container it left no longer hugs it, and the one it
     // joined now does.
     invalidateChildDerivedFrom(left);
-    invalidateDependents(id);
+    fieldWritten(id);
     // Moved under a selected node, it is held by that node now.
     if (left !== joined) env.narrowSelection();
   };
@@ -85,11 +85,11 @@ function movesNode<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, TL
 
 /** `kit:setLayer`. Onto a hidden layer, the node is out of the selection's reach. */
 function registerSetLayer<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, TLayer, TPose>): void {
-  const { requireNode, invalidateDependents } = env.store;
+  const { requireNode, fieldWritten } = env.store;
   const place = (id: NodeId, layer: TLayer): void => {
     requireNode(id).layer = layer;
     env.invalidateOrder();
-    invalidateDependents(id);
+    fieldWritten(id);
   };
   env.register('kit:setLayer', {
     apply: (p) => {
@@ -288,7 +288,7 @@ function registerSetLayout<TData, TLayer extends string, TPose>(
   env: KitOpsEnv<TData, TLayer, TPose>,
 ): WeakMap<object, { from: LayoutStrategy<TPose> | null; to: LayoutStrategy<TPose> | null }> {
   const { fnFields } = env;
-  const { requireNode, invalidateDependents } = env.store;
+  const { requireNode, fieldWritten } = env.store;
   const layoutRefs = new WeakMap<object, { from: LayoutStrategy<TPose> | null; to: LayoutStrategy<TPose> | null }>();
   function placeLayout(p: SetLayoutPayload, side: 'from' | 'to'): void {
     const node = requireNode(p.id) as unknown as FnBearingNode;
@@ -305,8 +305,8 @@ function registerSetLayout<TData, TLayer extends string, TPose>(
     else field.write(node, layout);
   }
   kitOpRegistrar(env)<SetLayoutPayload>('kit:setLayout', {
-    apply: (p) => { placeLayout(p, 'to'); invalidateDependents(p.id); },
-    revert: (p) => { placeLayout(p, 'from'); invalidateDependents(p.id); },
+    apply: (p) => { placeLayout(p, 'to'); fieldWritten(p.id); },
+    revert: (p) => { placeLayout(p, 'from'); fieldWritten(p.id); },
   });
   return layoutRefs;
 }

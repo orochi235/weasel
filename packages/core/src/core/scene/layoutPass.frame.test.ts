@@ -85,3 +85,27 @@ describe('layout pass on a turned container', () => {
     expect(scene.get(id)!.pose).toEqual({ x: 0, y: 0, width: 60, height: 10 });
   });
 });
+
+describe('a layout frame given as a class instance', () => {
+  /** Bounds and remap read the instance's private scale, so they need it as their receiver. */
+  class Scaled {
+    readonly #k: number;
+    constructor(k: number) { this.#k = k; }
+    bounds(pose: RectPose) {
+      return { x: pose.x * this.#k, y: pose.y * this.#k, width: pose.width * this.#k, height: pose.height * this.#k };
+    }
+    remap(pose: RectPose, _from: unknown, to: { x: number; y: number; width: number; height: number }): RectPose {
+      return { ...pose, x: to.x / this.#k, y: to.y / this.#k, width: to.width / this.#k, height: to.height / this.#k };
+    }
+  }
+
+  it('has its hooks called on it', () => {
+    const scene = createScene<null, 'l', RectPose>({
+      systemLayers: [{ id: 'l' }],
+      layoutFrame: new Scaled(2),
+      initial: [{ id: C, kind: 'group', layer: 'l', pose: { x: 0, y: 0, width: 50, height: 5 }, data: null, layout: stack() }],
+    });
+    for (let i = 0; i < 2; i++) scene.add({ kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 5, height: 5 }, data: null, parent: C });
+    expect(scene.get(C)!.pose.height).toBe(10);
+  });
+});

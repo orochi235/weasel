@@ -1,4 +1,5 @@
-import { imageStatus, releaseImage, subscribeImageReady } from '@weasel-js/core';
+import { getImageBitmap, imageStatus, isBitmapSrc, releaseImage, subscribeImageReady } from '@weasel-js/core';
+import { releaseImageSource } from '@weasel-js/core/renderer';
 import { useEffect, useMemo, useRef } from 'react';
 import { useReleaseOnUnmount } from './releaseOnUnmount';
 
@@ -10,6 +11,8 @@ const imageOf = (s: WithImage): Image | undefined => {
   return typeof image?.src === 'string' ? image as Image : undefined;
 };
 
+const ready = (src: string | undefined) => (src !== undefined && imageStatus(src) === 'ready' ? src : undefined);
+
 /**
  * `specs`, each image whose `src` differs from the one `before` gave its id carrying the last
  * picture that node had decoded as `previous`, which the image painter draws until the new one
@@ -20,7 +23,8 @@ export function withPreviousImages<T extends WithImage>(specs: readonly T[], bef
     const image = imageOf(s);
     const was = image === undefined ? undefined : before.get(s.id);
     if (image === undefined || was === undefined) return s;
-    const previous = was.src === image.src ? was.previous : imageStatus(was.src) === 'ready' ? was.src : was.previous;
+    // Only a picture still decoded stands in: one released since, after its replacement failed, draws nothing.
+    const previous = was.src === image.src ? ready(was.previous) : ready(was.src) ?? ready(was.previous);
     if (previous === undefined || previous === image.previous) return s;
     return { ...s, data: { ...(s.data as object), image: { ...image, previous } } };
   });
@@ -55,22 +59,35 @@ export function useHeldImages<T extends WithImage>(specs: readonly T[]): T[] {
 }
 
 /**
+ * Let go of `src` for one view. A loaded source is forgotten (`releaseImage`), and one still drawn
+ * elsewhere loads again on its next draw. A `bitmapSrc` name is its maker's, and a retired name never
+ * loads again, so for one of those only the texture is freed: the next draw uploads it again.
+ */
+function releaseHeldImage(src: string): void {
+  if (!isBitmapSrc(src)) {
+    releaseImage(src);
+    return;
+  }
+  const bitmap = imageStatus(src) === 'ready' ? getImageBitmap(src) : undefined;
+  if (bitmap !== undefined) releaseImageSource(bitmap);
+}
+
+/**
  * Frees each image `specs` stop needing — one no longer drawn, or a held-over picture once its
- * replacement has decoded — and every one they need on unmount. The image cache only drops
- * bitmaps once their bytes pass its budget, and never counts the decoded source or its key, so a
- * view whose images change often would otherwise keep every one it has shown until then. One
- * still drawn elsewhere loads again on its next draw.
+ * replacement has decoded — and every one they need on unmount ({@link releaseHeldImage}). The image
+ * cache only drops bitmaps once their bytes pass its budget, and never counts the decoded source or
+ * its key, so a view whose images change often would otherwise keep every one it has shown until then.
  */
 export function useReleasedImages(specs: readonly WithImage[]): void {
   const held = useRef<ReadonlySet<string>>(new Set());
   useEffect(() => {
     const settle = () => {
       const now = imagesNeeded(specs);
-      for (const src of held.current) if (!now.has(src)) releaseImage(src);
+      for (const src of held.current) if (!now.has(src)) releaseHeldImage(src);
       held.current = now;
     };
     settle();
     return subscribeImageReady(settle);
   }, [specs]);
-  useReleaseOnUnmount(held, releaseImage);
+  useReleaseOnUnmount(held, releaseHeldImage);
 }

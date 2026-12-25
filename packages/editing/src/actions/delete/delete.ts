@@ -10,6 +10,7 @@ import { withoutPageStructure } from '@weasel-js/core/engine';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { EDIT_GROUP } from '../../actionGroups';
 import * as coreOps from '@weasel-js/core/ops';
+import { unlessAnchorsAddressed } from '../anchorKeys';
 
 /** `id`'s slot among the scene roots or its parent's children, or `-1`. */
 function hostIndex(scene: Scene<unknown, string, unknown>, id: NodeId): number {
@@ -101,6 +102,12 @@ export function deleteEnabled(deps?: ActionDeps): true | ActionDisabledReason {
   return deleteReachesLocked(deps!, deps!.operands!.get()) ? ActionDisabledReason.Locked : true;
 }
 
+/** Delete's own `enabled`: {@link deleteEnabled}, standing aside while the key addresses the anchors of an open
+ *  path, even where their delete is refused. Cut does not share this gate. */
+function keyDeleteEnabled(deps?: ActionDeps): true | ActionDisabledReason {
+  return unlessAnchorsAddressed(deps, () => deleteEnabled(deps));
+}
+
 /** Options for {@link createDeleteAction}. */
 export interface DeleteActionOptions {
   /** Runs in place of the default, {@link commitDeleteToScene}. Give `createClipboardCutAction` the same one, so
@@ -136,17 +143,18 @@ export function createDeleteAction(opts: DeleteActionOptions = {}): Action & { r
       opts: { id: 'delete.key' },
     }],
     eligible: { capability: 'scene.edit' },
-    requires: ['scene', 'operands', 'applyOps'],
+    // `editAnchors` for the gate below: with anchors or a mark selected in an open path, Delete is theirs.
+    requires: ['scene', 'operands', 'applyOps', 'editAnchors'],
     invoker: {
       timing: 'immediate',
       run: (deps) => {
         if (!deps.operands || !deps.scene) return;
         const ids = deps.operands.get();
-        if (ids.length === 0 || deleteEnabled(deps) !== true) return;
+        if (ids.length === 0 || keyDeleteEnabled(deps) !== true) return;
         commit(ids, deps);
       },
     },
-    enabled: deleteEnabled,
+    enabled: keyDeleteEnabled,
   };
 }
 

@@ -1,4 +1,4 @@
-import { defineTheme, type Theme, type ThemeInput, weaselTheme } from '../theme.ts';
+import { defineTheme, type Theme, type ThemeInput, weaselTheme } from '../model/theme.ts';
 import definition from './win9x.theme.json' with { type: 'json' };
 
 /**

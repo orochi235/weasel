@@ -88,8 +88,10 @@ Give every HUD the same `font`, or register the other atlas under its own family
 
 ### Drawing
 
-The layer `attachHud` registers has id `'weasel-hud'`, label `'HUD'`, and `space: 'screen'`. Its `draw` makes three
-passes:
+The layer `attachHud` registers has id `'weasel-hud'`, label `'HUD'`, and `space: 'screen'`. Its `draw` first calls
+every showing widget's optional `layout(dims)`, which settles its geometry for this canvas size (a window pulls itself
+back onto a canvas narrowed past it there), so its content and its frame are drawn at the same bounds. Then it makes
+three passes:
 
 1. Every showing widget's `content`, each in a group clipped to its `contentRect` (to the inscribed circle for
    `shape: 'round'`), so no window's interior paints over another's frame.
@@ -114,11 +116,13 @@ coordinates**: the group carries a clip but no transform, so a painter treating 
 nothing.
 
 - **A widget's commands are cached by its `deps`.** Declared, the HUD reuses its last commands while every entry
-  is `Object.is`-equal to the last call's and its bounds, focus, theme, colors, font, and canvas size are unchanged,
+  is `Object.is`-equal to the last call's and its bounds, focus, theme, colors, font, direction, canvas size, loaded
+  faces, and installed shaper and bidi engine are unchanged (so text cut by an estimate is cut again once its face loads),
   the same contract as `RenderLayer.deps`. The commands must then be treated as immutable. Absent, `draw` runs on
   every repaint. Every kit widget declares `deps` as a change counter its setters move.
 - **The layer's `deps` hold while every widget would draw what it drew**: the same widgets in the same order, with
-  the same `hidden`, bounds, and `deps`, under the same focus, theme, colors, and canvas size. A showing widget with
+  the same `hidden`, bounds, and `deps`, under the same focus, theme, colors, direction, canvas size, faces, and text
+  engines. A showing widget with
   no `deps`, or with `content`, changes the layer every frame.
 
 ### Hits ahead of the tool
@@ -299,10 +303,10 @@ no keys. `ListWidget` adds `setRows`, `setBounds` (a height given fixes it; one 
 
 | Option | Default | Meaning |
 |---|---|---|
-| `shape` | `'rect'` | `'round'`: a bare circle inscribed in square bounds, resized from its rim, its interior clipped to the circle. |
+| `shape` | `'rect'` | `'round'`: a bare circle inscribed in square bounds, resized from its rim, its interior clipped to the circle. A pull on a diagonal of the rim sizes the circle by the mean of the two axes' travel, so moving in along either axis shrinks it. |
 | `titlebar` | `true` | `false`: bare, and dragging the interior moves it. |
-| `minWidth`, `minHeight` | `80`; titlebar height plus edge plus 40 (a round window: `minWidth`) | |
-| `metrics` | `DEFAULT_WINDOW_METRICS` | A `Partial<WindowMetrics>` merged over it. |
+| `minWidth`, `minHeight` | `80`; titlebar height plus edge plus 40 (a round window: `minWidth`) | Never less than the frame's bands around a 1 px interior, and a titlebar's close box across. A round window's side is the larger of the two when `minHeight` is given. |
+| `metrics` | `DEFAULT_WINDOW_METRICS` | A `Partial<WindowMetrics>` merged over it. A titlebar keeps at least 1 px below the `edge` band, and a bare passing window's `grip` reaches `edge` plus the 6.2 px its dots draw, so it always has a move strip. |
 | `stance`, `grade`, `emphasis`, `tint` | none | The theme's appearance vocabulary, restyling fill, border, and title as on a DOM panel. |
 | `content` | none | The interior painter. |
 | `interior` | `'claim'` | `'pass'` gives the interior's input to a view it shows; it is then never a move handle, and a bare window grows a grip strip across its top. |
@@ -314,14 +318,16 @@ no keys. `ListWidget` adds `setRows`, `setBounds` (a height given fixes it; one 
 readonly `contentRect` and `moving` (a titlebar or interior drag in progress), and `setBounds`, `setHidden`,
 `setTitle`, `setStance`, `setGrade`, `setEmphasis`, and `setTint`.
 
-A point falls in one `WindowZone`: corners before edges (`'nw'`, `'ne'`, `'sw'`, `'se'`, then `'n'`, `'s'`,
-`'w'`, `'e'`, each `edge` px thick), then `'close'` or `'title'` in the titlebar, then `'content'`.
+A point falls in one `WindowZone`: first `'close'`, the part of the close box inside the titlebar (a titled window
+only), so the box as drawn always closes; then corners before edges (`'nw'`, `'ne'`, `'sw'`, `'se'`, then `'n'`, `'s'`,
+`'w'`, `'e'`, each `edge` px thick), then `'title'` in the titlebar, then `'content'`.
 `cursorForZone(zone)` gives `'ns-resize'`, `'ew-resize'`, `'nesw-resize'`, `'nwse-resize'`, `'move'` for the title,
 and `'default'` otherwise.
 
 - **A west or north drag holds the opposite edge** at the minimum size rather than walking the window sideways.
 - **A move is held on the canvas.** A titlebar drag is clamped inside the canvas, and a draw at a new canvas size
-  pulls the window back and reports `onMove`. A resize is not clamped.
+  pulls the window back and reports `onMove`. A north resize stops at the canvas top with the bottom edge held, so
+  the titlebar stays in reach; the other edges resize freely past the canvas.
 - **`setBounds` ends a drag in flight**, except when called from the window's own `onMove` or `onResize`, where it
   overrides that step (a snap, an aspect lock) and the drag goes on.
 - **A canceled drag puts the window back** where it started, and reports it. So does hiding or removing the window

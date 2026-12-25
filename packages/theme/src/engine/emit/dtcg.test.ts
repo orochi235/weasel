@@ -1,10 +1,10 @@
 import { getOwn } from '@weasel-js/registry';
 import { describe, expect, it } from 'vitest';
-import { fromDtcg } from '../../fromDtcg';
-import { enumerateAxisChoices } from '../../axes';
-import { AXES_EXT } from '../../dtcg/axesExtension';
-import { resolveTheme, themeAxes } from '../../resolveTheme';
-import { defineTheme, weaselTheme } from '../../theme';
+import { fromDtcg } from '../../model/dtcg/fromDtcg';
+import { enumerateAxisChoices } from '../../model/axes';
+import { AXES_EXT } from '../../model/dtcg/axesExtension';
+import { resolveTheme, themeAxes } from '../../model/resolveTheme';
+import { defineTheme, weaselTheme } from '../../model/theme';
 import { toDtcg } from './dtcg';
 
 describe('toDtcg', () => {

@@ -92,7 +92,7 @@ function atHome() {
 it('adds a chart as a group holding its spec, a mark for each part under it, each bar as tall as the scale says', () => {
   const scene = createFirstScene();
   const first = placedPagesOf(scene)[0]!;
-  const id = addChart(scene, first);
+  const id = addChart(scene, first)!;
   const root = scene.get(id)!;
   // The root is a group on the page, and its data holds the spec it was compiled from.
   expect(root.kind).toBe('group');

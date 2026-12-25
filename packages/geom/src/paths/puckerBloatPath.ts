@@ -16,6 +16,10 @@ export interface PuckerBloatPathOptions {
    * center and anchors away, so the anchors become spikes.
    */
   amount: number;
+  /** The point anchors and handles move toward or away from, so several
+   *  shapes puckered about one point move as one. Default the center of the
+   *  path's bounds. */
+  center?: { x: number; y: number };
 }
 
 /**
@@ -28,9 +32,7 @@ export interface PuckerBloatPathOptions {
 export function puckerBloatPath(path: Path, opts: PuckerBloatPathOptions): Path {
   const { amount } = opts;
   if (!(amount !== 0 && Number.isFinite(amount))) return path;
-  const b = boundsOfPath(path);
-  const cx = b.x + b.width / 2;
-  const cy = b.y + b.height / 2;
+  const { x: cx, y: cy } = opts.center ?? centerOf(boundsOfPath(path));
   const handle = (x: number, y: number): [number, number] => [x + (x - cx) * amount, y + (y - cy) * amount];
   const anchor = (x: number, y: number): [number, number] => [x - (x - cx) * amount / 2, y - (y - cy) * amount / 2];
   return mapContours(path, ({ segs, closed }) => {
@@ -46,3 +48,5 @@ export function puckerBloatPath(path: Path, opts: PuckerBloatPathOptions): Path 
     })) };
   });
 }
+
+const centerOf = (b: { x: number; y: number; width: number; height: number }) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });

@@ -31,6 +31,13 @@ export interface DiagramLabel {
   placed?: LabelSpot;
   /** `false` keeps placement from ever moving this label. */
   dodge?: false;
+  /** Where the label stood before a drag first moved it, as its author
+   *  placed it ({@link authoredLabel}): what Reset label puts back. Written
+   *  by a drag, and kept by every drag after it; never nested. Absent, no
+   *  drag moved the label, as in a file saved before there was this field,
+   *  and its placement is the author's. A `near` point here is in world
+   *  coordinates, as `at`'s is. */
+  draggedFrom?: DiagramLabel;
 }
 
 /** A station placement chose: a fraction of the route's length, and the
@@ -48,6 +55,11 @@ export const LABEL_PLACEMENT: DiagramLabel = { at: 'mid', offset: 9 };
 export function authoredLabel(label: DiagramLabel): DiagramLabel {
   const { placed: _p, ...own } = label;
   return typeof own.at === 'object' && own.at.laidOut === true ? { ...own, at: 'mid' } : own;
+}
+
+/** `previous` dragged to `spot`: pinned there, and remembering where it stood before its first drag. */
+export function draggedLabel(previous: DiagramLabel, spot: LabelSpot): DiagramLabel {
+  return { at: spot.at, offset: spot.offset, dodge: false, draggedFrom: previous.draggedFrom ?? authoredLabel(previous) };
 }
 
 /** The label trait on a node's data, or `null`. */

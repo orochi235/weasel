@@ -252,7 +252,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
   const counts = countTokens(draft, derived.primary.result, derived.merged, derived.primary.selection);
   const jump = (tokens: readonly string[]) => {
     if (tokens.length === 0) return;
-    setLayer(jumpLayerFor(draft, derived.primary.result, tokens[0]));
+    setLayer(jumpLayerFor(draft, derived.primary.result, tokens[0], derived.primary.selection));
     setHighlight(tokens);
   };
   const inspect = (target: Element, pane: Element) => {

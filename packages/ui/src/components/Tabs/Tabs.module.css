@@ -115,8 +115,6 @@
 .panel {
   padding: var(--wzl-space-6) 0;
   outline: none;
-  /* Inside an `Along`, which takes no input, the panel still does. */
-  pointer-events: auto;
 }
 
 .panel[data-focus-visible] {

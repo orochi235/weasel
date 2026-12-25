@@ -1,0 +1,302 @@
+{
+ "run": 1704,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.36-large",
+   "ledgerCommit": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ee53543b5d95e0dd5a7158e3d526ffabc828cd90",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/Panels.tsx",
+        "apps/guide-stoat/src/steps/36-large/Stoat.tsx",
+        "apps/guide-stoat/src/steps/36-large/HistoryPanel.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/Stoat.tsx",
+        "apps/guide-stoat/src/steps/36-large/rulers.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/centers.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/centers.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/commands.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/commands.ts",
+        "apps/guide-stoat/src/steps/36-large/file.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/edits.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/edits.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/connect.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/drawBox.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/link.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] Last step reads \"clear: \" with an empty label after New (scour): fixed 5a825e71f8",
+       "sha": "5a825e71f8"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] Hiding the rulers also removes the guides and their snapping (scour): fixed 425e307b34. The same edit is in every step from 21 to 47 that gated the whole preset. The test checks the snap and that a hidden ruler makes no guide. No test checks by pixel that the guide is still drawn.",
+       "sha": "425e307b34"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] The overview cannot fit the large document (scour): fixed d365ab9dce, with its test's types corrected in c3593942d9",
+       "sha": "d365ab9dce"
+      },
+      {
+       "id": "D25",
+       "verdict": "not a defect",
+       "line": "- [D25] A resize from the overview bypasses the 60 by 40 minimum (scour): not a defect (no longer applies). c5cb8879ae already gives this step's overview `DRAG_OPTIONS`.",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "not a defect",
+       "line": "- [D19] Hidden boxes still offer snap centers (scour): not a defect (no longer applies). 5018b9743c already gates `centers.ts` here with `nodeGates`, for hidden and locked boxes.",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] A non-box on top of a target blocks the connection (scour): fixed 9e13e52b5d",
+       "sha": "9e13e52b5d"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "- [D2] Move group and Turn group can edit a mark with the group's id (scour): fixed a4865ca47a",
+       "sha": "a4865ca47a"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] A slow Open overwrites a newer document (scour): fixed 635f22bb2d",
+       "sha": "635f22bb2d"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] Drawn and duplicated boxes shift Add box's numbering (scour): fixed 11a5f8bb4a",
+       "sha": "11a5f8bb4a"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Add box writes into a hidden lane (scour): fixed 99dcc55a9f",
+       "sha": "99dcc55a9f"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] Ending one stencil carry clears another's ghost (scour): fixed 375276758e",
+       "sha": "375276758e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] A stencil drag canceled with Escape can still insert (scour): fixed 375276758e",
+       "sha": "375276758e"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "- [D1] A box drawn in an entered group lands outside it (scour): fixed f26f3ebb14, with its test in 1aeab43821",
+       "sha": "f26f3ebb14"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] A modified click on a connection handle has no binding (scour): fixed 7d388937da",
+       "sha": "7d388937da"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] A zero-width outline becomes the box's fill at low zoom (scour): fixed 10eabeac9b. Steps 40 and 47 got the same edit, and Chapter 36's text matches; step 46 already had it. The test reads the painter's command, not pixels.",
+       "sha": "10eabeac9b"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] A link reverses when its boxes partly overlap (scour): fixed ab5ed13be7. This is step 46's version, which also ends links on the rounded corner.",
+       "sha": "ab5ed13be7"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1704-apps.guide-stoat.src.steps.36-large-b1",
+     "verify": {
+      "ok": true,
+      "files": 62,
+      "testFiles": {
+       "failed": 0,
+       "passed": 66,
+       "total": 66
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.7232437999999997,
+     "minutes": 13.8633
+    },
+    {
+     "n": 2,
+     "on": "fedebd48e1eb82a2348198f84b795da13753442a",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/SelectionList.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/36-large/prefs.ts",
+        "apps/guide-stoat/src/steps/36-large/Stoat.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "not a defect",
+       "line": "- `[D26]` The Boxes list treats locked and hidden rows as selection targets (scour): not a defect (no longer applies). 00af6a6dfb already fixed it in this step: `onAction` returns when `scene.selectable([id])` is empty, the row gets `aria-disabled`, and the component's comment says so. I added no test for it in this step.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- `[D11]` Sidebar resizing can push its controls outside the workspace (scour): fixed 387e89cbfc. The new browser tests for it have not been run (see checks).",
+       "sha": "387e89cbfc"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1704-apps.guide-stoat.src.steps.36-large-b2",
+     "verify": {
+      "ok": true,
+      "files": 62,
+      "testFiles": {
+       "failed": 0,
+       "passed": 66,
+       "total": 66
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.7433770000000002,
+     "minutes": 8.053466666666667
+    }
+   ]
+  }
+ ],
+ "commit": "ee53543b5d95e0dd5a7158e3d526ffabc828cd90",
+ "on": "main",
+ "started": "2026-12-24T23:00:45.291Z"
+}

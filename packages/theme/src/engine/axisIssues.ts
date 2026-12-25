@@ -1,5 +1,5 @@
 import { isPlainObject } from '@weasel-js/registry';
-import { axisNameProblem, axisNamesProblem, axisValueProblem, schemeAxesProblem, type AxisDefs } from '../axes.ts';
+import { axisNameProblem, axisNamesProblem, axisValueProblem, schemeAxesProblem, type AxisDefs } from '../model/axes.ts';
 import type { Issue } from './types.ts';
 
 /** What is wrong with the axes themselves: one with no values has no selection to derive at, a default outside the values names tokens nothing declares, a second axis carrying a scheme has no `color-scheme` to write, and two named alike but for case share an attribute. */

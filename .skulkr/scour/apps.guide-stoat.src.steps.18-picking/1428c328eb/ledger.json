@@ -33,6 +33,50 @@
    "minutes": 1.9551666666666667,
    "at": "2026-12-20T07:19:53.278Z",
    "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4443829,
+   "minutes": 2.2445166666666667,
+   "at": "2026-12-24T07:40:45.731Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4956367,
+   "minutes": 2.251916666666667,
+   "at": "2026-12-24T07:43:01.873Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3997317,
+   "minutes": 1.6472666666666667,
+   "at": "2026-12-24T07:44:42.037Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.424541,
+   "minutes": 1.8224666666666667,
+   "at": "2026-12-24T07:46:32.648Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -151,11 +195,19 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2,
+     3,
+     4,
+     5
     ]
    }
   },
@@ -165,18 +217,29 @@
    "where": "apps/guide-stoat/src/steps/18-picking/Stoat.tsx:140 (StoatEditor)",
    "severity": "medium",
    "scenario": "With room still in the row, lock the boxes layer in Paint order and press B or the Add box button. Its capacity check admits the action and scene.add throws when it writes to the locked layer.",
-   "size": "line",
+   "size": "function",
    "cause": "enablement ignores destination lock",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2,
+     3,
+     4,
+     5
     ]
-   }
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/edits.ts"
+   ]
   },
   {
    "id": "D8",
@@ -185,18 +248,27 @@
    "severity": "medium",
    "scenario": "Lock Start from Paint order and move its color slider. The slider attempts to update the locked node and the scene guard throws. Deleting Start leaves the same interactive slider visible with a substitute blue value and a callback that silently does nothing. The control should be unavailable when its target cannot be edited.",
    "fix": [
-    "apps/guide-stoat/src/steps/18-picking/edits.ts"
+    "apps/guide-stoat/src/steps/18-picking/edits.ts",
+    "apps/guide-stoat/src/steps/18-picking/Stoat.tsx"
    ],
    "size": "function",
    "cause": "slider enablement ignores target state",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2,
+     3,
+     4,
+     5
     ]
    }
   },
@@ -204,20 +276,31 @@
    "id": "D9",
    "claim": "The color slider reports blue for Start while Start has a gradient",
    "where": "apps/guide-stoat/src/steps/18-picking/Stoat.tsx:197 (StoatEditor)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Invoke Recolor on the initial scene. Start receives Done's gradient and colorIndexOf returns -1. The slider then represents Start as the first blue swatch, including its accessible value text, even though Start has a gradient.",
    "size": "function",
    "cause": "off-palette paint mapped to a real swatch",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2,
+     3,
+     4,
+     5
     ]
-   }
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/Stoat.tsx"
+   ]
   },
   {
    "id": "D10",
@@ -297,8 +380,299 @@
      1
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "The overview bypasses the editor's minimum box size",
+   "where": "apps/guide-stoat/src/steps/18-picking/Stoat.tsx:253 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Select a box and drag its resize handle in the overview → the shared box can become smaller than 60 by 40 because only the main canvas receives DRAG_OPTIONS, so the same edit follows different size rules depending on the canvas.",
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/Stoat.tsx"
+   ],
+   "size": "line",
+   "cause": "resize options only applied to the main canvas",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Resizing a box leaves its label centered in the old rectangle",
+   "where": "apps/guide-stoat/src/steps/18-picking/drawBox.ts:75 (LABEL_PAINTER.paint)",
+   "severity": "medium",
+   "scenario": "Drag Start's right edge outward → the label still centers in the fixed 120-by-80 child pose set at creation, instead of following the center of the new box. Drawn and added boxes also keep their insertion-time label dimensions.",
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/Stoat.tsx",
+    "apps/guide-stoat/src/steps/18-picking/BoxInsert.tsx",
+    "apps/guide-stoat/src/steps/18-picking/edits.ts"
+   ],
+   "size": "design",
+   "cause": "child dimensions captured at insertion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A structurally valid scene file can break Stoat after Open reports success",
+   "where": "apps/guide-stoat/src/steps/18-picking/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a Stoat save whose Start node has a null data payload, for example after editing the JSON to clear that payload → the generic document decoder accepts it and loadState installs it. The next Boxes render dereferences data.role and throws. Open should reject incompatible payloads before replacing the current scene.",
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/file.ts"
+   ],
+   "size": "function",
+   "cause": "generic scene validation does not validate Stoat data",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A slow earlier Open can overwrite a later Open",
+   "where": "apps/guide-stoat/src/steps/18-picking/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose a large scene file and then open a smaller scene file while the first file's text is still being read → the second scene can load first, after which the older request replaces it and overwrites its status. The last Open should determine the loaded scene.",
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/commands.ts"
+   ],
+   "size": "function",
+   "cause": "no ordering guard after the asynchronous file read",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The sidebar can shrink below the width of its overview canvas",
+   "where": "apps/guide-stoat/src/steps/18-picking/Stoat.tsx:69 (SIDE)",
+   "severity": "low",
+   "scenario": "Use the resize handle to set the sidebar to its 200-pixel minimum → the Overview still renders a 240-pixel canvas inside the constrained panel, so the full view cannot fit at once. The allowed sidebar width should accommodate the overview or the canvas should size to the panel.",
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/Stoat.tsx",
+    "apps/guide-stoat/src/steps/18-picking/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "sidebar minimum smaller than the fixed canvas",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Drawing a box while editing inside a group inserts it at the root",
+   "where": "apps/guide-stoat/src/steps/18-picking/BoxInsert.tsx:22 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Enter the Work/Done group and draw a box → the insert action resolves the entered group as the destination, but the custom box commit forces parent to null. The new box appears outside the group in Paint order and does not move when the group moves.",
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/BoxInsert.tsx"
+   ],
+   "size": "function",
+   "cause": "custom commit ignores the resolved insertion site",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Canceling a color drag can replace the original fill and merge into the next edit",
+   "where": "apps/guide-stoat/src/steps/18-picking/Stoat.tsx:198 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Recolor so Start has a gradient, start moving the color slider, then press Escape. The slider rolls back by sending its initial displayed index to onInput, which writes blue in place of the original gradient. Cancellation also bypasses the history seal in onChange, so another edit can fold into the canceled drag. Cancel should restore the actual starting fill and discard the drag's history.",
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/edits.ts"
+   ],
+   "size": "design",
+   "cause": "live history writes use the displayed index for rollback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A narrow frame can push the panels past the right edge",
+   "where": "apps/guide-stoat/src/steps/18-picking/Stoat.css:49 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Use the demo in a narrow frame or grow the sidebar to 480 px in a frame narrower than the combined sidebar, seam and 560 px canvas. The canvas column has a fixed-content minimum and the sidebar cannot shrink, so the panels extend outside the supplied frame. The body has no horizontal scrolling of its own to keep the panels reachable.",
+   "size": "function",
+   "cause": "fixed-width children in an unconstrained horizontal row",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A connection can commit with a source from the previous document",
+   "where": "apps/guide-stoat/src/steps/18-picking/connect.ts:65 (connectAction onEnd)",
+   "severity": "low",
+   "scenario": "Choose a saved file that lacks Start and begin dragging Start's handle before the file read completes. Connect opens no scene journal, so Open can replace the scene while the drag runs. Drop on a box in the new document and the action writes a link from the absent Start id and its old coordinates. It should cancel when the source no longer belongs to the current document.",
+   "size": "function",
+   "cause": "source identity captured at press and never revalidated",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The history panel can retain the previous document's last step",
+   "where": "apps/guide-stoat/src/steps/18-picking/HistoryPanel.tsx:16 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Undo an edit and then open a different document. Open replaces the state on the same Scene object, so the history observer effect is retained and its last undo message can remain below the new document's history. The status should reset when a document is replaced.",
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "step status keyed to scene object lifetime",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
   }
  ],
  "target": null,
- "lines": 1362
+ "lines": 1362,
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 822,
+   "after": 1,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "f57e5435da0919a8a3d02127190bf1c7547191ef",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "f57e5435da0919a8a3d02127190bf1c7547191ef",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.994
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  }
+ ]
 }

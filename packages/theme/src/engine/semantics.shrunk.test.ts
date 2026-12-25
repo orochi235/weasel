@@ -1,6 +1,6 @@
 /** Counterexamples `derive.malformed.pbt.test.ts` shrank to for semantic rules, kept as plain examples. */
 import { describe, expect, it } from 'vitest';
-import type { ThemeDefinition } from '../definition';
+import type { ThemeDefinition } from '../model/definition';
 import { axisDependencies } from './deps';
 import { derive } from './derive';
 

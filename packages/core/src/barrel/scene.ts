@@ -60,6 +60,7 @@ export type { CarrySource } from 'core/scene/carryDescendants';
 export { createNestedHitTester } from 'core/scene/nestedHit';
 export { unionOfChildrenVia } from 'core/scene/unionOfChildren';
 export type {
+  NestedHitAdapter,
   NestedHitOptions,
   NestedHitTester,
 } from 'core/scene/nestedHit';
@@ -173,6 +174,8 @@ export type {
   LoadSceneOptions,
   SceneOptions,
   UseSceneOptions,
+  FoldsRigidly,
+  SetPoseOptions,
 } from '../core/scene';
 export type { SceneDoc, SceneDocValues, SerializedDoc } from '../core/scene/docValues';
 export { replaceDoc } from '../core/scene/docValues';

@@ -253,7 +253,7 @@ describe('layoutRuns — outline tier', () => {
     expect(out.groups.map((g) => g.source)).toEqual(['atlas']);
   });
 
-  it('does not escalate a stroked run when the caller opted out of outlines', async () => {
+  it('draws a stroked run from outlines with no threshold set, filled or not', async () => {
     await registerFixture('inter', [{}]);
     await registerOutlines('inter');
 
@@ -261,9 +261,14 @@ describe('layoutRuns — outline tier', () => {
       ...RUN_PLAIN('AB'),
       stroke: { paint: { kind: 'solid', color: '#f00' }, width: 2 },
     };
-    const out = layoutAndPaint([stroked], { maxWidth: Infinity, lineHeight: 1.2, align: 'left' });
+    for (const run of [stroked, { ...stroked, fill: null }]) {
+      const out = layoutAndPaint([run], { maxWidth: Infinity, lineHeight: 1.2, align: 'left' });
+      expect(out.groups.map((g) => [g.source, g.glyphs.length, g.stroke?.width])).toEqual([['outline', 2, 2]]);
+    }
 
-    expect(out.groups.map((g) => g.source)).toEqual(['atlas']);
+    _resetFontOutlinesForTests();
+    const bare = layoutAndPaint([stroked], { maxWidth: Infinity, lineHeight: 1.2, align: 'left' });
+    expect(bare.groups.map((g) => g.source)).toEqual(['atlas']);
   });
 
   it('places outline glyphs at the pen and the baseline, not the quad corner', async () => {

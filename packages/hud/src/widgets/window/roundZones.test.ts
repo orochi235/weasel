@@ -31,9 +31,18 @@ describe('squareDrag', () => {
     expect(squareDrag(B, { ...B, width: 240 }, 'e')).toEqual({ x: 0, y: -20, width: 240, height: 240 });
   });
 
-  it('holds the opposite corner on a corner pull', () => {
+  it('holds the opposite corner on a corner pull, its side the mean of the two extents', () => {
     expect(squareDrag(B, { x: -40, y: -10, width: 240, height: 210 }, 'nw'))
-      .toEqual({ x: -40, y: -40, width: 240, height: 240 });
+      .toEqual({ x: -25, y: -25, width: 225, height: 225 });
+  });
+
+  it('shrinks on a corner pull inward along one axis', () => {
+    expect(squareDrag(B, { x: 0, y: 0, width: 170, height: 200 }, 'se')).toEqual({ x: 0, y: 0, width: 185, height: 185 });
+  });
+
+  it('holds the side to its minimum after combining the extents', () => {
+    expect(squareDrag(B, { x: 0, y: 0, width: -20, height: 100 }, 'se', 60)).toEqual({ x: 0, y: 0, width: 60, height: 60 });
+    expect(squareDrag(B, { x: 0, y: 0, width: 40, height: 200 }, 'se', 60)).toEqual({ x: 0, y: 0, width: 120, height: 120 });
   });
 });
 
@@ -53,6 +62,16 @@ describe('a round window', () => {
     expect(w.hitTest(5, 5)).toBe(false);
     expect(w.hitTest(100, 100)).toBe(true);
     expect(w.shape).toBe('round');
+  });
+
+  it('shrinks from its southeast rim on a pull straight left', () => {
+    const w = make();
+    // On the rim, along the southeast diagonal.
+    const p = 168;
+    w.onPointer({ type: 'down', x: p, y: p, native: null });
+    expect(w.cursorAt!(p, p)).toBe('nwse-resize');
+    w.onPointer({ type: 'move', x: p - 30, y: p, native: null });
+    expect(w.bounds).toEqual({ x: 0, y: 0, width: 185, height: 185 });
   });
 
   it('stays square through a rim drag', () => {

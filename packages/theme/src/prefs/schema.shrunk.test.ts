@@ -1,7 +1,7 @@
 /** Counterexamples `prefs.pbt.test.ts` shrank to, kept as plain examples. */
 import { prefLeaves } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
-import { tokenGroupOf } from '../tokenGroup';
+import { tokenGroupOf } from '../model/tokenGroup';
 import { themePrefsSchema } from './schema';
 
 describe('themePrefsSchema, token names Object.prototype holds', () => {

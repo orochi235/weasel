@@ -59,7 +59,8 @@ describe('<ScalesLayer>', () => {
   });
 
   it('draws no bar for a value that is not px, and scales the rest without it', () => {
-    const pinned: ThemeDefinition = { ...spaced, pins: { 'space-md': '{space-xs}' } };
+    // A reference resolves to the px it names (scaleTable), so the value that is not px is a literal in another unit.
+    const pinned: ThemeDefinition = { ...spaced, pins: { 'space-md': '1rem' } };
     const lookup = lookupOf(pinned);
     render(<ScalesLayer draft={pinned} derived={deriveDraft(pinned, lookup, {})} lookup={lookup} highlight={[]} onChange={vi.fn()} />);
     const space = screen.getByRole('region', { name: 'space scale' });

@@ -15,7 +15,8 @@
 import type { FontStyle } from './fontStyle';
 import { getAtlasFont } from './registerFont';
 import { PAGE_SIZE, SDF_RADIUS } from './dynamic/dynamicAtlas';
-import { BAKE_SIZE } from './dynamic/glyphRasterizer';
+import { BAKE_SIZE, PAD } from './dynamic/glyphRasterizer';
+import type { BmFont } from './FontAtlas';
 
 /** `a_paintMode` value for glyphs off an MSDF atlas — the median of R,G,B. */
 export const GLYPH_MODE_MSDF = 1;
@@ -206,6 +207,17 @@ export function glyphFieldScale(
 }
 
 let lastFieldScale: readonly [number, number] = [NaN, NaN];
+
+/**
+ * The blank border around a glyph in its atlas rectangle, in the atlas's
+ * texels: half of `distanceRange`, which is how far outside the glyph an MSDF
+ * bake's field runs, or the padding a runtime page bakes with. Ink fills the
+ * quad to within it, so quads that overlap by less than two of them do not
+ * touch.
+ */
+export function glyphQuadMargin(source: 'atlas' | 'canvas' | 'color', font: BmFont): number {
+  return source === 'atlas' ? (font.distanceRange ?? DEFAULT_MSDF_RANGE) / 2 : PAD;
+}
 
 /**
  * How far the field threshold drops for a glyph faked bold from a lighter

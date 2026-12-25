@@ -32,6 +32,7 @@ export { trackRun, type TrackRun, type TrackPlace, type TrackSide, type TrackRun
 export { trackShapeD } from './track/pathData';
 export { bendSide, shiftTrack } from './track/shift';
 export { trackSlice } from './track/slice';
+export { lineCenterAlong, placeLineAlong, type LaidLine, type PlaceLineAlongOptions } from './track/line';
 export {
   placeAlongRun, runLength, runPlaces, runPlaceAt,
   type PlaceAlongRunOptions, type RunAlign, type RunOrder, type RunPast, type RunPlace, type RunSpot,

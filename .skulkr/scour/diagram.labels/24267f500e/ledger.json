@@ -6,6 +6,7 @@
   "packages/diagram/src/graph.ts",
   "packages/diagram/src/grid.ts",
   "packages/diagram/src/headerClick.ts",
+  "packages/diagram/src/historySteps.ts",
   "packages/diagram/src/icons.gen.ts",
   "packages/diagram/src/icons.table.ts",
   "packages/diagram/src/imageRelease.ts",
@@ -16,9 +17,7 @@
   "packages/diagram/src/label.ts",
   "packages/diagram/src/labelCommands.ts",
   "packages/diagram/src/labelDragLayer.ts",
-  "packages/diagram/src/labelTrait.ts",
-  "packages/diagram/src/labels/fit.ts",
-  "packages/diagram/src/labels/install.ts"
+  "packages/diagram/src/labelTrait.ts"
  ],
  "occasions": [
   {
@@ -44,6 +43,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3858328,
+   "minutes": 1.58115,
+   "at": "2026-12-24T05:15:38.551Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3258019,
+   "minutes": 1.0932666666666666,
+   "at": "2026-12-24T05:16:49.827Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.36827410000000005,
+   "minutes": 1.5859666666666667,
+   "at": "2026-12-24T05:18:32.975Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.37244560000000004,
+   "minutes": 1.5248333333333333,
+   "at": "2026-12-24T05:20:16.726Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.40182930000000006,
+   "minutes": 1.8133166666666667,
+   "at": "2026-12-24T05:22:11.922Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -77,6 +131,475 @@
     "packages/diagram/src/itemDrop.ts"
    ],
    "size": "function"
+  },
+  {
+   "id": "D2",
+   "claim": "Initial layout reserves route space for authored waypoints",
+   "where": "packages/diagram/src/fromData.ts:73 (graphEdgeOf)",
+   "severity": "medium",
+   "scenario": "Load a layered diagram with an edge that explicitly supplies waypoints. The initial graph omits authored route ownership, so the planner can reserve intermediate rank space and order other nodes around a synthetic route whose waypoints the scene discards in favor of the authored ones. Relayout of the same scene marks the edge authored.",
+   "size": "function",
+   "cause": "route ownership omitted from data graph",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Edges crossing a container boundary reserve label space that their labels cannot use",
+   "where": "packages/diagram/src/fromData.ts:294 (layOut)",
+   "severity": "medium",
+   "scenario": "Give an edge from a child of a boxed container to an external node a long mid label. Layout reserves room beside the synthetic edge from the container, but mainSpecs discards the plan for every remapped edge. The real label stays on the child-to-node route and can overlap other content while the reserved space is empty.",
+   "fix": [
+    "packages/diagram/src/graph.ts"
+   ],
+   "size": "function",
+   "cause": "label room retained after endpoint remapping",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Relayout reserves a label rank for an obstacle-avoiding connector",
+   "where": "packages/diagram/src/graph.ts:191 (buildGraph)",
+   "severity": "medium",
+   "scenario": "Load a labeled edge with router 'avoid' and no authored stops, then run layered layout on the scene. Initial layout excludes its label from rank spacing, but the scene graph includes it because layoutOwnsRoute returns true. The live route writer excludes avoid routes, so the extra rank cannot station that label.",
+   "size": "line",
+   "cause": "label room uses route ownership instead of write eligibility",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Edges with different endpoint labels can silently collapse into one",
+   "where": "packages/diagram/src/fromData.ts:193 (mainSpecs)",
+   "severity": "medium",
+   "scenario": "Provide two UML associations between the same nodes and ports with no center text, one with endLabels.to '1' and one with endLabels.to '*'. The generated identity is identical and the second entry is silently discarded, including its distinct text. Distinct associations need distinct identities or an explicit collision error.",
+   "fix": [
+    "packages/diagram/src/edgeId.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate detection ignores endpoint labels",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Reset label moves dragged endpoint text to the middle",
+   "where": "packages/diagram/src/labelCommands.ts:18 (draggedLabels)",
+   "severity": "medium",
+   "scenario": "Drag the destination multiplicity on a UML association, then select the edge and invoke Reset label. The command sends null for the endpoint label and the default commit assigns LABEL_PLACEMENT, so the multiplicity moves to the middle instead of returning to the destination with its endpoint inset.",
+   "fix": [
+    "packages/diagram/src/moveLabelAction.ts",
+    "packages/diagram/src/edgeLabel.ts"
+   ],
+   "size": "function",
+   "cause": "one reset placement for all label roles",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Header clicks on a rotated body test the wrong edge",
+   "where": "packages/diagram/src/headerClick.ts:16 (onHeaderBand)",
+   "severity": "medium",
+   "scenario": "Rotate a rectangular, headed body by 90 degrees and click its painted header halfway along the rotated side. The test checks a horizontal slice along the top of the world AABB, so most of the painted header misses and clicks in the body near the AABB top can invoke the header callback.",
+   "size": "function",
+   "cause": "header hit test uses axis-aligned world bounds",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An explained refusal over bare canvas gives no feedback",
+   "where": "packages/diagram/src/itemDrop.ts:114 (createItemDropAction)",
+   "severity": "low",
+   "scenario": "A palette restricted to containers returns { refuse: 'Drop inside a container' } when target is null. The action rejects the drop but returns no overlay over bare canvas, suppressing the host's reason even though a refusal object requests feedback at the pointer.",
+   "size": "function",
+   "cause": "target outline guard also suppresses refusal text",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Drop index can put a pointer above a member after that member",
+   "where": "packages/diagram/src/itemDropTarget.ts:43 (placeAmong)",
+   "severity": "low",
+   "scenario": "In a non-reorderable container, place a tall member at x=0, y=0 with height 100 and a short member at x=100, y=40 with height 20. At x=10, y=80 the index counts the lower short member but skips the earlier tall member, yielding 1. Under the documented top-to-bottom order both member positions precede the pointer, so the index should be 2.",
+   "size": "function",
+   "cause": "per-box containment heuristic does not define reading order",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A failed replacement can carry a released fallback into the next image swap",
+   "where": "packages/diagram/src/imageRelease.ts:23 (withPreviousImages)",
+   "severity": "low",
+   "scenario": "Start with a decoded slot image A, swap to B, let B fail, then swap to C. A was released on B's failure or by the next settle that saw the failure, but the held specs still carry A and C inherits it. The painter cannot draw that released fallback, and the release bookkeeping can count it as needed again even though it is unavailable.",
+   "size": "line",
+   "cause": "fallback propagated without checking readiness",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Reset label is enabled for author-supplied label placements that were never dragged",
+   "where": "packages/diagram/src/labelCommands.ts:18 (draggedLabels)",
+   "severity": "medium",
+   "scenario": "Create a diagram with a center label at fraction 0.3 and dodge set to false to prevent automatic placement. Select its edge before any drag. Reset label is already enabled and overwrites the authored fraction and clears the opt-out.",
+   "fix": [
+    "packages/diagram/src/labelTrait.ts",
+    "packages/diagram/src/moveLabelAction.ts"
+   ],
+   "size": "design",
+   "cause": "dodge opt-out doubles as drag provenance",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Dropping over a container header reports bare canvas",
+   "where": "packages/diagram/src/itemDropTarget.ts:58 (itemDropTargetAt)",
+   "severity": "medium",
+   "scenario": "Drop a palette item on the visible header of a top-level container. bodyAt can identify the container, but the target calculation discards that hit and uses the insertion parent, whose body-box test excludes the header. The callback receives target null even though the pointer is over the container.",
+   "size": "function",
+   "cause": "visual drop target conflated with eligible insertion parent",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A drag can grab a label through a locked label drawn over it",
+   "where": "packages/diagram/src/labelDragLayer.ts:140 (draggableAt)",
+   "severity": "medium",
+   "scenario": "Two edge label boxes overlap and the top label or its edge is locked. A press in the overlap can pick up the underlying editable label because the layer filters the locked label out before arbitration, even though shownLabelAt resolves the visible label and marks it uneditable.",
+   "size": "function",
+   "cause": "editability filtered before resolving visual overlap",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "diagram.layout",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Releasing a shared runtime image retires the other view's source",
+   "where": "packages/diagram/src/imageRelease.ts:69 (useReleasedImages)",
+   "severity": "medium",
+   "scenario": "Show an image generated with bitmapSrc in two DiagramViews, then replace the slot image in one. When the first view releases the old source, releaseImage retires its bitmap name globally. The remaining view still has that name in its specs and cannot reload it on the next draw, even if the owner still holds the bitmap.",
+   "fix": [
+    "packages/diagram/src/releaseOnUnmount.ts",
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "per-view ownership applied to globally named bitmap sources",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Layered layout overwrites an explicitly authored label station",
+   "where": "packages/diagram/src/fromData.ts:66 (labelRoomOf)",
+   "severity": "medium",
+   "scenario": "Supply labelPlacement.at as { near: point } on an edge with no authored waypoints in a layered diagram with a routed label station. The graph treats every object station as layout-owned and authoredOver forwards the planned station, which replaces the supplied point. DataEdge documents that placements other than the default or 'mid' keep the supplied placement.",
+   "fix": [
+    "packages/diagram/src/graph.ts",
+    "packages/diagram/src/routeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "authored and layout-generated point stations treated alike",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A hidden or locked label can take the only layout slot for a visible editable label",
+   "where": "packages/diagram/src/graph.ts:198 (buildGraph)",
+   "severity": "medium",
+   "scenario": "Put two middle labels on an edge and hide or lock the first in render order. Layout measures that first label and gives routesOf its id. routeWrites then either stations the hidden label or skips the locked label, and the visible editable second label cannot receive the allotted station.",
+   "fix": [
+    "packages/diagram/src/layoutAction.ts",
+    "packages/diagram/src/routeWrites.ts"
+   ],
+   "size": "design",
+   "cause": "label room is assigned before checking stationing eligibility",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Nested edge labels put their drag hitboxes in the parent frame",
+   "where": "packages/diagram/src/labelDragLayer.ts:103 (shownLabels)",
+   "severity": "medium",
+   "scenario": "Put a label node in a translated scene group and give it one edge dependency and labelDerivePose. The dependency is rebased for the label derivation, so documentPose gives the label's position in its parent frame. The layer registers that rect as a world-space region with no target transform. The cursor misses the displayed label and can pick it from the untransformed position.",
+   "size": "function",
+   "cause": "parent-local pose used as world coordinates",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/moveLabelAction.ts"
+   ],
+   "movedTo": {
+    "area": "diagram.layout",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Cyclic parent references hang buildGraph",
+   "where": "packages/diagram/src/graph.ts:276 (outermostRegions)",
+   "severity": "low",
+   "scenario": "A caller implements the exported GraphSource directly from node records with A.parent = B and B.parent = A. Both records satisfy GraphNodeLike. The first ancestry walk alternates between A and B forever. The graph reader should terminate and reject or cut the cycle.",
+   "size": "function",
+   "cause": "the ancestry walk has no visited set",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A drag can grab a label through a locked label drawn over it",
+   "where": "packages/diagram/src/labelDragLayer.ts:140 (draggableAt)",
+   "severity": "medium",
+   "scenario": "Two edge label boxes overlap and the top label or its edge is locked. A press in the overlap can pick up the underlying editable label because the layer filters the locked label out before arbitration, even though shownLabelAt resolves the visible label and marks it uneditable.",
+   "size": "function",
+   "cause": "editability filtered before resolving visual overlap",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.layout",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "diagram.labels",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D13",
+     "sightings": [
+      5,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Nested edge labels put their drag hitboxes in the parent frame",
+   "where": "packages/diagram/src/labelDragLayer.ts:103 (shownLabels)",
+   "severity": "medium",
+   "scenario": "Put a label node in a translated scene group and give it one edge dependency and labelDerivePose. The dependency is rebased for the label derivation, so documentPose gives the label's position in its parent frame. The layer registers that rect as a world-space region with no target transform. The cursor misses the displayed label and can pick it from the untransformed position.",
+   "size": "function",
+   "cause": "parent-local pose used as world coordinates",
+   "confidence": "sure",
+   "fix": [
+    "packages/diagram/src/moveLabelAction.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.layout",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "diagram.labels",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D17",
+     "sightings": [
+      6,
+      7
+     ]
+    }
+   }
   }
  ],
  "target": 2600,
@@ -95,8 +618,29 @@
     "at": "2026-11-25T21:16:30.453Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4709
  },
  "lines": 2419,
- "firstArea": "diagram.part2_2"
+ "firstArea": "diagram.part2_2",
+ "reviewAt": "1d208d3fadd1f7cc19c4e7e89377b6f7b4236ecf",
+ "fixMoves": [
+  {
+   "run": 613,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+   "to": "1d208d3fadd1f7cc19c4e7e89377b6f7b4236ecf",
+   "kept": 0.897,
+   "gained": 1,
+   "lost": 2
+  }
+ ]
 }

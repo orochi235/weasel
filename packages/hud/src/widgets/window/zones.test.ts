@@ -34,6 +34,20 @@ describe('zoneAt', () => {
     expect(zoneAt(B, M, x, boxBottom)).toBe('title');
   });
 
+  it('closes from the box\'s top, where it reaches into the north band', () => {
+    const x = 300 - M.edge - M.closeSize / 2;
+    expect(zoneAt(B, M, x, 100 + (M.titleH - M.closeSize) / 2)).toBe('close');
+    const big = { ...M, closeSize: 20 };
+    expect(zoneAt(B, big, 300 - big.edge - 10, 100 + 2.5)).toBe('close');
+    expect(zoneAt(B, big, 300 - big.edge - 10, 100 + 1.5)).toBe('n');
+  });
+
+  it('names no close box for a window without a titlebar, so its north band still resizes there', () => {
+    const x = 300 - M.edge - M.closeSize / 2;
+    expect(zoneAt(B, M, x, 100 + (M.titleH - M.closeSize) / 2, false)).toBe('n');
+    expect(zoneAt(B, M, x, 100 + M.titleH / 2, false)).toBe('title');
+  });
+
   it('resolves the titlebar left of the close box', () => {
     expect(zoneAt(B, M, 150, 100 + M.titleH / 2)).toBe('title');
   });

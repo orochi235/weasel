@@ -125,6 +125,7 @@ dropped with a warning, so the declaration below it stands.
 | `evaluateSupports(condition, opts?)` | Whether a `@supports` condition holds. `selector()` defers to `opts.selector`; without it, false. A malformed condition is false. |
 | `specificity(selector)`, `compareSpecificity(a, b)` | CSS Selectors 4 specificity as `[ids, classes, types]`, and their order. |
 | `splitTopLevel(s, sep, dropBlocks?)` | `s` split on `sep` outside strings and brackets. |
+| `CascadeLayers` | Cascade layers in declaration order: `declare(parent, name)` and `declareAnonymous(parent)` as each `@layer` appears, then `ranks()`, higher winning for normal declarations, unlayered (`''`) above every layer. |
 
 ### Images and markers
 
