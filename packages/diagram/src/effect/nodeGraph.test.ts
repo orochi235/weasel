@@ -54,9 +54,9 @@ describe('nodeGraph', () => {
 
   it('runs each wire port to port, labels a decision exit, and dashes a control wire', () => {
     expect(data.edges).toEqual([
-      { from: 'src', fromPort: 'out', to: 'q', toPort: 'in' },
-      { from: 'q', fromPort: 'yes', to: 'blur', toPort: 'image', label: 'yes' },
-      { from: 'flag', fromPort: 'out', to: 'blur', toPort: 'on' },
+      { id: '~wire:0', from: 'src', fromPort: 'out', to: 'q', toPort: 'in' },
+      { id: '~wire:1', from: 'q', fromPort: 'yes', to: 'blur', toPort: 'image', label: 'yes' },
+      { id: '~wire:2', from: 'flag', fromPort: 'out', to: 'blur', toPort: 'on' },
     ]);
     expect(scene.edgeStyle!(data.edges[0]!)!.stroke).toBe(color('image'));
     expect(scene.edgeStyle!(data.edges[0]!)!.dash).toBeUndefined();

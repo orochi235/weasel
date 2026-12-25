@@ -2,6 +2,6 @@
 "@weasel-js/diagram": patch
 ---
 
-Lanes places each wire label on the scene it draws, so a themed label size, the avoid router, and cluster boxes no longer leave a label over a stage or a group.
+Lanes places wire labels on the scene it draws, keeping them off stages and groups under a themed font or the avoid router.
 
 <!-- entry: fix visual -->

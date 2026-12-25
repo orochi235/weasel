@@ -316,7 +316,7 @@ const laidOutLabel = (p: DataEdge['labelPlacement']): boolean =>
  * a label no room could be made for is dropped.
  */
 export function placeLaneLabels(data: DiagramData, scene: LaneScene): { edges: DataEdge[]; failed: number[] } {
-  const given = data.edges.map((e) => (laidOutLabel(e.labelPlacement) ? (({ labelPlacement: _p, ...rest }) => rest)(e) : e));
+  const given: DataEdge[] = data.edges.map((e) => (laidOutLabel(e.labelPlacement) ? (({ labelPlacement: _p, ...rest }) => rest)(e) : e));
   const specs = worldSpecs({ ...data, edges: given }, scene);
   const spec = new Map(specs.map((s) => [s.id as string, s]));
   const pose = (id: string) => spec.get(id)?.pose as Rect | undefined;
