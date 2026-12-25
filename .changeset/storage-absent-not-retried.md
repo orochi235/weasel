@@ -1,5 +1,5 @@
 ---
-'@weasel-js/storage': minor
+'@weasel-js/storage': major
 ---
 
 A record cache over storage that does not exist here, such as `localStorage` in a server render, no longer retries its first read or a rejected write on a timer, so a render script can exit.
