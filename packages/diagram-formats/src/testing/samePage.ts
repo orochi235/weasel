@@ -1,5 +1,6 @@
 /** Comparing pages a reader made, where only what is on the page counts and not the order it was listed in. */
 import { stableStringify } from '@weasel-js/core';
+import type { DataContainer } from '@weasel-js/diagram';
 import type { DiagramDocument, GraphPage } from '../document';
 
 /** By code unit, a total order: `localeCompare` ties distinct strings, such as one holding a zero-width space. */
@@ -16,11 +17,12 @@ const byId = <T extends { id?: string }>(items: readonly T[] | undefined): T[] |
 export function sortedPage(page: GraphPage): GraphPage {
   const { data } = page;
   const laneMembers = (members: readonly string[]) => (page.notation === 'kanban' ? [...members] : [...members].sort());
+  // Both roles' fields, as a page read from untyped data may hold either.
   const containers = byId(data.containers)?.map((c) => ({
     ...c,
     ...(c.members !== undefined ? { members: [...c.members].sort() } : {}),
     ...(c.lanes !== undefined ? { lanes: c.lanes.map((l) => ({ ...l, ...(l.members ? { members: laneMembers(l.members) } : {}) })) } : {}),
-  }));
+  }) as DataContainer);
   const clusters = byId(data.clusters)?.map((c) => ({ ...c, members: [...c.members].sort() }));
   return {
     ...page,
