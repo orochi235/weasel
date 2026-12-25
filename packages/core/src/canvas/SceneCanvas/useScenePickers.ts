@@ -208,7 +208,10 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
   const wiredPickBest = useMemo(() => {
     return (world: WorldPoint, view?: PickView | null): string | null => {
       const ids = wiredHitBody(world, view);
-      return topmostOf(ids, adapter as unknown as TopmostTree);
+      // The hit's order is the view's paint order, layer ranks included: once a child beats its own ancestor, it
+      // decides, and the adapter's depth is not asked again.
+      const tree = adapter as unknown as TopmostTree;
+      return topmostOf(ids, { getParent: (id) => tree.getParent(id) });
     };
   }, [wiredHitBody, adapter]);
 

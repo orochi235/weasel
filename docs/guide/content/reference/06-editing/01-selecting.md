@@ -52,8 +52,8 @@ only where the option is omitted. The `create…` forms read both thunks at ever
 component's life, reading the latest `adapter` and `options` without rebuilding the tool.
 
 `SelectAdapter` is `MoveAdapter & AreaSelectAdapter & LayerEnumerableAdapter` (core's adapter slices,
-[§3.18](../03-the-scene/18-the-adapter.md)). The tool reads `getParent`, `getNode`, and the z order `topmostOf`
-uses.
+[§3.18](../03-the-scene/18-the-adapter.md)). The tool reads `getParent` and `getNode`; the z order is the one
+`pickEvery` returns its hits in.
 
 | Tool field | Value |
 |---|---|
@@ -104,8 +104,9 @@ prop `selectTool` declares no such field.
 that follows starts from the updated selection. It does not consume the gesture: the same press goes on to open a
 drag or make a click. In order:
 
-1. **The hit.** `pickBest(world, alt, selection, viewId?)` when given, else `topmostOf` the ids `pickEvery`
-   returns, else the first of them. With no hit, nothing changes and any click a previous press held back is
+1. **The hit.** `pickBest(world, alt, selection, viewId?)` when given, else the last of the ids `pickEvery`
+   returns once any ancestor of another hit is dropped (`topmostOf` over the tree alone): their order is the
+   view's paint order, layer ranks included, and the adapter's depth is not asked again. With no hit, nothing changes and any click a previous press held back is
    dropped.
 2. **The target.** `pressTarget(tree, hit, entered)`: the outermost group above the hit below the entered group
    ([§3.3](../03-the-scene/03-the-tree.md#entering-a-group)).

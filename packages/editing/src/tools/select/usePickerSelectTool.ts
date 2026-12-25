@@ -17,9 +17,10 @@ import type {} from '@weasel-js/core';
  *  click chooses among them. */
 export interface UseSelectToolOptions<TPose> {
   /** Return ids of all objects whose painted body covers `world`, bottom
-   *  first. The tool collapses parent/child overlap via `topmostOf`, which
-   *  ranks the rest by the adapter's `compareZ` or `getZIndex`; an adapter
-   *  with neither takes the last id as topmost. `usePickerSelectTool` needs
+   *  first, in the order the view paints them. The tool collapses parent/child
+   *  overlap via `topmostOf` and takes the last id left: the order given
+   *  decides, and the adapter's `compareZ` or `getZIndex` is not asked, so a
+   *  view that reorders layers is picked as it paints. `usePickerSelectTool` needs
    *  it; `useSelectTool`, when omitted, walks the adapter's tree testing each
    *  leaf's pose box, or its painted silhouette under `leafPicking: 'silhouette'`. `viewId` is the view the press
    *  landed in, where the host routes views. */
@@ -222,7 +223,10 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
     if (opts.pickBest) return opts.pickBest(world, alt, sel, ...routed(viewId));
     const ids = opts.pickEvery(world, ...routed(viewId));
     if (ids.length === 0) return null;
-    return topmostOf(ids, adapter()) ?? ids[0];
+    // `pickEvery`'s order is the view's paint order, layer ranks included: it decides, once a child has beaten its
+    // own ancestor, and the adapter's own depth is not asked again.
+    const tree = adapter();
+    return topmostOf(ids, { getParent: (id) => tree.getParent(id) }) ?? ids[ids.length - 1]!;
   };
 
   const extendLocked = () => options().extendClickLocked?.() === true;
