@@ -52,6 +52,7 @@ describe('the kit op factories through the engine entry', () => {
     expect(back.layoutOf(C)).toBeNull();
     back.redo();
     expect(back.layoutOf(C)).toBe(stack);
-    expect(back.get(asNodeId('b'))!.pose).toMatchObject({ x: 100, y: 100 });
+    // Laid out again: the stack's 50 × 10 slot, not the 5 × 5 it was added at.
+    expect(back.get(asNodeId('b'))!.pose).toMatchObject({ width: 50, height: 10 });
   });
 });
