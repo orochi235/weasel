@@ -320,7 +320,8 @@ function EditableReadout({ named, value, values, keys, samples, stops = [], disp
   const text = (n: number) => (format ? nodeText(format(n)) : qty(n, display, locale).text);
   const read = reader(accepts, display, locale.locale);
   const readOffset = offsetReader(accepts, display, locale.locale);
-  const offset = (typed: string) => offsetIn(typed, readOffset);
+  // The box writes a typed minus as `−`, so `−=` is read as the `-=` it was typed as.
+  const offset = (typed: string) => offsetIn(typed.replace(/^(\s*)−=/, '$1-='), readOffset);
   // An offset with no `onOffset` to take it moves the value; else the text is a value, held to its bounds.
   const readValue = (typed: string) => {
     const by = offset(typed);
