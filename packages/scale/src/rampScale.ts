@@ -18,14 +18,18 @@ export interface RampScale<T> {
   readonly kind: 'ramp';
   /** The domain as `scale` laid it, so a `nice` one is already widened. */
   readonly domain: readonly [number, number];
-  /** What the ramp holds at `value`'s place, and at its start for `NaN`. */
+  /** What the ramp holds at `value`'s place. For `NaN`, what it holds at its start, or at its middle where the domain is
+   *  one value. */
   map(value: number): T;
-  /** `value`'s place along the ramp, 0..1: where a legend puts its tick. `NaN` for `NaN`. */
+  /** `value`'s place along the ramp, 0..1: where a legend puts its tick. `NaN` for `NaN`, but 0.5 for
+   *  anything where the domain is one value. */
   position(value: number): number;
   /** The values a legend marks, about `count` of them. */
   ticks(count?: number): number[];
-  /** `value` as a legend's label reads it. */
+  /** `value` as a legend's label reads it, among the ticks `ticks()` gives. */
   format(value: number): string;
+  /** A formatter for the ticks `ticks(count)` gives, at the precision they need: `format` for a scale without one. */
+  tickFormat(count?: number): (value: number) => string;
 }
 
 /**
@@ -51,5 +55,6 @@ export function rampScale<T>(opts: RampScaleOptions<T>): RampScale<T> {
     position,
     ticks: (count) => scale.ticks(count),
     format: (value) => scale.format(value),
+    tickFormat: (count) => scale.tickFormat?.(count) ?? ((value) => scale.format(value)),
   };
 }

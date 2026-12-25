@@ -63,6 +63,17 @@ describe('rampScale', () => {
     expect(places.filter((t) => !(t >= 0 && t <= 1))).toEqual([]);
   });
 
+  it('labels any count of ticks apart, at the precision they need', () => {
+    const s = rampScale({ domain: [0, 1], sample: place });
+    expect(s.ticks(20).map(s.tickFormat(20)).slice(0, 4)).toEqual(['0', '0.05', '0.1', '0.15']);
+    expect(s.tickFormat()(0.2)).toBe(s.format(0.2));
+  });
+
+  it('labels every count with the format of a scale that has only that', () => {
+    const percent: ContinuousScaleFactory = (o) => ({ ...linearScale(o), format: (v) => `${v * 100}%`, tickFormat: undefined });
+    expect(rampScale({ domain: [0, 1], scale: percent, sample: place }).tickFormat(20)(0.5)).toBe('50%');
+  });
+
   it("ticks and labels as its scale does, over the scale's own domain", () => {
     const log = rampScale({ domain: [1, 1000], scale: logScale, sample: place });
     expect(log.ticks()).toEqual(logScale({ domain: [1, 1000], range: [0, 1] }).ticks());
