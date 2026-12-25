@@ -8323,3 +8323,11 @@ Calls the lanes made without a ruling:
   step apart, and a region keeps its span; the start where none is. No emitted value ever lies in a stretch a bound
   forbids, and a request beyond such a stretch may land beyond it, as strict drags already do (ui.components.Slider.geometry
   D25, D42, D35, D39, D40, D37, D28).
+
+## Audit scour fix 1767 (2026-12-25): the render worker
+
+- 2026-12-25 (the ruling's direction, scour fix 1767): a worker frame whose scene delta is refused holds every
+  animator call from its first `play` on, folded, until a frame whose scene lands; calls ahead of that play steer runs
+  that already exist and go at once, so a scene refused every time cannot stop a cancel. A refused size, override or
+  scroll holds nothing. Running the play on the older scene was the alternative; it breaks "a program plays on the
+  scene the page showed when it asked" (core.canvas.renderWorker D30).

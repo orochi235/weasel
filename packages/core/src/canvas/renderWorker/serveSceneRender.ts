@@ -25,6 +25,7 @@ import { onDemand } from '../onDemand';
 import type { AnimationOp, FrameInputs, FromWorker, ToWorker } from './protocol';
 import { createSceneMirror, type SceneMirror, type SceneMirrorOptions } from './sceneMirror';
 import { createWorkerAnimations, type WorkerAnimation } from './workerAnimations';
+import { foldAnimationOp } from './foldAnimationOp';
 import { loadFromPage } from './workerImages';
 import { createSceneSampler, type SampledFrame, type SceneSampler } from './sampleScene';
 
@@ -117,18 +118,19 @@ function openPainting(
 }
 
 /** Bring the worker's copy and `painting` to what `msg` carries. Each input that fails is skipped
- *  and the rest still land; returns what each failure threw. */
+ *  and the rest still land; returns what each failure threw, and whether the scene's was among them. */
 function takeInputs(
   msg: Extract<ToWorker, { type: 'frame' }>, mirror: SceneMirror, alphas: Map<string, number>, painting: Painting,
-): unknown[] {
+): { errors: unknown[]; sceneRefused: boolean } {
   const errors: unknown[] = [];
-  const step = (fn: () => void) => {
-    try { fn(); } catch (e) { errors.push(e); }
+  const step = (fn: () => void): boolean => {
+    try { fn(); return true; } catch (e) { errors.push(e); return false; }
   };
+  let sceneRefused = false;
   if (msg.scene) {
     const delta = msg.scene;
     if (delta.reset) alphas.clear();
-    step(() => mirror.apply(delta));
+    sceneRefused = !step(() => mirror.apply(delta));
   }
   if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!, msg.proposed));
   if (msg.scroll) step(() => mirror.setScroll(msg.scroll!));
@@ -150,7 +152,7 @@ function takeInputs(
     painting.size = size;
     step(() => painting.renderer.resize(size));
   }
-  return errors;
+  return { errors, sceneRefused };
 }
 
 /** Draw `scene` under `view` into `painting`, its tiled layers from tiles. Answers whether those, or a change of rung under
@@ -202,7 +204,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   let retried = false;
   /** Whether the last frame whose inputs failed to land has had its retry. */
   let refusedRetried = false;
-  /** Animator calls that arrived before the scene loaded, run once it has. */
+  /** Animator calls that arrived before the scene they play on landed, run once it has. */
   const held: AnimationOp[] = [];
   const skips = createLodSkipsDiff();
   const sampler = createSceneSampler();
@@ -211,14 +213,14 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
    *  counts the frame lost and sends everything next. */
   const frame = (msg: Extract<ToWorker, { type: 'frame' }>): boolean => {
     if (!painting) return true;
-    const errors = takeInputs(msg, mirror, alphas, painting);
+    const { errors, sceneRefused } = takeInputs(msg, mirror, alphas, painting);
     const landed = errors.length === 0;
     if (landed) refusedRetried = false;
     else if (!refusedRetried) { refusedRetried = true; dirty(); }
     const { scene } = mirror;
     animations.at(msg.at, msg.resumed === true);
-    if (msg.animations) held.push(...msg.animations);
-    const failed = scene && held.length > 0 ? animations.run(held.splice(0), scene) : [];
+    for (const op of msg.animations ?? []) foldAnimationOp(held, op);
+    const failed = scene && held.length > 0 ? animations.run(takeRunnable(held, sceneRefused), scene) : [];
     animations.advance();
     try {
       paint(scene);
@@ -308,6 +310,16 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     painting?.renderer.dispose();
     painting = null;
   };
+}
+
+/** The calls of `held` to run now, taken out of it. A `play` goes after the scene changes its
+ *  frame carries, so a program plays on the scene the page showed when it asked: while that scene
+ *  was refused, every call from the first `play` on waits for a frame whose scene lands (the page
+ *  sends the whole scene next). Calls ahead of it steer runs that exist already, and go now. */
+function takeRunnable(held: AnimationOp[], sceneRefused: boolean): AnimationOp[] {
+  if (!sceneRefused) return held.splice(0);
+  const at = held.findIndex((op) => op.op === 'play');
+  return held.splice(0, at < 0 ? held.length : at);
 }
 
 /** What tells the page that `msg` failed, where it waits on an answer. */

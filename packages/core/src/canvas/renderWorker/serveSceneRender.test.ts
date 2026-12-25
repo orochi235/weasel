@@ -183,10 +183,33 @@ describe('hostSceneRender', () => {
     expect(out).toContainEqual({ type: 'drawn', id: 2, lost: true });
     expect(out.filter((m) => m.type === 'error')).toHaveLength(1);
     expect(resize).toHaveBeenCalledWith({ width: 30, height: 30, dpr: 1 });
-    expect(played).toHaveBeenCalledTimes(1);
+    // The play waits for the scene it was asked on.
+    expect(played).not.toHaveBeenCalled();
     expect(out.filter((m) => m.type === 'dirty')).toHaveLength(1);
     bad(3);
     expect(out.filter((m) => m.type === 'dirty')).toHaveLength(1);
+    expect(played).not.toHaveBeenCalled();
+    frame();
+    expect(played).toHaveBeenCalledTimes(2);
+  });
+
+  it('holds a play on a refused scene, but runs the steering queued ahead of it at once', () => {
+    const seen: string[] = [];
+    const { send, frame } = host({
+      spin: ({ animator, scene }) => {
+        seen.push(scene.get(asNodeId('a')) ? 'a' : 'none');
+        return animator.tween({ from: 0, to: 1, ms: 1000, onTick: () => {}, onCancel: () => seen.push('canceled') });
+      },
+    });
+    frame({ animations: [{ op: 'play', id: 1, key: 'spin' }] });
+    send({
+      type: 'frame', id: 50, at: { time: 0 },
+      scene: { nodes: [{ id: 'b', kind: 'mark', layer: 'nowhere', pose: {}, data: {} } as never], order: ['a', 'b'] },
+      animations: [{ op: 'cancel', id: 1 }, { op: 'play', id: 2, key: 'spin' }],
+    });
+    expect(seen).toEqual(['a', 'canceled']);
+    frame();
+    expect(seen).toEqual(['a', 'canceled', 'a']);
   });
 
   it('stops hearing the realm and lets go of its renderer once stopped', () => {
