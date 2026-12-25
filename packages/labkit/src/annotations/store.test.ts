@@ -13,7 +13,7 @@ function makeStore() {
   return createMarkStore({ targets: () => TARGETS });
 }
 
-const RING: AnnotationInit = {
+const RING = {
   target: 'naive',
   kind: 'rect',
   frac: { x: 0.3322, y: 0.3581, width: 0.02, height: 0.0861 },
@@ -21,7 +21,7 @@ const RING: AnnotationInit = {
   status: 'open',
   tags: ['geometry'],
   meta: { engines: ['naive'] },
-};
+} satisfies AnnotationInit;
 
 describe('the annotation store', () => {
   it('round-trips every field through add and get', () => {
@@ -443,13 +443,13 @@ const expectNear = (got: readonly FracPoint[], want: readonly FracPoint[]) => {
 };
 
 describe('a moved mark', () => {
-  const POINT: AnnotationInit = {
+  const POINT = {
     target: 'naive',
     kind: 'point',
     frac: { x: 0.25, y: 0.5, width: 0, height: 0 },
     points: [{ x: 0.25, y: 0.5 }],
-  };
-  const LINE: AnnotationInit = {
+  } satisfies AnnotationInit;
+  const LINE = {
     target: 'naive',
     kind: 'line',
     frac: { x: 0.1, y: 0.2, width: 0.5, height: 0.4 },
@@ -457,7 +457,7 @@ describe('a moved mark', () => {
       { x: 0.1, y: 0.6 },
       { x: 0.6, y: 0.2 },
     ],
-  };
+  } satisfies AnnotationInit;
 
   it('draws a point where the store hit-tests it after update moves it', () => {
     const store = makeStore();
@@ -645,11 +645,11 @@ describe('a mark on a long target', () => {
 });
 
 describe('a target with no content box', () => {
-  const RECT: AnnotationInit = {
+  const RECT = {
     target: 'naive',
     kind: 'rect',
     frac: { x: 0.25, y: 0.5, width: 0.25, height: 0.25 },
-  };
+  } satisfies AnnotationInit;
 
   it('reads its marks where they were once the instrument stops declaring it', () => {
     let targets: AnnotationTargetInfo[] = TARGETS;
@@ -788,5 +788,36 @@ describe('a mark restored onto a target the instrument no longer declares', () =
     expect(() =>
       revived.add({ target: 'nowhere', kind: 'rect', frac: { x: 0, y: 0, width: 0.1, height: 0.1 } }),
     ).toThrow(/content box/);
+  });
+});
+
+describe('style fields a kind does not draw', () => {
+  const at = { x: 0.1, y: 0.1, width: 0.2, height: 0.2 };
+
+  it('are refused by the compiler on a new mark, and dropped at run time for a caller it did not see', () => {
+    const store = makeStore();
+    // @ts-expect-error a point's ring is sized on screen: it takes no width.
+    const point = store.add({ target: 'naive', kind: 'point', frac: at, width: 8 });
+    // @ts-expect-error a rectangle sets no text.
+    const rect = store.add({ target: 'naive', kind: 'rect', frac: at, fontSize: 24, width: 3 });
+    // @ts-expect-error a text mark draws no line.
+    const text = store.add({ target: 'naive', kind: 'text', frac: at, width: 3, fontSize: 20 });
+    expect(store.get(point)).not.toHaveProperty('width');
+    expect(store.get(rect)).not.toHaveProperty('fontSize');
+    expect(store.get(rect)?.width).toBe(3);
+    expect(store.get(text)).not.toHaveProperty('width');
+    expect(store.get(text)?.fontSize).toBe(20);
+  });
+
+  it('are dropped from an update, which writes nothing when nothing is left', () => {
+    const store = makeStore();
+    const id = store.add({ target: 'naive', kind: 'rect', frac: at, color: '#00f' });
+    const before = store.openScene('naive').historyEntries().length;
+    store.update(id, { fontSize: 30 });
+    expect(store.get(id)).not.toHaveProperty('fontSize');
+    expect(store.openScene('naive').historyEntries()).toHaveLength(before);
+    store.update(id, { fontSize: 30, color: '#0f0' });
+    expect(store.get(id)?.color).toBe('#0f0');
+    expect(store.get(id)).not.toHaveProperty('fontSize');
   });
 });

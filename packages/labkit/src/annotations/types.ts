@@ -79,10 +79,9 @@ export interface Annotation extends Omit<AnnotationData, 'shape'> {
   points?: readonly FracPoint[];
 }
 
-/** A new mark, before the store gives it an id and dates it. */
-export interface AnnotationInit {
+/** What every new mark takes, whatever its kind. */
+export interface AnnotationInitBase {
   target: string;
-  kind: AnnotationKind;
   frac: FracRect;
   /** In the target's content box. Stored relative to `frac`, so they should
    *  lie inside it; a point takes its position from `frac` alone. */
@@ -91,10 +90,23 @@ export interface AnnotationInit {
   status?: string;
   tags?: readonly string[];
   meta?: unknown;
-  width?: number;
+  /** CSS color; every kind draws in one. */
   color?: string;
-  fontSize?: number;
 }
+
+/**
+ * A new mark, before the store gives it an id and dates it. Its style fields are the ones its kind draws with: `width`
+ * on a kind drawn as a line, `fontSize` on text, and neither on a point, whose ring is sized on screen. `add` drops a
+ * field the kind does not draw, for a caller the compiler did not see.
+ */
+export type AnnotationInit =
+  | (AnnotationInitBase & {
+      kind: 'stroke' | 'line' | 'arrow' | 'rect' | 'ellipse';
+      width?: number;
+      fontSize?: never;
+    })
+  | (AnnotationInitBase & { kind: 'text'; fontSize?: number; width?: never })
+  | (AnnotationInitBase & { kind: 'point'; width?: never; fontSize?: never });
 
 /** Filters, ANDed. A mark matches `tags` when it carries every tag listed. */
 export interface AnnotationQuery {
