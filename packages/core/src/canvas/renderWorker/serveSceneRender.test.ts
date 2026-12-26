@@ -350,4 +350,46 @@ describe('hostSceneRender', () => {
     send({ type: 'frame', id: 40, at: { time: 0 }, scene: { reset: refused as never } });
     expect(render.mock.calls.at(-1)![0]).toEqual(dimmed);
   });
+
+  it('reads nothing of a canvas a resize emptied, a lost context holds, or a restored one shows before its repaint', async () => {
+    vi.stubGlobal('createImageBitmap', async () => ({ close() {} }) as unknown as ImageBitmap);
+    const renderIds = vi.spyOn(WeaselRenderer.prototype, 'renderIds').mockImplementation(() => ({ data: new Uint32Array(1) }) as never);
+    const { send, frame, out, canvas } = host();
+    Object.assign(canvas, { width: 20, height: 20 });
+    let asked = 100;
+    /** Each read of the canvas, answered: whether it found the frame. */
+    const reads = async () => {
+      const ids = ++asked, color = ++asked, shot = ++asked;
+      send({ type: 'readIds', id: ids, rect: { x: 0, y: 0, width: 2, height: 2 } });
+      send({ type: 'sample', id: color, point: { x: 1, y: 1 } });
+      send({ type: 'snapshot', id: shot });
+      await new Promise((r) => setTimeout(r, 0));
+      const answer = (id: number) => out.find((m) => 'id' in m && m.id === id && m.type !== 'drawn');
+      return {
+        ids: (answer(ids) as { ids: unknown }).ids !== null,
+        color: (answer(color) as { rgba: unknown }).rgba !== null,
+        snapshot: (answer(shot) as { bitmap: unknown }).bitmap !== null,
+      };
+    };
+    const none = { ids: false, color: false, snapshot: false };
+    frame();
+    expect((await reads()).ids).toBe(true);
+    const render = vi.spyOn(WeaselRenderer.prototype, 'render').mockImplementationOnce(() => { throw new Error('bad node'); });
+    frame({ size: { width: 30, height: 30, dpr: 1 } });
+    renderIds.mockClear();
+    expect(await reads()).toEqual(none);
+    expect(renderIds).not.toHaveBeenCalled();
+    render.mockRestore();
+    frame();
+    expect((await reads()).ids).toBe(true);
+    const lost = vi.spyOn(WeaselRenderer.prototype, 'isContextLost').mockReturnValue(true);
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    expect(await reads()).toEqual(none);
+    lost.mockReturnValue(false);
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    expect(await reads()).toEqual(none);
+    frame();
+    expect((await reads()).ids).toBe(true);
+    vi.unstubAllGlobals();
+  });
 });

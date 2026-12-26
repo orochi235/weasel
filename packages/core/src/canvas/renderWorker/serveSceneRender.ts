@@ -24,7 +24,7 @@ import { createWorkerAnimations, type WorkerAnimation } from './workerAnimations
 import { foldAnimationOp } from './foldAnimationOp';
 import { loadFromPage } from './workerImages';
 import { createSceneSampler } from './sampleScene';
-import { paintNow, readFrameIds, sampleFrame, type FrameHow, type Painting } from './paintedFrame';
+import { paintNow, readFrameIds, sampleFrame, shownFrame, type FrameHow, type Painting } from './paintedFrame';
 
 /** How a render worker paints. Everything here is code, so it is the worker module's to give:
  *  a function cannot cross from the page. */
@@ -82,7 +82,7 @@ function openRenderer(
  *  fatal, when it cannot open a context on it. */
 function openPainting(
   msg: Extract<ToWorker, { type: 'init' }>, options: SceneRenderServeOptions,
-  post: (msg: FromWorker) => void, dirty: () => void,
+  post: (msg: FromWorker) => void, dirty: () => void, contextLost: () => void,
 ): Painting | null {
   let renderer: WeaselRenderer;
   try {
@@ -91,6 +91,7 @@ function openPainting(
     post({ type: 'error', message: e instanceof Error ? e.message : String(e), fatal: true });
     return null;
   }
+  msg.canvas.addEventListener('webglcontextlost', contextLost);
   msg.canvas.addEventListener('webglcontextrestored', dirty);
   post({ type: 'ready' });
   return {
@@ -155,6 +156,8 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     else port.postMessage(msg);
   };
   const dirty = () => post({ type: 'dirty' });
+  // The pixels went with the context: until a paint completes, nothing the canvas shows answers for the last frame.
+  const contextLost = () => { if (painting) painting.cleared = true; };
   const report = (e: unknown) => post({ type: 'error', message: e instanceof Error ? e.message : String(e) });
   const animations = createWorkerAnimations(options.animations ?? {}, dirty);
   const images = loadFromPage(post);
@@ -208,7 +211,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   const receive = (msg: ToWorker): void => {
     switch (msg.type) {
       case 'init':
-        painting = openPainting(msg, options, post, dirty);
+        painting = openPainting(msg, options, post, dirty, contextLost);
         return;
       case 'frame': {
         const { landed, painted } = frame(msg);
@@ -258,6 +261,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     for (const off of offs) off();
     images.dispose();
     sampler.dispose();
+    painting?.canvas.removeEventListener('webglcontextlost', contextLost);
     painting?.canvas.removeEventListener('webglcontextrestored', dirty);
     painting?.renderer.dispose();
     painting = null;
@@ -281,12 +285,12 @@ function noAnswerTo(msg: ToWorker): FromWorker | null {
   return msg.type === 'sample' ? { type: 'color', id: msg.id, rgba: null } : null;
 }
 
-/** Post what `painting`'s canvas shows, or `null` when it shows nothing or cannot be read: the page waits on it. Nothing
- *  shows before a frame has painted, nor once a resize emptied the canvas and no paint followed. */
+/** Post what `painting`'s canvas shows, or `null` when it shows nothing or cannot be read: the page waits on it. It
+ *  shows what {@link shownFrame} says it does. */
 async function answerSnapshot(
   painting: Painting | null, id: number, post: (msg: FromWorker, transfer?: Transferable[]) => void, stopped: () => boolean,
 ): Promise<void> {
-  const canvas = painting?.last && !painting.cleared ? painting.canvas : null;
+  const canvas = painting && shownFrame(painting) ? painting.canvas : null;
   const bitmap = !canvas || canvas.width === 0 || canvas.height === 0 ? null : await createImageBitmap(canvas).catch(() => null);
   // Nothing answers for a host stopped while the bitmap was made, and nothing else will close it.
   if (stopped()) return bitmap?.close();

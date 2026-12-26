@@ -23,7 +23,7 @@ export interface Painting {
   view: View | null;
   /** The last frame that painted, `null` before one has. */
   last: PaintedFrame | null;
-  /** A resize emptied the canvas since the last frame painted. */
+  /** A resize or a lost context emptied the canvas since the last frame painted. Only a paint that completes clears it. */
   cleared: boolean;
   tiles: SceneViewTiles;
   /** What this view drew each node as last frame. */
@@ -106,14 +106,24 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
   return (host?.owesFrame() ?? false) || painting.lodState.fading!();
 }
 
-/** The ids of the last frame that painted where `msg` asks: `null` once that frame cannot be drawn again. */
+/** The frame `painting`'s canvas shows: the last that painted, or `null` before one has, while the context is lost, or
+ *  once a resize or a context loss emptied the canvas and no paint has completed since. Every read of the canvas (a
+ *  snapshot, an id read, a color sample) answers for this frame or for nothing. */
+export function shownFrame(painting: Painting | null): PaintedFrame | null {
+  if (!painting?.last || painting.cleared || painting.renderer.isContextLost()) return null;
+  return painting.last;
+}
+
+/** The ids of the last frame that painted where `msg` asks: `null` when the canvas shows none, or a tiled frame
+ *  cannot be drawn again. */
 export function readFrameIds(painting: Painting | null, scene: AnyScene | null, how: FrameHow, msg: Extract<ToWorker, { type: 'readIds' }>): IdBuffer | null {
-  const last = painting?.last;
-  if (!painting || !last || painting.renderer.isContextLost()) return null;
-  let commands = last.commands ?? last.replayed;
+  const last = shownFrame(painting);
+  if (!painting || !last) return null;
+  // An untiled frame's commands are its own; a replay draws the scene again, which a frame since may have moved.
+  let commands = last.commands;
   if (!commands) {
     if (last.movedPast || !scene) return null;
-    commands = last.replayed = replayFrame(scene, last, painting.lodState, how, false);
+    commands = last.replayed ??= replayFrame(scene, last, painting.lodState, how, false);
   }
   return painting.renderer.renderIds(commands, viewToMat3(last.view), {
     rect: msg.rect, minAlpha: msg.minAlpha, ...(msg.exclude ? { exclude: new Set(msg.exclude) } : {}),
@@ -126,7 +136,7 @@ export function sampleFrame(
   painting: Painting | null, scene: AnyScene | null, sampler: SceneSampler,
   how: FrameHow & { alphaFor: (id: string) => number }, msg: Extract<ToWorker, { type: 'sample' }>,
 ): Uint8ClampedArray | null {
-  const last = painting?.last;
+  const last = shownFrame(painting);
   if (!painting || !last || last.movedPast || !scene) return null;
   const own = new Map(msg.alpha);
   const frameHow: FrameHow = { ...how, alphaFor: (id) => own.get(id) ?? how.alphaFor(id) };
