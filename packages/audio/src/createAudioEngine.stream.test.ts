@@ -410,6 +410,37 @@ describe('engine.stream', () => {
     expect(engine.activeVoices()).toBe(0);
   });
 
+  it('aborts the download of an element it made from a URL once playback ends, and only that element', async () => {
+    const made: FakeMediaElement[] = [];
+    vi.stubGlobal('Audio', function Audio() {
+      const el = createFakeMediaElement();
+      made.push(el);
+      return el;
+    });
+    const { engine, tick } = await harness();
+    const buffering = engine.stream('/a.mp3');
+    tick();
+    buffering.stop();
+    engine.stream('/b.mp3');
+    tick();
+    await flush();
+    made[1]!._fire('ended');
+    await flush();
+    expect(made.map((e) => [e.src, e._loads])).toEqual([['', 1], ['', 1]]);
+    // Stopped before it started: no element at all.
+    engine.stream('/c.mp3').stop();
+    tick();
+    expect(made).toHaveLength(2);
+    // The caller's element keeps its source.
+    const own = createFakeMediaElement('/own.ogg');
+    engine.stream(own as never).stop();
+    tick();
+    const later = engine.stream(own as never);
+    tick();
+    later.stop();
+    expect([own.src, own._loads]).toEqual(['/own.ogg', 0]);
+  });
+
   it('holds a fade through a suspension and ends it early only on a close', async () => {
     const { ctx, engine, sources, tick } = await harness();
     const el = createFakeMediaElement();
