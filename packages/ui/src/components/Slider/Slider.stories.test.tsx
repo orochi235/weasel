@@ -7,7 +7,8 @@ import { stubRect } from './testing/stubRect';
 let updateArgs: (patch: { thumbCount: number }) => void = () => {};
 vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [{}, (patch: { thumbCount: number }) => updateArgs(patch)] }));
 
-const { default: meta, ActiveRangeHatch, EndlessEnd, Pair, Playground, RegionsOnALogScale, Single } = await import('./Slider.stories');
+const stories = await import('./Slider.stories');
+const { default: meta, ActiveRangeHatch, EndlessEnd, Pair, Playground, RegionsOnALogScale, Single } = stories;
 
 /** The Playground with its thumb count held as forge would hold the arg, and other args as its controls set them. */
 function PlaygroundHost(controls: Record<string, unknown> = {}) {
@@ -161,5 +162,25 @@ describe('Slider RegionsOnALogScale story', () => {
     expect(a).toBeGreaterThan(200);
     expect(b).toBeGreaterThan(a!);
     expect(b).toBeLessThan(1000);
+  });
+});
+
+describe('Slider stories, the controls each shows', () => {
+  const hidden = (story: { argTypes?: unknown }, name: string) =>
+    (story.argTypes as Record<string, { table?: { disable?: boolean } }> | undefined)?.[name]?.table?.disable === true;
+
+  it('gives the Thumb count control and its arg to the Playground alone', () => {
+    expect(meta.args).not.toHaveProperty('thumbCount');
+    expect(meta.argTypes).not.toHaveProperty('thumbCount');
+    expect(Playground.args).toHaveProperty('thumbCount', 3);
+    expect(Playground.argTypes).toHaveProperty('thumbCount');
+  });
+
+  it('hides Thumb fit in ThumbFit, which shows both settings', () => {
+    expect(hidden(stories.ThumbFit, 'thumbFit')).toBe(true);
+  });
+
+  it.each(['HueGradientTrack', 'ActiveRangeHatch', 'NotchedThumbs'] as const)('hides Thumb shape in %s, whose thumbs each name a shape', (name) => {
+    expect(hidden(stories[name], 'thumbShape')).toBe(true);
   });
 });

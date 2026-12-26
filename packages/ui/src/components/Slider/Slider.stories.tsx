@@ -24,8 +24,6 @@ const meta: Meta<typeof Slider> = {
     readoutPlacement: 'inline-after',
     allowShiftAll: false,
     'aria-label': 'slider',
-    // Custom (non-Slider) arg consumed by the Playground story.
-    thumbCount: 3,
   } as never,
   argTypes: {
     min: { control: { type: 'number' } },
@@ -56,11 +54,6 @@ const meta: Meta<typeof Slider> = {
     renderRegion: { table: { disable: true } },
     scale: { table: { disable: true } },
     className: { table: { disable: true } },
-    thumbCount: {
-      name: 'Thumb count',
-      description: 'Playground-only: how many thumbs the slider starts with.',
-      control: { type: 'range', min: 1, max: 8, step: 1 },
-    },
   } as never,
 };
 
@@ -150,6 +143,9 @@ export const StopsWithoutMarks: Story = {
   render: (args) => <Wrapper {...args} initial={[{ value: 0.32 }]} />,
 };
 
+/** Hides the Thumb shape control where every thumb names its own shape, which wins over it. */
+const OWN_SHAPES = { thumbShape: { table: { disable: true } } } as never;
+
 const RATE_STOPS = [0.25, 0.5, 1, 2, 4].map(r => ({ value: r, label: `${r}×` }));
 
 /** Evenly spaced, labeled rate stops that attract without confining: the
@@ -227,6 +223,7 @@ export const TrackClickMovesNearest: Story = {
 
 export const HueGradientTrack: Story = {
   args: { step: 0.001, trackHeight: 20 },
+  argTypes: OWN_SHAPES,
   render: (args) => (
     <Wrapper
       {...args}
@@ -245,6 +242,8 @@ export const HueGradientTrack: Story = {
  *  the ramp edge to edge and hangs an end thumb half over it. */
 export const ThumbFit: Story = {
   args: { step: 0.001, trackHeight: 20, readoutPlacement: 'none' },
+  // Both settings are always shown, one per slider.
+  argTypes: { thumbFit: { table: { disable: true } } } as never,
   render: (args) => {
     const hue = paintGradientTrack({ gradient: (t) => oklchDegToHex(0.7, 0.18, t * 360), samples: 24 });
     const ends: Thumb[] = [{ value: 0 }, { value: 0.5 }, { value: 1 }];
@@ -279,6 +278,7 @@ function ActiveRangeHatchStory({ args }: { args: Omit<Parameters<typeof Slider>[
 
 export const ActiveRangeHatch: Story = {
   args: { step: 0.001, trackHeight: 20, constraint: 'ordered' },
+  argTypes: OWN_SHAPES,
   render: (args) => <ActiveRangeHatchStory args={args} />,
 };
 
@@ -319,6 +319,7 @@ export const RegionsOnALogScale: Story = {
 };
 
 export const NotchedThumbs: Story = {
+  argTypes: OWN_SHAPES,
   render: (args) => (
     <Wrapper
       {...args}
@@ -433,7 +434,15 @@ function PlaygroundView({
 }
 
 export const Playground: Story = {
-  args: { trackHeight: 12, readoutPlacement: 'below-thumb' } as never,
+  // `thumbCount` is the Playground's own arg, not a Slider prop.
+  args: { trackHeight: 12, readoutPlacement: 'below-thumb', thumbCount: 3 } as never,
+  argTypes: {
+    thumbCount: {
+      name: 'Thumb count',
+      description: 'How many thumbs the slider starts with.',
+      control: { type: 'range', min: 1, max: 8, step: 1 },
+    },
+  } as never,
   render: (args) => {
     const [, updateArgs] = useArgs();
     const { thumbCount, ...sliderArgs } = args as unknown as { thumbCount: number } & Omit<
