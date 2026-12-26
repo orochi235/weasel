@@ -27,9 +27,10 @@ function bandEnds(run: TrackRun): [number, number] {
  * collapses to a point, the band takes the first color up to it and the last after it.
  *
  * Where pieces meet at a corner, butt ends alone would leave the miter's outer wedge bare and lay the inner overlap
- * twice. There the band is drawn in legs, corner to corner, each masked to the band's own stroke so its join decides
- * coverage, and the legs part along each corner's bisector: each leg gives up the far side and fills its own side's
- * wedge past its butt end.
+ * twice. There the band is drawn in legs, corner to corner, parted along each corner's bisector: each leg gives up the
+ * far side of it, and fills its own side's wedge past its butt end as far as the band's own stroke, whose join so
+ * decides the corner's coverage. Each side is cut by a mask rather than a clip path, whose edges Chrome does not
+ * antialias to add up with the other side's.
  */
 export function GradientCurve({ ctx, gradient, samples, breaks, active, hatch }: {
   ctx: TrackCtx;
@@ -69,9 +70,14 @@ export function GradientCurve({ ctx, gradient, samples, breaks, active, hatch }:
         )}
         {legs?.clips.map((c) => <clipPath key={c.id} id={c.id}><polygon points={c.points} /></clipPath>)}
         {legs?.legs.map((leg) => (
-          <mask key={leg.mask} id={leg.mask} maskUnits="userSpaceOnUse" x={-MASK_FAR} y={-MASK_FAR} width={2 * MASK_FAR} height={2 * MASK_FAR}>
-            <path className={`${s.stroke} ${s.maskBand}`} d={bandD!} />
+          <mask key={leg.mask} id={leg.mask} {...FAR_MASK}>
+            <rect className={s.maskAll} x={-MASK_FAR} y={-MASK_FAR} width={2 * MASK_FAR} height={2 * MASK_FAR} />
             {leg.cuts.map((c) => <path key={c.clip} className={`${s.dot} ${s.cut}`} d={c.d} style={{ strokeWidth: c.width }} clipPath={`url(#${c.clip})`} />)}
+          </mask>
+        ))}
+        {legs?.fills.map((f) => (
+          <mask key={f.clip} id={`${f.clip}m`} {...FAR_MASK}>
+            <g clipPath={`url(#${f.clip})`}><path className={`${s.stroke} ${s.maskBand}`} d={bandD!} /></g>
           </mask>
         ))}
       </defs>
@@ -81,11 +87,11 @@ export function GradientCurve({ ctx, gradient, samples, breaks, active, hatch }:
         {legs
           ? legs.legs.map((leg) => (
             <g key={leg.mask} className={s.piece} mask={`url(#${leg.mask})`}>
-              {leg.pieces.map((p, i) => <path key={i} className={`${s.stroke} ${s.wide} ${s.piece}`} d={p.d} stroke={p.stroke} />)}
-              {leg.fills.map((f) => <path key={f.clip} className={`${s.dot} ${s.piece}`} d={f.d} stroke={f.color} style={{ strokeWidth: f.width }} clipPath={`url(#${f.clip})`} />)}
+              {leg.pieces.map((p, i) => <path key={i} className={`${s.stroke} ${s.piece}`} d={p.d} stroke={p.stroke} />)}
             </g>
           ))
           : pieces.map((p, i) => <path key={i} className={`${s.stroke} ${s.piece}`} d={p.d} stroke={p.stroke} />)}
+        {legs?.fills.map((f) => <path key={f.clip} className={`${s.dot} ${s.piece}`} d={f.d} stroke={f.color} style={{ strokeWidth: f.width }} mask={`url(#${f.clip}m)`} />)}
       </g>
       {dimmed.map((d) => <path key={`h${d}`} className={s.stroke} d={d} stroke={`url(#${pattern})`} data-hatch="" />)}
       {dimmed.map((d) => <path key={`d${d}`} className={`${s.stroke} ${s.dim}`} d={d} strokeOpacity={hatch.dim / 100} data-dim="" />)}
@@ -239,6 +245,7 @@ function joinsOf(shape: TrackShape, pieces: readonly Piece[], bounds: readonly n
 
 /** How far out the leg masks reach, in px. */
 const MASK_FAR = 1e4;
+const FAR_MASK = { maskUnits: 'userSpaceOnUse', x: -MASK_FAR, y: -MASK_FAR, width: 2 * MASK_FAR, height: 2 * MASK_FAR } as const;
 /** How far from a corner a leg gives up the far side of its bisector, in band widths: far enough to take in the
  *  overlap of legs meeting at about 7 degrees. */
 const YIELD_REACH = 'var(--rp-band) * 8';
@@ -251,26 +258,26 @@ const dotWidth = (r: string, reach: number) =>
 
 interface Dot { d: string; width: string; clip: string }
 
-/** The band's pieces gathered into legs, each with its mask, the dots that cut its mask at its corners and the dots
- *  that fill its wedges, and the clip paths they use. */
+/** The band's pieces gathered into legs, each with its mask and the dots that cut it at its corners; the dots that
+ *  fill each leg's wedges; and the clip paths they use. */
 function legsOf(band: BandPaint, id: string) {
   const clips: { id: string; points: string }[] = [];
   const legs = Array.from({ length: band.bounds.length + 1 }, (_, i) => ({
     mask: `${id}m${i}`,
     pieces: band.pieces.filter((p) => legAt(band.bounds, (p.lo + p.hi) / 2) === i),
     cuts: [] as Dot[],
-    fills: [] as (Dot & { color: string })[],
   }));
+  const fills: (Dot & { color: string })[] = [];
   band.joins.forEach((join, j) => {
     const d = `M ${trimNumber(join.point.x, 4)} ${trimNumber(join.point.y, 4)} h 0`;
     join.sides.forEach((side, k) => {
       const [yields, wedge] = [`${id}j${j}y${k}`, `${id}j${j}w${k}`];
       clips.push({ id: yields, points: side.yields }, { id: wedge, points: side.wedge });
       legs[side.leg]!.cuts.push({ d, width: dotWidth(YIELD_REACH, join.reach), clip: yields });
-      legs[side.leg]!.fills.push({ d, width: dotWidth(FILL_REACH, join.reach), clip: wedge, color: side.color });
+      fills.push({ d, width: dotWidth(FILL_REACH, join.reach), clip: wedge, color: side.color });
     });
   });
-  return { clips, legs };
+  return { clips, legs, fills };
 }
 
 /** A band whose value span collapsed to one point: the first color from the band's reading start to it, the last

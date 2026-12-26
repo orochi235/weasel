@@ -237,14 +237,17 @@ describe('a curved gradient on a path that turns a corner', () => {
 
   it.each([2, 3])('draws a leg each side of the corner, masked to the band and parted at it, with %i samples', (samples) => {
     const masks = elbow(samples);
-    expect(masks).toHaveLength(2);
-    for (const m of masks) {
-      // The band's own stroke, less the far side of the bisector near the corner.
-      expect(m.querySelector('path')!.getAttribute('d')).toBe(trackShapeD(pathShape(pathFromD('M0 100 H100 V0'))!));
-      expect(m.querySelectorAll('path[clip-path]')).toHaveLength(1);
-      const leg = m.ownerDocument.querySelector(`g[mask="url(#${m.id})"]`)!;
-      // It fills its own side's wedge past its butt end.
-      expect(leg.querySelector('path[clip-path]')!.getAttribute('stroke')).toBe('#00f');
+    const doc = masks[0]!.ownerDocument;
+    const legs = masks.filter((m) => doc.querySelector(`g[mask="url(#${m.id})"]`));
+    expect(legs).toHaveLength(2);
+    // Each leg gives up the far side of the bisector near the corner.
+    for (const m of legs) expect(m.querySelectorAll('path[clip-path]')).toHaveLength(1);
+    // Each fills its own side's wedge past its butt end, as far as the band's own stroke.
+    const fills = [...doc.querySelectorAll('path[mask]')];
+    expect(fills.map((f) => f.getAttribute('stroke'))).toEqual(['#00f', '#00f']);
+    for (const f of fills) {
+      const m = doc.getElementById(f.getAttribute('mask')!.slice(5, -1))!;
+      expect(m.querySelector('g[clip-path] path')!.getAttribute('d')).toBe(trackShapeD(pathShape(pathFromD('M0 100 H100 V0'))!));
     }
   });
 
