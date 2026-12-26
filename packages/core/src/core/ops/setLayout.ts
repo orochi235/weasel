@@ -41,6 +41,9 @@ export interface SetLayoutArgs<TPose = unknown> {
   /** What the first apply's arrangement moved, as it was: the container's, its subtree's and its ancestors' stored
    *  poses that changed. Written by `apply`; what the inverse restores. */
   moved?: LaidOutPose[];
+  /** The same poses as the arrangement left them. Written by `apply`; a later apply, a redo, writes them back where
+   *  they differ, since a scene replaying its history does not arrange. */
+  laidOut?: LaidOutPose[];
 }
 
 /** The ids whose stored poses arranging `id` can move: it, its subtree, and its ancestors. Empty without tree reads. */
@@ -68,6 +71,7 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
   const { id, from, to, label, coalesceKey, restore } = args;
   const argsForSerial: SetLayoutArgs<TPose> = {
     id, from, to, label, coalesceKey, ...(restore ? { restore } : {}), ...(args.moved ? { moved: args.moved } : {}),
+    ...(args.laidOut ? { laidOut: args.laidOut } : {}),
   };
   return {
     name: 'setLayout',
@@ -88,10 +92,11 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
       const ids = arrangeable(a, id);
       const before = ids.map((nid) => ({ id: nid, pose: a.getNode!(nid)?.pose }));
       const setPose = a.setLayoutPose ?? a.setPose;
+      const writeBack = [...(restore ?? []), ...(argsForSerial.laidOut ?? [])];
       writeWithRollback((onRollback) => {
         a.setLayout(id, to);
         onRollback(() => a.setLayout(id, prior));
-        for (const r of restore ?? []) {
+        for (const r of writeBack) {
           const node = a.getNode?.(r.id);
           if (!setPose || (a.getNode && (!node || sameValue(node.pose, r.pose)))) continue;
           const was = node?.pose;
@@ -100,8 +105,13 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
         }
       });
       const moved = before.filter((b) => b.pose !== undefined && !sameValue(a.getNode!(b.id)?.pose, b.pose));
-      if (moved.length > 0) argsForSerial.moved = moved;
-      else delete argsForSerial.moved;
+      if (moved.length > 0) {
+        argsForSerial.moved = moved;
+        argsForSerial.laidOut = moved.map((m) => ({ id: m.id, pose: a.getNode!(m.id)?.pose }));
+      } else {
+        delete argsForSerial.moved;
+        delete argsForSerial.laidOut;
+      }
       if (!held) argsForSerial.from = prior !== null && typeof prior !== 'string' ? a.getLayoutKey?.(prior) ?? prior : prior;
       return held && moved.length === 0 ? false : undefined;
     },
