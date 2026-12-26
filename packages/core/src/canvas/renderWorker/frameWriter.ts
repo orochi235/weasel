@@ -128,7 +128,10 @@ export function createFrameWriter(): FrameWriter {
     }
     const alpha = alphaChanges(scene, inputs.alphaFor, alphas);
     if (alpha.length > 0) msg.alpha = alpha;
-    if (changed('view', view)) msg.view = view;
+    // By value: a page may move the camera by writing to the view object it passed before.
+    if (changed('view', `${view.x},${view.y},${view.scale.x},${view.scale.y}`)) {
+      msg.view = { x: view.x, y: view.y, scale: { x: view.scale.x, y: view.scale.y } };
+    }
     const dpr = resolveDpr(inputs.dpr);
     if (changed('size', `${width}x${height}@${dpr}`)) msg.size = { width, height, dpr };
     if (changed('layers', `${JSON.stringify(layerVisibility ?? null)}|${JSON.stringify(layerOrder ?? null)}`)) {

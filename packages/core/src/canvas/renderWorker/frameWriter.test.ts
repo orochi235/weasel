@@ -158,4 +158,17 @@ describe('a frame whose write throws', () => {
     sync();
     expect(copy().nodes.get(id('a'))?.data).toEqual({ fill: 'red' });
   });
+
+  it('sends a view the page moved by writing to the object it passed before', () => {
+    const page = createScene<D, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const writer = createFrameWriter();
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const write = () => writer.write({ scene: page as unknown as AnyScene, view, width: 10, height: 10, dpr: 1 });
+    expect(write().view).toEqual({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+    expect(write().view).toBeUndefined();
+    view.x = 5;
+    view.scale.y = 2;
+    expect(write().view).toEqual({ x: 5, y: 0, scale: { x: 1, y: 2 } });
+    expect(write().view).toBeUndefined();
+  });
 });
