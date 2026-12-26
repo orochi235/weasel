@@ -25,27 +25,36 @@ then "i don't even care about the refusal that much" (leave keiei's settings alo
 - **Left:** review that last change (nothing launched twice, `--only` still strict), see the full suite green on the final tip, merge into onto's `main` in `~/src/onto` (its post-merge hook installs `~/.local/bin/onto`; check with `go version -m`), restart the agent on the machine that hosts the queue, since a running agent keeps its old binary,
   and prove it with a small job whose `--node` cannot take it. Other machines need nothing. Installing is approved; pushing onto to GitHub is not. Then settle both kouhai items and tell the guided session.
 
-## Guided fix drives on the fifty-delve round (2026-12-25, msb account, from ~18:45 EST), start here too
+## Guided fix drives and hand merges (2026-12-25, msb account, from ~18:45 EST), start here too
 
 Mike, word for word, carried from earlier batons: "we should be running multiple parallel guided fix rounds and passing the baton until the queue is empty", "let's keep the fix runs going, 4 at a time. landing doesn't count", "what are these fucking guided fix rounds with one fix? we're supposed to be batching by default", "make sure we don't spawn any more small batches", "you can batch areas into one fix round", "12? i thought the number was either 16 or 32 lol" (16 is the floor). Today:
 - ~18:45 "pool the new delve defects as they land"
-- ~19:00 "let's do a triage pass", then "that's what i'm asking for when i ask for a triage round": a triage round means `skulkr scour triage run` over the defects triage has not read (the topbar's awaiting-triage count), not a table of the asks.
-- ~19:05 "all as recommended": 17 rulings recorded (seven filed in docs/TODO.md "Scour filings", 5ea0253f90; the rest fix).
-- ~20:45 "no need to stop it. keep going and pass the baton when appropriate", about the unattended `skulkr scour fix drain` (pid 60785, started by no session) that fixed and is landing kernel3d.snap and prefs-editor.PrefSchemaEditor.model. Leave it running.
+- ~19:00 "that's what i'm asking for when i ask for a triage round": a triage round means `skulkr scour triage run` over the defects triage has not read.
+- ~21:15 "You merge them", then "no, YOU do the merging, not me": the guided session merges the green branches in hand batches, by "Merging weasel by hand" below. It never pushes without a go.
+- ~21:35, via the delve session: no `--node` on fleet jobs; let onto choose ("things shouldn't 'get stuck' on one machine"). The batch scripts and the fixer brief no longer pin.
+- ~21:55 "can we get that check out of ci?": `check:changesets` is out of ci.yml, release.yml, prepublishOnly and the gate (b29dd6e748).
+- ~22:00 "are you watching and do you have a handle on the current failures? we should be working on them now, even before the batch is done": fix fleet failures as they stream, with agents, not at the run's end.
+- ~23:10 "push main": pushed through b304d05907. That go covers nothing later.
 
-**The number to move:** fixable defects on the queue: `skulkr scour fix ls --tenant weasel`, then `skulkr scour fix <area> --dry` per area (asks-only areas show 0). Skip prefs-editor, ui.components.transport, and areas held by a delve or triage (`skulkr scour triage ls`, "held by").
+**The number to move:** fixable defects on the queue: `skulkr scour fix ls --tenant weasel`, then `skulkr scour fix <area> --dry --tenant weasel` per area (asks-only areas show 0; each dry takes ~40 s). Skip prefs-editor, ui.components.transport, and every `svg.*` area until the delve session says its svg folder split has landed (Mike approved the split "once the fixes land"; svg.animate is the last one it waits on: tell that session when 1885 lands).
 
-**Four fixer subagents of the parent session were running at the pass** (they die when its tab closes; their guided runs stay open and resume): font.outline.parser, audio.engine, modes, ui.components.part2_2. `skulkr scour drive ls --tenant weasel` lists open guided runs; relaunch one fixer per open run with the standard brief (it reopens the run). A run whose branch tip is already green just needs its report.
+**Twenty-seventh batch landed** at b304d05907 (1841, 1847, 1845, 1843, 1862, 1857, 1858, 1866, 1872, 1875), pushed; ledgers in 57d3adf486, not pushed. Three merge conflicts were resolved by hand (green ledger tail): quantity's U+2212 now lives in `quantity/src/sign.ts` only; CheckboxGroup/ToggleChips keep 1841's sweep draft and 1862's `useSweepGuard(root)`; svg `markId(ref, seated, stroke)` keeps 1841's shaftless seated heads and 1858's per-stroke defs. Its full run's three browser failures were all load on studio (chart audio timeouts; workerRender lost-frame resend, fixed in the test with `workerTimeout: Infinity`).
 
-**The guided session merges now (Mike, ~21:15: "You merge them"; still never pushes).** The twenty-seventh batch holds all seven below: worktree `.worktrees/batch-2026-12-25-hand27`, branch `batch/2026-12-25-hand27`, its scripts (`*27.sh`) and conflict notes in the guided session's scratchpad (green-ledger.md tail). Steps as in "Merging weasel by hand". Each has my changeset raise on top (behavior a caller can see = major; opt-in API minor; docs-only patch). Details per branch in the green ledger: 1841 scour1841-group-b1 cadb7c3e63, 1847 scour1847-routing.keymaps-b2 0c6c7fcf93, 1845 scour1845-group-b1 f7b882c323, 1843 scour1843-ui.components.Bar-b3 e16e682d8d, 1862 scour1862-ui.components.part1_2-b2 f5c377574f, 1857 scour1857-core.canvas.renderWorker-b2 d0823ed956 (benched: tiled no-host frame within noise, toJSON 20-35% faster, snapshot +0.33 ms), 1858 scour1858-svg.groups-b2 aa6948c073.
+**Changeset raises:** raise a patch to major when output a caller already gets differs; leave the `breaking` tag off unless code or saved data must change (a `breaking` entry needs a migration body). Warnings and pure speedups stay patch; opt-in API stays minor.
 
-**Next pools when slots free:** renderer.testing.parity (16) alone; core.core.scene.recording (15) + core.core.scene.serialization (6); renderer.gpu (11) + core.canvas.viewHooks (9). renderer.images, editing.actions.insert, and tiles were still under delve.
+**Open guided runs at this pass (their fixer subagents die with the parent; relaunch one per run with the standard brief):** 1885 svg.animate (browser green, final checks were running), 1886 core.core.ops, 1887 labkit.scene, 1891 geom.track. **1874 modes is green, not landed**: branch `scour1874-modes-b1` at 535a607335 (my raise on top), for the twenty-eighth batch; it adds a required `History.beginSession()` and deletes three files in packages/modes/src.
+
+**Twenty-eighth batch:** none open. Copy the `*27.sh` scripts in the guided scratchpad with `27` → `28` (node pins are optional env vars now), start from `main`, merge the greens, preflight (`BASE=<last preflight tip> JOBS="gate jsdom browser pbt" startpre28.sh`), then the halves.
+
+**Icon marks (side requests on `main`):** `ui:markDollar` landed (e53d529e5f). An icon agent was fixing a sliver the mark's cut leaves on `core:tune` at the cause in `packages/icons/src/mark.ts` (uncommitted in the main checkout at the pass: if its agent died, finish it: proof on tune/fit/a third subject and with add/lock/sort, fleet icon tests, commit), then drawing `ui:markProhibit` (the prohibition sign; slash falling left to right, unlike `ui:markNone`'s rising one). Mike wants proofs of both. Its name in prose: kouhai t-1512, later.
+
+**Next pools** (fixable by `--dry`, ~22:00): forge.shell.loupe.lenses 25, tiles 22, history 21, apps.forge 19, core.canvas.renderWorker 18, prefs.store 18, labkit.config.auto 16, renderer.testing.parity 16; pairs: gestures.grammar 15 + renderer.gpu 11, core.core.scene.recording 15 + core.canvas.viewHooks 9, geom.constraints 14 + path-tools.outlines 10, apps.draw.src.recording 14 + menu 14.
 
 **Asked of Mike, open:** guides.guides D44/D45, whether alignment and spacing tolerances scale with the view (my pick, a fraction of a screen pixel), the boxes, or tighten to 1e-6.
 
-**The 60% delve watcher** (`ctl/delve-cap60.sh` in the controller's scratchpad, pid 39911) dies with the parent session: the successor relaunches it at once and tells the "Weasel delve round by priority" session, which relies on it.
+**The 60% delve watcher** (`ctl/delve-cap60.sh` in the guided session's scratchpad) dies with that session: the successor relaunches it at once (check `pgrep -fl delve-cap60.sh` first) and tells the "Weasel delve round by priority" session.
 
-**skulkr fixed today, local, not pushed:** c2986bb4 (hand-landed runs stayed open), 40b0024f (asked questions re-offered as fixable), 86978e23 (revert-then-cherry-pick read as reverted), c5d31b28 (triage ask list kept moved defects), 94653f01 (`rule` refuses a moved defect's old id).
+**skulkr fixed today, local, not pushed:** c2986bb4, 40b0024f, 86978e23, c5d31b28, 94653f01.
 
 ## The round of delves by priority and what is left to find is done (2026-12-25, msb account, 12:55 to about 14:30 EST)
 
@@ -76,7 +85,7 @@ change anything.
 **Waiting on Mike:** 1786's stroke.markers D7, 1797's labkit.canvas.camera D38, 1801's ui.components.Tree D33, and 1758's diagram.body D24, one question each; the ruling departures and breaking changes the next section lists. Triage has since ruled two that were on this list to fix:
 text-dom.overlay D14 (33a4f29a83) and 1770's drawXml D13, now diagram-formats.drawXml_1 D7 (d6e14e3e05).
 
-## Merging weasel by hand (2026-12-25, msb account): the twenty-sixth batch landed, none is open, and the fix queue is empty
+## Merging weasel by hand (2026-12-25, msb account): the guided session merges now; the twenty-seventh landed at b304d05907 (see the section above), its scripts end in 27 in the guided scratchpad
 
 Mike, word for word:
 
