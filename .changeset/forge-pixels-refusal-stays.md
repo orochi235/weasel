@@ -1,5 +1,5 @@
 ---
-"@weasel-js/forge": patch
+"@weasel-js/forge": major
 ---
 
 A Pixels lens keeps saying why its capture was refused until it has an image or aims at something else.

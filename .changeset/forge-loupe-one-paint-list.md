@@ -1,5 +1,5 @@
 ---
-'@weasel-js/forge': patch
+'@weasel-js/forge': major
 ---
 
 The loupe's Token and Contrast readouts read what is painted at the aim, across siblings, overlays, gradients, and text fills.
