@@ -112,3 +112,16 @@ describe('the unplaced tree under a filter', () => {
     expect(within(unplaced()).getAllByRole('treeitem').map(rowKey)).toContain('snap');
   });
 });
+
+describe('a group that comes to the unplaced tree while it is up', () => {
+  it('starts open, beside one the reader folded', () => {
+    const group = (key: string, child: string): TreeNode => ({ id: key, label: key, children: [{ id: `${key}/${child}`, label: child }] });
+    const tree = (loose: readonly TreeNode[]) => (
+      <UnplacedTree loose={loose} looseAt={() => undefined} waiting={null} sought="" selected={[]} onPick={() => {}} onDrag={() => {}} onDrop={() => {}} />
+    );
+    const view = renderWithIcons(tree([group('old', 'grid')]));
+    fireEvent.click(unplaced().querySelector('[data-tree-twisty]')!);
+    view.rerender(tree([group('old', 'grid'), group('fresh', 'snap')]));
+    expect(within(unplaced()).getAllByRole('treeitem').map((row) => row.getAttribute('data-tree-id'))).toEqual(['old', 'fresh', 'fresh/snap']);
+  });
+});
