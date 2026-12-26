@@ -75,7 +75,12 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
     else codec.saveDraft(draftKey, emitted.current, now, history.serialize(), savedAt, draftStorage);
     setDraftSavedAt(savedAt);
   };
+  // Effects run again with nothing changed under Strict Mode: a value taken in, and a draft restored, stay so.
+  const seen = useRef(value);
+  const restored = useRef(false);
   useEffect(() => {
+    if (Object.is(value, seen.current)) return;
+    seen.current = value;
     if (same(value, emitted.current)) return;
     emitted.current = value;
     editedOn.current = base;
@@ -85,7 +90,8 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new value from the host is the only thing that sets this off
   }, [value, history, same]);
   useEffect(() => {
-    if (!opened || draftKey === undefined) return;
+    if (!opened || draftKey === undefined || restored.current) return;
+    restored.current = true;
     hand(opened.value);
     if (opened.stacks) history.restore(opened.stacks);
     // Saved again as an edit of this baseline, so the next editor has nothing to carry.

@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import type { PrefGroup } from '@weasel-js/prefs';
-import { type DocumentCodec, type DraftStorage, schemaCodec } from '@weasel-js/prefs/edit';
+import { type DocumentCodec, type DraftStorage, type OpenedDocument, schemaCodec } from '@weasel-js/prefs/edit';
 import { useDocument } from './useDocument';
 
 afterEach(cleanup);
@@ -197,5 +197,29 @@ describe('useDocument', () => {
     await act(() => result.current.send(async () => {}));
     expect(storage.keys()).toEqual(['k', 'k:sent']);
     expect(JSON.parse(storage.getItem('k:sent')!)).toMatchObject({ name: 'Settings' });
+  });
+
+  it('hands a draft on once under Strict Mode, with its steps and its place in storage', () => {
+    const storage = memory();
+    let stacks: Parameters<DocumentCodec<Doc>['saveDraft']>[3] | null = null;
+    const watching: DocumentCodec<Doc> = { ...codec, saveDraft: (...args) => { stacks = args[3]; codec.saveDraft(...args); } };
+    const mount = (opened: OpenedDocument<Doc> | null, onChange: (next: Doc) => void, wrapper?: typeof StrictMode) => renderHook(() => {
+      const [value, setValue] = useState(BASE);
+      const doc = useDocument({
+        value, onChange: (next: Doc) => { onChange(next); setValue(next); }, base: BASE, codec: watching, opened, draftKey: 'k', draftStorage: storage, taken: false,
+        selection: { get: () => [], set: () => {} },
+      });
+      return { value, doc };
+    }, { wrapper });
+    const editing = mount(null, () => {});
+    act(() => editing.result.current.doc.commit({ n: 1 }));
+    editing.unmount();
+    const onChange = vi.fn();
+    const { result } = mount({ savedAt: 1, value: { n: 1 }, stacks, met: 'same' }, onChange, StrictMode);
+    expect(onChange.mock.calls).toEqual([[{ n: 1 }]]);
+    expect(result.current.value).toEqual({ n: 1 });
+    expect(storage.keys()).toEqual(['k']);
+    act(() => result.current.doc.step('undo'));
+    expect(result.current.value).toEqual(BASE);
   });
 });
