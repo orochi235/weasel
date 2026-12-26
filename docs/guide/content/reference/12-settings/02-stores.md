@@ -236,10 +236,12 @@ A leaf with `scopes` keeps its value separately per option of a selector, stored
   option its selector lists first.
 - **A stored scope by a selector the schema no longer declares** still reads, until its first write rebuilds it; one
   split by a selector the schema lacks, or by one twice, reads as nothing stored.
-- **`checkPrefScopes(schema)`** is every problem with a schema's `scopes` and `admits`, as `PrefScopeProblem`
-  (`code`, `at`, `path?`, `problem`). Codes: `valueless`, `no-leaf`, `not-enum`, `encoded`, `clearable`, `auto` (an
-  enum that can be auto with no option as its `auto.value`), `split`, `twice`, `default` (a `defaultScope` split by a
-  selector `scopes` does not name), `per` (a closed list naming no option), and `admits` (the root admits a pref).
+- **`checkPrefScopes(schema)`** is every problem with a schema's `scopes`, its `admits`, and the split values it
+  writes (a `defaultScope`, an `auto.value`, a value a closed list proposes), as `PrefScopeProblem` (`code`, `at`,
+  `path?`, `problem`). Codes: `valueless`, `no-leaf`, `not-enum`, `encoded`, `clearable`, `auto` (an enum that can be
+  auto with no option as its `auto.value`), `split`, `twice` (a selector listed twice, or met twice on the way to one
+  value), `default` (a split value split by a selector `scopes` does not name), `per` (a closed list naming no option),
+  and `admits` (the root admits a pref).
 
 `createWeightAxes(options)` lays weights out as numbers, the `axes` `@weasel-js/animator`'s `createTarget` takes
 ([§8.3](../08-motion/03-targets-and-holds.md)). `options` maps each selector to its options; a `PrefWeightAxes` has
@@ -328,8 +330,11 @@ store has it at: what to set on the root element for the blocks to match.
 `weaselPrefsCss({ schemas, css? })` from `@weasel-js/prefs/vite` serves `virtual:weasel-prefs.css`: each schema's
 `prefsCss` at its defaults, in the order `schemas` lists them, through Vite's CSS pipeline. `schemas` maps a module
 path, from Vite's root, to the name it exports its `PrefGroup` under; a module exporting none under that name throws.
-Schemas load through Vite's `runnerImport`, so they may be TypeScript, and in dev a change to a schema module or
-anything it imports rewrites the sheet.
+Schemas load in Node through Vite, so they may be TypeScript, and in dev a change to a schema module or anything it
+imports rewrites the sheet. Their imports resolve under the app's own client conditions, so a package gives the sheet
+the export it gives the app, its `browser` one where it has one. A module that needs a browser as it loads (one that
+reads `window` at its top level) throws, naming the schema and that module. A CommonJS package loads the packages it
+requires under Node's conditions.
 
 ```ts
 // vite.config.ts

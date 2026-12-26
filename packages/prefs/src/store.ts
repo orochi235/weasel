@@ -3,16 +3,17 @@ import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
 import { changesBetween, holdsOver } from './hold';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
-import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
-import { prefCanAuto, prefStartsAuto } from './autoReset';
+import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
+import { prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
-import { createSnapshots, readSelectorsOf, resolveHeld, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
-import { canPinEmpty } from './leafRecord';
+import { readSelectorsOf } from './selectors';
+import { createSnapshots, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
 import { lackingLeaves } from './lackingLeaves';
 import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
-import { prefWrites } from './storeWrites';
+import type { PrefsMigration } from './migrate';
+import { autoWrite, prefWrites } from './storeWrites';
 
 /** One leaf changing, as a store subscriber hears it: the value readers now
  *  see, and whether this store or another writer made the change. */
@@ -31,7 +32,8 @@ export interface PrefsStore<S extends PrefGroup> {
    * split value is folded: under the selectors' own values it is the member
    * they name, and under `weights` it is the blend its kind makes of the
    * members that weigh something. A selector `weights` leaves out keeps its
-   * own value, or with `at` the option given there. An admitted selector, a path a
+   * own value, or with `at` the option given there, and one it names splits by
+   * those weights whatever option it reads itself. An admitted selector, a path a
    * `scopes` entry names that is no leaf, has an option only where `at` or
    * `weights` gives it one, and reads its shared member elsewhere.
    */
@@ -88,7 +90,8 @@ export interface PrefsStore<S extends PrefGroup> {
   subscribe(listener: (changes: PrefChange[]) => void): () => void;
   /** False while the store cannot persist: storage has not been read yet, or
    *  was written by a newer schema. Changes still apply for this session, and
-   *  ones made before a late read lands are persisted when it does. False for
+   *  ones made before a late read lands are persisted when it does, one to a
+   *  single option of a scoped pref beside the other options found. False for
    *  good once the store is closed. */
   readonly writable: boolean;
   /** True once `close` was called. A write after that changes what this store
@@ -193,6 +196,8 @@ export function createPrefsStore<S extends PrefGroup>(
   /** The schema version a value set here is in, stamped on its record. */
   version = 0,
   blends?: Readonly<Record<string, PrefBlend>>,
+  /** The migrations that bring a record to `version`: what an edit made before a late first read is made again over. */
+  migrations: readonly PrefsMigration[] = [],
 ): PrefsStore<S> {
   let cache = persistent;
   // Both snapshot reads and writes follow the store's cache after it closes.
@@ -226,8 +231,7 @@ export function createPrefsStore<S extends PrefGroup>(
     warned = true;
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
   };
-  const writes = prefWrites({ leaves, cache: records, selectors: source.selectors, readSelectors: source.readSelectors, admitted: source.admitted!, version, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection,
-    autoHeld: (path) => (current().auto.has(path) ? { held: current().held.get(path) } : undefined), warnIfClosed });
+  const writes = prefWrites({ source, version, migrations, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection, warnIfClosed });
   let closing: Promise<boolean> | undefined;
   return {
     schema,
@@ -235,22 +239,7 @@ export function createPrefsStore<S extends PrefGroup>(
     batch: telling.batch,
     auto: () => current().auto,
     isAuto: (path) => current().auto.has(path),
-    setAuto: (path, next) => {
-      warnIfClosed(path);
-      const leaf = leaves.get(path);
-      if (!leaf || !prefCanAuto(leaf)) {
-        console.warn(`[prefs] "${path}" cannot be auto; ignoring the write`);
-        return;
-      }
-      const now = current();
-      if (now.auto.has(path) === next) return;
-      if (!next) {
-        const held = now.held.get(path);
-        writes.pin(path, leaf, held === undefined && !canPinEmpty(leaf) ? leaf.default : held);
-      }
-      else if (prefStartsAuto(leaf)) cache.delete(path);
-      else cache.set(path, autoRecord(version));
-    },
+    setAuto: autoWrite({ source, version, current, pin: writes.pin, warnIfClosed }),
     get: (path, read) => readValue(source, current(), path, read) as never,
     scope: (path) => {
       const held = current().held.get(path);
@@ -300,12 +289,15 @@ export function createPrefsStore<S extends PrefGroup>(
     },
     close: () => {
       if (closing) return closing;
+      // Set before anything reaches the storage adapter, which may close the store again.
+      let finish = (_sent: Promise<boolean>): void => {};
+      closing = new Promise((resolve) => { finish = resolve; });
       closed = true;
       holds.drop();
       stopCache();
       telling.close();
       cache = persistent.detached();
-      closing = persistent.close();
+      finish(persistent.close());
       onClose?.();
       return closing;
     },
@@ -321,15 +313,9 @@ function readValue(
   if (!read?.weights && !read?.at) return now.byPath.get(path);
   const leaf = source.leaves.get(path);
   if (!leaf) return undefined;
-  const selectors = readSelectorsOf(source);
-  const selection = read.at ? resolveSelection(source, now.held, read.at) : now.selection;
-  const option = read.at && getOwn(read.at, path);
-  const options = selectors.get(path);
-  if (read.at && options && (!read.weights || (option !== undefined && options.includes(option)))) {
-    return valueUnder(source, path, leaf, now.held.get(path), selection, {});
-  }
-  const weights = weightsUnder(selectors, selection, read.weights ?? {}, source.admitted);
-  return resolveHeld(source, leaf, now.held.get(path), weights);
+  const { at, weights = {} } = read;
+  const selection = resolveSelection(source, now.held, at, weights);
+  return valueUnder(source, path, leaf, now.held.get(path), selection, weightsUnder(readSelectorsOf(source), selection, weights, source.admitted));
 }
 
 function reachedOrigins(

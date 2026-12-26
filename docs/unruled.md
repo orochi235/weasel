@@ -9,6 +9,32 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1975 (2026-12-26): the prefs store
+
+- 2026-12-26 (the ruling's direction, scour fix 1975): an option of a scoped pref that Auto, a default, or an empty pin
+  held empty is stored as `null` once a write or a pin copies it into the record, so it stays empty after a reload
+  (`prefs.store` D97, D103). Writing one option of a pref pinned empty now leaves its others empty, where they took the
+  default (the fixer's call). A kind that counts `null` as a value, a paint, has no stored form for an empty option, so
+  one its schema gives as `undefined` is still lost on reload. `null` in an option of an unclearable pref whose default
+  is `undefined` now reads as empty, whatever its kind or `encoding`.
+- 2026-12-26 (the fixer's call, scour fix 1975): `PrefsStore.set` given a whole `PrefScope` split by a selector the schema
+  does not have, or by one twice, warns and ignores the write. Storing it, as before, lost the value held for one that
+  reads as nothing stored (`prefs.store` D112).
+- 2026-12-26 (the fixer's call, scour fix 1975): a value a closed list proposes that is split by the selector it is
+  proposed for, or by one the pref lists outside it, reads as the pref's default, since following it would never end
+  (`prefs.store` D93).
+- 2026-12-26 (the ruling's direction, scour fix 1975): under `weights`, a selector whose own stored value is still split
+  gives what it splits the one option it reads under those weights, its heaviest, rather than a mix in proportion. A
+  selector `weights` names still splits by exactly those weights (`prefs.store` D100, D107).
+- 2026-12-26 (the ruling's direction, scour fix 1975): `usePrefChoice` deselecting a scoped clearable pref holds it empty
+  for the selectors' current option, where `set(path, undefined)` still takes that option's value away and lets the
+  shared or proposed one through (`prefs.store` D104).
+- 2026-12-26 (the ruling's direction, scour fix 1975): `weaselPrefsCss` loads schemas under exactly the app's client
+  conditions, in a Vite environment of its own rather than through `runnerImport`, which always adds `node`. A schema's
+  packages are inlined and give their `browser` export, and one that cannot be evaluated in Node fails the build. Node
+  itself loads a CommonJS package, so what that package requires still resolves under Node's conditions (the fixer's
+  call: `prefs.store` D102).
+
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
 - 2026-12-26 (the ruling's direction, scour fix 1950): a tween's, a spring's, a coast's or a handed-off run's `onDone`
@@ -3485,7 +3511,7 @@ Calls the lanes made without a ruling:
   one may, so setting it to `undefined`, or turning off an Auto that gives no value, stores an empty pin and `isSet` is
   true. Clearing the last value of a scoped pref pins the whole pref empty where holding nothing would read a default,
   a `defaultScope`, or Auto, so an option that read the plain default then reads `undefined` too. While another option
-  still holds a value, a cleared one reads the plain default, since a scope member cannot be stored empty.
+  still holds a value, one cleared by `set(path, undefined)` reads what is shared or proposed for it, else the default.
 - Open: negative stroke widths pass through the draw.io, DOT, and Mermaid readers unchanged.
 - A `Slider` key that cannot move its thumb sends neither `onInput` nor `onChange`, as `docs/conventions.md` ("Edit
   callbacks") has `onChange` skip an edit that changed nothing; it still keeps the key from the page (2026-11-20).

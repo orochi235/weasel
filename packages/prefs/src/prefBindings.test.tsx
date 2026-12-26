@@ -47,3 +47,32 @@ describe('usePrefToggle and usePrefChoice over an auto leaf with no auto value',
     expect(renderHook(() => usePrefChoice(store, 'order')).result.current.value).toBe('batch');
   });
 });
+
+describe('usePrefChoice deselecting a scoped clearable leaf', () => {
+  const option = (value: string) => ({ value, label: value });
+  const schemaOf = (overrides?: Record<string, unknown>) => ({
+    name: 'Test',
+    children: {
+      mode: { kind: 'enum', name: 'Mode', description: '', default: 'light', options: [option('light'), option('dark')] },
+      size: { kind: 'number', name: 'Size', description: '', default: 2, clearable: true, scopes: [{ selector: 'mode', overrides }] },
+    },
+  }) as const satisfies PrefGroup;
+
+  it.each([
+    ['a shared value', undefined, { $by: 'mode', $in: { light: 8 }, $else: 4 }, 4],
+    ['a value a closed list proposes', { light: 8, dark: 4 }, undefined, 4],
+  ])('shows nothing over %s, across a reload, and leaves the other option', async (_, overrides, stored, dark) => {
+    const backing = new Map<string, unknown>(stored ? [['p.size', stored]] : []);
+    const schema = schemaOf(overrides);
+    const store = openPrefsSync(schema, { storage: createMemoryAdapter(backing), prefix: 'p.' });
+    const { result } = renderHook(() => usePrefChoice(store, 'size'));
+    expect(result.current.value).toBe(8);
+    act(() => result.current.onChange(null));
+    expect(result.current.value).toBeNull();
+    await store.close();
+    const json = new Map(JSON.parse(JSON.stringify([...backing])) as [string, unknown][]);
+    const again = openPrefsSync(schema, { storage: createMemoryAdapter(json), prefix: 'p.' });
+    expect(again.get('size')).toBeUndefined();
+    expect(again.get('size', { at: { mode: 'dark' } })).toBe(dark);
+  });
+});

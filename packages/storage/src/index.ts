@@ -13,6 +13,7 @@ export {
   type RecordCacheOptions,
   type RecordChange,
 } from './records';
+export type { RecordEdit } from './localWrites';
 export type { StorageAdapter, StorageChange, SyncStorageAdapter } from './types';
 export { isStorageAbsent, StorageAbsentError } from './absent';
 export { decodeUrlHash, encodeUrlHash } from './urlHash';

@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
-import { prefIsAtReset, type ResetWrite } from '../autoReset';
-import { type PrefSection, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { prefIsAtReset, prefStoredReset, type ResetWrite } from '../autoReset';
+import { type PrefSection, prefValueAbsent, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { sourceResetPlan } from './policy';
 import { FREE_LEAF_STATUS, sharedReading, type PrefLeafStatus, type PrefsSource, type SourceWriteOptions } from './prefsSource';
 
@@ -49,7 +49,10 @@ export function createSelectionSource(input: SelectionSourceInput): SelectionSou
     autoAt: () => undefined,
     isAtReset: (path) => {
       const leaf = getOwn(leaves, path);
-      return !leaf || editable(path).every((held) => prefIsAtReset(leaf, { auto: undefined, value: shown(leaf, held) }));
+      if (!leaf) return true;
+      const removes = prefStoredReset(leaf) === undefined;
+      return editable(path).every((held) =>
+        (removes && prefValueAbsent(leaf, held)) || prefIsAtReset(leaf, { auto: undefined, value: shown(leaf, held) }));
     },
     stateAt,
     reset: (paths) => source.resetAs(paths, paths.length === 1 ? (getOwn(leaves, paths[0]!)?.name ?? '') : ''),

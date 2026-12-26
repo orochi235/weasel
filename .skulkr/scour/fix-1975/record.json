@@ -1,0 +1,338 @@
+{
+ "run": 1975,
+ "areas": [
+  {
+   "area": "prefs.store",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8b2db9efbc157044454b78f8cfa2de575d3fff63",
+     "defects": [
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts",
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D109",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D111",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts",
+        "packages/storage/src/records.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D112",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D110",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sources/valuesSource.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sources/valuesSource.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "- [D104] deselecting a scoped choice selects the fallback (scour): fixed bac3672c44. The binding now holds the current option empty (`null`); `set(path, undefined)` is unchanged. Recorded in `docs/unruled.md`.",
+       "sha": "bac3672c44"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "- [D93] a nested proposal reads as the leaf default until an edit (scour): fixed fe6f213a3a",
+       "sha": "fe6f213a3a"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "- [D94] a selector used only by a proposal changes a reading without notifying (scour): fixed fe6f213a3a",
+       "sha": "fe6f213a3a"
+      },
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "- [D108] an unreadable scoped record keeps an auto leaf pinned (scour): fixed 57b3c7fa7f",
+       "sha": "57b3c7fa7f"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "- [D96] a removed option's member prevents clearing the last value (scour): fixed 57b3c7fa7f",
+       "sha": "57b3c7fa7f"
+      },
+      {
+       "id": "D109",
+       "verdict": "fixed",
+       "line": "- [D109] a reentrant close runs teardown twice (scour): fixed 6647e2ecc7",
+       "sha": "6647e2ecc7"
+      },
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "- [D107] empty weights make a cyclic selector disagree with what it controls (scour): fixed f578bc3108",
+       "sha": "f578bc3108"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "- [D100] weighting a selector's dependency leaves its dependents on the old option (scour): fixed f578bc3108. Recorded in `docs/unruled.md`.",
+       "sha": "f578bc3108"
+      },
+      {
+       "id": "D111",
+       "verdict": "fixed",
+       "line": "- [D111] clearing the last option of a names-only closed scope leaves a record (scour): fixed 09a1258243",
+       "sha": "09a1258243"
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "- [D105] a one-option edit before the first read erases the other options (scour): fixed b3add5161c. This adds a public method, `edit`, to storage's `OwnedRecordCache` (minor changeset), because the existing `onOverruled` hook never fires for a record a pending migration renames. An object of a consumer's own typed as `OwnedRecordCache` has to add it.",
+       "sha": "b3add5161c"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "- [D97] an untouched infinite proposed number persists as null (scour): fixed 0cef846729",
+       "sha": "0cef846729"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "- [D103] pinning Auto loses an empty option after a reopen (scour): fixed 0cef846729. One case remains: a clearable paint whose schema gives an option as `undefined` still loses it on reload, because `null` is a paint value. That is recorded in `docs/unruled.md`.",
+       "sha": "0cef846729"
+      },
+      {
+       "id": "D112",
+       "verdict": "fixed",
+       "line": "- [D112] a write persists a selector the store refuses to read (scour): fixed b9be6ad62b",
+       "sha": "b9be6ad62b"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "- [D98] converting weights to axes and back erases an omitted selector's choice (scour): fixed 152fea01f0",
+       "sha": "152fea01f0"
+      },
+      {
+       "id": "D110",
+       "verdict": "fixed",
+       "line": "- [D110] a layout leaf shadows an alias's overlay target on reset (scour): fixed 58ab77b426",
+       "sha": "58ab77b426"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "- [D99] a record source passes flat siblings to root-level updates (scour): fixed a8366654e0",
+       "sha": "a8366654e0"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1975-prefs.store-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1610,
+       "total": 1610
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.473551799999999,
+     "minutes": 29.968566666666668
+    },
+    {
+     "n": 2,
+     "on": "f2cf931fce6a3a69e1910596c451e6f155abf6a6",
+     "defects": [
+      {
+       "id": "D113",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/vite.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/vite.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/autoReset.ts"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/splitCheck.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/writeQueue.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D113",
+       "verdict": "fixed",
+       "line": "- [D113] Fixing an import that broke the first CSS load leaves the dev page in error (scour): fixed 298ae7cddd. After a failed build, saving a file that build read sends the client a full reload, and so does creating any file, since it may be the import that was missing. Nothing extra is sent once a build succeeds.",
+       "sha": "298ae7cddd"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "- [D102] Generated CSS uses a package's server export while the app uses its browser export (scour): fixed cae9e67992. Schemas now load in their own Vite environment under exactly the app's client conditions. A `browser` export that cannot run in Node fails the build, naming the schema and the module. One limit remains: Node itself loads a CommonJS package, so whatever that package `require`s still resolves under Node's conditions. That limit is the fixer's call and is recorded in `docs/unruled.md`.",
+       "sha": "cae9e67992"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "- [D95] An encoded selection field still offers reset after being reset (scour): fixed a7c3df13c6",
+       "sha": "a7c3df13c6"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "- [D106] A split default that repeats a selector is discarded without a schema warning (scour): fixed 29b8876f13. The check also covers `auto.value` and the values closed lists propose. A proposed value split by its own selector, or by one outside it, is reported as `twice`.",
+       "sha": "29b8876f13"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "- [D101] A version refusal after unmount leaves a stopped cache registered for the next mount (scour): fixed 50bf8cd465, with 2181a5f440 splitting `writeQueue.ts` to keep it under the size limits.",
+       "sha": "50bf8cd465"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour1975-prefs.store-b2",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1610,
+       "total": 1610
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.1474204,
+     "minutes": 29.554583333333333
+    }
+   ]
+  }
+ ],
+ "commit": "8b2db9efbc157044454b78f8cfa2de575d3fff63",
+ "on": "main",
+ "started": "2026-12-26T10:15:58.374Z"
+}

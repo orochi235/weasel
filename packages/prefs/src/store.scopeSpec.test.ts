@@ -71,6 +71,7 @@ describe('a closed selector in a store', () => {
       },
     } satisfies PrefGroup;
     const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial: [] }));
+    expect([store.get('size'), store.get('size', { at: { density: 'roomy' } })]).toEqual([2, 8]);
     store.set('size', 3);
     expect(store.get('size')).toBe(3);
     expect(store.get('size', { at: { density: 'roomy' } })).toBe(8);
