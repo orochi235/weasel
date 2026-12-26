@@ -34,6 +34,9 @@ export interface ModeMachine {
   readonly registry: ReadonlyModeRegistry;
   /** The open mode's journal, or null — also null in a soft mode that records to `history`. */
   getActiveJournal(): Journal | null;
+  /** Whether the open mode holds edits its discard or cancel would take back: it keeps a journal, or it records to
+   *  `history` in a session that has recorded an edit since the mode opened. False in normal and while detached. */
+  holdsEdits(): boolean;
   getActiveTargetId(): string | null;
   enterMode(id: string, args: EnterModeArgs): void;
   exitMode(): void;       // soft modes: leave, keeping the session's edits
@@ -127,6 +130,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   return {
     registry,
     getActiveJournal: () => activeJournal,
+    holdsEdits: () => activeJournal !== null || session?.holdsEdits() === true,
     getActiveTargetId: () => open?.targetId ?? null,
     enterMode,
     exitMode() {

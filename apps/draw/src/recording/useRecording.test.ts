@@ -25,7 +25,7 @@ function target(): RecordingTarget {
     mode: () => ({ id: 'normal' }),
     leaveMode: () => {},
     enterMode: () => true,
-    journalOpen: () => false,
+    modeHoldsEdits: () => false,
     pairHistory: () => null,
     restoreHistory: () => {},
     holdSave: () => () => {},

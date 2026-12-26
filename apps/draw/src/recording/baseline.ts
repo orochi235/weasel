@@ -29,8 +29,9 @@ export interface RecordingTarget {
   /** Enter `mode` from normal; false, staying in normal, for a mode this build lacks, one entered only from within
    *  the editor, or one whose node the scene lacks. */
   enterMode(mode: RecordedMode): boolean;
-  /** Whether a mode's journal is open, which a scene load refuses. */
-  journalOpen(): boolean;
+  /** Whether the open mode holds edits its discard would take back, or a journal is open. A load refuses a journal,
+   *  and leaving the mode for one would end its history session, so Discard could no longer take those edits back. */
+  modeHoldsEdits(): boolean;
   /** The undo stack, paired with the scene as it is now. */
   pairHistory(): unknown;
   /** Put back a stack {@link pairHistory} took, onto the scene it was taken beside; any other scene keeps its own. */
@@ -153,7 +154,7 @@ export function baselineOf(
     snapshot,
     restore: (baseline) => {
       const view = requireView(baseline.view);
-      if (target.journalOpen()) throw new Error('Finish or leave the open mode before playing a recording.');
+      if (target.modeHoldsEdits()) throw new Error('Finish or leave the open mode before playing a recording.');
       // Decoded before anything is set aside, so a baseline that cannot be read changes nothing.
       const scene = pagedDrawing(reviveSnapshot(baseline.scene));
       // The scene as it is, not through a file's migrations, so the undo stack paired with it lands on it again.

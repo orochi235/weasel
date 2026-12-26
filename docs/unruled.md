@@ -9540,3 +9540,11 @@ Calls the lanes made without a ruling:
   own start (`BusState.rampFrom`, `rampStart`, set by `setGain` from the level the previous ramp had reached, heard or
   not), not from the fader, which a mute or another bus's solo holds at 0. Voices and buses share one helper,
   `rampedValue` (`packages/audio/src/ramp.ts`). A second gain node as the audibility gate was the alternative.
+## Audit scour fix 1933 (2026-12-26): draw's recording replay
+
+- 2026-12-26 (the ruling's direction): Play is refused, as it is for an open journal, while a mode that records to the
+  document history (Undo inside a mode: The document's history) holds edits its Discard would take back
+  (`ModeMachine.holdsEdits`, from `HistorySession.holdsEdits`). Leaving it for the load would end its session, and the
+  put-back's new one would begin after those edits. A soft mode with no edits of its own still plays and is entered
+  again afterwards. Carrying the session across the load was the alternative, which its log of live entries rules out
+  (apps.draw.src.recording D26).

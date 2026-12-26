@@ -188,6 +188,19 @@ describe('soft modes with journalSoftModes off', () => {
     expect(m.registry.current().id).toBe('normal');
   });
 
+  it('holds edits in a session mode only once it records one, and always in a journaled mode', () => {
+    const { m, bump } = counter(() => false);
+    expect(m.holdsEdits()).toBe(false);
+    m.enterMode('path-edit', { targetId: 'p' });
+    expect(m.holdsEdits()).toBe(false);
+    bump(1);
+    expect(m.holdsEdits()).toBe(true);
+    m.exitMode();
+    expect(m.holdsEdits()).toBe(false);
+    m.enterMode('free-transform', { targetId: 'sel' });
+    expect(m.holdsEdits()).toBe(true);
+  });
+
   it('discardMode takes back the edits a capped history evicted, as one entry', () => {
     const state = { n: 0 };
     const add = (by: number): Op => ({ apply: () => { state.n += by; }, invert: () => add(-by) });

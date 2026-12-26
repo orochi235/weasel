@@ -289,6 +289,7 @@ export function openSession(env: SessionEnv): OpenSession {
       if (state === 'open') close();
     },
     isOpen: () => state === 'open',
+    holdsEdits: () => state === 'open' && scope.log.length > 0,
   };
 
   return {

@@ -242,6 +242,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
         },
         end: () => raw.end(),
         isOpen: () => raw.isOpen(),
+        holdsEdits: () => raw.holdsEdits(),
       };
     },
     resumeJournal: journals.resume,

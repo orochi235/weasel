@@ -23,7 +23,7 @@ function enterable(machine: Pick<ModeMachine, 'registry'>, scene: DrawScene, mod
  *  selection and undo stack, draw's tool options, `machine`'s modes, and the autosave `holdSave` holds. */
 export function editorRecordingParts(
   scene: DrawScene,
-  machine: Pick<ModeMachine, 'registry' | 'getActiveTargetId' | 'enterMode' | 'leaveMode'>,
+  machine: Pick<ModeMachine, 'registry' | 'getActiveTargetId' | 'enterMode' | 'leaveMode' | 'holdsEdits'>,
   tools: ToolsApi | null,
   holdSave: () => () => void,
 ): EditorRecordingParts {
@@ -51,7 +51,7 @@ export function editorRecordingParts(
       machine.enterMode(mode.id, { targetId: mode.target ?? null });
       return true;
     },
-    journalOpen: () => scene.history.activeJournal?.() != null,
+    modeHoldsEdits: () => machine.holdsEdits() || scene.history.activeJournal?.() != null,
     pairHistory: () => pairHistory(scene),
     restoreHistory: (paired) => {
       const outcome = restorePairedHistory(scene, paired);

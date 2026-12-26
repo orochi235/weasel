@@ -32,7 +32,7 @@ export function useRecording(target: RecordingTarget): SurfaceContribution {
       mode: () => live.current.mode(),
       leaveMode: () => live.current.leaveMode(),
       enterMode: (mode) => live.current.enterMode(mode),
-      journalOpen: () => live.current.journalOpen(),
+      modeHoldsEdits: () => live.current.modeHoldsEdits(),
       pairHistory: () => live.current.pairHistory(),
       restoreHistory: (paired) => live.current.restoreHistory(paired),
       holdSave: () => live.current.holdSave(),

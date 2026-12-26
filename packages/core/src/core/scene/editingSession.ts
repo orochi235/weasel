@@ -118,7 +118,10 @@ function actingHistory(history: SceneHistory, run: <R>(fn: () => R) => R): Scene
     beginSession: {
       value: (): HistorySession => {
         const session = run(() => history.beginSession());
-        return { discard: () => run(() => session.discard()), end: () => run(() => session.end()), isOpen: () => session.isOpen() };
+        return {
+          discard: () => run(() => session.discard()), end: () => run(() => session.end()),
+          isOpen: () => session.isOpen(), holdsEdits: () => session.holdsEdits(),
+        };
       },
     },
     activeJournal: {

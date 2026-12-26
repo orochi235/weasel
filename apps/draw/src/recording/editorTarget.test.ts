@@ -91,6 +91,20 @@ describe("a replay over draw's editor", () => {
     expect([scene.get(asNodeId('rect')) !== undefined, saves.held]).toEqual([true, 0]);
   });
 
+  it('refuses Play while a mode records to the document history with edits Discard would take back', () => {
+    const { scene, machine, host, saves } = editor('restore', null, 'document');
+    machine.enterMode('path-edit', { targetId: 'rect' });
+    // A mode with no edits of its own still plays, and is re-entered after.
+    const putBack = host.restore({ version: 2, scene: EMPTY, view: VIEW } as never) as () => void;
+    putBack();
+    expect(machine.registry.current().id).toBe('path-edit');
+    scene.applyBatch([ops.setPose({ id: asNodeId('rect'), from: scene.get(asNodeId('rect'))!.pose, to: { x: 5, y: 0, width: 10, height: 10 } })], 'Move', defaultCommitAdapter(scene));
+    expect(() => host.restore({ version: 2, scene: EMPTY, view: VIEW } as never)).toThrow(/open mode/);
+    expect(saves.held).toBe(1);
+    machine.discardMode();
+    expect(scene.get(asNodeId('rect'))!.pose.x).toBe(0);
+  });
+
   it("replays in the mode the recording began in, on its node, and back in the user's mode after", () => {
     const { machine, host } = editor();
     const recorded = { ...EMPTY, nodes: [{ id: 'p', kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} }] };

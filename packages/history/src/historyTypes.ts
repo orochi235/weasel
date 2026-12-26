@@ -118,6 +118,9 @@ export interface HistorySession {
   end(): void;
   /** Whether it is still recording: neither discarded nor ended. */
   isOpen(): boolean;
+  /** Whether a discard now would have edits to take back: the session is open and has recorded an edit, an undo or
+   *  redo among them, since it began. */
+  holdsEdits(): boolean;
 }
 
 /** Op-batched undo/redo controller returned by `createHistory`. */

@@ -9,7 +9,7 @@ import { baselineOf, type RecordingTarget } from './baseline';
 const target = (over: Pick<RecordingTarget, 'scene' | 'view' | 'setView'> & Partial<RecordingTarget>): RecordingTarget => ({
   tool: () => null, setTool: () => false, selection: () => [], select: () => {},
   toolOptions: () => ({}), holdToolOptions: () => () => {},
-  mode: () => ({ id: 'normal' }), leaveMode: () => {}, enterMode: () => false, journalOpen: () => false,
+  mode: () => ({ id: 'normal' }), leaveMode: () => {}, enterMode: () => false, modeHoldsEdits: () => false,
   pairHistory: () => null, restoreHistory: () => {}, holdSave: () => () => {},
   ...over,
 });
