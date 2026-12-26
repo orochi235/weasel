@@ -7708,6 +7708,14 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call, scour fix 1110): Token and Contrast read past an element whose `opacity`, or whose
   ancestor's, is 0, to what is drawn beneath it, though a hit test finds the faded one first. Contrast takes
   `-webkit-text-fill-color` for the text where it is set, since that is what paints it.
+- 2026-12-25 (the ruling's direction, scour fix 1904): Token and Contrast read one list of what is painted at the
+  point, built from the whole hit stack. Token names the topmost paint that contributes there, as declared and with its
+  own alpha: a translucent overlay is named over what it covers, never passed for its backdrop, while a fully
+  transparent box is passed through. Where that paint is an image, a gradient, a replaced or SVG element, or a clipped
+  background, Token says the color is undetermined rather than naming a fallback color it hides.
+- 2026-12-25 (the fixer's call, scour fix 1904): Contrast composites a translucent paint lying over the chosen text
+  onto both the text and its background, as the eye sees them through it, rather than reading only what lies beneath
+  the text. Where what lies over the text is opaque, it reports no text.
 
 ## Audit scour fix 1144 (2026-12-23): Safari's trackpad pinch
 

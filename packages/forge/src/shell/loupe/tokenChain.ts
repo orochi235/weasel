@@ -16,7 +16,8 @@ export const INLINE = 'style attribute';
 
 /** Longhands a chain is asked about, and the shorthands that can declare them: a shorthand holding a `var()` leaves its longhands empty in the CSSOM. */
 const SHORTHANDS: Readonly<Record<string, readonly string[]>> = { 'background-color': ['background'] };
-const INHERITED = (property: string) => property.startsWith('--') || property === 'color';
+const INHERITED = (property: string) =>
+  property.startsWith('--') || property === 'color' || property === '-webkit-text-fill-color';
 
 function declaredIn(style: CSSStyleDeclaration, property: string): { value: string; important: boolean } | null {
   for (const name of [property, ...(getOwn(SHORTHANDS, property) ?? [])]) {
