@@ -41,9 +41,9 @@ export interface FakeMediaElement {
 }
 
 export function createFakeMediaElement(src = ''): FakeMediaElement {
+  // Keyed by phase and type: `capture:playing` apart from `playing`.
   const listeners = new Map<string, Set<() => void>>();
-  const capturing = new Map<string, Set<() => void>>();
-  const setOf = (opts: { capture?: boolean } | undefined) => (opts?.capture ? capturing : listeners);
+  const keyOf = (type: string, opts: { capture?: boolean } | undefined) => (opts?.capture ? `capture:${type}` : type);
   let time = 0;
   let ended = false;
   let seeking = false;
@@ -76,11 +76,11 @@ export function createFakeMediaElement(src = ''): FakeMediaElement {
     },
     _loads: 0,
     addEventListener(type, fn, opts) {
-      const sets = setOf(opts);
-      if (!sets.has(type)) sets.set(type, new Set());
-      sets.get(type)!.add(fn);
+      const key = keyOf(type, opts);
+      if (!listeners.has(key)) listeners.set(key, new Set());
+      listeners.get(key)!.add(fn);
     },
-    removeEventListener(type, fn, opts) { setOf(opts).get(type)?.delete(fn); },
+    removeEventListener(type, fn, opts) { listeners.get(keyOf(type, opts))?.delete(fn); },
     _fire(type) {
       el._settle(type);
       el._deliver(type);
@@ -104,7 +104,7 @@ export function createFakeMediaElement(src = ''): FakeMediaElement {
       }
     },
     _deliver(type) {
-      for (const fn of [...(capturing.get(type) ?? []), ...(listeners.get(type) ?? [])]) fn();
+      for (const fn of [...(listeners.get(`capture:${type}`) ?? []), ...(listeners.get(type) ?? [])]) fn();
       if (type === 'playing') {
         const playing = held;
         held = [];
@@ -113,7 +113,7 @@ export function createFakeMediaElement(src = ''): FakeMediaElement {
     },
     _rejectPlay: null,
     _holdPlay: false,
-    _listenerCount: () => [...listeners.values(), ...capturing.values()].reduce((n, s) => n + s.size, 0),
+    _listenerCount: () => [...listeners.values()].reduce((n, s) => n + s.size, 0),
   };
   return el;
 }
