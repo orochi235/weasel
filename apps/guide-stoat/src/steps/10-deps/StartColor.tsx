@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { Field } from '@weasel-js/ui/components/Field';
 import { Slider } from '@weasel-js/ui/components/Slider';
@@ -10,6 +10,8 @@ import { BOX_COLORS, boxColorAvailability, boxWithColor, colorIndexOf } from './
 export function StartColor({ scene, id }: { scene: Scene<StoatData, StoatLayer>; id: NodeId }) {
   const preview = useMemo(() => scene.overrides.hold(), [scene]);
   useEffect(() => () => preview.drop(), [preview]);
+  // The stop a drag is on, which the thumb shows and speaks while the document keeps the stored fill.
+  const [previewing, setPreviewing] = useState<number | null>(null);
 
   const color = colorIndexOf(scene, id);
   const availability = boxColorAvailability(scene, id);
@@ -18,10 +20,11 @@ export function StartColor({ scene, id }: { scene: Scene<StoatData, StoatLayer>;
       <Slider
         className="stoat-color"
         min={color < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
-        thumbs={[{ value: color, valueText: (at: number) => BOX_COLORS[at] ?? 'Outside the palette' }]}
+        thumbs={[{ value: previewing ?? color, valueText: (at: number) => BOX_COLORS[at] ?? 'Outside the palette' }]}
         disabled={availability !== true}
         disabledReason={availability === true ? undefined : availability}
         onInput={([thumb]) => {
+          setPreviewing(thumb.value);
           const data = boxWithColor(scene, id, BOX_COLORS[thumb.value]);
           if (data?.role === 'box') {
             preview.show([[id, { data: (stored) => stored.role === 'box' ? { ...stored, fill: data.fill } : stored }]]);
@@ -33,8 +36,12 @@ export function StartColor({ scene, id }: { scene: Scene<StoatData, StoatLayer>;
           const data = boxWithColor(scene, id, BOX_COLORS[thumb.value]);
           if (data) scene.batch('Color', () => scene.update(id, { data }));
           preview.drop();
+          setPreviewing(null);
         }}
-        onCancel={() => preview.drop()}
+        onCancel={() => {
+          preview.drop();
+          setPreviewing(null);
+        }}
       />
     </Field>
   );

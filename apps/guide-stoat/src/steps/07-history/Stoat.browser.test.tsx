@@ -53,7 +53,7 @@ it('folds a drag of the color slider into one entry, and undoes it in one step',
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#fdd0a2');
 });
 
-it('starts a new entry for each drag, once the end of the last seals it', async () => {
+it('records an entry for each drag', async () => {
   const { history, drag } = await atHome();
   drag(1);
   drag(2);

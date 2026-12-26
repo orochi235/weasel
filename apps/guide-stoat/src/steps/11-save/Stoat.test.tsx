@@ -23,6 +23,8 @@ it.each([['a release', '0'], ['a cancel', '-1']])('keeps the color slider\'s sca
   expect(thumb).toHaveAttribute('aria-valuemin', '-1');
   fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0 });
   fireEvent.pointerMove(document, { clientX: 110, clientY: 12 });
+  expect(thumb).toHaveAttribute('aria-valuenow', '0');
+  expect(thumb).toHaveAttribute('aria-valuetext', '#9ecae1');
   expect(thumb).toHaveAttribute('aria-valuemin', '-1');
   if (end === 'a release') fireEvent.pointerUp(document, { clientX: 110, clientY: 12 });
   else fireEvent.pointerCancel(document, { clientX: 110, clientY: 12 });

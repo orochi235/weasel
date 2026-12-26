@@ -134,7 +134,9 @@ entry, and undoing that entry would put back the selection it began with as well
 
 So the slider writes nothing until the drag ends. `scene.overrides.hold()` returns a hold on the scene's
 **overrides**, values a frame paints in place of a node's own without touching the document or its history, and
-the slider shows each value of the drag through it. `onChange` records the color as one "Color" entry with
+the slider shows each value of the drag through it. A slider draws its thumb at the value it is given, so the
+component keeps the stop the drag is on as `previewing` and gives the thumb that, falling back to the stored color
+once the drag ends; the thumb and the text it speaks follow the drag while the document stays put. `onChange` records the color as one "Color" entry with
 `setBoxColor`, then drops the preview; `onCancel` only drops it. After "Recolor" gives Start the gradient, the
 slider rests at a stop below its first color, which names no color, so a drag back onto that stop drops the
 preview and shows the gradient again. Chapter 14 covers overrides in full.

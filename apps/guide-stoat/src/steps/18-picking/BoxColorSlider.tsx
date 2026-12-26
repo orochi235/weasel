@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import type { StoatData, StoatLayer } from './model';
@@ -25,16 +25,19 @@ export function boxColorOf(scene: StoatScene, id: NodeId): { value: number; valu
 export function BoxColorSlider({ scene, id }: { scene: StoatScene; id: NodeId }) {
   const preview = useMemo(() => scene.overrides.hold(), [scene]);
   useEffect(() => () => preview.drop(), [preview]);
+  // The stop a drag is on, which the thumb shows and speaks while the document keeps the stored fill.
+  const [previewing, setPreviewing] = useState<number | null>(null);
   const { value, held } = boxColorOf(scene, id);
   const colorAt = (at: number) => (at < 0 ? undefined : BOX_COLORS[at]);
   return (
     <Slider
       className="stoat-color"
       min={value < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
-      thumbs={[{ value, valueText: colorText }]}
+      thumbs={[{ value: previewing ?? value, valueText: colorText }]}
       disabled={held !== undefined}
       disabledReason={held}
       onInput={([thumb]) => {
+        setPreviewing(thumb.value);
         const data = boxWithColor(scene, id, colorAt(thumb.value));
         if (data?.role === 'box') {
           preview.show([[id, { data: (stored) => (stored.role === 'box' ? { ...stored, fill: data.fill } : stored) }]]);
@@ -46,8 +49,12 @@ export function BoxColorSlider({ scene, id }: { scene: StoatScene; id: NodeId })
         const data = boxWithColor(scene, id, colorAt(thumb.value));
         if (data) scene.batch('Color', () => scene.update(id, { data }));
         preview.drop();
+        setPreviewing(null);
       }}
-      onCancel={() => preview.drop()}
+      onCancel={() => {
+        preview.drop();
+        setPreviewing(null);
+      }}
     />
   );
 }
