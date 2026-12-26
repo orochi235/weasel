@@ -8,7 +8,7 @@ import { pixelAt, readCanvas } from '@weasel-js/core/testing/canvasPixels';
 import { compileXyChart, plotMarkOf, plotRootOf, seriesColor, textMeasure, xyValueAt } from '@weasel-js/plot';
 import { Stoat } from './Stoat';
 import { CHART_THEME, FIRST_CHART, addChart, chartBoxFor } from './chart';
-import { ID, SESSION, createFirstScene, createStoatScene } from './document';
+import { ID, PAPER, SESSION, createFirstScene, createStoatScene } from './document';
 
 type At = { x: number; y: number };
 
@@ -172,14 +172,14 @@ it('drags a bar\'s top to the value the scale reads there, as one entry, drawn a
 });
 
 it('pans the main canvas to a box far off the pages, and around the pages of a document with none off them', async () => {
-  // The first page's Start box and the second's Later box: one of them is in view wherever the pages are.
+  // The first page's Start box and the second's Later box.
   const content = ['#9ecae1', '#fcbba1'];
   const empty = atHome();
-  // Far left, then far right: the pages stay in reach.
+  // Far left, then far right: the pages stay in reach, Start at the left end and the second page's paper at the right.
   await empty.pan(-1000, 8);
-  await expect.poll(() => empty.shows(...content)).toBe(true);
+  await expect.poll(() => empty.shows(content[0]!)).toBe(true);
   await empty.pan(1000, 8);
-  await expect.poll(() => empty.shows(...content)).toBe(true);
+  await expect.poll(() => empty.shows(PAPER)).toBe(true);
   cleanup();
   await pause(50);
   forgetRecords();
