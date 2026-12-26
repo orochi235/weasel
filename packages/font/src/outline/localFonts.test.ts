@@ -426,4 +426,55 @@ describe('the variant an installed face takes', () => {
     expect(src('Probe', 200)).toBe('local("Probe-XLight")');
     expect(src('Probe', 300)).toBe('local("Probe-Light")');
   });
+
+  it.each([['Heavy first', false], ['Black first', true]])(
+    'puts a family\'s Heavy at 800 beside its Black at 900 (%s)', async (_label, blackFirst) => {
+      const faces = [fontData('Avenir', 'Heavy'), fontData('Avenir', 'Black'), fontData('Avenir', 'Heavy Oblique')];
+      vi.stubGlobal('queryLocalFonts', vi.fn(async () => (blackFirst ? [...faces].reverse() : faces)));
+      expect(await enableLocalFontOutlines()).toMatchObject({ faces: 3 });
+      expect(src('Avenir', 800)).toBe('local("Avenir-Heavy")');
+      expect(src('Avenir', 900)).toBe('local("Avenir-Black")');
+      // Its Heavy Oblique has no Black Oblique beside it, so it is the 900 that CSS calls Heavy.
+      expect(src('Avenir', 900, 'italic')).toBe('local("Avenir-HeavyOblique")');
+    });
+
+  it.each([['Heavy first', false], ['Black first', true]])(
+    'gives 900 to Black over Heavy where the family\'s ExtraBold holds 800 (%s)', async (_label, blackFirst) => {
+      const faces = [fontData('Probe', 'ExtraBold'), fontData('Probe', 'Heavy'), fontData('Probe', 'Black')];
+      vi.stubGlobal('queryLocalFonts', vi.fn(async () => (blackFirst ? [faces[0]!, faces[2]!, faces[1]!] : faces)));
+      await enableLocalFontOutlines();
+      expect(src('Probe', 800)).toBe('local("Probe-ExtraBold")');
+      expect(src('Probe', 900)).toBe('local("Probe-Black")');
+    });
+
+  it('leaves a lone Heavy at 900', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Probe', 'Heavy')]));
+    await enableLocalFontOutlines();
+    expect(listFontOutlines()).toEqual([{ family: 'Probe', weight: 900, style: 'normal', status: 'idle' }]);
+  });
+
+  it('takes the weight and slant a localized style leaves out from the PostScript name', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      { ...fontData('Probe', 'Gras Italique'), postscriptName: 'Probe-BoldItalic' },
+      { ...fontData('Probe', 'Fett'), postscriptName: 'Probe-Bold' },
+      // What the style string states wins over the name.
+      { ...fontData('Probe', 'Light'), postscriptName: 'Probe-Black' },
+      // A face neither names keeps losing the 400 slot to a plain one.
+      { ...fontData('Probe', 'Normaali'), postscriptName: 'Probe' },
+      fontData('Probe', 'Regular'),
+    ]));
+    await enableLocalFontOutlines();
+    expect(src('Probe', 700, 'italic')).toBe('local("Probe-BoldItalic")');
+    expect(src('Probe', 700)).toBe('local("Probe-Bold")');
+    expect(src('Probe', 300)).toBe('local("Probe-Black")');
+    expect(src('Probe', 400)).toBe('local("Probe-Regular")');
+  });
+
+  it.each([['Oblique first', false], ['Italic first', true]])(
+    'gives the italic slot to a true Italic over an Oblique (%s)', async (_label, italicFirst) => {
+      const faces = [fontData('Probe', 'Oblique'), fontData('Probe', 'Italic')];
+      vi.stubGlobal('queryLocalFonts', vi.fn(async () => (italicFirst ? [...faces].reverse() : faces)));
+      await enableLocalFontOutlines();
+      expect(src('Probe', 400, 'italic')).toBe('local("Probe-Italic")');
+    });
 });
