@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadScene } from '@weasel-js/core';
-import { quatFromAxisAngle } from '@weasel-js/geom/3d';
+import { quatFromAxisAngle, type Aabb } from '@weasel-js/geom/3d';
 import { aabbOfPose, pose3, UNIT_CUBE, withAabb, type Pose3 } from './pose3';
 import { createTestScene, type TestData, type TestLayer } from './testScene';
 
@@ -158,5 +158,42 @@ describe('withAabb', () => {
       });
       expect(moved.scale).toBe(pose.scale);
     }
+  });
+
+  describe('with an unbounded side', () => {
+    const INF = Infinity;
+    const floor: Aabb = { min: { x: -INF, y: -0.5, z: -INF }, max: { x: INF, y: 0.5, z: INF } };
+    const at = pose3({ x: 3, y: 1, z: -2 }, { x: 1, y: 2, z: 1 });
+    const lifted = (b: Aabb, by: number): Aabb => ({ min: { ...b.min, y: b.min.y + by }, max: { ...b.max, y: b.max.y + by } });
+
+    it('keeps the pose for its own box, and moves it with the finite sides', () => {
+      expect(withAabb(at, aabbOfPose(at, floor), floor)).toEqual(at);
+      expect(withAabb(at, lifted(aabbOfPose(at, floor), 1), floor)).toEqual({ ...at, position: { x: 3, y: 2, z: -2 } });
+    });
+
+    it('scales the bounded axis alone when made thicker', () => {
+      const out = withAabb(at, { min: { ...floor.min, y: 0 }, max: { ...floor.max, y: 4 } }, floor);
+      expect(out).toEqual(pose3({ x: 3, y: 2, z: -2 }, { x: 1, y: 4, z: 1 }));
+    });
+
+    it('moves by the finite end of a box unbounded on one side, while its other axes scale', () => {
+      const column: Aabb = { min: { x: -0.5, y: 0.25, z: -0.5 }, max: { x: 0.5, y: INF, z: 0.5 } };
+      const want: Aabb = { min: { x: 0, y: 5, z: 0 }, max: { x: 2, y: INF, z: 1 } };
+      const out = withAabb(at, want, column);
+      expect(aabbOfPose(out, column)).toEqual(want);
+      expect(out.scale).toEqual({ x: 2, y: 2, z: 1 });
+    });
+
+    it('scales and moves a wall turned by a right angle along the axis it is bounded on', () => {
+      const wall = { ...at, rotation: quatFromAxisAngle({ x: 1, y: 0, z: 0 }, Math.PI / 2) };
+      const now = aabbOfPose(wall, floor);
+      expect([now.min.z, now.max.z].map((v) => Math.round(v * 1e9) / 1e9)).toEqual([-3, -1]);
+      const out = withAabb(wall, { min: { ...now.min, z: 0 }, max: { ...now.max, z: 4 } }, floor);
+      expect(out.position.x).toBe(3);
+      expect(out.position.y).toBe(1);
+      expect(out.position.z).toBeCloseTo(2, 12);
+      expect(out.scale.y).toBeCloseTo(4, 12);
+      expect(out.scale.x).toBeCloseTo(1, 12);
+    });
   });
 });
