@@ -153,6 +153,14 @@ describe('applyTheme: what it publishes, and for how long', () => {
     expect(accentOf(lower)).toEqual(['#00aa00']);
   });
 
+  it('writes nothing back into a root when an application from before a sheet reset is released', () => {
+    const a = applyTheme(div(), themed('one', '#111111'), { mode: 'light' });
+    applyTheme(div(), themed('two', '#222222'), { mode: 'light' });
+    __resetThemeSheet();
+    a();
+    expect(textOf(document)).toBe('');
+  });
+
   describe('an element that applies a theme to itself when its data-wzl-theme changes', () => {
     /** Defines a custom element calling `react` with itself and the new value of its `data-wzl-theme`. */
     function reacting(tag: string, react: (el: HTMLElement, value: string | null) => void): HTMLElement {

@@ -202,6 +202,8 @@ export function holdRule(root: StyleRoot, pairs: ThemePairs, body: string, scrol
     release: () => {
       if (released) return;
       released = true;
+      // A sheet the reset forgot is no longer the root's: writing it would put back what the reset took out.
+      if (sheets.get(root) !== sheet) return;
       if (--mine.holds > 0) return;
       const rule = sheet.rules.get(selector);
       if (rule) rule.variants = rule.variants.filter((v) => v !== mine);
