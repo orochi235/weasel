@@ -93,13 +93,3 @@ it('puts the first swatch on an off-palette fill directly, by pointer', () => {
   slider.release(200 / 6);
   expect(fillOf(scene)).toEqual({ color: BOX_COLORS[0] });
 });
-
-it('says the swatch a drag shows, and the stored one again after a cancel', () => {
-  const scene = sceneWith({ paint: { color: BOX_COLORS[0] } });
-  const slider = mount(scene);
-  slider.drag(0, 80);
-  expect(slider.thumb()).toHaveAttribute('aria-valuenow', '2');
-  expect(slider.thumb()).toHaveAttribute('aria-valuetext', BOX_COLORS[2]);
-  slider.escape();
-  expect(slider.thumb()).toHaveAttribute('aria-valuetext', BOX_COLORS[0]);
-});

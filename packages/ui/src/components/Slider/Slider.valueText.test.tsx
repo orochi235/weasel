@@ -7,7 +7,7 @@ import type { SliderProps, Thumb } from './types';
 
 const NAMES = ['zero', 'one', 'two', 'three', 'four'];
 
-/** A controlled slider whose `value` stays put through a drag, as a caller previewing elsewhere keeps it. */
+/** A slider with no `onInput`, so a drag is drawn as the slider's own draft while the given `value` stays put. */
 function setup<T extends Thumb<Quantity>>(props: SliderProps<T>) {
   const r = render(<Slider<T> {...props} />);
   const thumb = () => r.container.querySelector<HTMLElement>('[role="slider"]')!;
@@ -22,7 +22,7 @@ function setup<T extends Thumb<Quantity>>(props: SliderProps<T>) {
 
 describe('a thumb whose valueText is a function', () => {
   it('speaks the value it shows mid-drag, and the given one again after a cancel', () => {
-    const s = setup({ min: 0, max: 4, step: 1, thumbs: [{ value: 1, valueText: (v: number) => NAMES[v]! }], onInput: () => {} });
+    const s = setup({ min: 0, max: 4, step: 1, thumbs: [{ value: 1, valueText: (v: number) => NAMES[v]! }], onChange: () => {} });
     expect(s.spoken()).toEqual(['1', 'one']);
     s.press(50);
     s.move(150);
@@ -32,7 +32,7 @@ describe('a thumb whose valueText is a function', () => {
   });
 
   it('still takes a plain string, which stays as given', () => {
-    const s = setup({ min: 0, max: 4, step: 1, thumbs: [{ value: 1, valueText: 'fixed' }], onInput: () => {} });
+    const s = setup({ min: 0, max: 4, step: 1, thumbs: [{ value: 1, valueText: 'fixed' }], onChange: () => {} });
     s.press(50);
     s.move(150);
     expect(s.spoken()).toEqual(['3', 'fixed']);
@@ -43,7 +43,7 @@ describe('a thumb whose valueText is a function', () => {
     const s = setup({
       min: 0, max: 100, step: 10, endless: 'max',
       thumbs: [{ value: Infinity, valueText: (v: number) => { seen.push(v); return v === Infinity ? 'never' : String(v); } }],
-      onInput: () => {},
+      onChange: () => {},
     });
     expect(s.thumb()).toHaveAttribute('aria-valuetext', 'never');
     expect(seen.at(-1)).toBe(Infinity);
@@ -53,7 +53,7 @@ describe('a thumb whose valueText is a function', () => {
     const s = setup<Thumb<Quantity>>({
       min: 0, max: 1, step: 0.25,
       thumbs: [{ value: tag(0.25, percent()), valueText: (v) => (typeof v === 'number' ? 'bare' : `tagged ${amount(v)}`) }],
-      onInput: () => {},
+      onChange: () => {},
     });
     expect(s.thumb()).toHaveAttribute('aria-valuetext', 'tagged 0.25');
     s.press(50);

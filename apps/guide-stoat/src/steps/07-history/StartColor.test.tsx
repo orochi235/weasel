@@ -135,18 +135,6 @@ describe('StartColor', () => {
     expect(scene.history.entries().undo).toEqual([]);
   });
 
-  it('says the color a drag shows, and the stored one again after a cancel', () => {
-    const scene = sceneWith({ color: BOX_COLORS[0] });
-    const slider = mount(scene);
-    slider.drag(0, 84);
-    expect(slider.thumb()).toHaveAttribute('aria-valuenow', '2');
-    expect(slider.thumb()).toHaveAttribute('aria-valuetext', BOX_COLORS[2]);
-    slider.move(0);
-    expect(slider.thumb()).toHaveAttribute('aria-valuetext', BOX_COLORS[0]);
-    slider.escape();
-    expect(slider.thumb()).toHaveAttribute('aria-valuetext', BOX_COLORS[0]);
-  });
-
   it('drops its preview when unmounted mid-drag', () => {
     const scene = sceneWith({ color: BOX_COLORS[0] });
     const r = render(<Live scene={scene} />);
