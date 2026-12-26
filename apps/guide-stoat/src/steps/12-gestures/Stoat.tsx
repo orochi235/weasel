@@ -15,13 +15,12 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Select } from '@weasel-js/ui/components/Select';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from '../09-actions/ActionButton';
 import { useCommands, useOpeningFit } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER } from '../10-deps/drawBox';
 import type { StoatData, StoatLayer } from '../09-actions/model';
-import { BOX_COLORS, addBox, canAddBox, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
+import { addBox, canAddBox } from './edits';
 import { GestureLog } from './GestureLog';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
@@ -29,9 +28,11 @@ import { MENU_BAR } from '../11-save/menus';
 import { PageCaption } from '../03-view/PageCaption';
 import { paintAction } from '../11-save/paint';
 import { SelectionList, listedOf } from '../11-save/SelectionList';
+import { StartColor } from '../10-deps/StartColor';
 import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
 import './Stoat.css';
+import { useSeamWidth } from '../05-tree/sideFit';
 
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
@@ -143,34 +144,9 @@ function StoatEditor() {
   // The sidebar's width, which the seam beside it sets.
   const body = useRef<HTMLDivElement>(null);
   const { width: bodyWidth } = useElementSize(body);
-  const [side, setSide] = useState(260);
+  const { width: side, edits: sideEdits } = useSeamWidth(260);
   const sideMax = Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - MIN_STAGE_WIDTH - SEAM_WIDTH));
   const sideWidth = Math.min(side, sideMax);
-  const color = colorIndexOf(scene, ID.start);
-  // A fill outside the palette adds a stop below it. An edit keeps the scale it began with, though its preview is
-  // already in the palette, so the track does not rescale under the pointer.
-  const colorMin = color < 0 ? -1 : 0;
-  const [heldColorMin, setHeldColorMin] = useState<number | null>(null);
-  const canColorStart = canSetBoxColor(scene, ID.start);
-  const colorEdit = useRef<ReturnType<typeof scene.history.beginJournal> | null>(null);
-  const previewColor = (index: number) => {
-    if (index < 0 || canSetBoxColor(scene, ID.start) !== true) return;
-    if (!colorEdit.current?.isActive()) {
-      colorEdit.current = scene.history.beginJournal({ label: 'Color' });
-      setHeldColorMin(colorMin);
-    }
-    setBoxColor(scene, ID.start, BOX_COLORS[index]);
-  };
-  const finishColor = (cancel: boolean) => {
-    const edit = colorEdit.current;
-    colorEdit.current = null;
-    setHeldColorMin(null);
-    if (edit?.isActive()) {
-      if (cancel) edit.cancel();
-      else edit.commit();
-    }
-    scene.history.seal();
-  };
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -207,18 +183,7 @@ function StoatEditor() {
           <ActionButton id="stoat.paint" />
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
-        <Field orientation="row" label="Start's color">
-          <Slider
-            className="stoat-color"
-            min={heldColorMin ?? colorMin} max={BOX_COLORS.length - 1} step={1}
-            disabled={canColorStart !== true}
-            disabledReason={canColorStart === true ? undefined : canColorStart}
-            thumbs={[{ value: color, valueText: color < 0 ? 'Outside the palette' : BOX_COLORS[color] }]}
-            onInput={([thumb]) => previewColor(thumb.value)}
-            onChange={() => finishColor(false)}
-            onCancel={() => finishColor(true)}
-          />
-        </Field>
+        <StartColor key={documentRevision} scene={scene} id={ID.start} />
         <Field orientation="row" label="Grid">
           <Select
             width="fit"
@@ -255,7 +220,7 @@ function StoatEditor() {
         </div>
         {/* --8<-- [end:scene-canvas] */}
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideMax} {...sideEdits} aria-label="Resize panels" />
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Boxes">
             <SelectionList scene={scene} selection={selection} />

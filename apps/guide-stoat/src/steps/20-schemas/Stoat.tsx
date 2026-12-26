@@ -43,7 +43,7 @@ import { useSideFit } from './sideFit';
 import { STOAT_TOOLS } from '../18-picking/tools';
 import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
-import './Stoat.css';
+import '../16-tools/Stoat.css';
 
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };

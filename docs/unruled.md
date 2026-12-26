@@ -10108,6 +10108,24 @@ Calls the lanes made without a ruling:
   deep 0.032 → 0.050 and 0.035 → 0.053 ms (+50%, the ancestor climb itself); 100 readers of a container 0.021 → 0.039
   ms, now reaching 40 nodes rather than 20; a 1000-child group drag 0.145 → 0.159 ms. The added ~0.02 ms a frame is
   kept: skipping it needs a cache of which sources have descendants, kept true across every structural edit.
+- 2026-12-26 (the ruling's direction, scour fix 1990): Chapters 7 and 8 share one `StartColor`, which previews a drag
+  through `scene.overrides.hold()` and records one Color entry on release, as Chapters 9 and 10 already do; a cancel
+  only drops the preview, so history, redo and selection are never touched by a canceled drag, and the stop below the
+  palette drops the preview. Chapter 7 now teaches `coalesceKey` with a nudge example rather than the slider
+  (`apps.guide-stoat.src.steps.part1_2` D17, D18, D20, D24).
+- 2026-12-26 (the ruling's direction, scour fix 1990): "Move group" refuses a move that would take any part of the
+  group, turned corners included, outside the pan limit the view is clamped to, so the group can always be brought on
+  screen; growing the view bounds to follow the content was the alternative. One check, `canMoveDown` in
+  `05-tree/reach.ts`, serves steps 5 to 8 and every later `commands.ts`, against `PAN_LIMIT` (now in
+  `03-view/page.ts`) or the step's limit around its pages. "Turn group" keeps its own check
+  (`apps.guide-stoat.src.steps.part1_1` D12, `apps.guide-stoat.src.steps.part1_2` D19, D21).
+- 2026-12-26 (the ruling's direction, scour fix 1990): a Stoat box's colors are params of the draw that made it. The
+  box tool's binding passes the "New boxes" preferences as the insert's `fill` and `stroke`, read as the drag ends
+  (`boxTool(colors)` in `21-surfaces/tools.ts`, mounted by `stoatPresetFor(prefs)` in Chapters 21 and 22), and
+  `BoxInsert` paints from `extras.style`, falling back to the preferences only when the style names no color. A
+  rerun from the last-operation panel replays what the draw recorded, so editing its Label after the preferences
+  change does not repaint the box. The dep remembering the last draw's colors was the rejected alternative
+  (`apps.guide-stoat.src.steps.part2_2` D93).
 
 ## Audit scour fix 1976 (2026-12-26): Stoat's lanes and pastes
 

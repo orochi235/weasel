@@ -80,7 +80,7 @@ it('records one Color entry for a committed drag', () => {
   const scene = sceneWith({ paint: { color: BOX_COLORS[0] } });
   const slider = mount(scene);
   slider.drag(0, 40);
-  slider.drag(0, 120);
+  fireEvent.pointerMove(document, { clientX: 120, clientY: 12, pointerId: 1 });
   slider.release(120);
   expect(fillOf(scene)).toEqual({ color: BOX_COLORS[3] });
   expect(history(scene).undo).toEqual(['Color']);
@@ -113,4 +113,27 @@ it('keeps its scale while a drag previews a palette color over an off-palette fi
   slider.escape();
   expect(fillOf(scene)).toEqual(GRADIENT);
   expect(history(scene)).toEqual({ undo: [], redo: ['Lock backdrop'] });
+});
+
+it('shows the stored fill again when a drag comes back onto the stop below the palette', () => {
+  const scene = sceneWith({ paint: GRADIENT });
+  const slider = mount(scene);
+  // Stops -1 to 5 over 200px: the fourth color is two thirds of the way along, the stop below the palette at 0.
+  slider.drag(0, 400 / 3);
+  expect(scene.overrides.has(START)).toBe(true);
+  fireEvent.pointerMove(document, { clientX: 0, clientY: 12, pointerId: 1 });
+  expect(scene.overrides.has(START)).toBe(false);
+  slider.release(0);
+  expect(fillOf(scene)).toEqual(GRADIENT);
+  expect(history(scene).undo).toEqual([]);
+});
+
+it('says the swatch a drag shows, and the stored one again after a cancel', () => {
+  const scene = sceneWith({ paint: { color: BOX_COLORS[0] } });
+  const slider = mount(scene);
+  slider.drag(0, 80);
+  expect(slider.thumb()).toHaveAttribute('aria-valuenow', '2');
+  expect(slider.thumb()).toHaveAttribute('aria-valuetext', BOX_COLORS[2]);
+  slider.escape();
+  expect(slider.thumb()).toHaveAttribute('aria-valuetext', BOX_COLORS[0]);
 });

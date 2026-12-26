@@ -153,3 +153,13 @@ it('keeps the log and the panels in reach in a short frame', async () => {
   expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(app.getBoundingClientRect().bottom);
   expect(view.getByRole('complementary', { name: 'Panels' }).clientHeight).toBeGreaterThanOrEqual(320);
 });
+
+it.each([1200, 340])('keeps the dispatch log no wider than the canvas in a %ipx frame', async (width) => {
+  await page.viewport(width, 800);
+  const view = render(<div style={{ width, height: 800 }}><Stoat /></div>);
+  const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
+  const log = view.getByRole('list', { name: /^Dispatches/ });
+  await expect.poll(() => stage.clientWidth).toBeGreaterThan(0);
+  expect(stage.getBoundingClientRect().width).toBeLessThanOrEqual(560);
+  expect(log.getBoundingClientRect().width).toBeLessThanOrEqual(stage.getBoundingClientRect().width);
+});

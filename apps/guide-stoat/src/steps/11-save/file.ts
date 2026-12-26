@@ -13,15 +13,8 @@ const FILE_NAME = 'stoat.json';
 /** An error's message, or the thrown value as text. */
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Whether the scene can be saved now. An open journal's edits are in the scene and not yet in its history, so a file
- *  written then would hold a change no undo entry explains. */
-export function canSave(scene: StoatScene): true | string {
-  return !scene.history.activeJournal?.() || 'Finish the color edit first';
-}
-
 /** Writes the scene and its undo history to one JSON file, and offers it as a download. */
 export function saveToFile(scene: StoatScene): void {
-  if (canSave(scene) !== true) return;
   const text = JSON.stringify(encodeSceneDocument(scene));
   downloadBlob(new Blob([text], { type: 'application/json' }), FILE_NAME);
 }
@@ -30,7 +23,8 @@ export function saveToFile(scene: StoatScene): void {
 const opensOf = createPart((_scene: StoatScene) => createLatest());
 
 /** Asks for a file, loads it into the scene in place, then puts back the history saved with it. Answers what
- *  happened, for the status line, or `null` when a file chosen later has taken its place. */
+ *  happened, for the status line, or `null` when a file chosen later has taken its place. `onLoaded` is told once the
+ *  document and its history are both in place. */
 export async function openFromFile(scene: StoatScene, onLoaded: () => void): Promise<string | null> {
   const file = await pickFile('.json,application/json');
   if (!file) return 'Nothing opened';
@@ -45,11 +39,13 @@ export async function openFromFile(scene: StoatScene, onLoaded: () => void): Pro
   } catch (error) {
     return isLatest() ? `Could not open ${file.name}: ${messageOf(error)}` : null;
   }
-  onLoaded();
   // The document has loaded by now, whatever its history does.
+  let status: string;
   try {
-    return `Opened ${file.name}, history ${restorePairedHistory(scene, saved.history).status}`;
+    status = `Opened ${file.name}, history ${restorePairedHistory(scene, saved.history).status}`;
   } catch (error) {
-    return `Opened ${file.name}, without its history: ${messageOf(error)}`;
+    status = `Opened ${file.name}, without its history: ${messageOf(error)}`;
   }
+  onLoaded();
+  return status;
 }

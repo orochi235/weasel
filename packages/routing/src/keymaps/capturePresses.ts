@@ -1,5 +1,6 @@
-import { pressButtonOf, type PointerButton, type PointerDownEvent } from '@weasel-js/gestures';
-import { MENU_AFTER_RELEASE_MS, menuIsOf, menuPointerOf, nativeMenus } from '../interactions/dispatcher/channels/nativeMenus';
+import {
+  MENU_AFTER_RELEASE_MS, menuIsOf, menuPointerOf, nativeMenus, pressButtonOf, type PointerButton, type PointerDownEvent,
+} from '@weasel-js/gestures';
 import { isMissedRelease, reportsButtons } from '../interactions/pointerSession/pointerSession';
 import { viewOf } from '../interactions/pointerSession/swallowClick';
 import { take } from './captureSpec';

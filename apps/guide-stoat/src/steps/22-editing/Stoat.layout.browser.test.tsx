@@ -68,7 +68,7 @@ it('holds the width it shows to the frame, and leaves the preference as it was',
 
 it.each([700, 420])('keeps the dispatch log and the panels in reach in a short frame %ipx wide', async (width) => {
   const { view, app, stage, seam, panels } = await inFrame(width, 300);
-  const log = view.getByRole('list', { name: 'Dispatches' });
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
   expect(stage.clientHeight).toBe(320);
   expect(log.clientHeight).toBeGreaterThanOrEqual(96);
   app.scrollTop = app.scrollHeight;
@@ -105,4 +105,42 @@ it('opens a narrow frame on the whole page with a wide sidebar stored, before Fi
     colorAt(canvas, w / 2 - 300 * scale + 4, h / 2 - 150 * scale + 4) !== colorAt(canvas, w - 4, h / 2),
   ];
   await expect.poll(onPage).toEqual([true, true]);
+});
+
+it('docks the last-operation panel and the open keymap apart on a narrow stage', async () => {
+  const { view, stage, canvas, seam, settled } = await inFrame(700);
+  fireEvent.keyDown(seam, { key: 'End' });
+  await settled();
+  expect(stage.clientWidth).toBeLessThan(220);
+  const rect = canvas.getBoundingClientRect();
+  const pointer = (type: string, x: number, y: number) => canvas.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+    button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: rect.left + x, clientY: rect.top + y,
+  }));
+  const tap = (key: string) => {
+    for (const type of ['keydown', 'keyup']) {
+      window.dispatchEvent(new KeyboardEvent(type, { key, code: `Key${key.toUpperCase()}`, bubbles: true, cancelable: true }));
+    }
+  };
+  // R is the box tool's key; a drag draws a box, and the panel offers the draw's options.
+  tap('r');
+  await expect.poll(() => view.getByRole('button', { name: 'Box' }).getAttribute('aria-current')).toBe('true');
+  pointer('pointerdown', 30, 120);
+  for (let i = 1; i <= 10; i++) pointer('pointermove', 30 + i * 10, 120 + i * 8);
+  pointer('pointerup', 130, 200);
+  const panel = await view.findByRole('region', { name: 'Draw box' });
+  tap('a');
+  const keymap = view.container.querySelector<HTMLElement>('.stoat-keymap')!;
+  await expect.poll(() => keymap.textContent).toContain('Arrange');
+
+  const inside = stage.getBoundingClientRect();
+  const [keys, ops] = [keymap.getBoundingClientRect(), panel.getBoundingClientRect()];
+  for (const r of [keys, ops]) {
+    expect(r.left).toBeGreaterThanOrEqual(inside.left);
+    expect(r.right).toBeLessThanOrEqual(inside.right + 1);
+    expect(r.top).toBeGreaterThanOrEqual(inside.top);
+    expect(r.bottom).toBeLessThanOrEqual(inside.bottom + 1);
+  }
+  const overlap = keys.left < ops.right && ops.left < keys.right && keys.top < ops.bottom && ops.top < keys.bottom;
+  expect(overlap).toBe(false);
 });

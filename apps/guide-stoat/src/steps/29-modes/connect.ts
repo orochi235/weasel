@@ -27,12 +27,14 @@ export const connectAction = defineAction({
       const portAt = (point: { x: number; y: number }) => portNear(scene, point, from);
       return {
         kind: 'connect',
+        // A release the page never saw (`unseenRelease`) reports where the pointer came back, not where it was let
+        // go, so the line keeps the point it last held.
         onMove(move) {
-          if (move.drag) at = move.drag.current;
+          if (move.drag && !move.unseenRelease) at = move.drag.current;
         },
         overlay: () => ({ kind: 'polyline', points: [from.at, portAt(at)?.at ?? at], role: 'connector' }),
         onEnd(end, reason) {
-          const to = reason === 'commit' ? portAt(end.drag?.current ?? at) : null;
+          const to = reason === 'commit' ? portAt(end.unseenRelease ? at : end.drag?.current ?? at) : null;
           if (!to) return;
           // One edit. In connect mode it lands in the mode's journal, never on the undo stack by itself.
           scene.batch('Connect ports', () => scene.add(connectorNode(

@@ -65,10 +65,16 @@ export const connectAction = defineAction({
         constrain: { step: SNAP_ANGLE_STEP }, sources: [boxCenters(boxAt)], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
-      // Where the line's end lands for the pointer now, with the snap modifiers held now.
+      // The pointer and whether Shift constrained, as last held.
+      let pointer = ctx.drag?.current ?? ctx.world;
+      let constrained = snapMods(ctx).constrain;
+      // Where the line's end lands for the pointer now, with the snap modifiers held now. A release the page never
+      // saw (`unseenRelease`) reports where the pointer came back, not where it was let go, so it moves nothing.
       const follow = (move: InvocationCtx) => {
-        const p = move.drag?.current ?? move.world;
-        at = snap ? snap.at(p, snapMods(move)).point : p;
+        if (move.unseenRelease) return;
+        pointer = move.drag?.current ?? move.world;
+        constrained = snapMods(move).constrain;
+        at = snap ? snap.at(pointer, snapMods(move)).point : pointer;
       };
       return {
         kind: 'connect',
@@ -80,7 +86,7 @@ export const connectAction = defineAction({
             follow(end);
             // A guide can pull the end off the box under the pointer, which is still the one meant. Under Shift the
             // pointer may be far from the line, so only the line's end counts.
-            const to = boxAt(at) ?? (snapMods(end).constrain ? null : boxAt(end.drag?.current ?? end.world));
+            const to = boxAt(at) ?? (constrained ? null : boxAt(pointer));
             const toCenter = to ? centerOf(scene, to) : null;
             if (to && toCenter) addLink(scene, from, to, start, toCenter);
           } finally {

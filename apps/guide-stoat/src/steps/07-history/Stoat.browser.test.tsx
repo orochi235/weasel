@@ -53,7 +53,7 @@ it('folds a drag of the color slider into one entry, and undoes it in one step',
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#fdd0a2');
 });
 
-it('starts a new entry for each drag, once the end of the last seals it', async () => {
+it('records an entry for each drag', async () => {
   const { history, drag } = await atHome();
   drag(1);
   drag(2);
@@ -80,7 +80,7 @@ it('jumps to any entry in the list, keeping the ones after it to redo', async ()
 
 it('keeps the newest 20 entries', async () => {
   const { getByRole, history } = await atHome();
-  for (let i = 0; i < 25; i++) fireEvent.click(getByRole('button', { name: 'Move group' }));
+  for (let i = 0; i < 25; i++) fireEvent.click(getByRole('button', { name: 'Turn group' }));
   expect(history()).toHaveLength(21);
 });
 
@@ -110,4 +110,43 @@ it('keeps the sidebar as tall as the canvas in a short frame', async () => {
   await page.viewport(1000, 700);
   const view = render(<div style={{ width: 832, height: 200, overflow: 'auto' }}><Stoat /></div>);
   expect(view.getByRole('complementary', { name: 'Panels' }).getBoundingClientRect().height).toBe(320);
+});
+
+it.each([700, 600])('puts the panels under the canvas in a %ipx frame, and keeps them inside it', async (width) => {
+  await page.viewport(width, 700);
+  const view = render(<div style={{ width, height: 600 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const body = view.container.querySelector<HTMLElement>('.stoat-body')!;
+  const canvas = view.container.querySelector('canvas')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  await expect.poll(() => body.hasAttribute('data-stacked')).toBe(true);
+  expect(view.queryByRole('separator', { name: 'Resize panels' })).toBeNull();
+  expect(canvas.getBoundingClientRect().width).toBe(560);
+  expect(panels.getBoundingClientRect().top).toBeGreaterThanOrEqual(canvas.getBoundingClientRect().bottom);
+  expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
+});
+
+it('gives the chosen width back after a drag canceled in a narrower frame', async () => {
+  await page.viewport(1000, 700);
+  const view = render(<div style={{ width: 1000, height: 600 }}><Stoat /></div>);
+  const frame = view.container.firstElementChild as HTMLElement;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  const seam = view.getByRole('separator', { name: 'Resize panels' });
+  const width = () => panels.getBoundingClientRect().width;
+  await expect.poll(width).toBe(260);
+
+  // The frame narrows until it shows less than the 260 chosen; a drag narrows it further, and Escape cancels it.
+  frame.style.width = '810px';
+  await expect.poll(width).toBeLessThan(260);
+  const shown = width();
+  const from = seam.getBoundingClientRect().left;
+  fireEvent.pointerDown(seam, { clientX: from, clientY: 300, pointerId: 1, button: 0 });
+  fireEvent.pointerMove(seam, { clientX: from + 10, clientY: 300, pointerId: 1 });
+  await expect.poll(width).toBeLessThan(shown);
+  fireEvent.keyDown(seam, { key: 'Escape' });
+  await expect.poll(width).toBe(shown);
+
+  frame.style.width = '1000px';
+  await expect.poll(width).toBe(260);
 });

@@ -4,7 +4,7 @@ import {
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { boxCenters } from './centers';
-import { LINK_PAINTER } from './drawBox';
+import { LINK_PAINTER } from '../18-picking/drawBox';
 import type { StoatData } from '../18-picking/model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
 
@@ -18,8 +18,10 @@ function centerOf(scene: LinkedScene, id: NodeId): At | null {
   return pose ? { x: pose.x + pose.width / 2, y: pose.y + pose.height / 2 } : null;
 }
 
-/** Adds a link from one center to the other as one undo entry. Index 0 puts it first on its layer, under every box. */
+/** Adds a link from one center to the other as one undo entry. Index 0 puts it first on its layer, under every box. A
+ *  locked layer takes no link. */
 function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: At, b: At): void {
+  if (scene.layers.find((l) => l.id === 'boxes')?.locked) return;
   scene.batch('Connect', () => scene.add({
     kind: 'mark', layer: 'boxes', index: 0,
     pose: { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) },
@@ -49,16 +51,22 @@ export const connectAction = defineAction({
       const pressed = scene && from ? scene.incarnation(from) : undefined;
       const start = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || pressed === undefined || !start) return {};
-      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. Anything else
-      // drawn over a box, such as a link brought to the front, is passed through.
-      const boxAt = (at: At): NodeId | null => {
-        const passed = [from];
+      // The topmost box under a point, the source among them: a pick, so it lands on what is drawn there. It passes
+      // through anything else, so a link brought to the front does not hide a box from the drop.
+      const topBoxAt = (at: At): NodeId | null => {
+        const passed: NodeId[] = [];
         let id = nodeAtPoint(at, passed);
         while (id && scene.get(id)?.data.role !== 'box') {
           passed.push(id);
           id = nodeAtPoint(at, passed);
         }
         return id;
+      };
+      // The box a release at a point links: the topmost one, unless that is the source, which links nothing rather
+      // than reach a box it covers.
+      const boxAt = (at: At): NodeId | null => {
+        const id = topBoxAt(at);
+        return id === from ? null : id;
       };
       // The source's center now: it may have moved since the press. Gone, replaced by another node with its id, no
       // longer a box, or hidden or locked by its own flag, a group's, or a layer's, it links nothing.
@@ -83,17 +91,22 @@ export const connectAction = defineAction({
         const snapped = snap ? snap.at(pointer, mods).point : pointer;
         // The box at the snapped point. A guide can pull the point off the box under the pointer, which is still the
         // one meant; under Shift the pointer may be far from the line, so only a box the line's end lands on counts.
-        const to = boxAt(snapped) ?? (mods.constrain ? null : boxAt(pointer));
+        // A snap onto the source, or a release on it, links nothing.
+        const top = topBoxAt(snapped) ?? (mods.constrain ? null : topBoxAt(pointer));
+        const to = top === from ? null : top;
         const center = to ? centerOf(scene, to) : null;
         // A link ends at its box's center, so the line does too.
         return to && center ? { to, end: center } : { to: null, end: snapped };
       };
       let held = reach(ctx);
+      // A release the page never saw (`unseenRelease`) reports where the pointer came back, not where it was let go,
+      // so it moves nothing: the drop links what the line last showed.
+      const follow = (move: InvocationCtx) => {
+        if (!move.unseenRelease) held = reach(move);
+      };
       return {
         kind: 'connect',
-        onMove(move) {
-          held = reach(move);
-        },
+        onMove: follow,
         overlay: () => {
           const a = source();
           return a ? { kind: 'polyline', points: [a, held.end], role: 'connector' } : null;
@@ -101,7 +114,7 @@ export const connectAction = defineAction({
         onEnd(end, reason) {
           try {
             if (reason === 'cancel') return;
-            held = reach(end);
+            follow(end);
             const a = source();
             if (a && held.to) addLink(scene, from, held.to, a, held.end);
           } finally {

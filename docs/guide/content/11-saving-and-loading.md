@@ -244,8 +244,8 @@ This step is Chapter 10's app with a File menu. `saveToFile` encodes the scene a
 offers it as `stoat.json`. `openFromFile` asks for a file, decodes it, loads its scene into Stoat's scene in
 place, and restores its history, then answers a line for the status at the end of the toolbar: "Opened boxes.json,
 history restored", or why it could not open. When a second file is chosen while the first is still being read, only the
-second one loads. "Save" refuses while Start's color slider is held, since the color being tried is in the scene and
-not yet in its history. The grid's spacing is the document value `stoat:grid`, starting at
+second one loads. Start's color slider is Chapter 10's, which shows the color being tried as an override, so a file
+saved mid-drag holds the stored fill and a history that explains it. The grid's spacing is the document value `stoat:grid`, starting at
 20, which the "Grid" select sets to 10, 20, or 50 as one undo step. Stoat also hands the scene an adapter for the
 restored ops that need one.
 

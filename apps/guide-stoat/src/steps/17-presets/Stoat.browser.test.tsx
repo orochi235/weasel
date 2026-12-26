@@ -134,3 +134,18 @@ it('keeps the whole overview in the sidebar at its narrowest', async () => {
   expect(panels.clientWidth).toBeGreaterThanOrEqual(240);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
 });
+
+it.each([700, 420])('keeps the dispatch log and the panels in reach in a short frame %ipx wide', async (width) => {
+  await page.viewport(width, 300);
+  const view = render(<div style={{ width, height: 300 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
+  expect(stage.clientHeight).toBe(320);
+  await expect.poll(() => log.clientHeight).toBeGreaterThanOrEqual(96);
+  app.scrollTop = app.scrollHeight;
+  const bottom = app.getBoundingClientRect().bottom;
+  expect(panels.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom);
+  expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom);
+});

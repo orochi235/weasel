@@ -31,7 +31,7 @@ import { FIT, ZOOM_LIMITS, useCommands } from './commands';
 import { AvoidRouting } from './diagram';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, PAPER, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from './edits';
-import { DispatchLog } from '../14-drags/DispatchLog';
+import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { registerStoatExports } from './exporting';
 import { ICONS } from '../36-large/icons';
 import { OVERVIEW, useOverviewFit } from '../36-large/overview';
@@ -319,6 +319,7 @@ function StoatEditor() {
                 </div>
                 {/* Connectors routed around the boxes: one pass for the scene, and this canvas's drags previewed. */}
                 <AvoidRouting scene={scene} />
+                <WatchTrace />
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
@@ -358,6 +359,7 @@ function StoatEditor() {
                 >
                   {/* The scene's routing pass, shared with the main canvas, and the overview's own drag preview. */}
                   <AvoidRouting scene={scene} />
+                  <WatchTrace />
                 </SceneCanvas>
               </div>
             )}

@@ -1,5 +1,6 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, minSizeOf, useDepRegistry, useDepSource,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
+  minSizeOf, useDepRegistry, useDepSource,
   type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
@@ -29,8 +30,11 @@ export function BoxInsert({ scene }: PresetComponentProps) {
   // group this canvas has entered, if it takes one, else the page under `at`, with the way a world pose becomes a
   // pose in that parent's frame. Off every page it lands at the top of the tree, on the boxes layer, since the layer a
   // top-level site answers can be the backdrop's.
-  const siteFor = (at?: { x: number; y: number }) => {
-    const site = insertSite(scene, { at, into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto') });
+  const siteFor = (at?: { x: number; y: number }, parent?: string | null) => {
+    const site = insertSite(scene, {
+      at, into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
+      ...(parent !== undefined ? { parent } : {}),
+    });
     return { site, layer: site.parent === null ? 'boxes' : site.layer };
   };
   useDepSource('insert', (below): InsertDep => ({
@@ -40,11 +44,15 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       const { x, y, width, height } = bounds;
-      const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
+      const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y }, ends?.parent);
       // A locked layer takes no insert: null tells the insert it was refused, and the selection the press cleared comes
       // back.
       if (scene.layers.find((l) => l.id === layer)?.locked) return null;
       if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
+      // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
+      if (site.refused) return null;
+      // A drag whose preview draws nothing, a box of no width or no height, makes no box.
+      if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };

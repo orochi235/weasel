@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useDepRegistry, type DispatchRecord, type PlacedBy, type TraceLogEntry, type WalkStep } from '@weasel-js/core';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useDepRegistry, type DispatchRecord, type DispatchTrace, type PlacedBy, type TraceLogEntry, type WalkStep } from '@weasel-js/core';
+import { createPart } from '@weasel-js/registry';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 
 /** How many records the log keeps. An older one drops off the bottom. */
 const LOG_LIMIT = 5;
 
-const noSubscribe = () => () => {};
+const noop = () => {};
+const noSubscribe = () => noop;
 
 /** The input a record describes, as a short line: its kind, its key, and the modifiers held. */
 function inputOf({ input }: DispatchRecord): string {
@@ -64,36 +66,72 @@ function candidatesOf(r: DispatchRecord): Candidate[] {
 
 const droppedClass = (c: Candidate) => (c.dropped ? 'stoat-dropped' : undefined);
 
-/** Every input the canvas's dispatcher resolved, newest first: each binding that matched it, in rank order, with
- *  why it ranked there and what the walk did with it. */
+/** One kept record, with a key that stays its own however many records arrive after it. */
+interface LogRow {
+  key: number;
+  record: DispatchRecord;
+}
+
+const NO_ROWS: readonly LogRow[] = [];
+let nextKey = 0;
+
 // --8<-- [start:dispatch-log]
-export function DispatchLog() {
+/** What the log has read of one trace: how far, and the newest matched records, newest first. */
+const matchesOf = createPart((_trace: DispatchTrace) => ({ cursor: 0, rows: NO_ROWS }));
+
+/** Reads what `trace` took in since the last read and keeps the newest matched records. An input no binding matched,
+ *  such as the press under a click, is dropped as it is read, so any amount of it leaves the kept records alone. */
+function drain(trace: DispatchTrace): readonly LogRow[] {
+  const kept = matchesOf(trace);
+  const read = trace.since(kept.cursor);
+  kept.cursor = read.cursor;
+  const fresh = read.entries.filter(isDispatch).filter((r) => r.matched.length > 0).reverse()
+    .map((record) => ({ key: nextKey++, record }));
+  if (fresh.length > 0) kept.rows = [...fresh, ...kept.rows].slice(0, LOG_LIMIT);
+  return kept.rows;
+}
+
+/** Keeps `trace`'s matches from now until the returned stop: watching makes it record in any build, not only in
+ *  development, and each push is read as it lands, before the ring of 200 can drop it. `onChange` hears every read,
+ *  since another collector of the same trace may be the one that took the new rows in. */
+function collect(trace: DispatchTrace, onChange?: () => void): () => void {
+  const release = trace.watch();
+  const update = () => {
+    drain(trace);
+    onChange?.();
+  };
+  const stop = trace.subscribe(update);
+  update();
+  return () => {
+    stop();
+    release();
+  };
+}
+
+/** The dispatch trace a lookup from here reaches: a canvas's own from inside it, and the active canvas's from the root.
+ *  A canvas publishes its trace as a dep once its dispatcher mounts. */
+function useDispatchTrace(): DispatchTrace | null {
   const deps = useDepRegistry();
-  // The canvas publishes its trace as a dep once its dispatcher mounts; the root registry answers from the canvas.
-  const trace = useSyncExternalStore(deps.subscribe ?? noSubscribe, () => deps.get('dispatchTrace') ?? null);
-  const [records, setRecords] = useState<readonly { key: number; record: DispatchRecord }[]>([]);
-  const nextKey = useRef(0);
-  useEffect(() => {
-    if (!trace) return;
-    // A dev build records anyway; watching makes the trace record in any build.
-    const release = trace.watch();
-    let cursor = trace.since(0).cursor;
-    const stop = trace.subscribe(() => {
-      const read = trace.since(cursor);
-      cursor = read.cursor;
-      // An input no binding matched, such as the press under a click, has nothing to show.
-      const fresh = read.entries.filter(isDispatch).filter((r) => r.matched.length > 0).reverse()
-        .map((record) => ({ key: nextKey.current++, record }));
-      if (fresh.length > 0) setRecords((rows) => [...fresh, ...rows].slice(0, LOG_LIMIT));
-    });
-    return () => {
-      stop();
-      release();
-    };
-  }, [trace]);
+  return useSyncExternalStore(deps.subscribe ?? noSubscribe, () => deps.get('dispatchTrace') ?? null);
+}
+
+/** Rendered inside a canvas, keeps that canvas's matches from mount, while another canvas is active too, so the log
+ *  has even the press that makes a canvas active. */
+export function WatchTrace() {
+  const trace = useDispatchTrace();
+  useEffect(() => (trace ? collect(trace) : undefined), [trace]);
+  return null;
+}
+
+/** Every input the canvas's dispatcher resolved, newest first: each binding that matched it, in rank order, with
+ *  why it ranked there and what the walk did with it. From the root it shows the active canvas's. */
+export function DispatchLog({ label = 'Dispatches' }: { label?: string }) {
+  const trace = useDispatchTrace();
+  const subscribe = useCallback((onChange: () => void) => (trace ? collect(trace, onChange) : noop), [trace]);
+  const records = useSyncExternalStore(subscribe, () => (trace ? matchesOf(trace).rows : NO_ROWS));
   // --8<-- [end:dispatch-log]
   return (
-    <ol className="stoat-dispatches" aria-label="Dispatches">
+    <ol className="stoat-dispatches" aria-label={label}>
       {records.map(({ key, record: r }) => (
         <li key={key}>
           <p>

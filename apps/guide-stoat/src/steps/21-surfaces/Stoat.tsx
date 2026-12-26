@@ -30,7 +30,7 @@ import { useCommands, useOpeningFit } from '../18-picking/commands';
 import { GROUP_BORDER } from '../20-schemas/drawBox';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 import { addBox, canAddBox } from '../18-picking/edits';
-import { DispatchLog } from '../14-drags/DispatchLog';
+import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { GridField } from '../20-schemas/GridField';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
@@ -39,7 +39,7 @@ import { PageCaption } from '../03-view/PageCaption';
 import { paintAction } from '../18-picking/paint';
 import { OVERVIEW, useStoatPrefs, useSideWidth } from './prefs';
 import { PREFS_ID, Preferences } from './Preferences';
-import { stoatPreset } from './preset';
+import { stoatPresetFor } from './preset';
 import { useRulers } from './rulers';
 import { SelectionList, listedOf } from '../18-picking/SelectionList';
 import { useSideFit } from './sideFit';
@@ -138,12 +138,14 @@ function StoatEditor() {
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
   // and the grid, drawn and snapped to, a darker line every `accentEvery`. Both take the document's guides, drawn and
   // snapped to. The main canvas adds its rulers while the preferences show them.
+  // The box tool reads the "New boxes" colors from `prefs` as each box is drawn.
+  const boxes = useMemo(() => stoatPresetFor(prefs), [prefs]);
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      presets.draw, boxes, ...(snap.toBoxes ? [ALIGNMENT] : []),
       createGridPreset({ spacing, accentEvery, bounds: () => PAGE }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, guides],
+    [boxes, spacing, accentEvery, snap.toBoxes, guides],
   );
   // --8<-- [start:main-features]
   const mainFeatures = useMemo(
@@ -277,6 +279,7 @@ function StoatEditor() {
                 <LastOperationPanel className="stoat-last-operation" />
               </div>
               {/* --8<-- [end:last-operation-panel] */}
+              <WatchTrace />
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {showRulers && <Rulers rulers={rulers} />}
@@ -307,7 +310,9 @@ function StoatEditor() {
                 layers={{ page: { layer: pageLayer, before: 'grid' } }}
                 yoke={yoke}
                 toolOptionValues={toolOptions}
-              />
+              >
+                <WatchTrace />
+              </SceneCanvas>
             </div>
           </SidebarPanel>
           {/* --8<-- [start:sidebar-panel] */}

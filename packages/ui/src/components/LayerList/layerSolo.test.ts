@@ -46,3 +46,35 @@ describe('soloLayer', () => {
     expect(soloLayer(TREE, 'g1', 'locked')).toEqual({ g1: true });
   });
 });
+
+describe('soloLayer with dependsOn', () => {
+  // A child tagged to an upper layer while its parent group sits on the lower one.
+  const crossed = (group: Partial<LayerListItem> = {}): LayerListItem[] => [
+    { id: 'lower', label: 'Lower', children: [{ id: 'grp', label: 'Group', ...group }, { id: 'other', label: 'Other' }] },
+    { id: 'upper', label: 'Upper', children: [{ id: 'box', label: 'Box', dependsOn: ['grp'] }, { id: 'peer', label: 'Peer' }] },
+  ];
+
+  it('keeps the rows the target depends on shown, but not their containers', () => {
+    expect(soloLayer(crossed(), 'box', 'visible')).toEqual({ lower: false, other: false, peer: false });
+  });
+
+  it('keeps what a row on the path depends on too', () => {
+    const tree: LayerListItem[] = [
+      { id: 'lower', label: 'Lower', children: [{ id: 'grp', label: 'Group' }] },
+      { id: 'upper', label: 'Upper', children: [{ id: 'box', label: 'Box', dependsOn: ['grp'], children: [{ id: 'kid', label: 'Kid' }] }] },
+    ];
+    expect(soloLayer(tree, 'kid', 'visible')).toEqual({ lower: false });
+  });
+
+  it('shows a hidden row the target depends on', () => {
+    expect(soloLayer(crossed({ visible: false }), 'box', 'visible')).toEqual({ grp: true, lower: false, other: false, peer: false });
+  });
+
+  it('changes nothing when a row it depends on is hidden with no toggle', () => {
+    expect(soloLayer(crossed({ visible: false, hideable: false }), 'box', 'visible')).toEqual({});
+  });
+
+  it('ignores dependsOn for the lock column', () => {
+    expect(soloLayer(crossed(), 'box', 'locked')).toEqual({ box: true });
+  });
+});

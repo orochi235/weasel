@@ -12,7 +12,6 @@ import { BOX_COLORS, boxColorAvailability, boxWithColor, colorIndexOf } from './
 export function StartColor({ scene, id }: { scene: Scene<StoatData, StoatLayer>; id: NodeId }) {
   const preview = useMemo(() => scene.overrides.hold(), [scene]);
   useEffect(() => () => preview.drop(), [preview]);
-
   // The swatch a drag is previewing, which the thumb shows and says until the drag ends.
   const [previewing, setPreviewing] = useState<number | null>(null);
   const stop = () => {
@@ -28,7 +27,7 @@ export function StartColor({ scene, id }: { scene: Scene<StoatData, StoatLayer>;
       <Slider
         className="stoat-color"
         min={color < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
-        thumbs={[{ value: shown, valueText: BOX_COLORS[shown] ?? 'Outside the palette' }]}
+        thumbs={[{ value: shown, valueText: (at: number) => BOX_COLORS[at] ?? 'Outside the palette' }]}
         disabled={availability !== true}
         disabledReason={availability === true ? undefined : availability}
         onInput={([thumb]) => {

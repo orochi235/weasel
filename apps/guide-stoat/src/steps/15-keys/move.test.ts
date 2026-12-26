@@ -53,3 +53,14 @@ it.each<[string, (drag: ReturnType<typeof held>) => void]>([
   expect(scene.historyIndex()).toBe(before);
   expect(scene.get(box)?.pose.y ?? 20).toBe(20);
 });
+
+it('commits the travel last held when the release was never seen, wherever the pointer came back', () => {
+  const { scene, box, handle } = held();
+  // The pointer returns 200 to the right: the move fed before the end, and the end, both carry the flag.
+  const back = { drag: { start: { x: 0, y: 0 }, current: { x: 200, y: 0 }, delta: { x: 200, y: 0 } }, unseenRelease: true } as InvocationCtx;
+  handle.onMove!(back);
+  expect(handle.previewPose!(box)).toMatchObject({ y: 5 });
+  handle.onEnd!(back, 'commit');
+  expect(scene.get(box)!.pose.x).toBeCloseTo(10);
+  expect(scene.get(box)!.pose.y).toBeCloseTo(5);
+});

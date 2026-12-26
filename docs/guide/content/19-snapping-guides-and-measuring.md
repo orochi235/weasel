@@ -219,6 +219,10 @@ candidates. Three rules keep a source honest:
 The reach here is 24 pixels, three times the canvas's, since a center sits deep inside its box. The `mark` is what
 the readout draws when the result lands on the candidate: a `point` mark with the `center` glyph.
 
+`boxCenters` takes the drop's own pick, `boxAt`, and offers a center only where that pick answers the box the center
+belongs to. A box whose center lies under another box offers none, so the line never ends on a mark the release
+would not link. `BOX_CENTERS` is the same source with no pick to agree with.
+
 ## An action that snaps
 
 Chapter 18's connect action took the pointer as it was. Now it opens a session when the drag starts, runs every
@@ -247,9 +251,11 @@ The source is handed `boxAt`, the drop's own pick, and offers a center only wher
 box: one covered by another box, or outside the group the canvas has entered, offers none, so the line never snaps
 somewhere the release would not link. One function, `reach`, says for each move what a release would link and where
 the line ends: the box at the snapped point, or, where a guide pulled the point just off the box under the pointer and
-Shift is not held, that box. While there is one, the line ends at its center, where the link will; otherwise at the
-snapped point. The overlay and the drop both read that answer, so the line shown is the link made. The source box is
-checked again on every frame, and once it is deleted, replaced, hidden, or locked the drag offers nothing.
+Shift is not held, that box. A snap onto the source, or a release on it, links nothing, even over a box it covers.
+While there is a box, the line ends at its center, where the link will; otherwise at the snapped point. The overlay
+and the drop both read that answer, so the line shown is the link made, and a release the page never saw links what
+the line last showed. The source box is checked again on every frame, and once it is deleted, replaced, hidden, or
+locked, itself or through a group or its layer, the drag offers nothing.
 
 The action declares `SNAP_ROLES` as its `modifierRoles`. The handle claims a press whatever is held, and a spec
 naming no `mods` matches only an unmodified press, so its bindings take `ANY_MODS`; `snapMods` still reads Shift

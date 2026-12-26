@@ -133,7 +133,9 @@ it is measured in the group's frame. Ungrouping is the reverse: move each child 
 rewrite its pose in that frame, and remove the empty group. Both are one undo entry, and neither moves anything on
 screen.
 
-Stoat's grouping takes the selected nodes when they share a parent, and returns null otherwise:
+Stoat's grouping takes the selected nodes when they share a parent and a layer and none of them, nor that parent,
+is locked, and returns null otherwise. The group goes on the members' layer, since a child may not stand on a
+layer below its parent's; that is the kit's rule for its own `group` action too:
 
 ```ts
 --8<-- "stoat/src/steps/08-selection/groups.ts:group-members-of"
@@ -154,7 +156,7 @@ Each function ends by selecting what the user is now looking at: the new group, 
 batch has already recorded the selection the user started from, so undo restores it.
 
 This is the smallest grouping Stoat needs, and it refuses members under different parents. The kit's own
-`group` and `ungroup` handle that case, nested groups, pages, and locks; they are actions, and Chapter 9 swaps
+`group` and `ungroup` handle that case, nested groups, and pages; they are actions, and Chapter 9 swaps
 Stoat's buttons over to them. [The tree](reference/03-the-scene/03-the-tree.md#group-and-ungroup) has their rules.
 
 A selection is never stored as a group, and a group is never a way to remember a selection. The two answer
@@ -174,10 +176,10 @@ list of ids no selection names, and Chapter 10 shows how.
 This step is Chapter 7's app with a selection added. `useSelection` keeps it on the scene in `'multiple'` mode,
 ranging along the list's rows, and the canvas draws it through the `outline` preset. `SelectionList`, in the
 sidebar's first panel, lists every box and group in paint order, indented by depth, and names a group by its
-members. "Group" is enabled while the selected nodes share a parent, and "Ungroup" while a group is selected and
-neither it nor a member it would free is locked. "Move group" and "Turn group" are disabled once the group they
-move has been ungrouped, as they are while it is locked. "Add box" now names each box for the slot it fills and
-takes the lowest free one, and "Delete box" removes the box in the highest, which is the newest. Neither goes by
+members. "Group" is enabled while the selected nodes share a parent and a layer and none is locked, and "Ungroup"
+while a group is selected and neither it nor a member it would free is locked. "Move group" and "Turn group" are
+disabled once the group they move has been ungrouped, as they are while it is locked. "Add box" now names each
+box for the slot it fills and takes the lowest free one, and "Delete box" removes the box in the highest, which is the newest. Neither goes by
 paint order, since grouping can move an added box under a group and change where it paints.
 
 ## Testing the step

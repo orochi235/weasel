@@ -340,7 +340,7 @@ mounts a `ContextMenuHost`.
 `packages/routing/src/menus/types.ts`, `menuHost.ts`, `MenuHostContext.tsx`, `resolveMenu.ts`, `pickMenu.ts`,
 `paths.ts`, `separators.ts`, `compoundRows.ts`, and `valueRows.ts`; `packages/routing/src/index.ts` and
 `react.ts`; `packages/routing/src/interactions/actions/ActionsProvider.tsx` and `inputScope.tsx`;
-`packages/routing/src/interactions/dispatcher/channels/contextMenu.ts` and `nativeMenus.ts`;
+`packages/routing/src/interactions/dispatcher/channels/contextMenu.ts`; `packages/gestures/src/ui/nativeMenus.ts`;
 `packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts`, `inputFacts.ts`, and
 `invocationCtx.ts`; `packages/routing/src/contributions/types.ts`; `packages/routing/src/tools/routeTypes.ts` and
 `defineTool.ts`; `packages/gestures/src/ui/spec.ts`, `inputEvent.ts`, `match.ts`, and `platform.ts`;

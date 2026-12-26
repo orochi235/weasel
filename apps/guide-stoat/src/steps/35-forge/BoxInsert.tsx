@@ -1,5 +1,6 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, minSizeOf, useDepRegistry, useDepSource,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
+  minSizeOf, useDepRegistry, useDepSource,
   type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
@@ -34,14 +35,12 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       const boxes = scene.layers.find((layer) => layer.id === 'boxes');
       if (boxes?.locked || boxes?.visible === false) return null;
       if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
+      // A drag whose preview draws nothing, a box of no width or no height, makes no box.
+      if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
       const { x, y, width, height } = bounds;
-      // A drag with no area makes no box, as the kit's dep makes no rect from one: the preview drew nothing for it.
-      // Only a gesture's: a stencil or a paste arrives with no ends and a size of its own.
-      if (ends && !(width > 0 && height > 0)) return null;
-      const id = scene.mintId();
       // Where a new node lands: the group this canvas has entered, if it takes one, else the page under the point the
       // drag began at. It also answers the way a world pose becomes a pose in that parent's frame. Off every page, the
       // box lands at the top of the tree, and the pose stays as it is. A replay from the last-operation panel names
@@ -52,6 +51,7 @@ export function BoxInsert({ scene }: PresetComponentProps) {
         ...(ends?.parent !== undefined ? { parent: ends.parent } : {}),
       });
       if (site.refused) return null;
+      const id = scene.mintId();
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
       // as the box is made. A color the style sets to None paints nothing. The minimum the box was drawn to, if any, is
       // kept, so a resize holds to it as it does for the kit's own kinds.

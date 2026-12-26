@@ -29,14 +29,16 @@ export const moveBoxesAction = defineAction({
       };
       return {
         kind: 'move',
+        // A release the page never saw (`unseenRelease`) reports where the pointer came back, not where it was let
+        // go, on the end and on the move fed just before it, so the drag keeps the travel it last held.
         onMove(move) {
-          if (move.drag) delta = move.drag.delta;
+          if (move.drag && !move.unseenRelease) delta = move.drag.delta;
         },
         previewIds: () => ids,
         previewPose: (id) => (from.has(id as NodeId) ? movedPose(id as NodeId) : null),
         onEnd(end, reason) {
           if (reason === 'cancel') return;
-          if (end.drag) delta = end.drag.delta;
+          if (end.drag && !end.unseenRelease) delta = end.drag.delta;
           scene.batch('Move', () => {
             for (const id of ids) scene.setPose(id, movedPose(id));
           });

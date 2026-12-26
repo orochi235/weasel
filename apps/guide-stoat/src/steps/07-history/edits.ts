@@ -1,6 +1,7 @@
 import { defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { StoatData, StoatLayer } from '../05-tree/model';
+import { MOVE_STEP, canMoveDown } from '../05-tree/reach';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
@@ -77,11 +78,14 @@ const TURN = Math.PI / 12;
 /** Whether a group can be moved or turned: it is there, and not locked. */
 export const canPose = (scene: StoatScene, id: NodeId): boolean => scene.get(id) !== undefined && !scene.isLocked(id);
 
+/** Whether a group can be moved down: it can be posed, and the move keeps it where the view can pan. */
+export const canMoveGroup = (scene: StoatScene, id: NodeId): boolean => canPose(scene, id) && canMoveDown(scene, id);
+
 /** Moves a group down. One write to its pose moves everything in it. */
 export function moveGroup(scene: StoatScene, id: NodeId): void {
-  if (!canPose(scene, id)) return;
+  if (!canMoveGroup(scene, id)) return;
   const { pose } = scene.get(id)!;
-  scene.batch('Move group', () => scene.setPose(id, { ...pose, y: pose.y + 40 }));
+  scene.batch('Move group', () => scene.setPose(id, { ...pose, y: pose.y + MOVE_STEP }));
 }
 
 /** Turns a group, and everything in it with it. */
@@ -105,10 +109,16 @@ export function colorIndexOf(scene: StoatScene, id: NodeId): number {
 /** Whether a box can be filled: it is there, and not locked. */
 export const canSetBoxColor = (scene: StoatScene, id: NodeId): boolean => scene.get(id) !== undefined && !scene.isLocked(id);
 
-/** Fills a box with one color. Calls carrying the same key fold into one undo entry until the history is sealed. */
-export function setBoxColor(scene: StoatScene, id: NodeId, color: string): void {
+/** The box's stored data with its fill replaced by `color`, or undefined when there is no color or no box to take it. */
+export function boxWithColor(scene: StoatScene, id: NodeId, color: string | undefined): StoatData | undefined {
   const data = scene.get(id)?.data;
-  if (data?.role !== 'box' || !canSetBoxColor(scene, id)) return;
-  scene.batch('Color', () => scene.update(id, { data: { ...data, fill: { paint: { color } } } }), { coalesceKey: `color:${id}` });
+  if (color === undefined || data?.role !== 'box' || !canSetBoxColor(scene, id)) return undefined;
+  return { ...data, fill: { paint: { color } } };
+}
+
+/** Fills a box with one color, as one Color entry. Does nothing when the box can't take it. */
+export function setBoxColor(scene: StoatScene, id: NodeId, color: string | undefined): void {
+  const data = boxWithColor(scene, id, color);
+  if (data) scene.batch('Color', () => scene.update(id, { data }));
 }
 // --8<-- [end:box-colors]

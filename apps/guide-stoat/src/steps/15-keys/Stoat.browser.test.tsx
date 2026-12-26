@@ -178,3 +178,18 @@ it('gives the stage nothing to scroll when the caption is panned past its edge',
   stage.scrollLeft = 100;
   expect(stage.scrollLeft).toBe(0);
 });
+
+it.each([
+  [832, 'Home', false], [480, 'Home', false], [400, 'End', true],
+])('keeps the whole overview in the panels in a %ipx frame, the seam sent %s', async (width, key, stacked) => {
+  await page.viewport(width, 800);
+  const view = render(<div style={{ width, height: 800 }}><Stoat /></div>);
+  const body = view.container.querySelector<HTMLElement>('.stoat-body')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  await expect.poll(() => body.clientWidth).toBeGreaterThan(0);
+  if (!stacked) fireEvent.keyDown(view.getByRole('separator', { name: 'Resize panels' }), { key });
+  await expect.poll(() => body.hasAttribute('data-stacked')).toBe(stacked);
+  await expect.poll(() => panels.scrollWidth).toBe(panels.clientWidth);
+  expect(panels.clientWidth).toBeGreaterThanOrEqual(240);
+  expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(body.getBoundingClientRect().right);
+});

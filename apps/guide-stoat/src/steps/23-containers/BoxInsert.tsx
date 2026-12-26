@@ -1,5 +1,6 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepSource,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
+  useDepSource,
   type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
@@ -27,14 +28,21 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      // A drag whose preview draws nothing, a box of no width or no height, makes no box.
+      if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
-      const id = scene.mintId();
       const { x, y, width, height } = bounds;
       // Where a new node lands: the page under the point the drag began at, and the way a world pose becomes a
       // pose in that page's frame. Off every page, it lands at the top of the tree, and the pose stays as it is.
-      const site = insertSite(scene, { at: ends?.site ?? ends?.start ?? { x, y } });
+      const site = insertSite(scene, {
+        at: ends?.site ?? ends?.start ?? { x, y },
+        ...(ends?.parent !== undefined ? { parent: ends.parent } : {}),
+      });
+      // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
+      if (site.refused) return null;
+      const id = scene.mintId();
       // Painted in the preferences' colors, read as the box is made.
       const box: BoxData = {
         role: 'box',

@@ -1,13 +1,15 @@
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  HOME_VIEW, fitViewToBounds, useCommand, useEnteredGroup, zoomAt, type NodeId, type Scene, type View,
+  HOME_VIEW, fitViewToBounds, useCommand, useEnteredGroup, type NodeId, type Scene, type View,
 } from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';
-import { loadFirstDocument } from './document';
+import { PAGE_SIZE, loadFirstDocument } from './document';
 import { canRecolor, recolor } from '../27-clipboard/edits';
 import { dropOpens, openFromFile, saveToFile } from '../32-editor/file';
+import { MOVE_STEP, canMoveDown, reachOfPages } from '../05-tree/reach';
+import { zoomWithin } from '../03-view/zoomWithin';
 
 /** How far the main canvas zooms by its own range: 25% to 400%. */
 const ZOOM_RANGE = { min: 0.25, max: 4 };
@@ -83,10 +85,9 @@ export function useCommands({ scene, onView, canvasSize, zoom, pages, group, rep
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
   // The zoom commands zoom about the canvas's center. A view the range has since moved past (the canvas grew after a
   // fit) stays put rather than be clamped back, which would zoom the other way.
-  const zoomBy = (factor: number) => onView((view) => {
-    const past = factor > 1 ? view.scale.x >= zoom.max : view.scale.x <= zoom.min;
-    return past ? view : zoomAt(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, zoom);
-  });
+  const zoomBy = (factor: number) => onView((view) => (
+    zoomWithin(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, zoom)
+  ));
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });
   // The page the view shows most of, or the last it did, fitted whole. Going to another page is the frame's.
@@ -106,7 +107,18 @@ export function useCommands({ scene, onView, canvasSize, zoom, pages, group, rep
     const pose = scene.get(group)!.pose;
     scene.batch(label, () => scene.setPose(group, { ...pose, ...change(pose) }));
   };
-  useCommand('stoat.moveGroup', 'Move group', () => poseGroup('Move group', (pose) => ({ y: pose.y + 40 })), { enabled: canPoseGroup });
+  // A move that would take the group past where the view can pan is refused, so it can always be found again.
+  const canMoveGroup = () => {
+    const posable = canPoseGroup();
+    if (posable !== true) return posable;
+    const reach = reachOfPages(pages.placed, { x: 0, y: 0, ...PAGE_SIZE });
+    return canMoveDown(scene, group, reach) || 'Moving the group further would take it out of view';
+  };
+  useCommand(
+    'stoat.moveGroup', 'Move group',
+    () => { if (canMoveGroup() === true) poseGroup('Move group', (pose) => ({ y: pose.y + MOVE_STEP })); },
+    { enabled: canMoveGroup },
+  );
   useCommand(
     'stoat.turnGroup', 'Turn group',
     () => poseGroup('Turn group', (pose) => ({ rotation: (pose.rotation ?? 0) + TURN })),

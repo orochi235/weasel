@@ -4,8 +4,7 @@ import {
   type InvocationCtx, type NodeId, type RectPose, type SnapBegin, type SnapCollect, type SnapSession,
 } from '@weasel-js/core';
 import { boxCenters } from './centers';
-import { connectAction as connect19 } from './connect';
-import { connectAction as connect22 } from '../22-editing/connect';
+import { connectAction } from './connect';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 
 type At = { x: number; y: number };
@@ -18,10 +17,13 @@ const TARGET = { x: 350, y: 50 };
 const snapsTo = (at: At) => () => ({ at: () => ({ point: at, held: true, marks: [] }), end: () => {} }) as unknown as SnapSession;
 const box = { role: 'box', fill: { paint: { color: '#000' } }, stroke: { paint: { color: '#000' }, width: 1 } } as const;
 
-describe.each([['19', connect19], ['22', connect22]])("step %s's connect drag", (_step, connectAction) => {
+// Chapter 22 draws with Chapter 19's connect action, so these cover both steps.
+describe("step 19's connect drag", () => {
   /** Two boxes 100 across, and a connect drag from the first, already begun. `under` is what is drawn at a point,
-   *  topmost first. */
-  function dragging(under?: (at: At) => NodeId[], begin: (req: SnapBegin) => SnapSession = createBareSnapSession) {
+   *  topmost first; `snap` the session the drag opens. */
+  function dragging({ under, snap = createBareSnapSession }: {
+    under?: (at: At) => NodeId[]; snap?: (req: SnapBegin) => SnapSession;
+  } = {}) {
     const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'backdrop' }, { id: 'boxes' }] });
     scene.add({ id: FROM, kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 100, height: 100 }, data: box });
     scene.add({ id: TO, kind: 'mark', layer: 'boxes', pose: { x: 300, y: 0, width: 100, height: 100 }, data: box });
@@ -29,7 +31,7 @@ describe.each([['19', connect19], ['22', connect22]])("step %s's connect drag", 
     const deps = {
       scene,
       nodeAtPoint: (at: At, exclude: readonly NodeId[] = []) => (under ?? overTo)(at).find((id) => !exclude.includes(id)) ?? null,
-      snap: { begin },
+      snap: { begin: snap },
     };
     const ctxAt = (at: At, shift = false) => ({
       deps, world: at, modifiers: { shift, alt: false, ctrl: false, meta: false },
@@ -44,7 +46,7 @@ describe.each([['19', connect19], ['22', connect22]])("step %s's connect drag", 
 
   it("links to the box under a link brought to the front, at the target's center", () => {
     const link = asNodeId('front-link');
-    const { scene, ctxAt, handle, links } = dragging(() => [link, TO]);
+    const { scene, ctxAt, handle, links } = dragging({ under: () => [link, TO] });
     scene.add({ id: link, kind: 'mark', layer: 'boxes', pose: { x: 50, y: 50, width: 300, height: 0 }, data: { role: 'link', from: FROM, to: TO, rising: false } });
     handle.onEnd!(ctxAt(TARGET), 'commit');
     expect(links().map((n) => n.data)).toContainEqual({ role: 'link', from: FROM, to: TO, rising: false });
@@ -104,10 +106,10 @@ describe.each([['19', connect19], ['22', connect22]])("step %s's connect drag", 
 
   it('holds the line to steps of 15 degrees under Shift, and links nothing where its end misses every box', () => {
     let asked: SnapBegin | undefined;
-    const { ctxAt, handle, links, lineEnd } = dragging(undefined, (req) => {
+    const { ctxAt, handle, links, lineEnd } = dragging({ snap: (req) => {
       asked = req;
       return createBareSnapSession(req);
-    });
+    } });
     expect(asked?.constrain).toEqual({ step: SNAP_ANGLE_STEP });
     // 28.8 degrees from the source's center, held to 30.
     handle.onMove!(ctxAt({ x: 250, y: 160 }, true));
@@ -127,7 +129,7 @@ describe.each([['19', connect19], ['22', connect22]])("step %s's connect drag", 
   });
 
   it('links the box under the pointer when a guide pulls the end just outside it, and draws the line there', () => {
-    const { ctxAt, handle, links, lineEnd } = dragging(undefined, snapsTo({ x: 298, y: 50 }));
+    const { ctxAt, handle, links, lineEnd } = dragging({ snap: snapsTo({ x: 298, y: 50 }) });
     handle.onMove!(ctxAt({ x: 302, y: 50 }));
     expect(lineEnd()).toEqual(TARGET);
     handle.onEnd!(ctxAt({ x: 302, y: 50 }), 'commit');
@@ -135,11 +137,73 @@ describe.each([['19', connect19], ['22', connect22]])("step %s's connect drag", 
   });
 
   it('draws the line to the snapped point, and links nothing, off every box', () => {
-    const { ctxAt, handle, links, lineEnd } = dragging(undefined, snapsTo({ x: 250, y: 60 }));
+    const { ctxAt, handle, links, lineEnd } = dragging({ snap: snapsTo({ x: 250, y: 60 }) });
     handle.onMove!(ctxAt({ x: 252, y: 60 }));
     expect(lineEnd()).toEqual({ x: 250, y: 60 });
     handle.onEnd!(ctxAt({ x: 252, y: 60 }), 'commit');
     expect(links()).toEqual([]);
+  });
+
+  it('links nothing from a box that replaced the source with its id, as an opened file makes', () => {
+    const { scene, ctxAt, handle, links } = dragging();
+    const { kind, layer, pose, data } = scene.get(FROM)!;
+    scene.remove(FROM);
+    scene.add({ id: FROM, kind, layer, pose, data } as never);
+    expect(handle.overlay!()).toBeNull();
+    handle.onEnd!(ctxAt(TARGET), 'commit');
+    expect(links()).toEqual([]);
+  });
+
+  it.each([
+    ['hidden', (scene: ReturnType<typeof dragging>['scene']) => scene.setHidden(FROM, true)],
+    ['locked', (scene: ReturnType<typeof dragging>['scene']) => scene.setLocked(FROM, true)],
+    ['on a locked layer', (scene: ReturnType<typeof dragging>['scene']) => scene.setLayerLocked('boxes', true)],
+  ])('links nothing, and shows no line, from a source %s mid-drag', (_how, change) => {
+    const { scene, ctxAt, handle, links } = dragging();
+    change(scene);
+    expect(handle.overlay!()).toBeNull();
+    handle.onEnd!(ctxAt(TARGET), 'commit');
+    expect(links()).toEqual([]);
+  });
+
+  it('links the box under the pointer when a guide pulls the end just off it, but not under Shift', () => {
+    // The end snaps to x 298, just outside the target's left edge; the pointer is just inside it.
+    const pulled = dragging({ snap: snapsTo({ x: 298, y: 50 }) });
+    pulled.handle.onEnd!(pulled.ctxAt({ x: 302, y: 50 }), 'commit');
+    expect(pulled.links().map((n) => n.data)).toEqual([{ role: 'link', from: FROM, to: TO, rising: false }]);
+    const held = dragging({ snap: snapsTo({ x: 298, y: 50 }) });
+    held.handle.onEnd!(held.ctxAt({ x: 302, y: 50 }, true), 'commit');
+    expect(held.links()).toEqual([]);
+  });
+
+  it('links nothing when let go on the source, even over a box it covers, or when the end snaps onto it', () => {
+    const onSource = dragging({ under: () => [FROM, TO] });
+    onSource.handle.onEnd!(onSource.ctxAt(TARGET), 'commit');
+    expect(onSource.links()).toEqual([]);
+    const under = (at: At) => (at.x < 200 ? [FROM] : at.x >= 300 ? [TO] : []);
+    const snapped = dragging({ under, snap: snapsTo(START) });
+    snapped.handle.onEnd!(snapped.ctxAt(TARGET), 'commit');
+    expect(snapped.links()).toEqual([]);
+  });
+
+  it('links the box last held over when the release was never seen, wherever the pointer came back', () => {
+    const { ctxAt, handle, links } = dragging();
+    handle.onMove!(ctxAt(TARGET));
+    // The pointer comes back over empty page: the move fed before the end, and the end, both carry the flag.
+    const back = { ...ctxAt({ x: 200, y: 300 }), unseenRelease: true } as InvocationCtx;
+    handle.onMove!(back);
+    expect(handle.overlay!()).toMatchObject({ points: [START, TARGET] });
+    handle.onEnd!(back, 'commit');
+    expect(links().map((n) => n.data)).toEqual([{ role: 'link', from: FROM, to: TO, rising: false }]);
+  });
+
+  it('links the box at the snapped point, as the line showed, not the one under the pointer', () => {
+    const OTHER = asNodeId('other');
+    const under = (at: At) => (at.x < 200 ? [] : at.x < 300 ? [OTHER] : [TO]);
+    const { scene, ctxAt, handle, links } = dragging({ under, snap: snapsTo(TARGET) });
+    scene.add({ id: OTHER, kind: 'mark', layer: 'boxes', pose: { x: 200, y: 0, width: 100, height: 100 }, data: box });
+    handle.onEnd!(ctxAt({ x: 250, y: 50 }), 'commit');
+    expect(links().map((n) => n.data)).toEqual([{ role: 'link', from: FROM, to: TO, rising: false }]);
   });
 });
 
@@ -160,4 +224,23 @@ it("offers a box's center only where the drop's own pick answers that box", () =
   // A box in front covering the center, and a box outside the entered group, which the pick does not answer.
   expect(offered(() => asNodeId('front'))).toEqual([]);
   expect(offered(() => null)).toEqual([]);
+});
+
+describe("step 19's box centers", () => {
+  it('offer a center only where the drop would pick its box, so a covered center neither snaps nor shows', () => {
+    // The lower box's center lies inside the upper box, which the drop picks there.
+    const LOWER = asNodeId('lower');
+    const UPPER = asNodeId('upper');
+    const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'backdrop' }, { id: 'boxes' }] });
+    scene.add({ id: LOWER, kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 100, height: 100 }, data: box });
+    scene.add({ id: UPPER, kind: 'mark', layer: 'boxes', pose: { x: 40, y: 40, width: 100, height: 100 }, data: box });
+    const q = {
+      gesture: 'point', probes: [{ id: 'pointer', at: { x: 50, y: 50 }, role: 'pointer' }], exclude: [], scene,
+      drawnBox: (id: NodeId) => scene.get(id)!.pose,
+      inReach: () => true,
+    } as unknown as SnapCollect;
+    const pick = (at: At) => (at.x >= 40 && at.y >= 40 ? UPPER : LOWER);
+    const offered = [...boxCenters(pick).collect!(q)].map((c) => (c.locus as { at: At }).at);
+    expect(offered).toEqual([{ x: 90, y: 90 }]);
+  });
 });

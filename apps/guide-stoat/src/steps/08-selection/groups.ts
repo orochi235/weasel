@@ -7,14 +7,18 @@ type StoatScene = Scene<StoatData, StoatLayer>;
 export const GROUP_BORDER: Stroke = { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] };
 
 // --8<-- [start:group-members-of]
-/** What grouping `ids` would gather, back to front, and the parent they share; null when nothing is selected or
- *  the selected nodes sit under different parents. */
+/** What grouping `ids` would gather, back to front, with the parent and layer they share; null when nothing is
+ *  selected, when the selected nodes sit under different parents or on different layers (the group stands on their
+ *  one layer), or when a member or that parent is locked. */
 export function groupMembersOf(scene: StoatScene, ids: readonly NodeId[]) {
   const nodes = ids.flatMap((id) => scene.get(id) ?? []);
   if (nodes.length === 0) return null;
   const parent = nodes[0].parent ?? null;
-  if (nodes.some((n) => (n.parent ?? null) !== parent)) return null;
-  return { parent, nodes: inPaintOrder(scene, nodes) };
+  const layer = nodes[0].layer;
+  if (nodes.some((n) => (n.parent ?? null) !== parent || n.layer !== layer)) return null;
+  const written = parent === null ? nodes.map((n) => n.id) : [parent, ...nodes.map((n) => n.id)];
+  if (written.some((id) => scene.isLocked(id))) return null;
+  return { parent, layer, nodes: inPaintOrder(scene, nodes) };
 }
 // --8<-- [end:group-members-of]
 
@@ -24,10 +28,10 @@ export function groupSelection(scene: StoatScene, selection: SelectionApi): void
   const members = groupMembersOf(scene, selection.get());
   const box = members && unionAabb(members.nodes.map((n) => n.pose));
   if (!members || !box) return;
-  const { parent, nodes } = members;
+  const { parent, layer, nodes } = members;
   const group = scene.batch('Group', () => {
     const id = scene.add({
-      kind: 'group', layer: 'boxes', parent, index: slotAbove(scene, parent, nodes.at(-1)!.id),
+      kind: 'group', layer, parent, index: slotAbove(scene, parent, nodes.at(-1)!.id),
       pose: box, data: { role: 'group', border: GROUP_BORDER },
     });
     for (const node of nodes) {

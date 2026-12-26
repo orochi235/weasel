@@ -103,3 +103,18 @@ it('keeps the sidebar as tall as the canvas in a short frame', async () => {
   const view = render(<div style={{ width: 832, height: 200, overflow: 'auto' }}><Stoat /></div>);
   expect(view.getByRole('complementary', { name: 'Panels' }).getBoundingClientRect().height).toBe(320);
 });
+
+it.each([700, 600])('puts the panels under the canvas in a %ipx frame, and keeps them inside it', async (width) => {
+  await page.viewport(width, 700);
+  const view = render(<div style={{ width, height: 600 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const body = view.container.querySelector<HTMLElement>('.stoat-body')!;
+  const canvas = view.container.querySelector('canvas')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  await expect.poll(() => body.hasAttribute('data-stacked')).toBe(true);
+  expect(view.queryByRole('separator', { name: 'Resize panels' })).toBeNull();
+  expect(canvas.getBoundingClientRect().width).toBe(560);
+  expect(panels.getBoundingClientRect().top).toBeGreaterThanOrEqual(canvas.getBoundingClientRect().bottom);
+  expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
+});

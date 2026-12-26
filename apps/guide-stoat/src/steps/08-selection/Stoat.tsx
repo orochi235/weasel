@@ -16,18 +16,17 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { BOX_PAINTER, LABEL_PAINTER } from '../05-tree/drawBox';
 import type { StoatData, StoatLayer } from '../05-tree/model';
-import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
+import { addBox, canAddBox, canDeleteBox, canMoveGroup, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 import { GROUP_BORDER, groupMembersOf, groupSelection, ungroupSelection, ungroupableOf } from './groups';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { PageCaption } from '../03-view/PageCaption';
 import { SelectionList, listedOf } from './SelectionList';
-import { StartColor } from './StartColor';
+import { StartColor } from '../07-history/StartColor';
 import { TreePanel } from '../06-ops/TreePanel';
-import { CANVAS, PAGE } from '../03-view/page';
+import { CANVAS, PAGE, PAN_LIMIT } from '../03-view/page';
+import { SIDE, sideFitIn, useSeamWidth } from '../05-tree/sideFit';
 import './Stoat.css';
 
-/** How far the view may pan: the page with 200 world units around it. */
-const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** How far the buttons may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
 /** The screen point the zoom buttons zoom about: the canvas's center. */
@@ -48,16 +47,6 @@ const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => PAGE });
 /** What the canvas does beyond drawing: outline the selection. */
 const FEATURES = [outline];
-
-/** How narrow and how wide the sidebar may be dragged, in CSS pixels, and the width of the seam that drags it. */
-const SIDE = { min: 200, max: 480, seam: 4 };
-
-/** The widest the sidebar may be in a body `bodyWidth` wide: what the canvas and the seam leave, within `SIDE`. A body
- *  not measured yet, at 0, leaves it at its own maximum. */
-function sideMaxIn(bodyWidth: number): number {
-  if (bodyWidth === 0) return SIDE.max;
-  return Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - CANVAS.width - SIDE.seam));
-}
 
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
@@ -110,10 +99,10 @@ function StoatEditor() {
   const zoomBy = (factor: number) => canvas?.setView((view) => zoomAt(view, CENTER, factor, ZOOM_LIMITS));
   const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);
   // The sidebar's width, which the seam beside it sets. The frame may show less of it than was asked for.
-  const [side, setSide] = useState(260);
+  const { width: side, edits: sideEdits } = useSeamWidth(260);
   const body = useRef<HTMLDivElement>(null);
-  const sideMax = sideMaxIn(useElementSize(body).width);
-  const sideWidth = Math.min(side, sideMax);
+  const sideFit = sideFitIn(useElementSize(body).width);
+  const sideWidth = Math.min(side, sideFit.max);
   return (
     <div className="stoat">
       <Bar label="View" wrap>
@@ -121,7 +110,7 @@ function StoatEditor() {
         <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
         <Button onClick={fit}>Fit page</Button>
         <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
-        <Button disabled={!canPose(scene, ID.group)} onClick={() => moveGroup(scene, ID.group)}>Move group</Button>
+        <Button disabled={!canMoveGroup(scene, ID.group)} onClick={() => moveGroup(scene, ID.group)}>Move group</Button>
         <Button disabled={!canPose(scene, ID.group)} onClick={() => turnGroup(scene, ID.group)}>Turn group</Button>
       </Bar>
       <Bar label="Edit" wrap>
@@ -136,7 +125,7 @@ function StoatEditor() {
         <Button disabled={!scene.canRedo()} onClick={() => scene.redo()}>Redo</Button>
         <StartColor scene={scene} id={ID.start} />
       </Bar>
-      <div className="stoat-body" ref={body}>
+      <div className="stoat-body" ref={body} data-stacked={sideFit.stacked || undefined}>
         <div className="stoat-stage">
           {/* --8<-- [start:scene-canvas] */}
           <SceneCanvas
@@ -158,7 +147,7 @@ function StoatEditor() {
           <PageCaption canvas={canvas} page={PAGE} />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideFit.max} {...sideEdits} aria-label="Resize panels" />
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Boxes">
             <SelectionList scene={scene} selection={selection} />

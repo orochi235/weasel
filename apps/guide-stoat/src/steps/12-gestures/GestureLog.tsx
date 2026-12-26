@@ -19,6 +19,10 @@ interface Logged {
   count: number;
 }
 
+/** The physical key a key event came from, which a typed route can name and the route written for the event leaves
+ *  out. */
+const keyCodeOf = (e: InputEvent) => (e.kind === 'key' || e.kind === 'keyHeld' ? e.code : undefined);
+
 /** A typed route read as a spec, or why it is not one. */
 // --8<-- [start:read-route]
 type Typed = { spec: GestureSpec; sentence: string } | { error: string };
@@ -53,8 +57,11 @@ export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
       const row = { key: nextKey.current++, route: formatRoute(parsed), sentence: describeRoute(parsed), event, count: 1 };
       setLog((rows) => {
         const [top, ...rest] = rows;
-        // The same route again, as a wheel's turns are, counts on the row it already has.
-        if (top?.route === row.route) return [{ ...top, event, count: top.count + 1 }, ...rest];
+        // The same input again, as a wheel's turns are, counts on the row it already has: the same route, and for a key
+        // the same physical key too, so Option+E and Option+U, both `keyDown(Dead) +alt`, keep a row each.
+        if (top?.route === row.route && keyCodeOf(top.event) === keyCodeOf(event)) {
+          return [{ ...top, event, count: top.count + 1 }, ...rest];
+        }
         return [row, ...rows].slice(0, LOG_LIMIT);
       });
     });
