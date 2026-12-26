@@ -49,6 +49,12 @@ describe('describeSelection', () => {
     expect(describeSelection({ selection: ['a', 'b', 'c'], kinds: ['', '', ''] })).toBe('3 objects selected');
   });
 
+  it('reads a kind label without its surrounding space', () => {
+    expect(describeSelection({ selection: ['a', 'b'], kinds: ['Text box ', 'Text box'] })).toBe('2 Text boxes selected');
+    expect(describeSelection({ selection: ['a'], kinds: [' rect '] })).toBe('1 rect selected');
+    expect(describeSelection({ selection: ['a', 'b'], kinds: ['  ', '  '] })).toBe('2 objects selected');
+  });
+
   it('falls back to objects when the kinds do not line up with the selection', () => {
     expect(describeSelection({ selection: ['a', 'b'], kinds: ['rect'] })).toBe('2 objects selected');
   });
