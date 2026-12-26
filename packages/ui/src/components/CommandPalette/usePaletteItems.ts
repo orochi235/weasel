@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { actionScopeOf, useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import {
   actionItems,
@@ -17,6 +17,9 @@ export interface PaletteItems {
   filtered: readonly ActionItem[];
   /** `item`'s `enabled` state as last read. */
   enabledOf(item: ActionItem): ActionEnabledResult;
+  /** Whether `item` can run now, asked live as `trigger` will ask it; a refusal rereads every row's state, so the row
+   *  shows its reason. */
+  admit(item: ActionItem): ActionEnabledResult;
   /** The tag that found `item`, when its label did not. */
   tagOf(item: ActionItem): string | undefined;
 }
@@ -66,13 +69,16 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
     return registry.subscribe(update);
   }, [open, registry]);
   const allItems = registry ? read.items : NONE;
+  // Bumped by a refused `admit`, so the states read again with nothing in the registry changed.
+  const [stamp, bumpStamp] = useReducer((n: number) => n + 1, 0);
 
   // Keyed by the entry itself: two entries can share an `ActionItem.key` (see `paletteRowKey`).
   const enabledByItem = useMemo<ReadonlyMap<ActionItem, ActionEnabledResult>>(() => {
+    void stamp;
     const m = new Map<ActionItem, ActionEnabledResult>();
     for (const item of allItems) m.set(item, enabledNow(item, registry, depReg));
     return m;
-  }, [allItems, registry, depReg]);
+  }, [allItems, registry, depReg, stamp]);
 
   const { filtered, tags } = useMemo(() => {
     const byTag = new Map<ActionItem, string>();
@@ -88,6 +94,11 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
     registry,
     filtered,
     enabledOf: (item) => enabledByItem.get(item) ?? ENABLED,
+    admit: (item) => {
+      const now = enabledNow(item, registry, depReg);
+      if (!now.enabled) bumpStamp();
+      return now;
+    },
     tagOf: (item) => tags.get(item),
   };
 }

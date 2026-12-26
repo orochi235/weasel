@@ -388,3 +388,39 @@ describe('CommandPalette: a plain id equal to a variant key', () => {
     expect(selected()!.textContent).toBe('Flush left');
   });
 });
+
+describe('CommandPalette: an entry refused when run', () => {
+  it('stays open and shows the reason, when the action turned disabled with no registry change', async () => {
+    const run = vi.fn();
+    const state = { canUndo: true };
+    function Undo() {
+      useAction({
+        id: 'undo',
+        label: 'Undo',
+        enabled: () => state.canUndo || 'Nothing to undo',
+        invoker: { timing: 'immediate' as const, run },
+      });
+      return null;
+    }
+    function Host() {
+      const [open, setOpen] = useState(false);
+      return (
+        <ActionsProvider>
+          <Undo />
+          <button type="button" onClick={() => setOpen(true)}>open</button>
+          <CommandPalette open={open} onOpenChange={setOpen} />
+        </ActionsProvider>
+      );
+    }
+    renderWithIcons(<Host />);
+    fireEvent.click(screen.getByText('open'));
+    expect(selected()!.getAttribute('aria-disabled')).toBe('false');
+    state.canUndo = false;
+    fireEvent.keyDown(search(), { key: 'Enter' });
+    await flush();
+    expect(run).not.toHaveBeenCalled();
+    expect(palette()).not.toBeNull();
+    expect(options()[0].getAttribute('aria-disabled')).toBe('true');
+    expect(options()[0].textContent).toContain('Nothing to undo');
+  });
+});
