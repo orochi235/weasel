@@ -2407,6 +2407,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   row that draws it; `PropertyField` and `DialogRow` stay as a row with its control already in it, and the selection
   panel's `LabeledRow` keeps its own grid layout and reads only `onReset`. labkit's `ControlRow` and the form's
   `LeafRow` set the scope; a labkit custom row renderer is not wrapped in one, and sets its own.
+- 2026-12-26 (scour theme_4 D42): `themeFromPrefs` leaves out a stored pin whose reference cannot be followed over
+  its base (a token not defined at a selection, or a cycle the pins make), only at the selections where it fails,
+  and warns once in development naming the token and its text, so a theme prefs form mid-edit still renders and its
+  preview agrees with it. `themePrefsPins` still reports the pin and `resolveTheme` still throws on one. The
+  alternative was refusing the edit in the store.
 - 2026-12-26 (scour theme_4 F33): an override hook marked `varies` (`button-icon-size`, `params-label-tracking`,
   `tree-indent`, and the rest in `packages/theme/src/hooks/`) falls back to different values at different reads, so
   the theme prefs schema shows it as it shows a `noPinDefault` hook: empty, with no default. An empty value is no

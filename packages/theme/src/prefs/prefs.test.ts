@@ -1,6 +1,6 @@
 import { checkPrefScopes, openPrefsSync, prefLeaves, prefStoredSelectors, type PrefGroup, type PrefNumber } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveTheme } from '../model/resolveTheme';
 import { defineTheme, weaselTheme } from '../model/theme';
 import { themeFromPrefs, themePrefsPins, themePrefsSelection, themePrefsValues } from './pins';
@@ -176,6 +176,45 @@ describe('a hook held at its one fallback', () => {
     const split = open(themePrefsSchema(half));
     split.set('field.field-border', { $by: 'axis.mode', $in: { light: fallback, dark: fallback } });
     expect(themePrefsPins(split)).toEqual({ 'field-border': { by: 'mode', light: fallback } });
+  });
+});
+
+describe('a pin whose reference cannot be followed', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const base = resolveTheme(weaselTheme);
+  const fgMuted = (store: ReturnType<typeof open>, selection = {}) => resolveTheme(themeFromPrefs(store, weaselTheme), selection)['--wzl-fg-muted'];
+
+  it('is left out of the theme, and reported once, so the form still reads the rest', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = open(SCHEMA);
+    store.set('fg.fg-muted', '{accent-bsae}');
+    expect(themePrefsPins(store)).toEqual({ 'fg-muted': '{accent-bsae}' });
+    expect(fgMuted(store)).toBe(base['--wzl-fg-muted']);
+    const fg = themePrefsValues(store, weaselTheme).values.fg as Record<string, unknown>;
+    expect(fg['fg-muted']).toBe('{accent-bsae}');
+    themeFromPrefs(store, weaselTheme);
+    expect(warn.mock.calls.filter(([text]) => String(text).includes('accent-bsae'))).toHaveLength(1);
+  });
+
+  it('is left out where it refers to itself, and both pins of a cycle they make are', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const self = open(SCHEMA);
+    self.set('fg.fg-muted', '{fg-muted}');
+    expect(fgMuted(self)).toBe(base['--wzl-fg-muted']);
+    const loop = open(SCHEMA);
+    loop.set('fg.fg-muted', '{font-mono}');
+    loop.set('font.font-mono', '{fg-muted}');
+    const theme = resolveTheme(themeFromPrefs(loop, weaselTheme));
+    expect(theme['--wzl-fg-muted']).toBe(base['--wzl-fg-muted']);
+    expect(theme['--wzl-font-mono']).toBe(base['--wzl-font-mono']);
+  });
+
+  it('is left out only at the selections where it fails', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = open(SCHEMA);
+    store.set('fg.fg-muted', { $by: 'axis.mode', $in: { light: '{nope}', dark: '{fg}' } });
+    expect(fgMuted(store, { mode: 'light' })).toBe(resolveTheme(weaselTheme, { mode: 'light' })['--wzl-fg-muted']);
+    expect(fgMuted(store, { mode: 'dark' })).toBe(resolveTheme(weaselTheme, { mode: 'dark' })['--wzl-fg']);
   });
 });
 

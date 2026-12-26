@@ -2,7 +2,8 @@ import { isPrefScope, PREF_ELSE, prefLeaves, type PrefEnum, type PrefGroup, type
 import { getOwn, setOwn } from '@weasel-js/registry';
 import type { AxisChoice, Varying } from '../model/axes.ts';
 import type { PinValue } from '../model/definition.ts';
-import { defineTheme, type Theme } from '../model/theme.ts';
+import type { Theme } from '../model/theme.ts';
+import { defineFollowable } from './followable.ts';
 import { cssOfPref, prefOfCss } from './leaf.ts';
 import { scopeByAxis, themeAxisOf, themeTokenOf } from './schema.ts';
 import { foldAxes, hookUnsetCss, rowCssAt, tokenHookFor, tokenTable } from './tokens.ts';
@@ -112,9 +113,14 @@ export function themePrefsPins(store: ThemePrefsSource): Record<string, Varying<
   return out;
 }
 
-/** `base` with the store's pins over it. `name` defaults to `base`'s with `-prefs` after it. */
+/**
+ * `base` with the store's pins over it. `name` defaults to `base`'s with `-prefs` after it. A pin whose reference
+ * cannot be followed over `base`, to a token not defined at a selection or around a cycle the pins make, is left
+ * out at the selections where it fails, and reported once in development: a form mid-edit still renders, and the
+ * rest of the theme reads as if that pin were not there. {@link themePrefsPins} still reports it.
+ */
 export function themeFromPrefs(store: ThemePrefsSource, base: Theme, name = `${base.name}-prefs`): Theme {
-  return defineTheme({ name, extends: base, pins: themePrefsPins(store) });
+  return defineFollowable(name, base, themePrefsPins(store));
 }
 
 /** Whether `held`, a leaf's stored value, gives it one at `now`: a split names `now`'s option or has a shared member. */
