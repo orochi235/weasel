@@ -1,10 +1,14 @@
 import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
-import { createDeleteOp, type PlacedNode } from './delete';
+import { createDeleteOp } from './delete';
+import { placeOf, removeKeeping, type PlacedNode } from './cascade';
 import { parentOf, resolveSlot, slotFromIndex, type CapturedSiblingSlot, type OrderedReader, type SiblingSlot } from './slot';
 
 interface InsertAdapter<TNode> extends OrderedReader {
   removeNode(id: string): void;
+  getParent?(id: string): string | null;
+  /** Every id `removeNode` would take with these: read so undo leaves the nodes that were there before. */
+  getRemovalClosure?(ids: readonly string[]): readonly string[];
   getNode(id: string): TNode | undefined;
   /** When `index` is supplied, insert at that position; an adapter that
    *  ignores the second arg falls back to its default placement (typically
@@ -31,12 +35,24 @@ export interface InsertArgs<TNode extends { id: string }> {
    *  What a delete's `cascaded` captures, and how its inverse brings the whole
    *  set back; `node` still goes in at `slot`. One already present is skipped. */
   cascaded?: PlacedNode<TNode>[];
+  /** The ids the first apply inserted, leaving out entries it skipped as present. Written by `apply`. */
+  inserted?: string[];
+  /** The nodes already there that removing `node` would now take, its subtree and dependents: what undo leaves.
+   *  Written by `apply`. */
+  kept?: string[];
 }
 
-/** Where a cascaded entry goes among its parent's children: by its anchor where it has one, else its ordinal. */
-function placeOf<TNode extends { id: string }>(a: OrderedReader, entry: PlacedNode<TNode>): number | undefined {
-  if (entry.before === undefined) return entry.index;
-  return resolveSlot(a.getChildren(entry.parentId === undefined ? parentOf(entry.node) : entry.parentId), { index: entry.index, before: entry.before });
+/** The ids removing `rootIds` takes, read through the adapter: its closure where it has one, else the subtrees. */
+function removalIds<TNode>(a: InsertAdapter<TNode>, rootIds: readonly string[]): string[] {
+  if (a.getRemovalClosure) return [...a.getRemovalClosure(rootIds)];
+  const out: string[] = [];
+  const walk = (id: string): void => {
+    if (!a.getNode(id)) return;
+    out.push(id);
+    for (const kid of a.getChildren(id)) walk(kid);
+  };
+  for (const id of rootIds) walk(id);
+  return out;
 }
 
 /** Op: insert `node`, and the rest of `cascaded` with it; inverts to a delete
@@ -44,27 +60,60 @@ function placeOf<TNode extends { id: string }>(a: OrderedReader, entry: PlacedNo
 export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TNode>): InsertOp {
   const { node, label, cascaded } = args;
   const slot: CapturedSiblingSlot = args.slot ?? slotFromIndex(args.index);
-  return {
+  const self: InsertArgs<TNode> = {
+    node, label, slot,
+    ...(cascaded ? { cascaded } : {}),
+    ...(args.inserted ? { inserted: args.inserted } : {}),
+    ...(args.kept ? { kept: args.kept } : {}),
+  };
+  const op: InsertOp = {
     name: 'insert',
-    args: { node, label, slot, ...(cascaded ? { cascaded } : {}) },
+    args: self,
     label,
     apply(adapter) {
       const a = adapter as InsertAdapter<TNode>;
       const insertRoot = (): void => {
         a.insertNode(node, resolveSlot(a.getChildren(slot.parentId === undefined ? parentOf(node) : slot.parentId), slot));
       };
-      if (!cascaded || cascaded.length === 0) return insertRoot();
-      writeWithRollback((onRollback) => {
-        for (const entry of cascaded) {
-          if (a.getNode(entry.node.id)) continue;
-          if (entry.node.id === node.id) insertRoot();
-          else a.insertNode(entry.node, placeOf(a, entry));
-          onRollback(() => { if (a.getNode(entry.node.id)) a.removeNode(entry.node.id); });
-        }
-      });
+      const inserted: string[] = [];
+      if (!cascaded || cascaded.length === 0) {
+        insertRoot();
+        inserted.push(node.id);
+      } else {
+        writeWithRollback((onRollback) => {
+          // Takes back only what this apply inserted, leaving a node it skipped
+          // as present even where the adapter's removal would cascade to it.
+          onRollback(() => {
+            const ours = new Set(inserted);
+            removeKeeping(a, inserted, (id) => !ours.has(id));
+          });
+          for (const entry of cascaded) {
+            if (a.getNode(entry.node.id)) continue;
+            if (entry.node.id === node.id) insertRoot();
+            else a.insertNode(entry.node, placeOf(a, entry));
+            inserted.push(entry.node.id);
+          }
+        });
+      }
+      self.inserted = inserted;
+      if (inserted.length === 0) {
+        delete self.kept;
+        return 'noop';
+      }
+      const ours = new Set(inserted);
+      const kept = removalIds(a, [node.id]).filter((id) => !ours.has(id));
+      if (kept.length > 0) self.kept = kept;
+      else delete self.kept;
+      return undefined;
     },
     invert() {
-      return createDeleteOp({ node, label, slot, ...(cascaded ? { cascaded } : {}) });
+      if (self.inserted?.length === 0) return { label, apply: () => 'noop', invert: () => op };
+      return createDeleteOp({
+        node, label, slot,
+        ...(cascaded ? { cascaded } : {}),
+        ...(self.kept ? { keep: self.kept } : {}),
+      });
     },
   };
+  return op;
 }
