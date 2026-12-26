@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildChromeState, type View } from '@weasel-js/core';
+import type { ChromeState, View } from '@weasel-js/core';
 import { createConnectLayer } from './handle';
 
 type Box = { x: number; y: number; width: number; height: number; rotation?: number };
@@ -13,13 +13,18 @@ const BOXES: Record<string, Box> = {
 const sceneOf = () => ({ get: (id: string) => (id in BOXES ? { data: { role: 'box' } } : undefined) }) as never;
 const layer = createConnectLayer(sceneOf);
 
-function stateOf(selection: string[], boxes: Record<string, Box> = BOXES) {
-  return buildChromeState({
+/** The chrome state a canvas builds: the union is the selected boxes' box while more than one is selected. */
+function stateOf(selection: string[]): ChromeState {
+  const boxes = selection.map((id) => BOXES[id]!);
+  const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+  const right = Math.max(...boxes.map((b) => b.x + b.width)), bottom = Math.max(...boxes.map((b) => b.y + b.height));
+  return {
     selection,
     multiActive: selection.length > 1,
-    effectiveBoundsOf: (id) => boxes[id] ?? null,
+    boundsOf: (id) => BOXES[id] ?? null,
+    unionBounds: selection.length > 1 ? { x, y, width: right - x, height: bottom - y } : null,
     modifiers: { shift: false, alt: false, mod: false, ctrl: false, meta: false } as never,
-  });
+  } as ChromeState;
 }
 
 const viewAt = (s: number): View => ({ x: 0, y: 0, scale: { x: s, y: s } });
