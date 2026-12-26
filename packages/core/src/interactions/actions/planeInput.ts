@@ -219,6 +219,68 @@ interface LivePlane {
 
 const IDENTITY: PlaneMap = { scale: { x: 1, y: 1 }, offset: { x: 0, y: 0 } };
 
+/** `viewApi` as the plane of `layer` shows it: a screen-pixel tolerance, and anything else an action reads off the
+ *  camera, read at the plane's scale. */
+function planeViewOf(
+  viewApi: ViewApi,
+  parallaxOf: (layer: string) => ParallaxOptions | undefined,
+  layer: string,
+): ViewApi {
+  const parallax = (): ParallaxOptions | undefined => parallaxOf(layer);
+  return Object.defineProperties(Object.create(viewApi), {
+    get: {
+      value: (): View => {
+        const p = parallax();
+        const camera = viewApi.get();
+        return p ? deriveParallaxView(camera, p) : camera;
+      },
+    },
+    // Where the scene gives neither plane a `parallax`, a plane the view handed in already answers (an enclosing
+    // seam's, or a host's), as it did unwrapped.
+    plane: {
+      value: (): PlaneMap | null => {
+        const p = parallax();
+        return p ? planeMap(viewApi.get(), p) : viewApi.plane?.() ?? IDENTITY;
+      },
+    },
+    planeOf: {
+      value: (id: string): PlaneMap | null => {
+        const edited = parallax();
+        const own = parallaxOf(id);
+        if (!edited && !own) return viewApi.planeOf?.(id) ?? null;
+        const camera = viewApi.get();
+        return planeToPlane(edited ? planeMap(camera, edited) : null, own ? planeMap(camera, own) : null);
+      },
+    },
+  }) as ViewApi;
+}
+
+/** `bag` speaking the plane's world: its view replaced by `view`, and each point-taking dep the action `declared`
+ *  carried out of the plane through `map`. Over the dispatcher's bag rather than a copy of it, so every other read
+ *  still goes through whatever checks the bag makes; the dispatcher's dev bag throws on an undeclared read. */
+function planeDeps(bag: ActionDeps, declared: readonly string[], view: ViewApi, map: () => PlaneMap): ActionDeps {
+  const deps = Object.create(bag) as typeof bag;
+  const override = (name: string, value: unknown) =>
+    Object.defineProperty(deps, name, { value, enumerable: true });
+  override('view', view);
+  const nodeAtPoint = declared.includes('nodeAtPoint') ? bag.nodeAtPoint as NodeAtPointDep | undefined : undefined;
+  if (nodeAtPoint) {
+    override('nodeAtPoint', ((p, exclude) => nodeAtPoint(fromPlane(map(), p), exclude)) as NodeAtPointDep);
+  }
+  const hitAt = declared.includes('hitAt') ? bag['hitAt'] as ((world: Point) => unknown) | undefined : undefined;
+  if (hitAt) {
+    // A hit test classifies a point of the camera's world.
+    override('hitAt', (p: Point) => hitAt(fromPlane(map(), p)));
+  }
+  const snap = declared.includes('snap') ? bag.snap as SnapDep | undefined : undefined;
+  if (snap) {
+    // A session runs in the plane; a target the camera draws, a grid or a
+    // ruler guide, is carried into it.
+    override('snap', { begin: (req: SnapBegin) => snap.begin({ ...req, plane: map }) } satisfies SnapDep);
+  }
+  return deps;
+}
+
 function livePlane(
   bag: ActionDeps,
   layer: string | undefined,
@@ -241,55 +303,7 @@ function livePlane(
   };
   const map = (): PlaneMap => mapAt(viewApi.get());
 
-  // A screen-pixel tolerance, and anything else an action reads off the
-  // camera, has to be read at the plane's scale.
-  const planeView = Object.defineProperties(Object.create(viewApi), {
-    get: {
-      value: (): View => {
-        const p = parallax();
-        const camera = viewApi.get();
-        return p ? deriveParallaxView(camera, p) : camera;
-      },
-    },
-    // Where the scene gives neither plane a `parallax`, a plane the view handed in already answers (an enclosing
-    // seam's, or a host's), as it did unwrapped.
-    plane: { value: (): PlaneMap | null => (parallax() ? map() : viewApi.plane?.() ?? IDENTITY) },
-    planeOf: {
-      value: (id: string): PlaneMap | null => {
-        const edited = parallax();
-        const own = parallaxOf(id);
-        if (!edited && !own) return viewApi.planeOf?.(id) ?? null;
-        const camera = viewApi.get();
-        return planeToPlane(edited ? planeMap(camera, edited) : null, own ? planeMap(camera, own) : null);
-      },
-    },
-  }) as ViewApi;
-
-  // Over the dispatcher's bag rather than a copy of it, so every other read
-  // still goes through whatever checks the bag makes.
-  const deps = Object.create(bag) as typeof bag;
-  const override = (name: string, value: unknown) =>
-    Object.defineProperty(deps, name, { value, enumerable: true });
-  override('view', planeView);
-  const nodeAtPoint = declared.includes('nodeAtPoint')
-    ? bag.nodeAtPoint as NodeAtPointDep | undefined
-    : undefined;
-  if (nodeAtPoint) {
-    override('nodeAtPoint', ((p, exclude) => nodeAtPoint(fromPlane(map(), p), exclude)) as NodeAtPointDep);
-  }
-  const hitAt = declared.includes('hitAt')
-    ? bag['hitAt'] as ((world: Point) => unknown) | undefined
-    : undefined;
-  if (hitAt) {
-    // A hit test classifies a point of the camera's world.
-    override('hitAt', (p: Point) => hitAt(fromPlane(map(), p)));
-  }
-  const snap = declared.includes('snap') ? bag.snap as SnapDep | undefined : undefined;
-  if (snap) {
-    // A session runs in the plane; a target the camera draws, a grid or a
-    // ruler guide, is carried into it.
-    override('snap', { begin: (req: SnapBegin) => snap.begin({ ...req, plane: map }) } satisfies SnapDep);
-  }
+  const deps = planeDeps(bag, declared, planeViewOf(viewApi, parallaxOf, layer), map);
 
   const watch = press?.watch;
   // The camera sample `i` of the trail was measured by: the watch's, else the one in force now.
