@@ -1,4 +1,5 @@
 import { after } from '@weasel-js/registry';
+import { isStorageAbsent } from './absent';
 import { createBackoff } from './backoff';
 import { cloneEqual } from './cloneEqual';
 import { createTransactions } from './indexedDbConnection';
@@ -231,11 +232,13 @@ function createSubscribe(
       let changes: StorageChange[];
       try {
         changes = await foreign(await readStored([...announced.keys()], () => live), announced, unsure);
-      } catch {
+      } catch (error) {
         reading = false;
         if (!live) return;
         for (const key of unsure) dropped.add(key);
         for (const [key, values] of announced) remember(key, values);
+        // No wait brings back storage that does not exist here; the next announcement tries again.
+        if (isStorageAbsent(error)) return;
         cancel = after(waits.next(), () => {
           cancel = undefined;
           void read();

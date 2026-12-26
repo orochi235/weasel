@@ -1,4 +1,5 @@
 import { after } from '@weasel-js/registry';
+import { isStorageAbsent } from './absent';
 import { createBackoff, type Backoff } from './backoff';
 import { createRecent, WRITTEN_MS } from './recent';
 import type { RecordChange } from './records';
@@ -21,8 +22,8 @@ export interface RemoteOptions {
   same(held: unknown, read: unknown): boolean | Promise<boolean>;
   /** `same` without waiting, false where it cannot tell. */
   sameNow(held: unknown, read: unknown): boolean;
-  /** The wait before a failed read is tried again, doubling up to `retryMaxMs`; `false` never tries it, and the cache
-   *  catches up at its next write to the record or the next change heard. */
+  /** The wait before a failed read is tried again, doubling up to `retryMaxMs`; `false` never tries it, nor is
+   *  one from absent storage tried, and the cache catches up at its next write to the record or the next change heard. */
   retryMs: number | false;
   retryMaxMs: number;
   applied(changes: RecordChange[]): void;
@@ -123,9 +124,11 @@ export function createRemote(o: RemoteOptions): Remote {
     let value: unknown;
     try {
       value = await o.read(o.prefix + name);
-    } catch {
+    } catch (error) {
       // A later read-back, or a change taken since, already answers for the name.
-      if (!mine.overtaken) retry(name);
+      if (mine.overtaken) return;
+      if (isStorageAbsent(error)) retries.forget(name);
+      else retry(name);
       return;
     }
     const stale = (): boolean => !o.live() || o.owns(name) || mine.overtaken;

@@ -392,3 +392,35 @@ describe('createIndexedDbAdapter — a subscriber whose adapter also writes', ()
     stop();
   });
 });
+
+describe('createIndexedDbAdapter — a database that is gone while a subscriber listens', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('reads an announced change at the next announcement, not on a timer', async () => {
+    const database = fresh();
+    const open = vi.spyOn(indexedDB, 'open');
+    const adapter = createIndexedDbAdapter({ database });
+    const heard: string[] = [];
+    const stop = adapter.subscribe!('', (changes) => heard.push(...changes.map(([key]) => key)));
+    await adapter.list('');
+    const db = connection(open);
+    const channel = new BroadcastChannel(channelName(database, 'records'));
+    const real = indexedDB;
+    vi.stubGlobal('indexedDB', undefined);
+    db.close();
+    db.onclose?.(new Event('close'));
+    channel.postMessage([['a', 1]]);
+    await new Promise((r) => setTimeout(r, 20));
+    vi.stubGlobal('indexedDB', real);
+    // Past the 100 ms a retry first waits.
+    await new Promise((r) => setTimeout(r, 200));
+    expect(heard).toEqual([]);
+    channel.postMessage([['b', 2]]);
+    await vi.waitFor(() => expect(heard).toEqual(['a', 'b']));
+    channel.close();
+    stop();
+  });
+});
