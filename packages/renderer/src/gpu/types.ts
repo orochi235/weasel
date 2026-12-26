@@ -120,8 +120,9 @@ export interface GpuPassDesc {
    *  `height` are each truncated toward zero, in this bottom-left space, before anything else reads them, as GL
    *  does on every backend. The device keeps its own copy, so moving the rect afterwards changes nothing. */
   readonly scissor?: GpuRect | null;
-  /** Cleared on entry: the color to transparent black, the stencil to 0.
-   *  Absent, the pass loads what the target holds. */
+  /** Cleared on entry, inside the scissor: the color to transparent black, the stencil to 0. `color` also clears
+   *  the id attachment, on a target that has one, to zero (no id); to keep the ids, load the pass and draw over the
+   *  color with `ids: false`. Absent, the pass loads what the target holds. */
   readonly clear?: { readonly color?: boolean; readonly stencil?: boolean };
 }
 
