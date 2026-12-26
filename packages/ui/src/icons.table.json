@@ -1010,6 +1010,11 @@
       "group": "Marks",
       "tags": []
     },
+    "markDollar": {
+      "body": "<path d=\"M15 4H7.75a2.75 2.75 0 0 0 0 5.5h4.5a2.75 2.75 0 0 1 0 5.5H5\"/><path d=\"M10 1.5v16\"/>",
+      "group": "Marks",
+      "tags": []
+    },
     "markAll": {
       "body": "<path d=\"M10 3.5 10 16.5M15.63 6.75 4.37 13.25M4.37 6.75 15.63 13.25\"/>",
       "group": "Marks",
