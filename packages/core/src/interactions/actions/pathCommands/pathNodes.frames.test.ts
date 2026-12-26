@@ -72,3 +72,15 @@ describe('path nodes inside a frame', () => {
     expect((second.pose as RectPose).x).toBeCloseTo((first.pose as RectPose).x + 40);
   });
 });
+
+describe('path nodes under a gesture', () => {
+  it('read the polygon the document holds, not a preview\'s pose fitted to stored data', () => {
+    const { scene, root, group, inner } = crossing();
+    // A drag publishes a new box and a new polygon for the root, and moves the group the inner line sits in.
+    scene.overrides.set(root, { pose: { x: 0, y: 0, width: 300, height: 0 }, data: () => ({ path: line(0, 0, 50, 0) }) });
+    scene.overrides.set(group, { pose: { x: 0, y: 0, width: 20, height: 100 } });
+    const [a, b] = pathNodesOf(scene, [root, inner]);
+    expect(boundsOfPath(a!.path)).toMatchObject({ x: 50, y: 50, width: 100, height: 0 });
+    expect(boundsOfPath(b!.path)).toMatchObject({ x: 100, y: 0, width: 0, height: 100 });
+  });
+});
