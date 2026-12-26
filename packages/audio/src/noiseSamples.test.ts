@@ -40,7 +40,7 @@ describe('brown noise corner', () => {
     expect(cornerHz(48000)).toBeLessThan(25);
   });
 
-  it('puts the loop's own corner at the same Hz at 44.1, 48 and 96 kHz', () => {
+  it('puts the corner of each loop at the same Hz at 44.1, 48 and 96 kHz', () => {
     // A leaky integrator's lag-1 autocorrelation is its pole, so (1 - r1) * rate / 2π reads its corner in Hz off
     // the samples, with far less scatter than a band power over a two-second loop. A fixed pole doubles it at 96 kHz.
     const corner = (rate: number) => {
