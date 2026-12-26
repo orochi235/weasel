@@ -73,8 +73,10 @@ export const connectAction = defineAction({
         sources: [BOX_CENTERS], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
-      // Where the line's end lands for the pointer now, with the snap modifiers held now.
+      // Where the line's end lands for the pointer now, with the snap modifiers held now. A release the page never
+      // saw (`unseenRelease`) reports where the pointer came back, not where it was let go, so it moves nothing.
       const follow = (move: InvocationCtx) => {
+        if (move.unseenRelease) return;
         const p = move.drag?.current ?? move.world;
         at = snap ? snap.at(p, snapMods(move)).point : p;
       };

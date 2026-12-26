@@ -78,3 +78,13 @@ it('links to nothing off every box, or where Shift holds the end off the box und
   held.handle.onEnd!(held.ctxAt(INSIDE_EDGE, true), 'commit');
   expect(held.links()).toEqual([]);
 });
+
+it('links the box last held over when the release was never seen, wherever the pointer came back', () => {
+  const { ctxAt, handle, links } = dragging();
+  handle.onMove!(ctxAt(TARGET));
+  // The pointer comes back over empty page: the move fed before the end, and the end, both carry the flag.
+  const back = { ...ctxAt({ x: 200, y: 300 }), unseenRelease: true } as InvocationCtx;
+  handle.onMove!(back);
+  handle.onEnd!(back, 'commit');
+  expect(links().map((n) => n.data)).toMatchObject([{ from: FROM, to: TO }]);
+});
