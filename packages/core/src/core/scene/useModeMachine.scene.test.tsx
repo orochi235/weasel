@@ -1,7 +1,8 @@
 import { render } from '@testing-library/react';
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_MODES, useModeMachine, type ModeMachine } from '@weasel-js/modes';
+import { DEFAULT_MODES, type ModeMachine } from '@weasel-js/modes';
+import { useModeMachine } from '@weasel-js/modes/react';
 import { createScene } from './scene';
 import { asNodeId } from './types';
 
