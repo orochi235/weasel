@@ -9,8 +9,7 @@ import type { NodeId } from '@weasel-js/routing';
 import type { Aabb } from '@weasel-js/geom/3d';
 import { createBvh, createSettledCache, type BoxN, type Bvh, type SettledCache } from '@weasel-js/geom/nd';
 import { createPart } from '@weasel-js/registry';
-import { DRAWS_SELF, nodeGates } from '@weasel-js/core';
-import { boxIndexable, withDescendants, worldBoxes, type Node3d, type World3d } from '../world';
+import { boxIndexable, drawsItself, withDescendants, worldBoxes, type Node3d, type World3d } from '../world';
 
 interface Built {
   ids: readonly NodeId[];
@@ -33,12 +32,11 @@ function nodesOf<TData, TLayer extends string>(world: World3d<TData, TLayer>): r
   return world.scene.renderOrderNodes() as readonly Node3d<TData, TLayer>[];
 }
 
-/** Each node's world box, `null` for one that occupies nothing or does not draw itself: hidden by its own flag, an
- *  ancestor's, or its layer, or consumed by an ancestor. */
+/** Each node's world box, `null` for one that occupies nothing or does not draw itself. */
 function boxesOf<TData, TLayer extends string>(world: World3d<TData, TLayer>): (node: Node3d<TData, TLayer>) => Aabb | null {
-  const gates = nodeGates(world.scene);
+  const draws = drawsItself(world.scene);
   const boxOf = worldBoxes(world, 'document');
-  return (node) => ((gates.parts(node) & DRAWS_SELF) === 0 ? null : boxOf(node));
+  return (node) => (draws(node) ? boxOf(node) : null);
 }
 
 function build<TData, TLayer extends string>(world: World3d<TData, TLayer>): Built {

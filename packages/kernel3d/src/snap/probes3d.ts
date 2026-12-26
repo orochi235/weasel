@@ -1,12 +1,12 @@
 import { nodeAsShown, type SnapProbeAt } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/routing';
 import { add, dot, scale, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
-import { boxAt, measuredBoxAt, withDescendants, worldPoses, type Node3d, type World3d } from '../world';
+import { boxAt, drawsItself, measuredBoxAt, withDescendants, worldPoses, type Node3d, type World3d } from '../world';
 
 /** What a 3D move drags, at press. */
 export interface Subject3d {
-  /** The union of the world boxes of the subject and everything under it,
-   *  which moves with it. */
+  /** Around the world boxes of what draws of the subject and everything under
+   *  it, which moves with it, by {@link finiteUnion}. */
   box: Aabb;
   /** The node whose `translate` the session answers for exactly: the first
    *  of the subject still in the scene, which is the move's lead, so every
@@ -31,20 +31,34 @@ export function subjectOf<TData, TLayer extends string>(
     height: dot(up, leadPose.position),
     position: leadPose.position,
   };
-  let box: Aabb | null = null;
+  const draws = drawsItself(scene);
+  const boxes: Aabb[] = [];
   for (const id of withDescendants(scene, ids)) {
     const node = nodeOf(id);
-    const b = node && boxAt(world, node, poseOf(node.id));
-    if (b) box = box ? union(box, b) : b;
+    const box = node && draws(node) ? boxAt(world, node, poseOf(node.id)) : null;
+    if (box) boxes.push(box);
   }
-  return { box: box ?? anchor.box, anchor };
+  return { box: finiteUnion(boxes.length > 0 ? boxes : [anchor.box], leadPose.position), anchor };
 }
 
-function union(a: Aabb, b: Aabb): Aabb {
-  return {
-    min: { x: Math.min(a.min.x, b.min.x), y: Math.min(a.min.y, b.min.y), z: Math.min(a.min.z, b.min.z) },
-    max: { x: Math.max(a.max.x, b.max.x), y: Math.max(a.max.y, b.max.y), z: Math.max(a.max.z, b.max.z) },
-  };
+/** The union of `boxes`, finite whatever is unbounded among them: each axis is decided by the boxes bounded along it,
+ *  with none by the finite ends there are, and with none of those by `at`. */
+function finiteUnion(boxes: readonly Aabb[], at: Vec3): Aabb {
+  const min = { ...at };
+  const max = { ...at };
+  for (const axis of ['x', 'y', 'z'] as const) {
+    const bounded = boxes.filter((b) => Number.isFinite(b.min[axis]) && Number.isFinite(b.max[axis]));
+    const lows = bounded.length > 0 ? bounded.map((b) => b.min[axis]) : finiteEnds(boxes, axis);
+    if (lows.length === 0) continue;
+    const highs = bounded.length > 0 ? bounded.map((b) => b.max[axis]) : lows;
+    min[axis] = lows.reduce((m, v) => Math.min(m, v));
+    max[axis] = highs.reduce((m, v) => Math.max(m, v));
+  }
+  return { min, max };
+}
+
+function finiteEnds(boxes: readonly Aabb[], axis: 'x' | 'y' | 'z'): number[] {
+  return boxes.flatMap((b) => [b.min[axis], b.max[axis]]).filter(Number.isFinite);
 }
 
 /** Corner `i` of `box`: bit 1 picks max x, bit 2 max y, bit 4 max z. */

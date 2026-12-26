@@ -964,6 +964,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-25 (the fixer's call): a level 3D drag, by `translate` and a snap session alike, is cast from where the
   middle of the node's world box draws once moved along `up` to the node's height, so it is measured at the node's own
   depth however tall the box is. A box with no middle, or one that does not project, is cast from the node's position.
+- 2026-12-25 (the fixer's call): the box a 3D move snaps by, and its axis handles stand at the middle of, is decided per
+  axis by the members bounded along it. Where none is, it takes the finite ends there are, and with none of those the
+  lead's position, so a floor selected with a cube leaves the cube's own sides to snap by.
 - 2026-12-23 (the fixer's call): a 3D snap's landing stays on the gesture's plane or line by moving the axes no
   target pins. Where a target pins every axis, or the plane or line runs so nearly across the free ones that they
   would move more than ten times the gap, the target's own coordinates win, and the landing may stand off the
