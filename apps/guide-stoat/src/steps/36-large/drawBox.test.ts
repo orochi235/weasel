@@ -3,6 +3,8 @@ import type { Fill, NodePaintCtx, NodeShapeEntry, RectPose, SceneNode, Stroke } 
 import * as large from './drawBox';
 import * as exported from '../40-export/drawBox';
 import * as diagram from '../47-diagram/drawBox';
+import { textLineBounds } from '@weasel-js/text';
+import { STOAT_FONT } from '../26-text/fonts';
 import type { StoatData, StoatLayer } from './model';
 
 const FILL = { paint: { color: '#9ecae1' } };
@@ -85,15 +87,25 @@ describe.each<[string, Painters]>([
     expect(bounds.y + bounds.height).toBeGreaterThan(10 + 5 + 2);
   });
 
+  // jsdom measures every glyph 6 pixels wide at any size, so only a browser shows a short word overflowing a narrow lane
+  // (drawBox.browser.test.ts). Here the bounds hold the box the text package gives the title, set as the painter sets it.
   it.each([
     ['a 20-unit lane titled Lane', 'Lane', 20],
     ['a narrow lane with a title of several words', 'Orders waiting for review', 40],
     ['a lane narrower than twice the inset', 'Lane', 10],
-  ])('bounds the title past the lane in %s', (_, title, width) => {
+  ])('bounds the lane and its title as set in %s', (_, title, width) => {
     const pose = { x: 0, y: 0, width, height: 60 };
     const bounds = laneBounds(title, pose);
     expect(holds(bounds, { x: -2, y: -2, width: width + 4, height: 64 })).toBe(true);
-    // The title runs past the lane's right edge, so the bounds do too.
-    expect(bounds.x + bounds.width).toBeGreaterThan(width + 2);
+    const set = textLineBounds({
+      x: 8, y: 0, width: Math.max(0, width - 16), height: 20, verticalAlign: 'center', text: title,
+      style: { fontFamily: STOAT_FONT, fontSize: 11, wrap: true },
+    })!;
+    expect(holds(bounds, set)).toBe(true);
+  });
+
+  it('bounds a title past the right edge of a lane narrower than twice the inset', () => {
+    const bounds = laneBounds('Lane', { x: 0, y: 0, width: 10, height: 60 });
+    expect(bounds.x + bounds.width).toBeGreaterThan(12);
   });
 });
