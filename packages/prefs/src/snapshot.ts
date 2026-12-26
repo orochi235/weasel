@@ -2,11 +2,11 @@
 // the value each resolves to under the selectors' own values. Rebuilt when a
 // record changes, reusing what it read from the records that did not.
 
-import { getOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { blendPref, type PrefBlend } from './blend';
 import { assignPrefValueAt, setOwnPrefValue, prefOverridesLookup, prefStoredSelectors, repairScope, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
-import { prefScopedDefault, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { prefScopedDefault, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { leafRecordOf } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
 import { repairedOverridesOf } from './repairedOverrides';
@@ -26,6 +26,8 @@ export interface Snapshot {
   unset: ReadonlySet<string>;
   /** The leaves now auto, unpinned. */
   auto: ReadonlySet<string>;
+  /** The trees read under other options than the selectors' own, by the options named. */
+  underAt: Map<string, Record<string, unknown>>;
 }
 
 /** What a store reads its snapshots from. */
@@ -38,6 +40,10 @@ export interface SnapshotSource {
   readSelectors?: ReadonlyMap<string, readonly string[]>;
   /** The admitted selectors: paths the schema admits as no pref, whose options the app names. */
   admitted?: ReadonlySet<string>;
+  /** The groups of each leaf a value may be split by: a scope holds a value for one, and the leaf is never set to it. */
+  groups?: ReadonlyMap<string, readonly string[]>;
+  /** The options each option of a selector follows; absent where none follows another. */
+  chainOf?: PrefChainOf;
   validators?: Readonly<Record<string, PrefValidator>>;
   blends?: Readonly<Record<string, PrefBlend>>;
 }
@@ -50,18 +56,20 @@ export interface SnapshotSource {
  * schema lacks, or by one twice, reads as `unreadable`.
  */
 export function readStored(
-  source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>,
+  source: HeldSource,
   leaf: PrefLeaf,
   stored: unknown,
   unreadable: () => unknown = () => leaf.default,
 ): unknown {
   const repair = (value: unknown): unknown => repairPrefValue(leaf, value, source.validators);
   if (!isPrefScope(stored)) return repair(stored);
-  const read = repairScope(stored, knownSelectorsOf(source), (path) => optionsOf(source, path), repair, prefOverridesLookup(leaf));
+  const read = repairScope(stored, knownSelectorsOf(source), (path) => holdersOf(source, path), repair, prefOverridesLookup(leaf));
   return read === undefined ? unreadable() : read;
 }
 
-type SelectorSource = Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted'>;
+type SelectorSource = Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'groups'>;
+/** What reading a stored value takes. */
+type HeldSource = SelectorSource & Pick<SnapshotSource, 'validators'>;
 
 /** The selectors a read folds by: every leaf a stored scope may be split by, declared or not. */
 export const readSelectorsOf = (source: Pick<SnapshotSource, 'selectors' | 'readSelectors'>): ReadonlyMap<string, readonly string[]> =>
@@ -74,12 +82,19 @@ export const knownSelectorsOf = (source: SelectorSource): string[] => [...readSe
 export const optionsOf = (source: SelectorSource, path: string): readonly string[] | null | undefined =>
   readSelectorsOf(source).get(path) ?? (source.admitted?.has(path) ? null : undefined);
 
+/** What a scope by the selector at `path` may hold a value for: its options and then its groups, as {@link optionsOf} answers. */
+export const holdersOf = (source: SelectorSource, path: string): readonly string[] | null | undefined => {
+  const options = optionsOf(source, path);
+  const groups = source.groups?.get(path);
+  return options && groups ? [...options, ...groups] : options;
+};
+
 /** `held` folded under `weights`: itself where it is not split. A tie goes to the option its selector lists first. */
-export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'selectors' | 'readSelectors' | 'admitted' | 'validators'>>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
+export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'selectors' | 'readSelectors' | 'admitted' | 'validators' | 'chainOf'>>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
   if (!isPrefScope(held)) return held;
   const selectors = source.selectors ? { ...source, selectors: source.selectors } : undefined;
   const order = selectors && ((path: string) => optionsOf(selectors, path));
-  return blendPref(leaf, weighScope(held, weights, leaf.default, repairedOverridesOf(leaf, source.validators), order), source.blends);
+  return blendPref(leaf, weighScope(held, weights, leaf.default, repairedOverridesOf(leaf, source.validators), order, source.chainOf), source.blends);
 }
 
 /** What the leaf at `path`, holding `held`, reads under `selection`. A selector reads the option `selection` settled
@@ -89,19 +104,19 @@ export function valueUnder(source: SnapshotSource, path: string, leaf: PrefLeaf,
 }
 
 /** What a pinned leaf holding nothing holds: its split default, repaired, where it has one; else its default. */
-function pinnedUnsetHeld(source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
+function pinnedUnsetHeld(source: HeldSource, leaf: PrefLeaf): unknown {
   const scope = prefScopedDefault(leaf);
   return scope === undefined ? leaf.default : readStored(source, leaf, scope);
 }
 
 /** What an auto leaf holds: its `auto.value`, repaired. A store computes nothing else, so else `undefined`. */
-function autoHeldOf(source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
+function autoHeldOf(source: HeldSource, leaf: PrefLeaf): unknown {
   const declared = leaf.auto?.value;
   return declared === undefined ? undefined : readStored(source, leaf, declared, () => undefined);
 }
 
 /** What a leaf with nothing stored holds: auto where its schema starts it so, else pinned. */
-export function unsetHeldOf(source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
+export function unsetHeldOf(source: HeldSource, leaf: PrefLeaf): unknown {
   return prefStartsAuto(leaf) ? autoHeldOf(source, leaf) : pinnedUnsetHeld(source, leaf);
 }
 
@@ -118,6 +133,9 @@ export interface Snapshots {
   current(): Snapshot;
   /** `current`, with the snapshot this last answered, or the first read since where it has answered none. */
   advance(): { before: Snapshot; now: Snapshot };
+  /** Read again after `chainOf` changed what it answers: the paths of the leaves whose current value that changed.
+   *  With none, `current` stays the same snapshot, less the trees it read under other options. */
+  reread(): string[];
 }
 
 export function createSnapshots(source: SnapshotSource): Snapshots {
@@ -172,7 +190,7 @@ export function createSnapshots(source: SnapshotSource): Snapshots {
       byPath.set(path, read);
       assignPrefValueAt(tree, path, read);
     }
-    return { byPath, held, scopes, selection, splitUnder, tree, unset, auto };
+    return { byPath, held, scopes, selection, splitUnder, tree, unset, auto, underAt: new Map() };
   };
 
   const current = (): Snapshot => {
@@ -194,13 +212,22 @@ export function createSnapshots(source: SnapshotSource): Snapshots {
       announced = now;
       return { before, now };
     },
+    reread: () => {
+      const before = snapshot;
+      if (!before) return [];
+      const now = build(records, records, before);
+      const changed = [...leaves.keys()].filter((path) => !deepEqual(before.byPath.get(path), now.byPath.get(path)));
+      if (changed.length > 0) snapshot = now;
+      else before.underAt.clear();
+      return changed;
+    },
   };
 }
 
 /** Resolve legacy scoped selectors after their dependencies, including hypothetical selector values. */
 export function resolveSelection(source: SnapshotSource, held: ReadonlyMap<string, unknown>, at: PrefSelection = {}): PrefSelection {
   const selectors = readSelectorsOf(source);
-  const selection: Record<string, string> = { ...selectionAt(selectors, {}, at, source.admitted) };
+  const selection: Record<string, string> = { ...selectionAt(selectors, {}, at, source.admitted, source.groups) };
   const visiting = new Set<string>();
   // A selector holding no option, as an enum defaulting to `undefined` does, selects none: its scopes read their shared value.
   const select = (path: string, option: unknown): void => {
@@ -260,16 +287,22 @@ export function weightsUnder(
   return out;
 }
 
-/** `selection` with each selector `at` names set to the option it gives, where that is one of the selector's; any option of an admitted one. */
+/** `selection` with each selector `at` names set to the option it gives, where that is one of the selector's, one of
+ *  its groups, or `PREF_ELSE`; any option of an admitted one. */
 export function selectionAt(
   selectors: ReadonlyMap<string, readonly string[]>,
   selection: PrefSelection,
   at: PrefSelection,
   admitted: ReadonlySet<string> = new Set(),
+  groups?: ReadonlyMap<string, readonly string[]>,
 ): PrefSelection {
   const out: Record<string, string> = { ...selection };
   for (const [path, option] of Object.entries(at)) {
-    if (selectors.get(path)?.includes(option) || (admitted.has(path) && typeof option === 'string')) setOwnPrefValue(out, path, option);
+    const options = selectors.get(path);
+    const taken = options
+      ? options.includes(option) || option === PREF_ELSE || groups?.get(path)?.includes(option)
+      : admitted.has(path) && typeof option === 'string';
+    if (taken) setOwnPrefValue(out, path, option);
   }
   return out;
 }

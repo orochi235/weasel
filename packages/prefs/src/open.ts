@@ -7,7 +7,7 @@ import {
 } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { type PrefsMigration, runPrefsMigrations, watchPrefsVersion } from './migrate';
-import { prefLeaves, type PrefValidator, type PrefGroup } from '@weasel-js/prefs-schema';
+import { prefLeaves, type PrefLineage, type PrefValidator, type PrefGroup } from '@weasel-js/prefs-schema';
 import { createPrefsStore, type PrefsStore } from './store';
 
 /** Options for `openPrefs` and `openPrefsSync`. */
@@ -25,6 +25,10 @@ export interface PrefsOptions {
    *  keyed by `kind`. One given for a built-in kind replaces that kind's
    *  own. A kind with none takes its heaviest alternative. */
   blends?: Readonly<Record<string, PrefBlend>>;
+  /** The parents of the options of each selector the schema admits, by the selector's path: an option holding no value
+   *  of its own reads its nearest ancestor's before the shared one. An `enum` selector's options name theirs in
+   *  the schema. */
+  lineage?: PrefLineage;
 }
 
 /** Load every stored value for `schema`, migrate it, and return the store. */
@@ -78,7 +82,7 @@ function watchAndMigrate(cache: OwnedRecordCache, options: PrefsOptions): { stop
 
 function storeOver<S extends PrefGroup>(schema: S, cache: OwnedRecordCache, stop: () => void, options: PrefsOptions): PrefsStore<S> {
   try {
-    return createPrefsStore(schema, cache, options.validators, stop, options.migrations?.length ?? 0, options.blends);
+    return createPrefsStore(schema, cache, options.validators, stop, options.migrations?.length ?? 0, options.blends, options.lineage);
   } catch (error) {
     release(cache, stop);
     throw error;

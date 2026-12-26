@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import {
   prefLeaves, prefValueAt,
-  type PrefGroup, type PrefGroupAt, type PrefGroupPath, type PrefPath, type PrefScope, type PrefSelection,
+  type PrefChainOf, type PrefGroup, type PrefGroupAt, type PrefGroupPath, type PrefPath, type PrefScope, type PrefSelection,
   type PrefValueAt, type PrefValuesOf,
 } from '@weasel-js/prefs-schema';
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
@@ -87,6 +87,7 @@ export interface PrefsFormBinding<S extends PrefGroup = PrefGroup> {
   isAtReset: (path: string) => boolean;
   scopes: ReadonlyMap<string, PrefScope>;
   onChangeAt: (path: string, value: unknown, at: PrefSelection) => void;
+  chainOf?: PrefChainOf;
 }
 
 /** The whole of `store` as React state: `values`, `set`, `auto` (the leaves now unpinned) and `setAuto`,
@@ -123,7 +124,7 @@ export function usePrefsState<S extends PrefGroup>(store: PrefsStore<S>): {
   );
   const isAtReset = useCallback((path: string) => store.isAtReset(path), [store]);
   const form = useMemo<PrefsFormBinding<S>>(
-    () => ({ schema: store.schema, values, onChange: set, auto, onAutoChange: setAuto, onReset: reset, isAtReset, scopes, onChangeAt: setAt }),
+    () => ({ schema: store.schema, values, onChange: set, auto, onAutoChange: setAuto, onReset: reset, isAtReset, scopes, onChangeAt: setAt, chainOf: store.chainOf }),
     [store, values, set, auto, setAuto, reset, isAtReset, scopes, setAt],
   );
   return { values, set, unset, auto, stored, reset, setAuto, scopes, setAt, form };

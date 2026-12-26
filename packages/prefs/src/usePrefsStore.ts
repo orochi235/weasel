@@ -94,6 +94,7 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
         undefined,
         options.migrations?.length ?? 0,
         options.blends,
+        options.lineage,
       ) as unknown as PrefsStore<PrefGroup>;
     } finally {
       // Opened by a render that may never mount, as one that throws here never does.
@@ -119,8 +120,9 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
  * `storage` and `schema` are compared by identity and `prefix` by value, so
  * keep the first two out of the render body. A change to any of the three
  * closes the store and returns the one for the new three. The `options`
- * object itself may be new every render: `migrations` and `validators` are
- * read when a store opens, and a change to either alone opens nothing.
+ * object itself may be new every render: `migrations`, `validators`, and
+ * `lineage` are read when a store opens, so components sharing one share the first's, and a change to one of
+ * them alone opens nothing.
  */
 export function usePrefsStore<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions): PrefsStore<S> {
   const { storage, prefix } = options;

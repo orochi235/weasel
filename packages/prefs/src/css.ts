@@ -3,7 +3,7 @@
 
 import { catalogUnit } from '@weasel-js/quantity';
 import { trimNumber } from '@weasel-js/geom';
-import { type PrefGroup, prefHoldsValue, prefLeaves, prefValueAt, isPrefScope, type PrefScope, type PrefOverridesLookup, type PrefSelection, type PrefEnum, type PrefLeaf, type PrefNumber, prefQuantityShown, type PrefQuantity, resolvePrefUnit } from '@weasel-js/prefs-schema';
+import { type PrefGroup, prefHoldsValue, prefLeaves, prefValueAt, isPrefScope, type PrefChainOf, type PrefScope, type PrefOverridesLookup, type PrefSelection, type PrefEnum, type PrefLeaf, type PrefNumber, prefQuantityShown, type PrefQuantity, resolvePrefUnit } from '@weasel-js/prefs-schema';
 import { PREF_NO_MEMBER, prefScopeMember } from '@weasel-js/prefs-schema/internal';
 import { repairedOverridesOf } from './repairedOverrides';
 import { admittedSelectors, prefSelectors } from './splitCheck';
@@ -30,6 +30,8 @@ export interface PrefsCssSource {
   values(read?: { at?: PrefSelection }): Record<string, unknown>;
   scope(path: string): PrefScope | undefined;
   get(path: string): unknown;
+  /** The options each option of a selector follows; absent where none follows another. */
+  chainOf?: PrefChainOf;
 }
 
 /** A path as the default names spell it: `look.gridGap` is `look-grid-gap`. */
@@ -103,7 +105,7 @@ function claimNames(paths: Iterable<string>, name: (path: string) => string | nu
 type Told = { under: [selector: string, option: string][]; value: unknown };
 
 /** Every choice of options a held value tells apart, outermost selector first. */
-function toldApart(held: unknown, optionsOf: (selector: string) => readonly string[], absent: unknown, overridesOf?: PrefOverridesLookup): Told[] {
+function toldApart(held: unknown, optionsOf: (selector: string) => readonly string[], absent: unknown, overridesOf: PrefOverridesLookup, chainOf: PrefChainOf | undefined): Told[] {
   const out: Told[] = [];
   const walk = (value: unknown, under: Told['under']): void => {
     if (!isPrefScope(value)) {
@@ -115,11 +117,11 @@ function toldApart(held: unknown, optionsOf: (selector: string) => readonly stri
     const scope = value;
     // What a scope holds nothing for reads `absent` as it is, never resolved again, though it be a scope.
     const step = (option: string | undefined, at: Told['under']): void => {
-      const member = prefScopeMember(scope, option, overridesOf);
+      const member = prefScopeMember(scope, option, overridesOf, chainOf);
       if (member !== PREF_NO_MEMBER) walk(member, at);
       else if (at.length > 0) out.push({ under: at, value: absent });
     };
-    const overrides = overridesOf?.(value.$by) ?? [];
+    const overrides = overridesOf(value.$by) ?? [];
     const proposes = !Array.isArray(overrides) && Object.keys(overrides).length > 0;
     // An admitted selector has no attribute to match, and a scope with no value of an option's own, held or proposed,
     // tells none apart: what no option is named for stands for all of them.
@@ -186,7 +188,7 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
     if (own) for (const option of own) declare([[path, option]], path, leaf, option);
     const held = store.scope(path);
     if (!held) continue;
-    for (const { under, value } of toldApart(held, (selector) => selectors.get(selector) ?? [], leaf.default, repairedOverridesOf(leaf))) {
+    for (const { under, value } of toldApart(held, (selector) => selectors.get(selector) ?? [], leaf.default, repairedOverridesOf(leaf), store.chainOf)) {
       declare(under, path, leaf, value);
     }
   }

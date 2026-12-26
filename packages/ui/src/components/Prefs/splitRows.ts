@@ -8,6 +8,7 @@ import {
   prefOverrideOptions,
   prefOverridesOf,
   prefScopesOf,
+  type PrefChainOf,
   type PrefEnum,
   type PrefGroup,
   type PrefLeaf,
@@ -26,7 +27,11 @@ export interface PrefSplitProps {
   /** An edit of one value of a scoped pref: the one `at` names, an option for each selector the value is
    *  split by. Without it a split row does not open. An edit of the row itself goes to `onChange`. */
   onChangeAt?: (path: string, value: unknown, at: PrefSelection) => void;
-  /** What the one row standing for every option a pref's overrides leave out is called. Default `Others`. */
+  /** The options each option of a selector follows: `store.chainOf`. A row for one with no value of its own shows what
+   *  it follows. Without it, each shows the shared value. */
+  chainOf?: PrefChainOf;
+  /** What the one row standing for the options a pref's overrides leave out, and that follow none they name, is
+   *  called. Default `Others`. */
   othersLabel?: string;
   /** Paths of the split rows open to their values before the reader opens or shuts one. Which are open is the
    *  form's own state from then on. Default: none. */
@@ -79,7 +84,7 @@ export interface SplitMember {
 export function useSplitRows(
   props: PrefSplitProps, schema: PrefGroup, over: PrefGroup | PrefSection | undefined,
 ): SplitCtx | undefined {
-  const { scopes, onChangeAt, othersLabel } = props;
+  const { scopes, onChangeAt, chainOf, othersLabel } = props;
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(props.defaultSplitOpen));
   const formId = useId();
   const setOpen = useCallback((path: string, open: boolean) => {
@@ -95,8 +100,8 @@ export function useSplitRows(
     if (scopes === undefined) return undefined;
     const selectorAt = (path: string, aliased: boolean): PrefLeaf | undefined => prefLeafAt(aliased ? (over ?? schema) : schema, path);
     const bodyId = (path: string): string => `${formId}split-${path}`;
-    return { scopes, onChangeAt, othersLabel, selectorAt, opened, setOpen, bodyId };
-  }, [scopes, onChangeAt, othersLabel, schema, over, opened, setOpen, formId]);
+    return { scopes, onChangeAt, chainOf, othersLabel, selectorAt, opened, setOpen, bodyId };
+  }, [scopes, onChangeAt, chainOf, othersLabel, schema, over, opened, setOpen, formId]);
 }
 
 /**
@@ -109,6 +114,7 @@ export function splitShape(
   selectorAt: (path: string) => PrefLeaf | undefined,
   values: unknown,
   othersLabel = 'Others',
+  chainOf?: PrefChainOf,
 ): SplitShape | null {
   const axes = prefScopesOf(pref).map((scope) => scope.selector);
   if (!axes.length) return null;
@@ -125,7 +131,7 @@ export function splitShape(
     const overrides = prefOverridesOf(pref, path);
     const list = overrides && prefOverrideOptions(overrides);
     const owning = list ? all.filter((option) => list.includes(option.value)) : all;
-    const shared = all.find((option) => !owning.includes(option));
+    const shared = list && all.find(({ value: option }) => !(chainOf?.(path, option) ?? [option]).some((id) => list.includes(id)));
     const options = shared ? [...owning, { value: shared.value, label: othersLabel }] : owning;
     levels.push({ by: path, name: selector.name, options, current: all.find((o) => o.value === value)?.label ?? String(value) });
   }
@@ -139,12 +145,12 @@ export function splitName(name: string, levels: readonly SplitLevel[]): string {
 
 /**
  * The value under one option of `level`, further in from `outer`; an option the scope holds nothing for reads as
- * `absent`. `overridesOf` gives the pref's override lists, by which an option one leaves out reads the shared value.
+ * `absent`. `overridesOf` gives the pref's override lists, and `chainOf` the options one with no value of its own follows.
  */
 export function splitMember(
   scope: PrefScope, outer: SplitMember | undefined, level: SplitLevel, option: { value: string; label: string }, absent: unknown,
-  overridesOf?: (selector: string) => PrefOverrides | undefined,
+  overridesOf?: (selector: string) => PrefOverrides | undefined, chainOf?: PrefChainOf,
 ): SplitMember {
   const at = { ...outer?.at, [level.by]: option.value };
-  return { at, labels: [...(outer?.labels ?? []), option.label], value: prefScopeValue(scope, at, absent, overridesOf) };
+  return { at, labels: [...(outer?.labels ?? []), option.label], value: prefScopeValue(scope, at, absent, overridesOf, chainOf) };
 }

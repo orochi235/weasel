@@ -4,12 +4,14 @@ import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
 import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
-import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
-import { createSnapshots, readSelectorsOf, resolveHeld, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefChainOf, type PrefLineage, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { setOwnPrefValue } from '@weasel-js/prefs-schema/internal';
+import { createSnapshots, resolveSelection, unsetHeldOf, type Snapshot, type SnapshotSource } from './snapshot';
+import { lineageSource } from './lineageSource';
+import { readValue, valuesAt } from './readAt';
 import { canPinEmpty } from './leafRecord';
 import { lackingLeaves } from './lackingLeaves';
-import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
+import { checkPrefScopes, prefReadSelectors, prefSelectorGroups, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
 import { prefWrites } from './storeWrites';
 
@@ -32,7 +34,9 @@ export interface PrefsStore<S extends PrefGroup> {
    * members that weigh something. A selector `weights` leaves out keeps its
    * own value, or with `at` the option given there. An admitted selector, a path a
    * `scopes` entry names that is no leaf, has an option only where `at` or
-   * `weights` gives it one, and reads its shared member elsewhere.
+   * `weights` gives it one, and reads its shared member elsewhere. An option
+   * holding no value of its own reads its nearest ancestor's, then the shared
+   * one, which `PREF_ELSE` in `at` names, as it may one of an enum's groups.
    */
   get<P extends PrefPath<S>>(path: P, read?: { weights?: PrefWeights; at?: PrefSelection }): PrefValueAt<S, P>;
   /** On a scoped pref, writes the value the selectors' own values name, or
@@ -72,8 +76,10 @@ export interface PrefsStore<S extends PrefGroup> {
    *  declare `auto` is always pinned, and turning it auto warns and does nothing. */
   setAuto(path: PrefPath<S>, next: boolean): void;
   /** Every leaf's value as a nested tree. The same object until something
-   *  changes. With `at`, the tree as it would read with each selector named
-   *  there set to the option given, built for the call. */
+   *  changes, for each choice of options `at` names too: with it, the tree as
+   *  it would read with each selector named there set to the option given. A
+   *  selector named at a group or at `PREF_ELSE`, which it is never set to,
+   *  itself reads its current option. */
   values(read?: { at?: PrefSelection }): Record<string, unknown>;
   /** The leaves nothing is stored for, each as its schema starts it. The same set until something changes. */
   unset(): ReadonlySet<string>;
@@ -83,8 +89,12 @@ export interface PrefsStore<S extends PrefGroup> {
    *  something changes. */
   stored(): Record<string, unknown>;
   /** `changes` is empty when only records no leaf describes changed. A
-   *  selector changing is a change to every leaf split by it. */
+   *  selector changing is a change to every leaf split by it. Also called, with the leaves whose current value that
+   *  changed or with none, when the parents a `lineage` gives change, since a value read with `at` may have. */
   subscribe(listener: (changes: PrefChange[]) => void): () => void;
+  /** The options each option of a selector follows, itself first and then nearest first; absent where none of the
+   *  store's selectors has parents. */
+  readonly chainOf?: PrefChainOf;
   /** False while the store cannot persist: storage has not been read yet, or
    *  was written by a newer schema. Changes still apply for this session, and
    *  ones made before a late read lands are persisted when it does. False for
@@ -172,7 +182,10 @@ function warnOfSchema(schema: PrefGroup, leaves: ReadonlyMap<string, PrefLeaf>):
     if ((leaf.kind === 'list' || leaf.kind === 'map') && !(leaf as { item?: unknown }).item) console.warn(`[prefs] "${path}" is a ${leaf.kind} with no \`item\`; its entries are stored as given`);
   }
   for (const { at, kind, lacks } of lackingLeaves(schema)) console.warn(`[prefs] "${at}" is a leaf of kind "${kind}" with no \`${lacks}\`; its value is kept as stored and it is not drawn`);
-  for (const { at, problem } of checkPrefScopes(schema)) console.warn(`[prefs] ${at === '' ? 'the schema' : `scopes of "${at}"`}: ${problem}`);
+  for (const { code, at, problem } of checkPrefScopes(schema)) {
+    const of = code === 'parent' || code === 'group' || code === 'reserved' ? 'options' : 'scopes';
+    console.warn(`[prefs] ${at === '' ? 'the schema' : `${of} of "${at}"`}: ${problem}`);
+  }
 }
 
 /** A store over an open cache. `openPrefs` / `openPrefsSync` are the usual
@@ -185,14 +198,21 @@ export function createPrefsStore<S extends PrefGroup>(
   /** The schema version a value set here is in, stamped on its record. */
   version = 0,
   blends?: Readonly<Record<string, PrefBlend>>,
+  /** The parents of the admitted selectors' options. */
+  lineage?: PrefLineage,
 ): PrefsStore<S> {
   let cache = persistent;
   // Both snapshot reads and writes follow the store's cache after it closes.
   const records = new Proxy(persistent, { get: (_, key) => Reflect.get(cache, key) });
   const leaves = new Map([...prefLeaves(schema)].filter(([, leaf]) => prefHoldsValue(leaf)));
   warnOfSchema(schema, leaves);
-  const source: SnapshotSource = { leaves, cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted: admittedSelectors(schema), validators, blends };
-  const { current, advance } = createSnapshots(source);
+  const admitted = admittedSelectors(schema);
+  const parents = lineageSource(leaves, admitted, lineage);
+  const source: SnapshotSource = {
+    leaves, cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted,
+    groups: prefSelectorGroups(leaves), chainOf: parents.chainOf, validators, blends,
+  };
+  const { current, advance, reread } = createSnapshots(source);
 
   let stored: { tree: Record<string, unknown>; revision: number } | null = null;
 
@@ -203,6 +223,7 @@ export function createPrefsStore<S extends PrefGroup>(
     const { before, now } = advance();
     telling.changed(reachedOrigins(records.filter((c) => leaves.has(c.name)), before, now));
   });
+  const stopParents = parents.subscribe(() => telling.changed(new Map(reread().map((path) => [path, 'local']))));
 
   let closed = false;
   let warned = false;
@@ -211,7 +232,7 @@ export function createPrefsStore<S extends PrefGroup>(
     warned = true;
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
   };
-  const writes = prefWrites({ leaves, cache: records, selectors: source.selectors, readSelectors: source.readSelectors, admitted: source.admitted!, version, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection,
+  const writes = prefWrites({ leaves, cache: records, selectors: source.selectors, readSelectors: source.readSelectors, admitted, groups: source.groups, chainOf: source.chainOf, version, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection,
     autoHeld: (path) => (current().auto.has(path) ? { held: current().held.get(path) } : undefined), warnIfClosed });
   let closing: Promise<boolean> | undefined;
   return {
@@ -264,6 +285,7 @@ export function createPrefsStore<S extends PrefGroup>(
       return stored.tree;
     },
     subscribe: telling.subscribe,
+    chainOf: source.chainOf,
     get writable() {
       return !closed && cache.writable;
     },
@@ -280,6 +302,7 @@ export function createPrefsStore<S extends PrefGroup>(
       if (closing) return closing;
       closed = true;
       stopCache();
+      stopParents();
       telling.close();
       cache = persistent.detached();
       closing = persistent.close();
@@ -287,26 +310,6 @@ export function createPrefsStore<S extends PrefGroup>(
       return closing;
     },
   };
-}
-
-function readValue(
-  source: SnapshotSource,
-  now: Snapshot,
-  path: string,
-  read?: { at?: PrefSelection; weights?: PrefWeights },
-): unknown {
-  if (!read?.weights && !read?.at) return now.byPath.get(path);
-  const leaf = source.leaves.get(path);
-  if (!leaf) return undefined;
-  const selectors = readSelectorsOf(source);
-  const selection = read.at ? resolveSelection(source, now.held, read.at) : now.selection;
-  const option = read.at && getOwn(read.at, path);
-  const options = selectors.get(path);
-  if (read.at && options && (!read.weights || (option !== undefined && options.includes(option)))) {
-    return valueUnder(source, path, leaf, now.held.get(path), selection, {});
-  }
-  const weights = weightsUnder(selectors, selection, read.weights ?? {}, source.admitted);
-  return resolveHeld(source, leaf, now.held.get(path), weights);
 }
 
 function reachedOrigins(
@@ -325,17 +328,6 @@ function reachedOrigins(
   };
   for (const c of changes) reach(c.name, c.origin);
   return origins;
-}
-
-/** The tree as `now` reads with each selector `at` names set to the option it gives. */
-function valuesAt(source: SnapshotSource, now: Snapshot, at: PrefSelection): Record<string, unknown> {
-  const selection = resolveSelection(source, now.held, at);
-  const weights = selectionWeights(selection);
-  const tree: Record<string, unknown> = {};
-  for (const [path, leaf] of source.leaves) {
-    assignPrefValueAt(tree, path, valueUnder(source, path, leaf, now.held.get(path), selection, weights));
-  }
-  return tree;
 }
 
 /** The leaf paths at or under `path`; every one with no path, or the root's, `''`. */

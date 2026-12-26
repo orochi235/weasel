@@ -32,7 +32,7 @@ export function splitRowState(
   split: SplitCtx | undefined, values: unknown, pref: PrefLeaf, own: string, from: string, aliased: boolean, mixed: boolean,
 ): SplitRowState | null {
   if (split === undefined) return null;
-  const shape = splitShape(pref, split.scopes?.get(from), (path) => split.selectorAt(path, aliased), values, split.othersLabel);
+  const shape = splitShape(pref, split.scopes?.get(from), (path) => split.selectorAt(path, aliased), values, split.othersLabel, split.chainOf);
   if (shape === null) return null;
   const { levels } = shape;
   const members = shape.scope !== undefined && split.onChangeAt !== undefined && !mixed;
@@ -97,7 +97,7 @@ export function SplitBody({ ctx, state, split, parts }: {
   parts: SplitMemberParts;
 }) {
   const { levels, scope } = state.shape;
-  const { onChangeAt } = split;
+  const { onChangeAt, chainOf } = split;
   const { pref, path } = ctx;
   const stacked = parts.width !== 'column' || pref.block === true;
   const row = (member: SplitMember, key: string): ReactNode => {
@@ -135,8 +135,8 @@ export function SplitBody({ ctx, state, split, parts }: {
   /** The rows under `here`, the part of `held` that `outer` names. */
   const under = (held: PrefScope, here: unknown, depth: number, outer: SplitMember | undefined): ReactNode[] =>
     levels[depth]!.options.map((option) => {
-      const member = splitMember(held, outer, levels[depth]!, option, pref.default, overridesOf);
-      const inner = isPrefScope(here) && here.$by === levels[depth]!.by ? prefScopeOptionValue(here, option.value, undefined, overridesOf) : here;
+      const member = splitMember(held, outer, levels[depth]!, option, pref.default, overridesOf, chainOf);
+      const inner = isPrefScope(here) && here.$by === levels[depth]!.by ? prefScopeOptionValue(here, option.value, undefined, overridesOf, chainOf) : here;
       // An option's own value is not split by the selectors inside it, so it has one row.
       if (depth === levels.length - 1 || !isPrefScope(inner)) return row(member, option.value);
       const rows = under(held, inner, depth + 1, member);

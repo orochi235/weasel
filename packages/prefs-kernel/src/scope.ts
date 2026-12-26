@@ -115,8 +115,9 @@ export const PREF_NO_MEMBER: unique symbol = Symbol('no member');
 export function prefScopeMember(
   scope: PrefScope, option: string | undefined, overridesOf?: PrefOverridesLookup, chainOf?: PrefChainOf,
 ): unknown {
-  // Asked every frame while weights change, so with no chain it builds nothing.
-  if (chainOf) return prefScopeSupplier(scope, option, overridesOf, chainOf).value;
+  // Asked every frame while weights change, so for an option with no ancestor it builds nothing.
+  const chain = chainOf && option !== undefined ? chainOf(scope.$by, option) : undefined;
+  if (chain && chain.length > 1) return prefScopeSupplier(scope, option, overridesOf, () => chain).value;
   const own = option === undefined || option === PREF_ELSE ? PREF_NO_MEMBER : ownOrProposed(scope, option, overridesOf);
   return own === PREF_NO_MEMBER ? restOr(scope, PREF_NO_MEMBER) : own;
 }
