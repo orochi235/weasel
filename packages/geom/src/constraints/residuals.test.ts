@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import type { ConstraintProjections } from './projection';
 import { frameAt, residualRows, writeResiduals, type ResidualSpace } from './residuals';
 import type { PathConstraint } from './types';
 
 /** Four anchors, then each anchor's in and out handle offsets. */
-const spaceOf = (angle: number): ResidualSpace => ({ frame: frameAt(angle), count: 4 });
+const spaceOf = (angle: number, maps?: ConstraintProjections): ResidualSpace => ({ frame: frameAt(angle), count: 4, maps });
 
 /** Central differences of `c`'s residual rows over every coordinate of `x`. */
 /** The slot of an `onPath` constraint's parameter: just past the anchors and handles. */
 const PARAM = 24;
 
-function numeric(c: PathConstraint, x: Float64Array, angle: number): number[][] {
+function numeric(c: PathConstraint, x: Float64Array, angle: number, maps?: ConstraintProjections): number[][] {
   const rows = residualRows(c);
-  const space = spaceOf(angle);
+  const space = spaceOf(angle, maps);
   const out = Array.from({ length: rows }, () => new Array<number>(x.length).fill(0));
   const plus = new Float64Array(rows);
   const minus = new Float64Array(rows);
@@ -27,9 +28,9 @@ function numeric(c: PathConstraint, x: Float64Array, angle: number): number[][] 
   return out;
 }
 
-function analytic(c: PathConstraint, x: Float64Array, angle: number): number[][] {
+function analytic(c: PathConstraint, x: Float64Array, angle: number, maps?: ConstraintProjections): number[][] {
   const out = Array.from({ length: residualRows(c) }, () => new Array<number>(x.length).fill(0));
-  writeResiduals(c, x, spaceOf(angle), new Float64Array(out.length), 0, (row, v, d) => {
+  writeResiduals(c, x, spaceOf(angle, maps), new Float64Array(out.length), 0, (row, v, d) => {
     out[row][v] += d;
   }, PARAM);
   return out;
@@ -61,4 +62,33 @@ describe('writeResiduals derivatives', () => {
       got.forEach((row, k) => row.forEach((d, v) => expect(d).toBeCloseTo(want[k][v], 5)));
     });
   }
+});
+
+describe('writeResiduals through a view', () => {
+  const x = Float64Array.from([
+    3, -2, 97, 11, 40, 63, -18, 75,
+    -20, 4, 30, 2, -11, 5, 9, 7, -25, -9, 31, 14, 6, -3, 4, 18,
+    0.37,
+  ]);
+  const uniform = { scale: { x: 4, y: 4 }, offset: { x: 7, y: -3 } };
+  const stretched = { scale: { x: 1, y: 3 }, offset: { x: 0, y: 5 } };
+  for (const [name, map] of [['uniform', uniform], ['non-uniform', stretched]] as const) {
+    it(`match central differences for a tangent read through a ${name} map`, () => {
+      const c: PathConstraint = { kind: 'tangent', anchor: 2 };
+      const want = numeric(c, x, 0, [map]);
+      const got = analytic(c, x, 0, [map]);
+      got.forEach((row, k) => row.forEach((d, v) => expect(d).toBeCloseTo(want[k][v], 5)));
+    });
+  }
+
+  it('measures a tangent\'s miss in the view: a uniform map scales it, a non-uniform one turns the handles', () => {
+    const c: PathConstraint = { kind: 'tangent', anchor: 2 };
+    const read = (maps?: ConstraintProjections) => {
+      const r = new Float64Array(1);
+      writeResiduals(c, x, spaceOf(0, maps), r, 0);
+      return r[0];
+    };
+    expect(read([uniform])).toBeCloseTo(4 * read(), 9);
+    expect(Math.abs(read([stretched]))).not.toBeCloseTo(Math.abs(read()), 3);
+  });
 });

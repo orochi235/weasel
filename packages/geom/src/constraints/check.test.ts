@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { unsatisfiedConstraints } from './check';
+import { collapsedBy, unsatisfiedConstraints } from './check';
 import { constraintApplies } from './points';
 import type { ConstraintPoint } from './points';
 import type { ConstraintProjection } from './projection';
@@ -194,5 +194,31 @@ describe('constraints read through a reference frame', () => {
       expect(r.converged, c.kind).toBe(true);
       expect(unsatisfiedConstraints(seen(r.points, [a, a, b, b]), [c]), c.kind).toEqual([]);
     }
+  });
+});
+
+describe('unsatisfiedConstraints on a tangent read through a view', () => {
+  const anchor: ConstraintPoint = { x: 0, y: 0, inHandle: { x: -10, y: 0 }, outHandle: { x: 10, y: 0.0005 } };
+  const tangent: PathConstraint[] = [{ kind: 'tangent', anchor: 0 }];
+
+  it('measures the miss as the view magnifies it', () => {
+    expect(unsatisfiedConstraints([anchor], tangent)).toEqual([]);
+    const fourfold = { scale: { x: 4, y: 4 }, offset: { x: 0, y: 0 } };
+    expect(unsatisfiedConstraints([anchor], tangent, { projections: [[fourfold]] })).toEqual([0]);
+  });
+
+  it('turns the handles as a view scaling its axes apart does', () => {
+    const tall = { scale: { x: 1, y: 100 }, offset: { x: 0, y: 0 } };
+    expect(unsatisfiedConstraints([anchor], tangent, { projections: [[tall]] })).toEqual([0]);
+    const level = { ...anchor, outHandle: { x: 10, y: 0 } };
+    expect(unsatisfiedConstraints([level], tangent, { projections: [[tall]] })).toEqual([]);
+  });
+
+  it('judges a handle collapsed by its length in the view', () => {
+    const was: ConstraintPoint = { x: 0, y: 0, inHandle: { x: -0.5, y: 0 }, outHandle: { x: 1, y: 0 } };
+    const now: ConstraintPoint = { ...was, inHandle: { x: -0.0005, y: 0 } };
+    expect(collapsedBy([was], [now], tangent, new Set())).toEqual([0]);
+    const fourfold = { scale: { x: 4, y: 4 }, offset: { x: 0, y: 0 } };
+    expect(collapsedBy([was], [now], tangent, new Set(), [[fourfold]])).toEqual([]);
   });
 });

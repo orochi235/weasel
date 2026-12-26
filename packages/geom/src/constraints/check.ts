@@ -17,8 +17,12 @@ export function residualSize(r: ArrayLike<number>, at: number, rows: number): nu
   return rows === 1 ? Math.abs(r[at]) : Math.hypot(r[at], r[at + 1]);
 }
 
-const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefined) =>
-  (h ? Math.hypot(h.x - p.x, h.y - p.y) : 0);
+/** The length of `p`'s handle `h` as `map` reads it. */
+const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefined, map?: ConstraintProjections[number]) => {
+  if (!h) return 0;
+  const [a, b] = [projectPoint(map, p), projectPoint(map, h)];
+  return Math.hypot(b.x - a.x, b.y - a.y);
+};
 
 /** For each key, a representative shared by every key joined to it, directly or through others. */
 class Joins<K> {
@@ -86,8 +90,9 @@ export function collapsedBy(
     if (!takes(c, i)) return;
     if (c.kind === 'tangent') {
       const [a, b] = [from[c.anchor], to[c.anchor]];
-      if (shrank(handleLength(a, a.inHandle), handleLength(b, b.inHandle))
-        || shrank(handleLength(a, a.outHandle), handleLength(b, b.outHandle))) out.push(i);
+      const map = projections?.[i]?.[0];
+      if (shrank(handleLength(a, a.inHandle, map), handleLength(b, b.inHandle, map))
+        || shrank(handleLength(a, a.outHandle, map), handleLength(b, b.outHandle, map))) out.push(i);
       return;
     }
     const maps = projections?.[i];
