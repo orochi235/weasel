@@ -360,4 +360,39 @@ describe('a draw', () => {
   it('reads nothing of a buffer deleted while its own vertex array was bound', () => {
     expect(deletedUnder('own')).toEqual([]);
   });
+
+  /** A triangle uploaded to a vertex buffer drawn through attribute 0, the buffer left bound to COPY_WRITE_BUFFER. */
+  function copyTarget() {
+    const recorder = createGLRecorder();
+    const { gl } = recorder;
+    const buffer = gl.createBuffer();
+    gl.bindVertexArray(gl.createVertexArray());
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    gl.bufferData(gl.ARRAY_BUFFER, floats(1, 1, 2, 2, 3, 3), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer);
+    const given = () => recorder.calls.flatMap((call) => {
+      const draw = recordedDraw(call);
+      return draw ? [draw.uploads.map((u) => [...u])] : [];
+    });
+    return { gl, given, tracker: createUploadTracker(recorder) };
+  }
+
+  it('reads a vertex upload written through a copy target', () => {
+    const { gl, given, tracker } = copyTarget();
+    gl.bufferSubData(gl.COPY_WRITE_BUFFER, 0, floats(7, 7, 8, 8, 9, 9));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    expect(given()).toEqual([[[7, 7, 8, 8, 9, 9]]]);
+    expect(tracker.uploads().map((u) => [...u.data])).toEqual([[1, 1, 2, 2, 3, 3], [7, 7, 8, 8, 9, 9]]);
+  });
+
+  it('reads nothing of an upload copyBufferSubData wrote over', () => {
+    const { gl, given } = copyTarget();
+    gl.bindBuffer(gl.COPY_READ_BUFFER, gl.createBuffer());
+    gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, 0, 24);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    expect(given()).toEqual([[]]);
+  });
 });

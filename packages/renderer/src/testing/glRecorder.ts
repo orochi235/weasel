@@ -91,6 +91,8 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   // Buffer targets
   ARRAY_BUFFER: 0x8892,
   ELEMENT_ARRAY_BUFFER: 0x8893,
+  COPY_READ_BUFFER: 0x8F36,
+  COPY_WRITE_BUFFER: 0x8F37,
   STATIC_DRAW: 0x88E4,
   DYNAMIC_DRAW: 0x88E8,
   // Types
