@@ -232,7 +232,12 @@ describe('mediaEnvironmentFor', () => {
 
   it('takes the viewport from a width and height in the style attribute over the attributes', () => {
     expect(mediaEnvironmentFor(root('<svg width="10" height="10" style="width:200px;height:100px"/>'))).toMatchObject({ width: 200, height: 100 });
-    expect(mediaEnvironmentFor(root('<svg width="10" style="width:auto"/>'))).toMatchObject({ width: 10, height: 150 });
+    // A declaration wins over the attribute, and `auto` leaves the side unsized.
+    expect(mediaEnvironmentFor(root('<svg width="10" style="width:auto"/>'))).toMatchObject({ width: 300, height: 150 });
+    expect(mediaEnvironmentFor(root('<svg width="600" height="100" viewBox="0 0 200 100" style="width:auto"/>'))).toMatchObject({ width: 200, height: 100 });
+    for (const word of ['initial', 'unset', 'inherit']) {
+      expect(mediaEnvironmentFor(root(`<svg width="600" height="100" viewBox="0 0 200 100" style="width:${word}"/>`)).width).toBe(200);
+    }
   });
 
   it('sizes an em root as its percentages read it', () => {

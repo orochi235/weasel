@@ -101,8 +101,9 @@ const SIDE = /^[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?\s*[a-z]*$/i;
 /** A side of the root as a length: its `style` attribute's `width` or `height` where that states one, else the attribute. */
 function outerSide(root: Element, name: 'width' | 'height', fontSize?: number): number {
   const css = rootStyleOf(root, name)?.trim();
-  const stated = css && !/^(?:auto|inherit|initial|unset)$/i.test(css) ? css : null;
-  const raw = stated ?? root.getAttribute(name)?.trim();
+  // A CSS declaration wins over the attribute, and `auto` or a keyword that computes to it leaves the side unsized.
+  if (css && /^(?:auto|inherit|initial|unset)$/i.test(css)) return NaN;
+  const raw = css || root.getAttribute(name)?.trim();
   if (raw == null || !SIDE.test(raw)) return NaN;
   // The root's sides size the viewport, so a viewport unit there has nothing to be of.
   if (isViewportUnit(LENGTH.exec(raw)?.[2].toLowerCase() ?? '')) return NaN;
