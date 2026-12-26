@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': major
 ---
 
 A media query with a CSS comment in it is evaluated

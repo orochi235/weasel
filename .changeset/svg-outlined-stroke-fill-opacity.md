@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': major
 ---
 
 A stroke written as its outline no longer takes its group's fill opacity

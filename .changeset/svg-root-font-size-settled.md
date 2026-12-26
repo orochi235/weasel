@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': major
 ---
 
 Media queries and percentages read one viewport when a stylesheet sets the root's font size

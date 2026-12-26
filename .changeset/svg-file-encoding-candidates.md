@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': major
 ---
 
 A dropped SVG's encoding is taken from the first hint a decoder knows

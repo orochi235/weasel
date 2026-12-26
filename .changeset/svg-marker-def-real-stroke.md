@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': major
 ---
 
 A marker def is drawn for the stroke it belongs to

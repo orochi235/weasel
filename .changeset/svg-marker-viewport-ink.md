@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': major
 ---
 
 A marker part whose square cap or miter reaches into the marker's viewport is kept

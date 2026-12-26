@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': major
 ---
 
 A text with a padding and no background or clip keeps its outer box and its padding through an SVG round trip.

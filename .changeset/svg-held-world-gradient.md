@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': minor
+'@weasel-js/svg': major
 ---
 
 A document-space gradient stays where the canvas draws it on a path whose stroke keeps a frame

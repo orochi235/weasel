@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': major
 ---
 
 `width: auto` in the root `<svg>`'s style leaves that side to the view box

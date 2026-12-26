@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': major
 ---
 
 Text written as the layout broke it shows the hyphen at a soft-hyphen break

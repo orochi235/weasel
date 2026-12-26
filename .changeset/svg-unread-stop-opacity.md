@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': major
 ---
 
 A gradient stop with a color it cannot read keeps its `stop-opacity`

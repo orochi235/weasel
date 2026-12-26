@@ -1,5 +1,5 @@
 ---
-'@weasel-js/lottie': patch
+'@weasel-js/lottie': major
 ---
 
 A copy of an animated node moves with it in a Lottie export
