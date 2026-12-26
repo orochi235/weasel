@@ -125,8 +125,9 @@ describe('a 3D move, property', () => {
       const box = aabbOfPose(node.pose);
       const screenBox = projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp));
       if (!screenBox) return;
-      const press = { x: screenBox.x + screenBox.width / 2, y: screenBox.y + screenBox.height / 2 };
       const height = node.pose.position.y;
+      const press = projectPoint({ x: (box.min.x + box.max.x) / 2, y: height, z: (box.min.z + box.max.z) / 2 }, vp);
+      if (!press) return;
       const anchor = cast(vp, press, height);
       if (!anchor) return;
       const target = projectPoint(add(anchor, { x: push.x, y: 0, z: push.z }), vp);

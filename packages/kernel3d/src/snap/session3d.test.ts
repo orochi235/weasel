@@ -3,7 +3,7 @@ import { IDENTITY_POSE_COMPOSITION, createLodState, createScene, createSnapOutco
 import { add, dot, intersectRayPlane, normalize, pointOnRay, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { MAX_PITCH, cameraBasis, createCamera } from '../camera';
-import { createPoseDescriptor, createSnap3dDep, screenBoxOf } from '../deps';
+import { createPoseDescriptor, createSnap3dDep } from '../deps';
 import { groundAxes } from '../ground';
 import { createInsert3dDep, type Footprint } from '../insert';
 import { aabbOfPose, pose3, type Pose3 } from '../pose3';
@@ -38,14 +38,14 @@ function cast(vp: Viewport3d, s: Point, offset: number): Vec3 {
   return pointOnRay(ray, intersectRayPlane(ray, UP, offset)!);
 }
 
-/** A move of `id` pressed on its screen box's center, and the pointer that
+/** A move of `id` pressed on its box's center, brought to its own height, and the pointer that
  *  asks for the world delta `d` — the delta `translate` makes of it. */
 function moveOf(world: W, id: NodeId) {
   const vp = world.viewport();
-  const box = screenBoxOf(world, id, vp)!;
-  const press = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const height = world.scene.get(id)!.pose.position.y;
-  const anchor = cast(vp, press, height);
+  const { pose } = world.scene.get(id)!;
+  const { min, max } = aabbOfPose(pose);
+  const anchor = { x: (min.x + max.x) / 2, y: pose.position.y, z: (min.z + max.z) / 2 };
+  const press = projectPoint(anchor, vp)!;
   return {
     press,
     pointerFor(d: Vec3): Point {
@@ -257,6 +257,19 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(out.held).toBe(true);
     expect(translate(out.point).x).toBeCloseTo(1, 6);
     expect(translate(out.point, out.landing).x).toBe(1);
+  });
+
+  it.each([1.9, 1.99, 2.01, 6])('drags a solid %s tall at its own depth, its middle by the horizon', (height) => {
+    const vp = viewport(createCamera({ distance: 10, pitch: 0, target: { x: 0, y: 1, z: 0 } }));
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0, z: 0 })], vp);
+    world.bounds = ({ pose }) => aabbOfPose(pose, { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: height, z: 0.5 } });
+    const press = projectPoint({ x: 0, y: 0, z: 0 }, vp)!;
+    const pointer = projectPoint({ x: 1, y: 0, z: 0 }, vp)!;
+    const node = world.scene.get(ids[0]!)!;
+    const moved = createPoseDescriptor(world).forNode!(node).translate!(node.pose, pointer.x - press.x, pointer.y - press.y);
+    expect(moved.position.x).toBeCloseTo(1, 9);
+    const out = createSnap3dDep(world, { sources: [] }).begin({ gesture: 'move', ids: [ids[0]!], press }).at(pointer, FREE);
+    expect(landing3dOf(out.landing)!.to.x).toBeCloseTo(1, 9);
   });
 
   it('never picks a landing past the far plane, though a target anchored past it may hold one before it', () => {

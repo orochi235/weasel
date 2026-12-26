@@ -69,16 +69,21 @@ export interface LevelDrag {
 }
 
 /**
- * The screen point a drag across the level plane through `position` is cast from: the middle of `box`, the node's
- * screen box, or where `position` draws when that middle sees none of the plane, as the middle of a tall solid above
- * the horizon does not. `null` when neither casts. A snap session measures its moves from here too.
+ * The screen point a drag across the level plane through `position` is cast from: where the middle of `box`, the
+ * node's world box, draws once moved along `up` onto that plane, so the drag is measured at the node's own depth.
+ * Where that does not cast, as for a box with no middle, it is where `position` draws, and failing that the middle of
+ * the box on screen. `null` when none casts or the camera draws none of the box. A snap session measures its moves
+ * from here too.
  */
-export function levelAnchor(vp: Viewport3d, box: ScreenRect, position: Vec3, up: Vec3): Point | null {
+export function levelAnchor(vp: Viewport3d, box: Aabb, position: Vec3, up: Vec3): Point | null {
+  const screen = projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp));
+  if (!screen) return null;
   const offset = dot(up, position);
-  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  if (castOntoPlane(vp, middle, up, offset)) return middle;
-  const at = projectPoint(position, vp);
-  return at && castOntoPlane(vp, at, up, offset) ? at : null;
+  const casts = (at: Point | null) => (at && castOntoPlane(vp, at, up, offset) ? at : null);
+  const center = scaleBy(add(box.min, box.max), 0.5);
+  const level = sub(center, scaleBy(up, dot(up, center) - offset));
+  return casts(projectPoint(level, vp)) ?? casts(projectPoint(position, vp))
+    ?? casts({ x: screen.x + screen.width / 2, y: screen.y + screen.height / 2 });
 }
 
 /**
@@ -143,10 +148,10 @@ export function heldInReach(vp: Viewport3d, drag: Reached, delta: Vec3, input: F
   return Math.abs(rate) <= LEVEL_DEPTH ? delta : add(delta, scaleBy(line, (limit - start - gain) / rate));
 }
 
-/** `pose` dragged `d` on screen from its {@link levelAnchor}, `box` being its screen box, across the plane through it
+/** `pose` dragged `d` on screen from its {@link levelAnchor}, `box` being its world box, across the plane through it
  *  normal to `up`, as far as {@link dragOnLevel} goes. */
 export function draggedOnLevel(
-  vp: Viewport3d, box: ScreenRect, pose: Pose3,
+  vp: Viewport3d, box: Aabb, pose: Pose3,
   d: { x: number; y: number }, up: Vec3, upAxis: Axis,
 ): Pose3 {
   const from = levelAnchor(vp, box, pose.position, up);

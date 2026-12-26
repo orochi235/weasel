@@ -961,6 +961,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   anywhere and scaled by 1/4 to 8 (property tested), but drawn at a millionth of its size its lines merge and its
   gaps vanish. Whether they should scale with the boxes, or the view, is undecided.
 
+- 2026-12-25 (the fixer's call): a level 3D drag, by `translate` and a snap session alike, is cast from where the
+  middle of the node's world box draws once moved along `up` to the node's height, so it is measured at the node's own
+  depth however tall the box is. A box with no middle, or one that does not project, is cast from the node's position.
 - 2026-12-23 (the fixer's call): a 3D snap's landing stays on the gesture's plane or line by moving the axes no
   target pins. Where a target pins every axis, or the plane or line runs so nearly across the free ones that they
   would move more than ten times the gap, the target's own coordinates win, and the landing may stand off the

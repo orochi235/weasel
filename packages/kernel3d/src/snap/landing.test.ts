@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId, type SnapSource } from '@weasel-js/core';
 import { add, dot, normalize, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
-import { createSnap3dDep, screenBoxOf } from '../deps';
+import { createSnap3dDep } from '../deps';
 import { groundAxes } from '../ground';
 import { pose3, type Pose3 } from '../pose3';
-import { castOntoPlane, projectPoint, type Viewport3d } from '../project';
+import { projectPoint, type Viewport3d } from '../project';
 import type { World3d } from '../world';
 import { landing3dOf, landingOf } from './landing';
 import { tuple } from './plane';
@@ -63,9 +63,8 @@ describe('a move held to an angle step about an origin off its anchor', () => {
   };
 
   it.each([['snapped', false, 3.02], ['suspended', true, 3]] as const)('lands on the line through that origin, %s', (_name, suspend, x) => {
-    const box = screenBoxOf(world, id, vp)!;
-    const press = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    const anchor = castOntoPlane(vp, press, { x: 0, y: 1, z: 0 }, 0.5)!;
+    const anchor: Vec3 = { x: 0, y: 0.5, z: 0 };
+    const press = projectPoint(anchor, vp)!;
     const origin = projectPoint(add(anchor, { x: 0, y: 0, z: 2 }), vp)!;
     const pointer = projectPoint(add(anchor, { x: 3, y: 0, z: 2.1 }), vp)!;
     const out = createSnap3dDep(world, { sources: [atX] })
