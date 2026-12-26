@@ -6,6 +6,7 @@
  */
 import { createEmitter } from '@weasel-js/registry';
 import type { GestureBinding } from '../interactions/actions/binding';
+import type { Contribution } from '../contributions/types';
 
 /** What a key no open keymap binds does: `'modal'` swallows it and leaves the
  *  keymap open; `'cascade'` closes the keymap and dispatches it as if none were. */
@@ -18,7 +19,8 @@ export const KEYMAP_HOLD = 'hold';
 export interface OpenKeymap {
   readonly id: string;
   readonly label: string;
-  /** The keymap's bindings as declared, for a hint to list. */
+  /** The keymap's bindings, for a hint to list: its installed entry's as they are now, or else those it was opened
+   *  with. */
   readonly bindings: readonly GestureBinding[];
   /** The gesture id of the leader holding this level open, while it is held,
    *  or {@link KEYMAP_HOLD}. */
@@ -122,8 +124,35 @@ function createInput() {
   };
 }
 
+/** The installed entries a {@link FollowingKeymapStack} reads its levels' bindings and labels from. */
+export type InstalledKeymaps = ReadonlyMap<string, Pick<Contribution<unknown>, 'bindings' | 'eligibility' | 'presentation'>>;
+
+/** A {@link KeymapStack} whose open levels show what their installed keymap entries say now. */
+export interface FollowingKeymapStack extends KeymapStack {
+  /** The installed entries changed: each open level, and each one opened from here on, whose id names an installed
+   *  keymap entry takes that entry's bindings and label, notifying only if one differs. Neither closes nor restarts a
+   *  level. A level with no installed entry keeps what it was opened with. */
+  follow(entries: InstalledKeymaps): void;
+}
+
+/** What the installed entry `id` says a level of it shows, or `null` where none is installed as a keymap. */
+function installedOf(entries: InstalledKeymaps, id: string): { label?: string; bindings: readonly GestureBinding[] } | null {
+  const entry = entries.get(id);
+  if (!entry?.eligibility.keymap) return null;
+  const label = entry.presentation?.label;
+  return { bindings: entry.bindings ?? [], ...(label !== undefined ? { label } : {}) };
+}
+
+const sameBindings = (a: readonly GestureBinding[], b: readonly GestureBinding[]): boolean =>
+  a === b || (a.length === b.length && a.every((x, i) => x === b[i]));
+
 /** An empty {@link KeymapStack}. `useGestureDispatcher` makes one per surface. */
 export function createKeymapStack(): KeymapStack {
+  return createFollowingKeymapStack();
+}
+
+/** {@link createKeymapStack}, following its installed entries: what `useGestureDispatcher` keeps. */
+export function createFollowingKeymapStack(): FollowingKeymapStack {
   let levels: Level[] = [];
   let version = 0;
   const changed = createEmitter();
@@ -132,6 +161,7 @@ export function createKeymapStack(): KeymapStack {
   let openings = 0;
   let verdict: KeymapVerdict = null;
   let snapshot: readonly OpenKeymap[] = [];
+  let installed: InstalledKeymaps = new Map();
 
   const notify = (): void => {
     snapshot = levels.map(({ openedIn: _, opening: __, ...rest }) => Object.freeze({ ...rest }));
@@ -172,9 +202,11 @@ export function createKeymapStack(): KeymapStack {
   return {
     open: () => snapshot,
     innermost: () => snapshot.at(-1) ?? null,
-    push: (id, label, opts) => {
+    push: (id, given, opts) => {
       const heldBy = opts?.heldBy;
-      const bindings = opts?.bindings ?? [];
+      const now = installedOf(installed, id);
+      const bindings = now?.bindings ?? opts?.bindings ?? [];
+      const label = now?.label ?? given;
       // Opening a keymap that is already open starts it over rather than stacking a copy.
       const open = levels.findIndex((l) => l.id === id);
       if (open !== -1) levels = levels.slice(0, open);
@@ -240,6 +272,19 @@ export function createKeymapStack(): KeymapStack {
       if (levels.length === 0) return;
       levels = [];
       notify();
+    },
+    follow: (entries) => {
+      installed = entries;
+      let differs = false;
+      levels = levels.map((l) => {
+        const now = installedOf(entries, l.id);
+        if (!now) return l;
+        const label = now.label ?? l.label;
+        if (label === l.label && sameBindings(now.bindings, l.bindings)) return l;
+        differs = true;
+        return { ...l, label, bindings: now.bindings };
+      });
+      if (differs) notify();
     },
     batch: (fn) => input.batch(fn, { start: () => { serial++; verdict = null; }, end: () => { verdict = null; } }),
     subscribe: changed.subscribe,

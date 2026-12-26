@@ -9,6 +9,14 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1847 (2026-12-25): keymaps
+
+- 2026-12-25 (the ruling's direction, scour fix 1847): an open keymap level shows its installed entry's current
+  bindings and label: `useGestureDispatcher` hands the stack its `entriesById` as they change, and a level whose id
+  names an installed keymap entry takes that entry's `bindings` and `presentation.label`, neither closing nor
+  restarting. What `push` was given stays the fallback for a stack with no installed entry. Keeping the bindings the
+  leader pushed until the keymap reopens was the alternative (routing.keymaps D49).
+
 ## Audit scour fix 1832 (2026-12-25): draw-style XML
 
 - 2026-12-25 (the ruling's direction, scour fix 1832): draw-style XML warns, once a document, that a header row's band

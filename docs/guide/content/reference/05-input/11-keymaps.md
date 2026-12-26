@@ -102,7 +102,7 @@ it as the `keymaps` dep of the scope it dispatches for; a dispatcher context wit
 |---|---|
 | `open()` | Every open level, outermost first. Frozen snapshots, rebuilt on every change, so identity says nothing. |
 | `innermost()` | The last level, or `null`. |
-| `push(id, label, opts?)` | Opens a level. `opts.heldBy` holds it; `opts.bindings` default `[]`. Pushing an id already open closes it and every level above it first, so it starts over rather than stacking a copy. |
+| `push(id, label, opts?)` | Opens a level. `opts.heldBy` holds it; `opts.bindings` default `[]`. Pushing an id already open closes it and every level above it first, so it starts over rather than stacking a copy. On a dispatcher's stack, a level whose id names an installed keymap entry shows that entry's bindings and label rather than those given, and goes on following them while open, so a keymap redefined while open lists what routing runs; `label` and `opts.bindings` are the fallback where no entry is installed. |
 | `holdOpened(heldBy)` | Marks the tapped levels the current raw input opened as held by `heldBy`. False when it opened none. |
 | `release(heldBy)` | The leader came up. If input reached its level meanwhile, closes it, the levels above it, and the tapped levels beneath; otherwise leaves it open, tapped, for one more input. |
 | `closeInnermost()` | Closes the top level: Escape. Inside `batch`, that is the top level at the call that no earlier close took; levels opened later in the input stay. The close counts as input for the held levels left (not those the same input opened), so a leader released after it closes its level. |

@@ -13,6 +13,8 @@ import type { BindingOverrides } from '../interactions/actions/bindingOverrides'
 import { useGestureDispatcher } from '../interactions/dispatcher/useGestureDispatcher';
 import { createKeymapContribution, type KeymapDef } from './createKeymapContribution';
 import { createKeymapStack } from './keymapStack';
+import { useOpenKeymap } from './useOpenKeymap';
+import type { KeymapDescription } from './describeKeymap';
 import { createDispatcher } from '../interactions/dispatcher/dispatcher';
 import type { InputEvent } from '../interactions/dispatcher/matcher';
 import { makeCtx, makeDepRegistry, makeRegistry } from '../interactions/dispatcher/testing/dispatcherStubs';
@@ -221,4 +223,57 @@ describe('createKeymapContribution', () => {
     send('keydown', '@', { code: 'KeyQ', ctrlKey: true, altKey: true, modifierAltGraph: true } as KeyboardEventInit);
     expect(inside).toHaveBeenCalledOnce();
   });
+});
+
+describe('a keymap redefined while it is open', () => {
+  for (const hold of [false, true]) {
+    it(`lists and routes its new bindings alike, ${hold ? 'held' : 'tapped'}`, () => {
+      const zoom = vi.fn();
+      const pan = vi.fn();
+      const actions: Action[] = [
+        { id: 'zoom', label: 'Zoom', invoker: { timing: 'immediate', run: zoom } },
+        { id: 'pan', label: 'Pan', invoker: { timing: 'immediate', run: pan } },
+      ];
+      const defOf = (bindings: KeymapDef['bindings'], label = 'Loupe'): KeymapDef => ({ id: 'loupe', label, leader: key('l'), bindings, actions });
+      let registry: ActionsRegistry | undefined;
+      let seen: KeymapDescription | null = null;
+      function Hint() {
+        seen = useOpenKeymap();
+        return null;
+      }
+      function Host({ def }: { def: KeymapDef }) {
+        registry = useActionsRegistry()!;
+        const canvasRef = useRef<HTMLCanvasElement | null>(null);
+        const entries = createKeymapContribution(def);
+        useEffect(() => {
+          const releases = entries.flatMap((e) => e.actions ?? []).map((a) => registry!.register(a));
+          return () => { for (const r of releases) r(); };
+        });
+        useGestureDispatcher({ canvasRef, actions: registry, entriesById: new Map(entries.map((e) => [e.id, e])) });
+        return <canvas ref={canvasRef} />;
+      }
+      const tree = (def: KeymapDef) => (
+        <DepRegistryProvider>
+          <ActiveToolContextProvider>
+            <ActionsProvider>
+              <Host def={def} />
+              <Hint />
+            </ActionsProvider>
+          </ActiveToolContextProvider>
+        </DepRegistryProvider>
+      );
+      const view = render(tree(defOf([{ spec: key('2'), actionId: 'zoom' }])));
+      act(() => { registry!.trigger('keymap.loupe', hold ? { hold: true } : undefined); });
+      expect(seen!.rows.map((r) => r.label)).toEqual(['Close', 'Zoom']);
+
+      view.rerender(tree(defOf([{ spec: key('3'), actionId: 'pan' }], 'Lens')));
+      expect(seen!.label).toBe('Lens');
+      expect(seen!.rows.map((r) => [r.shortcut?.key, r.label])).toEqual([['Escape', 'Close'], ['3', 'Pan']]);
+      act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', code: 'Digit3' })); });
+      act(() => { window.dispatchEvent(new KeyboardEvent('keyup', { key: '3', code: 'Digit3' })); });
+      expect(pan).toHaveBeenCalledOnce();
+      expect(zoom).not.toHaveBeenCalled();
+      expect(seen === null).toBe(!hold);
+    });
+  }
 });
