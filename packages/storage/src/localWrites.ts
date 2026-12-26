@@ -33,9 +33,9 @@ export interface LocalWrites {
   remove(name: string): void;
   /** `set`, or `remove` for `undefined`, by a write that `edit` can make again on the record a late first read finds. */
   edit(name: string, value: unknown, edit: RecordEdit): void;
-  /** Make the writes a first read held up again, in order, on the `records` it found, each record then queued in place
-   *  of what it was queued as. Returns the changes, none of them told yet. */
-  land(records: () => ReadonlyMap<string, unknown>): RecordChange[];
+  /** Make the writes a first read held up again, in order, on the `records` it found (`undefined` for one deleted since
+   *  it was listed), each record then queued in place of what it was queued as. Returns the changes, none of them told yet. */
+  land(records: Iterable<[string, unknown]>): RecordChange[];
   /** Send queued writes now; false also once a write was made after the cache was done. */
   flush(): Promise<boolean>;
   /** Whether a write was made after the cache was done, which is never sent. */
@@ -72,11 +72,11 @@ export function createLocalWrites(o: LocalWritesOptions): LocalWrites {
     queue.schedule();
   };
 
-  const land = (found: () => ReadonlyMap<string, unknown>): RecordChange[] => {
+  const land = (found: Iterable<[string, unknown]>): RecordChange[] => {
     const changes: RecordChange[] = [];
     const writes = log.take();
     if (writes.length === 0) return changes;
-    for (const [name, value] of replay(found(), writes)) {
+    for (const [name, value] of replay(found, writes)) {
       if (o.same(values.get(name), value)) continue;
       if (value === undefined) values.delete(name);
       else values.set(name, value);
@@ -134,20 +134,27 @@ function createWriteLog() {
   };
 }
 
+/** `undefined` is no record, so an edit reading `records` finds no name for one. */
+function put(records: Map<string, unknown>, name: string, value: unknown): void {
+  if (value === undefined) records.delete(name);
+  else records.set(name, value);
+}
+
 /** What each record `writes` names ends as, made in order over the records `found`. */
-function replay(found: ReadonlyMap<string, unknown>, writes: HeldWrite[]): Map<string, unknown> {
-  const records = new Map(found);
+function replay(found: Iterable<[string, unknown]>, writes: HeldWrite[]): Map<string, unknown> {
+  const records = new Map<string, unknown>();
+  for (const [name, value] of found) put(records, name, value);
   const written = new Set<string>();
   for (const write of writes) {
     if ('whole' in write) {
       for (const [name, value] of write.whole) {
-        records.set(name, value);
+        put(records, name, value);
         written.add(name);
       }
     } else {
       written.add(write.name);
       try {
-        records.set(write.name, write.edit.onto(records));
+        put(records, write.name, write.edit.onto(records));
       } catch (error) {
         // The record is still written, so what the edit made of an unread record, already queued, is not sent.
         reportError(error);

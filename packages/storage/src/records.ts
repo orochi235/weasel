@@ -157,7 +157,7 @@ function buildCache(
     listen: () => subscription.start(),
     unlisten: () => subscription.stop(),
     take: (records) => {
-      const landed = local.land(() => new Map(records.map(([key, value]) => [key.slice(prefix.length), value])));
+      const landed = local.land(records.map(([key, value]) => [key.slice(prefix.length), value]));
       // Skips every name with a write queued while unread, so those win.
       remote.apply(records);
       emitChanges(stillHeld(landed, values));
