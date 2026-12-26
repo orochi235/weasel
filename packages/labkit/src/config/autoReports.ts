@@ -1,4 +1,6 @@
 import { useCallback, useInsertionEffect, useMemo, useRef, useState } from 'react';
+import { honoredAutoPaths } from './autoConfig';
+import type { ConfigLeafSchema } from './leaves';
 import { withConfigValueAt } from './path';
 
 /** The values an instrument reported for its auto paths, by dotted path. */
@@ -6,17 +8,20 @@ export type AutoReports = ReadonlyMap<string, unknown>;
 
 const NONE: AutoReports = new Map();
 
-/** `shown` with each report written over the path it names, for the paths still auto. A report outranks
- *  the path's resolver: it is what the instrument actually used. `null`, like `undefined`, is no report. */
+/** `shown` with each report written over the path it names, for the paths still auto that `schema` lets be auto: a
+ *  report for a pinned path, a stale mark's included, is ignored. A report outranks the path's resolver: it is what
+ *  the instrument actually used. `null`, like `undefined`, is no report. */
 export function withAutoReports<TC>(
   shown: TC,
   reports: AutoReports | undefined,
   auto: ReadonlySet<string>,
+  schema: ConfigLeafSchema | undefined,
 ): TC {
   if (!reports || reports.size === 0) return shown;
+  const honored = honoredAutoPaths(schema, auto);
   let out = shown;
   for (const [path, value] of reports) {
-    if (auto.has(path) && value != null) out = withConfigValueAt(out, path, value);
+    if (honored.has(path) && value != null) out = withConfigValueAt(out, path, value);
   }
   return out;
 }

@@ -75,7 +75,7 @@ function withAliasDefaults(
  *  else its resolved one, else its default, as the Settings panel shows it. */
 export function settingsJson(ctx: TrialChromeContext): string {
   const resolved = resolveAutoConfig(ctx.configSchema, ctx.config, ctx.auto);
-  const reported = withAutoReports(resolved, ctx.reported, ctx.auto);
+  const reported = withAutoReports(resolved, ctx.reported, ctx.auto, ctx.configSchema);
   const config = withAutoDefaults(ctx.configSchema, reported, ctx.auto);
   // The panel reads the lab's whole `over` store; the copy keeps only the trial's schema's share of it.
   const { over } = ctx.configSchema;

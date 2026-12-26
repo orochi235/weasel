@@ -150,7 +150,7 @@ function useShown<TC>(
   return useMemo(
     () =>
       auto.size > 0
-        ? withAutoReports(resolveAutoConfig(resolved, config, auto), reported, auto)
+        ? withAutoReports(resolveAutoConfig(resolved, config, auto), reported, auto, resolved)
         : config,
     [resolved, config, auto, reported],
   );

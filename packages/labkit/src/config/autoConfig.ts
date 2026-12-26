@@ -259,6 +259,23 @@ const autoLeavesOf = createPart((group: PrefGroup): ReadonlyMap<string, PrefLeaf
   return map;
 });
 
+/** The paths of `auto` the schema lets be auto: the marks `resolveAutoConfig` honors, `auto` itself where it honors
+ *  all of them. A mark on a leaf that never opted in is stale, and kept in the store for a schema that later may. */
+export function honoredAutoPaths(
+  schema: ConfigLeafSchema | undefined,
+  auto: ReadonlySet<string>,
+): ReadonlySet<string> {
+  if (!schema || auto.size === 0) return auto;
+  const leaves = autoLeavesOf(schema.group);
+  let out: Set<string> | undefined;
+  for (const path of auto) {
+    if (leaves.has(path)) continue;
+    out ??= new Set(auto);
+    out.delete(path);
+  }
+  return out ?? auto;
+}
+
 /**
  * What writing `value` at `path` makes of a trial's raw config and its set of
  * unpinned paths. A write pins every auto leaf at, under or above `path`, except where it
