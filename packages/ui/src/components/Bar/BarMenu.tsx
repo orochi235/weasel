@@ -61,6 +61,9 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   const off = useDisabled().disabled;
   // Refused rather than left out, which would drop the rows' values from the menu.
   const write = useHeldCallbacks(useControlAccess())({ onChange }).onChange;
+  // Rows resolved while the menu is open call the `onChange` given now, not the one they were resolved with.
+  const writeNow = useLatest(write);
+  const canWrite = write !== undefined;
 
   // `defaultOpen` holds until the menu has opened once or the reader has touched it.
   const pending = useRef(defaultOpen === true);
@@ -68,7 +71,7 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   const [writes, wrote] = useMenuWrites();
   const resolve = () => resolveMenu(schema, {
     values, valuesChanged: wrote,
-    ...(write ? { onChange: (path: string, value: unknown) => { write(path, value); wrote(); } } : {}),
+    ...(write ? { onChange: (path: string, value: unknown) => { writeNow.current?.(path, value); wrote(); } } : {}),
     ...(over ? { over } : {}),
   });
   // A menu whose rows an edit took away was not closed by the reader, so its next row opens it again.
@@ -78,7 +81,8 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
     if (rows.length === 0) pending.current = defaultOpen === true;
     trigger.redraw(rows);
   });
-  useLayoutEffect(() => redrawn.current(), [schema, over, redrawn]);
+  // Rows that write come and go with `onChange` itself.
+  useLayoutEffect(() => redrawn.current(), [schema, over, canWrite, redrawn]);
   useRedrawOnChange(writes, values, () => { if (trigger.open) trigger.redraw(resolve()); });
   const showQuiet = useLatest(() => trigger.show(resolve(), 'pointer', true, side));
 
