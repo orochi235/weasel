@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { useColorModePreference, useResolvedColorMode } from './react';
+import { useColorModePreference, useResolvedColorMode, type ColorModeStorage } from './react';
 
 type Listener = (e: { matches: boolean }) => void;
 
@@ -186,6 +186,34 @@ describe('useColorModePreference', () => {
     expect(result.current.preference).toBe('light');
     act(() => result.current.setPreference('dark'));
     rerender();
+    expect(result.current.preference).toBe('dark');
+  });
+
+  it("takes a new store's saved choice that equals the default the old store's empty slot fell back to", () => {
+    fakeSystem(true);
+    const refusing = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
+    const saved = memoryStorage();
+    saved.setItem('k', 'auto');
+    const { result, rerender } = renderHook(
+      ({ s }: { s: ColorModeStorage }) => useColorModePreference({ storageKey: 'k', storage: s, defaultPreference: 'auto' }),
+      { initialProps: { s: refusing as ColorModeStorage } },
+    );
+    act(() => result.current.setPreference('dark'));
+    expect(result.current.preference).toBe('dark');
+    rerender({ s: saved });
+    expect(result.current.preference).toBe('auto');
+  });
+
+  it('keeps a refused choice when the default and an inline adapter over an empty slot change together', () => {
+    fakeSystem(true);
+    const { result, rerender } = renderHook(
+      ({ d }: { d: 'light' | 'auto' }) =>
+        useColorModePreference({ storageKey: 'k', defaultPreference: d, storage: { getItem: () => null, setItem: () => { throw new Error('blocked'); } } }),
+      { initialProps: { d: 'light' as 'light' | 'auto' } },
+    );
+    expect(result.current.preference).toBe('light');
+    act(() => result.current.setPreference('dark'));
+    rerender({ d: 'auto' });
     expect(result.current.preference).toBe('dark');
   });
 

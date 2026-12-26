@@ -633,8 +633,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   form add a wrapper element that resets the custom properties was the alternative.
 
 - 2026-12-24 (the ruling's direction, scour fix 1738): `useColorModePreference` takes what a new `storage` holds
-  only where it differs from what the store last read held, so a choice the store refused survives an adapter
-  rebuilt each render. The consequence: an unremembered choice also survives a switch to a store that reads the same
+  only where it differs from what the store last read held, an empty slot counting as holding nothing (not the
+  default), so a choice the store refused survives an adapter rebuilt each render. The consequence: an unremembered choice also survives a switch to a store that reads the same
   as the old one, which cannot be told from a rebuilt adapter. Rereading on every new adapter identity was the
   alternative.
 
