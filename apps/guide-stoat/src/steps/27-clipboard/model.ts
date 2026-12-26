@@ -1,14 +1,17 @@
-import type { Fill, ImageNodeData, Stroke } from '@weasel-js/core';
+import type { Fill, ImageNodeData, MinSize, Stroke } from '@weasel-js/core';
+import type { TextNodeData } from '@weasel-js/text-tools';
 import type { LabelData } from '../26-text/label';
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
 
-/** A box: the paint it is drawn in. Its label is a child node of its own, a text node (`label.ts`). */
+/** A box: the paint it is drawn in, and the minimum size it was drawn to, which a resize holds it to. Its label is a
+ *  child node of its own, a text node (`label.ts`). */
 export interface BoxData {
   role: 'box';
   fill: Fill;
   stroke: Stroke;
+  minSize?: MinSize;
 }
 
 /** The backdrop: a plain filled rect, which the default painter draws. */
@@ -47,6 +50,12 @@ export interface PictureData extends ImageNodeData {
   role?: undefined;
 }
 
+/** A text: a pasted or dropped plain string, made by the kit's text preset as its own text node. Its data is the
+ *  kit's, with no role of Stoat's, as a picture's is. */
+export interface PlainTextData extends TextNodeData {
+  role?: undefined;
+}
+
 /** What any node in Stoat holds. `role` says which kind of thing it is. A page and the page run hold `undefined`. */
 export type StoatData =
-  | BoxData | LabelData | BackdropData | GroupData | LinkData | LaneData | PictureData | undefined;
+  | BoxData | LabelData | PlainTextData | BackdropData | GroupData | LinkData | LaneData | PictureData | undefined;

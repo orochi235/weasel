@@ -1,9 +1,10 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepRegistry, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type NodeId, type PresetComponentProps, type RectPose,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, minSizeOf, useDepRegistry, useDepSource,
+  type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
+import { onBoxes, paintOf } from '../27-clipboard/BoxInsert';
 import type { BoxData } from '../27-clipboard/model';
 import { labelData } from '../26-text/label';
 import { useStoatPrefs } from './prefs';
@@ -13,16 +14,6 @@ declare module '@weasel-js/core' {
   interface InsertExtrasByKind {
     box: { kind: 'box'; label?: string } & InsertExtrasCommon;
   }
-}
-
-/** Runs an insert that picks its own layer, and leaves its node on the boxes layer, as one undo entry. Off every page
- *  the kit picks the first unlocked layer, which is the backdrop's once that is unlocked. */
-function onBoxes(scene: PresetComponentProps['scene'], kind: string, insert: () => NodeId | null): NodeId | null {
-  return scene.batch(`Insert ${kind}`, () => {
-    const id = insert();
-    if (id !== null && scene.get(id)?.layer !== 'boxes') scene.setLayer(id, 'boxes');
-    return id;
-  });
 }
 
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
@@ -53,12 +44,15 @@ export function BoxInsert({ scene }: PresetComponentProps) {
         at: ends?.site ?? ends?.start ?? { x, y },
         into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
       });
+      // The minimum the box was drawn to, if any, is kept, so a resize holds to it.
+      const minSize = minSizeOf(extras);
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
-      // as the box is made.
+      // as the box is made. A color the style sets to None paints nothing.
       const box: BoxData = {
         role: 'box',
-        fill: { paint: style?.fill ?? { color: prefs.get('newBox.fill') } },
-        stroke: { paint: style?.stroke ?? { color: prefs.get('newBox.stroke') }, width: style?.strokeWidth ?? 2 },
+        fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
+        stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
+        ...(minSize ? { minSize } : {}),
       };
       const label = labelData(typeof text === 'string' ? text : 'Drawn');
       const applied = scene.applyBatch([

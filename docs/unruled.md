@@ -9601,7 +9601,8 @@ Calls the lanes made without a ruling:
 
 - 2026-12-25 (the ruling's direction): Chapter 36's `box` insert keeps a `minSize` its extras carry as the box's
   `data.minSize`, as the kit's own kinds do, so a resize and the W/H fields hold to it. Narrowing the kind's declared
-  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56).
+  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56). Chapter 27's `box` insert, and
+  those of 30, 31, 32, 35, 40, 46, and 47, do the same (scour fix 1984, apps.guide-stoat.src.steps.27-clipboard_1 D34).
 - 2026-12-25 (the ruling's direction): a Stoat box drawn as a block below 12 device pixels (Chapters 36, 40, and 47)
   is a rect in its fill when the fill shows, a rect outlined in its stroke when only the stroke shows, and nothing
   when neither does; None, a width of 0, opacity 0, and a transparent color all show nothing. Filling the block with
@@ -9969,3 +9970,10 @@ Calls the lanes made without a ruling:
   deep 0.032 → 0.050 and 0.035 → 0.053 ms (+50%, the ancestor climb itself); 100 readers of a container 0.021 → 0.039
   ms, now reaching 40 nodes rather than 20; a 1000-child group drag 0.145 → 0.159 ms. The added ~0.02 ms a frame is
   kept: skipping it needs a cache of which sources have descendants, kept true across every structural edit.
+
+## Audit scour fix 1984 (2026-12-26): Chapter 27's clipboard, drop, and paste
+
+- 2026-12-26 (the ruling's direction): a stencil carried over a canvas shows no landing outline while the layer its box
+  would land on is locked, read every frame, so a lock taken or lifted mid-carry shows. Showing the outline and
+  refusing at the release, or showing a refusal mark in its place, were the alternatives
+  (apps.guide-stoat.src.steps.27-clipboard_2 D22).

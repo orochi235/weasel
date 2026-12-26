@@ -1,8 +1,14 @@
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { SceneCanvas, asNodeId, createScene, useDepRegistry, worldPoseOf, type InsertDep, type RectPose } from '@weasel-js/core';
+import {
+  SceneCanvas, WeaselProvider, asNodeId, createScene, defaultCommitAdapter, minSizeOf, useDepRegistry, useDepSource,
+  worldPoseOf, type InsertDep, type NodeId, type PresetComponentProps, type RectPose,
+} from '@weasel-js/core';
 import { createEnteredGroup } from '@weasel-js/core/engine';
+import { useInsertDepSource } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
+import { BoxInsert } from './BoxInsert';
+import { STOAT_SCENE } from './document';
 import type { StoatData, StoatLayer } from './model';
 import { stoatPreset } from './preset';
 import { STENCILS, insertStencil, stencilBoundsAt } from './stencils';
@@ -13,7 +19,10 @@ beforeAll(() => {
   proto.setPointerCapture = vi.fn();
   proto.releasePointerCapture = vi.fn();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const GROUP = asNodeId('group');
 const FEATURES = [presets.draw, stoatPreset];
@@ -106,3 +115,83 @@ it('puts a stencil carried in while a group is entered into that group, even let
   const [box] = boxes();
   expect(box.parent).toBe(GROUP);
 });
+
+/** The `insert` dep over Stoat's first document, with no canvas: the kit's, covered by Stoat's. */
+function firstDocumentInsert() {
+  const scene = createScene<StoatData, StoatLayer, RectPose>(STOAT_SCENE);
+  const erased = scene as unknown as PresetComponentProps['scene'];
+  let insert: InsertDep | undefined;
+  function Kit() {
+    useInsertDepSource(erased, { applyOps: (ops, label) => { erased.applyBatch(ops, label ?? 'Insert', defaultCommitAdapter(erased)); } });
+    useDepSource('insertInto', () => ({ get: () => null }));
+    return null;
+  }
+  function Read() {
+    const deps = useDepRegistry();
+    insert = { commit: (...args) => deps.get('insert')!.commit(...args), layer: (at) => deps.get('insert')!.layer!(at) };
+    return null;
+  }
+  render(
+    <WeaselProvider>
+      <Kit />
+      <BoxInsert {...({ scene: erased } as PresetComponentProps)} />
+      <Read />
+    </WeaselProvider>,
+  );
+  return { scene, insert: insert! };
+}
+
+const IMAGE = { kind: 'image', src: 'data:,' } as const;
+/** Below both pages, on the pasteboard. */
+const PASTEBOARD = { x: 100, y: 600, width: 40, height: 30 };
+/** On the first page, clear of every box. */
+const ON_PAGE = { x: 40, y: 140, width: 38, height: 38 };
+
+it('puts an image dropped off every page on the boxes layer with the backdrop unlocked, as one undo entry', () => {
+  const { scene, insert } = firstDocumentInsert();
+  scene.setLayerLocked('backdrop', false);
+  const before = scene.historyEntries().length;
+  const id = insert.commit(PASTEBOARD, IMAGE) as NodeId;
+  expect(scene.get(id)).toMatchObject({ parent: null, layer: 'boxes' });
+  expect(scene.historyEntries()).toHaveLength(before + 1);
+  scene.undo();
+  expect(scene.get(id)).toBeUndefined();
+});
+
+it.each([['an image', IMAGE], ['a box', { kind: 'box' }]] as const)('inserts nothing for %s while the boxes layer is locked', (_, extras) => {
+  const { scene, insert } = firstDocumentInsert();
+  scene.setLayerLocked('backdrop', false);
+  scene.setLayerLocked('boxes', true);
+  const count = scene.nodes.size;
+  expect(insert.commit(PASTEBOARD, extras)).toBeNull();
+  expect(insert.commit(ON_PAGE, extras)).toBeNull();
+  expect(scene.nodes.size).toBe(count);
+});
+
+it('answers the layer an insert at a point would land on', () => {
+  const { scene, insert } = firstDocumentInsert();
+  scene.setLayerLocked('backdrop', false);
+  expect(insert.layer!({ x: 120, y: 620 })).toBe('boxes');
+  expect(insert.layer!({ x: 60, y: 160 })).toBe('boxes');
+});
+
+it("paints none of a color the style sets to None, and the preference's where the style leaves it out", () => {
+  const { scene, insert } = firstDocumentInsert();
+  const none = insert.commit(ON_PAGE, { kind: 'box', style: { fill: null, stroke: null } }) as NodeId;
+  expect(scene.get(none)!.data).toMatchObject({ fill: {}, stroke: { width: 2 } });
+  expect(scene.get(none)!.data).not.toHaveProperty('fill.paint');
+  expect(scene.get(none)!.data).not.toHaveProperty('stroke.paint');
+  const preferred = insert.commit(ON_PAGE, { kind: 'box' }) as NodeId;
+  expect(scene.get(preferred)!.data).toMatchObject({
+    fill: { paint: { color: expect.any(String) } }, stroke: { paint: { color: expect.any(String) } },
+  });
+});
+
+it('keeps the minimum size a box was drawn to, which a resize reads, and none when it was drawn to none', () => {
+  const { scene, insert } = firstDocumentInsert();
+  const held = insert.commit(ON_PAGE, { kind: 'box', minSize: { width: 100, height: 70 } }) as NodeId;
+  expect(minSizeOf(scene.get(held)!.data)).toEqual({ width: 100, height: 70 });
+  const free = insert.commit(ON_PAGE, { kind: 'box' }) as NodeId;
+  expect(scene.get(free)!.data).not.toHaveProperty('minSize');
+});
+
