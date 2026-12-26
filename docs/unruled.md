@@ -10007,3 +10007,10 @@ Calls the lanes made without a ruling:
   `05-tree/reach.ts`, serves steps 5 to 8 and every later `commands.ts`, against `PAN_LIMIT` (now in
   `03-view/page.ts`) or the step's limit around its pages. "Turn group" keeps its own check
   (`apps.guide-stoat.src.steps.part1_1` D12, `apps.guide-stoat.src.steps.part1_2` D19, D21).
+- 2026-12-26 (the ruling's direction, scour fix 1990): a Stoat box's colors are params of the draw that made it. The
+  box tool's binding passes the "New boxes" preferences as the insert's `fill` and `stroke`, read as the drag ends
+  (`boxTool(colors)` in `21-surfaces/tools.ts`, mounted by `stoatPresetFor(prefs)` in Chapters 21 and 22), and
+  `BoxInsert` paints from `extras.style`, falling back to the preferences only when the style names no color. A
+  rerun from the last-operation panel replays what the draw recorded, so editing its Label after the preferences
+  change does not repaint the box. The dep remembering the last draw's colors was the rejected alternative
+  (`apps.guide-stoat.src.steps.part2_2` D93).

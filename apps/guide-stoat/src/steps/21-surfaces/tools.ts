@@ -13,18 +13,37 @@ export const BOX_OPTIONS = pref.group('Draw box', {
   }),
 });
 
-/** Stoat's box tool: a drag runs the kit's `insert` action for the kind `box`, which Stoat's `insert` dep builds. */
-export const BOX_TOOL = defineTool({
-  id: 'box',
-  keybinding: { key: 'R' },
-  capabilities: ['shape.create'],
-  cursor: 'crosshair',
-  presentation: { label: 'Box', icon: icon('editing:rect'), group: 'shape' },
-  options: { actionId: 'insert', prefs: BOX_OPTIONS },
-  bindings: [
-    { spec: { kind: 'drag', mods: INSERT_DRAG_MODS }, actionId: 'insert', opts: { id: 'box.drag', params: { kind: 'box' } } },
-  ],
-});
+/** The colors a new box is painted in. */
+export interface BoxColors {
+  fill: string;
+  stroke: string;
+}
+
+/** Stoat's box tool: a drag runs the kit's `insert` action for the kind `box`, which Stoat's `insert` dep builds.
+ *  `colors`, when given, is read as each drag ends and passed as the insert's `fill` and `stroke` params, so a rerun
+ *  of the draw from the last-operation panel paints with what the draw recorded. */
+export function boxTool(colors?: () => BoxColors) {
+  const params: Record<string, unknown> | (() => Record<string, unknown>) = colors
+    ? () => {
+      const { fill, stroke } = colors();
+      return { kind: 'box', fill: { color: fill }, stroke: { color: stroke } };
+    }
+    : { kind: 'box' };
+  return defineTool({
+    id: 'box',
+    keybinding: { key: 'R' },
+    capabilities: ['shape.create'],
+    cursor: 'crosshair',
+    presentation: { label: 'Box', icon: icon('editing:rect'), group: 'shape' },
+    options: { actionId: 'insert', prefs: BOX_OPTIONS },
+    bindings: [
+      { spec: { kind: 'drag', mods: INSERT_DRAG_MODS }, actionId: 'insert', opts: { id: 'box.drag', params } },
+    ],
+  });
+}
+
+/** The box tool with no colors of its own: the `insert` dep paints a box in whatever it falls back to. */
+export const BOX_TOOL = boxTool();
 
 /** The palette's tools, in order: the kit's select and lasso, Stoat's box, and core's hand. Each member is a set
  *  named for the presentation group its tools sit in, so the palette lays its groups out in this order. */

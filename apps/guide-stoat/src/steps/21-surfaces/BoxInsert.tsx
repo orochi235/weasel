@@ -1,7 +1,7 @@
 import {
   asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
   useDepRegistry, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
+  type InsertDep, type InsertExtrasCommon, type Paint, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
@@ -14,6 +14,11 @@ declare module '@weasel-js/core' {
     box: { kind: 'box'; label?: string } & InsertExtrasCommon;
   }
 }
+
+/** A box's paint from the insert's style: `styled` when it names one, nothing when it is `null`, and otherwise the
+ *  color `preferred` reads. */
+const paintOf = (styled: Paint | null | undefined, preferred: () => string): { paint?: Paint } =>
+  styled === null ? {} : { paint: styled ?? { color: preferred() } };
 
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
@@ -51,11 +56,12 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
-      // Painted in the preferences' colors, read as the box is made.
+      // Painted in the colors the insert carries, which the box tool reads from the preferences as the drag ends, so
+      // a rerun keeps them; an insert that names none takes the preferences' colors now, and one set to None, none.
       const box: BoxData = {
         role: 'box',
-        fill: { paint: { color: prefs.get('newBox.fill') } },
-        stroke: { paint: { color: prefs.get('newBox.stroke') }, width: style?.strokeWidth ?? 2 },
+        fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
+        stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
       };
       const label: LabelData = { role: 'label', text: typeof text === 'string' ? text : 'Drawn' };
       // --8<-- [end:insert-params]

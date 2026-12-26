@@ -66,4 +66,13 @@ describe.each([['21', BoxInsert21], ['22', BoxInsert22]])("step %s's insert dep"
     expect(commit({ ...ENDS, parent })).toBeNull();
     expect(boxes()).toEqual([]);
   });
+
+  it("paints a box in the insert's colors, a color set to None in none, and one it names none of in the preferences'", () => {
+    const { scene, commit } = setup();
+    const id = commit(ENDS, { style: { fill: { color: '#112233' }, stroke: null } });
+    expect(scene.get(id!)?.data).toMatchObject({ fill: { paint: { color: '#112233' } }, stroke: { width: 2 } });
+    expect((scene.get(id!)?.data as { stroke: object }).stroke).not.toHaveProperty('paint');
+    const plain = commit(ENDS);
+    expect(scene.get(plain!)?.data).toMatchObject({ fill: { paint: { color: '#fcbba1' } }, stroke: { paint: { color: '#de2d26' } } });
+  });
 });

@@ -133,6 +133,11 @@ leaves are params of the actions it binds:
 While the box tool is the live tool, the canvas lays its options under the params its binding passes, so a drag
 with the box tool runs `insert` with `{ kind: 'box', label, strokeWidth }`. The tool's binding names none of them.
 
+The binding's own params can be a function, read as the drag ends. `boxTool(colors)` passes the "New boxes"
+preferences that way, as the insert's `fill` and `stroke`, and Stoat mounts the tool `stoatPresetFor(prefs)` builds.
+The colors are then part of what the draw recorded rather than something the insert dep looks up as it commits,
+which matters once a draw can be rerun, below.
+
 The values are kept outside the tool, in a `ToolOptionValues`, one record per tool. Stoat keeps them in memory with
 `createToolOptionValues()`, passes the one store to both canvases as `toolOptionValues`, and hands it to the bar:
 
@@ -182,8 +187,9 @@ tool makes the draw the last operation, and the panel is titled "Draw box", the 
 **A change reruns the command in place.** Type a new "Label" and leave the field: the panel undoes the draw, puts the
 selection back as it was before the draw, and runs `insert` again with the new label, so the history still holds one
 "Draw box" entry. A drag reruns from what it recorded, the points and modifiers of the original gesture, never the
-pointer as it is now. The new value is also written back to the box tool's options, so the bar shows it and the next
-box takes it.
+pointer as it is now, and with the params its binding passed then: a box keeps the colors it was drawn in, even after
+"New boxes" changes in the preferences, which write no history and so leave the draw the last operation. The new
+value is also written back to the box tool's options, so the bar shows it and the next box takes it.
 
 The panel empties when anything else reaches the history, when its close button is pressed, and, for a run a gesture
 made, when the active tool changes. An action whose run cannot be recomputed from what it recorded leaves the panel

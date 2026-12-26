@@ -38,7 +38,7 @@ import { PageCaption } from '../03-view/PageCaption';
 import { paintAction } from '../18-picking/paint';
 import { useStoatPrefs, useSideWidth } from './prefs';
 import { PREFS_ID, Preferences } from './Preferences';
-import { stoatPreset } from './preset';
+import { stoatPresetFor } from './preset';
 import { useRulers } from '../21-surfaces/rulers';
 import { SelectionList, listedOf } from '../18-picking/SelectionList';
 import { useSideFit } from '../21-surfaces/sideFit';
@@ -140,12 +140,14 @@ function StoatEditor() {
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
   // and the grid, drawn and snapped to, a darker line every `accentEvery`. The main canvas adds its rulers while the
   // preferences show them.
+  // The box tool reads the "New boxes" colors from `prefs` as each box is drawn.
+  const boxes = useMemo(() => stoatPresetFor(prefs), [prefs]);
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      presets.draw, boxes, ...(snap.toBoxes ? [ALIGNMENT] : []),
       createGridPreset({ spacing, accentEvery, bounds: () => PAGE }),
     ],
-    [spacing, accentEvery, snap.toBoxes],
+    [boxes, spacing, accentEvery, snap.toBoxes],
   );
   const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // The guides stay, drawn and snapped to, while the rulers are hidden.
