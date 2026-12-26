@@ -8115,6 +8115,13 @@ Calls the lanes made without a ruling:
   seed. A rule the definition already generates the same steps with at the edited base is not written, so switching
   the rule away and back saves nothing. A change of kind is still refused, since a kind cannot branch
   (`forge.shell.cssVars` D44).
+- 2026-12-25 (the ruling's direction, built by the fixer, scour fix 1845): the CSS Vars panel shows a theme token
+  at the value the trial's own root computes, which the frame's vars report now carries for every manifest token the
+  root gives a value, marked `unreferenced` where no stylesheet reads it so the Story tab is unchanged. Having
+  `ShellConfig.trialTheme` return a `Theme` was the alternative. Until a report arrives the value comes from the
+  trial's theme as the page last wrote it, at the trial's axis values; a theme with no definition shows the token
+  unset rather than weasel's value. An in-document trial's watch also observes the head, so tokens regenerated in
+  place there are reported (`forge.shell.cssVars` D38, D39).
 - 2026-12-23 (the ruling's direction, built by the fixer): saving an edited scale removes a pin on any step the scale
   generated, for the density or other axis values the trial shows, so the theme gives what the trial showed. Writing
   the generated value as another pin was the alternative, and would detach the step from its scale for good (D21).

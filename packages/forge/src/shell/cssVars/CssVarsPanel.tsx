@@ -86,7 +86,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
   );
 
   const theme = useTrialTheme(themeName, globals);
-  const themeTokens = useThemeTokens(globals, frame.vars);
+  const themeTokens = useThemeTokens(theme, frame.vars);
   const story = useStoryTokens(frame.vars);
   const tokens = tab === 'theme' ? themeTokens : story.tokens;
   const listRef = useRef<HTMLDivElement>(null);
@@ -99,7 +99,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
   const { showUnused, setShowUnused } = story;
   const unhide = useCallback(
     (name: string) => {
-      if (showUnused || !frame.vars.some((v) => v.name === name)) return false;
+      if (showUnused || !frame.vars.some((v) => v.name === name && !v.unreferenced)) return false;
       setShowUnused(true);
       return true;
     },

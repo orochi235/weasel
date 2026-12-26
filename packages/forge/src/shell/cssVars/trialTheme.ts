@@ -33,6 +33,9 @@ const generated = new Map<string, ThemeDefinition>();
 /** Tells every mounted panel that `generated` changed, so a save landing from another trial reaches the focused one. */
 const generatedChanged = createEmitter();
 
+/** The definition of `theme` this page last wrote and regenerated tokens from; undefined where it has written none. */
+export const generatedDefinition = (theme: string): ThemeDefinition | undefined => generated.get(theme);
+
 export function noteGenerated(theme: string, definition: ThemeDefinition): void {
   generated.set(theme, definition);
   generatedChanged.emit();
