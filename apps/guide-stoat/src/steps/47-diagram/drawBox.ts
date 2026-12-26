@@ -1,8 +1,9 @@
 import {
   commandFill, commandStroke, roundRectPath, textCommand, tryParseColor,
-  type DrawCommand, type InsertNodeFactories, type NodeInkCtx, type NodeShapeEntry, type Paint,
-  type RectPose, type Stroke,
+  type Bounds, type DrawCommand, type InsertNodeFactories, type NodeInkCtx, type NodePaintCtx, type NodeShapeEntry,
+  type Paint, type RectPose, type Stroke,
 } from '@weasel-js/core';
+import { textLineBounds } from '@weasel-js/text';
 import { STOAT_FONT } from '../26-text/fonts';
 import type { GroupData, StoatData } from './model';
 
@@ -36,6 +37,19 @@ function paintShows(paint: Paint | undefined): boolean {
   return !('color' in paint) || (tryParseColor(paint.color)?.[3] ?? 1) > 0;
 }
 
+/** A box `pose` grown by `reach` on every side. */
+function grown(pose: Bounds, reach: number): Bounds {
+  return { x: pose.x - reach, y: pose.y - reach, width: pose.width + 2 * reach, height: pose.height + 2 * reach };
+}
+
+/** How many device pixels wide a stroke is drawn where `ctx` paints: a width in world units times the device pixels
+ *  per world unit, and a `{ px }` width resolved to world units at the view's scale first. */
+function strokeDevicePx(stroke: Stroke, ctx: NodePaintCtx | undefined): number {
+  const width = stroke.width ?? 1;
+  const world = typeof width === 'number' ? width : width.px / (ctx?.scale ?? 1);
+  return world * (ctx?.pixelScale ?? 1);
+}
+
 /** Whether a stroke puts anything down: a paint that shows, at a width above zero. */
 function drawsStroke({ paint, width = 1 }: Stroke): boolean {
   return paintShows(paint) && (typeof width === 'number' ? width : width.px) > 0;
@@ -62,27 +76,34 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   bounds(node, pose, ctx) {
     if (node.data?.role !== 'box') return null;
     const reach = strokeReach(node.data.stroke, ctx);
-    if (!Number.isFinite(reach)) return null;
-    return { x: pose.x - reach, y: pose.y - reach, width: pose.width + 2 * reach, height: pose.height + 2 * reach };
+    return Number.isFinite(reach) ? grown(pose, reach) : null;
   },
   // Two ways to draw a box, by its size on screen. Below `FULL_FROM_PX` it is one plain rect, with no corners to round,
-  // that looks like its full drawing made cheap. A stroke in world units shrinks with the box, so a box is nearly all
-  // fill at any zoom: a box with a fill that shows is a rect in that fill, one with only an outline that shows is a rect
-  // outlined in it, and one with neither draws nothing.
+  // that looks like its full drawing made cheap. A box with a fill that shows is a rect in that fill, outlined in its
+  // stroke only while the outline is at least one device pixel wide, below which an outline cannot be drawn at its own
+  // width: a stroke in world units shrinks with the box, so most boxes are one fill here, but a small box with a thick
+  // or screen-sized stroke keeps it. One with only an outline that shows is a rect outlined in it, and one with neither
+  // draws nothing. The rung is bounded as the full drawing is.
   ladder: {
     rungs: [
       {
         id: 'block',
         fromPx: 0,
-        paint(node, pose) {
+        paint(node, pose, ctx) {
           if (node.data?.role !== 'box') return [];
           const { x, y, width, height } = pose;
           const { fill: body, stroke } = node.data;
           const path = { kind: 'rect', x, y, width, height } as const;
           const fill = paintShows(body.paint) ? commandFill(body, pose) : null;
-          if (fill) return [{ kind: 'path', path, fill }];
           const outline = drawsStroke(stroke) ? commandStroke(stroke, pose) : null;
+          if (fill && outline && strokeDevicePx(stroke, ctx) >= 1) return [{ kind: 'path', path, fill, stroke: outline }];
+          if (fill) return [{ kind: 'path', path, fill }];
           return outline ? [{ kind: 'path', path, stroke: outline }] : [];
+        },
+        bounds(node, pose, ctx) {
+          if (node.data?.role !== 'box') return null;
+          const reach = strokeReach(node.data.stroke, ctx);
+          return Number.isFinite(reach) ? grown(pose, reach) : null;
         },
       },
       { id: 'full', fromPx: FULL_FROM_PX },
@@ -95,6 +116,16 @@ const TITLE = { inset: 8, height: 20 };
 /** The title's typography, in the family Stoat registers, and its paint: a fill, as a node's would be. */
 const TITLE_STYLE = { fontFamily: STOAT_FONT, fontSize: 11 };
 const TITLE_PAINT = { fill: { paint: { color: '#1f2933' } } };
+
+/** Where a lane's title is set: in from the lane's top-left corner, wrapped to the lane's width less the inset on
+ *  each side (none, in a lane narrower than both insets), centered in its row. What paints the title and what bounds it
+ *  both read this. */
+function titleBox(pose: Bounds) {
+  return {
+    x: pose.x + TITLE.inset, y: pose.y, width: Math.max(0, pose.width - 2 * TITLE.inset), height: TITLE.height,
+    verticalAlign: 'center' as const,
+  };
+}
 
 /** The painter for a lane: its body, and its title along the top edge, a text command built from one string. The
  *  boxes in it are its children, which paint over it. */
@@ -111,19 +142,29 @@ export const LANE_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
       fill: commandFill(fill, pose) ?? undefined,
       stroke: commandStroke(stroke, pose) ?? undefined,
     };
-    const text = textCommand(
-      x + TITLE.inset, y, title, TITLE_STYLE, width - 2 * TITLE.inset, TITLE.height, 'center', TITLE_PAINT,
-    );
+    const at = titleBox(pose);
+    const text = textCommand(at.x, at.y, title, TITLE_STYLE, at.width, at.height, at.verticalAlign, TITLE_PAINT);
     return [body, text];
   },
-  // The body and the stroke's reach past it, and the title's row, which runs past the bottom of a lane shorter than it.
-  // A canvas that culls skips a lane whose bounds miss the view.
+  // The body and the stroke's reach past it, with the box every line of the title is set in: an unbreakable word runs
+  // past the wrap width, and several lines in a narrow lane run above and below the row they are centered in. Where
+  // only a layout could say how far the title reaches, the lane is unbounded, which is never culled wrongly. A canvas
+  // that culls skips a lane whose bounds miss the view.
   bounds(node, pose, ctx) {
     if (node.data?.role !== 'lane') return null;
     const reach = strokeReach(node.data.stroke, ctx);
     if (!Number.isFinite(reach)) return null;
-    const height = Math.max(pose.height, TITLE.height);
-    return { x: pose.x - reach, y: pose.y - reach, width: pose.width + 2 * reach, height: height + 2 * reach };
+    const at = titleBox(pose);
+    const title = textLineBounds({ ...at, text: node.data.title, style: { ...TITLE_STYLE, wrap: true } }, ctx?.scale ?? 1);
+    if (title === null) return null;
+    const body = grown(pose, reach);
+    const x = Math.min(body.x, title.x);
+    const y = Math.min(body.y, title.y);
+    return {
+      x, y,
+      width: Math.max(body.x + body.width, title.x + title.width) - x,
+      height: Math.max(body.y + body.height, title.y + title.height) - y,
+    };
   },
 };
 

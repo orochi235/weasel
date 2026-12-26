@@ -1,45 +1,99 @@
-import { expect, it } from 'vitest';
-import type { Fill, NodeShapeEntry, RectPose, SceneNode, Stroke } from '@weasel-js/core';
-import { BOX_PAINTER, LANE_PAINTER } from './drawBox';
+import { describe, expect, it } from 'vitest';
+import type { Fill, NodePaintCtx, NodeShapeEntry, RectPose, SceneNode, Stroke } from '@weasel-js/core';
+import * as large from './drawBox';
+import * as exported from '../40-export/drawBox';
+import * as diagram from '../47-diagram/drawBox';
 import type { StoatData, StoatLayer } from './model';
 
 const FILL = { paint: { color: '#9ecae1' } };
 const PAINT = { color: '#3182bd' };
 const POSE: RectPose = { x: 0, y: 0, width: 120, height: 80 };
+/** A 120-unit box six device pixels across: well inside the block rung. */
+const FAR: NodePaintCtx = { pixelScale: 0.05, scale: 0.05 };
 
-/** The fill and stroke of the rect a box is drawn as when it is a few pixels across, or `null` when it draws none. */
-function block(fill: Fill, stroke: Stroke): { fill?: unknown; stroke?: unknown } | null {
-  const node = { data: { role: 'box', fill, stroke } } as unknown as SceneNode<StoatData, StoatLayer>;
-  const rung = BOX_PAINTER.ladder!.rungs.find((r) => r.id === 'block')!;
-  const [command] = rung.paint!(node, POSE);
-  if (!command) return null;
-  if (command.kind !== 'path') throw new Error('a block is a path');
-  return { fill: command.fill, stroke: command.stroke };
-}
+type Painters = { BOX_PAINTER: NodeShapeEntry<StoatData, RectPose>; LANE_PAINTER: NodeShapeEntry<StoatData, RectPose> };
 
-it('draws a box far away in its fill, whatever its outline', () => {
-  for (const stroke of [{ paint: PAINT, width: 2 }, { paint: PAINT }, { paint: PAINT, width: { px: 1 } }, { width: 2 }]) {
-    expect(block(FILL, stroke)).toMatchObject({ fill: FILL, stroke: undefined });
+// Chapters 36, 40, and 47 draw boxes and lanes with the same painters, each its own copy.
+describe.each<[string, Painters]>([
+  ['36-large', large as unknown as Painters],
+  ['40-export', exported as unknown as Painters],
+  ['47-diagram', diagram as unknown as Painters],
+])('%s', (_, { BOX_PAINTER, LANE_PAINTER }) => {
+  const rung = () => BOX_PAINTER.ladder!.rungs.find((r) => r.id === 'block')!;
+  const boxNode = (fill: Fill, stroke: Stroke) => ({ data: { role: 'box', fill, stroke } }) as unknown as SceneNode<StoatData, StoatLayer>;
+
+  /** What a box is drawn as when it is a few pixels across: its commands' fill and stroke. */
+  function block(fill: Fill, stroke: Stroke, pose = POSE, ctx = FAR) {
+    const commands = rung().paint!(boxNode(fill, stroke), pose, ctx);
+    return commands.map((command) => {
+      if (command.kind !== 'path') throw new Error('a block is a path');
+      return { fill: command.fill, stroke: command.stroke };
+    });
   }
-});
 
-it('outlines a hollow box far away in its stroke, and does not fill it', () => {
-  for (const fill of [{}, { paint: { color: 'transparent' } }, { paint: { color: '#9ecae1', opacity: 0 } }, { paint: { color: 'rgba(0, 0, 0, 0)' } }]) {
-    const drawn = block(fill, { paint: PAINT, width: 2 });
-    expect(drawn).toMatchObject({ stroke: { paint: PAINT } });
-    expect(drawn!.fill).toBeUndefined();
-  }
-});
+  it('draws a box far away in its fill alone, while its outline is under a device pixel', () => {
+    for (const stroke of [{ paint: PAINT, width: 2 }, { paint: PAINT }, { paint: PAINT, width: { px: 0.5 } }, { width: 2 }]) {
+      const drawn = block(FILL, stroke);
+      expect(drawn).toMatchObject([{ fill: FILL }]);
+      expect(drawn[0]!.stroke).toBeUndefined();
+    }
+  });
 
-it('draws nothing far away for a box with neither a fill nor an outline that shows', () => {
-  for (const stroke of [{ width: 2 }, { paint: PAINT, width: 0 }, { paint: PAINT, width: { px: 0 } }, { paint: { ...PAINT, opacity: 0 }, width: 2 }, { paint: { color: 'transparent' }, width: 2 }]) {
-    expect(block({}, stroke)).toBeNull();
-  }
-});
+  it('keeps the outline of a small box with a thick stroke, and of a screen-sized one, while it is a pixel or more', () => {
+    // A 10-unit box, under a device pixel across per unit at 0.5: five pixels, its 8-unit stroke four.
+    const small = { x: 0, y: 0, width: 10, height: 10 };
+    const near = { pixelScale: 0.5, scale: 0.5 };
+    expect(block(FILL, { paint: PAINT, width: 8 }, small, near)).toMatchObject([{ fill: FILL, stroke: { paint: PAINT } }]);
+    expect(block(FILL, { paint: PAINT, width: { px: 1 } })).toMatchObject([{ fill: FILL, stroke: { paint: PAINT } }]);
+  });
 
-it('bounds a lane by its body, its stroke, and its title, so culling can skip it', () => {
-  const lane = { data: { role: 'lane', title: 'Lane', fill: FILL, stroke: { paint: PAINT, width: 2 } } } as unknown as SceneNode<StoatData, StoatLayer>;
-  const bounds = (LANE_PAINTER as NodeShapeEntry<StoatData, RectPose>).bounds!;
-  expect(bounds(lane, { x: 10, y: 10, width: 200, height: 100 }, undefined as never)).toEqual({ x: 8, y: 8, width: 204, height: 104 });
-  expect(bounds(lane, { x: 10, y: 10, width: 200, height: 5 }, undefined as never)).toEqual({ x: 8, y: 8, width: 204, height: 24 });
+  it('outlines a hollow box far away in its stroke, and does not fill it', () => {
+    for (const fill of [{}, { paint: { color: 'transparent' } }, { paint: { color: '#9ecae1', opacity: 0 } }, { paint: { color: 'rgba(0, 0, 0, 0)' } }]) {
+      const [drawn] = block(fill, { paint: PAINT, width: 2 });
+      expect(drawn).toMatchObject({ stroke: { paint: PAINT } });
+      expect(drawn!.fill).toBeUndefined();
+    }
+  });
+
+  it('draws nothing far away for a box with neither a fill nor an outline that shows', () => {
+    for (const stroke of [{ width: 2 }, { paint: PAINT, width: 0 }, { paint: PAINT, width: { px: 0 } }, { paint: { ...PAINT, opacity: 0 }, width: 2 }, { paint: { color: 'transparent' }, width: 2 }]) {
+      expect(block({}, stroke)).toEqual([]);
+    }
+  });
+
+  it('bounds the block as the full drawing, by the stroke\'s reach', () => {
+    const node = boxNode(FILL, { paint: PAINT, width: 8 });
+    expect(rung().bounds!(node, POSE, undefined)).toEqual(BOX_PAINTER.bounds!(node, POSE, undefined as never));
+    expect(rung().bounds!(node, POSE, undefined)).toEqual({ x: -8, y: -8, width: 136, height: 96 });
+  });
+
+  const lane = (title: string) => ({ data: { role: 'lane', title, fill: FILL, stroke: { paint: PAINT, width: 2 } } }) as unknown as SceneNode<StoatData, StoatLayer>;
+  const laneBounds = (title: string, pose: RectPose) => LANE_PAINTER.bounds!(lane(title), pose, undefined as never)!;
+  const holds = (outer: { x: number; y: number; width: number; height: number }, inner: typeof outer) => (
+    outer.x <= inner.x && outer.y <= inner.y
+    && outer.x + outer.width >= inner.x + inner.width && outer.y + outer.height >= inner.y + inner.height
+  );
+
+  it('bounds a lane by its body and its stroke, its title inside them', () => {
+    expect(laneBounds('Lane', { x: 10, y: 10, width: 200, height: 100 })).toEqual({ x: 8, y: 8, width: 204, height: 104 });
+  });
+
+  it('bounds a lane shorter than its title row by the title too', () => {
+    const bounds = laneBounds('Lane', { x: 10, y: 10, width: 200, height: 5 });
+    expect(bounds).toMatchObject({ x: 8, y: 8, width: 204 });
+    // The title's line, 11 units of type centered in the 20-unit row, reaches past the lane's bottom.
+    expect(bounds.y + bounds.height).toBeGreaterThan(10 + 5 + 2);
+  });
+
+  it.each([
+    ['a 20-unit lane titled Lane', 'Lane', 20],
+    ['a narrow lane with a title of several words', 'Orders waiting for review', 40],
+    ['a lane narrower than twice the inset', 'Lane', 10],
+  ])('bounds the title past the lane in %s', (_, title, width) => {
+    const pose = { x: 0, y: 0, width, height: 60 };
+    const bounds = laneBounds(title, pose);
+    expect(holds(bounds, { x: -2, y: -2, width: width + 4, height: 64 })).toBe(true);
+    // The title runs past the lane's right edge, so the bounds do too.
+    expect(bounds.x + bounds.width).toBeGreaterThan(width + 2);
+  });
 });
