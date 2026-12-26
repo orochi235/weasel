@@ -208,7 +208,7 @@ export {
   translateEachSymmetric, type AnchorSymmetry,
 } from './paths/anchorSymmetry';
 export { bendSegment, type BendGrip } from './paths/bendSegment';
-export { kneadPath, type KneadPathOptions } from './paths/kneadPath';
+export { kneadPath, kneadPathTracked, type KneadPathOptions } from './paths/kneadPath';
 export { handleAlongItsAngle, handleAtItsLength, makeHandlesSymmetric, retractHandles } from './paths/handleEdits';
 export {
   measureAnchorPath, drapeFalloff, drapeBand, drapeWeights,

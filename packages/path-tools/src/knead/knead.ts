@@ -6,10 +6,10 @@ import {
   type ActionDeps, ActionDisabledReason, defineAction, type InvocationCtx, type OngoingHandle, resolveParams,
 } from '@weasel-js/routing';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
-import { pxExtent, kneadPath, type PolygonPath, type Point, type Rect } from '@weasel-js/geom';
+import { countPathAnchors, pxExtent, kneadPathTracked, type PolygonPath, type Point, type Rect } from '@weasel-js/geom';
 import { brushRing } from '@weasel-js/cursor';
 import {
-  commitOps, drawnAabbOf, reshapeOps, shownNodeOf, withPath, type PathNode, pathOperationTags,
+  anchorDataPatch, commitOps, drawnAabbOf, reshapeOps, shownNodeOf, withPath, type PathNode, pathOperationTags,
 } from '@weasel-js/core';
 import { icon } from '../icons.gen';
 import { kneadTargets } from './kneadTargets';
@@ -91,13 +91,44 @@ function retuned(dabs: readonly Dab[], last: ReturnType<typeof brushOf>, replaye
   }));
 }
 
+/** A path the stroke has moved: where it is now, and its per-anchor widths and colors carried along with it. */
+interface Kneaded {
+  node: PathNode;
+  path: PolygonPath;
+  /** Laid over the node's data: its per-anchor arrays renumbered to `path`'s anchors, or empty with none to carry. */
+  anchorData: Record<string, unknown>;
+  /** The node holding `path` and `anchorData`, once a preview asks. */
+  shown?: { pose: unknown; data: unknown } | null;
+}
+
+type AnchorCarrier = {
+  vertexColors?: readonly unknown[];
+  stroke?: { vertexWidths?: readonly unknown[]; vertexColors?: readonly unknown[] } | string | null;
+};
+
+/** `node`'s data where its per-anchor arrays name the anchors of its path, which a dab can carry; null where it has
+ *  none, or one of another length, which names no anchor there. */
+function carriedData(node: PathNode): AnchorCarrier | null {
+  const data = (node.node.data ?? {}) as AnchorCarrier;
+  const stroke = data.stroke && typeof data.stroke === 'object' ? data.stroke : undefined;
+  const arrays = [[data.vertexColors, 4], [stroke?.vertexWidths, 1], [stroke?.vertexColors, 4]] as const;
+  if (!arrays.some(([values]) => values)) return null;
+  const n = countPathAnchors(node.path);
+  return arrays.every(([values, stride]) => !values || values.length === n * stride) ? data : null;
+}
+
 /** A stroke over what `deps` targets now, from `start`, dab by dab: text converts as the brush meets it, and
  *  `shapes` holds every path it has moved. */
 function strokeFrom(deps: ActionDeps, start: Point) {
   const targets = kneadTargets(deps);
   const nodes = [...targets.paths];
   const text = outlineSession(deps, targets.texts, LABEL);
-  const shapes = new Map<string, { node: PathNode; path: PolygonPath }>();
+  const shapes = new Map<string, Kneaded>();
+  const carriers = new Map<string, AnchorCarrier | null>();
+  const carrierOf = (node: PathNode) => {
+    if (!carriers.has(node.id)) carriers.set(node.id, carriedData(node));
+    return carriers.get(node.id)!;
+  };
   let at = start;
   return {
     empty: targets.paths.length === 0 && targets.texts.length === 0,
@@ -116,11 +147,22 @@ function strokeFrom(deps: ActionDeps, start: Point) {
         return brushMeetsBox(at, radius, box) || brushMeetsBox(to, radius, box);
       }));
       for (const node of nodes) {
-        const from = shapes.get(node.id)?.path ?? node.path;
-        const next = kneadPath(from, {
+        const was = shapes.get(node.id);
+        const from = was?.path ?? node.path;
+        const next = kneadPathTracked(from, {
           center: at, delta: { x: to.x - at.x, y: to.y - at.y }, radius: radius.x, radiusY: radius.y, strength,
         });
-        if (next !== from) shapes.set(node.id, { node, path: next });
+        if (next.path === from) continue;
+        // Widths and colors go with the anchors they name, the ones the brush adds blended from their neighbors.
+        const carrier = carrierOf(node);
+        let anchorData: Record<string, unknown> = {};
+        if (carrier) {
+          const { skin: _skinIsGeometryBound, ...patch } = anchorDataPatch(
+            { ...carrier, ...was?.anchorData, skin: undefined }, from, next.path, next.origins,
+          );
+          anchorData = patch;
+        }
+        shapes.set(node.id, { node, path: next.path, anchorData });
       }
       at = to;
     },
@@ -128,7 +170,7 @@ function strokeFrom(deps: ActionDeps, start: Point) {
     commit(): void {
       const done = [...shapes.values()];
       shapes.clear();
-      text.commit(() => commitOps(deps, done.flatMap(({ node, path }) => reshapeOps(node, path, LABEL)), LABEL), LABEL);
+      text.commit(() => commitOps(deps, done.flatMap(({ node, path, anchorData }) => reshapeOps(node, path, LABEL, anchorData)), LABEL), LABEL);
       text.drop();
     },
   };
@@ -171,9 +213,17 @@ export const kneadAction = defineAction({
       let brush = brushOf(params(ctx));
       // Every dab, since each pushes on from where the one before left the outline.
       const dabs: Dab[] = [];
+      // What the commit will write, so the preview shows the widths and colors it keeps.
       const shapeOf = (id: string) => {
         const entry = live.shapes.get(id);
-        return entry ? withPath(entry.node, entry.path) : null;
+        if (!entry) return null;
+        if (entry.shown === undefined) {
+          const next = withPath(entry.node, entry.path);
+          entry.shown = next && Object.keys(entry.anchorData).length > 0
+            ? { pose: next.pose, data: { ...(next.data as object), ...entry.anchorData } }
+            : next;
+        }
+        return entry.shown;
       };
       const step = (move: InvocationCtx): void => {
         brush = brushOf(params(move));
