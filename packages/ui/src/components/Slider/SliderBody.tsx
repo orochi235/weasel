@@ -32,11 +32,12 @@ function stopTextOf(stopList: readonly SliderStop[], value: number): string | un
   return (label === undefined ? '' : nodeText(label).trim()) || undefined;
 }
 
-/** The custom properties the track and thumb metrics, and the tallest shown stop label's measured height, set on the root. */
+/** The custom properties the track and thumb metrics, and the tallest shown stop label's measured height, set on the root.
+ *  The metrics go to the root's own properties, which a slider nested in this one does not inherit. */
 function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' | 'thumbSize'>, stopLabelsH: number | null): CSSProperties | undefined {
   const vars: Record<string, string> = {};
-  if (trackHeight !== undefined) vars['--rp-track-height'] = length(trackHeight);
-  if (thumbSize !== undefined) vars['--rp-thumb-size'] = length(thumbSize);
+  if (trackHeight !== undefined) vars['--_rp-track-height'] = length(trackHeight);
+  if (thumbSize !== undefined) vars['--_rp-thumb-size'] = length(thumbSize);
   if (stopLabelsH !== null) vars['--rp-stop-labels-h'] = `${stopLabelsH}px`;
   return Object.keys(vars).length > 0 ? (vars as CSSProperties) : undefined;
 }

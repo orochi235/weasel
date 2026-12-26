@@ -83,12 +83,13 @@ export function pxProperty(style: CSSStyleDeclaration, name: string): number | n
 }
 
 /** A band's thickness: the face's stroke width, whatever its size, where the stylesheet applies (it sets `--rp-band` on
- *  the curved root, which the face inherits). A px track height is read straight off the custom property, so it is
- *  right where no stylesheet applies; there the face's stroke width is the initial 1px or nothing at all. */
+ *  the curved root, which the face inherits). A px track height is read straight off the custom property, the
+ *  `trackHeight` prop's ahead of a caller's, so it is right where no stylesheet applies; there the face's stroke width
+ *  is the initial 1px or nothing at all. */
 function thicknessOf(band: SVGElement | null): number {
   if (!band) return UNSTYLED_THICKNESS;
   const style = getComputedStyle(band);
-  const height = pxProperty(style, '--rp-track-height');
+  const height = pxProperty(style, '--_rp-track-height') ?? pxProperty(style, '--rp-track-height');
   if (height !== null) return height;
   if (style.getPropertyValue('--rp-band').trim() === '') return UNSTYLED_THICKNESS;
   const w = Number.parseFloat(style.strokeWidth);
