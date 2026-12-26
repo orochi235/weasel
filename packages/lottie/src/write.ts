@@ -5,7 +5,7 @@
 import { sampleTrack, type Clip, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
 import { boundsOfPath, identity, multiply, rotatePathAbout, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { dashPattern, tryParseColor } from '@weasel-js/paint';
-import { lossesOf } from '@weasel-js/registry';
+import { lossesOf, type KindFields } from '@weasel-js/registry';
 import { framedContentOf, settledPaint, svgBoundsOf, type SvgGroupNode, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '@weasel-js/svg';
 import {
   createWarnOnce, nodeKindsIn, pathsIn, planClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, trimsByLength, uniformScaleOf, type Frame, type PlannedTrack,
@@ -86,7 +86,7 @@ function leavesOf(nodes: readonly SvgNode[], warn: Warn, ctm: Affine = identity(
       warn(`a ${node.kind} node has no Lottie form here; it is skipped`);
       return [];
     }
-    for (const { lost } of lossesOf<Omit<SvgPathNode, 'kind'>>(PATH, node)) warn(lost);
+    for (const { lost } of lossesOf<KindFields<SvgNode, 'path'>>(PATH, node)) warn(lost);
     // A framed path is drawn in its frame, as a group transform's content is.
     const content = framedContentOf(node);
     if (content) {
