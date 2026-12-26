@@ -112,7 +112,7 @@ describe('hostSceneRender', () => {
     const { send, out } = host();
     expect(out[0]).toEqual({ type: 'ready' });
     send({ type: 'ping', id: 7 });
-    expect(out.at(-1)).toEqual({ type: 'pong', id: 7 });
+    expect(out.at(-1)).toEqual({ type: 'pong', id: 7, painting: true });
   });
 
   it('reports a canvas it cannot open a context on as fatal, and is never ready', () => {
@@ -250,7 +250,7 @@ describe('hostSceneRender', () => {
     const stop = hostSceneRender(channel.port1 as unknown as RenderPort);
     const pong = new Promise<unknown>((resolve) => { channel.port2.onmessage = (e) => resolve(e.data); });
     channel.port2.postMessage({ type: 'ping', id: 9 });
-    expect(await pong).toEqual({ type: 'pong', id: 9 });
+    expect(await pong).toEqual({ type: 'pong', id: 9, painting: false });
     stop();
     channel.port1.close();
     channel.port2.close();

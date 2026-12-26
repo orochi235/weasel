@@ -121,7 +121,8 @@ export type FromWorker =
   /** Frame `id` landed, or failed to paint. `lost`: some of what it carried failed to land, so
    *  the page sends everything next. `lod` is present when the collapsed nodes moved. */
   | { type: 'drawn'; id: number; lost?: true; lod?: LodSkipsDelta }
-  | { type: 'pong'; id: number }
+  /** `painting`: whether the host holds a canvas it can paint, which settles a start whose `ready` was lost. */
+  | { type: 'pong'; id: number; painting: boolean }
   /** Something the worker owns changed its pixels: an image or glyph landed, or a lost context
    *  came back. The page schedules a frame. */
   | { type: 'dirty' }

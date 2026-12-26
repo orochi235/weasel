@@ -220,7 +220,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         return;
       }
       case 'ping':
-        post({ type: 'pong', id: msg.id });
+        post({ type: 'pong', id: msg.id, painting: painting !== null });
         return;
       case 'snapshot':
         void answerSnapshot(painting, msg.id, post, () => disposed);

@@ -165,7 +165,7 @@ describe('a render worker that stops answering', () => {
     void w.client.snapshot();
     vi.advanceTimersByTime(1000);
     const ping = w.posted.at(-1) as Extract<ToWorker, { type: 'ping' }>;
-    w.answer({ type: 'pong', id: ping.id });
+    w.answer({ type: 'pong', id: ping.id, painting: true });
     vi.advanceTimersByTime(5000);
     expect(w.client.status.state).toBe('running');
     expect(vi.getTimerCount()).toBe(0);
@@ -229,16 +229,40 @@ describe('a render worker that never says it is ready', () => {
     expect(w.terminate).toHaveBeenCalled();
   });
 
-  it('keeps a slow worker that answers the ping, and stops waiting once ready', () => {
+  it('keeps a slow worker that says it is ready while its ping waits behind a long first frame', () => {
+    vi.useFakeTimers();
+    const w = start();
+    vi.advanceTimersByTime(1000);
+    expect(w.posted.at(-1)).toEqual({ type: 'ping', id: expect.any(Number) });
+    w.client.sync();
+    w.answer({ type: 'ready' });
+    // The first frame keeps its own deadline, and only its own lapse pings again.
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(1500);
+    expect(w.client.status.state).toBe('running');
+  });
+
+  it('runs once the ping is answered by a worker holding the canvas, its ready lost', () => {
+    vi.useFakeTimers();
+    const w = start();
+    w.garble();
+    vi.advanceTimersByTime(1000);
+    const ping = w.posted.at(-1) as Extract<ToWorker, { type: 'ping' }>;
+    w.answer({ type: 'pong', id: ping.id, painting: true });
+    expect(w.client.status.state).toBe('running');
+    vi.advanceTimersByTime(5000);
+    expect(w.client.status.state).toBe('running');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('fails as init when the ping is answered by a worker that never took the canvas', () => {
     vi.useFakeTimers();
     const w = start();
     vi.advanceTimersByTime(1000);
     const ping = w.posted.at(-1) as Extract<ToWorker, { type: 'ping' }>;
-    w.answer({ type: 'pong', id: ping.id });
-    w.answer({ type: 'ready' });
-    vi.advanceTimersByTime(5000);
-    expect(w.client.status.state).toBe('running');
-    expect(vi.getTimerCount()).toBe(0);
+    w.answer({ type: 'pong', id: ping.id, painting: false });
+    expect(w.client.status).toMatchObject({ state: 'failed', failure: { reason: 'init' } });
+    expect(w.terminate).toHaveBeenCalled();
   });
 
   it('asks nothing of a worker that says it is ready in time', () => {
