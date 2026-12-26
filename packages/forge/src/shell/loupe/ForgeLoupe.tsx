@@ -104,7 +104,7 @@ export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
       const story = { config, storyGlobals: trialId ? storyGlobals.get(trialId) : undefined, schema: schemaOf.current(trialId) };
       return describeLens(c, { labValues, mode, declarations, modeGlobal }, story, at.source === 'pixels');
     },
-    [declarations, labValues, mode, modeGlobal, trials, storyGlobals, instruments, schemaOf],
+    [declarations, labValues, mode, modeGlobal, trials, storyGlobals, schemaOf],
   );
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   // A Follow reticle moves through the scene's overrides, which bump no version; the lenses re-read it on a render.
