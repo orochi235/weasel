@@ -75,8 +75,8 @@ export interface OwnedRecordCache extends RecordCache {
   /** Hold these records without writing them back. */
   seed(entries: Iterable<[string, unknown]>): void;
   /** `set`, or `delete` for `undefined`, by a write that changes part of the record. The first read landing after it
-   *  makes it again on the record it finds, so the rest of that record is kept; any other write to the record drops
-   *  it. Once the records are read it is a plain `set`. */
+   *  makes it again on the record it finds, so the rest of that record is kept, unless the record has been written
+   *  whole since. Once the records are read it is a plain `set`. */
   edit(name: string, value: unknown, edit: RecordEdit): void;
   /** Hear another writer's changes this cache did not take, because its own
    *  write to the record was queued or on its way: each a name and the value

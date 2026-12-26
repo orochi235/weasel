@@ -7,7 +7,7 @@ export interface RecordEdit {
   /** What the edit changes. Of edits in a row to one record with the same key, only the last is made again. */
   key: string;
   /** The record the edit makes; `undefined` for none. `records` is every record the read found, by name, as storage
-   *  held it, but with the edits made before this one in. */
+   *  held it, but with every write made before this one in, whole or part, to this record or another. */
   onto(records: ReadonlyMap<string, unknown>): unknown;
 }
 
@@ -31,8 +31,8 @@ export interface LocalWrites {
   remove(name: string): void;
   /** `set`, or `remove` for `undefined`, by a write that `edit` can make again on the record a late first read finds. */
   edit(name: string, value: unknown, edit: RecordEdit): void;
-  /** Make the edits a first read held up on the `records` it found, queued in place of what they were queued as.
-   *  Returns the changes, none of them told yet. */
+  /** Make the writes a first read held up again, in order, on the `records` it found, each record then queued in place
+   *  of what it was queued as. Returns the changes, none of them told yet. */
   land(records: () => ReadonlyMap<string, unknown>): RecordChange[];
   /** Send queued writes now; false also once a write was made after the cache was done. */
   flush(): Promise<boolean>;
@@ -50,18 +50,8 @@ export function createLocalWrites(o: LocalWritesOptions): LocalWrites {
     else queue.add(name, value);
   };
 
-  // What was edited while unread: a record's edits, or `null` for one also written whole, which needs nothing of storage.
-  const held = new Map<string, RecordEdit[] | null>();
-  const remember = (name: string, edit: RecordEdit | null): void => {
-    if (!o.unread() || o.done()) return;
-    const edits = held.get(name);
-    if (!edit) held.set(name, null);
-    else if (edits === undefined) held.set(name, [edit]);
-    else if (edits !== null) {
-      if (edits.at(-1)?.key === edit.key) edits.pop();
-      edits.push(edit);
-    }
-  };
+  const log = createWriteLog();
+  const remembering = (): boolean => o.unread() && !o.done();
 
   const remove = (name: string): void => {
     // An unread cache cannot tell what storage holds, so it queues the delete.
@@ -82,37 +72,80 @@ export function createLocalWrites(o: LocalWritesOptions): LocalWrites {
 
   const land = (found: () => ReadonlyMap<string, unknown>): RecordChange[] => {
     const changes: RecordChange[] = [];
-    if (held.size === 0) return changes;
-    const records = new Map(found());
-    for (const [name, edits] of held) {
-      if (!edits) continue;
-      for (const edit of edits) records.set(name, edit.onto(records));
-      const value = records.get(name);
+    const writes = log.take();
+    if (writes.length === 0) return changes;
+    for (const [name, value] of replay(found(), writes)) {
       if (o.same(values.get(name), value)) continue;
       if (value === undefined) values.delete(name);
       else values.set(name, value);
       enqueue(name, value === undefined ? DELETED : value);
       changes.push({ name, value, origin: 'remote' });
     }
-    held.clear();
     return changes;
   };
 
   return {
     set: (name, value) => {
-      remember(name, null);
+      if (remembering()) log.whole(name, value);
       set(name, value);
     },
     remove: (name) => {
-      remember(name, null);
+      if (remembering()) log.whole(name, undefined);
       remove(name);
     },
     edit: (name, value, edit) => {
-      remember(name, edit);
+      if (remembering()) log.edit(name, edit);
       set(name, value);
     },
     land,
     flush: async () => (await queue.flush()) && !lost,
     lost: () => lost,
   };
+}
+
+/** Writes made while unread, in order: a run of records written whole (`undefined` for a delete), or one edit. */
+type HeldWrite = { whole: Map<string, unknown> } | { name: string; edit: RecordEdit };
+
+/** The writes made while unread, dropping one only where no later edit could have seen it. */
+function createWriteLog() {
+  let log: HeldWrite[] = [];
+  return {
+    whole: (name: string, value: unknown): void => {
+      let last = log.at(-1);
+      while (last && 'edit' in last && last.name === name) {
+        log.pop();
+        last = log.at(-1);
+      }
+      if (last && 'whole' in last) last.whole.set(name, value);
+      else log.push({ whole: new Map([[name, value]]) });
+    },
+    edit: (name: string, edit: RecordEdit): void => {
+      const last = log.at(-1);
+      if (last && 'edit' in last && last.name === name && last.edit.key === edit.key) log.pop();
+      log.push({ name, edit });
+    },
+    take: (): HeldWrite[] => {
+      const writes = log;
+      log = [];
+      return writes;
+    },
+  };
+}
+
+/** What each record `writes` names ends as, made in order over the records `found`. */
+function replay(found: ReadonlyMap<string, unknown>, writes: HeldWrite[]): Map<string, unknown> {
+  const records = new Map(found);
+  const written = new Set<string>();
+  for (const write of writes) {
+    if ('whole' in write) {
+      for (const [name, value] of write.whole) {
+        records.set(name, value);
+        written.add(name);
+      }
+    } else {
+      records.set(write.name, write.edit.onto(records));
+      written.add(write.name);
+    }
+  }
+  return new Map([...written].map((name) => [name, records.get(name)]));
 }
