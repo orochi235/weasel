@@ -18,6 +18,7 @@ import { FLOATS_PER_VERTEX } from './drawBatch';
 import { _resetStrokeMeshCacheForTests } from './cache/strokeMeshCache';
 import { registerMarker } from '@weasel-js/stroke';
 import { placedMarkerCommands } from './markerCommands';
+import type { ResolvedCommandStroke } from './strokeLengths';
 
 const M = 0, L = 1;
 
@@ -150,9 +151,9 @@ describe('renderer — stroke markers', () => {
     };
 
     /** Where `placedMarkerCommands` puts the heads' corners. */
-    const placedPoints = (stroke: Stroke): Set<string> => {
+    const placedPoints = (stroke: ResolvedCommandStroke): Set<string> => {
       const out = new Set<string>();
-      for (const cmd of placedMarkerCommands(elbow, stroke as Parameters<typeof placedMarkerCommands>[1], 0.5, undefined)) {
+      for (const cmd of placedMarkerCommands(elbow, stroke, 0.5, undefined)) {
         if (cmd.kind !== 'group') throw new Error('Expected the head in a group that places it');
         const m = cmd.transform!;
         for (const child of cmd.children) {
@@ -170,7 +171,7 @@ describe('renderer — stroke markers', () => {
       ['a stroke that paints no line', {}],
       ['a trimmed stroke', { paint: LINE_PAINT, trim: { start: 0.05, end: 0.95 } }],
     ])('draws one head on %s, where placedMarkerCommands puts it', (_, extra) => {
-      const stroke: Stroke = { width: 0.5, markerMid: { key: HEAD, size: 4 }, ...extra };
+      const stroke: ResolvedCommandStroke = { width: 0.5, markerMid: { key: HEAD, size: 4 }, ...extra };
       recorder.reset();
       r.render([{ kind: 'path', path: elbow, stroke }]);
       const want = placedPoints(stroke);
