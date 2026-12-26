@@ -86,9 +86,9 @@ engine.playNoise({
 `AudioContext`: a `Float32Array` of the whole note through its release, to put
 in an `AudioBuffer` and `register`. `createNoteKernel` and `createNoiseKernel`
 are the block-at-a-time form, with `release()` and `retune()`, for rendering
-inside an `AudioWorkletProcessor`. A square or a sawtooth is band-limited and a
-harmonic past Nyquist is left out, so they do not alias; pan, position, and
-routing are not a kernel's.
+inside an `AudioWorkletProcessor`. A square, a sawtooth, or any harmonic wave is
+band-limited: partials fade out over the third of an octave below Nyquist, so
+they do not alias; pan, position, and routing are not a kernel's.
 
 ```ts
 const samples = renderNote({ pitch: 'C5', wave: PARTIAL_PRESETS.bell, duration: 1500 }, ctx.sampleRate);

@@ -49,7 +49,7 @@ bad option leaks no worker and no context.
 | `insertFadeMs` | `15` | Crossfade for every insert edit and bypass, and every graph edit, ms. Finite, 0 or more. |
 | `synthVoices` | `'nodes'` | Where `playNote` and `playNoise` make samples: `'nodes'` or `'worklet'`. See "Synth voices". |
 | `random` | `Math.random` | Uniform in [0, 1), for where in its loop a noise voice starts. |
-| `fetchFn` | `fetch` | What `load` fetches with. |
+| `fetchFn` | `fetch` | What `load` fetches with, called as `fetchFn(url, { signal })`. |
 
 A timing option out of range throws a `RangeError`, as does a `synthVoices` other than the two names.
 
@@ -100,7 +100,7 @@ engine's handle drops as `'unready'` with a console warning.
 - **`loadAll`** returns a record with no prototype, so a misspelled key reads `undefined`.
 - **`free`** lets go of the buffer. A voice already playing it plays on; one that comes due later drops as
   `'unready'`, and a later `load` of its URL fetches again.
-- **`dispose`** clears the cache; a `load` or `decode` still pending then rejects rather than store its buffer.
+- **`dispose`** clears the cache; a `load` or `decode` still pending then rejects at once, and its fetch is aborted through the `signal` `load` passes to `fetchFn`.
 
 `createSoundCache(ctx, fetchFn?): SoundCache` is the cache on its own, with the same methods plus
 `buffer(handle)`, which returns the `AudioBuffer` or `null`, and `clear()`.
@@ -292,15 +292,16 @@ load (one console warning), synth voices play on nodes. `unlock()` waits for the
 
 ### Kernels: voices as samples
 
-The same voices as arithmetic, with no `AudioContext`. A kernel band-limits a square or a sawtooth and leaves out a
-harmonic at or past Nyquist; pan, position, and routing are not a kernel's.
+The same voices as arithmetic, with no `AudioContext`. A kernel band-limits every harmonic wave one way: partials fade
+out over the third of an octave below Nyquist, as an `OscillatorNode`'s do, and none past it is kept; pan, position,
+and routing are not a kernel's.
 
 | Function | What it does |
 |---|---|
 | `createNoteKernel(note: KernelNote, sampleRate)` | A `VoiceKernel` for a note. `KernelNote` is a note's `pitch`, `wave`, `envelope`, `glide`, `filter`, `duration`, `gain`, and `detune`. |
 | `createNoiseKernel(noise: KernelNoise, sampleRate, random?)` | The same for noise; `KernelNoise` adds `noise` and `rate`, drops the note fields. |
 | `renderNote(note, sampleRate)`, `renderNoise(noise, sampleRate, random?)` | The whole voice through its release, `duration + release` ms, as a `Float32Array`. Throws a `RangeError` without a `duration`. |
-| `noiseSamples(color, length)` | A seeded noise loop, the same in every context, its end pulled onto its start. |
+| `noiseSamples(color, length, sampleRate)` | A seeded noise loop, the same in every context at that rate, its end pulled onto its start. Brown's corner is set in Hz (about 23), so it needs the rate. |
 | `biquadCoefficients(type, frequency, sampleRate, Q?, gain?, into?)` | A `BiquadFilterNode`'s `BiquadCoefficients` by the Web Audio formulas; `into` reuses an object. Throws on an unknown `type` or a NaN. |
 | `biquadResponseDb(c, hz, sampleRate)` | Those coefficients' response at `hz`, dB. |
 

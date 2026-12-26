@@ -181,7 +181,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   would need fewer fades. Keeping the longest run in order, whichever slots it held, was the alternative.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): a reverb's impulse at another sample rate than the context's is
-  resampled to it (windowed sinc, cutoff at the lower Nyquist, scaled by source rate / context rate so `normalize:
+  resampled to it (windowed sinc whose transition band ends at the lower Nyquist, cutoff 1 − 2.75/64 of it with 64 crossings a side since scour fix 1905 D76, scaled by source rate / context rate so `normalize:
   false` keeps its loudness) rather than refused with the package's own error.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): the audio scheduler's `cancelKey`, and the cancel `schedule`
@@ -9518,3 +9518,15 @@ Calls the lanes made without a ruling:
   resolved reports `onDrop('stopped')`; an error after playback began stays `onDone`. 'Began' means `play()` resolved,
   the only signal a media element gives. Keeping `onDone` for every stream end, against `types.ts`'s split between
   `onDone` (ended after it started) and `onDrop` (never began sounding), was the alternative.
+- 2026-12-26 (the ruling's direction, audio.part1 D75 D82): every harmonic wave in a kernel goes through one band
+  limit, `bandLimitedSum`: each partial's weight falls along a raised cosine to 0 between 0.373 and 0.47 cycles a
+  sample, matching Chromium's `OscillatorNode` (measured in the `browser` project). Square and sawtooth stay on the
+  polyBLEP form below 1/512 cycles a sample (folded partials -57 to -62 dB) and are the sum from 1/256, blended between;
+  matching the triangle's 72 dB would need the sum down to about 1/4096, 2048 partials a sample on the audio thread.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D53): brown noise's pole is `exp(-2π·f / sampleRate)` with `f`
+  chosen so 48 kHz keeps 0.997 (about 23 Hz), so `noiseSamples` takes the sample rate and the knee holds at every
+  rate. Pink's coefficients are unchanged.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D49): each sound-cache epoch has an `AbortController` whose signal
+  `load` passes to `fetchFn`; `clear` aborts it and pending loads and decodes reject at once, even when a custom
+  `fetchFn` ignores the signal. A decode that cannot be canceled has its late result dropped and its late rejection
+  swallowed.
