@@ -71,6 +71,8 @@ export const insertAction: Action = inPlane(defineAction({
       let tried: InvocationCtx = ctx;
       let sampled = false;
       const step = (moveCtx: InvocationCtx): void => {
+        // Where the pointer came back after a release the page never saw is no point of the drag.
+        if (moveCtx.unseenRelease === true) return;
         tried = moveCtx;
         sampled = true;
         const carried = { to: null as InsertPoint | null };
