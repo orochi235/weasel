@@ -100,4 +100,16 @@ describe('conflictingConstraints', () => {
     ];
     expect(conflictingConstraints([P(0, 0), P(10, 10)], constraints)).toEqual([2, 3]);
   });
+
+  it('answers a set minimal by inclusion, keeping later members, not the one with fewest members', () => {
+    // The two lengths alone already conflict, but the filter tries the first one first, and without it the
+    // two fixed anchors and the later length still cannot hold: the answer keeps the later constraints.
+    const constraints: PathConstraint[] = [
+      { kind: 'length', segment: [0, 1], length: 20 },
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'fixed', anchor: 1 },
+      { kind: 'length', segment: [0, 1], length: 15 },
+    ];
+    expect(conflictingConstraints([P(0, 0), P(10, 0)], constraints)).toEqual([1, 2, 3]);
+  });
 });
