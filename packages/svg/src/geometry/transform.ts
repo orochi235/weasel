@@ -76,6 +76,31 @@ function functionMatrix(name: string, nums: readonly number[]): Matrix {
   }
 }
 
+/** One function of a transform attribute's list, by SVG's name for it. */
+export interface TransformCall { readonly name: string; readonly nums: readonly number[] }
+
+/** The functions of the attribute `attr`, each with a number of arguments it takes, or what keeps it from being such
+ *  a list. */
+export function readTransformCalls(attr: string): TransformCall[] | { readonly error: string } {
+  if (attr.trim() === '' || attr.trim() === 'none') return [];
+  const calls: TransformCall[] = [];
+  FUNCTION.lastIndex = 0;
+  while (FUNCTION.lastIndex < attr.length && attr.slice(FUNCTION.lastIndex).trim() !== '') {
+    const first = FUNCTION.lastIndex === 0;
+    const match = FUNCTION.exec(attr);
+    if (match === null || (first && match[1] !== '')) return { error: `transform "${attr}" is not a transform list; it is ignored` };
+    const [, , name, args] = match;
+    const arity = getOwn(ARITY, name);
+    if (arity === undefined) return { error: `unsupported transform function: ${name}; transform "${attr}" is ignored` };
+    const nums = readNumbers(args);
+    if (nums === null || !arity.includes(nums.length)) {
+      return { error: `transform "${attr}" has ${name}(${args.trim()}), which takes ${arity.join(' or ')} numbers; it is ignored` };
+    }
+    calls.push({ name, nums });
+  }
+  return calls;
+}
+
 /**
  * Parse an SVG `transform="..."` string into a single 2x3 matrix. In
  * `transform="A B"`, the rightmost function is applied first to a point's
@@ -89,29 +114,12 @@ export function parseTransform(
   attr: string | null | undefined,
   onWarn?: (message: string) => void,
 ): Matrix {
-  if (!attr || attr.trim() === '' || attr.trim() === 'none') return IDENTITY_MATRIX;
-  let result: Matrix = IDENTITY_MATRIX;
-  FUNCTION.lastIndex = 0;
-  while (FUNCTION.lastIndex < attr.length && attr.slice(FUNCTION.lastIndex).trim() !== '') {
-    const first = FUNCTION.lastIndex === 0;
-    const match = FUNCTION.exec(attr);
-    if (match === null || (first && match[1] !== '')) {
-      onWarn?.(`transform "${attr}" is not a transform list; it is ignored`);
-      return IDENTITY_MATRIX;
-    }
-    const [, , name, args] = match;
-    const arity = getOwn(ARITY, name);
-    if (arity === undefined) {
-      onWarn?.(`unsupported transform function: ${name}; transform "${attr}" is ignored`);
-      return IDENTITY_MATRIX;
-    }
-    const nums = readNumbers(args);
-    if (nums === null || !arity.includes(nums.length)) {
-      onWarn?.(`transform "${attr}" has ${name}(${args.trim()}), which takes ${arity.join(' or ')} numbers; it is ignored`);
-      return IDENTITY_MATRIX;
-    }
-    result = multiply(result, functionMatrix(name, nums));
+  const calls = readTransformCalls(attr ?? '');
+  if ('error' in calls) {
+    onWarn?.(calls.error);
+    return IDENTITY_MATRIX;
   }
+  const result = calls.reduce<Matrix>((m, { name, nums }) => multiply(m, functionMatrix(name, nums)), IDENTITY_MATRIX);
   if (!result.every(Number.isFinite)) {
     onWarn?.(`transform "${attr}" composes to a matrix that is not finite; it is ignored`);
     return IDENTITY_MATRIX;

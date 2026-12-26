@@ -26,6 +26,7 @@ import { computeFontRelative, fontSizeOf } from '../properties/fontSize';
 import { parseUrlRef } from '../properties/color';
 import { isQuietAttribute } from './attributes';
 import { longhandsOf } from './shorthands';
+import { originAttributeAsCss } from '../cssAnimation/cssPlacementSyntax';
 import { tagOf } from '../read/svgTag';
 
 export { parseDeclarations, specificity, type Declaration, type Specificity };
@@ -185,8 +186,13 @@ const ANIMATION_TAGS = new Set(['animate', 'set', 'animatetransform', 'animateco
  */
 const cascaded = (el: Element): ReadonlyMap<string, string> => cascadeOf(el).values;
 
-/** What `el` sets: each property's cascaded value, and the attributes that are none and not plainly nothing to report. */
-interface Cascade { readonly values: ReadonlyMap<string, string>; readonly others: readonly string[] | undefined }
+/** What `el` sets: each property's cascaded value, and in `others` the attributes that are none and not plainly nothing to report. */
+interface Cascade {
+  readonly values: ReadonlyMap<string, string>;
+  /** The properties whose winning declaration is `!important`. */
+  readonly important: ReadonlySet<string>;
+  readonly others: readonly string[] | undefined;
+}
 
 const cascadeOf = createPart((el: Element): Cascade => cascadeWith(el, el.ownerDocument && documentSheet(el.ownerDocument)));
 
@@ -196,18 +202,22 @@ function cascadeWith(el: Element, sheet: BoundSheet | null): Cascade {
     && (!r.containers || containersHold(el, r.containers, sheet!.media)));
   const inline = parseDeclarations(el.getAttribute('style') ?? '');
   const out = new Map<string, string>();
+  const won = new Set<string>();
   // What the layers below the one being applied gave, which `revert-layer` rolls back to.
   let below: ReadonlyMap<string, string> = out;
   const enterLayer = (): void => {
     below = new Map(out);
   };
-  const take = (prop: string, value: string, written: string): void => {
+  const take = (prop: string, value: string, written: string, important = false): void => {
     const longhands = longhandsOf(prop, value);
     if (longhands === null) {
       sheet?.onWarn?.(`${written} is not a valid ${prop}; it is ignored, as CSS ignores it`);
       return;
     }
-    for (const [longhand, part] of longhands) takeLonghand(longhand, part);
+    for (const [longhand, part] of longhands) {
+      takeLonghand(longhand, part);
+      if (important) won.add(longhand);
+    }
   };
   const takeLonghand = (prop: string, value: string): void => {
     const word = value.trim().toLowerCase();
@@ -223,13 +233,13 @@ function cascadeWith(el: Element, sheet: BoundSheet | null): Cascade {
     if (ATTRIBUTE_PROPERTIES.has(name)) {
       if (timed && name === 'fill') continue;
       const attr = el.getAttribute(name)!;
-      take(name, attr, `${name}="${attr}"`);
+      take(name, name === 'transform-origin' ? originAttributeAsCss(attr) : attr, `${name}="${attr}"`);
     } else if (!isQuietAttribute(name)) (others ??= []).push(name);
   }
   const importantOrder = [...matched].sort((x, y) => y.rank - x.rank || compareCascade(x, y));
   for (const [important, ordered] of [[false, matched], [true, importantOrder]] as const) {
     const declare = (d: Declaration): void => {
-      if (d.important === important) take(d.prop, d.value, `${d.prop}: ${d.value}`);
+      if (d.important === important) take(d.prop, d.value, `${d.prop}: ${d.value}`, important);
     };
     let rank: number | null = null;
     for (const r of ordered) {
@@ -248,7 +258,7 @@ function cascadeWith(el: Element, sheet: BoundSheet | null): Cascade {
     out.set(prop, 'unset');
     sheet?.onWarn?.(`${prop}: ${value} is not a color this reader can read; it is read as unset`);
   }
-  return { values: out, others };
+  return { values: out, important: won, others };
 }
 
 /** Everything `el` sets in CSS or as a presentation attribute, each at its cascaded value. */
@@ -271,6 +281,11 @@ export function ownProp(el: Element, prop: InheritedPropertyName): string | null
 /** `el`'s cascaded value of any declared property, a presentation property or not (`animation-name`); null where none. */
 export function declaredOf(el: Element, prop: string): string | null {
   return cascaded(el).get(prop) ?? null;
+}
+
+/** Whether an `!important` declaration sets `prop` on `el`, which CSS ranks over an animation of it. */
+export function isImportant(el: Element, prop: string): boolean {
+  return cascadeOf(el).important.has(prop);
 }
 
 /** The body of the `@keyframes` named `name` in `doc`'s stylesheets, as written; undefined for none. */

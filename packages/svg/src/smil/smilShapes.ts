@@ -19,6 +19,7 @@ import { multiply } from '../geometry/transform';
 import { contentOffset } from '../references/contentOffset';
 import { transformOf } from '../cssAnimation/cssGeometry';
 import { tagOf } from '../read/svgTag';
+import { idOf } from '../read/elementId';
 import { atFragment } from '../references/fragment';
 import type { GradientTable } from '../paint/readGradients';
 
@@ -29,6 +30,8 @@ interface Watch {
   readonly transforms: Record<string, AnimatedTransform>;
   /** Each element's `<animateTransform>`s the clip took, in document order, each with whether it adds. */
   readonly stacks: ReadonlyMap<Element, TransformStack>;
+  /** The elements a CSS animation moves the transform of. */
+  readonly cssMoved: ReadonlySet<Element>;
   /** How much the parse scaled each shape's lengths: the uniform part of the matrix it lowered them through. */
   readonly lengths: Map<Element, number>;
   /** What each shape's `pathLength` scales its dashes by, a copy a `<use>` draws included. */
@@ -45,11 +48,12 @@ export type TransformStack = readonly { type: string; sum: boolean }[];
 const watches = new WeakMap<Document, Watch>();
 
 /** Records the elements of `elements` as `noteShape` and `underTransform` reach them in `doc`, an element's transform
- *  with its stack in `stacks`. `gradients` resolves a paint server a paint's intrinsic alpha is read from. */
+ *  with its stack in `stacks`, and in `cssMoved` where a CSS animation moves it. `gradients` resolves a paint server a paint's intrinsic alpha is read from. */
 export function watchShapes(
-  doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>, stacks: ReadonlyMap<Element, TransformStack> = new Map(), gradients?: GradientTable,
+  doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>, stacks: ReadonlyMap<Element, TransformStack> = new Map(),
+  cssMoved: ReadonlySet<Element> = new Set(), gradients?: GradientTable,
 ): void {
-  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, lengths: new Map(), dashes: new Map(), singular: [], gradients });
+  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, cssMoved, lengths: new Map(), dashes: new Map(), singular: [], gradients });
 }
 
 /** Whether SMIL animates `el`'s `attribute` (`transform` for an `<animateTransform>`). */
@@ -60,6 +64,10 @@ export function isAnimated(el: Element, attribute: string): boolean {
 /** Whether `el`'s `transform` is animated, so the parse keeps it apart from its geometry's rotation. */
 export const isTransformAnimated = (el: Element): boolean => isAnimated(el, 'transform');
 
+/** Whether SMIL alone animates `el`'s `transform`: what it moves is the attribute's, whatever CSS sets over it. */
+export const isTransformSmilAlone = (el: Element): boolean =>
+  isTransformAnimated(el) && watches.get(el.ownerDocument)?.cssMoved.has(el) !== true;
+
 /** Records shape `el` if it is watched: its geometry, the matrix that geometry went through, and its fill rule; and
  *  for any shape, how much that matrix scaled its lengths, for a stroke length an ancestor animates: not at all
  *  where it is `framed`, its stroke drawn under the matrix rather than through it.
@@ -68,8 +76,8 @@ export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometr
   const watch = watches.get(el.ownerDocument);
   if (!watch || insideUse()) return;
   watch.lengths.set(el, framed ? 1 : Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])));
-  if (!watch.elements.has(el) || !el.id) return;
-  setOwn(watch.shapes, el.id, { tag, geometry: geometry(), matrix, ...(evenodd ? { evenodd: true } : {}) });
+  if (!watch.elements.has(el) || !idOf(el)) return;
+  setOwn(watch.shapes, idOf(el), { tag, geometry: geometry(), matrix, ...(evenodd ? { evenodd: true } : {}) });
 }
 
 /** Records what shape `el`'s `pathLength` scales its dashes by, for a dash it or an ancestor animates. */
@@ -82,10 +90,10 @@ export function noteDashScale(el: Element, scale: number): void {
  *  their geometry without it (see {@link unbakedOf}). As {@link noteShape}, not for a copy a `<use>` draws. */
 export function underTransform<T>(el: Element, above: Matrix, read: () => T): T {
   const watch = watches.get(el.ownerDocument);
-  if (!el.id || !watch?.elements.get(el)?.has('transform') || insideUse()) return read();
+  if (!idOf(el) || !watch?.elements.get(el)?.has('transform') || insideUse()) return read();
   const own = transformOf(el);
   const stack = stackOf(el);
-  setOwn(watch.transforms, el.id, stack.length > 0 ? { above, own, stack } : { above, own });
+  setOwn(watch.transforms, idOf(el), stack.length > 0 ? { above, own, stack } : { above, own });
   if (invert(own)) return read();
   watch.singular.push({ el, above });
   try {
@@ -97,7 +105,7 @@ export function underTransform<T>(el: Element, above: Matrix, read: () => T): T 
 
 /** Keeps `shape`, shape `el`'s geometry without its own transform, where that is recorded and singular. */
 export function noteUnbaked(el: Element, shape: Path): void {
-  const record = insideUse() ? undefined : getOwn(watches.get(el.ownerDocument)?.transforms, el.id);
+  const record = insideUse() ? undefined : getOwn(watches.get(el.ownerDocument)?.transforms, idOf(el));
   if (record && !invert(record.own)) record.unbaked = shape;
 }
 
@@ -196,7 +204,7 @@ function fromOf(el: Element, props: readonly SvgAnimatedPaint[]): SvgAnimatedFro
     for (let at: Element | null = el; at; at = instanceParentOf(at)) {
       const animated = watch.elements.get(at)?.has(prop) === true;
       if (!animated && !setsOwn(at, prop)) continue;
-      if (animated && at.id) {
+      if (animated && idOf(at)) {
         const opacity = prop === 'fill-opacity' || prop === 'stroke-opacity';
         const value = opacity ? readProperty(prop, underlyingValueOf(at, prop)) ?? 1 : 1;
         const color = prop === 'fill' || prop === 'stroke' ? prop : opacity ? (prop === 'fill-opacity' ? 'fill' : 'stroke') : null;
@@ -206,7 +214,7 @@ function fromOf(el: Element, props: readonly SvgAnimatedPaint[]): SvgAnimatedFro
         out ??= {};
         const latent = prop === 'stroke' ? latentStrokeOf(el, scale ?? 1, dashScale) : undefined;
         out[prop] = {
-          id: at.id, value, ...(color ? { alpha: colorAlphaOf(el, color, watch.gradients) } : {}), ...(scale !== undefined ? { scale } : {}),
+          id: idOf(at), value, ...(color ? { alpha: colorAlphaOf(el, color, watch.gradients) } : {}), ...(scale !== undefined ? { scale } : {}),
           ...(dashes && dashScale !== 1 ? { dashScale } : {}), ...(latent ? { latent } : {}),
         };
       }

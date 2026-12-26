@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ClipSampledTrack } from '@weasel-js/animator';
 import { parseSvg } from '../read/parse';
+import { CSS_GEOMETRY } from '../cssAnimation/cssGeometry';
+import { PROPERTIES } from '../properties/properties';
+import { attributeReader } from '../smil/attributeValue';
+import { smilKind } from '../smil/smilValues';
+import { underlyingValueOf } from './underlyingValue';
 
 const firstValue = (css: string, body: string, target: string): unknown => {
   const parsed = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><style>${css}</style>${body}</svg>`);
@@ -45,5 +50,34 @@ describe('an animation\'s underlying value', () => {
 
   it('is the parent\'s length where CSS sets a shape\'s to inherit', () => {
     expect(firstValue('', '<g style="x:12px"><rect id="r" x="3" style="x:inherit" width="8" height="4"><animate attributeName="x" to="50" dur="1s"/></rect></g>', 'r.x')).toBe(12);
+  });
+});
+
+describe('a property a CSS keyframe can move', () => {
+  const TAGS = ['rect', 'circle', 'ellipse', 'line', 'path', 'polyline', 'polygon', 'g', 'svg', 'image', 'use', 'text', 'tspan', 'stop'];
+
+  it.each(TAGS)('has a value its reader takes on a bare <%s>', (tag) => {
+    const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><${tag}/></svg>`, 'image/svg+xml');
+    const el = doc.documentElement.firstElementChild!;
+    const animated = [...Object.keys(PROPERTIES), ...(CSS_GEOMETRY[tag] ?? [])].filter((prop) => smilKind(prop) !== 'string');
+    for (const prop of animated) {
+      const value = underlyingValueOf(el, prop);
+      expect(value, prop).not.toBeNull();
+      // Nothing is between `auto` or a `none` paint and another value.
+      if (value !== 'auto' && value !== 'none') expect(attributeReader(el, prop)(value!), prop).not.toBeNull();
+    }
+  });
+
+  it('is an empty path for a path that has none, which an animation of it starts and ends at', () => {
+    const keys = (fill: string) => {
+      const { clip } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><style>@keyframes k { 50% { d: path("M0 0L9 0") } } '
+        + `#p { animation: k 1s linear ${fill} }</style><path id="p"/></svg>`);
+      return (clip!.tracks[0] as ClipSampledTrack).keys;
+    };
+    for (const fill of ['none', 'both']) {
+      const { 0: first, length, [length - 1]: last } = keys(fill);
+      expect([first.t, first.value, last.t, last.value], fill).toEqual([0, '', 1000, '']);
+      expect(keys(fill).some((k) => k.t === 500 && k.value === 'M0 0L9 0')).toBe(true);
+    }
   });
 });

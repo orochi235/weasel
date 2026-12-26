@@ -207,9 +207,52 @@ describe('CSS animation import against Chromium', () => {
     compare('@keyframes d { from { stroke-dasharray: none } 50% { stroke-dasharray: 8 4 } to { stroke-dasharray: 16 8 } } #r { animation: d 1s linear both }', [125, 375, 750]);
   });
 
+  it('shows an element between none and a display that shows, either way, reversed, stepped, and cut', () => {
+    const frames = '@keyframes out { from { display: inline } to { display: none } } @keyframes in { from { display: none } to { display: inline } } ';
+    for (const animation of [
+      'out 1s linear both', 'in 1s linear both', 'out 1s linear reverse both', 'in 1s linear 2 alternate both', 'out 1s step-end both', 'out 1s linear 0.6 both',
+    ]) {
+      const svg = SVG(`${frames}#r { animation: ${animation} }`, RECT);
+      const times = [250, 400, 599, 700, 990, 1010, 1200, 2100];
+      const browser = browserAt(svg, times, (el) => getComputedStyle(el).display !== 'none');
+      const imported = importedAt(svg, 'display');
+      expect(times.map((t) => (imported.at(t) as number) >= 0.5), animation).toEqual(browser);
+    }
+  });
+
+  it('follows a CSS-wide keyword in an origin, a transform, and a keyframe', () => {
+    const turn = '@keyframes k { to { transform: rotate(90deg) translateX(50%) } } #r { animation: k 1s linear both; transform-box: fill-box; ';
+    for (const word of ['initial', 'unset', 'revert', 'inherit']) {
+      compareTransform(`${turn}transform-origin: ${word} } #g { transform-origin: 25% 75% }`, `<g id="g">${RECT}</g>`, TIMES);
+    }
+    for (const word of ['initial', 'revert-layer', 'unset', 'inherit']) {
+      compareOpacity(`@keyframes f { from { opacity: 0 } to { opacity: ${word} } } #r { animation: f 1s linear both; opacity: 0.4 } #g { opacity: 0.7 }`,
+        `<g id="g">${RECT}</g>`, TIMES);
+    }
+  });
+
   it('lets the later of the shorthand and a longhand win', () => {
     const fade = '@keyframes f { from { opacity: 0 } to { opacity: 1 } } ';
     compareOpacity(`${fade}#r { animation-duration: 4s; animation: f 1s linear both }`, '<rect id="r" width="10" height="10"/>', TIMES);
     compareOpacity(`${fade}#r { animation: f 1s linear both; animation-duration: 4s }`, '<rect id="r" width="10" height="10"/>', [0, 500, 1000, 2500, 4000]);
+  });
+
+  it('shows what an easing that jumps at its start shows at the exact times of the keyframes', () => {
+    const frames = '@keyframes f { from { opacity: 0.1 } 50% { opacity: 0.4 } to { opacity: 0.9 } } ';
+    const body = '<rect id="r" width="10" height="10" opacity="0.5"/>';
+    const times = [0, 1, 250, 499, 500, 501, 750, 999, 1000, 1001, 1499, 1500, 1501, 2000, 2500];
+    for (const easing of ['step-start', 'step-end', 'steps(2, jump-both)', 'linear(0.5, 1)', 'linear(0, 1, 0.25)']) {
+      for (const rest of ['both', '500ms both', '500ms', 'reverse both', '2 alternate both', '500ms infinite both']) compareStackedOpacity(`${frames}#r { animation: f 1s ${easing} ${rest} }`, body, times);
+    }
+  });
+
+  it('plays the segments around a pair of keyframes with nothing between them', () => {
+    const frames = '@keyframes k { 0% { transform: scale(1) } 40% { transform: scale(0) } 60% { transform: rotate(90deg) } 100% { transform: rotate(0deg) } } ';
+    for (const rest of ['both', 'reverse both']) compareTransform(`${frames}#r { animation: k 1s linear ${rest} }`, RECT, [0, 200, 390, 480, 520, 610, 800, 1000]);
+  });
+
+  it('accumulates a matrix onto the element\'s own', () => {
+    compareTransform('@keyframes k { from { transform: matrix(1, 0, 0, 1, 0, 0) } to { transform: matrix(3, 0, 0, 3, 4, 0) } } '
+      + '#r { animation: k 1s linear both; animation-composition: accumulate }', '<rect id="r" x="10" y="10" width="20" height="10" style="transform: matrix(2, 0, 0, 2, 1, 0)"/>', TIMES);
   });
 });

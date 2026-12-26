@@ -1,6 +1,7 @@
 /** The CSS shorthands the cascade orders against the longhands they set, and the longhands read as the shorthand they are part of. */
 import { containerLonghands, isContainerLonghandInvalid } from '../stylesheets/container';
 import { animationLonghands, isAnimationLonghandInvalid } from '../cssAnimation/cssTiming';
+import { isPlacementInvalid } from '../cssAnimation/cssPlacementSyntax';
 import { isDeclarationInvalid } from '../properties/properties';
 import { closeOf, closerOf, isDelim, tokenAt } from '../stylesheets/cssTokens';
 import { isVariantCaps } from '../properties/propertyText';
@@ -85,7 +86,7 @@ export const SHORTHANDS: ReadonlyMap<string, (value: string) => Longhands | null
 
 /** Whether CSS drops `prop: value` for a longhand. */
 const isLonghandInvalid = (prop: string, value: string): boolean =>
-  isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value) || isContainerLonghandInvalid(prop, value);
+  isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value) || isPlacementInvalid(prop, value) || isContainerLonghandInvalid(prop, value);
 
 /**
  * The longhands a declaration of `prop: value` sets, each shorthand expanded through the shorthands it names in turn:

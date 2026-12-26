@@ -67,6 +67,8 @@ export interface ClipTimelineTrack {
   timeline: ClipTimeline;
   /** `TimelineTrack.window`: `[in, out)` in the parent's time, an out of `null` never closing it, as JSON writes `Infinity`. */
   window?: [number, number | null];
+  /** `TimelineTrack.restores`. */
+  restores?: boolean;
   /** The binder's name for `TimelineTrack.shown`. */
   shown?: string;
   /** `TimelineTrack.rate`. */

@@ -13,12 +13,13 @@ import {
 } from './smilValues';
 import { underlyingValueOf } from '../cascade/underlyingValue';
 import { attributeReader } from './attributeValue';
-import { dashSwitches, switchedHalfway } from './dashSwitch';
+import { switchedHalfway, switchesOf } from './dashSwitch';
 import type { TransformStack } from './smilShapes';
 import { lerpPathData } from './smilPathData';
 import { lastKeyOf, revealBeneath, type Layer } from './smilLetGo';
 import { inheritedEntries, type SmilEntry } from './smilInherits';
 import { tagOf } from '../read/svgTag';
+import { elementNamer, idOf } from '../read/elementId';
 import { readNumbers } from '../geometry/transform';
 import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
 import { motionPathKeys, motionPathOf, motionTurnOf, readPoint, turned } from './smilMotion';
@@ -153,7 +154,7 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   // A turned motion holds its angle beside its point: a fixed one, or one a face writes.
   if (turn) values = values.map((v) => turned(v as number[], turn));
   // Of one length with the base too, so the rest the binder reads it as has the same shape.
-  const switches = dashSwitches(kind === 'dashes' ? values : []);
+  const switches = switchesOf(kind, values);
   if (kind === 'dashes') values = dashesAlike(values, base).values;
   const steps = kind === 'string' || kind === 'display' || !sameShape(values);
   const sums = adds.sum && !steps && kind !== 'path';
@@ -199,7 +200,7 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   if (!paced) return null;
   const keys = switchedHalfway(paced, switches);
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
-  const track: Omit<ClipSampledTrack, 'keys'> = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${key}` : attribute}` };
+  const track: Omit<ClipSampledTrack, 'keys'> = { kind: 'sampled', label: nameOf(el), target: `${idOf(target)}.${transform ? `transform.${key}` : attribute}` };
   if (kind === 'path' && !steps) track.interpolate = 'svg-path';
   if (composite) track.composite = composite;
   if (alongKeys) track.pace = 'stop';
@@ -232,7 +233,7 @@ function stackByBegin(taken: ReadonlyMap<Element, Taken[]>, stacks: Map<Element,
       const n = (counts.get(t.type) ?? 0) + 1;
       counts.set(t.type, n);
       const key = transformKeyOf(t.type, n);
-      if (key !== t.key) renamed.set(`${target.id}.transform.${t.key}`, `${target.id}.transform.${key}`);
+      if (key !== t.key) renamed.set(`${idOf(target)}.transform.${t.key}`, `${idOf(target)}.transform.${key}`);
     }
     stacks.set(target, ordered.map(({ type, sum }) => ({ type, sum })));
   }
@@ -248,7 +249,7 @@ function stackByBegin(taken: ReadonlyMap<Element, Taken[]>, stacks: Map<Element,
 
 /**
  * The document's SMIL as a clip, or undefined where it has none. An animated element without an
- * `id` is given one, `smil-1` and on, so its node and its tracks name each other; read this before
+ * `id` is given a name, `smil-1` and on, so its node and its tracks name each other; read this before
  * the nodes are. Each element a track moves is entered in `targets` with what it moves: an attribute, or `transform`,
  * and in `stacks` with the `<animateTransform>`s of it the clip takes, by begin and then document order, as SMIL
  * prioritizes them.
@@ -262,7 +263,7 @@ export function readSmil(
   const elements = Array.from(root.getElementsByTagName('*')).filter((el) => SMIL_TAGS.includes(tagOf(el)));
   if (elements.length === 0) return undefined;
   const times = createTimes(doc, warn);
-  let minted = 0;
+  const name = elementNamer(root, 'smil');
   const entries: SmilEntry[] = [];
   for (const el of elements) {
     const target = smilTargetOf(el);
@@ -270,13 +271,11 @@ export function readSmil(
       warn(hrefOf(el)?.startsWith('#') === false ? `${nameOf(el)} names an element outside this document; it is not imported` : `${nameOf(el)} has no element to animate`);
       continue;
     }
-    if (!target.id) {
-      do target.id = `smil-${++minted}`; while (doc.querySelectorAll(`[id="${target.id}"]`).length > 1);
-    }
+    name(target);
     const all = times(el);
     if (!all) continue;
     const moving = tagOf(el) === 'animatemotion' ? 'motion' : tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName');
-    entries.push({ el, target, all, moves: `${target.id}\u0000${moving}` });
+    entries.push({ el, target, all, moves: `${idOf(target)}\u0000${moving}` });
   }
   entries.push(...inheritedEntries(entries));
   /** How many intervals animate each attribute, and when the last of them ends. */

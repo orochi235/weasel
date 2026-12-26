@@ -9,6 +9,32 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2053 (2026-12-26): CSS animations in `parseSvg`
+
+- 2026-12-26 (the fixer's call, scour fix 2053): `parseSvg` keeps the CSS animation of an element inside `display: none`
+  where a `<use>` names that element or one around it below the hidden one, since the copy is drawn and CSS animates it.
+  A `<use>` that is itself hidden counts too (`svg.cssAnimation` D51).
+- 2026-12-26 (the fixer's call, scour fix 2053): `transform-origin: initial` and `unset` on an SVG element are the center
+  of its reference box, as Chromium computes them, not the `0 0` an undeclared one has (`svg.cssAnimation` D43).
+- 2026-12-26 (the fixer's call, scour fix 2053): a keyframe keyword that comes to `auto`, such as `width: initial`, is
+  reported and its property not imported, as a written `auto` is, rather than read as 0 (`svg.cssAnimation` D58).
+- 2026-12-26 (the ruling's direction, scour fix 2053): `transform-box: fill-box` and `stroke-box` in `parseSvg` are SVG 2's
+  tight boxes, of the transformed shapes and of the outline each stroke covers, dashes and markers left out. Chromium may
+  answer a looser box for a container with rotated children and for some strokes (`svg.cssAnimation` D31, D32, D62, D52).
+- 2026-12-26 (the fixer's call, scour fix 2053): the outermost `<svg>`'s `transform` attribute turns about the center of its
+  box in `parseSvg`, as its CSS `transform` does, and its reference box is that box whatever its `transform-box` says
+  (`svg.cssAnimation` D36, D60).
+- 2026-12-26 (the fixer's call, scour fix 2053): `animation-composition: accumulate` in `parseSvg` sums two transform lists
+  whose functions differ as matrices from the first pair that does, as CSS Transforms 2 says, where they were imported
+  as `add` with a warning. Only a matrix with no inverse still is (`svg.cssAnimation` D68).
+- 2026-12-26 (the fixer's call, scour fix 2053): a CSS `transform` animation in `parseSvg` that composites, or gives no
+  value at 0% or 100%, over an `<animateTransform>` takes up the `transform` attribute as written and is reported; CSS
+  takes up what SMIL shows at each moment (`svg.cssAnimation` D50).
+- 2026-12-26 (the fixer's call, scour fix 2053): a property a keyframe holds at the value its element already has, such as
+  the `font-style` a `font` shorthand resets, is not reported where the import does not carry it (`svg.cssAnimation` D65).
+- 2026-12-26 (the fixer's call, scour fix 2053): the data in a CSS `path()` is not checked, so one CSS rejects for its
+  path syntax still wins the cascade and is drawn up to its error (`svg.cssAnimation` D30).
+
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 
 - 2026-12-26 (the ruling's direction, scour fix 1991): unticking "To other boxes" in Stoat (steps 20 to 47) turns off

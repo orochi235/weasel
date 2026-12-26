@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAnimator } from '../useAnimator';
 import { createTarget, type Target } from '../target';
-import { bindClip, toClip, type Clip } from './clip';
+import { bindClip, toClip, type Clip, type ClipTrack } from './clip';
 import { createHostedAnimator } from '../createHostedAnimator';
 import type { SampledTrack } from './types';
 
@@ -124,5 +124,28 @@ describe('a nested timeline seeked back out of its window', () => {
     at(500);
     expect(x.committed).toBe(3);
     expect(x.shown).toBe(3);
+  });
+
+  it('gives its targets back what they showed past its end too where it restores them, and keeps that through a clip', () => {
+    let clock = 0;
+    const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
+    const x = cell(3);
+    const ramp = (last: number): ClipTrack => ({ kind: 'sampled', keys: [{ t: 0, value: 0 }, { t: last, value: 10 }], target: 'x' });
+    const inner: ClipTrack = { kind: 'timeline', at: 0, window: [0, 500], timeline: { tracks: [ramp(1000)], duration: 1000 } };
+    const clip: Clip = {
+      version: 1, duration: 3000,
+      tracks: [{ kind: 'timeline', at: 0, window: [0, 2000], restores: true, timeline: { tracks: [inner, { kind: 'timeline', at: 1000, timeline: { tracks: [ramp(500)] } }], duration: 2000 } }],
+    };
+    const bound = bindClip(clip, { target: (name) => (name === 'x' ? x.target : undefined) });
+    expect(() => bindClip({ ...clip, tracks: [{ ...clip.tracks[0], restores: 1 } as never] }, { target: () => x.target })).toThrow('restores');
+    const timeline = hosted.animator.timeline({ ...bound, autoplay: false });
+    const at = (ms: number) => {
+      timeline.seek(ms);
+      hosted.tick(clock += 16);
+      return x.shown;
+    };
+    expect([250, 750, 1250, 1750, 2500, 3000, 250].map(at)).toEqual([2.5, 3, 5, 3, 3, 3, 2.5]);
+    expect(x.committed).toBe(3);
+    expect(toClip({ ...bound })).toMatchObject({ tracks: [{ restores: true }] });
   });
 });

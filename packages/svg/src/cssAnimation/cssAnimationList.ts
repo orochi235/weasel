@@ -1,5 +1,5 @@
 /** An element's CSS animations as the cascade leaves their longhands, one record per animation. */
-import { declaredOf } from '../cascade/cascade';
+import { specifiedOf } from '../cascade/specified';
 import { nameOf } from '../stylesheets/cssScan';
 import {
   COMPOSITIONS, cssEasing, cssTime, DIRECTIONS, FILLS, iterationCount, longhandOf, NAMED_EASE, nonNegativeTime, PLAY_STATES, splitList,
@@ -8,9 +8,9 @@ import {
 
 /** `el`'s animations, in the order its `animation-name` lists them; none for `none`. */
 export function animationsOf(el: Element): CssAnimation[] {
-  const names = declaredOf(el, 'animation-name');
+  const names = specifiedOf(el, 'animation-name');
   if (names === null) return [];
-  const declared = (l: string) => declaredOf(el, `animation-${l}`);
+  const declared = (l: string) => specifiedOf(el, `animation-${l}`);
   return splitList(names).flatMap((item, i): CssAnimation[] => {
     const name = nameOf(item);
     if (!name || (!name.quoted && name.value.toLowerCase() === 'none')) return [];

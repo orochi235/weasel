@@ -23,7 +23,8 @@ import {
   badDecoration, badDisplay, badFontVariant, keyword, readDecoration, readDominantBaseline, readFontStyle, readFontVariant,
   readFontWeight, readOverflow, readTabSize, readTextTransform, readWhiteSpace,
 } from './propertyText';
-import { transformListOf } from '../cssAnimation/cssTransformList';
+import { pxLength, transformListOf } from '../cssAnimation/cssTransformList';
+import { isLengthUnit } from './lengthUnits';
 import { UNREAD_CSS, UNREAD_INHERITED, UNREAD_OWN, type InheritedRule, type UnreadInherited, type UnreadOwn } from './unreadProperties';
 
 export type { Warn } from './propertyLengths';
@@ -185,6 +186,9 @@ export function presentationAttribute(el: Element, prop: ReadPropertyName): stri
 /** The properties whose one reader is handed `currentColor` already resolved against `color` (`readStops`). */
 const RESOLVES_CURRENT_COLOR: ReadonlySet<string> = new Set(['stop-color']);
 
+/** Whether a transform's length is one CSS takes, whatever it comes to on the element. */
+const anyLength = (raw: string): number | null => pxLength(raw.replace(/[a-z]+$/i, (unit) => (isLengthUnit(unit) ? 'px' : unit)));
+
 /**
  * Whether a declaration of `prop: value` would change what this parser
  * produces, exactly as asked. Every CSS-wide keyword is honored for every
@@ -195,7 +199,7 @@ const RESOLVES_CURRENT_COLOR: ReadonlySet<string> = new Set(['stop-color']);
 export function isDeclarationHonored(prop: string, value: string): boolean {
   const name = prop.toLowerCase();
   const v = value.trim();
-  if (name === 'transform') return CSS_WIDE_KEYWORDS.has(v.toLowerCase()) || transformListOf(v, { width: 1, height: 1 }) !== null;
+  if (name === 'transform') return CSS_WIDE_KEYWORDS.has(v.toLowerCase()) || transformListOf(v, { width: 1, height: 1 }, anyLength) !== null;
   if (!hasOwnKey(READ_PROPERTIES, name)) return false;
   const word = v.toLowerCase();
   if (CSS_WIDE_KEYWORDS.has(word)) return true;

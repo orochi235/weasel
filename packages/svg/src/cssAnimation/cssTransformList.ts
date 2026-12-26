@@ -6,6 +6,9 @@
  */
 import { DEG_TO_RAD, multiply, type Affine } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
+import { cssDimension, cssNumber } from '../stylesheets/cssNumber';
+import { cssTransformCalls } from './cssPlacementSyntax';
+import { readTransformCalls, type TransformCall } from '../geometry/transform';
 
 /** A primitive: `t` translate, `s` scale, `r` rotate, `k` skew, `m` a matrix, and its numbers. */
 export type TransformFn = readonly [TransformKind, ...number[]];
@@ -18,72 +21,99 @@ const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 const IDENTITIES: Readonly<Record<TransformKind, TransformFn>> = {
   t: ['t', 0, 0], s: ['s', 1, 1], r: ['r', 0], k: ['k', 0, 0], m: ['m', 1, 0, 0, 1, 0, 0],
 };
-const NUMBER = '[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?';
 
-/** An angle in degrees: deg, rad, turn or grad, or a bare number where `bare` allows one. */
-function angleOf(raw: string, bare: boolean): number | null {
-  const m = new RegExp(`^(${NUMBER})(deg|rad|turn|grad)?$`, 'i').exec(raw);
-  if (!m || (!m[2] && !bare && Number(m[1]) !== 0)) return null;
-  return Number(m[1]) * { deg: 1, rad: 180 / Math.PI, turn: 360, grad: 0.9 }[(m[2] ?? 'deg').toLowerCase() as 'deg'];
+/** Reads a CSS length that is no percentage in user units; null for anything else. */
+export type LengthReader = (raw: string) => number | null;
+
+/** A length in px, or 0, which needs no element to read. */
+export const pxLength: LengthReader = (raw) => {
+  const d = cssDimension(raw);
+  return d && (d.unit === '' || d.unit === 'px') ? d.n : null;
+};
+
+/** An angle in degrees: deg, rad, turn or grad, or a bare 0. */
+function angleOf(raw: string): number | null {
+  const d = cssDimension(raw);
+  const degrees = d?.unit === '' ? (d.n === 0 ? 1 : undefined) : d ? getOwn(DEGREES, d.unit) : undefined;
+  return degrees === undefined ? null : d!.n * degrees;
 }
 
-/** A length in user units: px or a bare number, or a percentage of `extent`. */
-function lengthOf(raw: string, extent: number | undefined): number | null {
-  const m = new RegExp(`^(${NUMBER})(px|%)?$`, 'i').exec(raw);
-  if (!m) return null;
-  if (m[2] !== '%') return Number(m[1]);
-  return extent === undefined ? null : (Number(m[1]) / 100) * extent;
+const DEGREES: Readonly<Record<string, number>> = { deg: 1, rad: 180 / Math.PI, turn: 360, grad: 0.9 };
+
+/** A percentage as a share of 1; null for anything else. */
+function percentOf(raw: string): number | null {
+  const n = cssNumber(raw, '%');
+  return n === null ? null : n / 100;
 }
 
-const plain = (raw: string): number | null => (new RegExp(`^${NUMBER}$`, 'i').test(raw) ? Number(raw) : null);
+/** A length in user units, or a percentage of `extent`, null where that is not known. */
+export function lengthAlong(raw: string, extent: number | undefined, length: LengthReader): number | null {
+  const share = percentOf(raw);
+  if (share === null) return length(raw);
+  return extent === undefined ? null : share * extent;
+}
 
-/** One function's primitives, or null where it is not one this reads. */
-function functionOf(name: string, args: string[], box: TransformBox | null, svg: boolean): TransformFn[] | null {
-  const x = (i: number) => (args[i] === undefined ? null : lengthOf(args[i], box?.width));
-  const y = (i: number) => (args[i] === undefined ? null : lengthOf(args[i], box?.height));
-  const a = (i: number) => (args[i] === undefined ? null : angleOf(args[i], svg));
-  const all = <T>(v: (T | null)[]): T[] | null => (v.every((n) => n !== null) ? (v as T[]) : null);
-  const n = args.length;
-  const one = (fn: TransformFn | null): TransformFn[] | null => (fn ? [fn] : null);
+const factor = (raw: string): number | null => cssNumber(raw) ?? percentOf(raw);
+
+/** One CSS function's primitive, or null where it is not one this reads. */
+function functionOf(name: string, args: readonly string[], box: TransformBox | null, length: LengthReader): TransformFn | null {
+  const x = (raw: string) => lengthAlong(raw, box?.width, length);
+  const y = (raw: string) => lengthAlong(raw, box?.height, length);
+  /** The arguments, from `least` to `most` of them, each as its reader of `by`, the last for any past it, reads it. */
+  const read = (least: number, most: number, ...by: ((raw: string) => number | null)[]): number[] | null => {
+    if (args.length < least || args.length > most) return null;
+    const v = args.map((raw, i) => by[Math.min(i, by.length - 1)](raw));
+    return v.every((n) => n !== null) ? v : null;
+  };
+  const made = (v: number[] | null, fn: (v: number[]) => TransformFn): TransformFn | null => v && fn(v);
   switch (name) {
-    case 'translate': { const v = n <= 2 && all([x(0), n > 1 ? y(1) : 0]); return one(v ? ['t', ...v] : null); }
-    case 'translatex': { const v = n === 1 && x(0); return one(v !== false && v !== null ? ['t', v, 0] : null); }
-    case 'translatey': { const v = n === 1 && y(0); return one(v !== false && v !== null ? ['t', 0, v] : null); }
-    case 'scale': { const v = n <= 2 && all(args.map(plain)); return one(v && v.length > 0 ? ['s', v[0], v[1] ?? v[0]] : null); }
-    case 'scalex': { const v = n === 1 ? plain(args[0]) : null; return one(v === null ? null : ['s', v, 1]); }
-    case 'scaley': { const v = n === 1 ? plain(args[0]) : null; return one(v === null ? null : ['s', 1, v]); }
-    case 'skew': { const v = n <= 2 && all([a(0), n > 1 ? a(1) : 0]); return one(v ? ['k', ...v] : null); }
-    case 'skewx': { const v = n === 1 ? a(0) : null; return one(v === null ? null : ['k', v, 0]); }
-    case 'skewy': { const v = n === 1 ? a(0) : null; return one(v === null ? null : ['k', 0, v]); }
-    case 'matrix': { const v = n === 6 && all(args.map(plain)); return one(v ? ['m', ...v] : null); }
-    case 'rotate': {
-      if (n === 1) return one(a(0) === null ? null : ['r', a(0)!]);
-      // SVG's `rotate(a cx cy)`, about a point: CSS has no such function.
-      const v = svg && n === 3 ? all([a(0), plain(args[1]), plain(args[2])]) : null;
-      return v && [['t', v[1], v[2]], ['r', v[0]], ['t', -v[1], -v[2]]];
-    }
+    case 'translate': return made(read(1, 2, x, y), (v) => ['t', v[0], v[1] ?? 0]);
+    case 'translatex': return made(read(1, 1, x), (v) => ['t', v[0], 0]);
+    case 'translatey': return made(read(1, 1, y), (v) => ['t', 0, v[0]]);
+    case 'scale': return made(read(1, 2, factor), (v) => ['s', v[0], v[1] ?? v[0]]);
+    case 'scalex': return made(read(1, 1, factor), (v) => ['s', v[0], 1]);
+    case 'scaley': return made(read(1, 1, factor), (v) => ['s', 1, v[0]]);
+    case 'skew': return made(read(1, 2, angleOf), (v) => ['k', v[0], v[1] ?? 0]);
+    case 'skewx': return made(read(1, 1, angleOf), (v) => ['k', v[0], 0]);
+    case 'skewy': return made(read(1, 1, angleOf), (v) => ['k', 0, v[0]]);
+    case 'rotate': return made(read(1, 1, angleOf), (v) => ['r', v[0]]);
+    case 'matrix': return made(read(6, 6, cssNumber), (v) => ['m', ...v]);
     default: return null;
   }
 }
 
+/** One function of a `transform` attribute as primitives. */
+function attributeFunction({ name, nums }: TransformCall): TransformFn[] {
+  switch (name) {
+    case 'translate': return [['t', nums[0], nums[1] ?? 0]];
+    case 'scale': return [['s', nums[0], nums[1] ?? nums[0]]];
+    // About a point, which CSS has no function for.
+    case 'rotate': return nums.length === 1 ? [['r', nums[0]]] : [['t', nums[1], nums[2]], ['r', nums[0]], ['t', -nums[1], -nums[2]]];
+    case 'skewX': return [['k', nums[0], 0]];
+    case 'skewY': return [['k', 0, nums[0]]];
+    default: return [['m', ...nums]];
+  }
+}
+
+/** A `transform` attribute as primitives; null where it is not a list SVG takes. */
+export function attributeTransformList(raw: string): TransformFn[] | null {
+  const calls = readTransformCalls(raw);
+  if ('error' in calls) return null;
+  const fns = calls.flatMap(attributeFunction);
+  return matrixOfList(fns).every(Number.isFinite) ? fns : null;
+}
+
 /**
- * A `transform` as primitives; `none` is none. `svg` reads the attribute's syntax: bare numbers for
- * angles, `rotate` about a point. Null where some function is not one a 2D transform list has.
+ * A CSS `transform` as primitives; `none` is none. Percentages are of `box`, and `length` reads any other length. Null
+ * where some function is not one a 2D transform list has.
  */
-export function transformListOf(raw: string, box: TransformBox | null, svg = false): TransformFn[] | null {
+export function transformListOf(raw: string, box: TransformBox | null, length: LengthReader = pxLength): TransformFn[] | null {
   const s = raw.trim();
   if (s === '' || s.toLowerCase() === 'none') return [];
-  const out: TransformFn[] = [];
-  const re = /\s*([a-z]+)\(([^)]*)\)\s*,?/giy;
-  while (re.lastIndex < s.length) {
-    const m = re.exec(s);
-    if (!m) return null;
-    const args = m[2].trim() === '' ? [] : m[2].trim().split(svg ? /\s*,\s*|\s+/ : /\s*,\s*/);
-    const fns = functionOf(m[1].toLowerCase(), args, box, svg);
-    if (!fns) return null;
-    out.push(...fns);
-  }
-  return out;
+  // CSS takes a bare number for a length only where it is 0.
+  const inUnits: LengthReader = (given) => (cssNumber(given) ? null : length(given));
+  const fns = cssTransformCalls(s)?.map(({ name, args }) => functionOf(name, args, box, inUnits)) ?? [null];
+  return fns.every((fn) => fn !== null) ? fns : null;
 }
 
 /** One primitive's matrix. */
@@ -192,19 +222,36 @@ export function decoded(schema: string, v: readonly number[], at = 0): Affine {
 /** `under` with `fns` composited onto it by `add`: the one list after the other. */
 export const added = (under: readonly TransformFn[], fns: readonly TransformFn[]): TransformFn[] => [...under, ...fns];
 
+/** Numbers `kind`'s identity has at 1, a scale's, are summed by their excess over it. */
+const accumulatedFn = (kind: TransformKind, u: readonly number[], f: readonly number[]): TransformFn =>
+  [kind, ...u.map((x, j) => x + f[j] - (kind === 's' ? 1 : 0))];
+
+/** Two matrices accumulated by the parts they decompose into; null where either is singular. */
+function accumulatedMatrix(under: Affine, m: Affine): TransformFn | null {
+  const u = decomposed(under);
+  const f = decomposed(m);
+  // The scales are the last two parts.
+  return u && f && ['m', ...recomposed(u.map((x, i) => x + f[i] - (i >= 4 ? 1 : 0)))];
+}
+
 /**
- * `fns` accumulated onto `under`, primitive by primitive, the shorter padded with identities: a
- * translate, rotate or skew sums, a scale sums its excess over 1. Null where the two lists do not
- * share a primitive at every place, or share a matrix, which accumulates by parts.
+ * `fns` accumulated onto `under` as CSS Transforms 2 has it: primitive by primitive, the shorter padded with
+ * identities, a translate, rotate, or skew summed and a scale by its excess over 1; a matrix by its parts, and so the
+ * rest of each list from the first pair that differs. Null where a matrix has no inverse, and so no parts.
  */
 export function accumulated(under: readonly TransformFn[], fns: readonly TransformFn[]): TransformFn[] | null {
   const out: TransformFn[] = [];
-  for (let i = 0; i < Math.max(under.length, fns.length); i++) {
-    const kind = (under[i] ?? fns[i])[0];
+  const schema = schemaOf(under, fns);
+  for (let i = 0; i < schema.length; i++) {
+    const code = schema[i];
+    const kind = code === 'M' ? 'm' : code as TransformKind;
     const u = under[i] ?? IDENTITIES[kind];
     const f = fns[i] ?? IDENTITIES[kind];
-    if (u[0] !== f[0] || kind === 'm') return null;
-    out.push([kind, ...u.slice(1).map((x, j) => (x as number) + (f[j + 1] as number) - (kind === 's' ? 1 : 0))]);
+    const fn = code === 'M' ? accumulatedMatrix(matrixOfList(under.slice(i)), matrixOfList(fns.slice(i)))
+      : code === 'm' ? accumulatedMatrix(matrixOfFn(u), matrixOfFn(f))
+        : accumulatedFn(kind, u.slice(1) as number[], f.slice(1) as number[]);
+    if (!fn) return null;
+    out.push(fn);
   }
   return out;
 }

@@ -1,41 +1,55 @@
 /**
- * The change between a dash pattern and `none`, which have nothing between them: each shows until the animation is
- * halfway there, as CSS and SMIL switch values that do not interpolate.
+ * The change between two values with nothing between them, a dash pattern and `none` or paths of different commands:
+ * each shows until the animation is halfway there, as CSS and SMIL switch values that do not interpolate.
  */
-import { isBlitsEasing, sampleTrack, type ClipKey } from '@weasel-js/animator';
+import { isBlitsEasing, resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
 import { breakpointsOf } from '../animate/easing';
-import type { SmilValue } from './smilValues';
+import { pathPartsOf, sameCommands } from './smilPathData';
+import type { SmilKind, SmilValue } from './smilValues';
 
 const STEP: ClipKey['easing'] = { steps: 1 };
 /** How finely an easing is searched for where it crosses halfway. */
 const SAMPLES = 256;
 /** How close before a point an easing bends or jumps at, or its end, it is searched too. */
 const JUST_BEFORE = 1e-9;
+/** The least time, in ms, from a key to a turn after it: enough that a day into a clip still tells them apart. */
+export const JUST_AFTER_MS = 1e-6;
 
 const isNone = (v: SmilValue): boolean => Array.isArray(v) && v.length === 0;
 
 /** Of the segments out of each of `values`, a dash animation's as read, those between `none` and a pattern. */
-export function dashSwitches(values: readonly SmilValue[]): ReadonlySet<number> {
+function dashSwitches(values: readonly SmilValue[]): ReadonlySet<number> {
   return new Set(values.slice(1).flatMap((v, i) => (isNone(v) !== isNone(values[i]) ? [i] : [])));
+}
+
+/** Of the segments out of each of `values`, read as `kind`, those with nothing between their two values. */
+export function switchesOf(kind: SmilKind, values: readonly SmilValue[]): ReadonlySet<number> {
+  if (kind === 'dashes') return dashSwitches(values);
+  if (kind !== 'path') return new Set();
+  const parts = values.map((v) => pathPartsOf(v as string));
+  return new Set(parts.slice(1).flatMap((p, i) => (sameCommands(parts[i], p) ? [] : [i])));
 }
 
 /** `keys` with each segment out of a key `switches` names showing its first value, then its second, turning over
  *  wherever its easing crosses halfway. */
 export function switchedHalfway(keys: readonly ClipKey[], switches: ReadonlySet<number>): ClipKey[] {
   if (switches.size === 0) return [...keys];
-  return keys.flatMap((key, i) => (switches.has(i - 1) ? turnedOver(keys[i - 1], key) : [key]));
+  return keys.flatMap((key, i) => (switches.has(i - 1) ? turnedOver(keys[i - 1], key, (p) => p >= 0.5) : [key]));
 }
 
-/** The keys after `from` up to `to`, holding one's value or the other's as the easing into `to` passes halfway. */
-function turnedOver(from: ClipKey, to: ClipKey): ClipKey[] {
+/** The keys after `from` up to `to`, holding `to`'s value while the progress its easing makes is one `turned` takes,
+ *  and `from`'s while it is not. */
+export function turnedOver(from: ClipKey, to: ClipKey, turned: (progress: number) => boolean): ClipKey[] {
   const { easing, ...end } = to;
-  const past = pastHalfway(easing);
+  const past = pastBy(easing, turned);
   const out: ClipKey[] = [];
   let shown = false;
   const turn = (u: number): void => {
     shown = !shown;
-    out.push({ t: lerp(from.t, to.t, u), value: shown ? to.value : from.value, easing: STEP });
+    // One that turns as soon as it starts still shows the first value where it starts, unless it starts past the turn.
+    const t = u > 0 ? Math.min(to.t, Math.max(lerp(from.t, to.t, u), from.t + JUST_AFTER_MS)) : from.t;
+    out.push({ t, value: shown ? to.value : from.value, easing: STEP });
   };
   if (past(0)) turn(0);
   let before = 0;
@@ -54,10 +68,10 @@ function searchedAt(easing: ClipKey['easing']): number[] {
   return [...steps, ...points, ...[...points, 1].map((t) => t - JUST_BEFORE)].filter((u) => u > 0 && u < 1).sort((a, b) => a - b);
 }
 
-/** Whether `easing` is at least halfway there at a time from 0 to 1. */
-function pastHalfway(easing: ClipKey['easing']): (u: number) => boolean {
-  const keys: ClipKey[] = [{ t: 0, value: 0 }, { t: 1, value: 1, ...(easing ? { easing } : {}) }];
-  return (u) => (sampleTrack({ kind: 'sampled', keys } as never, u) as number) >= 0.5;
+/** Whether `turned` takes the progress `easing` makes by a time from 0 to 1. */
+function pastBy(easing: ClipKey['easing'], turned: (progress: number) => boolean): (u: number) => boolean {
+  const ease = resolveKeyEasing(easing);
+  return (u) => turned(ease(u));
 }
 
 /** The first time after `lo` at which `past` answers as it does at `hi`, to a float's precision. */
