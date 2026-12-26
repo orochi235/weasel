@@ -109,6 +109,8 @@ export interface ShiftScale {
   boundsAt?: (values: readonly number[]) => readonly (readonly [number, number])[];
   /** Each thumb's `bounds` where they are a fixed pair rather than a function, which limit the shift up front. */
   fixedBounds?: readonly (readonly [number, number] | undefined)[];
+  /** Whether thumbs at `values` keep off the thumbs the drag does not hold. */
+  keeps?: (values: readonly number[]) => boolean;
 }
 
 /**
@@ -121,7 +123,8 @@ export interface ShiftScale {
  */
 export function shiftedValues(startValues: readonly number[], anchor: number, at: number, scale: ShiftScale): number[] {
   const { min, max, snap } = scale;
-  const inBounds = (values: readonly number[]) => !scale.boundsAt || scale.boundsAt(values).every(([lo, hi], i) => values[i]! >= lo - 1e-9 && values[i]! <= hi + 1e-9);
+  const inBounds = (values: readonly number[]) => (!scale.keeps || scale.keeps(values))
+    && (!scale.boundsAt || scale.boundsAt(values).every(([lo, hi], i) => values[i]! >= lo - 1e-9 && values[i]! <= hi + 1e-9));
   if (snap.strict) {
     const fits = (values: readonly number[]) => (!scale.ordered || staysOrdered(startValues, values)) && inBounds(values);
     return stopShifted(startValues, anchor, at, snap.stops, scale.valueToFraction, fits);

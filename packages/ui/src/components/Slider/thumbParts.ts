@@ -38,3 +38,14 @@ export function thumbsPart<T extends Thumb>(thumbs: readonly T[], indices: reado
     },
   };
 }
+
+/** Finds the thumbs at `indices` of `thumbs` in a later list and sets them to `values`: the list a drag of them reads as
+ *  it is now, with them where the drag started, and where each now is. Null once any of them is gone. */
+export function heldList<T extends Thumb>(thumbs: readonly T[], indices: readonly number[]): (whole: readonly T[], values: readonly number[]) => { list: T[]; at: number[] } | null {
+  const locators = indices.map((i) => thumbLocator(thumbs, i));
+  return (whole, values) => {
+    const at = locators.map((locate) => locate(whole));
+    if (at.some((i) => i < 0)) return null;
+    return { list: whole.map((t, i) => (at.includes(i) ? { ...t, value: values[at.indexOf(i)]! } : t)), at };
+  };
+}

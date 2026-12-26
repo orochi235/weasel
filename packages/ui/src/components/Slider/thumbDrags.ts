@@ -3,8 +3,8 @@ import { editRun, type ControlDragRun, type ControlPress } from '@weasel-js/rout
 import { DROP_OFF, type SliderGeometry, type SliderMeasure } from './sliderGeometry';
 import { resolveBounds } from './stops';
 import type { SliderPress } from './sliderDrags';
-import { draggedValue, shiftedValues, type DragSpan } from './thumbDragValues';
-import { thumbLocator, thumbPart, thumbsPart } from './thumbParts';
+import { draggedValue, keepsApart, shiftedValues, type DragSpan } from './thumbDragValues';
+import { heldList, thumbLocator, thumbPart, thumbsPart } from './thumbParts';
 import type { Thumb } from './types';
 
 /** Finds the thumb a drag holds in a later list, or -1. */
@@ -102,23 +102,39 @@ function droppedAt<T extends Thumb>(
 }
 
 /** Drags every thumb together, by the same distance along the track, from a press on thumb `index`. Null while the
- *  slider takes no edit, or has no place to measure from. */
-export function shiftAllRun<T extends Thumb>(press: ControlPress, at: SliderPress<T>, index: number): ControlDragRun | null {
+ *  slider takes no edit, or has no place to measure from. `latest` is the slider's props since the press: each move reads
+ *  the list as it is now, the held thumbs where they started, so bounds changed mid-drag hold them, and under `ordered`
+ *  they keep off a thumb inserted since, which the drag does not hold. */
+export function shiftAllRun<T extends Thumb>(press: ControlPress, at: SliderPress<T>, latest: () => SliderPress<T>['props'], index: number): ControlDragRun | null {
   const { props: { thumbs, constraint }, geometry, span: { min, max }, scale: { valueToFraction, fractionToValue, snap } } = at;
   const pointer = trackPointer(geometry, press.at, valueToFraction(thumbs[index]!.value));
-  const edit = pointer && at.edits.begin(thumbsPart(thumbs, thumbs.map((_, i) => i)));
+  const indices = thumbs.map((_, i) => i);
+  const edit = pointer && at.edits.begin(thumbsPart(thumbs, indices));
   if (!edit) return null;
+  const held = heldList(thumbs, indices);
   const anchor = pointer.start.gRaw;
   const view = at.props.boundsView;
-  // Each thumb's bounds read with the others moved and itself where it started, as a region's are.
-  const boundsAt = thumbs.some((t) => t.bounds)
-    ? (vs: readonly number[]) => thumbs.map((t, i) => resolveBounds(t, { thumbs: thumbs.map((u, k) => (k === i ? u : { ...u, value: vs[k]! })), index: i }, min, max, view))
-    : undefined;
-  const fixedBounds = thumbs.map((t, i) => (Array.isArray(t.bounds) ? resolveBounds(t, { thumbs, index: i }, min, max, view) : undefined));
-  const shift = { valueToFraction, fractionToValue, min, max, ordered: constraint === 'ordered', snap, boundsAt, fixedBounds };
+  const ordered = constraint === 'ordered';
+  const moved = (whole: readonly T[], where: readonly number[], vs: readonly number[]): T[] =>
+    whole.map((t, i) => (where.includes(i) ? { ...t, value: vs[where.indexOf(i)]! } : t));
   return editRun(edit, (to) => {
     const m = pointer.move(to.x, to.y);
     if (!m) return null;
-    return m.gRaw === anchor ? edit.from : shiftedValues(edit.from, anchor, m.gRaw, shift);
+    if (m.gRaw === anchor) return edit.from;
+    const now = held(latest().thumbs, edit.from);
+    if (!now) return null;
+    const { list, at: where } = now;
+    const own = where.map((i) => list[i]!);
+    // Each thumb's bounds read with the others moved and itself where it started, as a region's are.
+    const boundsAt = own.some((t) => t.bounds)
+      ? (vs: readonly number[]) => where.map((i, k) => resolveBounds(list[i]!, { thumbs: moved(list, where.filter((_, j) => j !== k), vs.filter((_, j) => j !== k)), index: i }, min, max, view))
+      : undefined;
+    const fixedBounds = own.map((t, k) => (Array.isArray(t.bounds) ? resolveBounds(t, { thumbs: list, index: where[k]! }, min, max, view) : undefined));
+    const values = list.map((t) => t.value);
+    // Off the thumbs the drag does not hold, kept apart as the held ones are kept from each other.
+    const keeps = ordered && where.length < list.length
+      ? (vs: readonly number[]) => keepsApart(values, moved(list, where, vs).map((t) => t.value), snap.step, min, max)
+      : undefined;
+    return shiftedValues(edit.from, anchor, m.gRaw, { valueToFraction, fractionToValue, min, max, ordered, snap, boundsAt, fixedBounds, keeps });
   });
 }

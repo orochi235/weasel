@@ -109,14 +109,14 @@ export function sliderDrags<T extends Thumb>(live: () => SliderPress<T>, hold: (
         // preventDefault suppresses the focus the press would otherwise give the thumb, and the arrow keys are on the thumb.
         at.thumbAt(index)!.focus();
         press.event.preventDefault();
-        return (press.event.shiftKey && allowShiftAll ? shiftAllRun(press, at, index) : null) ?? thumbRun(press, at, latest, index, hold);
+        return (press.event.shiftKey && allowShiftAll ? shiftAllRun(press, at, latest, index) : null) ?? thumbRun(press, at, latest, index, hold);
       }),
     },
     {
       id: 'slider.region.move', label: 'Move both ends', opens: 'travel',
       begin: when((press, at, path) => {
         const index = at.props.regionDrag ? regionOf(path) : null;
-        return index === null ? null : regionRun(press, at, index);
+        return index === null ? null : regionRun(press, at, latest, index);
       }),
     },
     {

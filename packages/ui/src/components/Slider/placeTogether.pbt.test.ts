@@ -65,7 +65,7 @@ describe('thumbs moved together', () => {
         const thumbs: Thumb[] = values.map((value, i) => ({ value, ...(i === pair[0] && b0 ? { bounds: b0 } : i === pair[1] && b1 ? { bounds: b1 } : {}) }));
         const f = values.map(t.toFraction);
         const dragSpan: DragSpan = { min: t.min, max: t.max, step, ordered };
-        const limits = regionLimits(thumbs, index, f, t.toFraction, dragSpan);
+        const limits = regionLimits(thumbs, [index - 1, index], f, t.toFraction, dragSpan);
         const span: PairSpan = { min: t.min, max: t.max, toFraction: t.toFraction, toValue: t.toValue };
         const snap: RegionSnap = { step, range: t.range, stops, endAt: t.endAt, pull: pulls ? 0.05 : 0 };
         const start = [values[pair[0]]!, values[pair[1]]!] as const;

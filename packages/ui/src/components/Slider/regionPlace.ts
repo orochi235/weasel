@@ -4,21 +4,21 @@ import { placeTogether, restsAt, type Placement } from './placeTogether';
 import { gridValue, keepsApart, reachOf, roundingPoints, type DragSpan, type TogetherSnap } from './thumbDragValues';
 import type { Thumb } from './types';
 
-/** Where, as track fractions, each of the two thumbs bounding region `index` can go when they travel together, before
- *  their `bounds`. Ordered, they keep off their outer neighbors as a dragged thumb does; free,
- *  only the track holds them, as it holds a free dragged thumb, so a crossed outer thumb does not pin the region. */
-export function regionLimits(thumbs: readonly Thumb[], index: number, f: readonly number[], toFraction: (v: number) => number, span: DragSpan): [[number, number], [number, number]] {
-  const [a, b] = [index - 1, index];
-  const { min, max } = span;
-  let [below, above] = [0, 1];
-  if (span.ordered) {
-    // The two move together, so neither stops the other: each thumb's neighbor limit is read with its partner left out.
-    const without = (i: number) => thumbs.filter((_, j) => j !== i).map(({ value }) => ({ value }));
-    // Never past where a thumb already sits, so a pair already closer than that is not pushed away.
-    below = Math.min(f[a]!, toFraction(reachOf(without(b), a, span)[0]));
-    above = Math.max(f[b]!, toFraction(reachOf(without(a), a, span)[1]));
-  }
-  return [[Math.max(below, toFraction(min)), toFraction(max)], [toFraction(min), Math.min(above, toFraction(max))]];
+/** Where, as track fractions, each of thumbs `pair` (a region's two, in list order) can go when they travel together,
+ *  before their `bounds`. Ordered, each keeps off every thumb but its partner as a dragged thumb does, though never
+ *  pushed off where it already sits; free, only the track holds them, as it holds a free dragged thumb, so a crossed
+ *  outer thumb does not pin the region. */
+export function regionLimits(thumbs: readonly Thumb[], pair: readonly [number, number], f: readonly number[], toFraction: (v: number) => number, span: DragSpan): [[number, number], [number, number]] {
+  const [lo, hi] = [toFraction(span.min), toFraction(span.max)];
+  const limits = pair.map((i, j): [number, number] => {
+    if (!span.ordered) return [lo, hi];
+    // The two move together, so neither stops the other: each thumb's limits are read with its partner left out.
+    const partner = pair[1 - j]!;
+    const without = thumbs.filter((_, k) => k !== partner).map(({ value }) => ({ value }));
+    const reach = reachOf(without, partner < i ? i - 1 : i, span).map(toFraction);
+    return [Math.max(Math.min(f[i]!, reach[0]!), lo), Math.min(Math.max(f[i]!, reach[1]!), hi)];
+  });
+  return limits as [[number, number], [number, number]];
 }
 
 /** How far, as a track fraction, the two thumbs of `limits` can travel together from `f`, low and high. */

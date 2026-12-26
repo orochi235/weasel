@@ -73,10 +73,10 @@ function searchBack(r: number, search: TogetherSearch): Placement | null {
   let last = r;
   let left = search.walk ?? 0;
   for (const b of search.steps?.(r) ?? []) {
-    if (left-- <= 0) break;
     const c = b - sign * PAST;
     if (Math.sign(c) !== sign) break;
     if (Math.abs(c) >= Math.abs(last)) continue;
+    if (left-- <= 0) break;
     const p = search.landing(c);
     if (search.legal(p)) return p;
     last = c;

@@ -3,37 +3,43 @@ import { pairBounds, regionLimits, shiftedPair, type PairSpan, type RegionPair }
 import type { SliderPress } from './sliderDrags';
 import { dragSpanOf, trackPointer } from './thumbDrags';
 import { staysOrdered, stopShifted } from './thumbDragValues';
-import { thumbsPart } from './thumbParts';
+import { heldList, thumbsPart } from './thumbParts';
 import type { Thumb } from './types';
 
 /** Drags the region `index`: the thumbs either side of it, by the same track distance. Null for an end region, which has
- *  a track end for one side and does not move, and while the slider takes no edit. */
-export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<T>, index: number): ControlDragRun | null {
+ *  a track end for one side and does not move, and while the slider takes no edit. `latest` is the slider's props since
+ *  the press: each move reads the list as it is now, the held two at the values they started from, so a neighbor moved,
+ *  a thumb inserted, or bounds changed mid-drag hold them as they would a fresh drag. */
+export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<T>, latest: () => SliderPress<T>['props'], index: number): ControlDragRun | null {
   const { props, geometry, span: { min, max }, scale: { valueToFraction, fractionToValue, snap } } = at;
   const { thumbs } = props;
   if (index === 0 || index >= thumbs.length) return null;
-  const f = thumbs.map(t => valueToFraction(t.value));
   // Followed from the press, read about the region's middle.
-  const pointer = trackPointer(geometry, press.at, (f[index - 1]! + f[index]!) / 2);
+  const pointer = trackPointer(geometry, press.at, (valueToFraction(thumbs[index - 1]!.value) + valueToFraction(thumbs[index]!.value)) / 2);
   if (!pointer) return null;
   const start = pointer.start;
-  const edit = at.edits.begin(thumbsPart(thumbs, [index - 1, index]));
+  const indices = [index - 1, index];
+  const edit = at.edits.begin(thumbsPart(thumbs, indices));
   if (!edit) return null;
+  const held = heldList(thumbs, indices);
   const dragSpan = dragSpanOf(at);
-  const limits = regionLimits(thumbs, index, f, valueToFraction, dragSpan);
-  const pair = [index - 1, index] as const;
   const span: PairSpan = { min, max, toFraction: valueToFraction, toValue: fractionToValue, view: dragSpan.view };
-  const bounded = thumbs[pair[0]].bounds !== undefined || thumbs[pair[1]].bounds !== undefined;
-  const fPair: [number, number] = [f[pair[0]]!, f[pair[1]]!];
   // Each of the two lands where a dragged thumb could, held inside the reach they share.
   // `pull`: how near a magnetic stop pulls, as a track fraction; 0 when the pointer passes stops by.
-  const placed = (to: number, pull: number): number[] => {
+  const placed = (to: number, pull: number): number[] | null => {
+    const now = held(latest().thumbs, edit.from);
+    if (!now) return null;
+    const { list, at: [a, b] } = now;
+    const pair = [a!, b!] as const;
+    const f = list.map((t) => valueToFraction(t.value));
+    const limits = regionLimits(list, pair, f, valueToFraction, dragSpan);
+    const bounded = list[a!]!.bounds !== undefined || list[b!]!.bounds !== undefined;
+    const from = pair.map((i) => list[i]!.value);
     if (snap.strict) {
-      const from = pair.map(i => thumbs[i].value);
       // Each thumb inside its own limits: stops unevenly spaced move the two by different track distances.
       const fits = (vs: readonly number[]) => {
         if (dragSpan.ordered && !staysOrdered(from, vs)) return false;
-        const own = bounded ? pairBounds(thumbs, pair, vs, span) : null;
+        const own = bounded ? pairBounds(list, pair, vs, span) : null;
         return vs.every((v, j) => {
           const place = valueToFraction(v);
           const [blo, bhi] = own?.[j] ?? [-Infinity, Infinity];
@@ -43,7 +49,7 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
       return stopShifted(from, start.gRaw, to, snap.stops, valueToFraction, fits);
     }
     const region: RegionPair<T> = {
-      thumbs, pair, values: [thumbs[pair[0]].value, thumbs[pair[1]].value], f: fPair, limits, bounded, ordered: dragSpan.ordered, span,
+      thumbs: list, pair, values: [from[0]!, from[1]!], f: [f[a!]!, f[b!]!], limits, bounded, ordered: dragSpan.ordered, span,
     };
     return shiftedPair(region, to - start.gRaw, { ...snap, pull });
   };

@@ -26,7 +26,7 @@ function region(t: Track, thumbs: Thumb[], index: number, shift: number, opts: {
   const f = thumbs.map((th) => t.toFraction(th.value));
   const pair = [index - 1, index] as const;
   const ordered = opts.ordered ?? false;
-  const limits = regionLimits(thumbs, index, f, t.toFraction, { min: t.min, max: t.max, step: opts.step, ordered });
+  const limits = regionLimits(thumbs, [index - 1, index], f, t.toFraction, { min: t.min, max: t.max, step: opts.step, ordered });
   return shiftedPair(
     {
       thumbs, pair, values: [thumbs[index - 1]!.value, thumbs[index]!.value], f: [f[index - 1]!, f[index]!], limits,
