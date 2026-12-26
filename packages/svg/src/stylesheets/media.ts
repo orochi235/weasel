@@ -1,0 +1,276 @@
+/**
+ * Media Queries 4 evaluation against a fixed environment.
+ *
+ * A parse represents one static render, so `@media` and `<style media>` are
+ * answered once, against an {@link SvgMediaEnvironment}, rather than tracked
+ * as live conditions.
+ */
+
+import { absolutePx } from '../properties/absoluteUnits';
+import { ConditionSyntaxError, evaluateCondition, triAnd, triNot, type Tri } from './condition';
+import { splitTopLevel, stripComments } from './cssScan';
+import { fontSizeOf } from '../properties/fontSize';
+import { outerViewportOf } from '../properties/lengths';
+import { presentationAttribute } from '../properties/properties';
+import { rootStyleOf } from '../cascade/rootStyle';
+import { viewportUnitPx } from './viewportUnits';
+import { FEATURES, type Feature, type RangeType } from './mediaFeatures';
+import { getOwn } from '@weasel-js/registry';
+
+/** The media a parse is taken to be rendered on. */
+export interface SvgMediaEnvironment {
+  /** Media type; `all` always matches as well. */
+  readonly type: string;
+  /** Viewport width in CSS px. */
+  readonly width: number;
+  /** Viewport height in CSS px. */
+  readonly height: number;
+  /** Device pixels per CSS px. */
+  readonly resolution: number;
+  readonly prefersColorScheme: 'light' | 'dark';
+  readonly prefersReducedMotion: 'no-preference' | 'reduce';
+  /** Answers both `hover` and `any-hover`. */
+  readonly hover: 'none' | 'hover';
+  /** Answers both `pointer` and `any-pointer`. */
+  readonly pointer: 'none' | 'coarse' | 'fine';
+  /** How often the output can change once rendered. */
+  readonly update: 'none' | 'slow' | 'fast';
+  /** Bits per color component; 0 on a monochrome device. */
+  readonly color: number;
+  /** Bits per pixel of a monochrome device; 0 otherwise. */
+  readonly monochrome: number;
+  /** `none` when omitted, as are the two after it. */
+  readonly forcedColors?: 'none' | 'active';
+  readonly invertedColors?: 'none' | 'inverted';
+  readonly prefersReducedTransparency?: 'no-preference' | 'reduce';
+  /** `no-preference` when omitted. */
+  readonly prefersContrast?: 'no-preference' | 'more' | 'less' | 'custom';
+  /** The widest gamut the device covers; `srgb` when omitted. */
+  readonly colorGamut?: 'srgb' | 'p3' | 'rec2020';
+  /** Answers both `dynamic-range` and `video-dynamic-range`; `standard` when omitted. */
+  readonly dynamicRange?: 'standard' | 'high';
+}
+
+/** A static, light-scheme screen render with no pointer. Width and height are the replaced-element default. */
+export const DEFAULT_MEDIA_ENVIRONMENT: SvgMediaEnvironment = {
+  type: 'screen',
+  width: 300,
+  height: 150,
+  resolution: 1,
+  prefersColorScheme: 'light',
+  prefersReducedMotion: 'no-preference',
+  hover: 'none',
+  pointer: 'none',
+  update: 'none',
+  color: 8,
+  monochrome: 0,
+  forcedColors: 'none',
+  invertedColors: 'none',
+  prefersReducedTransparency: 'no-preference',
+  prefersContrast: 'no-preference',
+  colorGamut: 'srgb',
+  dynamicRange: 'standard',
+};
+
+/**
+ * The environment a parse of this `<svg>` evaluates media against: the
+ * defaults, with the viewport its percentages read (`outerViewportOf`), which
+ * is 300 × 150 on a side nothing sizes. `overrides` win over all of it.
+ * `fontSize` is the root's computed font size, for an `em` side; without it, its own `style` or attribute's.
+ */
+export function mediaEnvironmentFor(
+  root: Element,
+  overrides: Partial<SvgMediaEnvironment> = {},
+  fontSize = fontSizeOf({ 'font-size': rootFontSize(root) ?? undefined }),
+): SvgMediaEnvironment {
+  const { width, height } = outerViewportOf(root, fontSize);
+  return {
+    ...DEFAULT_MEDIA_ENVIRONMENT,
+    width,
+    height,
+    ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined)),
+  };
+}
+
+/** The root's own `font-size`, from its `style` attribute over its presentation attribute. */
+const rootFontSize = (root: Element): string | null => rootStyleOf(root, 'font-size') ?? presentationAttribute(root, 'font-size');
+
+type Op = '<' | '<=' | '>' | '>=' | '=';
+
+type Tok =
+  | { readonly k: 'ident'; readonly v: string }
+  | { readonly k: 'num'; readonly v: number; readonly unit: string }
+  | { readonly k: 'op'; readonly v: Op }
+  | { readonly k: ':' }
+  | { readonly k: '/' };
+
+const TOKEN = /\s*(?:([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)([a-z%]*)|(-?[a-z_][\w-]*)|(<=|>=|<|>|=)|(:)|(\/))/iy;
+
+function tokenize(s: string): Tok[] | null {
+  const out: Tok[] = [];
+  TOKEN.lastIndex = 0;
+  while (TOKEN.lastIndex < s.length) {
+    if (/^\s*$/.test(s.slice(TOKEN.lastIndex))) break;
+    const m = TOKEN.exec(s);
+    if (!m) return null;
+    if (m[1] != null) out.push({ k: 'num', v: parseFloat(m[1]), unit: m[2].toLowerCase() });
+    else if (m[3] != null) out.push({ k: 'ident', v: m[3].toLowerCase() });
+    else if (m[4] != null) out.push({ k: 'op', v: m[4] as Op });
+    else if (m[5] != null) out.push({ k: ':' });
+    else out.push({ k: '/' });
+  }
+  return out;
+}
+
+const FONT_PX = 16;
+
+function lengthPx(v: number, unit: string, env: SvgMediaEnvironment): number | null {
+  if (unit === '') return v === 0 ? 0 : null;
+  const abs = absolutePx(unit);
+  if (abs != null) return v * abs;
+  switch (unit) {
+    case 'em': case 'rem': return v * FONT_PX;
+    case 'ex': case 'ch': return v * FONT_PX / 2;
+    default: {
+      const vp = viewportUnitPx(unit, env);
+      return vp != null ? v * vp : null;
+    }
+  }
+}
+
+const DPPX: Readonly<Record<string, number>> = { dppx: 1, x: 1, dpi: 1 / 96, dpcm: 2.54 / 96 };
+
+/** A range feature's value written as `toks`, in the feature's canonical unit. */
+function rangeValue(toks: readonly Tok[], type: RangeType, env: SvgMediaEnvironment): number | null {
+  const [a, b, c] = toks;
+  if (type === 'ratio') {
+    if (toks.length === 1 && a.k === 'num' && a.unit === '' && a.v >= 0) return a.v;
+    if (toks.length === 3 && a.k === 'num' && b.k === '/' && c.k === 'num' && a.unit === '' && c.unit === '' &&
+      a.v >= 0 && c.v > 0) return a.v / c.v;
+    return null;
+  }
+  if (toks.length !== 1 || a.k !== 'num') return null;
+  if (type === 'length') return lengthPx(a.v, a.unit, env);
+  if (type === 'resolution') {
+    const dppx = getOwn(DPPX, a.unit);
+    return dppx != null ? a.v * dppx : null;
+  }
+  return a.unit === '' && Number.isInteger(a.v) ? a.v : null;
+}
+
+/** Equal within a relative tolerance; an infinite value equals only itself. */
+function close(a: number, b: number): boolean {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return a === b;
+  return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+}
+
+function compare(a: number, op: string, b: number): boolean {
+  switch (op) {
+    case '=': return close(a, b);
+    case '<': return a < b && !close(a, b);
+    case '<=': return a < b || close(a, b);
+    case '>': return a > b && !close(a, b);
+    default: return a > b || close(a, b);
+  }
+}
+
+const FLIP: Readonly<Record<Op, Op>> = { '<': '>', '<=': '>=', '>': '<', '>=': '<=', '=': '=' };
+
+/** One `( … )` feature test. Anything that does not parse as a known feature is unknown. */
+function evaluateFeature(inner: string, env: SvgMediaEnvironment): Tri {
+  const toks = tokenize(inner);
+  if (!toks || toks.length === 0) return null;
+  const first = toks[0];
+
+  if (toks.length === 1) {
+    if (first.k !== 'ident') return null;
+    const f = getOwn(FEATURES, first.v);
+    if (!f) return null;
+    return f.kind === 'range' ? f.get(env) !== 0 : f.get(env) !== f.off;
+  }
+
+  if (first.k === 'ident' && toks[1].k === ':') {
+    const prefix = /^(min|max)-/.exec(first.v)?.[1];
+    const f = getOwn(FEATURES, prefix ? first.v.slice(4) : first.v);
+    if (!f) return null;
+    const rest = toks.slice(2);
+    if (f.kind === 'discrete') {
+      if (prefix || rest.length !== 1 || rest[0].k !== 'ident' || !f.values.includes(rest[0].v)) return null;
+      return f.atLeast ? f.values.indexOf(f.get(env)) >= f.values.indexOf(rest[0].v) : f.get(env) === rest[0].v;
+    }
+    const v = rangeValue(rest, f.type, env);
+    if (v == null) return null;
+    return compare(f.get(env), prefix === 'min' ? '>=' : prefix === 'max' ? '<=' : '=', v);
+  }
+
+  // Level-4 range syntax: `name op v`, `v op name`, or `v1 op name op v2`.
+  const segments: Tok[][] = [[]];
+  const ops: Op[] = [];
+  for (const t of toks) {
+    if (t.k === 'op') { ops.push(t.v); segments.push([]); }
+    else segments[segments.length - 1].push(t);
+  }
+  if (segments.some((s) => s.length === 0)) return null;
+  const featureFor = (s: Tok[]): Feature | undefined =>
+    (s.length === 1 && s[0].k === 'ident' ? getOwn(FEATURES, s[0].v) : undefined);
+
+  if (ops.length === 1) {
+    const [lhs, rhs] = segments;
+    const named = featureFor(lhs) ?? featureFor(rhs);
+    if (!named) return null;
+    if (named.kind !== 'range') return null;
+    const nameFirst = featureFor(lhs) != null;
+    const v = rangeValue(nameFirst ? rhs : lhs, named.type, env);
+    if (v == null) return null;
+    return nameFirst ? compare(named.get(env), ops[0], v) : compare(named.get(env), FLIP[ops[0]], v);
+  }
+  if (ops.length === 2) {
+    const f = featureFor(segments[1]);
+    if (!f || f.kind !== 'range') return null;
+    const lt = ops.every((o) => o === '<' || o === '<=');
+    const gt = ops.every((o) => o === '>' || o === '>=');
+    if (!lt && !gt) return null;
+    const lo = rangeValue(segments[0], f.type, env);
+    const hi = rangeValue(segments[2], f.type, env);
+    if (lo == null || hi == null) return null;
+    const x = f.get(env);
+    return compare(lo, ops[0], x) && compare(x, ops[1], hi);
+  }
+  return null;
+}
+
+const RESERVED_TYPES = new Set(['not', 'and', 'or', 'only', 'layer']);
+const TYPED_QUERY = /^(?:(not|only)\s+)?(-?[a-z_][\w-]*)(?:\s+and\s+([\s\S]+))?$/;
+
+function evaluateQuery(query: string, env: SvgMediaEnvironment): Tri {
+  const leaves = {
+    paren: (inner: string): Tri => evaluateFeature(inner, env),
+    fn: (): Tri => null,
+  };
+  if (/^(?:\(|not\s+\(|-?[a-z_][\w-]*\()/.test(query)) return evaluateCondition(query, leaves);
+  const m = TYPED_QUERY.exec(query);
+  if (!m || RESERVED_TYPES.has(m[2])) throw new ConditionSyntaxError(`invalid media query "${query}"`);
+  const typed = triAnd(m[2] === 'all' || m[2] === env.type, m[3] ? evaluateCondition(m[3], leaves, false) : true);
+  return m[1] === 'not' ? triNot(typed) : typed;
+}
+
+/**
+ * Whether a media query list matches `env`. An empty list matches; a
+ * malformed query in the list is `not all`, leaving its neighbors intact; an
+ * unknown feature or value is unknown, which never matches, even under `not`.
+ */
+export function evaluateMediaQuery(list: string, env: SvgMediaEnvironment): boolean {
+  // A comment is whitespace wherever it sits in the list, as in any CSS.
+  const src = stripComments(list).trim().toLowerCase();
+  if (src === '') return true;
+  return splitTopLevel(src, ',').some((raw) => {
+    const query = raw.trim();
+    if (query === '') return false;
+    try {
+      return evaluateQuery(query, env) === true;
+    } catch (e) {
+      if (e instanceof ConditionSyntaxError) return false;
+      throw e;
+    }
+  });
+}

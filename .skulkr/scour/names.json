@@ -300,7 +300,6 @@
  "stroke_2": "stroke.outline",
  "stroke_3": "stroke.ribbon",
  "stroke_4": "stroke.trim",
- "svg.part1": "svg.animate",
  "svg.part2_1": "svg.groups",
  "svg.part2_2": "svg.paintServers",
  "svg.part2_3": "svg.properties",

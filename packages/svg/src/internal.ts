@@ -10,7 +10,7 @@ export {
 } from './animate/plan';
 export { keysThrough, SAMPLES } from './animate/keysThrough';
 export { trimEdgesOf, trimsByLength } from './animate/trim';
-export { shapePath } from './lowerLeaf';
-export { isNonUniform, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
-export { lerpPathData, pathPartsOf, sameCommands } from './smilPathData';
+export { shapePath } from './read/lowerLeaf';
+export { isNonUniform, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './geometry/paintThroughMatrix';
+export { lerpPathData, pathPartsOf, sameCommands } from './smil/smilPathData';
 export type { GroupReach } from './animate/reach';

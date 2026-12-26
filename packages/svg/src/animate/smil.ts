@@ -4,7 +4,7 @@
  */
 import type { Clip } from '@weasel-js/animator';
 import { escapeAttr } from '@weasel-js/registry';
-import type { SerializeOptions } from '../serializeOptions';
+import type { SerializeOptions } from '../write/serializeOptions';
 import type { SvgNode } from '../types';
 import { numText, smilTimingOf } from './easing';
 import { lerpFor } from './lerpFor';

@@ -361,5 +361,5 @@ Every type the package exports. The `Lottie…` types describe the subset `write
 manifests of `packages/animator` and `packages/svg` for the peers (2026-12-13).
 
 Not yet covered here, and still to be read from the source: how `svgClipBinder` lowers the read tracks onto a
-scene's poses (`packages/svg/src/smilBinder.ts` and its siblings), and how `trimEdgesOf` resolves a stroke's own trim
+scene's poses (`packages/svg/src/binder/smilBinder.ts` and its siblings), and how `trimEdgesOf` resolves a stroke's own trim
 to the fractions the writer rests on (`packages/svg/src/animate/trim.ts`).

@@ -354,4 +354,4 @@ canvasRef.current?.ingest(files);
 
 Not yet covered here, and still to be read from the source: how `materializePaste` and an adapter's
 `commitPaste` build a paste's ops (`packages/editing/src/clipboard/`), what `unpackSvgFiles` makes of an SVG
-file (`packages/svg/src/unpackFiles.ts`), and labkit's palette drop in detail.
+file (`packages/svg/src/unpack/unpackFiles.ts`), and labkit's palette drop in detail.
