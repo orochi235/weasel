@@ -278,7 +278,7 @@ export function useInsertDepSource(
       build,
       peek(bounds, extras, ends) {
         const node = nodeFor(bounds, extras, ends, insertSeqRef.current + 1, true);
-        return node && { data: node.data, pose: node.pose };
+        return node && { kind: 'mark', parent: node.parent, layer: node.layer, pose: node.pose, data: node.data };
       },
       commit(bounds, extras, ends, select): NodeId | null {
         const built = make(bounds, extras, ends);

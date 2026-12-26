@@ -115,6 +115,15 @@ export interface InsertEnds {
   landings?: { start?: unknown; end?: unknown };
 }
 
+/** The node an `insert` dep would make, less its id ({@link InsertDep.peek}). */
+export interface InsertPeek {
+  kind: string;
+  parent: string | null;
+  layer: string;
+  pose: unknown;
+  data: unknown;
+}
+
 /** Adapter dep for `insertAction`. The `extras` carry the active tool's kind
  *  + per-kind geometry. */
 export interface InsertDep {
@@ -149,17 +158,19 @@ export interface InsertDep {
   ): { id: NodeId; ops: Op[]; batch?: SceneBatchOptions; inserted?: () => void } | null;
   /**
    * The node `build` would insert, made the same way and inserting nothing: no
-   * id is minted and nothing counted per insert (the palette's step) advances,
-   * so a live preview can ask on every frame. `pose` is the pose the node would
-   * be stored at. `null` when `build` would decline, or when the insert makes
-   * more than one node. A preview runs the scene's quantize rule over it, so it
-   * shows the shape where the release will land it.
+   * id is minted and nothing counted per insert (the palette's step) advances.
+   * It is the whole node less its id: its `kind`, the `parent` it lands under
+   * (`null` for the top of the tree), its `layer`, the `pose` it would be stored
+   * at, and its `data`. `null` when `build` would decline, or when the insert
+   * makes more than one node. A preview runs the scene's quantize rule over it
+   * and measures it where it lands, so it shows the shape where the release
+   * will put it.
    */
   peek?(
     bounds: Rect,
     extras: InsertExtras,
     ends?: InsertEnds,
-  ): { data: unknown; pose: unknown } | null;
+  ): InsertPeek | null;
   /** The scene layer `commit` puts a node pressed at `at` on (the camera's
    *  world; in a paged scene the page under it decides). An insert on a layer
    *  carrying `parallax` is dragged out in that plane's world, so `bounds`

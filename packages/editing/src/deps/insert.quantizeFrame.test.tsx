@@ -61,4 +61,37 @@ describe('an insert preview under a quantize rule, in a turned container', () =>
     const shown = insertPreviewExtent(ov).bounds;
     for (const k of ['x', 'y', 'width', 'height'] as const) expect(shown[k]).toBeCloseTo(committed[k], 9);
   });
+
+  it('hands a behavior the box the stored grid lands, not the one the drag made', () => {
+    const scene: S = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      doc: { [OUTPUT_GRID_KEY]: GRID },
+      quantize: {
+        stored: ({ pose }, grid, anchor) => ({
+          pose: quantizeSize(pose, Math.floor(pose.width / grid.pitch) * grid.pitch, pose.height, anchor),
+        }),
+      },
+    });
+    const any = scene as unknown as Scene<unknown, string, unknown>;
+    const adapter = { applyOps: (ops: Op[], label?: string) => scene.applyBatch(ops, label ?? 'Insert', sceneMutators(any)) };
+    let reg!: DepRegistry;
+    function Wire() {
+      useInsertDepSource(any, adapter);
+      reg = useDepRegistry();
+      return null;
+    }
+    render(<DepRegistryProvider><Wire /></DepRegistryProvider>);
+    const widths: number[] = [];
+    const guide = { onMove: (_c: unknown, p: { bounds: { width: number } }) => { widths.push(p.bounds.width); return undefined; } };
+    const ctx = (world: { x: number; y: number }): InvocationCtx => ({
+      world, screen: world, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+      deps: { insert: reg.get('insert')!, scene: scene as never },
+    });
+    const invoker = insertAction.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = invoker.start(ctx({ x: 0, y: 0 }), { params: { kind: 'rect' }, behaviors: [guide as never] });
+    handle.onMove!(ctx({ x: 25, y: 10 }));
+    handle.onEnd!(ctx({ x: 25, y: 10 }), 'cancel');
+    expect(widths.at(-1)).toBe(24);
+  });
 });

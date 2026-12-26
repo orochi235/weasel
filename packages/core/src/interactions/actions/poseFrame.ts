@@ -80,6 +80,22 @@ export function poseFrame<TPose>(
  *  composition, read and written through the view's scrolled frames. A source
  *  with no composition stores world poses: `IDENTITY_POSE_COMPOSITION`. */
 export function scenePoseFrame(scene: PoseSource<unknown> & ScrollSource<unknown>, changed?: ReadonlyMap<string, unknown>): PoseFrame<unknown> {
+  const { adapter, pc } = scenePoseReader(scene, changed);
+  return poseFrame(adapter, pc);
+}
+
+/** `local`, a pose stored under `parentId` (`null`: the root frame), in world coordinates as {@link scenePoseFrame}
+ *  reads them: the inverse of its `localUnder`. For a node not in the scene yet, as an insert previews one. */
+export function sceneWorldUnder(scene: PoseSource<unknown> & ScrollSource<unknown>, parentId: NodeId | null, local: unknown): unknown {
+  const { adapter, pc } = scenePoseReader(scene);
+  const frame = parentId === null ? null : frameAtOrAbove(adapter, parentId as string);
+  return frame === null ? local : pc.compose(composeChildFrame(adapter, frame, pc.compose), local);
+}
+
+function scenePoseReader(
+  scene: PoseSource<unknown> & ScrollSource<unknown>,
+  changed?: ReadonlyMap<string, unknown>,
+): { adapter: PoseAdapter<unknown>; pc: PoseComposition<unknown> } {
   const pc = scene.composition ?? (IDENTITY_POSE_COMPOSITION as PoseComposition<unknown>);
   const source = scene;
   const adapter: PoseAdapter<unknown> = viewPoseAdapter(scene, {
@@ -94,7 +110,7 @@ export function scenePoseFrame(scene: PoseSource<unknown> & ScrollSource<unknown
       return node === undefined || definesFrame(node);
     },
   } as PoseAdapter<unknown>);
-  return poseFrame(adapter, pc);
+  return { adapter, pc };
 }
 
 /** Each node's box frame in world, `boxFrameOf` its world pose: where a

@@ -70,7 +70,7 @@ export {
 
 export { translatePoseViaDescriptor, visualBoundsViaDescriptor } from '../core/geometry/poseDescriptor';
 export { resolveSpatialReference } from '../interactions/actions/spatialReference';
-export { sceneBoxFrames, scenePoseFrame, worldPoseOf, worldPoses } from '../interactions/actions/poseFrame';
+export { sceneBoxFrames, scenePoseFrame, sceneWorldUnder, worldPoseOf, worldPoses } from '../interactions/actions/poseFrame';
 export { undeclaredMagnifications, createUnitFrameLookup, type UndeclaredMagnification } from '../interactions/actions/magnification';
 export { moveNodes, moveNodesOps, MOVE_NODES_REQUIRES } from '../interactions/actions/moveNodes';
 export type { PoseFrame, PoseReading } from '../interactions/actions/poseFrame';

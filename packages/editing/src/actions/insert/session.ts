@@ -1,5 +1,5 @@
 import type { BindingOptions, DragSample, InvocationCtx } from '@weasel-js/routing';
-import { operandMethods, SNAP_ANGLE_STEP, snapMods } from '@weasel-js/core/engine';
+import { operandMethods, poseDescriptorOf, SNAP_ANGLE_STEP, snapMods, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { OperandsDep, InsertGestureContext, InsertBehavior, InsertPoint, InsertDep, CommitSelection, PlaneMap } from '@weasel-js/core/engine';
 import { resolveParams } from '@weasel-js/routing';
 import type { InsertParams, Op, NodeId, Scene } from '@weasel-js/core';
@@ -41,6 +41,8 @@ export interface InsertSession {
   readonly selection: OperandsDep | undefined;
   /** How the camera's world maps into the one the drag is measured in (`InsertEnds.plane`), read now. */
   readonly plane: () => PlaneMap | null;
+  /** What measures the node where it lands (`insertLanding`). */
+  readonly descriptor: PoseDescriptor<unknown>;
 }
 
 /** The point that picks an insert's container (`InsertEnds.site`), and the
@@ -132,6 +134,7 @@ export function beginInsert(
     applyOps: ctx.deps.applyOps,
     selection,
     plane: readers.plane,
+    descriptor: poseDescriptorOf(ctx.deps.poseDescriptor),
   };
   const frame: InsertFrame = {
     pointer: { x: ctx.world.x, y: ctx.world.y },

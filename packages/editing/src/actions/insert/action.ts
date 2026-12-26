@@ -2,7 +2,7 @@ import type { Action, DragSample, InvocationCtx, OngoingOverlay } from '@weasel-
 import { defineAction, resolveParams } from '@weasel-js/routing';
 import type { ModSpec } from '@weasel-js/gestures';
 import { shapeKindInfo, runBehaviorCancel, inPlane, insertLayer, copiesWithin, scenePaintedPoseOf } from '@weasel-js/core';
-import { SNAP_ROLE_MODS, SNAP_ROLES, poseDescriptorOf } from '@weasel-js/core/engine';
+import { SNAP_ROLE_MODS, SNAP_ROLES } from '@weasel-js/core/engine';
 import { cancelQuietly } from '../../cancelQuietly';
 import { acceptFrame, releaseMoved } from '../endRun';
 import { closeInsert, commitInsert } from './commit';
@@ -11,7 +11,7 @@ import type { InsertLiveGesture } from './live';
 import { insertParams } from './params';
 import { beginInsert, viewPlaneOf } from './session';
 import { insertKind, insertShape } from './shape';
-import { insertLanding } from './lands';
+import { landedBounds } from './lands';
 import type { InsertPoint } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
@@ -106,10 +106,7 @@ export const insertAction: Action = inPlane(defineAction({
           const parent = session.place.parent();
           // Each container makes its copies in its own plane, carried here into the one the insert is drawn in.
           const copies = scene ? copiesWithin(scene, parent, scenePaintedPoseOf(scene), planeLookup) : [];
-          const plane = session.plane();
-          const lands = scene && insertLanding(
-            scene, session.dep, bounds, extras, plane ? { ...ends, plane } : ends, parent, poseDescriptorOf(ctx.deps.poseDescriptor),
-          );
+          const { lands } = landedBounds(session, { bounds, extras, ends });
           return {
             kind: 'insertPreview',
             shape: extras.kind,

@@ -28,7 +28,10 @@ function rig() {
   const site = (at?: { x: number; y: number }) => insertSite(scene as never, { at, into, canDropInto });
   const insert: InsertDep = {
     commit: (_bounds, _extras, ends) => { landed.push(site(ends?.site).parent); return 'n' as NodeId; },
-    peek: (bounds, _extras, ends) => ({ data: {}, pose: site(ends?.site).local({ ...bounds }) }),
+    peek: (bounds, _extras, ends) => {
+      const at = site(ends?.site);
+      return { kind: 'mark', parent: at.parent, layer: at.layer, data: {}, pose: at.local({ ...bounds }) };
+    },
   };
   const begun: SnapBegin[] = [];
   const inner = sessionDep(scene as never, []);

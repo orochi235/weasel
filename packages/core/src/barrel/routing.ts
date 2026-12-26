@@ -121,6 +121,7 @@ export type {
   IngestionDep,
   InsertDep,
   InsertEnds,
+  InsertPeek,
   InsertIntoDep,
   CommitSelection,
   PathSymmetryDep,

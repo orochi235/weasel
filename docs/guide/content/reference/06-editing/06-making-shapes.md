@@ -157,8 +157,11 @@ on the way (a 3D host casting it onto a plane):
 
 While the gesture is open, `overlay()` answers `{ kind: 'insertPreview', shape, bounds, extras, anchorPoint }`,
 built by the same function the commit uses, so the two cannot disagree. `anchorPoint` is the press, a dot for a
-radial shape (no vertex sits there) and for center mode. `lands` is added when the scene's quantize rule would
-store the node elsewhere than the box (the dep's `peek` is asked, and the preview is fitted to where it lands);
+radial shape (no vertex sits there) and for center mode. `lands` is added when the node would land elsewhere than
+the shape the drag made: the dep's `peek` is asked for the whole node, the scene's quantize rule run over it, its
+pose taken to world through its parent as shown, and measured by the descriptor its kind picks; the preview is
+fitted to where it lands, and each behavior is handed that box. It is asked only when something can move the node:
+a stored grid, or a page with the pasteboard off;
 `copies`, when the container it lands in draws its content again under other transforms. A kind whose
 `SHAPE_KINDS` entry has `insertPreview: false` (the pen) previews nothing; a kind outside the table previews as
 the outline of its box.
@@ -210,7 +213,7 @@ keys, so any of them may be down at the press.
 |---|---|
 | `commit(bounds, extras, ends?, select?)` | Makes the node and applies it as one undo entry, with the selection change `select` names. Answers the new id, or `null` when it declines. `ends` is absent when no gesture made the box (a pen path, ingested content). |
 | `build?(bounds, extras, ends?)` | What `commit` would apply, unapplied: `{ id, ops, batch?, inserted? }`, for a caller with more to put in the same undo step. The caller applies the ops inside `scene.batch(label, apply, batch)` when `batch` is set, then calls `inserted`. Without it, such a caller declines. |
-| `peek?(bounds, extras, ends?)` | The `{ data, pose }` `build` would insert, minting no id and counting nothing, so a preview may ask every frame. `null` when `build` would decline or the insert makes more than one node. |
+| `peek?(bounds, extras, ends?)` | The node `build` would insert less its id (`InsertPeek`: `kind`, `parent`, `layer`, `pose`, `data`), minting no id and counting nothing. `null` when `build` would decline or the insert makes more than one node. |
 | `layer?()` | The scene layer `commit` puts the node on. |
 
 The `insertInto` dep (`InsertIntoDep`, `{ get(): string | null }`) names the container new nodes go into, read
@@ -264,7 +267,7 @@ An `InsertNodeFactory` is `(bounds, extras) => InsertedNode | null` for one kind
 
 - **A factory replaces the kit for its kind**, data and all: the dep adds no paint, fill rule, or `minSize` to
   what it answers. A factory for a new kind adds a kind the kit does not build.
-- **It is also asked on every preview frame**, through `peek`, so it must not count or mint anything.
+- **It is also asked on preview frames**, through `peek`, so it must not count or mint anything.
 - **`InsertNodeFactories`** maps kind to factory; a kit kind's entry is typed for that kind's extras
   (`KitInsertKind`: `rect`, `line`, `pencil`, and the rest of the kit's kinds), and any other kind's entry is
   typed for the extras its `InsertExtrasByKind` declaration gives it.

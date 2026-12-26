@@ -1,7 +1,8 @@
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf } from '@weasel-js/core';
 import { resolveParams } from '@weasel-js/routing';
-import { insertPreviewExtent, snapMods } from '@weasel-js/core/engine';
+import { snapMods } from '@weasel-js/core/engine';
+import { landedBounds } from './lands';
 import type { GestureReaders } from '@weasel-js/core';
 import type { InsertPoint } from '@weasel-js/core/engine';
 import type { InsertLiveGesture } from './live';
@@ -20,7 +21,7 @@ const offset = (from: InsertPoint, to: InsertPoint): InsertPoint => ({ x: to.x -
  * handed; one none of them claims is snapped again about the start they left.
  */
 function shapeEndpoints(
-  session: Pick<InsertSession, 'opts' | 'snap' | 'behaviors' | 'gestureCtx'>,
+  session: Pick<InsertSession, 'opts' | 'snap' | 'behaviors' | 'gestureCtx' | 'place' | 'scene' | 'dep' | 'descriptor' | 'plane'>,
   readers: GestureReaders,
   raw: Pick<InsertFrame, 'pointer' | 'altHeld' | 'points'>,
   moveCtx: Pick<InvocationCtx, 'modifiers' | 'screen' | 'roles'>,
@@ -51,8 +52,9 @@ function shapeEndpoints(
     let shapedEnd = false;
     for (const b of session.behaviors) {
       // The extent the preview draws and the commit stores, which a radial shape's drag box is not.
-      const { bounds: box, extras } = insertShape(resolved, { shaped: { start, current }, altHeld: raw.altHeld }, raw.points, userRotation);
-      const { bounds } = insertPreviewExtent({ shape: extras.kind, bounds: box, extras });
+      // Measured where the dep would store it, so a behavior lining something up sees the box the commit makes.
+      const shape = insertShape(resolved, { shaped: { start, current }, altHeld: raw.altHeld }, raw.points, userRotation, undefined, session.place.site);
+      const { bounds } = landedBounds(session, shape);
       const r = b.onMove?.(gctx, { start, current, bounds, pose: bounds });
       if (!r) continue;
       if (r.start && !startHeld) start = r.start;
