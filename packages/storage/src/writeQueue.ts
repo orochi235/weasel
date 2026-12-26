@@ -117,15 +117,13 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
     answers.check();
   }
 
-  async function sendClosing(batch: Batch, attempt: Attempt): Promise<void> {
-    if (batch.length > 0 && !stopped()) await deliver(batch, attempt);
+  function sendClosing(batch: Batch, attempt: Attempt): void {
+    if (batch.length > 0 && !stopped()) void deliver(batch, attempt);
     else {
       if (batch.length > 0) loss.lose();
       for (const [name] of batch) state.release(name);
       end(attempt);
     }
-    // Nothing queued is sent from here on: what is left only says that its record did not land.
-    for (const entry of queued.values()) entry.value = undefined;
   }
 
   function retry(): void {
@@ -165,8 +163,10 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
       stopRetrying();
       const wanted = state.owned();
       const batch = writable() ? take() : [];
+      // Nothing left queued is ever sent: it only says that its record did not land.
+      for (const entry of queued.values()) entry.value = undefined;
       const attempt: Attempt = { ended: false };
-      closingSend.hold(() => void sendClosing(batch, attempt));
+      closingSend.hold(() => sendClosing(batch, attempt));
       return loss.answered(answers.after(wanted, attempt));
     },
     discard: () => {
@@ -248,11 +248,12 @@ function createWriter(
     return 'trying again';
   };
   /** Put a write that did not land back in the queue, unless one queued or sent since is newer, and stands. One that
-   *  fails once the cache is closing is never sent again, but stays queued so the cache still says it did not land. */
+   *  fails once the cache is closing is never sent again, but stays queued, without its value, so the cache still
+   *  says it did not land. */
   const keep = (name: string, entry: PendingWrite): void => {
     if (queued.has(name) || inFlight.get(name)?.newest !== entry) return;
     if (stopped()) lost();
-    else queued.set(name, entry);
+    else queued.set(name, closed() ? { value: undefined, revision: entry.revision } : entry);
   };
   return {
     warnAgain: () => {
