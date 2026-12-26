@@ -112,4 +112,21 @@ describe('conflictingConstraints', () => {
     ];
     expect(conflictingConstraints([P(0, 0), P(10, 0)], constraints)).toEqual([1, 2, 3]);
   });
+
+  it('finds no conflict where a solve stops at a stationary point that a restart gets past', () => {
+    const equal: PathConstraint[] = [
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'fixed', anchor: 1 },
+      { kind: 'equalLength', segments: [[0, 2], [1, 2]] },
+    ];
+    expect(conflictingConstraints([P(0, 0), P(100, 0), P(150, 0)], equal)).toEqual([]);
+    const opened: PathConstraint[] = [
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'fixed', anchor: 2 },
+      { kind: 'fixed', anchor: 3 },
+      { kind: 'length', segment: [0, 1], length: 100 },
+      { kind: 'perpendicular', segments: [[0, 1], [2, 3]] },
+    ];
+    expect(conflictingConstraints([P(0, 0), P(0, 0), P(50, 0), P(60, 10)], opened)).toEqual([]);
+  });
 });
