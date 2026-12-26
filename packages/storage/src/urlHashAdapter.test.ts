@@ -10,6 +10,9 @@ const stops: (() => void)[] = [];
 /** The events of the navigations made so far, still to be delivered, as a browser queues them. */
 let queued: HashChangeEvent[] = [];
 
+/** Longer than an event of a navigation already made can take to come. */
+const allHeard = (): Promise<void> => new Promise((r) => setTimeout(r, 300));
+
 /** Navigate as a link does: the URL changes at once, and its `hashchange` waits for {@link deliver}. */
 function go(hash: string): void {
   const oldURL = window.location.href;
@@ -102,6 +105,71 @@ describe('an edit over an anchor, made before the navigations to it are heard', 
   });
 });
 
+describe('an edit over an anchor, whatever the fragment it replaced or the events still to come', () => {
+  it('writes the records left once an event names more than it knew of', async () => {
+    go(fragment({ a: 2, b: 2 }));
+    go('section');
+    await urlHashAdapter.delete('a');
+    expect(window.location.hash).toBe('#section');
+    deliver();
+    expect(await held()).toEqual({ b: 2 });
+    expect(window.location.hash).toBe(`#${fragment({ b: 2 })}`);
+  });
+
+  it('puts the anchor back once an event says no record is left', async () => {
+    await urlHashAdapter.set('b', 2);
+    go(fragment({ a: 1 }));
+    go('section');
+    await urlHashAdapter.delete('a');
+    expect(window.location.hash).toBe(`#${fragment({ b: 2 })}`);
+    deliver();
+    expect(await held()).toEqual({});
+    expect(window.location.hash).toBe('#section');
+  });
+
+  it('keeps the linked records when the adapter is first used between the navigation and its event', async () => {
+    const { createUrlHashRecords } = await import('./urlHashRecords');
+    go(fragment({ a: 1, b: 2 }));
+    go('section');
+    const fresh = createUrlHashRecords(() => {});
+    fresh.edit('c', '3');
+    deliver();
+    expect(Object.fromEntries(fresh.read())).toEqual({ a: '1', b: '2', c: '3' });
+  });
+
+  it('is settled once no event has come, so a later link replaces it', async () => {
+    go('section');
+    deliver();
+    await urlHashAdapter.set('c', 3);
+    await allHeard();
+    window.history.replaceState(null, '', '#other');
+    go(fragment({ d: 4 }));
+    go('end');
+    deliver();
+    expect(await held()).toEqual({ d: 4 });
+  });
+
+  it('goes over records put in the URL without an event, which only the next event names', async () => {
+    window.history.pushState(null, '', `#${fragment({ d: 4 })}`);
+    go('end');
+    await urlHashAdapter.set('e', 5);
+    deliver();
+    expect(await held()).toEqual({ d: 4, e: 5 });
+  });
+
+  it('is not made again after a change to the query, which sends no event', async () => {
+    window.history.replaceState(null, '', `?q=1${window.location.hash}`);
+    await urlHashAdapter.set('c', 3);
+    await allHeard();
+    go(fragment({ d: 4 }));
+    go('end');
+    deliver();
+    expect(await held()).toEqual({ d: 4 });
+    expect(window.location.search).toBe('?q=1');
+    window.history.replaceState(null, '', window.location.pathname);
+  });
+});
+
 it('warns again about a lossy value written after a link dropped the record', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   await urlHashAdapter.set('at', new Date(0));
@@ -154,5 +222,29 @@ describe('a fragment write the browser ignores', () => {
     expect(await held()).toEqual({ a: 1 });
     await urlHashAdapter.set('b', 2);
     expect(await held()).toEqual({ a: 1, b: 2 });
+  });
+
+  it('keeps the records of an event it could not write, and writes them when the browser takes one again', async () => {
+    vi.useFakeTimers();
+    try {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const heard = hear();
+      go(fragment({ a: 1, b: 2 }));
+      go('section');
+      await urlHashAdapter.set('c', 3);
+      const replace = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+      deliver();
+      expect(await held()).toEqual({ a: 1, b: 2, c: 3 });
+      expect(heard).toEqual([['b', 2]]);
+      expect(window.location.hash).toBe(`#${fragment({ a: 1, c: 3 })}`);
+      vi.advanceTimersByTime(2000);
+      expect(warn).toHaveBeenCalledTimes(1);
+      replace.mockRestore();
+      vi.advanceTimersByTime(5000);
+      expect(window.location.hash).toBe(`#${fragment({ a: 1, b: 2, c: 3 })}`);
+      expect(await held()).toEqual({ a: 1, b: 2, c: 3 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

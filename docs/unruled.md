@@ -15,6 +15,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   it again is reported as an uncaught error and skipped: the record keeps what storage held with the writes before the
   edit, and that is written in place of the partial value queued. Failing the read was the alternative; every retry
   would meet the same throw (`storage` D131).
+- 2026-12-26 (the ruling's direction, scour fix 2039): URL fragment storage treats every edit as one the events of
+  earlier navigations may still change, for 250 ms after its fragment was first seen; an event later than that is an
+  ordinary navigation. A timer with no delay was the alternative, but nothing promises it runs after a `hashchange`
+  already queued (`storage` D126, D127).
+- 2026-12-26 (the ruling's direction, scour fix 2039): when the browser refuses to write records that a `hashchange`
+  changed, URL fragment storage keeps them, tells its subscribers, warns once, and tries again at the next edit, the
+  next event, and on a backoff from 1 s to 30 s. An edit the browser refuses still rejects and changes nothing
+  (`storage` D136).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 
