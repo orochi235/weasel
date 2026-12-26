@@ -68,7 +68,7 @@ it('holds the width it shows to the frame, and leaves the preference as it was',
 
 it.each([700, 420])('keeps the dispatch log and the panels in reach in a short frame %ipx wide', async (width) => {
   const { view, app, stage, seam, panels } = await inFrame(width, 300);
-  const log = view.getByRole('list', { name: 'Dispatches' });
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
   expect(stage.clientHeight).toBe(320);
   expect(log.clientHeight).toBeGreaterThanOrEqual(96);
   app.scrollTop = app.scrollHeight;

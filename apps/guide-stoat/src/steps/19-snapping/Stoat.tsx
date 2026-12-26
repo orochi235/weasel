@@ -28,7 +28,7 @@ import { GROUP_BORDER } from '../18-picking/drawBox';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 import { BoxColorSlider } from '../18-picking/BoxColorSlider';
 import { addBox, canAddBox } from '../18-picking/edits';
-import { DispatchLog } from '../14-drags/DispatchLog';
+import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from '../17-presets/menus';
@@ -279,6 +279,7 @@ function StoatEditor() {
             >
               {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
               <KeymapHint className="stoat-keymap" />
+              <WatchTrace />
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {/* --8<-- [start:rulers] */}
@@ -308,7 +309,9 @@ function StoatEditor() {
                 defaultView={OVERVIEW_FIT}
                 layers={{ page: { layer: pageLayer, before: 'grid' } }}
                 yoke={yoke}
-              />
+              >
+                <WatchTrace />
+              </SceneCanvas>
             </div>
           </SidebarPanel>
           <SidebarPanel title="Boxes">

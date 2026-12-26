@@ -54,7 +54,7 @@ it('takes a click on a connection handle whatever modifiers are held, and links 
   const warn = vi.spyOn(console, 'warn');
   const { view, canvas, entries } = await withStart();
   const before = entries();
-  const log = view.getByRole('list', { name: 'Dispatches' });
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
   for (const [mods, name] of [[{ shiftKey: true }, 'shift'], [{ ctrlKey: true }, 'ctrl'], [{ altKey: true }, 'alt']] as const) {
     pointer(canvas, 'pointerdown', ON_HANDLE, mods);
     pointer(canvas, 'pointerup', ON_HANDLE, mods);
