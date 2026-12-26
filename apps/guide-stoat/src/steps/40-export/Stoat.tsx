@@ -43,7 +43,7 @@ import { useRulers } from '../35-forge/rulers';
 import { listedOf } from '../36-large/SelectionList';
 import { listSelectable } from '../36-large/listReach';
 import { DOCKS, OVERVIEW } from '../31-themes/shell';
-import { FrameReadout, READOUT_DEBUG } from './FrameReadout';
+import { FrameReadout, READOUT_DEBUG } from '../36-large/FrameReadout';
 import { SESSION_NODE_LIMIT } from './large';
 import { StencilPalette } from '../36-large/StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
