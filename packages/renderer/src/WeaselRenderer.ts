@@ -195,6 +195,7 @@ export class WeaselRenderer {
    *  now, and a tile holder sees `tiles.generation` move without waiting for a restore WebGPU never sends. */
   private onContextLost(): void {
     this.res.contextLost();
+    this.programs.contextLost();
     this.releasePools();
   }
 
@@ -205,9 +206,9 @@ export class WeaselRenderer {
     // the next group with effects.
     this.releasePools();
     try {
-      this.res.restore(this.imageMinification);
+      this.res.restore();
     } finally {
-      if (!this.res.isLost) this.programs.restore();
+      if (!this.res.isLost && !this.disposed) this.programs.restore();
     }
   }
 

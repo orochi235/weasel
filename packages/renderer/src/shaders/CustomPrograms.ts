@@ -212,6 +212,13 @@ export class CustomPrograms {
     return this.registry.get(id) ?? null;
   }
 
+  /** Forget every program a lost context took with it, deleting none. What each was built from is kept, for `restore`. */
+  contextLost(): void {
+    for (const { program } of this.pending.values()) this.gpu.holdInTrial?.(program, null);
+    this.pending.clear();
+    this.registry.clear();
+  }
+
   /** Compile every program again on a restored context. A re-registered source
    *  that fails falls back to the one the program was drawing with, as it did
    *  before the loss. One with neither is dropped, not left holding the lost
@@ -219,23 +226,21 @@ export class CustomPrograms {
    *  again, as the loss may be why it failed. */
   restore(): void {
     this.epoch++;
-    for (const id of [...this.pending.keys()]) this.discardPending(id);
+    this.contextLost();
     this.declined.clear();
-    for (const id of [...this.registry.keys()]) {
+    for (const [id, drawn] of [...this.sources]) {
       const src = getProgramSource(id);
-      const drawn = this.sources.get(id);
       try {
         if (!src) throw new Error('its source is no longer registered');
         this.registry.set(id, compileCustomProgram(this.gpu, id, src));
         this.sources.set(id, src);
       } catch (e) {
-        if (src && drawn && drawn !== src && this.restoreDrawn(id, drawn)) {
+        if (src && drawn !== src && this.restoreDrawn(id, drawn)) {
           this.declined.set(id, src);
           console.error(`weasel: failed to recompile re-registered program "${id}" after context restore; `
             + 'still drawing the previous one:', e);
           continue;
         }
-        this.registry.delete(id);
         this.sources.delete(id);
         if (src) this.declined.set(id, src);
         console.error(`weasel: failed to recompile program "${id}" after context restore:`, e);
