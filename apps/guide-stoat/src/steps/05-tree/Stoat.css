@@ -56,3 +56,19 @@
   overflow-y: auto;
   contain: size;
 }
+
+/* A body too narrow for the canvas, the seam, and the narrowest sidebar puts the panels under the canvas, as wide as
+   the body and as tall as what they hold. The canvas keeps its size, and a frame narrower than it scrolls. */
+.stoat-body[data-stacked] {
+  display: block;
+}
+
+.stoat-body[data-stacked] .stoat-seam {
+  display: none;
+}
+
+.stoat-body[data-stacked] .stoat-side {
+  width: 100%;
+  margin-block-start: var(--wzl-space-2);
+  contain: none;
+}

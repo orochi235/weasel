@@ -19,6 +19,7 @@ import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGr
 import { PageCaption } from '../03-view/PageCaption';
 import { TreePanel } from './TreePanel';
 import { CANVAS, PAGE } from '../03-view/page';
+import { SIDE, sideFitIn } from '../05-tree/sideFit';
 import '../05-tree/Stoat.css';
 
 /** How far the view may pan: the page with 200 world units around it. */
@@ -41,16 +42,6 @@ const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 /** A line every 20 world units and a darker one every 100, drawn on the page and nowhere else. */
 const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => PAGE });
-
-/** How narrow and how wide the sidebar may be dragged, in CSS pixels, and the width of the seam that drags it. */
-const SIDE = { min: 200, max: 480, seam: 5 };
-
-/** The widest the sidebar may be in a body `bodyWidth` wide: what the canvas and the seam leave, within `SIDE`. A body
- *  not measured yet, at 0, leaves it at its own maximum. */
-function sideMaxIn(bodyWidth: number): number {
-  if (bodyWidth === 0) return SIDE.max;
-  return Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - CANVAS.width - SIDE.seam));
-}
 
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
@@ -98,8 +89,8 @@ function StoatEditor() {
   // The sidebar's width, which the seam beside it sets. The frame may show less of it than was asked for.
   const [side, setSide] = useState(260);
   const body = useRef<HTMLDivElement>(null);
-  const sideMax = sideMaxIn(useElementSize(body).width);
-  const sideWidth = Math.min(side, sideMax);
+  const sideFit = sideFitIn(useElementSize(body).width);
+  const sideWidth = Math.min(side, sideFit.max);
   // --8<-- [start:edit-bar]
   // How many undo entries the scene holds, and the latest one's label. Chapter 7 steps through them.
   const steps = scene.historyIndex();
@@ -123,7 +114,7 @@ function StoatEditor() {
         </Bar.Readout>
       </Bar>
       {/* --8<-- [end:edit-bar] */}
-      <div className="stoat-body" ref={body}>
+      <div className="stoat-body" ref={body} data-stacked={sideFit.stacked || undefined}>
         <div className="stoat-stage">
           <SceneCanvas
             ref={setCanvas}
@@ -141,7 +132,7 @@ function StoatEditor() {
           <PageCaption canvas={canvas} page={PAGE} />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideFit.max} onInput={setSide} aria-label="Resize panels" />
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Paint order">
             <TreePanel scene={scene} />

@@ -222,7 +222,10 @@ The panel sits in a `Sidebar`, inside a `SidebarPanel` that titles it, and the s
 sidebar is a `ResizeHandle`. The handle owns no size. Stoat holds the width in state and hands it to the sidebar
 as a CSS custom property, which `Stoat.css` reads. It measures the body with `useElementSize` and shows no more of
 that width than the frame leaves beside the canvas, so the seam stays under the pointer and a narrower frame pulls
-the sidebar in. A reload forgets the width until Chapter 20 gives Stoat
+the sidebar in. `sideFitIn`, in `sideFit.ts`, does that sum, and when the frame cannot hold the canvas, the seam, and
+the narrowest sidebar side by side, it answers `stacked`: Stoat marks the body `data-stacked`, and `Stoat.css` puts the
+panels under the canvas at the body's full width with no seam. The canvas keeps its size, so a frame narrower than
+the canvas still scrolls. A reload forgets the width until Chapter 20 gives Stoat
 preferences to keep it in.
 
 `useScene` renders Stoat again on every change to the scene, so the panel follows a layer edit or an undo
