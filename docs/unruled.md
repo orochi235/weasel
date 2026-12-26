@@ -16,6 +16,15 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   command palette stops using it as identity: its enabled and tag maps key by the entry object, and its rows and picked
   row by `paletteRowKey`, which names a plain action apart from a variant (`ui.components.part2_2` D55).
 
+## Audit scour fix 1959 (2026-12-26): marker heads as commands
+
+- 2026-12-26 (the ruling's direction, scour fix 1959): `markerDrawCommands` and `placedMarkerCommands` take a
+  `ResolvedCommandStroke`, the stroke `resolveStrokeLengths` returns beside its spaces, so a marker `size: { px }` can
+  no longer reach them unresolved and be drawn as that many world units; p-touch's `drawsOnlyHeads` resolves its
+  stroke against the draw state's transform first. Resolving inside the helpers was the alternative, but they have no
+  transform to resolve against. `markerPlacements` in `@weasel-js/stroke` keeps its signature
+  (`renderer.part1_5` D4).
+
 ## Audit scour fix 1904 (2026-12-25): forge's font globals and accessibility sweep
 
 - 2026-12-25 (the ruling's direction, scour fix 1904): forge's Font globals set the story scope's own font tokens and

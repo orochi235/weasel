@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { cachedMarkerHeads } from './cache/markerCommandCache';
 import { markerDrawCommands, placedMarkerCommands } from './markerCommands';
+import { resolveStrokeLengths, type ResolvedCommandStroke } from './strokeLengths';
 import { markerHeads, markerPlacementMap, markerPlacements, markerReach, markerShape, strokeMetricOf, type StrokeSpaces } from '@weasel-js/stroke';
 import { registerMarker, type MarkerEntry } from '@weasel-js/stroke';
 import { PATH_Z, PATH_M, PATH_L, boundsOfPath, flatSubpaths, pathFromD, resolveCorners, transformPath, withCorner, type PolygonPath } from '@weasel-js/geom';
@@ -13,7 +14,7 @@ const LINE: PolygonPath = {
   fillRule: 'nonzero',
 };
 const PAINT = { kind: 'solid', color: '#f00' } as const;
-const BASE: CommandStroke = { paint: PAINT, width: 2 };
+const BASE: ResolvedCommandStroke = { paint: PAINT, width: 2 };
 
 function expectPath(command: ReturnType<typeof markerDrawCommands>[number]) {
   expect(command.kind).toBe('path');
@@ -75,12 +76,23 @@ describe('markerDrawCommands', () => {
       path: () => pathFromD('M0 0L-2 1L-2 -1Z') as PolygonPath,
     });
     try {
-      const unpainted: CommandStroke = { width: 2, markerEnd: 'app:thin' };
+      const unpainted: ResolvedCommandStroke = { width: 2, markerEnd: 'app:thin' };
       expect(placedMarkerCommands(LINE, unpainted, 2, undefined, {}, 'own')).toEqual([]);
       expect(markerDrawCommands(LINE, { ...BASE, markerEnd: 'app:thin' }, 2, undefined)).toEqual([]);
     } finally {
       dispose();
     }
+  });
+
+  it('sizes a head given on screen by the transform resolveStrokeLengths resolved it against', () => {
+    const zoom3 = new Float32Array([3, 0, 0, 0, 3, 0, 0, 0, 1]);
+    const raw: CommandStroke = { ...BASE, markerEnd: { key: 'dot', size: { px: 12 } } };
+    const { cmd, spaces } = resolveStrokeLengths(zoom3, { kind: 'path', path: LINE, stroke: raw }, { quantize: false });
+    const [onScreen] = markerDrawCommands(LINE, cmd.stroke, 2, undefined, spaces);
+    const [inWorld] = markerDrawCommands(LINE, { ...BASE, markerEnd: { key: 'dot', size: 4 } }, 2, undefined);
+    expect(boundsOfPath(expectPath(onScreen).path)).toEqual(boundsOfPath(expectPath(inWorld).path));
+    // @ts-expect-error an unresolved `{ px }` size has no transform to resolve against here
+    markerDrawCommands(LINE, raw, 2, undefined);
   });
 
   it('emits fill and outline together when an entry declares both', () => {
@@ -277,7 +289,7 @@ describe('a rounded head sized on screen', () => {
     try {
       const { metric, scale } = strokeMetricOf(sx, 0, 0, sy);
       const spaces: StrokeSpaces = metric ? { end: { metric, pxPerUnit: scale } } : {};
-      const stroke: CommandStroke = { ...BASE, markerEnd: 'app:rounded' };
+      const stroke: ResolvedCommandStroke = { ...BASE, markerEnd: 'app:rounded' };
       const [at] = markerPlacements(LINE, stroke, 2, undefined, spaces);
       const drawn = transformPath(resolveCorners(markerShape(at.entry, at.size, stroke) as PolygonPath), markerPlacementMap(at));
       const outline = (p: PolygonPath) => flatSubpaths(resolveCorners(p), 0.001).closed[0];

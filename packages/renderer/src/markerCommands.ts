@@ -15,6 +15,7 @@ import {
 } from '@weasel-js/stroke';
 import type { GroupDrawCommand, PathDrawCommand } from './DrawCommand';
 import { commandPaint } from './patterns/commandPaint';
+import type { ResolvedCommandStroke } from './strokeLengths';
 
 /** A marker's own paint is resolved against its head's box, as a node's is
  *  against the node's. `null` for a paint that failed to resolve, a tile that
@@ -84,11 +85,11 @@ function drawsFor(
   }];
 }
 
-/** Every marker command for `path` under `stroke`; A head `spaces` puts in a
- *  screen space is built there, as `resolveStrokeLengths` reports the spaces for a `{ px }` size. */
+/** Every marker command for `path` under `stroke`, the stroke `resolveStrokeLengths` returns with `spaces`, so a
+ *  `{ px }` size is already a number; a head `spaces` puts in a screen space is built there. */
 export function markerDrawCommands(
   path: Path,
-  stroke: CommandStroke,
+  stroke: ResolvedCommandStroke,
   strokeWidth: number,
   flattenTolerance: number | undefined,
   spaces: StrokeSpaces = {},
@@ -100,13 +101,14 @@ export function markerDrawCommands(
  * Every marker head for `path` under `stroke` as the renderer draws it. A draw in a head's own paint is
  * the head's shape at its anchor in a group that places it, so that paint, resolved against the unplaced
  * shape, turns with the head; a draw in the line's paint is the placed shape, its paint left in the
- * line's frame. `strokeWidth` is the already resolved width; one with nothing to draw has no heads
+ * line's frame. `stroke` is the one `resolveStrokeLengths` returns beside `spaces`, so a `{ px }` marker
+ * size has been resolved against the transform; `strokeWidth` is its width, one with nothing to draw has no heads
  * either. `paints: 'own'` leaves out the draws in the line's paint, which `strokeToPath` holds
  * under `markers: 'line'`.
  */
 export function placedMarkerCommands(
   path: Path,
-  stroke: CommandStroke,
+  stroke: ResolvedCommandStroke,
   strokeWidth: number,
   flattenTolerance: number | undefined,
   spaces: StrokeSpaces = {},

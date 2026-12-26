@@ -3,8 +3,8 @@
  * returns undefined for a command it cannot state exactly, and the writer rasterizes that one.
  */
 import { mat3, PATH_CMD_LENGTHS, PATH_L, PATH_M, type PolygonPath, maxOf, minOf } from '@weasel-js/geom';
-import { placedMarkerCommands, type PathDrawCommand, type TextDrawCommand } from '@weasel-js/renderer';
-import { hasMarker, resolveScreenLength } from '@weasel-js/paint';
+import { placedMarkerCommands, resolveStrokeLengths, type PathDrawCommand, type TextDrawCommand } from '@weasel-js/renderer';
+import { hasMarker } from '@weasel-js/paint';
 import { lossesOf } from '@weasel-js/registry';
 import { DEFAULT_TEXT_STYLE, paragraphDirection } from '@weasel-js/text';
 import type { ArrowStyle, HorizontalAlignment, LabelObject, LineObject, RectObject, TextObject, VerticalAlignment } from 'bil-lbx';
@@ -14,18 +14,18 @@ import { axisMap, fillColor, mitersAt, plainStroke, uniformScale, type DrawState
 const NO_PEN = { style: 'NULL' as const };
 const NO_BRUSH = { style: 'NULL' as const };
 
-/** Whether `cmd`'s stroke paints no line and still draws heads, each in a paint of its own. */
-function drawsOnlyHeads({ path, stroke }: PathDrawCommand, scale: number): boolean {
-  if (!stroke || stroke.paint !== undefined || !hasMarker(stroke)) return false;
-  const width = resolveScreenLength(stroke.width ?? 1, scale);
-  return placedMarkerCommands(path, stroke, width, undefined, {}, 'own').length > 0;
+/** Whether `cmd`'s stroke paints no line and still draws heads, each in a paint of its own, as drawn under `transform`. */
+function drawsOnlyHeads({ path, stroke: raw }: PathDrawCommand, transform: DrawState['transform']): boolean {
+  if (!raw || raw.paint !== undefined || !hasMarker(raw)) return false;
+  const { cmd: { stroke }, spaces } = resolveStrokeLengths(transform, { kind: 'path', path, stroke: raw }, { quantize: false });
+  return placedMarkerCommands(path, stroke, stroke.width ?? 1, undefined, spaces, 'own').length > 0;
 }
 
 /** An axis-aligned rect path, filled and stroked in solid colors, as a `draw:rect`. `[]` draws nothing. */
 export function rectObject(cmd: PathDrawCommand, state: DrawState): RectObject[] | undefined {
   if (cmd.path.kind !== 'rect' || cmd.vertexColors) return undefined;
   const map = axisMap(state.transform);
-  if (!map || drawsOnlyHeads(cmd, map.sx)) return undefined;
+  if (!map || drawsOnlyHeads(cmd, state.transform)) return undefined;
   const fill = fillColor(cmd.fill, state.alpha);
   if (fill === undefined) return undefined;
   const scale = cmd.stroke?.paint === undefined ? map.sx : uniformScale(map);

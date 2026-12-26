@@ -317,7 +317,10 @@ three turn a node's paint into a command's, against `box`, the rect the node is 
 ## Marker heads as commands
 
 The renderer draws a path command's marker heads itself, from its stroke. These return the same heads as
-commands. A head whose fill and outline both resolve to no paint is dropped.
+commands. A head whose fill and outline both resolve to no paint is dropped. Both take the stroke
+`resolveStrokeLengths(transform, cmd)` returns, a `ResolvedCommandStroke`, with its `spaces` and its width as
+`strokeWidth`: a marker `size: { px }` has to be resolved against the transform it is drawn under, which these
+functions do not have, so an unresolved one is a type error.
 
 | Function | Returns |
 |---|---|
