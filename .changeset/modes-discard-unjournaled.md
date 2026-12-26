@@ -1,5 +1,5 @@
 ---
-'@weasel-js/modes': patch
+'@weasel-js/modes': major
 ---
 
 Discarding an unjournaled soft mode puts the document, the selection, and the history back as they stood at entry
