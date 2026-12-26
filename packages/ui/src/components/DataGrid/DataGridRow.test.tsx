@@ -162,7 +162,32 @@ describe('DataGridRow detail', () => {
       />,
     );
     expect(container.querySelectorAll('tbody tr[data-detail-of]')).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: 'Hide details' })[0]).not.toHaveAttribute('aria-controls');
+    const alpha = screen.getByText('Alpha').closest('tr')!;
+    const disclosure = alpha.querySelector('button')!;
+    expect(disclosure).not.toHaveAttribute('aria-controls');
+    // What it reports follows the detail row that is there, not the expanded set.
+    expect(disclosure).toHaveAccessibleName('Show details');
+    expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    expect(alpha).not.toHaveAttribute('data-expanded');
+  });
+
+  it('reports a row expanded once its detail arrives, and closed while an opened row has none', () => {
+    const columns = [{ id: 'name', header: 'Name' }];
+    const grid = (ready: boolean) => (
+      <DataGrid<Row>
+        rows={ROWS} columns={columns} rowExpandable={() => true} defaultExpandedIds={['a']}
+        renderDetail={(r) => (ready ? <span>detail {r.id}</span> : null)}
+      />
+    );
+    const { rerender } = render(grid(false));
+    const alpha = () => screen.getByText('Alpha').closest('tr')!;
+    expect(alpha().querySelector('button')).toHaveAttribute('aria-expanded', 'false');
+    expect(alpha()).not.toHaveAttribute('data-expanded');
+    rerender(grid(true));
+    expect(alpha().querySelector('button')).toHaveAttribute('aria-expanded', 'true');
+    expect(alpha().querySelector('button')).toHaveAccessibleName('Hide details');
+    expect(alpha()).toHaveAttribute('data-expanded', 'true');
+    expect(screen.getByText('detail a')).toBeInTheDocument();
   });
 
   it('links the disclosure to its detail row when the row id is cut mid-surrogate pair', () => {

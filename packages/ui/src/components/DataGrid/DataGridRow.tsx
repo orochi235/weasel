@@ -68,8 +68,9 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
   // What React draws as nothing, so `cond && <X/>` opens no empty row.
   const draws = content != null && typeof content !== 'boolean' && content !== '';
   const expandable = detail?.expandable ?? draws;
-  const isExpanded = expandable && !!detail?.expanded;
-  const hasDetail = isExpanded && draws;
+  // Open is what the row reports, and only a detail row that is there makes it so: an expanded row whose detail draws
+  // nothing says "Show details", as a press then still toggles it.
+  const hasDetail = expandable && !!detail?.expanded && draws;
   const pressToggles = props.pressExpands && expandable;
   const activates = props.clickable || pressToggles;
   const press = hold.disabled || !activates ? undefined : () => {
@@ -89,7 +90,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
     <>
       <tr
         className={rowCls || undefined}
-        data-expanded={isExpanded || undefined}
+        data-expanded={hasDetail || undefined}
         tabIndex={activates ? (hold.access.reachable ? 0 : -1) : undefined}
         {...(activates ? hold.focus : {})}
         onClick={press ? (e) => { if (!e.defaultPrevented && !fromControl(e)) press(); } : undefined}
@@ -112,10 +113,10 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
           <td className={s.detailCell}>
             {expandable && (
               <Disclosure
-                open={isExpanded}
+                open={hasDetail}
                 disabled={hold.disabled}
                 onOpenChange={detail.onToggle}
-                label={isExpanded ? 'Hide details' : 'Show details'}
+                label={hasDetail ? 'Hide details' : 'Show details'}
                 aria-controls={hasDetail ? detail.id : undefined}
               />
             )}
