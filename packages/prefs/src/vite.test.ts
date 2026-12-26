@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, createServer, defaultClientConditions, type Rolldown, type UserConfig, type ViteDevServer } from 'vite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { weaselPrefsCss } from './vite';
 
 const BUILD = join(import.meta.dirname, '../../prefs-kernel/src/build.ts');
@@ -91,6 +91,47 @@ describe('weaselPrefsCss', () => {
       writeFileSync(file, look(7));
     }
     expect(await load()).toContain('--gap: 7px;');
+  });
+
+  it.each([
+    ['saving', 'change', 'export const GAP = ;'],
+    ['creating', 'add', undefined],
+  ] as const)('reloads the page on %s the helper that failed its first sheet, and only until the sheet loads', async (how, event, broken) => {
+    const helper = join(root, `${how}Look.ts`);
+    if (broken !== undefined) writeFileSync(helper, broken);
+    writeFileSync(join(root, `${how}Prefs.ts`), [
+      `import { pref } from ${JSON.stringify(BUILD)};`,
+      `import { GAP } from './${how}Look';`,
+      `export const SCHEMA = pref.group('Prefs', { gap: pref.number('Gap', GAP) });`,
+    ].join('\n'));
+    const dev = await createServer({
+      root,
+      configFile: false,
+      plugins: [weaselPrefsCss({ schemas: { [`./${how}Prefs.ts`]: 'SCHEMA' } })],
+      server: { middlewareMode: true, ws: false },
+      appType: 'custom',
+      optimizeDeps: { noDiscovery: true },
+      logLevel: 'silent',
+    });
+    try {
+      const sheet = '\0virtual:weasel-prefs.css';
+      const send = vi.spyOn(dev.environments.client.hot, 'send');
+      const reloads = () => (send.mock.calls as unknown as [{ type?: string }][]).filter(([payload]) => payload.type === 'full-reload').length;
+      await expect(dev.transformRequest(sheet)).rejects.toThrow();
+      writeFileSync(helper, look(8));
+      dev.watcher.emit(event, helper);
+      await expect.poll(reloads, FOLLOWS).toBeGreaterThan(0);
+      expect((await dev.transformRequest(sheet))?.code).toContain('--gap: 8;');
+
+      send.mockClear();
+      writeFileSync(helper, look(9));
+      dev.watcher.emit('change', helper);
+      await expect.poll(() => send.mock.calls.length, FOLLOWS).toBeGreaterThan(0);
+      expect(reloads()).toBe(0);
+      expect((await dev.transformRequest(sheet))?.code).toContain('--gap: 9;');
+    } finally {
+      await dev.close();
+    }
   });
 
   it('emits the sheet as a CSS asset in a build', async () => {

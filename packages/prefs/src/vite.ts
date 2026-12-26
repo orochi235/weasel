@@ -37,6 +37,7 @@ export function weaselPrefsCss(options: WeaselPrefsCssOptions): Plugin {
   let config: ResolvedConfig;
   let sheet: Sheet | null = null;
   let files = new Set<string>();
+  let failed = false;
 
   const start = (): Sheet => {
     const read = new Set<string>();
@@ -54,6 +55,7 @@ export function weaselPrefsCss(options: WeaselPrefsCssOptions): Plugin {
       config = resolved;
       sheet = null;
       files = new Set();
+      failed = false;
     },
     resolveId(id) {
       return id === ID ? RESOLVED : undefined;
@@ -67,18 +69,26 @@ export function weaselPrefsCss(options: WeaselPrefsCssOptions): Plugin {
           // A file it read changed while it built: build again rather than serve and keep the earlier value.
           if (sheet !== pending) continue;
           watch(this, pending.read);
+          failed = false;
           return css;
         } catch (error) {
           if (sheet !== pending) continue;
           sheet = null;
           // Watch what it read before it failed, so fixing it rebuilds the sheet.
           watch(this, pending.read);
+          failed = true;
           throw error;
         }
       }
     },
     watchChange(id) {
       if (files.has(id) || sheet?.read.has(id)) sheet = null;
+    },
+    // Vite ties the schema's files to the sheet only once it has loaded, and a page whose import of it failed never ran:
+    // without a reload, one stays in error after the fix. A file created may be the one an import did not find.
+    hotUpdate({ file, type }) {
+      if (!failed || this.environment.name !== 'client') return;
+      if (type === 'create' || files.has(file)) this.environment.hot.send({ type: 'full-reload' });
     },
   };
 }
