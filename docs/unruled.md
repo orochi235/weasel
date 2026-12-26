@@ -9529,3 +9529,8 @@ Calls the lanes made without a ruling:
   own start (`BusState.rampFrom`, `rampStart`, set by `setGain` from the level the previous ramp had reached, heard or
   not), not from the fader, which a mute or another bus's solo holds at 0. Voices and buses share one helper,
   `rampedValue` (`packages/audio/src/ramp.ts`). A second gain node as the audibility gate was the alternative.
+- 2026-12-26 (the ruling's direction, renderer.api D52): an id frame keeps the shader programs the last `render` drew
+  with when asked (`RenderIdsOptions.drawnPrograms`), skipping the program refresh (pending replacements and the source
+  scan) while still compiling a program never built. Core's `useIdReaders` asks on both readers, so a canvas pick
+  answers the frame on screen; `renderIds` without it still draws as `render` would now. Dropping the refresh for every
+  id frame was the alternative.

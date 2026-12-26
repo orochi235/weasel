@@ -180,6 +180,7 @@ multisampled, which would average an id at every edge.
 | `rect` | the whole drawing | The part to read, in CSS pixels, covering every device pixel it touches. Only commands that can reach it are drawn, so a small rect is a cheap frame. |
 | `minAlpha` | `1 / 255` | The least alpha, 0 to 1, a fragment claims its pixel with. For opaque paint at full group opacity, 0.5 approximates pixel-center coverage. Paint and group opacity also affect fragment alpha. Outside 0..1 throws a `RangeError`. |
 | `exclude` | none | Groups whose `pickId` is in this set are left out, children and all. |
+| `drawnPrograms` | `false` | Draw with the shader programs the last `render` drew with, not a source re-registered since. Reading the ids of the frame on screen wants it; core's canvas reads set it. |
 | `screen` | | As `RenderOptions.screen`. |
 
 The `IdBuffer` it returns is `{ x, y, width, height, data }`: its top-left in device pixels from the drawing's

@@ -29,6 +29,8 @@ it('reads the ids of a tiled layer\'s nodes', async () => {
   const read = JSON.stringify(renderIds.mock.calls[0]![0]);
   expect(read).toContain('"pickId"');
   expect(read).not.toContain('"kind":"tile"');
+  // With the programs that frame was painted with, not a shader re-registered since.
+  expect(renderIds.mock.calls[0]![2]).toMatchObject({ drawnPrograms: true });
 });
 
 it('reads the frame on the canvas: an edit since the last paint is painted before its ids are read', async () => {

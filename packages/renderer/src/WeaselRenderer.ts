@@ -333,7 +333,7 @@ export class WeaselRenderer {
   private idFrame(commands: DrawCommand[], viewMatrix: GlMat3 | undefined, opts: RenderIdsOptions, sync: boolean): IdBuffer | Promise<IdBuffer> {
     if (this.disposed || this.isContextLost()) return { x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) };
     const device = this.deviceRect();
-    this.beginFrame();
+    this.beginFrame(opts.drawnPrograms !== true);
     const gpu = this.gpu;
     gpu.beginFrame();
     const res = this.res;
@@ -356,10 +356,11 @@ export class WeaselRenderer {
     }
   }
 
-  /** What every frame does before it draws: see `startFrame`. */
-  private beginFrame(): void {
+  /** What every frame does before it draws: see `startFrame`. `refreshPrograms` false keeps the programs the last
+   *  frame drew with. */
+  private beginFrame(refreshPrograms = true): void {
     resetBakeBudget(this.bakeBudget);
-    startFrame(this.res, this.programs, this.groupState);
+    startFrame(this.res, this.programs, this.groupState, refreshPrograms);
   }
 
   /** The draw context of one frame; `target` says where it draws. */
