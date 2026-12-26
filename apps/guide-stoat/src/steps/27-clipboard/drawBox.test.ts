@@ -23,6 +23,8 @@ function frontOver(role: 'box' | 'lane', frontFill: Fill) {
   scene.add({ id: FRONT, kind: 'mark', layer: 'boxes', pose: { x: 100, y: 100, width: 120, height: 80 }, data: of(frontFill, role) });
   return (x: number, y: number) => pickWalk<RectPose>(scenePickSource(scene), {
     hits: (node, pose) => shapeCoversPoint(node as never, pose, x, y, { shapes, scale: SCALE, tolerance: 4 / SCALE }),
+    // No node here is clipped.
+    clipAdmits: () => true,
   }).at(-1);
 }
 
