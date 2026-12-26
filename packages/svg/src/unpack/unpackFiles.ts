@@ -9,7 +9,9 @@ import {
   arrivalBounds, dwarn, insertLayerOf, registeredPathEffects, type IngestCtx, type MinSize, type Op, type PoseComposition, type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
+import type { Scale2 } from '@weasel-js/geom';
 import { draftBounds } from './draftBounds';
+import { fitScale } from './draftFit';
 import { settleDrafts } from './draftSettle';
 import type { SvgDraftPose } from './draftPose';
 import { lockedSpecIds, specsOfSettled, type SvgDraftSpecsOptions } from './draftSpecs';
@@ -53,6 +55,12 @@ function scaledFrame({ edge, shadow }: SceneFrameFields, scale: number): SceneFr
   };
 }
 
+/** How many CSS px a world unit spans along each axis, whichever way the axis runs. */
+function viewScaleOf(ctx: IngestCtx): Scale2 {
+  const { x, y } = ctx.worldPerPx?.() ?? { x: 1, y: 1 };
+  return { x: Math.abs(1 / x), y: Math.abs(1 / y) };
+}
+
 /** `drafts` under one group at `pose`, where they have more than one root. */
 function wrapRoots(drafts: readonly SvgSceneDraft[], pose: RectPose, mintId: () => string): readonly SvgSceneDraft[] {
   if (drafts.filter((d) => d.parentId === null).length < 2) return drafts;
@@ -70,7 +78,8 @@ function wrapRoots(drafts: readonly SvgSceneDraft[], pose: RectPose, mintId: () 
  * Each file is fit-clamped to 90% of the visible viewport and centered on the
  * drop point (or the viewport center), with later files cascading by a fixed
  * offset. What it draws is what is fitted: strokes count, a live path effect counts as the scene derives it, and what it hides, clips away,
- * or paints in nothing that shows does not, unless that is everything. A multi-root file is wrapped in one container so it arrives as a
+ * or paints in nothing that shows does not, unless that is everything. A length in screen pixels
+ * is counted at the size it has once placed. A multi-root file is wrapped in one container so it arrives as a
  * single selectable unit. Content the file hides arrives hidden
  * (`SceneNode.hidden`) rather than being left out, and a node it wrote locked
  * arrives locked. A file that fails to parse, parses to nothing, or cannot be
@@ -96,15 +105,14 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
       }
 
       // Fit-clamp and center on all a file draws. Pose-only: the painter rebases stored geometry into the pose box.
-      const { poses, drawn: union } = draftBounds({ drafts: kept, live }, ctx.scene, pathEffects);
-      const drafts = wrapRoots(kept, poses, () => ctx.scene.mintId());
+      const bounds = draftBounds({ drafts: kept, live }, ctx.scene, pathEffects);
+      const drafts = wrapRoots(kept, bounds.poses, () => ctx.scene.mintId());
 
       const view = ctx.viewportWorldRect();
-      const scale = Math.min(
-        1,
-        union.width > 0 ? (view.width * VIEWPORT_FIT) / union.width : 1,
-        union.height > 0 ? (view.height * VIEWPORT_FIT) / union.height : 1,
-      );
+      const zoom = viewScaleOf(ctx);
+      const drawnAt = (s: number): RectPose => bounds.drawnAt({ x: zoom.x * s, y: zoom.y * s });
+      const scale = fitScale(drawnAt, { width: view.width * VIEWPORT_FIT, height: view.height * VIEWPORT_FIT });
+      const union = drawnAt(scale);
       const box = arrivalBounds(ctx, { width: union.width * scale, height: union.height * scale }, index);
       const place = (p: SvgDraftPose): SvgDraftPose => ({
         ...p,

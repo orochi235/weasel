@@ -12,11 +12,11 @@ import { effectAttrs } from '../meta/sceneMetaEffect';
 const VIEW = { x: 0, y: 0, width: 800, height: 600 };
 
 /** Drop a file of each of `bodies` into an empty scene whose viewport is `view`. */
-async function drop(bodies: string | string[], view: RectPose = VIEW): Promise<{ scene: DocScene; at: (label: string) => RectPose; batches: number }> {
+async function drop(bodies: string | string[], view: RectPose = VIEW, perPx = { x: 1, y: 1 }): Promise<{ scene: DocScene; at: (label: string) => RectPose; batches: number }> {
   const scene = docScene();
   let batches = 0;
   const ctx = {
-    point: null, viewportWorldRect: () => view, scene,
+    point: null, viewportWorldRect: () => view, worldPerPx: () => perPx, scene,
     applyOps: (ops: Op[], label: string) => { batches++; scene.batch(label, () => applyOpsTo(sceneToAdapter(scene), ops)); },
   } as unknown as IngestCtx;
   await unpackSvgFiles([bodies].flat().map((body) =>
@@ -34,9 +34,9 @@ const SQUARE = `<rect ${named('seen')} width="100" height="100"/>`;
 const CENTERED = { x: 350, y: 250, width: 100, height: 100 };
 
 /** The box of everything `scene` draws. */
-function drawn(scene: DocScene): RectPose {
+function drawn(scene: DocScene, scale = 1): RectPose {
   const view = { get: (id: NodeId) => scene.get(id), childrenOf: (id: NodeId) => scene.childrenOf(id), layers: scene.layers, shapes: nodeShapesOf(scene) };
-  const boxes = contentBoxes(view as never, (id) => scene.get(id)?.pose);
+  const boxes = contentBoxes(view as never, worldPoses(scene), { scale });
   return sceneContentBounds(scene, boxes.boxOf)!;
 }
 
@@ -118,6 +118,37 @@ describe('fitting a dropped SVG', () => {
     const { at } = await drop('<clipPath id="c"><rect width="100" height="100"/></clipPath>'
       + `<g wzs:role="mark">${SQUARE}<g clip-path="url(#c)"><rect width="10" height="10"/></g><g><rect x="300" width="100" height="100"/></g></g>`);
     expect(at('seen')).toMatchObject({ x: 200, y: 250, width: 100, height: 100 });
+  });
+});
+
+describe('fitting a stroke that keeps its width on screen', () => {
+  const pinned = (width: number, stroke: number): string =>
+    `<path ${named('line')} d="M0 0H${width}" stroke="#000" stroke-width="${stroke}" vector-effect="non-scaling-stroke"/>`;
+  /** A line `width` long above a `side`-square, whose stroke is `stroke` px. */
+  const file = (width: number, stroke: number, side: number): string => `${pinned(width, stroke)}<rect y="${side}" width="${side}" height="${side}"/>`;
+
+  it.each([[0.25, 1], [1, 1], [4, 1], [0.25, -1], [4, -1]])('centers and fits it at zoom %d, y running %d', async (zoom, up) => {
+    const view = { x: 0, y: 0, width: 800 / zoom, height: 600 / zoom };
+    for (const [width, stroke, shrinks] of [[100 / zoom, 40, false], [9000 / zoom, 300, true]] as const) {
+      const { scene, at } = await drop(file(width, stroke, 100 / zoom), view, { x: 1 / zoom, y: up / zoom });
+      const box = drawn(scene, zoom);
+      expect(box.x + box.width / 2).toBeCloseTo(view.width / 2, 1);
+      expect(box.y + box.height / 2).toBeCloseTo(view.height / 2, 1);
+      expect(at('line').width < width * 0.999).toBe(shrinks);
+      if (shrinks) expect(box.width).toBeCloseTo(view.width * 0.9, 0);
+    }
+  });
+
+  it('shrinks no further than makes room for the stroke', async () => {
+    // Half of the stroke's 200 px is above the rect, which leaves 440 of the view's 540 for it.
+    const { scene, at } = await drop(`${pinned(10, 200)}<rect ${named('tall')} width="10" height="1000"/>`);
+    expect(drawn(scene).height).toBeCloseTo(540, 0);
+    expect(at('tall').height).toBeCloseTo(440, 0);
+  });
+
+  it('fits the geometry alone where the stroke is wider than the view', async () => {
+    const { at } = await drop(`${pinned(10, 5000)}<rect ${named('tall')} width="10" height="1000"/>`);
+    expect(at('tall').height).toBeCloseTo(540, 0);
   });
 });
 

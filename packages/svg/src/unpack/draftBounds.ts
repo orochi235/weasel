@@ -3,7 +3,7 @@ import {
   contentBoxes, derivedDepOf, IDENTITY_POSE_COMPOSITION, INHERIT, nodeShapesOf, pathEffectNode, sceneContentBounds, unionAabb,
   type DerivedDep, type NodeId, type NodeShapes, type Path, type PathEffectDerivations, type RectPose, type Scene, type SceneNode,
 } from '@weasel-js/core';
-import { boundsOfPath } from '@weasel-js/geom';
+import { boundsOfPath, type Scale2 } from '@weasel-js/geom';
 import { drawsInk, strokeShows } from './draftInk';
 import type { SettledDrafts } from './draftSettle';
 import type { SvgKitLeafData } from '../export/fromKit';
@@ -85,20 +85,24 @@ function sourceIn(view: DraftView, scene: object, id: NodeId): DerivedDep<unknow
   return dep && Object.create(dep, { scene: { value: scene }, ...(path ? { path: { value: path } } : {}) }) as DerivedDep<unknown>;
 }
 
-/** What a file's drafts cover. */
+/** What a file's drafts cover, in the file's own units. */
 export interface DraftBounds {
   /** The union of the roots' own poses, as any container's pose is of its children's. */
   readonly poses: RectPose;
-  /** The box of what they draw: strokes counted, and what is hidden, transparent, or cut away by a clip not. {@link poses} where nothing
-   *  is drawn. */
-  readonly drawn: RectPose;
+  /** The box of what they draw in a view at `scale` pixels to the unit, which a `{ px }` length is resolved at: strokes
+   *  counted, and what is hidden, transparent, or cut away by a clip not. {@link poses} where nothing is drawn. */
+  drawnAt(scale: number | Scale2): RectPose;
 }
 
 /** Measures `settled`, one draft or more, whose live effects derive through `pathEffects`, as `scene`'s painters draw them. */
 export function draftBounds(settled: SettledDrafts<unknown>, scene: object, pathEffects: PathEffectDerivations | null): DraftBounds {
   const view = draftScene(settled, scene, pathEffects);
   const poses = unionAabb(view.roots.map((id) => view.get(id)!.pose as RectPose))!;
-  const boxes = contentBoxes(view, (id) => view.get(id)?.pose);
-  const drawn = sceneContentBounds(view, boxes.boxOf, undefined, { ownBoxOf: boxes.ownBoxOf, childrenBoxOf: boxes.childrenBoxOf });
-  return { poses, drawn: drawn ?? poses };
+  return {
+    poses,
+    drawnAt(scale) {
+      const { boxOf, ownBoxOf, childrenBoxOf } = contentBoxes(view, (id) => view.get(id)?.pose, { scale });
+      return sceneContentBounds(view, boxOf, undefined, { ownBoxOf, childrenBoxOf, scale }) ?? poses;
+    },
+  };
 }
