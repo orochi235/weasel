@@ -1,4 +1,4 @@
-import { followerHome, type FeaturePreset, type RectPose, type Scene, type Stroke } from '@weasel-js/core';
+import type { FeaturePreset, RectPose, Scene, Stroke } from '@weasel-js/core';
 import {
   commitEdgeToScene, createDiagramEdgeEndsContribution, createDiagramPortsContribution, createEditEdgeLabelAction,
   defaultCanConnect, diagramEdgeOf, editEdgeLabelBinding, sceneParticipants, useAvoidRouting, type CanConnect,
@@ -25,19 +25,16 @@ export function canConnectIn(scene: DiagramScene): CanConnect {
   return (from, to, moving) => {
     const verdict = defaultCanConnect(from, to, moving);
     if (verdict !== true) return verdict;
-    // A connector is kept where its two boxes' page is, so its siblings there are the ones to look through.
-    const ends = [from.nodeId, to.nodeId];
-    const home = followerHome(scene, { dependsOn: ends });
     // A connector joins these two boxes when its ends are this pair, in either order. A loop is the pair of one box
-    // with itself, so a connector from that box to another does not count as one.
+    // with itself, so a connector from that box to another does not count as one. What joins two boxes is the
+    // connector's `dependsOn`, not where it is kept: grouping a connector moves it into the group, so every node is
+    // looked through.
     const joins = (deps: readonly unknown[]) => deps.length === 2 && (
       (deps[0] === from.nodeId && deps[1] === to.nodeId) || (deps[0] === to.nodeId && deps[1] === from.nodeId)
     );
-    const joined = (home === null ? scene.roots : scene.childrenOf(home)).some((id) => {
-      const node = scene.get(id);
-      const deps = node?.dependsOn;
-      return node !== undefined && id !== moving?.edge && diagramEdgeOf(node) !== null
-        && Array.isArray(deps) && joins(deps);
+    const joined = [...scene.nodes.values()].some((node) => {
+      const deps = node.dependsOn;
+      return node.id !== moving?.edge && Array.isArray(deps) && joins(deps) && diagramEdgeOf(node) !== null;
     });
     return joined ? { refuse: 'These boxes are already connected' } : true;
   };
