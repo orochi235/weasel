@@ -12,6 +12,12 @@ const fill = (css: string, attrs = ''): string | null => {
   return ownProp(doc.getElementById('r')!, 'fill');
 };
 
+const keyframeNames = (css: string): string[] => {
+  const names: string[] = [];
+  parseStylesheet(css, 0, { onKeyframes: (name) => names.push(name) });
+  return names;
+};
+
 describe('stylesheet scanning', () => {
   it('reads an escaped semicolon or comma as part of its selector', () => {
     expect(fill('.a\\;b { fill: #f00 }', 'class="a;b"')).toBe('#f00');
@@ -57,6 +63,12 @@ describe('stylesheet tokens', () => {
     expect(parseDeclarations('font-family: Rock\\!important')).toEqual([{ prop: 'font-family', value: 'Rock\\!important', important: false }]);
   });
 
+  it('drops only the declaration whose string a newline cuts off', () => {
+    expect(fill('rect { font-family: "broken\n; fill: #f00 } circle { fill: #00f }')).toBe('#f00');
+    expect(keyframeNames('@keyframes "a\n { from { x: 1px } }')).toEqual([]);
+    expect(parseDeclarations('font-family: "a;b\n; fill: red')).toEqual([{ prop: 'fill', value: 'red', important: false }]);
+  });
+
   it('ends a prelude only outside url() and brackets', () => {
     const warnings: string[] = [];
     parseStylesheet(
@@ -82,6 +94,7 @@ describe('layer names', () => {
 
   it('opens an anonymous layer where its prelude is only a comment', () => {
     expect(fill('@layer /* vendor */ { rect { fill: #f00 } }')).toBe('#f00');
+    expect(fill('@layer a /* 1 */ , b /* 2 */ ; @layer b { rect { fill: #f00 } } @layer a { rect { fill: #00f } }')).toBe('#f00');
     expect(fill('rect { fill: #f00 } @layer /* vendor */ { rect { fill: #00f } }')).toBe('#f00');
   });
 

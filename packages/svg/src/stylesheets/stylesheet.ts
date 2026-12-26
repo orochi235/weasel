@@ -119,7 +119,7 @@ function layerSegments(name: string): string[] | null {
 function preludeOf(text: string): { name: string | null; rest: string } | null {
   for (const t of cssTokens(text)) {
     if (t.kind === 'space') continue;
-    return t.kind === 'at' ? { name: t.value.toLowerCase(), rest: text.slice(t.end).trim() } : { name: null, rest: text };
+    return t.kind === 'at' ? { name: t.value.toLowerCase(), rest: text.slice(t.end) } : { name: null, rest: text };
   }
   return null;
 }
@@ -190,7 +190,7 @@ function readBlock(text: string, from: number, to: number, layer: string, readin
     if (keyframes) ctx.onKeyframes?.(keyframes.value, stripComments(src.slice(from, to)), layer);
   } else if (name === 'container') {
     const outer = state.containers;
-    state.containers = [...(outer ?? []), stripComments(rest)];
+    state.containers = [...(outer ?? []), stripComments(rest).trim()];
     parseRuleList(reading, from, to, layer);
     state.containers = outer;
   } else if (conditionHolds(name, stripComments(rest), ctx)) {

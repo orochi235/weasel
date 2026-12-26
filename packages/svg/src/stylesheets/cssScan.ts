@@ -42,7 +42,8 @@ export function selectorText(s: string): string {
       continue;
     }
     const text = s.slice(t.start, t.end);
-    if (parted && last !== '' && tokenAt(last + text, 0)!.end !== last.length) out += '/**/';
+    const spaces = t.kind === 'space' && last.trim() === '';
+    if (parted && last !== '' && !spaces && tokenAt(last + text, 0)!.end !== last.length) out += '/**/';
     out += text;
     last = text;
     parted = false;
@@ -61,7 +62,7 @@ export function splitTopLevel(s: string, sep: string, dropBlocks = false): strin
   let t = tokenAt(s, 0);
   while (t) {
     let end = t.end;
-    if (t.kind !== 'string' && t.kind !== 'url' && t.kind !== 'comment') {
+    if (t.kind !== 'string' && t.kind !== 'bad-string' && t.kind !== 'url' && t.kind !== 'comment') {
       for (let i = t.start; i < t.end; i = s[i] === '\\' ? escapeEnd(s, i) : i + 1) {
         if (s[i] !== sep) continue;
         parts.push(s.slice(start, i));
@@ -110,15 +111,23 @@ function priorityAt(value: string): number | null {
   return isDelim(bang, '!') && word?.kind === 'ident' && word.value.toLowerCase() === 'important' ? bang.start : null;
 }
 
+/** Whether a newline cuts off a string in `value`, which makes the declaration invalid. */
+function hasBadString(value: string): boolean {
+  if (!/["']/.test(value) || !/[\n\r\f]/.test(value)) return false;
+  for (const t of cssTokens(value)) if (t.kind === 'bad-string') return true;
+  return false;
+}
+
 /** Parse one `prop: value [!important]`, or null when it is malformed. */
 export function parseDeclaration(text: string): Declaration | null {
   const colon = text.indexOf(':');
   if (colon < 0) return null;
   const prop = cssUnescape(text.slice(0, colon).trim()).toLowerCase();
   if (!PROP_NAME.test(prop)) return null;
-  const written = text.slice(colon + 1).trim();
+  const written = text.slice(colon + 1);
+  if (hasBadString(written)) return null;
   const priority = priorityAt(written);
-  const value = priority === null ? written : written.slice(0, priority).trim();
+  const value = (priority === null ? written : written.slice(0, priority)).trim();
   if (!value) return null;
   return { prop, value, important: priority !== null };
 }
