@@ -361,6 +361,7 @@ describe('ResizeHandle in a right-to-left row', () => {
     const { handle, onInput } = inRow('rtl', { orientation: 'horizontal', invert: true });
     fireEvent.pointerDown(handle, { button: 0, clientY: 500 });
     fireEvent.pointerMove(handle, { clientY: 460 });
+    fireEvent.pointerUp(handle, { clientY: 460 });
     expect(onInput).toHaveBeenLastCalledWith(300);
     fireEvent.keyDown(handle, { key: 'ArrowUp' });
     expect(onInput).toHaveBeenLastCalledWith(261);
