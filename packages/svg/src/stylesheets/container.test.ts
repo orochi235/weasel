@@ -70,6 +70,19 @@ describe('@container against the root <svg>', () => {
     expect(fillOf('@container (hover: none) { rect { fill: red } }')).toEqual(BLACK);
   });
 
+  it('refuses a media type, and a feature that is not of its size, however the query wraps it', () => {
+    for (const query of ['not print', 'screen', '(not (scripting: enabled))', '(device-width > 1px)', '(width > 1px) or (hover: none)']) {
+      expect([query, fillOf(`@container ${query} { rect { fill: red } }`)]).toEqual([query, BLACK]);
+    }
+    expect(fillOf('@container (width > 1px) or style(--color: red) { rect { fill: red } }')).toEqual(RED);
+  });
+
+  it('takes em, rem, and ex of the root\'s font size', () => {
+    const root = 'container-type: size; font-size: 20px';
+    expect(fillOf('@container (min-width: 24em) { rect { fill: red } }', root)).toEqual(BLACK);
+    expect(fillOf('@container (width = 20em) and (width = 20rem) and (width = 40ex) { rect { fill: red } }', root)).toEqual(RED);
+  });
+
   it('nests with the other conditional rules and keeps the cascade order', () => {
     expect(fillOf('@media screen { @container (min-width: 1px) { rect { fill: red } } }')).toEqual(RED);
     expect(fillOf('@container (min-width: 1px) { @media print { rect { fill: red } } }')).toEqual(BLACK);
@@ -89,5 +102,13 @@ describe('@container against the root <svg>', () => {
     expect(fillOf('@container side (width > 10px), card (width > 10px) { rect { fill: red } }', root)).toEqual(RED);
     expect(fillOf('@container (width > 900px), (height = 200px) { rect { fill: red } }')).toEqual(RED);
     expect(fillOf('@container card (width > 10px), side (width > 900px) { rect { fill: red } }', root)).toEqual(BLACK);
+  });
+
+  it('holds for a name alone, and not for an empty query', () => {
+    const root = 'container: side / size';
+    expect(fillOf('@container side { rect { fill: red } }', root)).toEqual(RED);
+    expect(fillOf('@container card { rect { fill: red } }', root)).toEqual(BLACK);
+    expect(fillOf('@container { rect { fill: red } }', root)).toEqual(BLACK);
+    expect(fillOf('@container (width > 900px), { rect { fill: red } }', root)).toEqual(BLACK);
   });
 });

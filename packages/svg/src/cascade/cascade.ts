@@ -118,11 +118,11 @@ export const rootFontSizeOf = (doc: Document): number => documentSheet(doc).root
  * root `<svg>` has a box a static parse knows the size of, so it is the one
  * query container, and the root itself has none above it to be queried.
  */
-function containersHold(el: Element, containers: readonly string[], media: SvgMediaEnvironment): boolean {
+function containersHold(el: Element, containers: readonly string[], { media, rootFontSize }: BoundSheet): boolean {
   const root = el.ownerDocument?.documentElement;
   if (!root || el === root) return false;
   const declared = cascaded(root);
-  const container = queryContainerOf((prop) => declared.get(prop), media);
+  const container = queryContainerOf((prop) => declared.get(prop), media, rootFontSize);
   return containers.every((prelude) => containerQueryHolds(prelude, container));
 }
 
@@ -193,7 +193,7 @@ const cascadeOf = createPart((el: Element): Cascade => cascadeWith(el, el.ownerD
 /** What `el` sets under `sheet`'s rules. */
 function cascadeWith(el: Element, sheet: BoundSheet | null): Cascade {
   const matched = (sheet ? sheet.rules : []).filter((r) => matches(el, r.selector)
-    && (!r.containers || containersHold(el, r.containers, sheet!.media)));
+    && (!r.containers || containersHold(el, r.containers, sheet!)));
   const inline = parseDeclarations(el.getAttribute('style') ?? '');
   const out = new Map<string, string>();
   // What the layers below the one being applied gave, which `revert-layer` rolls back to.

@@ -5,8 +5,12 @@
  * `<svg>`'s: the viewport the media environment already carries.
  */
 
+import { getOwn } from '@weasel-js/registry';
+import { ConditionSyntaxError, evaluateCondition } from './condition';
 import { nameOf, splitTopLevel } from './cssScan';
-import { DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, type SvgMediaEnvironment } from './media';
+import { evaluateFeature } from './featureTest';
+import type { SvgMediaEnvironment } from './media';
+import { INLINE_FEATURES, SIZE_FEATURES, type Feature } from './mediaFeatures';
 
 /** An element that declared itself a size container, and its box. */
 export interface QueryContainer {
@@ -15,6 +19,8 @@ export interface QueryContainer {
   readonly type: 'size' | 'inline-size';
   readonly width: number;
   readonly height: number;
+  /** Its computed font size in px, which an `em` or a `rem` in a query is of: the container is the root. */
+  readonly fontSize: number;
 }
 
 const WIDE = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
@@ -51,33 +57,31 @@ export function isContainerLonghandRead(prop: string, value: string): boolean {
 }
 
 /**
- * The size container the root is, sized by `media`'s viewport, or `null` when
- * its `container-type` is not `size` or `inline-size`. `declared` reads a
+ * The size container the root is, sized by `media`'s viewport and with the
+ * computed font size `fontSize`, or `null` when its `container-type` is not
+ * `size` or `inline-size`. `declared` reads a
  * cascaded property of the root, the `container` shorthand already expanded.
  */
 export function queryContainerOf(
-  declared: (prop: string) => string | undefined, media: SvgMediaEnvironment,
+  declared: (prop: string) => string | undefined, media: SvgMediaEnvironment, fontSize: number,
 ): QueryContainer | null {
   const type = (declared('container-type') ?? '').trim().toLowerCase();
   if (type !== 'size' && type !== 'inline-size') return null;
   const names = (declared('container-name') ?? '').trim().split(/\s+/)
     .filter((n) => n !== '' && n.toLowerCase() !== 'none');
-  return { names, type, width: media.width, height: media.height };
+  return { names, type, width: media.width, height: media.height, fontSize };
 }
 
 const NAME = /^(-?[a-zA-Z_\u0080-￿][\w\u0080-￿-]*)(?![\w(-])\s*/;
-/** Features of the block axis, which an `inline-size` container cannot answer. */
-const BLOCK_AXIS = /\b(?:height|block-size|aspect-ratio|orientation)\b/;
-/** Media features a container is never asked: evaluating them would answer for the device. */
-const NOT_A_SIZE_FEATURE = /\b(?:device-|resolution|color|monochrome|prefers-|update|hover|pointer)/;
 
 /**
  * Whether an `@container` prelude, a comma-separated list of
  * `[<name>] <condition>` queries, holds for `container`: it holds when any
  * query in the list does. A named query needs the container to declare that name. The
  * condition takes the size features (`width`, `height`, `inline-size`,
- * `block-size`, `aspect-ratio`, `orientation`) in either syntax; a style
- * query, or anything else it cannot answer, does not hold.
+ * `block-size`, `aspect-ratio`, `orientation`) in either syntax. A query
+ * testing any other feature does not hold, whatever else it tests; a style
+ * query is unknown, and an empty query is invalid.
  */
 export function containerQueryHolds(prelude: string, container: QueryContainer | null): boolean {
   if (!container) return false;
@@ -90,13 +94,21 @@ function oneQueryHolds(query: string, container: QueryContainer): boolean {
   if (named && named[1].toLowerCase() !== 'not') {
     if (!container.names.includes(named[1])) return false;
     condition = condition.slice(named[0].length);
+    if (condition === '') return true;
   }
-  condition = condition.toLowerCase();
-  if (NOT_A_SIZE_FEATURE.test(condition)) return false;
-  if (container.type === 'inline-size' && BLOCK_AXIS.test(condition)) return false;
-  // SVG text runs horizontally, so the inline axis is the width.
-  const physical = condition.replace(/\binline-size\b/g, 'width').replace(/\bblock-size\b/g, 'height');
-  return evaluateMediaQuery(physical, {
-    ...DEFAULT_MEDIA_ENVIRONMENT, width: container.width, height: container.height,
-  });
+  const features = container.type === 'size' ? SIZE_FEATURES : INLINE_FEATURES;
+  // CSS looks for a container that can answer every feature the query names, and the root is the only one there is.
+  let answerable = true;
+  const feature = (name: string): Feature<QueryContainer> | undefined => {
+    const f = getOwn(features, name);
+    if (!f) answerable = false;
+    return f;
+  };
+  const ctx = { feature, env: container, fontPx: container.fontSize };
+  try {
+    return evaluateCondition(condition, { paren: (inner) => evaluateFeature(inner, ctx), fn: () => null }) === true && answerable;
+  } catch (e) {
+    if (e instanceof ConditionSyntaxError) return false;
+    throw e;
+  }
 }
