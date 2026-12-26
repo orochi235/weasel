@@ -93,6 +93,31 @@ describe('pins', () => {
     const adopted = adoptGenerated(replacing, lookupOf(replacing), 'gray');
     expect(Object.keys(adopted.pins ?? {})).toEqual(['gray-500']);
   });
+
+  describe('two ramps making one token name', () => {
+    const ramp = (steps: unknown) => ({ kind: 'lightness', steps, lightness: [0.9, 0.2], hue: 0 });
+    const lit = (value: string) => ({ value, type: 'color' });
+    const MODES = { mode: { default: 'light', values: { light: {}, dark: {} } } };
+    // `a`'s step `b-c` and `a-b`'s step `c` are both a-b-c; derive lets the ramp listed first make it.
+    const clash = (aSteps: unknown, pin: unknown = lit('#123456')): ThemeDefinition =>
+      ({ name: 'clash', axes: MODES, ramps: { a: ramp(aSteps), 'a-b': ramp(['c', 'd']) }, pins: { 'a-b-c': pin } }) as unknown as ThemeDefinition;
+
+    it("keeps the pin when adopting the ramp that does not make the token, and drops it adopting the one that does", () => {
+      const def = clash(['b-c', 'x']);
+      const lookup = lookupOf(def);
+      expect(derive(def, { mode: 'light' }, lookup).provenance['a-b-c']).toMatchObject({ entry: 'a', pinned: true });
+      expect(adoptGenerated(def, lookup, 'a-b')).toBe(def);
+      expect(adoptGenerated(def, lookup, 'a').pins).toBeUndefined();
+    });
+
+    it('drops the pin only at the selections where the adopted ramp makes the token', () => {
+      // In dark, `a` has no step b-c, so a-b makes a-b-c there.
+      const def = clash({ by: 'mode', light: ['b-c', 'x'], dark: ['x', 'y'] }, { by: 'mode', light: lit('#111111'), dark: lit('#eeeeee') });
+      const lookup = lookupOf(def);
+      expect(adoptGenerated(def, lookup, 'a').pins).toEqual({ 'a-b-c': { by: 'mode', dark: lit('#eeeeee') } });
+      expect(adoptGenerated(def, lookup, 'a-b').pins).toEqual({ 'a-b-c': { by: 'mode', light: lit('#111111') } });
+    });
+  });
 });
 
 describe('clearPinAt', () => {
