@@ -35,6 +35,12 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     const site = insertSite(scene, { at, into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto') });
     return { site, layer: site.parent === null ? 'boxes' : site.layer };
   };
+  // Why a box may not land on `layer`, or null where it may: the one test the commit makes, which a stencil carry's
+  // preview asks too, at the box's middle, so the carry shows the refusal its release would meet. A locked layer takes
+  // no box.
+  const refusalOn = (layer: string): string | null =>
+    (scene.layers.find((l) => l.id === layer)?.locked ? `The ${layer} layer is locked` : null);
+  useDepSource('stoat.boxLanding', () => (at) => refusalOn(siteFor(at).layer) ?? true);
   useDepSource('insert', (below): InsertDep => ({
     layer: () => siteFor().layer,
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
@@ -48,7 +54,7 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
       // A locked layer takes no box: null tells the insert it was refused, and the selection the press cleared comes
       // back.
-      if (scene.layers.find((l) => l.id === layer)?.locked) return null;
+      if (refusalOn(layer) !== null) return null;
       const id = scene.mintId();
       const pose = site.local({ x, y, width, height }) as RectPose;
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read

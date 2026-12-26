@@ -10123,3 +10123,10 @@ Calls the lanes made without a ruling:
   it is neither drawn nor hit, as the kit's edge resize handles are. In the overview and when zoomed out far enough it
   disappears, rather than covering a neighbouring box and taking its press; a 120 by 80 box keeps it down to 60%
   (`apps.guide-stoat.src.steps.31-themes_3` D14).
+- 2026-12-26 (the ruling's direction, scour fix 1995): a stencil carried over a spot where the release would write
+  nothing shows so, as the kit's move shows a container it may not enter: the landing outline refused and a reason at
+  the pointer ('The boxes layer is locked', or hidden). The answer is the box insert's own test, published as the
+  `stoat.boxLanding` dep beside `insert` (`27-clipboard/boxLanding.ts`) and asked at every draw, in every step with a
+  stencil carry (27, 28 and the steps importing it, 31, 46). Chapter 32's box insert, which made no such test, now
+  refuses a locked or hidden boxes layer as Chapters 35 to 47 do. A connect drag or a drawn box on a locked layer still
+  says nothing, as scour fix 1708 left them (`apps.guide-stoat.src.steps.31-themes_3` D15).

@@ -1,5 +1,6 @@
 import { ANY_MODS, defineAction, type OngoingOverlay } from '@weasel-js/core';
 import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilNamed } from './stencils';
+import { stencilCarryOverlay } from '../27-clipboard/boxLanding';
 
 /** Lands a stencil carried in from the palette. A carry is a gesture, so the action is bound to one: a carry of the
  *  stencil type, with any modifiers held. It runs from the moment the pointer comes over a canvas until the release,
@@ -8,7 +9,7 @@ import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilNamed } from './st
 export const dropStencilAction = defineAction({
   id: 'stoat.dropStencil',
   label: 'Drop stencil',
-  requires: ['insert', 'operands'],
+  requires: ['insert', 'operands', 'stoat.boxLanding'],
   // A spec naming no modifiers matches only a carry with none held, so this one says any may be.
   defaultBinding: [
     { spec: { kind: 'carry', types: [STENCIL_TYPE], mods: ANY_MODS }, opts: { id: 'stoat.dropStencil.carry' } },
@@ -17,6 +18,8 @@ export const dropStencilAction = defineAction({
     timing: 'ongoing',
     start(ctx) {
       const { insert, operands } = ctx.deps;
+      // Whether a box may land where the carry is, asked at every draw: the box insert's own answer.
+      const landing = ctx.deps['stoat.boxLanding'];
       // What the palette handed `startCarry`: the stencil's id.
       const stencil = stencilNamed(ctx.carry?.value);
       // An empty handle declines, and the carry is offered to the next binding that would take it.
@@ -28,9 +31,10 @@ export const dropStencilAction = defineAction({
         onMove(move) {
           at = move.world;
         },
-        // The drop target: the outline a box being drawn shows, centered on the pointer.
-        overlay: (): OngoingOverlay | null => (
-          open ? { kind: 'insertPreview', shape: 'box', bounds: stencilBoundsAt(at), extras: null } : null
+        // The drop target: the outline a box being drawn shows, centered on the pointer, or, where the box insert would
+        // refuse it, that outline refused and the reason, since the release would write nothing.
+        overlay: (): OngoingOverlay | OngoingOverlay[] | null => (
+          open ? stencilCarryOverlay(landing, stencilBoundsAt(at), at) : null
         ),
         onEnd(end, reason) {
           open = false;

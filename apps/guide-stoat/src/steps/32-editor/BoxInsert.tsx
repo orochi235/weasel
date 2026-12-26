@@ -27,12 +27,22 @@ export function BoxInsert({ scene }: PresetComponentProps) {
   // The same store Stoat opened: the same storage, prefix, and schema.
   const prefs = useStoatPrefs();
   const deps = useDepRegistry();
+  // Why a box may not land, or null where it may: the one test the commit makes, which a stencil carry's preview
+  // asks too, so the carry shows the refusal its release would meet. A locked layer takes no box, and the scene throws
+  // on one rather than decline it. A hidden one would take a box out of sight.
+  const refusal = (): string | null => {
+    const boxes = scene.layers.find((layer) => layer.id === 'boxes');
+    if (boxes?.locked) return 'The boxes layer is locked';
+    return boxes?.visible === false ? 'The boxes layer is hidden' : null;
+  };
+  useDepSource('stoat.boxLanding', () => () => refusal() ?? true);
   useDepSource('insert', (below): InsertDep => ({
     layer: () => 'boxes',
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      if (refusal() !== null) return null;
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
