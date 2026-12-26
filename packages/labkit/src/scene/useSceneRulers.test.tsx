@@ -71,11 +71,12 @@ describe('useSceneRulers', () => {
   it('stops snapping to the guides mid-session once either switch turns off', () => {
     const { scene, guides, rerender } = mount(true);
     act(() => {
+      // Placing a guide shows the guides.
       guides().store.addGuide({ id: 'g', axis: 'x', offset: 50 });
-      guides().toggle('guides');
       guides().toggle('snap');
     });
     rerender();
+    expect(guides().shownNow()).toMatchObject({ guides: true, snap: true });
     const [source] = scene().snap?.sources ?? [];
     // What the session holds through the drag: the source it began with, asked again on each sample.
     const sample = () =>
