@@ -101,9 +101,9 @@ export function parseStylesheet(
   return rules;
 }
 
-/** The names in a `@layer` prelude, each as its segments unescaped, or null when any is malformed. */
+/** The names in a `@layer` prelude, each as its segments unescaped: none where it holds only comments, null when any is malformed. */
 function layerNames(prelude: string): string[][] | null {
-  if (!prelude) return [];
+  if (selectorText(prelude) === '') return [];
   const names = splitTopLevel(prelude, ',').map(layerSegments);
   return names.every((n) => n !== null) ? names : null;
 }

@@ -68,6 +68,11 @@ describe('layer names', () => {
     expect(fill('@layer --theme { rect { fill: #f00 } }')).toBe('#f00');
   });
 
+  it('opens an anonymous layer where its prelude is only a comment', () => {
+    expect(fill('@layer /* vendor */ { rect { fill: #f00 } }')).toBe('#f00');
+    expect(fill('rect { fill: #f00 } @layer /* vendor */ { rect { fill: #00f } }')).toBe('#f00');
+  });
+
   it('opens one layer for a name and its escaped spelling', () => {
     expect(fill('@layer th\\65 me { rect { fill: #f00 } }')).toBe('#f00');
     expect(fill('@layer th\\65 me; @layer other { rect { fill: #0f0 } } @layer theme { rect { fill: #f00 } }')).toBe('#0f0');
