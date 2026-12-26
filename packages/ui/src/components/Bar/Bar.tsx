@@ -2,8 +2,8 @@ import { useEffect, type ReactNode } from 'react';
 import type { IconSpec } from '@weasel-js/icons';
 import type { PrefBarLead, PrefBarOverflow, PrefOrder } from '@weasel-js/prefs';
 import { BarAlong } from './BarAlong';
-import { dividedItems, lineItems } from './barItems';
-import { BarMarkContext, orderedKeysOf } from './barOrder';
+import { dividedItems, lineItems, unitKeysOf } from './barItems';
+import { BarMarkContext, orderedKeysOf, type KeysOf } from './barOrder';
 import { BarLine } from './BarLine';
 import { FormScope } from '../ActionButton/controlForm';
 import { BarDivider, BarGroup, BarItem, BarReadout, BarSpacer, type BarAttrs } from './barParts';
@@ -76,8 +76,9 @@ export interface BarProps extends ControlSizeProps, HoldProps {
    *  Cmd-drag (Ctrl-drag off Apple platforms) moves one among its container's, calling this with the order it
    *  settles on. A disabled or read-only bar, by its own props or a scope around it, reorders nothing. */
   onReorder?: (order: PrefOrder) => void;
-  /** Every child key of a container, cells the bar does not draw included, so a reorder keeps their places. Unset,
-   *  or undefined for a path, the drawn units are the whole list. */
+  /** Every child key of a container, cells the bar does not draw included, so a reorder keeps their places; a keyed
+   *  child it leaves out is not marked and stays where it is. Unset, or undefined for a path, the bar's own keyed
+   *  children in it are the whole list, those folded into More included. */
   keysOf?: (container: string) => readonly string[] | undefined;
   /** Attributes for the bar's own element. `className` styles it and `label` names it. */
   rootAttrs?: BarAttrs;
@@ -102,10 +103,14 @@ export function Bar(own: BarProps) {
   const { state } = useControlAccess(own);
   // A reorder is an edit, so a held bar offers none: no unit marks, no shortcuts, and an end to a drag under way.
   const onReorder = state === 'enabled' ? own.onReorder : undefined;
-  const keysOf = orderedKeysOf(own.order, own.keysOf);
-  const props = { ...own, keysOf, onReorder, off: state === 'disabled' || own.off === true };
+  const listed = orderedKeysOf(own.order, own.keysOf);
+  const { items: read, repeated } = lineItems(own.children, onReorder !== undefined, own.order, listed);
+  // Which units each container holds, and in what order, is answered here once, from every child, folded ones
+  // included: the caller's list where it gives one, else the bar's own units. What a condition hides is no child.
+  const unitsOf = unitKeysOf(read);
+  const keysOf: KeysOf = (container) => listed(container) ?? unitsOf(container);
+  const props = { ...own, keysOf, unitsOf, onReorder, off: state === 'disabled' || own.off === true };
   const sm = useControlSize(props.size) === 'sm';
-  const { items: read, repeated } = lineItems(props.children, onReorder !== undefined, own.order, keysOf);
   const items = props.divided ? dividedItems(read) : read;
   const curved = run.shape !== undefined && run.shape.kind !== 'line';
   const wrap = !curved && own.wrap === true && own.framed !== 'status';

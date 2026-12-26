@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { barLead, drawBarItem, inBarMenu, type LineItem } from './barItems';
 import { BarLane, BarOverflow } from './BarOverflow';
-import { BAR_ROOT } from './barOrder';
+import { BAR_ROOT, type KeysOf } from './barOrder';
 import { useBarReorder } from './useBarReorder';
 import { useBarReorderKeys } from './useBarReorderKeys';
 import { BAR_MORE } from './barMarks';
@@ -18,7 +18,12 @@ import s from './Bar.module.css';
 import f from './barFrames.module.css';
 
 /** A bar's props with its children read into the items of its line. */
-export type BarLineProps = Omit<BarProps, 'children'> & { items: readonly LineItem[]; sm: boolean };
+export type BarLineProps = Omit<BarProps, 'children'> & {
+  items: readonly LineItem[];
+  sm: boolean;
+  /** The units of each container among the bar's own children, in line order, those folded off it included. */
+  unitsOf?: KeysOf;
+};
 
 /** The class a bar's frame draws. */
 export function frameClass(framed: BarProps['framed']): string | undefined {
@@ -48,7 +53,7 @@ export function BarLine(props: BarLineProps) {
   const roveRef = rove.rootRef;
   const fit = useFitScope(barRef);
   useBarReorder({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p) => (props.wrap ? wrappedPosition(el, p, vertical, inlineDirection(el) === 'rtl') : vertical ? p.clientY : p.clientX) });
-  const keys = useBarReorderKeys({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, vertical, fold });
+  const keys = useBarReorderKeys({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, unitsOf: props.unitsOf, vertical, fold });
   const root = barRoot({ framed, label });
   const Root = root.status ? 'footer' : 'div';
 

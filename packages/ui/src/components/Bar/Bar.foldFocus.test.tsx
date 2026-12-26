@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { arcShape } from '@weasel-js/geom';
@@ -85,5 +85,40 @@ describe('Alt+Shift+Right on a group holding a disabled control', () => {
     button('Redo').focus();
     fireEvent.keyDown(button('Redo'), { key: 'ArrowRight', altKey: true, shiftKey: true });
     expect(button('Redo')).toHaveFocus();
+  });
+});
+
+describe('a reorder among cells some of which are folded into More', () => {
+  it('announces a move that folds the moved control into More, counting the folded cells', () => {
+    render(<Held />);
+    button('a').focus();
+    fireEvent.keyDown(button('a'), { key: 'ArrowRight', altKey: true });
+    expect(document.querySelector('[data-bar-announce]')!.textContent).toBe('a, 2 of 2');
+  });
+
+  it('keeps the folded cells in their places when the bar is given no keysOf', () => {
+    const onReorder = vi.fn();
+    const keys = ['E', 'D', 'C', 'B', 'A'];
+    render(
+      <Bar label="Tools" overflow="menu" order={{ '': keys }} onReorder={onReorder}>
+        {['A', 'B', 'C', 'D', 'E'].map((key) => <button key={key} type="button">{key}</button>)}
+      </Bar>,
+    );
+    expect(screen.queryByRole('button', { name: 'A' })).toBeNull();
+    button('E').focus();
+    fireEvent.keyDown(button('E'), { key: 'ArrowRight', altKey: true });
+    expect(onReorder).toHaveBeenLastCalledWith({ '': ['D', 'E', 'C', 'B', 'A'] });
+  });
+
+  it("marks no keyed child its container's keysOf leaves out, which never moves", () => {
+    render(
+      <Bar label="Tools" onReorder={() => {}} keysOf={() => ['a', 'b']}>
+        <button key="a" type="button">a</button>
+        <button key="b" type="button">b</button>
+        <button key="help" type="button">help</button>
+      </Bar>,
+    );
+    expect(button('a').closest('[data-bar-unit]')).not.toBeNull();
+    expect(button('help').closest('[data-bar-unit]')).toBeNull();
   });
 });

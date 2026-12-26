@@ -26,6 +26,9 @@ export interface BarReorderKeysArgs {
   fold: Pick<BarFold, 'rest' | 'settled'>;
   /** As on `useBarReorder`: every child key of a container, so children nothing draws keep their places. */
   keysOf?: (container: string) => readonly string[] | undefined;
+  /** The units of a container among the bar's own children, folded ones included, which a move is announced among;
+   *  undefined for one whose units are not the bar's children, as an `actions` leaf's buttons, announced as drawn. */
+  unitsOf?: (container: string) => readonly string[] | undefined;
 }
 
 /** What a bar's root takes so Alt+arrows reorder it, and the words to announce each move in. */
@@ -53,6 +56,11 @@ function focusableControlsOf(unit: Element): HTMLElement[] {
   return controlsOf(unit).filter((control) => !control.matches(':disabled'));
 }
 
+/** The keys of `container`'s units: the bar's own children's, by `unitsOf`, else those drawn under `root`. */
+function unitsAmong(root: HTMLElement, container: string, unitsOf: BarReorderKeysArgs['unitsOf']): readonly string[] {
+  return unitsOf?.(container) ?? containerUnits(root, container, () => 0).map((unit) => unit.key);
+}
+
 function controlName(control: HTMLElement): string | undefined {
   const root = rootOf(control);
   const refs = control.getAttribute('aria-labelledby')?.trim().split(/\s+/) ?? [];
@@ -75,8 +83,8 @@ function nameOf(unit: HTMLElement): string {
  * text-entry field, which keeps Alt+arrow for word motion. Each move calls `onReorder` once and sets `announcement`.
  * Focus stays on the control that had it, or goes to the More button, whose menu stays shut, where the move folded it.
  */
-export function useBarReorderKeys({ root, order, onReorder, vertical, dir, fold, keysOf }: BarReorderKeysArgs): BarReorderKeys {
-  const latest = useLatest({ order, onReorder, keysOf });
+export function useBarReorderKeys({ root, order, onReorder, vertical, dir, fold, keysOf, unitsOf }: BarReorderKeysArgs): BarReorderKeys {
+  const latest = useLatest({ order, onReorder, keysOf, unitsOf });
   const [announcement, setAnnouncement] = useState('');
   // Each move renders, so a refocus a host's refusal leaves unanswered is dropped then, not on some later render.
   const [moves, setMoves] = useState(0);
@@ -93,11 +101,12 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, fold,
     const move = pending.current;
     pending.current = null;
     if (move !== null) {
-      const drawn = containerUnits(el, move.container, () => 0);
-      const at = drawn.findIndex((unit) => unit.key === move.key);
-      if (at >= 0 && at !== move.from) setAnnouncement(`${move.name}, ${at + 1} of ${drawn.length}`);
+      // Among every unit, so a move into More is announced, and counted with those already there.
+      const list = unitsAmong(el, move.container, latest.current.unitsOf);
+      const at = list.indexOf(move.key);
+      if (at >= 0 && at !== move.from) setAnnouncement(`${move.name}, ${at + 1} of ${list.length}`);
     }
-  }, [root, moves]);
+  }, [root, moves, latest]);
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -168,7 +177,7 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, fold,
     if (next === was) return;
     const index = focusableControlsOf(grabbed).indexOf(activeNear(grabbed) as HTMLElement);
     if (index >= 0) refocus.current = { container: grabbed.getAttribute(BAR_IN) ?? '', key: grabbed.getAttribute(BAR_UNIT)!, item: grabbed.closest(`[${BAR_ITEM}]`)?.getAttribute(BAR_ITEM) ?? null, index };
-    pending.current = { container, key, from, name: nameOf(units[from]!.els[0]!) };
+    pending.current = { container, key, from: unitsAmong(el, container, latest.current.unitsOf).indexOf(key), name: nameOf(units[from]!.els[0]!) };
     setMoves((n) => n + 1);
     done(next);
   };
