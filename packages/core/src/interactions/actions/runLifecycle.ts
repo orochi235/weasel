@@ -26,8 +26,10 @@ export interface RunLifecycleOptions {
   transient?: boolean;
   /** Fired once the gesture starts changing poses, with the ids it moves. */
   onRunStart?(ids: string[]): void;
-  /** Fired once per `onRunStart`: `true` when the gesture wrote to the
-   *  document, `false` on cancel, abort, or a release with nothing to write. */
+  /** Fired once per `onRunStart`: `true` when the release was committed, the
+   *  gesture's own write or a behavior's claim on it, which may write nothing
+   *  (a behavior answering `[]`); `false` on cancel, abort, or a release with
+   *  nothing to write. */
   onRunEnd?(committed: boolean): void;
 }
 
