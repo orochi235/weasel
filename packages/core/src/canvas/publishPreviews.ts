@@ -53,7 +53,7 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
   const nextData = (held: ShownData<TData> | undefined, id: NodeId, value: unknown): ShownData<TData> => {
     if (held !== undefined && held.value === value) return held;
     const now = scene.get(id)?.data;
-    const origin = held === undefined ? now : withReadBack(held.origin, value, now);
+    const origin = held === undefined ? now : withReadBack(held.origin, held.value, value, now);
     return { origin, value, data: changesOver(origin, value) as (stored: TData) => TData };
   };
 
@@ -104,11 +104,14 @@ function takeField(out: Fields, from: Fields, key: string): void {
 const changedFields = (a: Fields, b: Fields): string[] =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((key) => !sameField(a, b, key));
 
-/** `origin` with each field `value` changes to what the node stores `now`: a write made mid-gesture that the handle
- *  read back, not one it proposes. */
-function withReadBack(origin: unknown, value: unknown, now: unknown): unknown {
+/** `origin` with each field `value` changes to what the node stores `now`, where the handle's value for it moved there
+ *  since `previous`: a write made mid-gesture that the handle read back. A field `previous` already held at that value
+ *  is one the handle was proposing, and a write that happens to match it does not make it a read-back. */
+function withReadBack(origin: unknown, previous: unknown, value: unknown, now: unknown): unknown {
   if (now === origin || !isPlainObject(origin) || !isPlainObject(value) || !isPlainObject(now)) return origin;
-  const read = changedFields(origin, value).filter((key) => sameField(now, value, key));
+  const was = isPlainObject(previous) ? previous : undefined;
+  const read = changedFields(origin, value)
+    .filter((key) => sameField(now, value, key) && (was === undefined || !sameField(was, value, key)));
   if (read.length === 0) return origin;
   const out: Fields = { ...origin };
   for (const key of read) takeField(out, now, key);
