@@ -8,7 +8,8 @@ type ListScene = Pick<Scene<unknown, string>, 'selectable' | 'ancestorsOf' | 'ge
  *  locked, and that the entered group reaches, as picking, region selects, and Select All ask. A row, a Shift-click
  *  range, and a keyboard range all read this, and so does the order a range walks. */
 export function listSelectable(scene: ListScene, group: NodeId | null, ids: readonly NodeId[]): NodeId[] {
-  return scene.selectable(ids).filter((id) => reachableInGroup(scene, group, id));
+  // Reach first: the scene drops a node from a set holding its group, which may be the very group entered.
+  return [...scene.selectable(ids.filter((id) => reachableInGroup(scene, group, id)))];
 }
 
 /** The scene's entered group, rendering the caller again each time it changes. */
