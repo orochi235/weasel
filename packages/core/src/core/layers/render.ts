@@ -88,6 +88,21 @@ export function drawLayers<TData>(
   /** The canvas's tiled layers, which draws every layer carrying `tiles` from them. Absent, they draw live. */
   tiles?: TileHost,
 ): DrawCommand[] {
+  try {
+    return walkLayers(layers, data, visibility, order, view, dims, cache, onLayerError, groups, spans, retain, tiles);
+  } catch (e) {
+    // A frame that throws leaves the tiles as they were: the layers it never reached keep theirs.
+    tiles?.abandonFrame?.();
+    throw e;
+  }
+}
+
+function walkLayers<TData>(
+  layers: RenderLayer<TData>[], data: TData, visibility: Record<string, boolean>, order: string[] | undefined,
+  view: View | undefined, dims: LayerDims, cache: LayerCommandCache | undefined,
+  onLayerError: (failure: LayerDrawFailure) => void, groups: readonly LayerGroup[] | undefined,
+  spans: LayerDrawSpan[] | undefined, retain: LayerRetainPolicy | false, tiles: TileHost | undefined,
+): DrawCommand[] {
   const layerById = new Map(layers.map((l) => [l.id, l]));
   const v = view ?? IDENTITY_VIEW;
   const out: DrawCommand[] = [];

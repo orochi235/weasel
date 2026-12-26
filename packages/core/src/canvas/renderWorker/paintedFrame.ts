@@ -94,7 +94,14 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
     tiled && { layers: tiled, size },
   );
   const host = tiles ? frameTileHost(renderer, Object.values(tiles).map((t) => ({ tiles: t })), tileBudget ?? undefined) : tileHostOf(renderer);
-  const commands = build(host && tiles ? painting.tiles.frame(host, tiles, { scene, ...how, ...(lod ? { lod } : {}) }) : undefined);
+  let commands: DrawCommand[];
+  try {
+    commands = build(host && tiles ? painting.tiles.frame(host, tiles, { scene, ...how, ...(lod ? { lod } : {}) }) : undefined);
+  } catch (e) {
+    // The retry bakes with a whole budget, and the layers this build never reached keep their tiles.
+    host?.abandonFrame?.();
+    throw e;
+  }
   host?.endFrame();
   renderer.render(commands, viewToMat3(view));
   const { reducedMotion } = painting.inputs;
