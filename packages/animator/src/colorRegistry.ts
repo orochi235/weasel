@@ -156,6 +156,11 @@ export class ColorOverrideRegistry {
     return at.table.target(row);
   }
 
+  /** How many numbers `id`'s {@link target} on `channel` holds, or undefined where none is held. */
+  lengthOf(id: string, channel: VertexColorChannel): number | undefined {
+    return this.slots.get(id)?.[channel]?.length;
+  }
+
   private tableOf(length: number): ColorTable {
     const held = this.tables.get(length);
     if (held) return held;
