@@ -92,12 +92,13 @@ function drain(trace: DispatchTrace): readonly LogRow[] {
 }
 
 /** Keeps `trace`'s matches from now until the returned stop: watching makes it record in any build, not only in
- *  development, and each push is read as it lands, before the ring of 200 can drop it. */
+ *  development, and each push is read as it lands, before the ring of 200 can drop it. `onChange` hears every read,
+ *  since another collector of the same trace may be the one that took the new rows in. */
 function collect(trace: DispatchTrace, onChange?: () => void): () => void {
   const release = trace.watch();
   const update = () => {
-    const before = matchesOf(trace).rows;
-    if (drain(trace) !== before) onChange?.();
+    drain(trace);
+    onChange?.();
   };
   const stop = trace.subscribe(update);
   update();
