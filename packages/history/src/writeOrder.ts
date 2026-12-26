@@ -6,7 +6,7 @@ import { appliedHalves } from './entryOps';
 import { inverses } from './replay';
 import { isPlain, plainRun, type Halves, type Run } from './runs';
 import type { Entry } from './serialized';
-import { appliedAs, isInside, type Write, type WriteScope } from './writeLog';
+import { appliedAs, isInside, isLeftover, type Write, type WriteScope } from './writeLog';
 
 /** One part of what a journal's entry folds together, in the order its stacks hold them: an entry on its undo stack,
  *  or what a journal still open inside it would commit. */
@@ -46,11 +46,14 @@ function partOf(w: Write, scope: WriteScope, parts: readonly FoldPart[]): number
 
 /** `parts` folded into one entry's halves. With every part's writes one stretch of `scope`'s log, in the order the parts
  *  come, that is the parts end to end, each kept whole, ops that reported a no-op included. Otherwise the halves follow
- *  the log: a part whose writes are one stretch goes in whole at it, and every other write goes in as the step it was. */
+ *  the log: a part whose writes are one stretch goes in whole at it, and every other write goes in as the step it was. What
+ *  a push or a step that threw left in the document is in the log alone, so it goes in even with no parts. */
 export function inWriteOrder(scope: WriteScope | undefined, parts: readonly FoldPart[]): Halves & { coalesceKey?: string } {
   const stacked = (): Halves & { coalesceKey?: string } => appliedHalves(parts.map((p) => p.halves));
-  if (!scope || parts.length === 0) return stacked();
+  if (!scope) return stacked();
   const writes = scope.log.filter((w) => isInside(w.scope, scope));
+  const leftovers = writes.some(isLeftover);
+  if (parts.length === 0 && !leftovers) return stacked();
   const of = writes.map((w) => partOf(w, scope, parts));
   const first = new Map<number, number>(), last = new Map<number, number>(), count = new Map<number, number>();
   of.forEach((k, i) => {
@@ -61,8 +64,9 @@ export function inWriteOrder(scope: WriteScope | undefined, parts: readonly Fold
   });
   const whole = (k: number): boolean => last.get(k)! - first.get(k)! + 1 === count.get(k);
   const inOrder = of.every((k, i) => k !== undefined && (i === 0 || k >= of[i - 1]!));
-  // A part no write is left of (its edits all reported no-ops) has nowhere to go in the log: keep the stacks' order.
-  if (first.size < parts.length || (inOrder && parts.every((_, k) => whole(k)))) return stacked();
+  // A part no write is left of (its edits all reported no-ops) has nowhere to go in the log: keep the stacks' order,
+  // unless that would lose a leftover.
+  if ((first.size < parts.length && !leftovers) || (inOrder && parts.every((_, k) => whole(k)))) return stacked();
   const out: Halves[] = [];
   writes.forEach((w, i) => {
     const k = of[i];

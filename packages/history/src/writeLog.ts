@@ -26,6 +26,8 @@ export interface Write {
   /** A clear or restore has since replaced the stacks, so a save leaves it out; the open session that made it still
    *  takes it back. */
   cleared?: true;
+  /** One of a journal's that closed leaving no entry: together its writes cancel out. */
+  spent?: true;
 }
 
 /** One journal's part of the log it shares with the journals around it. */
@@ -61,6 +63,7 @@ export function closeScope(scope: WriteScope, entry?: Entry): void {
     else {
       delete w.entry;
       if (label !== undefined) w.label = label;
+      w.spent = true;
     }
   }
   log.splice(0, settledBefore(log, (w) => w.scope.within === undefined));
@@ -86,6 +89,9 @@ export const namedBy = (w: Write): Entry | undefined => w.entry ?? w.of;
 
 /** The entry `w` leaves applied; undefined for one that takes its entry back, or names none. */
 export const appliedAs = (w: Write): Entry | undefined => w.entry ?? (w.back ? undefined : w.of);
+
+/** Whether `w` is what a push or a step that threw left, no entry holding it. */
+export const isLeftover = (w: Write): boolean => !namedBy(w) && !w.spent;
 
 export const labelOf = (w: Write): string | undefined => namedBy(w)?.label ?? w.label;
 

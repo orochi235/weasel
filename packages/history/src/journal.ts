@@ -242,7 +242,8 @@ export interface Journal {
   subscribe(listener: () => void): () => void;
 
   // Lifecycle
-  /** Flushes the journal to its parent as one entry labeled `label`, or the label it was opened with. A
+  /** Flushes the journal to its parent as one entry labeled `label`, or the label it was opened with, which holds
+   *  everything the journal left in the document, what a push or an undo that threw could not put back included. A
    *  session made only of entries recorded under one `coalesceKey` instead folds into the parent's top entry
    *  when that one carries the key and its run is still open, keeping that entry's label. Throws while a
    *  journal opened inside this one is still active or suspended. */
