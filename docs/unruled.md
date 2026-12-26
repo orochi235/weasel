@@ -3031,9 +3031,7 @@ Calls the round made:
 Rulings and TODO pickups that landed in the same batch are here too.
 
 - A drag whose `start`, deferred by `dragThresholdPx`, throws ends as a cancel, and `start` is not retried (Mike,
-  2026-11-09). An ongoing action on a key, click or wheel commits the handle a second firing replaces; the latest
-  stays in flight until the next firing or a cancel-all. A `start` that tears the dispatcher down has its handle
-  canceled.
+  2026-11-09). A `start` that tears the dispatcher down has its handle canceled.
 - A stroke with base width 0 draws, hits and edits as nothing, its heads and per-vertex widths included (Mike,
   2026-11-09).
 - Cmd-click (Ctrl off macOS) toggles, Shift-click ranges, `select.deep` is Cmd+Alt-click. A range takes what a
@@ -7647,7 +7645,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `resolveAll` and `explain` mark every binding a hover would run `would-fire`, so a hover
   may have several, since a dispatch runs them all. `resolveOnly` and the record's `fired` name the first.
 - 2026-12-23 (the fixer's call): an ongoing action started by a drop or a paste reads its items from a new
-  `InvocationCtx.arrival`, `{ items, via }`. How long such a handle stays in flight is unchanged.
+  `InvocationCtx.arrival`, `{ items, via }`. Like any one-shot input's, its handle commits at once (2026-12-25).
 - 2026-12-23 (the fixer's call): when an action is begun again from inside a `beginUiOngoing` of it (from its `start`, a
   subscription, or the prior handle's end), the later begin keeps the action and the earlier returns `null`. A nested
   begin inside `start` used to be committed in favor of the outer one.
