@@ -3,7 +3,7 @@ import {
   DRAG_THRESHOLD_PX, isPrimaryPress, pastDragThreshold, startCarry, type Carry, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { isApplePlatform } from '@weasel-js/gestures';
-import { openPointerSession, swallowNextClick } from '@weasel-js/routing';
+import { openPointerSession, swallowNextClick, type PointerSession } from '@weasel-js/routing';
 import {
   EMPTY_TYPEAHEAD, rowKey, typeaheadSearching, typeaheadStep, type RowKeysShape,
 } from '@weasel-js/ui-input';
@@ -49,12 +49,16 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
     rest.delete(pointerId);
     return rest;
   });
-  // A carry that outlived the palette would still drop its stencil, so unmounting cancels any still open.
+  // A carry that outlived the palette would still drop its stencil, so unmounting cancels any still open, and any
+  // release an Escaped carry is still waiting on: the palette that would have clicked is gone.
   const live = useRef(new Set<Carry>());
+  const releases = useRef(new Set<PointerSession>());
   useEffect(() => {
     const open = live.current;
+    const waiting = releases.current;
     return () => {
       for (const carry of [...open]) carry.cancel();
+      for (const session of [...waiting]) session.cancel();
     };
   }, []);
 
@@ -67,12 +71,15 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
 
   const onKeyDown = (i: number, e: KeyboardEvent<HTMLElement>) => {
     const now = e.timeStamp;
-    const act = rowKey(STENCILS, i, e, KEYS, typeaheadSearching(typed.current, now), isApplePlatform());
+    // The strip runs the way the row is laid out, so in a right-to-left layout Left steps to the next stencil.
+    const dir = getComputedStyle(e.currentTarget).direction === 'rtl' ? 'rtl' : 'ltr';
+    const act = rowKey(STENCILS, i, e, { ...KEYS, dir }, typeaheadSearching(typed.current, now), isApplePlatform());
     if (act?.kind === 'move') {
       // Focusing the row moves the tab stop to it, through `onFocus`.
       if (act.at !== null) cells.current[act.at]?.focus();
     } else if (act?.kind === 'activate') {
-      add(STENCILS[i]);
+      // A held key repeats its keydown; only the first press adds a box.
+      if (!e.repeat) add(STENCILS[i]);
     } else if (act?.kind === 'type') {
       const step = typeaheadStep(STENCILS, i, typed.current, e.key, now, { label: (stencil) => stencil.label });
       typed.current = step.buffer;
@@ -110,9 +117,13 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
       // Escape, a lost pointer, or the window losing focus. Any canvas the carry was over has heard it leave.
       onCancel: (reason) => {
         done();
-        // Escape leaves the pointer down, and its release over the row would still click it.
-        if (reason === 'escape') {
-          openPointerSession(from, e, { onEnd: () => swallowNextClick(window) }, { capture: false, escape: false });
+        // Both leave the pointer down, and its release over the row would still click it.
+        if (reason === 'escape' || reason === 'blur') {
+          const release: PointerSession = openPointerSession(from, e, {
+            onEnd: () => { releases.current.delete(release); swallowNextClick(window); },
+            onCancel: () => releases.current.delete(release),
+          }, { capture: false, escape: false, blur: false });
+          releases.current.add(release);
         }
       },
     }, { slop: DRAG_THRESHOLD_PX });
