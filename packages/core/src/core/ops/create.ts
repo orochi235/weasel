@@ -33,6 +33,12 @@ export interface InsertArgs<TNode extends { id: string }> {
   cascaded?: PlacedNode<TNode>[];
 }
 
+/** Where a cascaded entry goes among its parent's children: by its anchor where it has one, else its ordinal. */
+function placeOf<TNode extends { id: string }>(a: OrderedReader, entry: PlacedNode<TNode>): number | undefined {
+  if (entry.before === undefined) return entry.index;
+  return resolveSlot(a.getChildren(entry.parentId === undefined ? parentOf(entry.node) : entry.parentId), { index: entry.index, before: entry.before });
+}
+
 /** Op: insert `node`, and the rest of `cascaded` with it; inverts to a delete
  *  of `node`. */
 export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TNode>): InsertOp {
@@ -52,7 +58,7 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
         for (const entry of cascaded) {
           if (a.getNode(entry.node.id)) continue;
           if (entry.node.id === node.id) insertRoot();
-          else a.insertNode(entry.node, entry.index);
+          else a.insertNode(entry.node, placeOf(a, entry));
           onRollback(() => { if (a.getNode(entry.node.id)) a.removeNode(entry.node.id); });
         }
       });

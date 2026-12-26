@@ -19,6 +19,12 @@ interface DeleteAdapter<TNode> extends OrderedReader {
 export interface PlacedNode<TNode> {
   node: TNode;
   index: number;
+  /** For a node whose parent stays, the next sibling that stays too, or `null` when none follows: the anchor its
+   *  re-insert is placed by, as a `SiblingSlot`'s is. Absent for a node restored under a parent restored with it,
+   *  whose ordinal is enough, and in entries saved before it was recorded. */
+  before?: string | null;
+  /** The parent `before` is among, where the node does not name it itself. */
+  parentId?: string | null;
 }
 
 /** Arguments to {@link createDeleteOp}: the node to remove, plus what undo needs to put it back. */
@@ -99,7 +105,15 @@ function captureCascade<TNode extends { id: string }>(
   for (const id of taken.keys()) for (const kid of a.getChildren(id)) if (taken.has(kid)) takenKids.add(kid);
   const detachRoots = [...taken.values()]
     .filter((n) => !takenKids.has(n.id))
-    .map((n) => ({ node: n, index: indexIn(a, treeParent(a, n), n.id) }))
+    .map((n): PlacedNode<TNode> => {
+      const parentId = treeParent(a, n);
+      const siblings = a.getChildren(parentId);
+      const index = siblings.indexOf(n.id);
+      if (index < 0) return { node: n, index };
+      // Anchored on a sibling that stays: one also going is not back yet when this entry is.
+      const before = siblings.slice(index + 1).find((id) => !taken.has(id)) ?? null;
+      return { node: n, index, before, ...(parentId === parentOf(n) ? {} : { parentId }) };
+    })
     .sort((l, r) => l.index - r.index);
 
   const out: PlacedNode<TNode>[] = [];
@@ -157,8 +171,8 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
     },
     invert() {
       if (gone) return { label, apply: () => 'noop', invert: () => self };
-      // The root's own placement keeps the anchor-bearing slot; the rest have
-      // only an ordinal, which is all `getChildren` can observe of them.
+      // The root's own placement keeps the anchor-bearing slot; every other
+      // detach root carries an anchor of its own in `captured`.
       return createInsertOp<TNode>({
         node, label, slot,
         ...(captured.length > 0 ? { cascaded: captured } : {}),

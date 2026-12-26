@@ -305,3 +305,28 @@ describe('createDeleteOp — slot anchoring', () => {
     expect(s.roots).toEqual([a, d]);
   });
 });
+
+describe('createDeleteOp anchors every detached node it takes', () => {
+  it('puts a cascaded dependent back before the sibling that followed it, after another root left', () => {
+    const s = makeScene();
+    const add = (label: string, dependsOn?: string[]) => s.add({
+      kind: 'mark', layer: 'structures', pose: POSE, data: { label }, ...(dependsOn ? { dependsOn: dependsOn as never } : {}),
+    });
+    const x = add('x');
+    const a = add('a');
+    const b = add('b');
+    const c = add('c', [a]);
+    const d = add('d');
+    const m = sceneMutators(s);
+    const op = createDeleteOp({ node: m.getNode(a)! });
+    op.apply(m);
+    expect(s.roots).toEqual([x, b, d]);
+    s.untracked(() => s.remove(x));
+    op.invert().apply(m);
+    expect(s.roots).toEqual([a, b, c, d]);
+    const rebuilt = defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
+    rebuilt.apply(m);
+    rebuilt.invert().apply(m);
+    expect(s.roots).toEqual([a, b, c, d]);
+  });
+});
