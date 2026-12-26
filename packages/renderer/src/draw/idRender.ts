@@ -70,7 +70,9 @@ export function drawIdFrame(
   const culled = spec.rect
     ? cullDrawCommands(kept, mat3.identity(), readCss, { x: scaleX, y: scaleY }, spec.drawnProgramSource)
     : kept;
-  const borrowed = targets.acquire(width, height, true);
+  // Over an opaque canvas, a root whose alpha always reads 1, so a composite reading destination alpha sees what the
+  // canvas gives it; a group's own buffer stays transparent.
+  const borrowed = targets.acquire(width, height, true, gpu.limits.opaqueCanvas === true);
   const { target } = borrowed;
   const glRead = { x: read.x, y: height - read.y - read.height, width: read.width, height: read.height };
   const pass = { target, viewport: { x: 0, y: 0, width, height }, scissor: glRead };

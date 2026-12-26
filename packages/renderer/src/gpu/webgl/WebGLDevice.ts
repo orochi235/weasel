@@ -60,6 +60,10 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
         const attrs = typeof gl.getContextAttributes === 'function' ? gl.getContextAttributes() : null;
         return attrs ? attrs.stencil : undefined;
       },
+      get opaqueCanvas(): boolean {
+        const attrs = typeof gl.getContextAttributes === 'function' ? gl.getContextAttributes() : null;
+        return attrs?.alpha === false;
+      },
     };
   }
 

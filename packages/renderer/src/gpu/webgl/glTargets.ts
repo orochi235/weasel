@@ -16,11 +16,16 @@ export interface GlTarget extends GpuTarget {
   resolved: { fbo: WebGLFramebuffer; color: WebGLRenderbuffer } | null;
 }
 
-function emptyTexture(gl: WebGL2RenderingContext, cache: GlCache, width: number, height: number, filter: GpuFilter): GlTexture {
+function emptyTexture(
+  gl: WebGL2RenderingContext, cache: GlCache, width: number, height: number, filter: GpuFilter, opaque = false,
+): GlTexture {
   // Clamped, so a kernel reaching past the edge repeats the border instead of
   // wrapping the opposite side of the buffer into frame.
   const texture = createTexture(gl, cache, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' },
     { width, height, data: null });
+  // RGB8: blending reads its destination alpha as 1, and sampling its alpha as 1, after any draw, a `copy` or a
+  // zero factor included, as an opaque canvas's. An attachment takes no upload, so its RGBA8 `format` misleads no one.
+  if (opaque) cache.withTexture(texture.handle, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, width, height, 0, gl.RGB, gl.UNSIGNED_BYTE, null));
   texture.attachment = true;
   return texture;
 }
@@ -77,8 +82,9 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
   const storageHeight = height === 0 ? 1 : height;
   const requested = (desc.samples ?? 0) > 1 ? desc.samples! : 0;
   if (requested > 0 && desc.ids) throw new Error('weasel: a multisampled target cannot have ids: its two color attachments would differ in sample count');
+  if (requested > 0 && desc.opaque) throw new Error('weasel: an opaque target is single-sampled');
   const chosen = supportedSamples(gl, requested, desc.stencil === true);
-  const color = chosen > 0 ? null : emptyTexture(gl, cache, storageWidth, storageHeight, desc.filter ?? 'nearest');
+  const color = chosen > 0 ? null : emptyTexture(gl, cache, storageWidth, storageHeight, desc.filter ?? 'nearest', desc.opaque);
   // Ids are not samples to blend between.
   const ids = desc.ids ? emptyTexture(gl, cache, storageWidth, storageHeight, 'nearest') : null;
   const renderbuffers: WebGLRenderbuffer[] = [];

@@ -128,3 +128,26 @@ void main() { outColor = vec4(${marker}); }
     expect(compiledSince(rec, from, 'vec4(0.75)')).toBe(true);
   });
 });
+
+describe('WeaselRenderer.renderIds over an opaque canvas', () => {
+  function opaqueSetup(alpha: boolean) {
+    const rec = createGLRecorder({ contextAttributes: { stencil: true, alpha } });
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 50, dpr: 1 });
+    rec.reset();
+    return { rec, r };
+  }
+  const rgb8Colors = (rec: ReturnType<typeof createGLRecorder>) =>
+    rec.calls.filter((c) => c.name === 'texImage2D' && c.args[2] === rec.gl.RGB8).length;
+
+  it('draws into a root whose color has no alpha, and keeps group buffers transparent', () => {
+    const { rec, r } = opaqueSetup(false);
+    r.renderIds([tagged(1, { kind: 'group', isolate: true, children: [rect(0)] })]);
+    expect(rgb8Colors(rec)).toBe(1);
+  });
+
+  it('draws into an ordinary root over a canvas with alpha', () => {
+    const { rec, r } = opaqueSetup(true);
+    r.renderIds([tagged(1, rect(0))]);
+    expect(rgb8Colors(rec)).toBe(0);
+  });
+});

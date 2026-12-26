@@ -96,6 +96,10 @@ export interface GpuTargetDesc {
   readonly ids?: boolean;
   /** How the color texture samples, for a single-sampled target. */
   readonly filter?: GpuFilter;
+  /** Color with no alpha channel, whose alpha blending and sampling read as 1 whatever is drawn, as an opaque
+   *  canvas's does: an id frame over one draws into such a target. Single-sampled WebGL targets only; WebGPU,
+   *  whose canvas always has alpha, throws. */
+  readonly opaque?: boolean;
 }
 
 /** An offscreen render target. `null` in a pass names the canvas. */
@@ -249,6 +253,9 @@ export interface GpuLimits {
    * to the shape below.
    */
   readonly horizontalTieUp?: boolean;
+  /** Whether the canvas target has no alpha (a WebGL context made with `alpha: false`), so destination alpha reads
+   *  1 there; absent or `undefined`, as for a stub that cannot answer, counts as not. */
+  readonly opaqueCanvas?: boolean;
 }
 
 /** How often a buffer's contents are rewritten: once, or often (GL's `STATIC_DRAW` and

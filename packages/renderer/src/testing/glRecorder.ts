@@ -162,6 +162,7 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   TEXTURE_2D: 0x0DE1,
   TEXTURE0: 0x84C0,
   RGBA: 0x1908,
+  RGB: 0x1907,
   RED: 0x1903,
   R8: 0x8229,
   UNSIGNED_BYTE: 0x1401,
@@ -197,6 +198,7 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   DEPTH_STENCIL_ATTACHMENT: 0x821A,
   DEPTH24_STENCIL8: 0x88F0,
   RGBA8: 0x8058,
+  RGB8: 0x8051,
   FRAMEBUFFER_COMPLETE: 0x8CD5,
 };
 
