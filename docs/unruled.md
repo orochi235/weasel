@@ -9331,3 +9331,8 @@ Calls the lanes made without a ruling:
   a thunk, the latest end among the chain's slots, the graph's live ones and the one leaving, in place of `hold(at)`'s
   rising chain-wide time; a bypass, or a settle after an edit, that moves it cancels an armed wait and evaluates again.
   A wait that a closed context ended is not armed again for the same or an earlier time.
+- 2026-12-25 (the ruling's direction, audio.engine D42): `resampleBuffer` divides each source frame's contribution by
+  the total of its kernel weights that land on output frames, so the sum is kept for any buffer, and allows one more
+  output frame where none lies within half a step of the last source frame. Rescaling the whole buffer by a ratio of
+  sums, which breaks down for noise summing near 0, and delaying the output, which shifts wet against dry, were the
+  alternatives.

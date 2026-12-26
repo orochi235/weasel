@@ -54,4 +54,36 @@ describe('resampleBuffer', () => {
     for (let n = 200; n < out.length - 200; n += 1) peak = Math.max(peak, Math.abs(out[n]));
     expect(peak).toBeLessThan(0.01);
   });
+
+  it('keeps the sum of a one-frame impulse, up and down', () => {
+    for (const rate of [24000, 96000, 44100]) {
+      const ctx = createFakeAudioContext();
+      const out = resampleBuffer(ctx as never, bufferOf(ctx, rate, 1, () => 1) as never);
+      expect(sum(out.getChannelData(0))).toBeCloseTo(1, 5);
+    }
+  });
+
+  it('keeps the sum of an impulse on the first or the last frame', () => {
+    for (const rate of [24000, 96000, 44100]) {
+      for (const at of [0, 99]) {
+        const ctx = createFakeAudioContext();
+        const out = resampleBuffer(ctx as never, bufferOf(ctx, rate, 100, (i) => (i === at ? 1 : 0)) as never);
+        expect(sum(out.getChannelData(0))).toBeCloseTo(1, 5);
+      }
+    }
+  });
+
+  it('keeps the sum of a short random buffer', () => {
+    let seed = 7;
+    const random = (): number => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647 - 0.5;
+    };
+    for (const rate of [24000, 96000, 44100]) {
+      const ctx = createFakeAudioContext();
+      const b = bufferOf(ctx, rate, 37, random);
+      const out = resampleBuffer(ctx as never, b as never);
+      expect(sum(out.getChannelData(0))).toBeCloseTo(sum(b.getChannelData(0)), 4);
+    }
+  });
 });
