@@ -124,3 +124,30 @@ it('scrolls the canvas column in a short, wide frame, so its controls stay insid
   expect(pages.getBoundingClientRect().bottom).toBeLessThanOrEqual(main.getBoundingClientRect().bottom + 1);
   expect(main.scrollWidth).toBe(main.clientWidth);
 });
+
+it('moves the seam the way it is dragged or arrowed, in either direction of the layout', async () => {
+  await page.viewport(1200, 800);
+  const app = (dir: 'ltr' | 'rtl') => <div dir={dir} style={{ width: 1200, height: 800 }}><Stoat /></div>;
+  const view = render(app('ltr'));
+  const seam = view.getByRole('separator', { name: 'Resize panels' });
+  const left = () => seam.getBoundingClientRect().left;
+  const pointer = (on: EventTarget, type: string, clientX: number) => fireEvent(on as Element, new PointerEvent(type, {
+    bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+    button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX, clientY: seam.getBoundingClientRect().top + 50,
+  }));
+  for (const dir of ['ltr', 'rtl'] as const) {
+    view.rerender(app(dir));
+    await expect.poll(() => view.getByRole('complementary', { name: 'Sidebar' }).getBoundingClientRect().left < left())
+      .toBe(dir === 'rtl');
+    const from = left();
+    await new Promise((done) => setTimeout(done, 50));
+    fireEvent.keyDown(seam, { key: 'ArrowRight' });
+    await expect.poll(left).toBeCloseTo(from + 1, 1);
+    fireEvent.keyDown(seam, { key: 'ArrowLeft' });
+    await expect.poll(left).toBeCloseTo(from, 1);
+    pointer(seam, 'pointerdown', from + 1);
+    pointer(document, 'pointermove', from + 16);
+    pointer(document, 'pointerup', from + 16);
+    await expect.poll(left).toBeCloseTo(from + 15, 1);
+  }
+});
