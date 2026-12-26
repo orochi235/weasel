@@ -63,7 +63,7 @@ export {
   baselinePaths, changedAttributes, changedPaths, containsCode, diffSchemas, formatChanges, KEEP, printSchema,
   printValue, STUB, type OriginOf, type SchemaChange,
 } from './edit/schemaExport';
-export { keyClashes, keyFromName, keyProblem, keysTakenAt, takesDottedKey, uniqueKey, uniqueLeafKey } from './edit/schemaKeys';
+export { keyClashes, keyFromName, keyProblem, keysTakenAt, landingKey, takesDottedKey, uniqueKey, uniqueLeafKey } from './edit/schemaKeys';
 export { sharedLeafKeys } from './edit/sharedLeafKeys';
 export {
   branchUnder, childrenOf, entryHolderAt, fitsUnder, isUnder, joinPath, keyOf, keysOf, nodeAt, ownChildrenOf,

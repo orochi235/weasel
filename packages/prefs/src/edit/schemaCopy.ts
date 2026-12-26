@@ -1,6 +1,6 @@
 import { setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, type PrefAlias } from '../index';
-import { claimLeafKeys, claimSectionKey, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, leafClaims, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey, validKey } from './schemaKeys';
+import { claimLeafKeys, claimSectionKey, claimTopSectionKey, holdsValue, keysTakenAt, landingKey, leafClaims, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey, validKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, joinPath, keyOf, keysOf, nodeAt, outermost, parentPath, pathOf,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
@@ -71,7 +71,7 @@ export function aliasNodes<R extends SchemaRoot>(root: R, paths: readonly string
     const leafKeys: ChildMap = { ...keysTakenAt(root, dest, true) };
     const panel = panelScopeAt(root, dest);
     const entries: Array<[string, SchemaNode]> = made.map((m) => {
-      const base = validKey(keyFor(destNode, m.alias, m.base));
+      const base = landingKey(destNode, m.alias, m.base);
       const key = isPrefLeaf(m.alias)
         ? uniqueLeafKey(leafClaims(leafKeys, taken), base, holdsValue(m.alias))
         : claimTopSectionKey(taken, leafKeys, base, m.alias, panel);
@@ -123,7 +123,7 @@ export function copyNodes<R extends SchemaRoot>(root: R, paths: readonly string[
       if (isPrefLeaf(node)) {
         const shown = aliasing && prefHoldsValue(node) && canAlias(root, path) ? aliasOf(root, path) : node;
         const key = shown === node ? keyOf(path) : aliasKey(root, keyOf(path));
-        return [leafKey(top ? validKey(keyFor(destNode, shown, key)) : key, shown, top ? taken : siblings), shown];
+        return [leafKey(top ? landingKey(destNode, shown, key) : key, shown, top ? taken : siblings), shown];
       }
       if (!isPrefSection(node)) return [top ? uniqueKey(taken, validKey(keyOf(path))) : keyOf(path), node];
       const key = top ? claimTopSectionKey(taken, leafKeys, validKey(keyOf(path)), node, panel) : claimSectionKey(leafKeys, keyOf(path), node, panel, siblings);

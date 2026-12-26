@@ -3,7 +3,7 @@ import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { isPrefLeaf } from '@weasel-js/prefs';
 import type { TreeDropHandle } from '@weasel-js/ui';
 import {
-  addNode, joinPath, keysOf, keysTakenAt, nodeAt, pathOf, type SchemaNode, type SchemaRoot, schemaTarget,
+  addNode, joinPath, keysOf, keysTakenAt, landingKey, nodeAt, pathOf, type SchemaNode, type SchemaRoot, schemaTarget,
   type SchemaTarget, takesDottedKey, uniqueKey, uniqueLeafKey,
 } from '@weasel-js/prefs/edit';
 import { heldNodes } from './heldNodes';
@@ -56,8 +56,9 @@ export function usePaletteDrop(schema: SchemaRoot, pageless: boolean, outside: D
     }
     const taken = keysTakenAt(schema, target.parentPath, isPrefLeaf(d.node));
     // A dotted key is a value path, which may not lie inside another leaf's value, nor around it.
-    const dotted = takesDottedKey(nodeAt(schema, target.parentPath) ?? schema, d.node);
-    const key = dotted ? uniqueLeafKey(taken, d.item.key) : uniqueKey(taken, d.item.key);
+    const parent = nodeAt(schema, target.parentPath) ?? schema;
+    const base = landingKey(parent, d.node, d.item.key);
+    const key = takesDottedKey(parent, d.node) ? uniqueLeafKey(taken, base) : uniqueKey(taken, base);
     if (!landing.onChange(addNode(schema, target.parentPath, key, d.node, target.index))) return;
     const path = joinPath(target.parentPath, key);
     landing.onExpandedChange((e) => new Set([...e, ...ancestorsOf(path), path]));

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
-import { joinPath, nodeAt, type SchemaRoot } from '@weasel-js/prefs/edit';
+import { joinPath, nodeAt, type SchemaRoot, stillUnplaced } from '@weasel-js/prefs/edit';
 import type { PaletteDrag } from './Palette';
 import type { DropOutside } from './StructurePane';
 import { usePaletteDrop } from './usePaletteDrop';
@@ -61,5 +61,17 @@ describe('usePaletteDrop', () => {
     const { result } = renderHook(() => usePaletteDrop(panel, false, outside, { onChange, move: vi.fn(), onExpandedChange: vi.fn(), onSelect: vi.fn() }));
     act(() => { result.current.onDrop(dragOf(num('Width'), undefined, 'size.width')); });
     expect(nodeAt(onChange.mock.calls[0]![0], joinPath('box', 'size2.width'))).toBeDefined();
+  });
+
+  it('keys a new leaf from a host\'s key no schema takes, and the unplaced list lets go of it', () => {
+    const outside: DropOutside = { over: vi.fn(() => true), target: vi.fn(() => ({ parentPath: 'view', index: 0 })), end: vi.fn() };
+    const onChange = vi.fn((_next: SchemaRoot) => true);
+    const { result } = renderHook(() => usePaletteDrop(ROOT, false, outside, { onChange, move: vi.fn(), onExpandedChange: vi.fn(), onSelect: vi.fn() }));
+    act(() => { result.current.onDrop(dragOf(flag, undefined, 'line-width')); });
+    act(() => { result.current.onDrop(dragOf(flag, undefined, 'pose.x')); });
+    const [first, second] = onChange.mock.calls.map(([next]) => next);
+    expect(nodeAt(first!, 'view/lineWidth')).toBe(flag);
+    expect(nodeAt(second!, 'view/pose_x')).toBe(flag);
+    expect(stillUnplaced({ name: '', children: { 'line-width': flag } }, first!)).toBeNull();
   });
 });

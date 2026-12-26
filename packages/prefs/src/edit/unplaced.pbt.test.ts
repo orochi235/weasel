@@ -1,11 +1,12 @@
 /**
- * Property tests of what the schema editor still has to place: `stillUnplaced` keeps each leaf whose key the schema
- * holds nowhere and each group left holding one, and `unplacedAt` finds a node by own keys alone.
+ * Property tests of what the schema editor still has to place: `stillUnplaced` keeps each leaf the schema holds
+ * nowhere, by its key or one a drop makes of it, and each group left holding one, and `unplacedAt` finds a node by own keys alone.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { prefGroup, runs, segment, tally, timeoutFor } from '@weasel-js/prefs-schema/testing/pbt.fixture';
+import { validKey } from './schemaKeys';
 import { stillUnplaced, unplacedAt } from './unplaced';
 
 const RUNS = 300;
@@ -34,7 +35,7 @@ describe('stillUnplaced', () => {
     await fc.assert(fc.property(prefGroup(), prefGroup(), (unplaced, schema) => {
       const held = new Set(leafKeys(schema));
       const out = stillUnplaced(unplaced, schema);
-      const want = cut(unplaced, (k) => !held.has(k));
+      const want = cut(unplaced, (k) => ![k, validKey(k), validKey(k.replaceAll('.', '_'))].some((at) => held.has(at)));
       expect(out).toEqual(want);
       if (out) {
         const walk = (g: PrefGroup): void => {
