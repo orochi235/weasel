@@ -36,10 +36,13 @@ interface JournalAccess {
   readonly writes: WriteScope | undefined;
   /** Both halves of every applied entry and of what the commit of each journal still open here would record. */
   pendingOps(): ReturnType<typeof appliedHalves>;
-  /** `applied` is what changed something, when not every forward op did. `recorded` hears the entry that holds the
-   *  ops, before any listener does. */
+  /** Reads the history's clock. */
+  now(): number;
+  /** `at` is the time the entry is stamped with, `applied` what changed something, when not every forward op did.
+   *  `recorded` hears the entry that holds the ops, before any listener does. */
   record(
-    halves: Halves, label: string, options?: RecordEntryOptions, applied?: readonly Op[], recorded?: (entry: Entry) => void,
+    halves: Halves, label: string, at: number, options?: RecordEntryOptions, applied?: readonly Op[],
+    recorded?: (entry: Entry) => void,
   ): void;
   /** Take back every write logged here or in a journal opened inside, all or none, then select `ids` if any write was
    *  taken back. The stacks stay as they are. */
@@ -332,6 +335,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
         halves: coalesceKey === undefined ? halves : { ...halves, coalesceKey }, ...(scope ? { scope } : {}),
       })),
     ]),
+    now,
     record,
     get writes() { return currentWrites(); },
     ...closing({ undoStack, redoStack, forks, clock, selection, logger, writes, applier }),

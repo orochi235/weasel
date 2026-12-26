@@ -246,7 +246,8 @@ export interface Journal {
    *  everything the journal left in the document, what a push or an undo that threw could not put back included. A
    *  session made only of entries recorded under one `coalesceKey` instead folds into the parent's top entry
    *  when that one carries the key and its run is still open, keeping that entry's label. Throws while a
-   *  journal opened inside this one is still active or suspended. */
+   *  journal opened inside this one is still active or suspended, and when the clock throws, leaving the journal
+   *  open as it was. */
   commit(label?: string): void;
   /** Takes back every edit made in this journal or in one opened inside it since it opened, newest first, and closes
    *  it along with the journals still open inside it, suspended ones included. When an op throws, the edits taken back
@@ -360,13 +361,16 @@ export function createJournalInternal(
       // Read from the log: an op kept for replay may have reported a no-op, and a coalesced entry's latest op need not
       // be the one that made its change.
       const applied = appliedIn(writes);
+      const into = _journalAccessInternal(parent);
+      // Read before anything closes, so a commit whose clock throws leaves the journal as it was.
+      const at = made ? into.now() : 0;
       // Closed first: the parent's listeners hear the push and may edit the parent in turn.
       close();
       // Its own entries are the parent's now; a handle kept to read the closed journal must not pin them.
       _journalAccessInternal(inner).release();
       if (!made) closeScope(writes);
       // Its writes stay in the log the journals around it share, that entry's before any listener can save.
-      else _journalAccessInternal(parent).record(made.halves, label, made, applied, (entry) => closeScope(writes, entry));
+      else into.record(made.halves, label, at, made, applied, (entry) => closeScope(writes, entry));
       bump();
     },
     cancel(): void {

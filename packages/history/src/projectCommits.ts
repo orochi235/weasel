@@ -40,9 +40,9 @@ export function projectCommits(stacks: Stacks, steps: readonly SaveStep[], optio
   });
   const clock = createVersionClock();
   if (anchored) clock.bump(undefined, true);
-  let saved: number | undefined, at: number | undefined;
+  let saved: number | undefined;
   const recorder = createRecorder({
-    undoStack, forks, clock, now: () => at ?? (saved ??= now()), coalesceWindowMs: 0, historyLimit: limit, logger: SILENT, writes: () => undefined,
+    undoStack, forks, clock, now, coalesceWindowMs: 0, historyLimit: limit, logger: SILENT, writes: () => undefined,
     readSelection: () => undefined,
     applyBatch: () => { throw new Error('projectCommits: a commit applies nothing'); },
   });
@@ -53,9 +53,8 @@ export function projectCommits(stacks: Stacks, steps: readonly SaveStep[], optio
       continue;
     }
     const { commit } = step;
-    at = step.at;
     if (commit.sealsParent) clock.seal();
-    recorder.record(commit.halves, commit.label, commit);
+    recorder.record(commit.halves, commit.label, step.at ?? (saved ??= now()), commit);
     // One commit never continues another's run: the journal saved first was suspended when the next one opened.
     clock.seal();
   }
