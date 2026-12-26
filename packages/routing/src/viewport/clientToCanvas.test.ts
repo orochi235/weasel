@@ -134,6 +134,35 @@ describe('contentBoxOf', () => {
     expect(canvasToClient(el, 200, 100)).toEqual([220, 128]);
   });
 
+  /** `shown(1)`, 300 × 150, in the document with `border` and client sizes as a scroller reports them. */
+  function scroller(client: { width: number; height: number; left?: number; top?: number }, border = '0'): HTMLElement {
+    const el = shown(1, { width: 300, height: 150 });
+    el.style.border = `${border} solid`;
+    for (const [k, v] of Object.entries({
+      clientWidth: client.width, clientHeight: client.height, clientLeft: client.left ?? 0, clientTop: client.top ?? 0,
+    })) Object.defineProperty(el, k, { value: v });
+    document.body.append(el);
+    return el;
+  }
+
+  it('takes a scrollbar off the side it is drawn on', () => {
+    expect(contentBoxOf(scroller({ width: 285, height: 150 }))).toMatchObject({ left: 10, width: 285, height: 150 });
+    // Right to left draws the scrollbar on the left, past the border.
+    expect(contentBoxOf(scroller({ width: 285, height: 135, left: 15 }))).toMatchObject({ left: 25, width: 285, height: 135 });
+  });
+
+  it('keeps the fractional size of an element with no scrollbar, which whole-px client sizes round', () => {
+    const el = shown(1, { width: 300.6, height: 150 });
+    el.style.border = '0.5px solid';
+    for (const [k, v] of Object.entries({ clientWidth: 300, clientHeight: 149, clientLeft: 0, clientTop: 0 })) {
+      Object.defineProperty(el, k, { value: v });
+    }
+    document.body.append(el);
+    const box = contentBoxOf(el);
+    expect(box.width).toBeCloseTo(299.6, 9);
+    expect(box.height).toBe(149);
+  });
+
   it('reads an object that is not an element as having no inset', () => {
     const box = { getBoundingClientRect: () => ({ left: 5, top: 6, width: 50, height: 40 }) };
     expect(contentBoxOf(box)).toEqual({ left: 5, top: 6, width: 50, height: 40, scale: { x: 1, y: 1 } });

@@ -47,20 +47,55 @@ export function drawnRectOf(box: LayoutBox): { left: number; top: number; width:
 
 const NO_INSET = { left: 0, top: 0, right: 0, bottom: 0 };
 
-/** Border plus padding on each side of `el`, in its CSS px; none for an object that is not an element in a window. */
+/** What {@link insetOf} reads off an element for its scrollbars, all whole px where present. */
+interface ClientSized {
+  offsetWidth?: number;
+  offsetHeight?: number;
+  clientWidth?: number;
+  clientHeight?: number;
+  clientLeft?: number;
+  clientTop?: number;
+}
+
+/** The scrollbar gutter on each side of one axis: what the offset size holds beyond the client size and the borders,
+ *  on the near side where the client edge sits that far past the near border (a left scrollbar, as right to left
+ *  draws one), else the far side. Offset and client sizes are whole px while borders can be fractional, so under
+ *  1 px is their rounding, not a scrollbar, and leaves the exact border and padding alone. */
+function gutterOf(
+  offset: number, client: number, clientNear: number | undefined, near: number, far: number,
+): [number, number] {
+  const gutter = offset - client - near - far;
+  if (!(gutter >= 1)) return [0, 0];
+  return (clientNear ?? 0) - near >= 1 ? [gutter, 0] : [0, gutter];
+}
+
+/** Border, scrollbar and padding on each side of `el`, in its CSS px: the scrollbar of a scroller sits between its
+ *  border and its padding. None for an object that is not an element in a window, and no scrollbar for one that
+ *  reports no client and offset sizes (an adapter, an `<svg>`) or no client box at all (an inline element). */
 function insetOf(el: ShownElement): typeof NO_INSET {
-  const node = el as Partial<Element>;
+  const node = el as Partial<Element> & ClientSized;
   const style = node.nodeType === 1 ? node.ownerDocument?.defaultView?.getComputedStyle?.(node as Element) : undefined;
   if (!style) return NO_INSET;
-  const px = (side: string) => (parseFloat(style.getPropertyValue(`border-${side}-width`)) || 0)
-    + (parseFloat(style.getPropertyValue(`padding-${side}`)) || 0);
-  return { left: px('left'), top: px('top'), right: px('right'), bottom: px('bottom') };
+  const border = (side: string) => parseFloat(style.getPropertyValue(`border-${side}-width`)) || 0;
+  const padding = (side: string) => parseFloat(style.getPropertyValue(`padding-${side}`)) || 0;
+  const b = { left: border('left'), top: border('top'), right: border('right'), bottom: border('bottom') };
+  const { offsetWidth: ow, offsetHeight: oh, clientWidth: cw, clientHeight: ch } = node;
+  const sized = typeof ow === 'number' && typeof oh === 'number' && typeof cw === 'number' && typeof ch === 'number'
+    && (cw > 0 || ch > 0);
+  const [gl, gr] = sized ? gutterOf(ow, cw, node.clientLeft, b.left, b.right) : [0, 0];
+  const [gt, gb] = sized ? gutterOf(oh, ch, node.clientTop, b.top, b.bottom) : [0, 0];
+  return {
+    left: b.left + gl + padding('left'),
+    top: b.top + gt + padding('top'),
+    right: b.right + gr + padding('right'),
+    bottom: b.bottom + gb + padding('bottom'),
+  };
 }
 
 /**
- * `el`'s content box, the {@link layoutBoxOf} box inside its border and
- * padding: where a canvas's drawing buffer is stretched across, and an
- * `<svg>`'s viewport. Every canvas↔client mapping measures this box, so a
+ * `el`'s content box, the {@link layoutBoxOf} box inside its border, any
+ * scrollbar, and its padding: where a canvas's drawing buffer is stretched
+ * across, an `<svg>`'s viewport, and what a `ResizeObserver` reports. Every canvas↔client mapping measures this box, so a
  * bordered canvas maps the pointer onto the pixel under it.
  *
  * Reads the computed style after the client rect, whose layout flush leaves
