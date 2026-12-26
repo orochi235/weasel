@@ -23,6 +23,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the fixer's call, scour fix 1975): a value a closed list proposes that is split by the selector it is
   proposed for, or by one the pref lists outside it, reads as the pref's default, since following it would never end
   (`prefs.store` D93).
+- 2026-12-26 (the ruling's direction, scour fix 1975): under `weights`, a selector whose own stored value is still split
+  gives what it splits the one option it reads under those weights, its heaviest, rather than a mix in proportion. A
+  selector `weights` names still splits by exactly those weights (`prefs.store` D100, D107).
 
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 

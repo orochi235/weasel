@@ -8,7 +8,7 @@ import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
 import { readSelectorsOf } from './selectors';
-import { createSnapshots, resolveHeld, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { createSnapshots, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
 import { canPinEmpty } from './leafRecord';
 import { lackingLeaves } from './lackingLeaves';
 import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
@@ -32,7 +32,8 @@ export interface PrefsStore<S extends PrefGroup> {
    * split value is folded: under the selectors' own values it is the member
    * they name, and under `weights` it is the blend its kind makes of the
    * members that weigh something. A selector `weights` leaves out keeps its
-   * own value, or with `at` the option given there. An admitted selector, a path a
+   * own value, or with `at` the option given there, and one it names splits by
+   * those weights whatever option it reads itself. An admitted selector, a path a
    * `scopes` entry names that is no leaf, has an option only where `at` or
    * `weights` gives it one, and reads its shared member elsewhere.
    */
@@ -324,15 +325,9 @@ function readValue(
   if (!read?.weights && !read?.at) return now.byPath.get(path);
   const leaf = source.leaves.get(path);
   if (!leaf) return undefined;
-  const selectors = readSelectorsOf(source);
-  const selection = read.at ? resolveSelection(source, now.held, read.at) : now.selection;
-  const option = read.at && getOwn(read.at, path);
-  const options = selectors.get(path);
-  if (read.at && options && (!read.weights || (option !== undefined && options.includes(option)))) {
-    return valueUnder(source, path, leaf, now.held.get(path), selection, {});
-  }
-  const weights = weightsUnder(selectors, selection, read.weights ?? {}, source.admitted);
-  return resolveHeld(source, leaf, now.held.get(path), weights);
+  const { at, weights = {} } = read;
+  const selection = resolveSelection(source, now.held, at, weights);
+  return valueUnder(source, path, leaf, now.held.get(path), selection, weightsUnder(readSelectorsOf(source), selection, weights, source.admitted));
 }
 
 function reachedOrigins(

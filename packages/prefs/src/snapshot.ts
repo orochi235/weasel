@@ -180,8 +180,10 @@ export function createSnapshots(source: SnapshotSource): Snapshots {
   };
 }
 
-/** Resolve legacy scoped selectors after their dependencies, including hypothetical selector values. */
-export function resolveSelection(source: SnapshotSource, held: ReadonlyMap<string, unknown>, at: PrefSelection = {}): PrefSelection {
+/** The option each selector reads: the one `at` names, else what it holds, a legacy scoped one folded under `weights`
+ *  and its dependencies' options, resolved first. A selector `weights` names settles what is split by it whatever
+ *  option it reads, so nothing waits for it. */
+export function resolveSelection(source: SnapshotSource, held: ReadonlyMap<string, unknown>, at: PrefSelection = {}, weights: PrefWeights = {}): PrefSelection {
   const selectors = readSelectorsOf(source);
   const selection: Record<string, string> = { ...selectionAt(selectors, {}, at, source.admitted) };
   const visiting = new Set<string>();
@@ -204,8 +206,8 @@ export function resolveSelection(source: SnapshotSource, held: ReadonlyMap<strin
       return;
     }
     visiting.add(path);
-    for (const dependency of selectorsReadBy(value, repairedOverridesOf(leaf, source.validators))) resolve(dependency);
-    const read = resolveHeld(source, leaf, value, selectionWeights(selection));
+    for (const dependency of selectorsReadBy(value, repairedOverridesOf(leaf, source.validators))) if (getOwn(weights, dependency) === undefined) resolve(dependency);
+    const read = resolveHeld(source, leaf, value, weightsUnder(selectors, selection, weights, source.admitted));
     if (!Object.hasOwn(selection, path)) select(path, options.includes(read as string) ? read : leaf.default);
     visiting.delete(path);
   };
