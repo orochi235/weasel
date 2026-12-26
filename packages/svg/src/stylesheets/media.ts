@@ -18,7 +18,7 @@ import { getOwn } from '@weasel-js/registry';
 
 /** The media a parse is taken to be rendered on. */
 export interface SvgMediaEnvironment {
-  /** Media type; `all` always matches as well. */
+  /** Media type, in any case; `all` always matches as well. */
   readonly type: string;
   /** Viewport width in CSS px. */
   readonly width: number;
@@ -111,7 +111,7 @@ function evaluateQuery(query: string, env: SvgMediaEnvironment): Tri {
   if (/^(?:\(|not\s+\(|-?[a-z_][\w-]*\()/.test(query)) return evaluateCondition(query, leaves);
   const m = TYPED_QUERY.exec(query);
   if (!m || RESERVED_TYPES.has(m[2])) throw new ConditionSyntaxError(`invalid media query "${query}"`);
-  const typed = triAnd(m[2] === 'all' || m[2] === env.type, m[3] ? evaluateCondition(m[3], leaves, false) : true);
+  const typed = triAnd(m[2] === 'all' || m[2] === env.type.toLowerCase(), m[3] ? evaluateCondition(m[3], leaves, false) : true);
   return m[1] === 'not' ? triNot(typed) : typed;
 }
 

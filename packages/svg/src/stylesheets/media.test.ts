@@ -19,6 +19,7 @@ describe('evaluateMediaQuery: media types', () => {
     expect(q('SCREEN')).toBe(true);
     expect(q('print')).toBe(false);
     expect(q('print', { type: 'print' })).toBe(true);
+    expect(q('print', { type: 'PRINT' })).toBe(true);
   });
   it('matches no deprecated or unknown type', () => {
     expect(q('tv')).toBe(false);
