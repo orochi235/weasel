@@ -42,7 +42,7 @@ import { useSideFit } from './sideFit';
 import { STOAT_TOOLS } from '../18-picking/tools';
 import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
-import './Stoat.css';
+import '../16-tools/Stoat.css';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
 const OVERVIEW = { width: 240, height: 130 };
