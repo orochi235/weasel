@@ -49,7 +49,7 @@ export function renderBarLeaf({ leaf, path, name, field, disabled, active, sourc
   const body = row();
   if (!shows(body) || !prefIsCompound(leaf)) return body;
   return (
-    <BarPopover label={leaf.name} icon={resolveIcon(leaf.icon)} disabled={disabled}>
+    <BarPopover label={leaf.name} icon={resolveIcon(leaf.icon)} disabled={disabled} disabledReason={leaf.disabledReason}>
       {body}
     </BarPopover>
   );
