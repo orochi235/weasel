@@ -1,5 +1,5 @@
 ---
-'@weasel-js/core': minor
+'@weasel-js/core': major
 ---
 
 Undoing a reorder, move-to-index or child-order op restores the order it replaced to fit the children there now, and a failed undo rolls back to the order it found.

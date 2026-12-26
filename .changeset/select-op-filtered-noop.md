@@ -1,5 +1,5 @@
 ---
-'@weasel-js/core': patch
+'@weasel-js/core': major
 ---
 
 A selection op whose request the adapter filters back to the selection it already holds records no undo step.

@@ -1,5 +1,5 @@
 ---
-'@weasel-js/core': patch
+'@weasel-js/core': major
 ---
 
 `writtenBy` predicts what the scene commits: a relayer moves the subtree, the selection keeps only outermost reachable ids, and poses are quantized with their resize anchor.
