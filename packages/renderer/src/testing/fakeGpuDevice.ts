@@ -65,8 +65,11 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const state: { failMaps: boolean; failPipelines: boolean | GPUErrorFilter; failModules: boolean } = {
     failMaps: false, failPipelines: false, failModules: false,
   };
-  const mappings = fakeMappings(() => (isLost || state.failMaps ? 'lost' : null));
-  const { raise, ...errors } = fakeErrors();
+  const { raise, uncaptured, ...errors } = fakeErrors(() => isLost);
+  const mappings = fakeMappings(
+    () => (isLost || state.failMaps ? 'lost' : null),
+    (message) => raise('validation', { message: `mapAsync: ${message}` }),
+  );
 
   /** Each buffer's bytes, for the queue to write. */
   const stores = new WeakMap<GPUBuffer, FakeBufferStore>();
@@ -87,26 +90,17 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
 
   const writeBuffer = (target: GPUBuffer, offset: number, data: BufferSource, dataOffset = 0, size?: number): void => {
     const bytes = writtenBytes(data, dataOffset, size);
+    // A lost device takes the write as a no-op.
+    if (isLost) return;
     const store = stores.get(target);
-    // A buffer this device did not make, or a lost device, takes the write as a no-op.
-    if (!store || isLost) return;
-    const refused = store.write(offset, bytes);
+    const refused = store ? store.write(offset, bytes) : 'the buffer is not of this device';
     if (refused !== null) raise('validation', { message: `writeBuffer: ${refused}` } as GPUError);
   };
 
-  const texture = (desc: GPUTextureDescriptor) => {
-    const record: FakeGpuObject = { label: desc.label ?? 'texture', desc: recordedDescriptor({ ...desc }), destroyed: false };
-    textures.push(record);
-    const size = desc.size;
-    const [width, height = 1, depthOrArrayLayers = 1] = Symbol.iterator in size
-      ? Array.from(size)
-      : [size.width, size.height, size.depthOrArrayLayers];
-    return {
-      label: desc.label ?? '', width, height, depthOrArrayLayers, format: desc.format, usage: desc.usage,
-      sampleCount: desc.sampleCount ?? 1, mipLevelCount: desc.mipLevelCount ?? 1, dimension: desc.dimension ?? '2d',
-      createView: (view?: GPUTextureViewDescriptor) => ({ texture: record, desc: view && recordedDescriptor(view) }),
-      destroy: () => { record.destroyed = true; },
-    } as unknown as GPUTexture;
+  const texture = (desc: GPUTextureDescriptor): GPUTexture => {
+    const made = fakeTexture(desc);
+    textures.push(made.record);
+    return made.texture;
   };
 
   const renderPass = (desc: GPURenderPassDescriptor) => {
@@ -145,6 +139,8 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
       return { getBindGroupLayout: () => ({}) };
     },
     ...errors,
+    get onuncapturederror() { return uncaptured.handler(); },
+    set onuncapturederror(handler) { uncaptured.handle(handler, this as unknown as GPUDevice); },
     destroy: () => {
       mappings.unmapAll();
       lose('destroyed', 'destroyed');
@@ -172,6 +168,24 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   };
 }
 
+/** A texture made from `desc`, and its record. */
+function fakeTexture(desc: GPUTextureDescriptor): { texture: GPUTexture; record: FakeGpuObject } {
+  const recorded = recordedDescriptor({ ...desc });
+  const record: FakeGpuObject = { label: desc.label ?? 'texture', desc: recorded, destroyed: false };
+  // Read from the record: an extent that can be iterated only once is spent in making it.
+  const { size } = recorded;
+  const [width, height = 1, depthOrArrayLayers = 1] = Symbol.iterator in size
+    ? Array.from(size)
+    : [size.width, size.height, size.depthOrArrayLayers];
+  const texture = {
+    label: desc.label ?? '', width, height, depthOrArrayLayers, format: desc.format, usage: desc.usage,
+    sampleCount: desc.sampleCount ?? 1, mipLevelCount: desc.mipLevelCount ?? 1, dimension: desc.dimension ?? '2d',
+    createView: (view?: GPUTextureViewDescriptor) => ({ texture: record, desc: view && recordedDescriptor(view) }),
+    destroy: () => { record.destroyed = true; },
+  } as unknown as GPUTexture;
+  return { texture, record };
+}
+
 /**
  * The bytes a queue write takes from `data`: counted in its elements for a typed array, else in bytes, as
  * `GPUQueue.writeBuffer` counts them, and refused as it refuses a range past `data` or not a multiple of 4 bytes.
@@ -192,12 +206,26 @@ function writtenBytes(data: BufferSource, dataOffset: number, size: number | und
 const brokenStage = (desc: GPURenderPipelineDescriptor): boolean => [desc.vertex, desc.fragment]
   .some((stage) => (stage?.module as { broken?: boolean } | undefined)?.broken === true);
 
-/** A device's error scopes, and the events for what no scope takes. */
-function fakeErrors() {
+/** A device's error scopes, and the events for what no scope takes. A lost device raises nothing. */
+function fakeErrors(isLost: () => boolean) {
   const scopes: { filter: GPUErrorFilter; error: GPUError | null }[] = [];
   const events = new EventTarget();
+  let handler: GPUDevice['onuncapturederror'] = null;
+  let owner: GPUDevice;
+  const callHandler = (event: Event): void => { handler?.call(owner, event as GPUUncapturedErrorEvent); };
   return {
+    /** What `onuncapturederror` holds, called among the listeners in the place it was first set. */
+    uncaptured: {
+      handler: () => handler,
+      handle(next: GPUDevice['onuncapturederror'], device: GPUDevice): void {
+        handler = typeof next === 'function' ? next : null;
+        owner = device;
+        if (handler) events.addEventListener('uncapturederror', callHandler);
+        else events.removeEventListener('uncapturederror', callHandler);
+      },
+    },
     raise(filter: GPUErrorFilter, error: GPUError): void {
+      if (isLost()) return;
       const scope = scopes.filter((s) => s.filter === filter).at(-1);
       if (scope) scope.error ??= error;
       else events.dispatchEvent(Object.assign(new Event('uncapturederror'), { error }));

@@ -73,7 +73,7 @@ breaks.
 does not carry comes back as `0`, so an assertion naming a missing flag compares 0 against
 whatever else answers 0 and passes on a renderer that never touched it. A lowercase one
 comes back as a recording *function*, so a y-flip computed from a mistyped
-`drawingbufferheight` is silently `NaN`. Add the constant to `GL_CONSTANTS` first, and
+`drawingbufferheight` is silently `NaN`. Add the constant to `GL_CONSTANTS` (`testing/glConstants.ts`) first, and
 watch the assertion fail before trusting it.
 
 **A bare `getContext('webgl2')` on a shared buffer can cripple every tenant of it.**

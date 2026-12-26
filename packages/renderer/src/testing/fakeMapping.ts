@@ -39,9 +39,10 @@ const validRange = (start: number, end: number, from: number, to: number): boole
 
 /**
  * The mapping state of one device's fake buffers, unmapped, pending, or mapped, as WebGPU moves between them.
- * `refusal` says why a map asked for now fails, or `null`.
+ * `refusal` says why a map asked for now fails whatever it asks, or `null`; `invalid` raises the validation error of
+ * a map that asks what WebGPU does not allow, beside its rejection.
  */
-export function fakeMappings(refusal: () => string | null) {
+export function fakeMappings(refusal: () => string | null, invalid: (message: string) => void) {
   /** The buffers not unmapped, each with what ends its state. */
   const active = new Map<object, { abortPending(): void; unmap(): void }>();
 
@@ -73,13 +74,23 @@ export function fakeMappings(refusal: () => string | null) {
       }
     };
 
-    const mapAsync = (mode: GPUMapModeFlags, offset = 0, length = Math.max(0, size - offset)): Promise<undefined> => {
-      const refused = isDestroyed() ? 'buffer destroyed' : refusal();
-      if (refused !== null) return Promise.reject(operationError(refused));
-      if (state.kind !== 'unmapped') return Promise.reject(operationError(`buffer is already ${state.kind}`));
+    /** Why a map of `[offset, offset + length)` for `mode` is invalid now, or `null`. */
+    const invalidMap = (mode: GPUMapModeFlags, offset: number, length: number): string | null => {
+      if (isDestroyed()) return 'buffer destroyed';
+      if (state.kind !== 'unmapped') return `buffer is already ${state.kind}`;
       const allowed = mode === MapMode.READ ? BufferUsage.MAP_READ : mode === MapMode.WRITE ? BufferUsage.MAP_WRITE : 0;
-      if ((usage & allowed) === 0) return Promise.reject(operationError('buffer usage does not allow this map mode'));
-      if (!validRange(offset, offset + length, 0, size)) return Promise.reject(operationError('invalid map range'));
+      if ((usage & allowed) === 0) return 'buffer usage does not allow this map mode';
+      return validRange(offset, offset + length, 0, size) ? null : 'invalid map range';
+    };
+
+    const mapAsync = (mode: GPUMapModeFlags, offset = 0, length = Math.max(0, size - offset)): Promise<undefined> => {
+      const refused = refusal();
+      if (refused !== null) return Promise.reject(operationError(refused));
+      const message = invalidMap(mode, offset, length);
+      if (message !== null) {
+        invalid(message);
+        return Promise.reject(operationError(message));
+      }
       return new Promise((resolve, reject) => {
         const pending: MapState = {
           kind: 'pending',
