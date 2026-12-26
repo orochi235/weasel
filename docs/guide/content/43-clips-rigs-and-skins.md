@@ -45,7 +45,7 @@ covers both, with events booked ahead on another clock for sound.
 A live track holds things JSON cannot: a target, an easing function, an event's callback. A **clip** holds names in
 their place. Its version, its duration, whether it loops, and its tracks, each naming its target, with keys whose
 values are plain data and whose easings are named. (This is not Chapter 23's clip, which cuts a container's paint to
-a path.) The walk cycle is one file: a rig track keyed every quarter of its 1200 ms, and a shadow track beside it.
+a path.) The walk cycle is one file: a rig track keyed every eighth of its 1200 ms, and a shadow track beside it.
 Its first two keys:
 
 ```json
@@ -89,7 +89,7 @@ A **skeleton** is a list of **joints**, each with a name, its parent's name (or 
 transform**: where it rests in its parent's frame, as `x`, `y`, `rotation` in radians, and two scales. A joint comes
 after its parent in the list. A **skeleton pose** is a set of changes from the bind, by joint name: `x`, `y`, and
 `rotation` add to the bind's, scales multiply, and a joint or field left out stays at rest. The walker has a hip at
-its root and three joints down each leg, the thigh turned to point down:
+its root and four joints down each leg, the thigh turned to point down and the foot turned forward:
 
 ```ts
 --8<-- "stoat/src/steps/43-rig/walker.ts:joints"
@@ -97,7 +97,9 @@ its root and three joints down each leg, the thigh turned to point down:
 
 Resolving a pose walks the list once, composing each joint's matrix onto its parent's, which is **forward
 kinematics**: turn a thigh and the shin and foot below it come along. A pose names only what it moves, so the walk
-cycle's keys hold a hip height and four rotations and leave the feet at rest. **Inverse kinematics** goes the other
+cycle's keys hold a hip height and a thigh, shin, and foot rotation for each leg, and leave the toes at rest. The foot
+is keyed against the shin above it: it stays flat on the ground while its leg carries the body, tips up for the heel
+to strike, and rolls onto the toe to push off, so no point of a leg goes below the ground. **Inverse kinematics** goes the other
 way: `solveIk(skeleton, pose, options)` turns a chain of joints until its tip reaches a point, for a foot planted on
 uneven ground or a hand reaching for a handle, and its pose is held on the rig beside a clip. The example leaves it
 out, along with `mirrorPose`, which faces a pose the other way; [Rigs and
@@ -139,8 +141,8 @@ it starts at:
 
 Both legs stand in one place at rest, so weighed against the whole skeleton a front leg's point would lie as near
 the back leg's bones as its own. Each leg is weighed against its own chain instead, the hip and that leg's joints.
-The foot joints exist to end the shin's bones: a joint with no child has no bone, so without them the shins would
-weigh nothing.
+The toe joints exist to end the feet's bones: a joint with no child has no bone, so without them the feet would
+weigh nothing, and the sole would bend with the shin.
 
 **The blend runs on the CPU, on the main thread,** each frame the rig's target shows. The renderer has no skinning:
 the rig bends each skinned path, linear in its points times the joints that weigh them, and hands the bent path to
@@ -212,6 +214,8 @@ places, and finds both committed corners where the document put them. The second
 playhead still a moment later. The third pauses, scrubs to the start, a tenth of the way along, and the end, and
 checks the body against the hip height the clip file's own keys and easings give at each time, so no expected
 figure is typed in. The fourth mounts the example in a frame 320 pixels wide, sends the seam to its least height,
-and finds the head and the ground painted inside the canvas. The example takes no clock, so these run in real time
+and finds the head and the ground painted inside the canvas. Beside them, `walker.test.ts` samples the whole cycle
+from the file, every 5 ms, bends both legs by their skins, and finds no point below the ground and none outside
+`WALK_BOUNDS`. The example takes no clock, so these run in real time
 and assert direction and end states, never durations. They run in a real browser because the canvas needs WebGL and
 the animator needs real frames.
