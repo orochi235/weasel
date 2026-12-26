@@ -9558,3 +9558,9 @@ Calls the lanes made without a ruling:
   put-back's new one would begin after those edits. A soft mode with no edits of its own still plays and is entered
   again afterwards. Carrying the session across the load was the alternative, which its log of live entries rules out
   (apps.draw.src.recording D26).
+- 2026-12-26 (the ruling's direction): a replay runs under the recorded preferences that change what a gesture or a
+  key does (`view.snapping`, `view.grid`, `view.spacingHints`, `view.rulers`, `view.boundToContent`, `view.symmetry`,
+  `view.pathEditing`, `modes.undo`), held in memory over the user's own by `PrefsStore.hold` until the replay ends, so a
+  toggle inside it never reaches storage; and under the recorded guides, which `'restore'` puts back and `'keep'`
+  leaves. The live state a replay depends on is one table of parts in `apps/draw/src/recording/replayState.ts`,
+  which the snapshot, the load and the put-back all walk (apps.draw.src.recording D25, D27, D28, D29, D31, D33, D35).

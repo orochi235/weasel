@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { asNodeId, createScene, defaultCommitAdapter, type ToolsApi } from '@weasel-js/core';
+import { asNodeId, createEnteredGroup, createScene, defaultCommitAdapter, type ToolsApi } from '@weasel-js/core';
+import type { Guide } from '@weasel-js/guides';
+import { createMachinePathEditHost } from '@weasel-js/path-tools';
+import type { ModeMachine } from '@weasel-js/modes';
+import type { DrawScene } from '../drawDocument';
+import { drawPrefs, drawReplayPrefsNow } from '../prefs';
 import * as ops from '@weasel-js/core/ops';
 import { createModeMachine, DEFAULT_MODES } from '@weasel-js/modes';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from '../drawDocument';
+import { drawToolOptionsNow } from '../toolOptions';
 import { baselineOf, countingReplacements, type AfterPlay } from './baseline';
 import { editorRecordingParts } from './editorTarget';
 import { documentReplacements } from '../svgOpenOrder';
@@ -20,9 +26,53 @@ function editor(afterPlay: AfterPlay = 'restore', tools: ToolsApi | null = null,
   })], 'Draw rectangle', defaultCommitAdapter(scene));
   const saves = { held: 0, released: 0 };
   const holdSave = () => { saves.held += 1; return () => { saves.released += 1; }; };
-  const parts = editorRecordingParts(scene, machine, tools, holdSave);
+  const sources = sourcesOver(scene, machine, tools, holdSave);
+  const parts = editorRecordingParts(scene, machine, sources);
   const host = baselineOf({ scene: countingReplacements(() => scene), view: () => VIEW, setView: () => {}, ...parts }, () => afterPlay);
-  return { scene, machine, host, saves, parts };
+  return { scene, machine, host, saves, parts, sources };
+}
+
+/** A guide store as `useGuides` keeps one. */
+function guideStore() {
+  let list: readonly Guide[] = [];
+  return {
+    getGuides: () => list,
+    addGuide: (g: Guide) => { list = [...list.filter((x) => x.id !== g.id), g]; },
+    clearGuides: () => { list = []; },
+  };
+}
+
+/** The editor state around `scene` a recording reads: the shared entered group, a path-edit host on `machine`, a
+ *  symmetry session that holds any group the scene has, and a guide store. */
+function sourcesOver(scene: DrawScene, machine: ModeMachine, tools: ToolsApi | null, holdSave: () => () => void) {
+  const symmetry = {
+    held: null as string | null,
+    hold(id: string | null) { symmetry.held = id !== null && scene.get(asNodeId(id)) ? id : null; },
+  };
+  return {
+    tools, holdSave, symmetry, guides: guideStore(),
+    entered: createEnteredGroup(scene), pathEdit: createMachinePathEditHost(machine),
+  };
+}
+
+/** Tools over select, rect and pen that remember, as a canvas's do, the tool active as a mode is entered, and make it
+ *  active again as it is left. */
+function toolsFollowing(machine: ModeMachine, active: string) {
+  let entry: string | null = null;
+  let now: string | null = active;
+  machine.registry.subscribe(() => {
+    if (machine.registry.current().id === 'normal') {
+      if (entry !== null) now = entry;
+      entry = null;
+    } else entry = now;
+  });
+  return {
+    get active() { return now; },
+    setActive: (id: string | null) => { now = id; },
+    registry: { select: {}, rect: {}, pen: {} },
+    has: () => true,
+    modeReturnTool: () => (machine.registry.current().id === 'normal' ? undefined : entry),
+  } as unknown as ToolsApi;
 }
 
 describe("a replay over draw's editor", () => {
@@ -54,7 +104,7 @@ describe("a replay over draw's editor", () => {
 
   it("re-enters the user's mode and tool, reloading nothing, when the scene refuses the baseline's load", () => {
     const setActive = vi.fn();
-    const tools = { active: 'select', setActive, registry: { select: {} }, has: () => true } as unknown as ToolsApi;
+    const tools = { active: 'select', setActive, registry: { select: {} }, has: () => true, modeReturnTool: () => undefined } as unknown as ToolsApi;
     const { scene, machine, host, saves } = editor('restore', tools);
     scene.history.undo();
     scene.history.redo();
@@ -155,12 +205,72 @@ describe("a replay over draw's editor", () => {
   it('plays under the tool now active, with a warning, when the recorded tool is an ambient contribution', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const setActive = vi.fn();
-    const tools = { active: 'select', setActive, registry: { select: {} }, has: () => true } as unknown as ToolsApi;
+    const tools = { active: 'select', setActive, registry: { select: {} }, has: () => true, modeReturnTool: () => undefined } as unknown as ToolsApi;
     const { host } = editor('restore', tools);
     const putBack = host.restore({ version: 2, scene: EMPTY, view: VIEW, tool: 'replay.recording' } as never) as () => void;
     expect(setActive).not.toHaveBeenCalledWith('replay.recording');
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/tool "replay.recording"/));
     putBack();
     warn.mockRestore();
+  });
+
+  it('puts every part of the replay state back after a replay that changed them all, and plays each recorded part', () => {
+    const scene = createScene<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>({ systemLayers: [{ id: 'default' }] });
+    const machine = createModeMachine({ modes: DEFAULT_MODES, history: scene.history, journalSoftModes: () => drawPrefs().get('modes.undo') === 'mode' });
+    scene.setActiveJournalAccessor(() => machine.getActiveJournal());
+    const node = (id: string, kind: 'group' | 'mark', parent?: string) => ({
+      kind, layer: 'default' as WeaselDrawLayer, id: asNodeId(id), pose: { x: 0, y: 0, width: 10, height: 10 }, data: {},
+      ...(parent ? { parent: asNodeId(parent) } : {}),
+    });
+    scene.applyBatch([
+      ops.insert({ node: node('g1', 'group') }), ops.insert({ node: node('g2', 'group') }),
+      ops.insert({ node: node('p1', 'mark', 'g1') }), ops.insert({ node: node('p2', 'mark', 'g2') }),
+    ], 'Draw', defaultCommitAdapter(scene));
+    const tools = toolsFollowing(machine, 'select');
+    const sources = sourcesOver(scene, machine, tools, () => () => {});
+    const target = { scene: countingReplacements(() => scene), view: () => view, setView: (v: typeof VIEW) => { view = v; }, ...editorRecordingParts(scene, machine, sources) };
+    let view = VIEW;
+    const host = baselineOf(target);
+    /** Every part, read as a replay compares them. */
+    const read = () => ({
+      ...host.snapshot(), scene: undefined, guides: sources.guides.getGuides(), modeAt: machine.registry.current().id,
+      prefsNow: drawReplayPrefsNow(), optionsNow: drawToolOptionsNow(),
+    });
+    /** Put every part in a state of its own, `n` telling the two apart. */
+    const change = (n: 1 | 2) => {
+      if (machine.registry.current().id !== 'normal') machine.leaveMode();
+      drawPrefs().set('modes.undo', 'document');
+      drawPrefs().set('view.snapping', n === 2);
+      sources.guides.clearGuides();
+      sources.guides.addGuide({ id: `g${n}`, axis: n === 1 ? 'x' : 'y', offset: n * 10 });
+      sources.entered.leaveAll();
+      sources.entered.enter(asNodeId(`g${n}`));
+      sources.symmetry.hold(`g${n}`);
+      tools.setActive(n === 1 ? 'pen' : 'rect');
+      machine.enterMode('path-edit', { targetId: `p${n}` });
+      sources.pathEdit.setSelectedAnchors(new Set([n]));
+      tools.setActive(n === 1 ? 'select' : 'pen');
+      scene.setSelection([asNodeId(`p${n}`)]);
+      view = { x: n, y: n, scale: { x: n, y: n } };
+    };
+    change(1);
+    const recorded = JSON.parse(JSON.stringify(host.snapshot())) as ReturnType<typeof host.snapshot>;
+    const first = read();
+    change(2);
+    const second = read();
+    expect(second).not.toEqual(first);
+    const putBack = host.restore(recorded!) as () => void;
+    expect(read()).toEqual(first);
+    // Leaving the recorded mode inside the replay goes back to the tool the recording's mode would.
+    machine.leaveMode();
+    expect(tools.active).toBe('pen');
+    machine.enterMode('path-edit', { targetId: 'p1' });
+    // A toggle inside the replay never reaches the user's own.
+    drawPrefs().set('view.spacingHints', false);
+    putBack();
+    expect(read()).toEqual(second);
+    machine.leaveMode();
+    expect(tools.active).toBe('rect');
+    drawPrefs().reset();
   });
 });

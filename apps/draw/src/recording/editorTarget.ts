@@ -1,13 +1,15 @@
-import { asNodeId, pairHistory, restorePairedHistory, type ToolsApi } from '@weasel-js/core';
+import { asNodeId, pairHistory, restorePairedHistory, type EnteredGroupApi, type ToolsApi } from '@weasel-js/core';
+import type { GuideStore } from '@weasel-js/guides';
+import type { PathEditStore } from '@weasel-js/path-tools';
 import type { ModeMachine } from '@weasel-js/modes';
 import type { RecordedMode } from '@weasel-js/replay';
 import type { DrawScene } from '../drawDocument';
+import { drawReplayPrefsNow, holdDrawReplayPrefs } from '../prefs';
 import { drawToolOptionsNow, holdDrawToolOptions } from '../toolOptions';
 import { canActivate } from '../useLastTool';
 import type { RecordingTarget } from './baseline';
 
-/** The parts of a {@link RecordingTarget} draw's editor answers for besides the camera: the tool, the selection, the
- *  tool options, the mode, the undo stack, and the autosave. */
+/** The parts of a {@link RecordingTarget} draw's editor answers for besides the scene and the camera. */
 export type EditorRecordingParts = Omit<RecordingTarget, 'scene' | 'view' | 'setView'>;
 
 /** Whether `machine` can enter `mode` on `scene` from normal: a mode it has, not one only an edit opening enters
@@ -19,14 +21,31 @@ function enterable(machine: Pick<ModeMachine, 'registry'>, scene: DrawScene, mod
   return mode.target === undefined || scene.get(asNodeId(mode.target)) !== undefined;
 }
 
+/** The editor state a recording reads and a replay sets, besides the scene, the camera, and the mode machine. */
+export interface EditorRecordingSources {
+  /** The canvas's tools, once it has built them. */
+  tools: ToolsApi | null;
+  /** Holds the drawing's autosave; returns the release. */
+  holdSave: () => () => void;
+  /** The entered group picks and inserts are scoped to. */
+  entered: Pick<EnteredGroupApi, 'get' | 'enter' | 'leaveAll'>;
+  /** The path-edit host, holding the open path's selected anchors. */
+  pathEdit: Pick<PathEditStore, 'selectedAnchors' | 'setSelectedAnchors'>;
+  /** Live symmetry: the group drawn into, and what holds another. */
+  symmetry: { held: string | null; hold(id: string | null): void };
+  /** Where the ruler guides are kept. */
+  guides: Pick<GuideStore, 'getGuides' | 'addGuide'> & { clearGuides(): void };
+}
+
 /** What a recording reads and sets aside in draw's editor: `tools` once the canvas has built them, `scene`'s
- *  selection and undo stack, draw's tool options, `machine`'s modes, and the autosave `holdSave` holds. */
+ *  selection and undo stack, draw's tool options and the preferences that change what input does, `machine`'s modes,
+ *  the entered group, the path's anchors, live symmetry, the guides, and the autosave `holdSave` holds. */
 export function editorRecordingParts(
   scene: DrawScene,
   machine: Pick<ModeMachine, 'registry' | 'getActiveTargetId' | 'enterMode' | 'leaveMode' | 'holdsEdits'>,
-  tools: ToolsApi | null,
-  holdSave: () => () => void,
+  sources: EditorRecordingSources,
 ): EditorRecordingParts {
+  const { tools, holdSave, entered, pathEdit, symmetry, guides } = sources;
   return {
     tool: () => tools?.active ?? null,
     setTool: (id) => {
@@ -36,10 +55,13 @@ export function editorRecordingParts(
       tools.setActive(id);
       return true;
     },
+    returnTool: () => tools?.modeReturnTool(),
     selection: () => scene.getSelection(),
     select: (ids) => scene.setSelection(ids.map(asNodeId)),
     toolOptions: () => drawToolOptionsNow(),
     holdToolOptions: (values) => holdDrawToolOptions(values),
+    prefs: () => drawReplayPrefsNow(),
+    holdPrefs: (values) => holdDrawReplayPrefs(values),
     mode: () => {
       const id = machine.registry.current().id;
       const target = machine.getActiveTargetId();
@@ -60,5 +82,19 @@ export function editorRecordingParts(
       }
     },
     holdSave,
+    enteredGroup: () => entered.get(),
+    enterGroup: (id) => {
+      entered.leaveAll();
+      if (id !== null) entered.enter(asNodeId(id));
+    },
+    anchors: () => [...pathEdit.selectedAnchors()],
+    selectAnchors: (indices) => pathEdit.setSelectedAnchors(new Set(indices)),
+    symmetry: () => symmetry.held,
+    holdSymmetry: (id) => symmetry.hold(id),
+    guides: () => guides.getGuides().map((g) => ({ ...g, ...(g.span ? { span: { ...g.span } } : {}) })),
+    setGuides: (list) => {
+      guides.clearGuides();
+      for (const g of list) guides.addGuide(g);
+    },
   };
 }

@@ -38,6 +38,21 @@ describe('useSymmetrySession', () => {
     expect(symmetryOf(scene as never, group!.id)).toMatchObject({ center: { x: 300, y: 400 }, spec: { kind: 'both', angle: HORIZONTAL_AXIS } });
   });
 
+  it('holds a given group, or turns off for none or an id that is no symmetry group, making nothing', () => {
+    const scene = newScene();
+    const { result } = session(scene);
+    toggle(result);
+    const [group] = groups(scene);
+    toggle(result);
+    act(() => result.current.hold(group!.id));
+    expect([result.current.held, insertInto(result)]).toEqual([group!.id, group!.id]);
+    act(() => result.current.hold('nothing' as never));
+    expect(result.current.held).toBeNull();
+    act(() => result.current.hold(group!.id));
+    act(() => result.current.hold(null));
+    expect([result.current.held, groups(scene)]).toEqual([null, [group]]);
+  });
+
   it('starts off again in a new session', () => {
     const scene = newScene();
     const first = session(scene);

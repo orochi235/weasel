@@ -270,6 +270,30 @@ export function drawPrefs(): PrefsStore<typeof PREFS> {
   return (store ??= openDrawPrefs(localStorageAdapter));
 }
 
+/** The preference groups that change what a gesture or a key does on the canvas: a recording carries their values,
+ *  and a replay runs under them. */
+const REPLAY_PREF_GROUPS = [
+  'view.snapping', 'view.grid', 'view.spacingHints', 'view.rulers', 'view.boundToContent', 'view.symmetry',
+  'view.pathEditing', 'modes.undo',
+];
+
+/** Every value-holding leaf under {@link REPLAY_PREF_GROUPS}, by path. */
+export const REPLAY_PREF_PATHS: readonly DrawPrefPath[] = [...prefLeaves(PREFS)]
+  .filter(([path, leaf]) => prefHoldsValue(leaf) && REPLAY_PREF_GROUPS.some((g) => path === g || path.startsWith(`${g}.`)))
+  .map(([path]) => path as DrawPrefPath);
+
+/** The values of {@link REPLAY_PREF_PATHS} now, by path. */
+export function drawReplayPrefsNow(prefs = drawPrefs()): Record<string, unknown> {
+  return Object.fromEntries(REPLAY_PREF_PATHS.map((path) => [path, prefs.get(path)]));
+}
+
+/** Read `values` at {@link REPLAY_PREF_PATHS}, and keep every preference write in memory, until the returned release
+ *  runs: a toggle inside a replay never reaches the user's own. A path not among them is left out. */
+export function holdDrawReplayPrefs(values: Readonly<Record<string, unknown>>, prefs = drawPrefs()): () => void {
+  const held = Object.fromEntries(REPLAY_PREF_PATHS.filter((path) => Object.hasOwn(values, path)).map((path) => [path, values[path]]));
+  return prefs.hold(held);
+}
+
 /** Fold the pre-store blob into the store once, and delete it once the new
  *  records are on disk. A leaf the store already holds wins. A store that
  *  cannot persist, or a blob of another version, leaves the blob alone; one

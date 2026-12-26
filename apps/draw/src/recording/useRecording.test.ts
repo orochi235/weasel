@@ -29,6 +29,17 @@ function target(): RecordingTarget {
     pairHistory: () => null,
     restoreHistory: () => {},
     holdSave: () => () => {},
+    returnTool: () => undefined,
+    enteredGroup: () => null,
+    enterGroup: () => {},
+    anchors: () => [],
+    selectAnchors: () => {},
+    symmetry: () => null,
+    holdSymmetry: () => {},
+    prefs: () => ({}),
+    holdPrefs: () => () => {},
+    guides: () => [],
+    setGuides: () => {},
   } as unknown as RecordingTarget;
 }
 

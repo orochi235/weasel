@@ -1,10 +1,10 @@
-import { encodeSnapshot, type View } from '@weasel-js/core';
-import type { RecordedMode, RecordingBaseline, RecordingHost } from '@weasel-js/replay';
-import { flushSync } from 'react-dom';
+import type { View } from '@weasel-js/core';
+import type { RecordedGuide, RecordedMode, RecordingBaseline, RecordingHost } from '@weasel-js/replay';
 import { DRAW_LOAD_OPTIONS, reviveSnapshot } from '../persistence';
 import { pagedDrawing } from '../sceneLoading';
 import { documentReplacements } from '../svgOpenOrder';
 import type { ToolOptionsByOwner } from '../toolOptions';
+import { applyState, putBackState, recordState, REPLAY_PARTS, withOwnParts, type ReplayState } from './replayState';
 
 /** The parts of the editor a recording's baseline covers, and what a replay sets aside while it runs. */
 export interface RecordingTarget {
@@ -38,6 +38,28 @@ export interface RecordingTarget {
   restoreHistory(paired: unknown): void;
   /** Hold the drawing's autosave, writing any save pending first. Returns the release, which schedules a save. */
   holdSave(): () => void;
+  /** The tool leaving the open mode makes active again, null for none; undefined where leaving leaves the tool as it
+   *  is, in normal mode among others. */
+  returnTool(): string | null | undefined;
+  /** The entered group picks and inserts are scoped to, or null for none. */
+  enteredGroup(): string | null;
+  /** Leave every entered group, then enter `id` where the scene has it as a group. */
+  enterGroup(id: string | null): void;
+  /** The anchors selected in the path the path-edit mode is on, as flat indices. */
+  anchors(): readonly number[];
+  selectAnchors(indices: readonly number[]): void;
+  /** The symmetry group drawing goes into, or null while symmetry is off. */
+  symmetry(): string | null;
+  /** Draw into the symmetry group `id`, or turn symmetry off for null or a group the scene lacks. */
+  holdSymmetry(id: string | null): void;
+  /** The preferences that change what a gesture or a key does, by path. */
+  prefs(): Readonly<Record<string, unknown>>;
+  /** Read `values` in place of the user's preferences, and keep every preference write in memory, until the returned
+   *  release runs. */
+  holdPrefs(values: Readonly<Record<string, unknown>>): () => void;
+  /** The guide lines snapping reads, which live outside the scene. */
+  guides(): readonly RecordedGuide[];
+  setGuides(guides: readonly RecordedGuide[]): void;
 }
 
 /** `scene()` as a replay loads it, where a load that goes through replaces the document, and a pending Import's
@@ -65,137 +87,72 @@ function requireView(view: unknown): View {
 /** What a replay leaves open when it ends: the drawing as it was before Play, or the replay's own. */
 export type AfterPlay = 'restore' | 'keep';
 
-/** What a replay loads, the scene already decoded: a recording's baseline, or the editor as it was before Play. */
-interface Loadable {
-  scene: unknown;
-  view: View;
-  mode?: RecordedMode;
-  /** Which of `mode` and `tool` are the user's own rather than ones a recording names: one that cannot be restored
-   *  over the loaded scene is dropped without a warning. */
-  own?: { mode?: boolean; tool?: boolean };
-  tool?: string | null;
-  selection?: readonly string[];
-  toolOptions?: ToolOptionsByOwner;
-  /** The undo stack paired with `scene`, put back once it has loaded. */
-  history?: unknown;
+/** The parts of `baseline` a replay applies, its scene decoded as `scene` and its view checked. */
+function recordedState(baseline: RecordingBaseline<View>, scene: unknown, view: View): ReplayState {
+  const out: Record<string, unknown> = {};
+  for (const p of REPLAY_PARTS) {
+    const value = (baseline as unknown as Record<string, unknown>)[p.key];
+    if (p.inFile && value !== undefined) out[p.key] = value;
+  }
+  return { ...out, scene, view } as ReplayState;
 }
 
-/**
- * Load `state` into `target`: leave the open mode, load the scene and its undo stack, enter its mode, then commit
- * what changes the options strip (the held tool options, the tool) before the camera in a commit of its own, since
- * the strip's height moves the view and the recorded view was taken with the recorded strip showing. The selection
- * goes last, over the loaded scene. `hold` says whether `state`'s tool options are held; returns what drops them.
- */
-function apply(target: RecordingTarget, state: Loadable, hold: boolean, progress?: { loaded: boolean }): () => void {
-  const { mode } = state;
-  // Committed now: leaving a mode moves the active tool, which the tool set below must come after; and a mode's
-  // journal would refuse the load.
-  flushSync(() => target.leaveMode());
-  target.scene.loadState(state.scene as never, DRAW_LOAD_OPTIONS);
-  if (progress) progress.loaded = true;
-  if (state.history !== undefined) target.restoreHistory(state.history);
-  // Committed before the tool: entering a mode activates its default tool.
-  if (mode !== undefined && mode.id !== 'normal') {
-    flushSync(() => {
-      if (!target.enterMode(mode) && !state.own?.mode) {
-        console.warn(`WeaselDraw: the recording began in the mode "${mode.id}", which cannot be entered here; it plays in normal mode`);
-      }
-    });
-  }
-  let release = () => {};
-  try {
-    flushSync(() => {
-      if (hold && state.toolOptions !== undefined) release = target.holdToolOptions(state.toolOptions);
-      if (state.tool !== undefined && !target.setTool(state.tool) && !state.own?.tool) {
-        console.warn(`WeaselDraw: the recording began under the tool "${state.tool}", which this build lacks; it plays under the tool now active`);
-      }
-    });
-    // Committed now: replay's first press hit-tests against the camera as soon as this returns.
-    flushSync(() => target.setView(state.view));
-    if (state.selection !== undefined) target.select(state.selection);
-  } catch (err) {
-    release();
-    throw err;
-  }
-  return release;
-}
+/** The parts of `before` that leaving the mode moves: what a load that refused enters again. */
+const modeParts = ({ returnTool, mode, anchors, tool }: ReplayState): ReplayState => ({
+  ...(returnTool === undefined ? {} : { returnTool }), ...(mode === undefined ? {} : { mode }),
+  ...(anchors === undefined ? {} : { anchors }), ...(tool === undefined ? {} : { tool }),
+}) as ReplayState;
 
-/** Enter `before`'s mode and tool again after a load that refused, the document untouched, then let the autosave go. */
-function reenter(target: RecordingTarget, before: Loadable, releaseSave: () => void): void {
-  try {
-    const { mode, tool } = before;
-    if (mode !== undefined && mode.id !== 'normal') flushSync(() => { target.enterMode(mode); });
-    if (tool !== undefined) flushSync(() => { target.setTool(tool); });
-  } finally {
-    releaseSave();
-  }
-}
-
-/** The baseline half of a {@link RecordingHost}: the scene, the camera, the mode, the active tool, the selection, and
- *  the tool options. While a replay runs, the drawing's autosave is held and the recording's tool options stand in
- *  for the user's. Its restore hands back what puts the drawing, its undo stack, the camera, the mode, the tool, and
- *  the selection back as they were before Play, unless `afterPlay` says `'keep'`; either way it drops the
- *  recording's tool options and lets the autosave go. A baseline that fails to load is put back at once. */
+/** The baseline half of a {@link RecordingHost}, over every part of the editor {@link REPLAY_PARTS} names: the scene,
+ *  the camera, the mode and the tool it returns to, the active tool, the selection, the entered group, the path's
+ *  selected anchors, the symmetry group, the guides, and, held over the user's own while a replay runs, the tool
+ *  options and the preferences that change what input does. The drawing's autosave is held meanwhile. A part a
+ *  recording lacks that stands for the host's own is the user's as it was before Play. Its restore hands back what
+ *  puts every part back as it was before Play, the undo stack included, unless `afterPlay` says `'keep'`; either way
+ *  it releases what it held and lets the autosave go. A baseline that fails to load is put back at once. */
 export function baselineOf(
   target: RecordingTarget,
   afterPlay: () => AfterPlay = () => 'restore',
 ): Pick<RecordingHost<View>, 'snapshot' | 'restore'> {
-  const snapshot = (): RecordingBaseline<View> => ({
-    version: 2,
-    // Encoded, so typed-array path data survives the recording's own JSON.
-    scene: encodeSnapshot(target.scene.toJSON()),
-    view: target.view(),
-    tool: target.tool(),
-    selection: [...target.selection()],
-    toolOptions: target.toolOptions(),
-    mode: target.mode(),
-  });
   return {
-    snapshot,
+    snapshot: () => recordState(target),
     restore: (baseline) => {
       const view = requireView(baseline.view);
       if (target.modeHoldsEdits()) throw new Error('Finish or leave the open mode before playing a recording.');
       // Decoded before anything is set aside, so a baseline that cannot be read changes nothing.
       const scene = pagedDrawing(reviveSnapshot(baseline.scene));
       // The scene as it is, not through a file's migrations, so the undo stack paired with it lands on it again.
-      const before: Loadable = {
-        scene: target.scene.toJSON(), view: target.view(), mode: target.mode(), tool: target.tool(),
-        selection: [...target.selection()], history: target.pairHistory(),
-      };
+      const before = putBackState(target);
       const keep = afterPlay() === 'keep';
       const releaseSave = target.holdSave();
-      let dropOptions = () => {};
+      let release = () => {};
       const putBack = (): void => {
         try {
-          dropOptions();
-          apply(target, before, false);
+          release();
+          applyState(target, before, { hold: false });
         } finally {
           releaseSave();
         }
       };
       const progress = { loaded: false };
       try {
-        const { selection, toolOptions } = baseline;
-        // An absent mode or tool is the one open now, which leaving the mode for the load would lose: the user's
-        // mode is entered again where the loaded scene still has its node, and their tool made active after it.
-        const mode = baseline.mode ?? before.mode;
-        const tool = baseline.tool === undefined ? before.tool : baseline.tool;
-        dropOptions = apply(target, {
-          scene, view, own: { mode: baseline.mode === undefined, tool: baseline.tool === undefined },
-          ...(mode ? { mode } : {}), ...(tool === undefined ? {} : { tool }),
-          ...(selection === undefined ? {} : { selection }), ...(toolOptions === undefined ? {} : { toolOptions }),
-        }, true, progress);
+        const { state, own } = withOwnParts(recordedState(baseline, scene, view), before);
+        release = applyState(target, state, { hold: true, own, progress });
       } catch (err) {
         // A load that never went through left the document as it was: reloading it would count as a replacement
-        // and rebuild its undo stack, so only the mode left for it is entered again.
-        if (progress.loaded) putBack();
-        else reenter(target, before, releaseSave);
+        // and rebuild its undo stack, so only what leaving the mode moved is put back.
+        try {
+          if (progress.loaded) putBack();
+          else applyState(target, modeParts(before), { hold: false });
+        } finally {
+          if (!progress.loaded) releaseSave();
+        }
         throw err;
       }
       if (!keep) return putBack;
       return () => {
         try {
-          dropOptions();
+          release();
         } finally {
           releaseSave();
         }

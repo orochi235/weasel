@@ -22,6 +22,31 @@ export interface RecordingBaseline<TView = unknown> {
   /** The host's editing mode at `start()`, and the node it was entered on, for a host whose input means something
    *  different in each mode; its restore enters it again. Absent, a replay runs in whatever mode is open. */
   mode?: RecordedMode;
+  /** The tool leaving `mode` makes active, `null` for none, which a host makes active before entering `mode` again so
+   *  that leaving it inside the replay goes back to the same tool. Absent, leaving goes back to the tool active as the
+   *  replay entered the mode. */
+  returnTool?: string | null;
+  /** The entered group a host's picks and inserts are scoped to, `null` for none. Absent, a replay keeps whatever the
+   *  host has entered. */
+  enteredGroup?: string | null;
+  /** The anchors selected in the path `mode` edits, as flat indices. Absent, a replay keeps the host's. */
+  anchors?: readonly number[];
+  /** The symmetry group drawing goes into, `null` while symmetry is off. Absent, a replay keeps the host's. */
+  symmetry?: string | null;
+  /** Preference values that change what a gesture or a key does, by path, which a host holds over its user's own while
+   *  the replay runs. Absent, a replay runs under the current ones. */
+  prefs?: Readonly<Record<string, unknown>>;
+  /** The guide lines snapping reads, which live outside the scene. Absent, a replay keeps the host's. */
+  guides?: readonly RecordedGuide[];
+}
+
+/** A guide line a recording began with: `axis` `'x'` is a vertical line at `x = offset`, and `span` the stretch on
+ *  the other axis it is drawn over, where it has one. */
+export interface RecordedGuide {
+  id: string;
+  axis: 'x' | 'y';
+  offset: number;
+  span?: { min: number; max: number };
 }
 
 /** An editing mode a recording began in: its id, and the id of the node it was entered on when it has one. */

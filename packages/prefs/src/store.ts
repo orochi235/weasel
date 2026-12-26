@@ -1,5 +1,5 @@
 import { createChangeBatch, createKeyedEmitter, deepEqual, getOwn } from '@weasel-js/registry';
-import type { OwnedRecordCache } from '@weasel-js/storage';
+import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
 import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
@@ -106,6 +106,13 @@ export interface PrefsStore<S extends PrefGroup> {
   flush(): Promise<boolean>;
   /** Resolves as `flush` does, with the writes it sends before closing. */
   close(): Promise<boolean>;
+  /**
+   * Keep every leaf in memory until the returned release runs, with `values`, by leaf path, set over what each holds
+   * now: reads see the held values, and nothing written meanwhile reaches storage. The release puts every leaf back as
+   * storage holds it, telling subscribers of each that reads differently. A path that names no leaf is left out.
+   * Holding again replaces the hold, whose release then does nothing; a closed store holds nothing.
+   */
+  hold(values: Readonly<Record<string, unknown>>): () => void;
 }
 
 /** Every record of `cache` but the version's, as a nested tree of unrepaired values. */
@@ -197,12 +204,25 @@ export function createPrefsStore<S extends PrefGroup>(
   let stored: { tree: Record<string, unknown>; revision: number } | null = null;
 
   const telling = createTeller((path) => current().byPath.get(path));
-  const stopCache = cache.subscribe((changes) => {
+  const heard = (changes: readonly RecordChange[]): void => {
     const records = changes.filter((c) => c.name !== VERSION_RECORD);
     if (records.length === 0) return;
     const { before, now } = advance();
     telling.changed(reachedOrigins(records.filter((c) => leaves.has(c.name)), before, now));
-  });
+  };
+  // While a hold reads its own copy, storage's changes reach the leaves only when it lets go.
+  const stopCache = cache.subscribe((changes) => { if (cache === persistent) heard(changes); });
+  /** The hold in force: its copy of the records, and what stops hearing it. */
+  let holding: { copy: OwnedRecordCache; off: () => void } | null = null;
+  /** Read `next` in place of the records read now, telling of every leaf whose record differs between the two. */
+  const swap = (next: OwnedRecordCache): void => {
+    const was = cache;
+    cache = next;
+    const names = new Set([...was.entries().map(([n]) => n), ...next.entries().map(([n]) => n)]);
+    const changes = [...names].filter((n) => !next.sameStored(was.get(n), next.get(n)))
+      .map((name): RecordChange => ({ name, value: next.get(name), origin: 'local' }));
+    heard(changes);
+  };
 
   let closed = false;
   let warned = false;
@@ -276,9 +296,28 @@ export function createPrefsStore<S extends PrefGroup>(
       if (!closing) return cache.flush();
       return (await closing) && (await cache.flush());
     },
+    hold: (values) => {
+      if (closed) return () => {};
+      holding?.off();
+      const copy = persistent.detached();
+      const mine = { copy, off: copy.subscribe(heard) };
+      holding = mine;
+      telling.batch(() => {
+        swap(copy);
+        for (const [path, value] of Object.entries(values)) if (leaves.has(path)) writes.set(path as never, value as never);
+      });
+      return () => {
+        if (holding !== mine) return;
+        mine.off();
+        holding = null;
+        if (!closed) swap(persistent);
+      };
+    },
     close: () => {
       if (closing) return closing;
       closed = true;
+      holding?.off();
+      holding = null;
       stopCache();
       telling.close();
       cache = persistent.detached();
