@@ -39,6 +39,8 @@ const TOUCH_ZOOM: Action = {
   },
 };
 
+const ZOOM_ID = createViewportZoomAction().id;
+
 /** What {@link useCameraActions} registers, and what its tap and home actions call. */
 export interface CameraActionOptions {
   gestures: {
@@ -56,8 +58,9 @@ export interface CameraActionOptions {
   onHome: () => void;
 }
 
-/** Registers on `registry`, while mounted, the actions for the gestures a 2D camera takes. */
-export function useCameraActions(registry: ActionsRegistry, options: CameraActionOptions): void {
+/** Registers on `registry`, while mounted, the actions for the gestures a 2D camera takes. Answers the ids of the
+ *  camera actions it leaves out, which {@link useDeclinedCameraActions} keeps an enclosing camera's from standing in. */
+export function useCameraActions(registry: ActionsRegistry, options: CameraActionOptions): readonly string[] {
   const on = useLatest({ onTap: options.onTap, onHome: options.onHome });
   const { drag, wheel, padPinch, touchPinch, taps, homes } = options.gestures;
   const { labMenu } = options;
@@ -112,4 +115,31 @@ export function useCameraActions(registry: ActionsRegistry, options: CameraActio
       for (const off of offs) off();
     };
   }, [registry, actions]);
+
+  return useMemo(() => {
+    const taken = new Set(actions.map((a) => a.id));
+    return [contextMenuAction.id, DRAG_PAN.id, ZOOM_ID, TOUCH_ZOOM.id, TAP_ID, HOME_ID].filter(
+      (id) => !taken.has(id),
+    );
+  }, [actions]);
+}
+
+/**
+ * Mute on `registry`, while mounted, each camera action id in `declined` but those in `kept`, which something else
+ * registers here. A camera's scope sits under the one around it, where an enclosing camera registers the same ids,
+ * and its lookup falls back there: without this a nested camera with drag, the wheel, or a pinch turned off would run
+ * the enclosing camera's on its own view.
+ */
+export function useDeclinedCameraActions(
+  registry: ActionsRegistry,
+  declined: readonly string[],
+  kept: ReadonlySet<string>,
+): void {
+  const muted = useMemo(() => declined.filter((id) => !kept.has(id)), [declined, kept]);
+  useEffect(() => {
+    const offs = muted.map((id) => registry.mute(id));
+    return () => {
+      for (const off of offs) off();
+    };
+  }, [registry, muted]);
 }

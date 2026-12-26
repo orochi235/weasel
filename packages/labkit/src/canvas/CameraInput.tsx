@@ -32,7 +32,7 @@ import type { Point, ViewTransform2D } from '../instrument/types';
 import { LabContextMenusContext } from '../lab/labContextMenus';
 import { as2DView, normalize2DView } from '../state/view';
 import { useCameraWheel } from './CameraWheelContext';
-import { useCameraActions } from './cameraActions';
+import { useCameraActions, useDeclinedCameraActions } from './cameraActions';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures } from './cameraGestures';
 import { useCameraPointerDemand } from './cameraPointerDemand';
@@ -257,7 +257,7 @@ function CameraDispatch({
     return hostToClient(box, sx, sy);
   });
 
-  useCameraActions(registry, {
+  const declined = useCameraActions(registry, {
     gestures: { drag, wheel, padPinch, touchPinch, taps: taps && onTap !== undefined, homes },
     labMenu: Boolean(labMenu),
     onTap: (world) => onTapRef.current?.(frameLocalToWorld(world, frameRef.current)),
@@ -265,6 +265,15 @@ function CameraDispatch({
   });
 
   const routed = useCameraContributions(contributions, registry, camera, hostRef);
+  // What a contribution registers here is its own, and stays live.
+  const contributed = useMemo(
+    () =>
+      new Set(
+        Array.from(routed.entriesById.values()).flatMap((c) => (c.actions ?? []).map((a) => a.id)),
+      ),
+    [routed.entriesById],
+  );
+  useDeclinedCameraActions(registry, declined, contributed);
   // A press opens a gesture and captures the pointer, which takes the click from the content under it: only a camera
   // with something to do with a press listens for one.
   const presses = useCameraPointerDemand(registry, routed.entriesById);

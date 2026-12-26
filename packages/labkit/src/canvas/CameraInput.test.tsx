@@ -289,4 +289,35 @@ describe('camera input', () => {
     expect(inner).not.toHaveBeenCalled();
     expect(outer).toHaveBeenCalled();
   });
+  it('runs none of an enclosing stage\'s gestures on a nested stage that turns them off', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const { container } = render(
+      <Stage
+        size={{ width: 200, height: 200 }}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={outer}
+      >
+        <Stage
+          size={{ width: 50, height: 50 }}
+          view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+          onViewChange={inner}
+          gestures={{ drag: false, wheel: false, pinch: false }}
+        >
+          <div className="lk-test-inner-art" />
+        </Stage>
+      </Stage>,
+    );
+    const art = container.querySelector('.lk-test-inner-art') as HTMLElement;
+    act(() => {
+      pointer(art, 'pointerdown', 20, 20);
+      pointer(art, 'pointermove', 40, 30);
+      pointer(art, 'pointerup', 40, 30, 0);
+      art.dispatchEvent(
+        new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -200, clientX: 20, clientY: 20 }),
+      );
+    });
+    // The outer stage's drag and wheel are registered in the scope above; the inner camera must not run them.
+    expect(inner).not.toHaveBeenCalled();
+  });
 });
