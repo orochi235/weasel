@@ -9,9 +9,9 @@ export interface TileStacksSizes {
   depth: number;
   /** Room left past the last column for the trailing label; 0 when there is none. */
   trailingWidth: number;
+  /** The height of the row of column numbers under the axis. Default 13, a row of the default 10px font. */
+  axis?: number;
 }
-
-const AXIS = 13;
 
 /** Column numbers to label: the first and every fifth, within the span. */
 export const defaultTicksFor = (span: number): number[] =>
@@ -46,6 +46,6 @@ export function stacksLayoutFor(columns: readonly (readonly TileItem[])[], span:
     tickX: (column: number) => colX(column) + tileWidth / 2,
     // At least a column wide with none on the axis: a zero-width view box draws nothing and has no height.
     width: Math.max(rightOf(Math.max(1, span)), sz.trailingWidth ? trailingX + sz.trailingWidth : 0),
-    height: base + AXIS,
+    height: base + (sz.axis ?? 13),
   };
 }

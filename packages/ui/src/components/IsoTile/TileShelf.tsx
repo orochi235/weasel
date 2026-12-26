@@ -1,12 +1,11 @@
 import { useRef, type ReactElement } from 'react';
-import { useTextWidths } from '../../useTextWidths';
+import { labelRowFor, useTextMetrics } from '../../useTextWidths';
 import { TileOutlines } from './TileOutlines';
 import { shelfLayoutFor, type TileShelfGroup } from './tileShelfLayout';
 import { TracedTile } from './TracedTile';
 import { useTrace, type TileTraceProps } from './useTrace';
 import s from './TileShelf.module.css';
 
-const LABEL = 13;
 /** An average glyph of the label's 10px font, for a label that cannot be measured: drawn on a server, or hidden. */
 const LABEL_CHAR = 6;
 /** Room above the tiles for a marked tile's dot. */
@@ -45,15 +44,17 @@ export function TileShelf({
 }: TileShelfProps): ReactElement {
   const { trace, traced } = useTrace({ trace: shared, traced: tracedGiven, onTrace });
   const root = useRef<SVGSVGElement>(null);
-  const measured = useTextWidths(root, groups.map((g) => ({ id: g.key, text: g.label })));
-  const labelWidths = groups.map((g, i) => measured[i] || g.label.length * LABEL_CHAR);
+  const measured = useTextMetrics(root, groups.map((g) => ({ id: g.key, text: g.label })));
+  const labelWidths = groups.map((g, i) => measured.widths[i] || g.label.length * LABEL_CHAR);
+  // The label row grows with the labels' font, so a larger theme font stays under the board.
+  const row = labelRowFor(Math.max(0, ...measured.fontSizes));
   const layout = shelfLayoutFor(groups, labelWidths, { tileWidth, gap, groupGap, depth });
   const base = DOT + depth + tileHeight;
   const top = base - tileHeight;
   const tracedTiles = traced === null ? [] : layout.groups.flatMap((g) => g.tiles).filter((t) => t.item.key === traced);
   const classes = [s.shelf, tracedTiles.length ? s.tracing : '', className].filter(Boolean).join(' ');
   return (
-    <svg ref={root} className={classes} viewBox={`0 0 ${layout.width} ${base + LABEL}`} width={layout.width} role={onPick ? 'group' : 'img'} aria-label={label}>
+    <svg ref={root} className={classes} viewBox={`0 0 ${layout.width} ${base + row.height}`} width={layout.width} role={onPick ? 'group' : 'img'} aria-label={label}>
       <line className={s.board} x1={0} x2={layout.width} y1={base} y2={base} />
       {layout.groups.map(({ group, tiles, labelX }) => (
         <g key={group.key} className={s.group} data-traced={tiles.some((t) => t.item.key === traced) ? '' : undefined}>
@@ -63,7 +64,7 @@ export function TileShelf({
               {item.marked && <circle className={s.dot} cx={x + depth + tileWidth / 2} cy={top - depth - 3.5} r={1.8} />}
             </TracedTile>
           ))}
-          <text className={s.label} x={labelX} y={base + LABEL - 2}>{group.label}</text>
+          <text className={s.label} x={labelX} y={base + row.baseline}>{group.label}</text>
         </g>
       ))}
       <TileOutlines at={tracedTiles.map(({ x }) => ({ x, y: top }))} width={tileWidth} height={tileHeight} depth={depth} />

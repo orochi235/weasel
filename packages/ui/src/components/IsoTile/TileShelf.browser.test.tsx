@@ -45,4 +45,9 @@ test('labels make room again when their font grows', async () => {
   container.style.setProperty('--wzl-font-size-2xs', '30px');
   await waitFor(() => expect(drawn(container).width).toBeGreaterThan(before * 2));
   expectApart(container);
+  // The label row grows too: every label's glyph cells start below the board the tiles stand on.
+  const board = Number(container.querySelector('line')!.getAttribute('y1'));
+  await waitFor(() => {
+    for (const el of container.querySelectorAll('text')) expect(el.getExtentOfChar(0).y).toBeGreaterThanOrEqual(board);
+  });
 });
