@@ -12,7 +12,7 @@ import { insertParams } from './params';
 import { beginInsert } from './session';
 import { insertKind, insertShape } from './shape';
 import { insertLanding } from './lands';
-import type { InsertPoint } from '@weasel-js/core/engine';
+import type { InsertPoint, PlaneMap } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
 
@@ -66,6 +66,9 @@ export const insertAction: Action = inPlane(defineAction({
       const live = ctx.deps.insertLive;
       if (live) live.gesture = gesture;
       const scene = ctx.deps.scene;
+      // The press's view, whose `planeOf` maps the plane the insert is drawn in into each layer's.
+      const pressView = ctx.deps.view as { planeOf?: (layer: string) => PlaneMap | null } | undefined;
+      const planeLookup = pressView?.planeOf ? (layer: string) => pressView.planeOf!(layer) : null;
 
       // The move the last frame was tried for, accepted or not, and whether one came since the press.
       let tried: InvocationCtx = ctx;
@@ -102,7 +105,8 @@ export const insertAction: Action = inPlane(defineAction({
           );
           // Where the shape will land decides the copies it will be drawn in, at the poses painted now.
           const parent = session.place.parent();
-          const copies = scene ? copiesWithin(scene, parent, scenePaintedPoseOf(scene)) : [];
+          // Each container makes its copies in its own plane, carried here into the one the insert is drawn in.
+          const copies = scene ? copiesWithin(scene, parent, scenePaintedPoseOf(scene), planeLookup) : [];
           const lands = scene && insertLanding(
             scene, session.dep, bounds, extras, ends, parent, poseDescriptorOf(ctx.deps.poseDescriptor),
           );
