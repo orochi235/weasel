@@ -151,3 +151,17 @@ it('marks the bindings of every tool but the active one inactive', async () => {
 it('keeps the canvas and the inspector inside a narrow frame, wherever the seam goes', async () => {
   await expectPanesFit(<Registry />, 'Resize registry');
 });
+
+it('keeps every tab inside the inspector in a 320-pixel frame', async () => {
+  const app = render(<div style={{ width: 320, height: 640 }}><Registry /></div>);
+  const side = app.container.querySelector('.registry-side')!;
+  const tabs = app.getAllByRole('tab');
+  expect(tabs).toHaveLength(3);
+  await expect.poll(() => side.getBoundingClientRect().width).toBeGreaterThan(0);
+  const { left, right } = side.getBoundingClientRect();
+  for (const tab of tabs) {
+    const box = tab.getBoundingClientRect();
+    expect(box.left).toBeGreaterThanOrEqual(left - 0.5);
+    expect(box.right).toBeLessThanOrEqual(right + 0.5);
+  }
+});
