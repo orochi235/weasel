@@ -82,7 +82,7 @@ export interface StructurePaneProps {
   rowMark?: (path: string) => ReactNode;
   /** Remove the selected nodes. */
   onRemove(): void;
-  /** The rows the filter keeps drawn, whenever it changes; `null` with no filter. */
+  /** The rows the filter keeps drawn, the unplaced ones too, whenever it changes; `null` with no filter. */
   onFiltered?(rows: ReadonlySet<string> | null): void;
   /** Move the nodes at `paths` to `target`, keeping them open and selected. */
   onMove(paths: readonly string[], target: SchemaTarget): void;
@@ -134,7 +134,7 @@ export function StructurePane({ schema, onChange, selected, lead, onPick, onSele
     () => seekRows(nodes, sought),
     [nodes, sought],
   );
-  useEffect(() => onFiltered?.(sought === '' ? null : new Set(rowIdsOf(shown))), [onFiltered, sought, shown]);
+  useEffect(() => onFiltered?.(sought === '' ? null : new Set([...rowIdsOf(shown), ...rowIdsOf(seekRows(looseNodes, sought))])), [onFiltered, sought, shown, looseNodes]);
   const treeArea = useRef<HTMLDivElement | null>(null);
   // A selection made in the preview may sit outside the tree's scrolled view. Optional-called for jsdom.
   useEffect(() => {

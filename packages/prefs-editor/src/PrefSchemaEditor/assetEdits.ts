@@ -5,7 +5,7 @@ import {
   parentPath, rebasePaths, removeInAsset, renameInAsset, type SchemaRoot, type SchemaTarget,
 } from '@weasel-js/prefs/edit';
 import { setDefaults, type DefaultEdit } from './defaults';
-import { heirAfter, removedPaths } from './heirAfter';
+import { heirAfter, removedPaths, rowsAround } from './heirAfter';
 import type { EditorSelection } from './useEditorSelection';
 
 /** What an edit reads as it runs: the asset set, the shown asset's root, and the paths selected in it. */
@@ -32,8 +32,8 @@ export interface EditFollow {
 export const attrKeyOf = (paths: readonly string[]): string => `attr:${[...paths].sort().join(',')}`;
 
 /**
- * The edits to asset `assetId`, each written as one step with `write`. `expanded` is the rows open now, and `links`
- * what an alias drop sets down.
+ * The edits to asset `assetId`, each written as one step with `write`. `expanded` is the rows open now, `links` what
+ * an alias drop sets down, and `pageless` `holdsPages`'s.
  */
 export function createAssetEdits(
   assetId: string,
@@ -41,6 +41,7 @@ export function createAssetEdits(
   write: (next: AssetSet, coalesceKey?: string) => void,
   links: LinkRule,
   expanded: ReadonlySet<string>,
+  pageless: boolean,
   follow: EditFollow,
 ) {
   const { selection, setExpanded, filtered, keepsSelection, select, reveal } = follow;
@@ -96,7 +97,7 @@ export function createAssetEdits(
     const next = removeInAsset(ws, assetId, paths);
     if (next === ws) return;
     const left = assetOf(next, assetId)?.root;
-    const heir = heirAfter(schema, expanded, left ? removedPaths(schema, left) : paths, filtered());
+    const heir = heirAfter(schema, rowsAround(schema, paths, expanded, pageless), left ? removedPaths(schema, left) : paths, filtered());
     write(next);
     select(heir === null ? [] : [heir]);
   };

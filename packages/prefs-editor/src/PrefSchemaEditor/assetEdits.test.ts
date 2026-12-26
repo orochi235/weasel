@@ -18,7 +18,7 @@ function editsOver(root: PrefGroup, paths: readonly string[], keeps: boolean, ex
   } satisfies EditFollow;
   const edits = createAssetEdits(
     's', () => ({ assetSet, schema: assetSet.assets[0]!.root, paths }), (next) => { assetSet = next; },
-    { can: () => false, of: () => leaf('') } as never, expanded, follow,
+    { can: () => false, of: () => leaf('') } as never, expanded, false, follow,
   );
   return { edits, follow };
 }

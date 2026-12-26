@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefGroup } from '@weasel-js/prefs';
-import { heirAfter } from './heirAfter';
+import { heirAfter as heir, rowsAround } from './heirAfter';
 
 const leaf = (name: string) => ({ kind: 'boolean', name, description: '', default: false }) as const;
 const ROOT: PrefGroup = {
@@ -15,6 +15,9 @@ const DEEP: PrefGroup = {
   name: 'Prefs',
   children: { view: { name: 'View', children: { grid: { name: 'Grid', children: { major: leaf('Major') } } } } },
 };
+
+const heirAfter = (root: PrefGroup, expanded: ReadonlySet<string>, paths: readonly string[], filtered?: ReadonlySet<string>) =>
+  heir(root, rowsAround(root, paths, expanded, false), paths, filtered);
 
 describe('heirAfter: the row the selection passes to when rows are removed', () => {
   it('is the next sibling', () => {
@@ -44,5 +47,13 @@ describe('heirAfter: the row the selection passes to when rows are removed', () 
 
   it('is null when nothing is left', () => {
     expect(heirAfter(ROOT, OPEN, ['view', 'text'])).toBeNull();
+  });
+
+  it('stays in the tree the removed rows are drawn in', () => {
+    const mixed: PrefGroup = { name: 'Prefs', children: { odd: leaf('Odd'), view: { name: 'View', children: {} }, even: leaf('Even') } };
+    expect(heirAfter(mixed, new Set(), ['view'])).toBeNull();
+    expect(heirAfter(mixed, new Set(), ['odd'])).toBe('even');
+    expect(heirAfter(mixed, new Set(), ['odd', 'even'])).toBeNull();
+    expect(heir(mixed, rowsAround(mixed, ['view'], new Set(), true), ['view'])).toBe('even');
   });
 });

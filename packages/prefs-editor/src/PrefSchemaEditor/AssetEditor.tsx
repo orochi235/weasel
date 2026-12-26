@@ -210,7 +210,7 @@ function ShownAssetEditor(
   const filtered = useRef<ReadonlySet<string> | null>(null);
   const onFiltered = useCallback((rows: ReadonlySet<string> | null) => { filtered.current = rows; }, []);
   const { commit, moveTo, copyTo, aliasTo, setDefaultsFrom, remove, rename } = createAssetEdits(
-    assetId, () => latest.current, doc.commit, links, expanded,
+    assetId, () => latest.current, doc.commit, links, expanded, pageless,
     { selection, setExpanded, filtered: () => filtered.current, keepsSelection, select, reveal },
   );
   // What was selected before a press in the preview, which selects the row pressed.
