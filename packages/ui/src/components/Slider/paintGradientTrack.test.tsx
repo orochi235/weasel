@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import type { CSSProperties, ReactElement } from 'react';
 import { paintGradientTrack } from './paintGradientTrack';
-import { arcShape, lineShape, trackRun, trackShapeD, type TrackRun } from '@weasel-js/geom';
+import { arcShape, lineShape, pathFromD, pathShape, trackRun, trackShapeD, type TrackRun } from '@weasel-js/geom';
 import type { TrackCtx } from './';
 
 const ctx: TrackCtx = {
@@ -196,4 +196,34 @@ it('carries the color at the very end over the band past the span, where it jump
   const c = render(<svg>{paintGradientTrack({ gradient: ends, samples: 2, breaks: [0, 1] })(line)}</svg>).container;
   const flat = [...c.querySelectorAll('path')].map((p) => p.getAttribute('stroke')).filter((v) => v?.startsWith('#'));
   expect(flat).toEqual(['#f00', '#00f']);
+});
+
+describe('a curved gradient cut where one chord cannot stand for its stretch', () => {
+  const gray = (t: number) => `rgb(${Math.round(t * 255)}, ${Math.round(t * 255)}, ${Math.round(t * 255)})`;
+  const along = (shape: TrackRun): TrackCtx => ({ ...ctx, shape, trackWidth: shape.length, along: true });
+  const ramps = (c: HTMLElement) => [...c.querySelectorAll('linearGradient')].map((g) => ({
+    a: { x: Number(g.getAttribute('x1')), y: Number(g.getAttribute('y1')) },
+    b: { x: Number(g.getAttribute('x2')), y: Number(g.getAttribute('y2')) },
+    stops: [...g.querySelectorAll('stop')].map((s) => s.getAttribute('stop-color')),
+  }));
+  const split = trackRun(pathShape(pathFromD('M0 0 H50 M150 0 H200'))!);
+
+  it.each([1, 2])('starts the ramp after a pen lift where its stroke starts, with %i samples', (samples) => {
+    const c = render(<svg>{paintGradientTrack({ gradient: gray, samples })(along(split))}</svg>).container;
+    // Cut at the lift whether or not a sample falls there, each piece's chord on its own subpath.
+    expect(ramps(c).map(({ a, b }) => [a.x, b.x].map((x) => Math.round(x * 1e6) / 1e6))).toEqual([[0, 50], [150, 200]]);
+    expect(ramps(c).map((r) => r.stops)).toEqual([[gray(0), gray(0.5)], [gray(0.5), gray(1)]]);
+  });
+
+  it.each([1, 2])('spreads a full ring\'s ramp round it in pieces of real chords, with %i samples', (samples) => {
+    const ring = trackRun(arcShape({ center: { x: 100, y: 100 }, radius: 80, start: 0, end: 0 }));
+    const c = render(<svg>{paintGradientTrack({ gradient: gray, samples })(along(ring))}</svg>).container;
+    const r = ramps(c);
+    expect(r.length).toBeGreaterThanOrEqual(8);
+    // Each chord spans at most an eighth of the ring, and none collapses.
+    for (const { a, b } of r) expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeGreaterThan(50);
+    expect(r[0]!.stops[0]).toBe(gray(0));
+    expect(r.at(-1)!.stops[1]).toBe(gray(1));
+    r.slice(1).forEach((p, i) => expect(p.stops[0]).toBe(r[i]!.stops[1]));
+  });
 });

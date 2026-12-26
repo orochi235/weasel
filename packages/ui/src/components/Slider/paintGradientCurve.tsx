@@ -1,5 +1,5 @@
 import { useId, type ReactElement } from 'react';
-import { trackShapeD, type Point, type TrackRun } from '@weasel-js/geom';
+import { lerp, trackShapeD, type Point, type TrackRun } from '@weasel-js/geom';
 import { rampSamples, type RampSample } from '@weasel-js/paint';
 import type { TrackCtx } from './';
 import type { GradientTrackOptions } from './paintGradientTrack';
@@ -21,8 +21,8 @@ function bandEnds(run: TrackRun): [number, number] {
 }
 
 /**
- * A gradient track on a curve: the band stroked in one segment per sample, each a linear ramp along its chord between
- * the samples at its ends, with the end colors carried over the band past the value span. On a shape shorter than a
+ * A gradient track on a curve: the band stroked in pieces, each a linear ramp along its chord between the colors at its
+ * ends, with the end colors carried over the band past the value span. On a shape shorter than a
  * thumb, where the span collapses to a point, the band takes the first color up to it and the last after it.
  */
 export function GradientCurve({ ctx, gradient, samples, breaks, active, hatch }: {
@@ -40,7 +40,7 @@ export function GradientCurve({ ctx, gradient, samples, breaks, active, hatch }:
   if (run.shape.length === 0) return <svg className={s.curve} aria-hidden="true" />;
   const at = rampSamples(gradient, samples, breaks);
   const [low, high] = active;
-  const { ramps, ends, dimmed } = run.from === run.to ? collapsedBand(run, at, low, high) : spannedBand(run, at, low, high, id);
+  const { ramps, ends, dimmed } = run.from === run.to ? collapsedBand(run, at, low, high) : spannedBand(run, at, gradient, low, high, id);
   const pattern = `${id}h`;
 
   return (
@@ -71,20 +71,72 @@ export function GradientCurve({ ctx, gradient, samples, breaks, active, hatch }:
   );
 }
 
-/** What a band paints: one ramp per pair of neighboring samples, solid ends, and the stretches dimmed. */
+/** What a band paints: the ramp's pieces, solid ends, and the stretches dimmed. */
 interface BandPaint {
   ramps: { id: string; a: Point; b: Point; from: string; to: string; d: string }[];
   ends: { d: string; stroke: string }[];
   dimmed: string[];
 }
 
-/** A band over a value span: the ramps along it, the end colors past each end of it. */
-function spannedBand(run: TrackRun, at: readonly RampSample[], low: number, high: number, id: string): BandPaint {
-  const [bandLo, bandHi] = bandEnds(run);
-  const ramps = at.slice(1).map((end, i) => {
-    const start = at[i]!;
-    return { id: `${id}r${i}`, a: run.at(start.t).point, b: run.at(end.t).point, from: start.after, to: end.before, d: stretchD(run, start.t, end.t) };
+/** Past this turn a chord no longer stands for the stretch under it: a ramp along it bunches toward the ends, and
+ *  near a whole turn the chord shrinks to nothing. */
+const MAX_TURN = Math.PI / 4;
+/** How many steps the turn between two cuts is read in. */
+const TURN_STEPS = 16;
+
+/** How far the run's heading turns from reading fraction `a` to `b`, with no pen lift between them. */
+function turnOver(run: TrackRun, a: number, b: number): number {
+  let prev = run.at(a, { side: 'after' }).tangent;
+  let turn = 0;
+  for (let i = 1; i <= TURN_STEPS; i++) {
+    const t = run.at(lerp(a, b, i / TURN_STEPS), { side: 'before' }).tangent;
+    turn += Math.abs(Math.atan2(prev.x * t.y - prev.y * t.x, prev.x * t.x + prev.y * t.y));
+    prev = t;
+  }
+  return turn;
+}
+
+/** A place the ramp is cut, in reading fractions, with the color on each side of it. */
+interface Cut { t: number; before: string; after: string }
+
+/**
+ * The ramp's pieces over the value span: one between each pair of neighboring samples, cut again at each pen lift and
+ * wherever the run turns too far for one chord, the gradient read at each added cut. Each piece's chord runs from the
+ * station it leaves to the one it arrives at, so a piece after a lift starts where its stroke does.
+ */
+function rampPieces(run: TrackRun, at: readonly RampSample[], gradient: (t: number) => string, id: string): BandPaint['ramps'] {
+  const sampled = new Set(at.map((s) => s.t));
+  const lifts: Cut[] = (run.lifts ?? []).filter(({ f }) => !sampled.has(f)).map(({ f }) => ({ t: f, before: gradient(f), after: gradient(f) }));
+  const cuts = [...at, ...lifts].sort((a, b) => a.t - b.t);
+  const ramps: BandPaint['ramps'] = [];
+  const piece = (start: Cut, end: Cut) => ramps.push({
+    id: `${id}r${ramps.length}`,
+    a: run.at(start.t, { side: 'after' }).point,
+    b: run.at(end.t, { side: 'before' }).point,
+    from: start.after,
+    to: end.before,
+    d: stretchD(run, start.t, end.t),
   });
+  cuts.slice(1).forEach((end, i) => {
+    const start = cuts[i]!;
+    const parts = Math.max(1, Math.ceil(turnOver(run, start.t, end.t) / MAX_TURN - 1e-9));
+    let from = start;
+    for (let k = 1; k < parts; k++) {
+      const t = lerp(start.t, end.t, k / parts);
+      const color = gradient(t);
+      const cut = { t, before: color, after: color };
+      piece(from, cut);
+      from = cut;
+    }
+    piece(from, end);
+  });
+  return ramps;
+}
+
+/** A band over a value span: the ramps along it, the end colors past each end of it. */
+function spannedBand(run: TrackRun, at: readonly RampSample[], gradient: (t: number) => string, low: number, high: number, id: string): BandPaint {
+  const [bandLo, bandHi] = bandEnds(run);
+  const ramps = rampPieces(run, at, gradient, id);
   const ends = [
     bandLo < 0 && { d: stretchD(run, bandLo, 0), stroke: at[0]!.before },
     bandHi > 1 && { d: stretchD(run, 1, bandHi), stroke: at.at(-1)!.after },

@@ -2,10 +2,10 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, render } from '@testing-library/react';
 import { page } from 'vitest/browser';
 import { afterEach, expect, test } from 'vitest';
-import { lineShape, trackRun } from '@weasel-js/geom';
+import { lineShape, pathFromD, pathShape, trackRun, type TrackRun } from '@weasel-js/geom';
 import type { CSSProperties } from 'react';
 import type { TrackCtx } from '@weasel-js/ui/components/Slider';
-import { paintGradientTrack } from './paintGradientTrack';
+import { paintGradientTrack, type GradientTrackOptions } from './paintGradientTrack';
 
 afterEach(cleanup);
 
@@ -51,4 +51,30 @@ test.each(['rgb(0, 0, 255)', 'rgba(0, 0, 255, 0.5)'])('a curved gradient of one 
   for (const s of spread(px)) expect(s).toBeLessThanOrEqual(3);
   // Laid once: half-strength blue over white is about (128, 128, 255), not the (64, 64, 255) a doubled seam makes.
   if (color.startsWith('rgba')) expect(px[0]![0]!).toBeGreaterThan(110);
+});
+
+/** A reader of the pixels of `run` painted with `opts` in a 300 by 200 box on white, in CSS px. */
+async function painted(run: TrackRun, opts: GradientTrackOptions, band = 10): Promise<(x: number, y: number) => number[]> {
+  const ctx: TrackCtx = { shape: run, trackWidth: run.length, valueToFraction: (v) => v, fractionToPosition: () => '0', along: true };
+  const { container } = render(
+    <div data-box style={{ position: 'relative', width: 300, height: 200, background: 'white', '--rp-band': `${band}px` } as CSSProperties}>
+      {paintGradientTrack(opts)(ctx)}
+    </div>,
+  );
+  const box = container.querySelector<HTMLElement>('[data-box]')!;
+  const img = await decodePng(await page.screenshot({ element: box, save: false }));
+  const dpr = img.width / box.getBoundingClientRect().width;
+  return (x, y) => {
+    const i = (Math.round(y * dpr) * img.width + Math.round(x * dpr)) * 4;
+    return [img.data[i]!, img.data[i + 1]!, img.data[i + 2]!];
+  };
+}
+
+const grayRamp = (t: number) => `rgb(${Math.round(t * 255)}, ${Math.round(t * 255)}, ${Math.round(t * 255)})`;
+
+test.each([1, 2])('a split path takes up the ramp after its pen lift at the color there, with %i samples', async (samples) => {
+  const px = await painted(trackRun(pathShape(pathFromD('M10 50 H110 M190 50 H290'))!), { gradient: grayRamp, samples });
+  // Just after the lift the ramp is at its midpoint, half gray, not two thirds of the way to white.
+  expect(Math.abs(px(192, 50)[0]! - 128)).toBeLessThanOrEqual(8);
+  expect(Math.abs(px(108, 50)[0]! - 128)).toBeLessThanOrEqual(8);
 });
