@@ -199,12 +199,14 @@ describe('an operation that writes no pixel of a mipmapped target', () => {
   const full = { x: 0, y: 0, width: 8, height: 8 };
 
   it.each([
-    ['no indices', full, 0, undefined],
-    ['no instances', full, 3, 0],
-    ['a viewport wholly off the target', { x: 8, y: 0, width: 8, height: 8 }, 3, undefined],
-    ['a viewport below the target', { x: 0, y: -8, width: 8, height: 8 }, 3, undefined],
-    ['a viewport of no area', { x: 2, y: 2, width: 0, height: 4 }, 3, undefined],
-  ] as const)('a draw of %s leaves its mipmaps valid on both backends', (_, viewport, count, instances) => {
+    ['no indices', full, null, 0, undefined],
+    ['no instances', full, null, 3, 0],
+    ['a viewport wholly off the target', { x: 8, y: 0, width: 8, height: 8 }, null, 3, undefined],
+    ['a viewport below the target', { x: 0, y: -8, width: 8, height: 8 }, null, 3, undefined],
+    ['a viewport of no area', { x: 2, y: 2, width: 0, height: 4 }, null, 3, undefined],
+    ['a viewport under a pixel wide', { x: 0, y: 0, width: 0.75, height: 8 }, null, 3, undefined],
+    ['a viewport beside its scissor', { x: 0, y: 0, width: 4, height: 8 }, { x: 4, y: 0, width: 4, height: 8 }, 3, undefined],
+  ] as const)('a draw of %s is not issued and leaves its mipmaps valid on both backends', (_, viewport, scissor, count, instances) => {
     for (const [name, device] of devices()) {
       const target = device.createTarget({ width: 8, height: 8, ids: true });
       const color = target.color as GlTexture | WgpuTexture;
@@ -219,8 +221,10 @@ describe('an operation that writes no pixel of a mipmapped target', () => {
       });
       device.beginPass({ target, viewport: full });
       device.setViewport(viewport);
-      device.draw({ program, blend: null, colorWrite: true, stencil: null, ids: true }, geometry, count, 0, instances);
+      device.setScissor(scissor);
+      const issued = device.draw({ program, blend: null, colorWrite: true, stencil: null, ids: true }, geometry, count, 0, instances);
       device.endPass();
+      expect([name, issued]).toEqual([name, false]);
       expect([name, color.mipmapped, ids.mipmapped]).toEqual([name, true, true]);
     }
   });

@@ -23,6 +23,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 2038): `uint16` indices address vertices 0 to 65534 on both backends, and
   an index buffer given a `Uint16Array` holding 65535 throws a `RangeError`, rather than WebGL widening the buffer to
   uint32 (`renderer.gpu.webgl` D46).
+- 2026-12-26 (the ruling's direction, scour fix 2038): a fractional viewport is truncated toward zero on WebGPU, as GL
+  does and as scissors already were, which moves what WebGPU draws under one (`renderer.gpu.webgl` D45).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

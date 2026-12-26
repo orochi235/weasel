@@ -6,7 +6,7 @@
  */
 import type { GpuPassDesc, GpuRect } from '../types';
 import { clampScissor, normalizeScissor, scissorIsEmpty } from '../scissor';
-import { viewportIsEmpty } from '../viewport';
+import { drawIsEmpty, normalizeViewport } from '../viewport';
 import { BufferUsage } from './flags';
 import type { ResourceHost, Tracked } from './wgpuResources';
 import { CanvasTarget, topDown, type PassAttachments } from './wgpuTargets';
@@ -59,6 +59,7 @@ export interface OpenPass {
   readonly desc: GpuPassDesc;
   readonly target: PassAttachments;
   encoder: GPURenderPassEncoder;
+  /** The viewport as applied (`normalizeViewport`), never the caller's rect. */
   viewport: GpuRect;
   /** The scissor as applied (`normalizeScissor`), never the caller's rect. */
   scissor: GpuRect | null;
@@ -66,8 +67,6 @@ export interface OpenPass {
   readonly ndc: Float32Array;
   ndcOffset: number;
   ndcLap: number;
-  /** The viewport lies wholly off the target: every draw is dropped. */
-  skip: boolean;
   pipeline: GPURenderPipeline | null;
 }
 
@@ -156,8 +155,8 @@ export class Frame implements ResourceHost {
     target.markUsed(this.serial);
     const pass: OpenPass = {
       desc, target, encoder: null as unknown as GPURenderPassEncoder,
-      viewport: { ...desc.viewport }, scissor: normalizeScissor(desc.scissor),
-      ndc: new Float32Array([1, 1, 0, 0]), ndcOffset: 0, ndcLap: -1, skip: false, pipeline: null,
+      viewport: normalizeViewport(desc.viewport), scissor: normalizeScissor(desc.scissor),
+      ndc: new Float32Array([1, 1, 0, 0]), ndcOffset: 0, ndcLap: -1, pipeline: null,
     };
     const full = covers(pass.scissor, target.width, target.height);
     const clear = desc.clear;
@@ -221,13 +220,13 @@ export class Frame implements ResourceHost {
   }
 
   /** Clamp the viewport to the target, which WebGPU requires, and fold what
-   *  lay outside into the clip position the vertex stage writes. */
+   *  lay outside into the clip position the vertex stage writes. One sharing no area with the target is not set:
+   *  every draw under it is dropped. */
   applyViewport(pass: OpenPass): void {
     const { width: W, height: H } = pass.target;
     const v = pass.viewport;
-    pass.skip = viewportIsEmpty(v, W, H);
     pass.pipeline = null;
-    if (pass.skip) return;
+    if (drawIsEmpty(v, null, W, H)) return;
     const x0 = Math.max(0, v.x);
     const y0 = Math.max(0, v.y);
     const x1 = Math.min(W, v.x + v.width);

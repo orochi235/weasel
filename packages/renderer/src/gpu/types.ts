@@ -121,6 +121,8 @@ export interface GpuTarget {
 /** A pass: where it draws, and what it starts from. */
 export interface GpuPassDesc {
   readonly target: GpuTarget | null;
+  /** Where clip space lands, in whole pixels: truncated and copied as `scissor` is, on every backend. A draw whose
+   *  viewport, scissor and target share no pixel is not issued. */
   readonly viewport: GpuRect;
   /** Fragments outside are dropped, and a clear clears only inside. Applied in whole pixels: `x`, `y`, `width` and
    *  `height` are each truncated toward zero, in this bottom-left space, before anything else reads them, as GL
@@ -355,6 +357,7 @@ export interface GpuDevice {
   endPass(): void;
   /** Restore shared canvas framebuffer state after offscreen drawing. */
   restoreCanvasBinding?(desc: Pick<GpuPassDesc, 'viewport' | 'scissor'>): void;
+  /** Replace the pass's viewport, applied as `GpuPassDesc.viewport` is. */
   setViewport(rect: GpuRect): void;
   /** Replace the pass's scissor, applied as `GpuPassDesc.scissor` is. */
   setScissor(rect: GpuRect | null): void;

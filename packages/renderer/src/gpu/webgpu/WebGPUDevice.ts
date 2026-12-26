@@ -12,7 +12,8 @@ import type {
 import { BufferUsage, ShaderStage } from './flags';
 import { Frame, UniformRing } from './wgpuFrame';
 import { DEFAULT_ATTRIBUTE, drawWrites, needsDefaultAttribute, ensurePipeline, trialWaits } from './wgpuPipelines';
-import { normalizeScissor, scissorIsEmpty } from '../scissor';
+import { normalizeScissor } from '../scissor';
+import { drawIsEmpty, normalizeViewport } from '../viewport';
 import { NDC_GROUP, WgpuProgram, type WgpuProgramHost } from './wgpuProgram';
 import * as res from './wgpuResources';
 import { mergeSampling } from '../samplingMerge';
@@ -180,7 +181,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   setViewport(rect: GpuRect): void {
     const pass = this.frame.pass;
     if (!pass) return;
-    pass.viewport = { ...rect };
+    pass.viewport = normalizeViewport(rect);
     this.frame.applyViewport(pass);
   }
 
@@ -197,7 +198,9 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
 
   draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex = 0, instances = 1): boolean {
     const frame = this.frame;
-    if (!frame.pass || frame.pass.skip || count === 0 || instances === 0) return false;
+    if (!frame.pass || count === 0 || instances === 0) return false;
+    const { viewport, scissor, target: size } = frame.pass;
+    if (drawIsEmpty(viewport, scissor, size.width, size.height)) return false;
     const program = state.program as WgpuProgram;
     if (program.refused) return false;
     const geom = geometry as res.WgpuGeometry;
@@ -210,10 +213,8 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     if (unsettled) frame.flush();
     const pass = frame.pass;
     const { target, encoder } = pass;
-    if (!scissorIsEmpty(pass.scissor, target.width, target.height)) {
-      const writes = drawWrites(program, state);
-      target.dropMips?.(writes.color, writes.ids);
-    }
+    const writes = drawWrites(program, state);
+    target.dropMips?.(writes.color, writes.ids);
     if (pass.pipeline !== pipeline) {
       encoder.setPipeline(pipeline);
       pass.pipeline = pipeline;
