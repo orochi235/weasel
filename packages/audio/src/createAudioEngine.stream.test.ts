@@ -249,6 +249,7 @@ describe('engine.stream', () => {
     const onDone = vi.fn();
     const voice = engine.stream(el as never, { onDone });
     tick();
+    await flush();
     const { gain } = chainOf(sources[0]);
     voice.stop(200);
     expect(gain.gain.ramps.at(-1)).toEqual({ value: 0, at: 0.2 });
@@ -268,6 +269,7 @@ describe('engine.stream', () => {
     const onDone = vi.fn();
     const voice = engine.stream(el as never, { onDone });
     tick();
+    await flush();
     el._fire('ended');
     await flush();
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -282,6 +284,7 @@ describe('engine.stream', () => {
     const onDone = vi.fn();
     const voice = engine.stream(el as never, { onDone });
     tick();
+    await flush();
     el.pause();
     el._fire('pause');
     await flush();
@@ -351,6 +354,34 @@ describe('engine.stream', () => {
     engine.dispose();
     await flush();
     expect(streaming.has(el as never)).toBe(false);
+  });
+
+  it('reports failed, never onDone, for a stream that could not start, and onDone for one that played', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine, tick } = await harness();
+    const run = async (setup: (el: FakeMediaElement) => void, end: (el: FakeMediaElement, v: { stop(): void }) => void,
+      begin: boolean) => {
+      const el = createFakeMediaElement();
+      setup(el);
+      const onDone = vi.fn();
+      const onDrop = vi.fn();
+      const voice = engine.stream(el as never, { onDone, onDrop });
+      tick();
+      if (begin) await flush();
+      end(el, voice);
+      await flush();
+      expect(voice.isPlaying()).toBe(false);
+      return [onDrop.mock.calls.map((c) => c[0]), onDone.mock.calls.length];
+    };
+    const none = () => {};
+    const rejected = (el: FakeMediaElement) => { el._rejectPlay = new Error('NotSupportedError'); };
+    expect(await run(rejected, none, false)).toEqual([['failed'], 0]);
+    expect(await run(none, (el) => el._fire('error'), false)).toEqual([['failed'], 0]);
+    expect(await run(none, (el) => el._fire('error'), true)).toEqual([[], 1]);
+    expect(await run(none, (_el, v) => v.stop(), false)).toEqual([['stopped'], 0]);
+    expect(await run(none, (el) => { el.pause(); el._fire('pause'); }, false)).toEqual([['stopped'], 0]);
+    expect(await run(none, (_el, v) => v.stop(), true)).toEqual([[], 1]);
+    warn.mockRestore();
   });
 
   it('ends when its element is reset, ignoring an emptied left queued or followed by a swap that plays on', async () => {

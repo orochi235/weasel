@@ -24,6 +24,9 @@ function mediaSource(
   over: (() => void) | void,
 ): SourceLike {
   let ended = false;
+  // Set once `play()` resolves: an end before that was never heard.
+  let began = false;
+  let failed = false;
   let cancelWait: (() => void) | null = null;
   // A pause from the page, its controls, or the OS. The event is queued, so one left over from the voice
   // this element played for before finds it playing again and is ignored.
@@ -33,6 +36,11 @@ function mediaSource(
   const onEmptied = (): void => { if (el.paused) finish(); };
   // Likewise an end left queued by that playback: a restream from its start may still be seeking away from the end.
   const onEnded = (): void => { if (el.ended && !el.seeking) finish(); };
+  // An error before playback began means the stream could not start; after, it ends a stream that was heard.
+  const onError = (): void => {
+    if (!began) failed = true;
+    finish();
+  };
   const finish = (): void => {
     if (ended) return;
     ended = true;
@@ -40,7 +48,7 @@ function mediaSource(
     cancelWait = null;
     el.pause();
     el.removeEventListener('ended', onEnded);
-    el.removeEventListener('error', finish);
+    el.removeEventListener('error', onError);
     el.removeEventListener('pause', onPause);
     el.removeEventListener('emptied', onEmptied);
     over?.();
@@ -50,6 +58,7 @@ function mediaSource(
   };
   const shim: SourceLike = {
     onended: null,
+    get unheard() { return began ? false : failed ? 'failed' : true; },
     stop(when?: number) {
       if (ended) return;
       cancelWait?.();
@@ -69,12 +78,13 @@ function mediaSource(
     },
   };
   el.addEventListener('ended', onEnded);
-  el.addEventListener('error', finish);
+  el.addEventListener('error', onError);
   el.addEventListener('pause', onPause);
   el.addEventListener('emptied', onEmptied);
-  el.play().catch((err: unknown) => {
+  el.play().then(() => { if (!ended) began = true; }, (err: unknown) => {
     if (ended) return;
     console.warn(`@weasel-js/audio: a stream would not start — ${String(err)}`);
+    failed = true;
     finish();
   });
   return shim;
