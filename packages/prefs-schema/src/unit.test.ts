@@ -45,9 +45,9 @@ describe('resolvePrefUnit', () => {
 
   it('rounds a negative half the way its format does, away from zero', () => {
     const unit = resolvePrefUnit({ scale: 1, places: 2 });
-    expect(unit.format(-0.125)).toBe('-0.13');
+    expect(unit.format(-0.125)).toBe('−0.13');
     expect(unit.toDisplay(-0.125)).toBe(-0.13);
-    expect(unit.toDisplay(-2.5 / 100)).toBe(Number(unit.format(-0.025)));
+    expect(unit.toDisplay(-2.5 / 100)).toBe(Number(unit.format(-0.025).replace('−', '-')));
   });
 
   it('stores a decimal typed at a decimal scale as the decimal it is, with no binary dust', () => {

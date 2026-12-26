@@ -4,6 +4,7 @@ import { formatUnit, IMPERIAL_INCHES, METRIC_MM, ANGLE_RADIANS, resolveAxes, res
 import { formatScoped, fromRoot, resolveScoped, toRoot, type UnitScope } from './scope';
 import { scaleBar } from './scaleBar';
 import { qty } from './view';
+import { MINUS_SIGN } from './number';
 import { finite, runs, typed } from './pbt.fixture';
 
 const RUNS = runs(200);
@@ -68,7 +69,8 @@ describe('unit conversion, property', () => {
       if (Math.abs(shown) > 1e15) return;
       const text = formatUnit(base, u, s, { places, pad });
       expect(text.endsWith(u)).toBe(true);
-      const n = Number(text.slice(0, -u.length));
+      expect(text.startsWith('-'), text).toBe(false);
+      const n = Number(text.slice(0, -u.length).replace(MINUS_SIGN, '-'));
       expect(Number.isNaN(n), text).toBe(false);
       expect(Math.abs(n - shown), text).toBeLessThanOrEqual(0.5 * 10 ** -places + Math.abs(shown) * 1e-15);
       expect(Object.is(n, -0), text).toBe(false);
@@ -116,7 +118,7 @@ describe('unit scopes, property', () => {
       const inner = chain[chain.length - 1]!.system;
       const root = resolveScoped({ value, unit: u }, chain);
       const text = formatScoped(root, u, chain, { places: 12 });
-      const n = Number(text.slice(0, -u.length));
+      const n = Number(text.slice(0, -u.length).replace(MINUS_SIGN, '-'));
       const { factor: f, offset } = unitScale(inner, u);
       let size = Math.abs(value) + Math.abs(offset / f);
       for (const s of chain.slice(1)) {
