@@ -349,8 +349,11 @@ export function createVoices(deps: VoicesDeps): Voices {
     voice.spatialGain = at.gain;
     out.pan(at.pan);
     if (!voice.fading) {
-      // A level write cancels what is scheduled, so a ramp still running is rescheduled to the same end.
-      const left = (voice.rampEnd - ctx.currentTime) * 1000;
+      // The distance gain moves at once, as the pan does. A ramp still running jumps to where it has got to under the
+      // new distance gain, then runs on to the same end: a level write cancels what is scheduled.
+      const now = ctx.currentTime;
+      const left = (voice.rampEnd - now) * 1000;
+      if (left > 0) out.level(rampedGain(voice, now) * at.gain);
       out.level(voice.baseGain * at.gain, left > 0 ? left : undefined);
     }
     poolGain(voice);
