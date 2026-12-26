@@ -25,6 +25,24 @@ describe('usePaletteDrop', () => {
     expect(move).toHaveBeenCalledWith(['loose'], { parentPath: 'view', index: 0 });
   });
 
+  it('lands nothing once the schema has let go of what it carries, and asks about what stands in its place', () => {
+    const outside: DropOutside = { over: vi.fn(() => true), target: vi.fn(() => ({ parentPath: 'view', index: 0 })), end: vi.fn() };
+    const move = vi.fn();
+    const landing = { onChange: vi.fn(), move, onExpandedChange: vi.fn(), onSelect: vi.fn() };
+    const { result, rerender } = renderHook(({ root }) => usePaletteDrop(root, false, outside, landing), { initialProps: { root: ROOT } });
+    const turned = { name: 'Turned', children: {} };
+    rerender({ root: { ...ROOT, children: { ...ROOT.children, loose: turned } } });
+    act(() => { result.current.onDrag(dragOf(flag, ['loose'])); });
+    expect(outside.over).toHaveBeenLastCalledWith([turned], ['loose'], expect.anything());
+    rerender({ root: { name: 'Prefs', children: { view: ROOT.children.view! } } });
+    act(() => { result.current.onDrag(dragOf(flag, ['loose'])); });
+    expect(outside.over).toHaveBeenCalledTimes(1);
+    expect(outside.end).toHaveBeenCalled();
+    act(() => { result.current.onDrop(dragOf(flag, ['loose'])); });
+    expect(outside.target).not.toHaveBeenCalled();
+    expect(move).not.toHaveBeenCalled();
+  });
+
   it('keys a new leaf so its value lies inside no other leaf\'s', () => {
     const num = (name: string): PrefLeaf => ({ kind: 'number', name, description: '', default: 0 });
     const panel: PrefSection = { name: 'Rect', members: { size: num('Size'), box: { name: 'Box', members: {} } } };

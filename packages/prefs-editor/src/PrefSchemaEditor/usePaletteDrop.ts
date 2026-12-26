@@ -6,6 +6,7 @@ import {
   addNode, joinPath, keysOf, keysTakenAt, nodeAt, pathOf, type SchemaNode, type SchemaRoot, schemaTarget,
   type SchemaTarget, takesDottedKey, uniqueKey, uniqueLeafKey,
 } from '@weasel-js/prefs/edit';
+import { heldNodes } from './heldNodes';
 import type { PaletteDrag } from './Palette';
 import type { DropOutside } from './StructurePane';
 
@@ -30,19 +31,23 @@ export function usePaletteDrop(schema: SchemaRoot, pageless: boolean, outside: D
   // The same, as of the event in hand: the tree asks `canDrop` at a drop no render has caught up with.
   const carrying = useRef<PaletteDrag | null>(null);
   const treeDrop = useRef<TreeDropHandle>(null);
-  /** The nodes a palette drag would set down: the ones the schema holds at its paths, else the one it makes. */
-  const carried = (d: PaletteDrag): SchemaNode[] => (d.from ? d.from.map((id) => nodeAt(schema, id)!) : [d.node]);
+  /** The nodes a palette drag would set down: the ones the schema holds at its paths, else the one it makes.
+   *  `null` where the schema has let go of one of them. */
+  const carried = (d: PaletteDrag): SchemaNode[] | null => (d.from ? heldNodes(schema, d.from) : [d.node]);
   const onDrag = (d: PaletteDrag | null) => {
     carrying.current = d;
     setDrag(d);
     // A drag of nodes the schema holds is a move, which the place asks about with their paths, as the tree's drag does.
-    if (d) outside?.over(carried(d), d.from ?? [], d);
+    const nodes = d && carried(d);
+    if (d && nodes) outside?.over(nodes, d.from ?? [], d);
     else outside?.end();
   };
   const onDrop = (d: PaletteDrag) => {
     carrying.current = d;
+    const nodes = carried(d);
+    if (nodes === null) return;
     const at = treeDrop.current?.targetAt(d) ?? null;
-    const target = at ? schemaTarget(schema, at.parentId, at.index, pageless) : outside?.target(carried(d), d.from ?? [], d) ?? null;
+    const target = at ? schemaTarget(schema, at.parentId, at.index, pageless) : outside?.target(nodes, d.from ?? [], d) ?? null;
     if (!target) return;
     if (d.from !== undefined) {
       landing.move(d.from, target);

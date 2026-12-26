@@ -93,6 +93,21 @@ describe('usePreviewDrag', () => {
     expect(place.end).toHaveBeenCalled();
   });
 
+  it('asks the place about what now stands where the dragged node did', () => {
+    const place: DropOutside = { over: vi.fn(() => true), target: vi.fn(() => null), end: vi.fn() };
+    let now: PrefGroup = SCHEMA;
+    render(<Stage place={place} read={() => now} />);
+    const label = screen.getByText('Show grid');
+    fireEvent.pointerDown(label, { button: 0, clientX: 5, clientY: 5 });
+    fireEvent.pointerMove(label, { clientX: 60, clientY: 60, altKey: true });
+    const turned = { name: 'Grid', children: {} };
+    now = { name: 'Prefs', children: { view: { name: 'View', children: { grid: turned } } } };
+    fireEvent.pointerMove(label, { clientX: 70, clientY: 60, altKey: true });
+    expect(place.over).toHaveBeenLastCalledWith([turned], [], expect.anything());
+    fireEvent.pointerUp(label, { clientX: 70, clientY: 60, altKey: true });
+    expect(place.target).toHaveBeenCalledWith([turned], [], expect.anything());
+  });
+
   it('picks up a field of an object by the value path it is drawn at', () => {
     const place: DropOutside = { over: vi.fn(() => true), target: vi.fn(() => ({ parentPath: 'view', index: 0 })), end: vi.fn() };
     const onMove = vi.fn();

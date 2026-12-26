@@ -11,7 +11,7 @@ const ROOT: PrefGroup = {
 
 function setUp(lands = true) {
   const outside: DropOutside = { over: vi.fn(() => true), target: vi.fn(() => null), end: vi.fn() };
-  const rules = { canLand: () => lands, landing: () => [] };
+  const rules = { landing: () => (lands ? [] : null) };
   const place = { move: vi.fn(), copy: vi.fn(), link: vi.fn() };
   const { result } = renderHook(() => useTreeDragOut(ROOT, false, false, rules, outside, place));
   const list = document.createElement('div');

@@ -45,6 +45,30 @@ describe('treeDropRulesFor a paged dialog', () => {
   });
 });
 
+describe('treeDropRulesFor a schema replaced under a drag', () => {
+  const on: PrefLeaf = { kind: 'boolean', name: 'On', description: '', default: false };
+  const now: PrefGroup = { name: 'R', children: {
+    a: { name: 'A', children: { turned: { name: 'Turned', children: {} } } },
+    b: { name: 'B', children: { stroke: { kind: 'object', name: 'Stroke', description: '', default: {}, children: {} } as PrefLeaf } },
+  } };
+  const rules = treeDropRulesFor(now, VALUE_LINKS, undefined, false);
+  const held = (from: string[]): PaletteDrag => ({ item: { id: 'x', label: '', icon: '' as never, key: 'x', make: () => on }, node: on, from, x: 0, y: 0 });
+
+  it.each(['move', 'copy', 'link'] as const)('takes no %s of a node that is gone', (effect) => {
+    expect(rules.takesDrag(['a/gone'], 'b', effect, null)).toBe(false);
+    expect(rules.landing(['a/turned', 'a/gone'], effect)).toBeNull();
+  });
+
+  it('takes no drag from the unplaced list of a node that is gone', () => {
+    expect(rules.takesDrag([], 'b', 'move', held(['a/gone']))).toBe(false);
+  });
+
+  it('judges a node replaced by another kind as what it is now', () => {
+    expect(rules.takesDrag([], 'b', 'move', held(['a/turned']))).toBe(true);
+    expect(rules.takesDrag([], 'b/stroke', 'move', held(['a/turned']))).toBe(false);
+  });
+});
+
 describe('treeDropRulesFor a schema with an alias', () => {
   const num = (name: string): PrefLeaf => ({ kind: 'number', name, description: '', default: 0 });
   const schema = aliasNodes({ name: 'R', children: {
