@@ -28,8 +28,8 @@ interface ColorSlot {
   readonly length: number;
   /** False until an animation commits, and again once what it painted is dropped. */
   painted: boolean;
-  /** Whether a hold or a coast is showing a value on it now, as one that commits nothing does. */
-  held: boolean;
+  /** Whether an animation moved it when {@link ColorOverrideRegistry.version} last looked. */
+  moving: boolean;
 }
 
 /** Every slot of one length: a table whose rows are that many numbers, and who holds each row. */
@@ -146,7 +146,7 @@ export class ColorOverrideRegistry {
     let node = this.slots.get(id);
     const at = this.tableOf(length);
     const row = at.table.add(new Float64Array(length));
-    const slot: ColorSlot = { table: at.table, row, length, painted: false, held: false };
+    const slot: ColorSlot = { table: at.table, row, length, painted: false, moving: false };
     at.rows[row] = slot;
     if (!node) {
       node = {};
@@ -175,7 +175,6 @@ export class ColorOverrideRegistry {
         else this.changed();
       },
       show: () => {
-        for (const slot of rows) if (slot) slot.held = table.target(slot.row).active;
         this._version++;
       },
     });
@@ -250,7 +249,18 @@ export class ColorOverrideRegistry {
     return this.listeners.subscribe(listener);
   }
 
+  /** A number that changes whenever what paints may have: a `set`, `clear` or release, a frame,
+   *  or an animation starting or ending on a target between frames. */
   version(): number {
+    for (const at of this.tables.values()) {
+      for (const slot of at.rows) {
+        if (!slot) continue;
+        const moving = slot.table.target(slot.row).active;
+        if (moving === slot.moving) continue;
+        slot.moving = moving;
+        this._version++;
+      }
+    }
     return this._version;
   }
 
@@ -265,9 +275,10 @@ export function createColorOverrideRegistry(): ColorOverrideRegistry {
   return new ColorOverrideRegistry();
 }
 
-/** Whether `slot` paints: an animation committed it, or a hold or coast shows a value on it. */
+/** Whether `slot` paints: an animation committed it, or one moves it now, as a hold or a coast
+ *  that commits nothing does from the moment it opens. */
 function paints(slot: ColorSlot | undefined): slot is ColorSlot {
-  return slot !== undefined && (slot.painted || (slot.held && slot.table.target(slot.row).active));
+  return slot !== undefined && (slot.painted || slot.table.target(slot.row).active);
 }
 
 /** The colors `slot`'s row shows now. */
