@@ -1,7 +1,7 @@
 ---
-"@weasel-js/font": patch
+"@weasel-js/font": major
 ---
 
 A variable font's named instance is found by its English names in a `name` table that marks languages by tag.
 
-<!-- entry: fix -->
+<!-- entry: breaking fix -->
