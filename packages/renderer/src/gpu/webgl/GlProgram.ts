@@ -1,4 +1,4 @@
-import { uniformWriteLength } from '../uniformTypes';
+import { checkUniformType, uniformWriteLength, type UniformDeclaration } from '../uniformTypes';
 /**
  * A linked GL program, its uniform and attribute locations cached by name. Where the context offers
  * `KHR_parallel_shader_compile` it compiles and links in the background, and the first read of a
@@ -14,7 +14,7 @@ import type {
 } from '../types';
 import { setUniformData } from './uniformUpload';
 import { glUniformTypes } from './glUniformTypes';
-import { checkSamplerIndex, samplerSlot } from '../samplerIndex';
+import { checkSamplerIndex, samplerLookedUp, samplerSlot } from '../samplerIndex';
 
 /** What a program needs of the device that made it. */
 export interface GlProgramHost {
@@ -54,6 +54,8 @@ export class GlProgram implements GpuProgram {
   private pending: Lookup[] | null = [];
   private readonly reflectUniforms: boolean;
   private linkedUniformCount = 0;
+  /** Each active uniform's declaration, by the name the link reports and an array's by its base too. */
+  private readonly declarations = new Map<string, UniformDeclaration>();
   private failure: ShaderCompileError | null = null;
 
   constructor(
@@ -218,8 +220,11 @@ export class GlProgram implements GpuProgram {
     }
   }
 
+  /** A sampler name answers exactly as `setTexture` would store a texture through it (`samplerElement`). */
   has(name: string): boolean {
     this.settle();
+    const sampler = this.samplerElement(name, 0);
+    if (sampler) return sampler.slot < sampler.linked;
     return this.uniforms.has(name) || this.arrays.has(name);
   }
 
@@ -274,7 +279,19 @@ export class GlProgram implements GpuProgram {
     const length = uniformWriteLength(type, data.length, offset, count);
     if (length === 0) return;
     const loc = this.at(name);
-    if (loc !== undefined) setUniformData(this.host.gl, loc, type, data, offset, length);
+    if (loc === undefined) return;
+    checkUniformType(name, type, this.declaration(name), length);
+    setUniformData(this.host.gl, loc, type, data, offset, length);
+  }
+
+  uniformType(name: string): string | undefined {
+    return this.declaration(name)?.type;
+  }
+
+  /** What the link reports for uniform `name`, or its array for an element (`u_a[2]`); none from a stub context. */
+  private declaration(name: string): UniformDeclaration | undefined {
+    this.settle();
+    return this.declarations.get(name) ?? this.declarations.get(name.replace(/\[\d+\]$/, ''));
   }
 
   /** Every 2D sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
@@ -287,11 +304,19 @@ export class GlProgram implements GpuProgram {
     if (typeof count !== 'number') return;
     this.linkedUniformCount = count;
     const types: readonly number[] = [gl.SAMPLER_2D, gl.INT_SAMPLER_2D, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_2D_SHADOW];
-    const names = this.reflectUniforms ? glUniformTypes(gl) : undefined;
+    const typeNames = glUniformTypes(gl);
+    const names = this.reflectUniforms ? typeNames : undefined;
     for (let i = 0; i < count; i++) {
       const info = gl.getActiveUniform(handle, i);
       if (!info) continue;
       if (info.name === ID_UNIFORM) this.linkedIdUniform = true;
+      const type = typeNames.get(info.type);
+      if (type !== undefined) {
+        // GL names every array, one of a single element too, by its first element.
+        const array = info.name.endsWith('[0]');
+        this.declarations.set(info.name, { type, array });
+        if (array) this.declarations.set(info.name.slice(0, -3), { type, array });
+      }
       const sampler = types.includes(info.type);
       if (!names && !sampler) continue;
       const loc = gl.getUniformLocation(handle, info.name);
@@ -328,28 +353,39 @@ export class GlProgram implements GpuProgram {
     return unit;
   }
 
+  /** The sampler element a write of `name` and `index` reaches, the one place `has` and `setTexture` resolve a sampler
+   *  name: `undefined` where the name is no sampler this program samples or was not looked up (`samplerLookedUp`).
+   *  `declared` is the sampler's size as looked up, which an index must fall inside, and `linked` the units it has;
+   *  an element in between is stored nowhere. `unit` gives the sampler its units, the first time a context reporting
+   *  no uniforms (a stub) needs them. */
+  private samplerElement(name: string, index: number):
+    { element: number | undefined; slot: number; declared: number; linked: number; unit: () => { base: number } } | undefined {
+    const { base, element } = samplerSlot(name);
+    if (!samplerLookedUp(name, (n) => this.uniforms.has(n) || this.arrays.has(n))) return undefined;
+    const array = this.arrays.get(base);
+    const unit = this.samplerUnits.get(base);
+    let loc: WebGLUniformLocation | undefined;
+    if (!unit) {
+      if (this.linkedUniformCount !== 0) return undefined;
+      loc = this.location(base) ?? this.location(`${base}[0]`) ?? this.location(name);
+      if (loc === undefined) return undefined;
+    }
+    const declared = array?.size ?? unit?.size ?? 1;
+    return {
+      element, slot: element ?? index, declared, linked: unit?.size ?? declared,
+      unit: () => unit ?? this.assignSamplerUnit(base, loc!, declared),
+    };
+  }
+
   /** Each sampler uniform is written once, when its unit is given. */
   setTexture(name: string, texture: GpuTexture | null, index = 0): void {
     this.settle();
-    const { base, element } = samplerSlot(name);
-    const array = this.arrays.get(base);
-    const lookedUp = this.uniforms.has(name) || this.uniforms.has(base) || array !== undefined
-      || (element === undefined && this.uniforms.has(`${base}[0]`));
-    if (!lookedUp) return;
-    let unit = this.samplerUnits.get(base);
-    if (!unit && this.linkedUniformCount === 0) {
-      const loc = this.location(base) ?? this.location(`${base}[0]`) ?? this.location(name);
-      if (loc === undefined) return;
-      const size = array?.size ?? 1;
-      if (element !== undefined) checkSamplerIndex(name, index, 1);
-      checkSamplerIndex(name, element ?? index, size);
-      unit = this.assignSamplerUnit(base, loc, size);
-    }
-    if (!unit) return;
-    if (element !== undefined) checkSamplerIndex(name, index, 1);
-    const slot = element ?? index;
-    checkSamplerIndex(name, slot, array?.size ?? unit.size);
-    if (slot < unit.size) this.textures[unit.base + slot] = texture;
+    const sampler = this.samplerElement(name, index);
+    if (!sampler) return;
+    if (sampler.element !== undefined) checkSamplerIndex(name, index, 1);
+    checkSamplerIndex(name, sampler.slot, sampler.declared);
+    if (sampler.slot >= sampler.linked) return;
+    this.textures[sampler.unit().base + sampler.slot] = texture;
   }
 }
 

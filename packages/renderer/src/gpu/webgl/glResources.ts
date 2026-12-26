@@ -30,8 +30,14 @@ export interface GlTexture extends GpuTexture {
   /** The sampling last set, so an unchanged one is not sent again. */
   sampling: GpuSampling;
   deleted: boolean;
+  /** Its size as the layer reports it, which whole and partial writes are checked against: a zero-area target's own
+   *  size for its attachments. */
   width: number;
   height: number;
+  /** Level 0's allocated size: `width × height`, except an attachment of a zero-area target, padded to at least 1
+   *  so its framebuffer is complete. Allocation, mip levels and byte counts read this. */
+  storageWidth: number;
+  storageHeight: number;
   /** Whether levels past 0 hold mipmaps of level 0's image; until they do, sampling reads level 0 alone. */
   mipmapped: boolean;
   /** The levels it holds storage for: 1 until mipmaps are first generated, then the full chain until a resize. */
@@ -191,8 +197,10 @@ export function createTexture(
   const source = normalizedTextureData(format, data);
   const handle = gl.createTexture();
   if (!handle) throw new Error('createTexture returned null');
+  const size = textureSize(data);
   const texture: GlTexture = {
-    kind: 'texture', handle, format, sampling: { ...sampling }, deleted: false, ...textureSize(data), mipmapped: false, mipLevels: 1, attachment: false,
+    kind: 'texture', handle, format, sampling: { ...sampling }, deleted: false, ...size,
+    storageWidth: size.width, storageHeight: size.height, mipmapped: false, mipLevels: 1, attachment: false,
   };
   try {
     cache.withTexture(handle, () => {
@@ -224,13 +232,16 @@ export function writeTexture(gl: WebGL2RenderingContext, cache: GlCache, texture
   const { width, height } = textureSize(data);
   checkAttachmentWrite(texture, width, height);
   const source = normalizedTextureData(texture.format, data);
+  // A zero-area target's attachment has no texel to write, and an upload at its own size would shrink the padded
+  // storage its framebuffer needs.
+  if (texture.attachment && (width === 0 || height === 0)) return;
   cache.withTexture(texture.handle, () => {
     upload(gl, texture.format, source);
     dropMips(gl, texture);
   });
-  if (width !== texture.width || height !== texture.height) texture.mipLevels = 1;
-  texture.width = width;
-  texture.height = height;
+  if (width !== texture.storageWidth || height !== texture.storageHeight) texture.mipLevels = 1;
+  texture.width = texture.storageWidth = width;
+  texture.height = texture.storageHeight = height;
 }
 
 export function writeSubTexture(
@@ -258,7 +269,7 @@ export function generateMipmaps(gl: WebGL2RenderingContext, cache: GlCache, text
     gl.generateMipmap(gl.TEXTURE_2D);
   });
   texture.mipmapped = true;
-  texture.mipLevels = fullMipLevels(texture.width, texture.height);
+  texture.mipLevels = fullMipLevels(texture.storageWidth, texture.storageHeight);
 }
 
 export function setSampling(

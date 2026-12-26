@@ -188,8 +188,10 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
   options: SceneToAdapterOptions<TData, TLayer, TPose> = {},
 ): SceneCanvasAdapter<TData, TLayer, TPose> {
   const sel = options.selection;
-  const getSelection = sel?.getSelection ?? sel?.get ?? (() => [...scene.getSelection()] as string[]);
-  const setSelection = sel?.setSelection ?? sel?.set ?? ((ids: readonly string[]) => scene.setSelection(ids.map(asNodeId)));
+  // Called on `sel`, so a selection class whose methods read its own fields works.
+  const getSelection = (sel?.getSelection ?? sel?.get)?.bind(sel) ?? (() => [...scene.getSelection()] as string[]);
+  const setSelection = (sel?.setSelection ?? sel?.set)?.bind(sel)
+    ?? ((ids: readonly string[]) => scene.setSelection(ids.map(asNodeId)));
   const d = (options.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>;
   const poseBounds = (p: TPose, node: unknown): Bounds =>
     visualBoundsViaDescriptor(p, poseDescriptorForNode(d, node));

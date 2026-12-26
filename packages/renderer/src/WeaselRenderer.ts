@@ -148,7 +148,9 @@ export class WeaselRenderer {
   /**
    * {@link registerProgram}, resolving once the program has compiled: rejects with the `ShaderCompileError` of a
    * failed compile on either backend, and with the error `registerProgram` throws for a missing registration or
-   * source. A disposed renderer resolves at once and compiles nothing.
+   * source. A replacement for a program already drawn resolves only once the GPU has accepted it in every state the
+   * program it replaces draws in, and rejects with the GPU's refusal of any, the replaced program still drawing; on
+   * WebGPU that wait needs no frame drawn. A disposed renderer resolves at once and compiles nothing.
    */
   async registerProgramAsync(handle: ShaderProgramHandle): Promise<void> {
     if (this.disposed) return;

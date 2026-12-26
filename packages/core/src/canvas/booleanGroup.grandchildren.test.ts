@@ -8,7 +8,8 @@ import { documentOf } from 'core/scene/documentOf';
 import { derivedDepOf } from 'core/scene/effectivePose';
 import type { NodeId, RectPose, Scene } from 'core/scene/types';
 import type { PoseComposition } from 'core/scene/composeFrame';
-import { sceneDerivedPathOf } from './derivedPath';
+import { sceneDerivedPathOf, scenePaintedPoseOf } from './derivedPath';
+import { scenePickSource } from './pickWalk';
 import './NodeShape';
 import './ownClip';
 
@@ -115,5 +116,45 @@ describe('a group inside a boolean group', () => {
     expect(overhang()).toBe(true);
     scene.redo();
     expect(overhang()).toBe(false);
+  });
+});
+
+describe('picking through a caller\'s getPose that answers the painted poses', () => {
+  const sources = (scene: Scene<Data, 'main', RectPose>) => {
+    const painted = scenePaintedPoseOf(scene);
+    return [
+      scenePickSource(scene as never),
+      scenePickSource(scene as never, { getPose: (id: string) => painted(scene.get(id as NodeId)!) }),
+    ];
+  };
+  const coverage = (scene: Scene<Data, 'main', RectPose>, id: NodeId, points: readonly [number, number][]) =>
+    sources(scene).map((src) => {
+      const node = scene.get(id)! as never;
+      const p = src.derivedPathOf?.(node, src.poseOf(node)) ?? null;
+      return points.map(([x, y]) => covers(p, x, y));
+    });
+
+  it('keeps a group operand\'s children in the boolean result', () => {
+    for (const composition of [undefined, RECT_POSE_COMPOSITION]) {
+      const { scene, group } = makeScene('union', composition);
+      const [plain, posed] = coverage(scene, group, [[25, 25], [75, 75], [175, 75], [225, 125], [500, 500]]);
+      expect(plain).toEqual([true, true, true, true, false]);
+      expect(posed).toEqual(plain);
+    }
+  });
+
+  it('turns a dependency\'s override path by its pose', () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const group = scene.add({ ...booleanGroupFields<RectPose>(), layer: 'main', pose: box(0, 0, 0, 0), data: { boolean: 'union' } });
+    const turned = scene.add({
+      kind: 'mark', layer: 'main', parent: group, pose: { ...box(100, 0, 100, 20), rotation: Math.PI / 2 }, data: { shape: 'rect' },
+    });
+    // The left half of its box, drawn in its unturned box.
+    scene.overrides.set(turned, { path: { kind: 'rect', x: 100, y: 0, width: 50, height: 20 } });
+    const points: [number, number][] = [];
+    for (let x = 60; x <= 240; x += 10) for (let y = -60; y <= 80; y += 10) points.push([x, y]);
+    const [plain, posed] = coverage(scene, group, points);
+    expect(plain.some(Boolean)).toBe(true);
+    expect(posed).toEqual(plain);
   });
 });

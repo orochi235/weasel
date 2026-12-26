@@ -52,6 +52,24 @@ describe('sceneToAdapter', () => {
     expect(scene.getSelection()).toEqual([b]);
   });
 
+  it('calls a selection option\'s methods on the selection itself', () => {
+    class Held {
+      #ids: readonly string[] = [];
+      get(): readonly string[] { return this.#ids; }
+      set(ids: readonly string[]): void { this.#ids = ids; }
+    }
+    class Named {
+      #ids: readonly string[] = ['x'];
+      getSelection(): readonly string[] { return this.#ids; }
+      setSelection(ids: readonly string[]): void { this.#ids = ids; }
+    }
+    for (const selection of [new Held(), new Named()]) {
+      const adapter = sceneToAdapter(makeScene(), { selection });
+      adapter.setSelection(['a', 'b']);
+      expect(adapter.getSelection()).toEqual(['a', 'b']);
+    }
+  });
+
   it('insertNode forwards the index arg so re-insert restores z-order', () => {
     // `createInsertOp.apply` calls `insertNode(node, index)`; undo of a
     // multi-delete relies on the index to restore paint order instead of

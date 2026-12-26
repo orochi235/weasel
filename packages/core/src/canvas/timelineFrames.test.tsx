@@ -141,4 +141,33 @@ describe('renderTimelineFrames', () => {
     expect(tl.loop()).toBe(3);
     expect(tl.time()).toBe(0);
   });
+
+  /** A paused 1 s timeline whose shown value is a tenth of its playhead, `loop` passes. */
+  const tenths = (loop: number) => {
+    const { result } = renderHook(() => useAnimator({ requestFrame: () => 1, cancelFrame: () => {}, now: () => 0 }));
+    let shown = 0;
+    const target = createTarget<number>({ get: () => shown, set: (v) => { shown = v; }, show: (v) => { shown = v; } });
+    let tl!: ReturnType<typeof result.current.timeline>;
+    act(() => {
+      tl = result.current.timeline({
+        tracks: [{ kind: 'sampled', target, keys: [{ t: 0, value: 0 }, { t: 1000, value: 100, easing: linear }] }], loop, autoplay: false,
+      });
+    });
+    return { tl, shown: () => shown };
+  };
+
+  it('measures every frame past the duration from the lap the run began in', async () => {
+    for (const startAt of [0, 1250]) {
+      const { tl, shown } = tenths(3);
+      tl.seek(startAt);
+      const wasAt = tl.time();
+      const wasLoop = tl.loop();
+      const { session } = fakeSession(() => Math.round(shown()));
+      const frames = await collect(renderTimelineFrames({ timeline: tl, fps: 4, to: 2000, render: ARGS, session }));
+      // A second lap is left from either start: 1250 ms and on land in it.
+      expect(frames.map((f) => f.image.data[0])).toEqual([0, 25, 50, 75, 100, 25, 50, 75]);
+      expect(tl.time()).toBe(wasAt);
+      expect(tl.loop()).toBe(wasLoop);
+    }
+  });
 });

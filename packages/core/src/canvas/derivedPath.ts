@@ -133,8 +133,31 @@ export function sceneDepLookup<TData, TLayer extends string, TPose>(
 ): (id: NodeId) => DerivedDep<TPose> | undefined {
   const slot = memoSlotFor(toPose, composesFrames(scene.composition));
   if (slot === undefined) return (id) => derivedDepOf(scene, id);
+  return slotDepLookup(scene, scenePaintedPoseOf(scene, toPose), slot, toPose);
+}
+
+/**
+ * {@link sceneDepLookup} for a caller that says itself where each node is painted: `at` answers the pose of a
+ * node as the scene shows it. Its paths are memoized in a scope of their own, since `at` can answer poses the
+ * scene's own slot never saw. Each dependency is complete, as the scene's are: its children, its inherited
+ * paint, and its override path carried to `at`.
+ */
+export function sceneDepLookupAt<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  at: (node: Node<TData, TLayer, TPose>) => TPose,
+): { lookup: (id: NodeId) => DerivedDep<TPose> | undefined; slot: NodeMemoScope } {
+  const slot = createNodeMemoScope();
+  return { lookup: slotDepLookup(scene, at, slot), slot };
+}
+
+function slotDepLookup<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  at: (node: Node<TData, TLayer, TPose>) => TPose,
+  slot: string | NodeMemoScope,
+  toPose?: ToPose<TData, TLayer, TPose>,
+): (id: NodeId) => DerivedDep<TPose> | undefined {
   const ctx: SlotLookup<TPose> = {
-    at: scenePaintedPoseOf(scene, toPose) as (node: unknown) => TPose,
+    at: at as (node: unknown) => TPose,
     local: shownLocalPoseOf(scene, toPose) as (node: unknown) => TPose,
     slot,
     shown: sceneOverridePathOf(scene, toPose) as (node: unknown) => Path | undefined,

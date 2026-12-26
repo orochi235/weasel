@@ -3,7 +3,7 @@
 import { nodeShapesOf } from './nodeShapeRegistry';
 import type { Path } from '@weasel-js/geom';
 import { commandsBox, type DrawCommand } from '@weasel-js/renderer';
-import type { DerivedDep, Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, NodeId, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import { annotationLayerIds } from 'core/scene/annotation';
 import { nodeGates } from 'core/scene/nodeGates';
@@ -12,7 +12,7 @@ import { isDocument } from 'core/scene/documentOf';
 import { planeMap, type ParallaxOptions, type PlaneMap } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import { derivedFramePose, resolveDerivedPath, scenePaintedPoseOf } from './derivedPath';
+import { derivedFramePose, resolveDerivedPath, sceneDepLookupAt, scenePaintedPoseOf } from './derivedPath';
 import { effectivePose } from 'core/scene/effectivePose';
 import { indexedCandidates, indexedCopies } from './pickIndex/scenePickIndex';
 import type { PickBroad, PickCandidate, PickSource, ViewPickGates } from './pickWalk';
@@ -105,7 +105,7 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
 
   const shownPathOf = sceneShownPathOf(scene);
   const derivedPathOf = getPose
-    ? pathsPosedBy(scene, paintedOf, asShown)
+    ? pathsPosedBy(scene, paintedOf)
     // With no override carrying a path, only a node that derives one shows a computed path.
     : unoverridden
       ? (node: PickCandidate<TPose>, pose?: TPose): Path | null =>
@@ -154,28 +154,16 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
 function pathsPosedBy<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   paintedOf: (node: PickCandidate<TPose>) => TPose,
-  asShown: <N extends { id: string; data?: unknown }>(node: N) => N,
 ): (node: PickCandidate<TPose>) => Path | null {
   const shownPathOf = sceneShownPathOf(scene);
   const overridePathOf = (node: PickCandidate<TPose>): Path | null =>
     (scene.overrides?.read(node.id as NodeId)?.path === undefined ? null : shownPathOf(node, paintedOf(node)));
   const childrenOf = (id: NodeId): readonly NodeId[] => scene.childrenOf(id);
-  const depOf = (id: NodeId): DerivedDep<TPose> | undefined => {
-    const stored = scene.get(id);
-    if (stored === undefined) return undefined;
-    const dep = asShown(stored);
-    return {
-      node: dep as Node<unknown, string, TPose>,
-      pose: paintedOf(dep as never),
-      scene,
-      get path(): Path | null {
-        return overridePathOf(dep as never) ?? resolveDerivedPath(dep as never, depOf, childrenOf, undefined, scene);
-      },
-    };
-  };
+  // The scene's own dependencies, posed by `paintedOf`, so one adapter answers every field a derivation reads.
+  const { lookup: depOf, slot } = sceneDepLookupAt(scene, paintedOf as unknown as (node: Node<TData, TLayer, TPose>) => TPose);
   return (node) => {
     const n = node as unknown as Node<TData, TLayer, TPose>;
-    return overridePathOf(node) ?? (n.dependsOn === undefined ? null : resolveDerivedPath(n, depOf, childrenOf, undefined, scene));
+    return overridePathOf(node) ?? (n.dependsOn === undefined ? null : resolveDerivedPath(n, depOf, childrenOf, slot, scene));
   };
 }
 

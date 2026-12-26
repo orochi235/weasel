@@ -37,6 +37,11 @@ function createDoneLatch() {
     is: () => done,
     set() { done = true; },
     forget() { turnedFrom = null; },
+    /** The latch as it stands, and a way back to it. */
+    mark(): () => void {
+      const [wasDone, wasTurnedFrom] = [done, turnedFrom];
+      return () => { done = wasDone; turnedFrom = wasTurnedFrom; };
+    },
     /** Turned toward the start when `back`; `atEnd` says whether the playhead stands at an end. True when it can play. */
     turn(back: boolean, atEnd: (back: boolean) => boolean): boolean {
       if (atEnd(back)) {
@@ -165,6 +170,20 @@ export function createTimeline(
       rearm();
       sampleNow();
       playbackChanged();
+    },
+    checkpoint() {
+      const at = pos.mark();
+      const latch = done.mark();
+      const cursor = crossings.mark();
+      return () => {
+        crossings.retract();
+        pos.restore(at, lastVirtual);
+        latch();
+        crossings.restored(cursor);
+        rearm();
+        sampleNow();
+        playbackChanged();
+      };
     },
     time: pos.time,
     duration: pos.duration,

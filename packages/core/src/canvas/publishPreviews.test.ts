@@ -34,6 +34,21 @@ describe('publishPreviews', () => {
     stop();
   });
 
+  it('keeps showing a field it proposes when another write stores the same value, and that write is undone', () => {
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { fill: 'red' } });
+    // A fresh, equal object at every notification.
+    const handle = { previewIds: () => [id], previewData: () => ({ fill: 'blue' }) } as unknown as OngoingHandle;
+    let notify = () => {};
+    const stop = publishPreviews(scene, { inFlight: () => new Map([['g', handle]]), subscribe: (fn) => { notify = fn; return () => {}; } });
+    scene.update(id, { data: { fill: 'blue' } });
+    notify();
+    scene.undo();
+    notify();
+    expect(nodeAsShown(scene.overrides, scene.get(id)!).data).toStrictEqual({ fill: 'blue' });
+    stop();
+  });
+
   it('measures a preview that another one hid from its own start, once it shows', () => {
     const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const id = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { fill: 1, stroke: 1 } });

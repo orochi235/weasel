@@ -1,5 +1,13 @@
 import type { GpuRect } from './types';
 
+/** The scissor a backend applies for `rect`, as a fresh copy: `x`, `y`, `width` and `height` each truncated toward
+ *  zero in bottom-left space, as GL's integer `scissor` takes them, and `null` for no scissor. Each backend reads
+ *  this where it accepts a scissor and nothing downstream reads the caller's rect, which may be moved after. */
+export function normalizeScissor(rect: GpuRect | null | undefined): GpuRect | null {
+  if (!rect) return null;
+  return { x: Math.trunc(rect.x), y: Math.trunc(rect.y), width: Math.trunc(rect.width), height: Math.trunc(rect.height) };
+}
+
 /** `scissor` clamped to a `width` × `height` target, as the GPU applies it: `null` is the whole target, and a
  *  rect wholly off it clamps to no area at its nearest edge. */
 export function clampScissor(scissor: GpuRect | null | undefined, width: number, height: number): GpuRect {

@@ -36,3 +36,18 @@ it('closes a crack no wider than float32 rounding', () => {
   const edges = coverageEdges([[0, 0, 10, 0, 10, 10, 0, 10], [10.00001, 0, 20, 0, 20, 10, 10.00001, 10]]);
   expect(distance(edges, 10, 5)).toBeCloseTo(5);
 });
+
+it('gives a polygon that covers nothing no edges, whichever way it winds', () => {
+  for (const line of [[0, 0, 5, 0, 10, 0], [10, 0, 5, 0, 0, 0]]) expect(coverageEdges([line])).toEqual([]);
+  expect(coverageEdges([[3, 3, 3, 3, 3, 3]])).toEqual([]);
+});
+
+it('keeps the edge a point-sized polygon lies beside', () => {
+  const point = [10, -1 / 256, 10, -1 / 256, 10, -1 / 256];
+  const reversed = QUAD.map(([ax, ay, bx, by, cx, cy]) => [cx, cy, bx, by, ax, ay]);
+  for (const polygons of [QUAD, reversed]) {
+    const edges = coverageEdges([...polygons, point]);
+    expect(distance(edges, 10, 0)).toBeCloseTo(0);
+    expect(edges).toEqual(coverageEdges(polygons));
+  }
+});

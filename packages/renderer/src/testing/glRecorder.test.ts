@@ -219,3 +219,77 @@ it('reports the program in use as CURRENT_PROGRAM', () => {
   gl.canvas.dispatchEvent(new Event('webglcontextlost'));
   expect(current()).toBeNull();
 });
+
+describe('a handle from before a context loss', () => {
+  const loseAndRestore = (gl: WebGL2RenderingContext) => {
+    gl.canvas.dispatchEvent(new Event('webglcontextlost'));
+    gl.canvas.dispatchEvent(new Event('webglcontextrestored'));
+  };
+
+  it('binds no framebuffer after the restore', () => {
+    const { gl } = createGLRecorder();
+    const old = gl.createFramebuffer();
+    loseAndRestore(gl);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, old);
+    expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBeNull();
+    expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBeNull();
+    const fresh = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fresh);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, old);
+    expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBe(fresh);
+  });
+
+  it('finds no attribute or uniform of a program from before it', () => {
+    const { gl } = createGLRecorder();
+    const old = gl.createProgram()!;
+    gl.bindAttribLocation(old, 3, 'a_position');
+    gl.linkProgram(old);
+    gl.getUniformLocation(old, 'u_color');
+    loseAndRestore(gl);
+    expect(gl.getAttribLocation(old, 'a_position')).toBe(-1);
+    expect(gl.getUniformLocation(old, 'u_color')).toBeNull();
+    const fresh = gl.createProgram()!;
+    gl.linkProgram(fresh);
+    expect(gl.getAttribLocation(fresh, 'a_position')).toBe(0);
+    expect(gl.getUniformLocation(fresh, 'u_color')).not.toBeNull();
+  });
+
+  it('is not made current by useProgram', () => {
+    const { gl } = createGLRecorder();
+    const old = gl.createProgram();
+    gl.canvas.dispatchEvent(new Event('webglcontextlost'));
+    gl.canvas.dispatchEvent(new Event('webglcontextrestored'));
+    gl.useProgram(old);
+    expect(gl.getParameter(gl.CURRENT_PROGRAM)).toBeNull();
+  });
+
+  it('leaves a handle the recorder never minted alive', () => {
+    const { gl } = createGLRecorder();
+    loseAndRestore(gl);
+    const own = {} as WebGLFramebuffer;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, own);
+    expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBe(own);
+  });
+});
+
+it('mints new uniform locations when a program links again', () => {
+  const { gl } = createGLRecorder();
+  const program = gl.createProgram()!;
+  gl.linkProgram(program);
+  const first = gl.getUniformLocation(program, 'u_color');
+  expect(gl.getUniformLocation(program, 'u_color')).toBe(first);
+  gl.linkProgram(program);
+  expect(gl.getUniformLocation(program, 'u_color')).not.toBe(first);
+});
+
+it('reports the context lost from the loss to the restore, as a renderer attaching meanwhile sees it', () => {
+  const recorder = createGLRecorder();
+  const { gl } = recorder;
+  expect(gl.isContextLost()).toBe(false);
+  gl.canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+  expect(gl.isContextLost()).toBe(true);
+  const renderer = new WeaselRenderer({ gl, width: 800, height: 600, dpr: 1 });
+  expect(renderer.isContextLost()).toBe(true);
+  gl.canvas.dispatchEvent(new Event('webglcontextrestored'));
+  expect(gl.isContextLost()).toBe(false);
+});
