@@ -6,6 +6,7 @@ import {
   addNode, joinPath, keysOf, keysTakenAt, landingKey, nodeAt, pathOf, type SchemaNode, type SchemaRoot, schemaTarget,
   type SchemaTarget, takesDottedKey, uniqueKey, uniqueLeafKey,
 } from '@weasel-js/prefs/edit';
+import { branchesOf } from './branchesOf';
 import { heldNodes } from './heldNodes';
 import type { PaletteDrag } from './Palette';
 import type { DropOutside } from './StructurePane';
@@ -25,7 +26,7 @@ export interface PaletteLanding {
 
 /**
  * Over the tree a palette drag lands where the tree marks, and elsewhere wherever `outside` takes it. A node the
- * schema holds is moved; a new one is added under a key of its own, with the rows above it opened and it selected.
+ * schema holds is moved; a new one is added under a key of its own, with it selected and the rows above it and in it opened.
  */
 export function usePaletteDrop(schema: SchemaRoot, pageless: boolean, outside: DropOutside | undefined, landing: PaletteLanding) {
   const [drag, setDrag] = useState<PaletteDrag | null>(null);
@@ -59,9 +60,10 @@ export function usePaletteDrop(schema: SchemaRoot, pageless: boolean, outside: D
     const parent = nodeAt(schema, target.parentPath) ?? schema;
     const base = landingKey(parent, d.node, d.item.key);
     const key = takesDottedKey(parent, d.node) ? uniqueLeafKey(taken, base) : uniqueKey(taken, base);
-    if (!landing.onChange(addNode(schema, target.parentPath, key, d.node, target.index))) return;
+    const next = addNode(schema, target.parentPath, key, d.node, target.index);
+    if (!landing.onChange(next)) return;
     const path = joinPath(target.parentPath, key);
-    landing.onExpandedChange((e) => new Set([...e, ...ancestorsOf(path), path]));
+    landing.onExpandedChange((e) => new Set([...e, ...ancestorsOf(path), ...branchesOf(next, [path])]));
     landing.onSelect([path]);
   };
   return { drag, carrying, treeDrop, onDrag, onDrop };

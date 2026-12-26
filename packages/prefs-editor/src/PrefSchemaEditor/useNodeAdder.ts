@@ -5,6 +5,7 @@ import {
   kindChoices, leafOf, nodeAt, parentPath, type PrefTypes, type SchemaNode, type SchemaRoot,
 } from '@weasel-js/prefs/edit';
 import { prefHoldsValue } from '@weasel-js/prefs';
+import { branchesOf } from './branchesOf';
 import type { NewNode } from './AddNodeDialog';
 import { ancestorsOf, type PaletteLanding } from './usePaletteDrop';
 
@@ -45,9 +46,11 @@ export function useNodeAdder(schema: SchemaRoot, lead: string | null, pageless: 
     const node: SchemaNode = { ...(kind !== undefined ? leafOf(kind, types, custom) : blankBranch()), name };
     setAdding(null);
     const { parent, index } = target;
-    if (!landing.onChange(addNode(schema, parent, key, node, index))) return;
-    if (parent !== null) landing.onExpandedChange((e) => new Set([...e, ...ancestorsOf(parent), parent]));
-    landing.onSelect([joinPath(parent, key)]);
+    const next = addNode(schema, parent, key, node, index);
+    if (!landing.onChange(next)) return;
+    const path = joinPath(parent, key);
+    landing.onExpandedChange((e) => new Set([...e, ...ancestorsOf(path), ...branchesOf(next, [path])]));
+    landing.onSelect([path]);
   };
   return {
     branch,

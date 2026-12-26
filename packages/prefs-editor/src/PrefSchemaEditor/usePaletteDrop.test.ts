@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
@@ -73,5 +74,16 @@ describe('usePaletteDrop', () => {
     expect(nodeAt(first!, 'view/lineWidth')).toBe(flag);
     expect(nodeAt(second!, 'view/pose_x')).toBe(flag);
     expect(stillUnplaced({ name: '', children: { 'line-width': flag } }, first!)).toBeNull();
+  });
+
+  it('opens every branch a dropped group brings', () => {
+    const outside: DropOutside = { over: vi.fn(() => true), target: vi.fn(() => ({ parentPath: 'view', index: 0 })), end: vi.fn() };
+    const fx: PrefGroup = { name: 'Effects', children: { glow: { name: 'Glow', children: { on: flag } }, snap: flag } };
+    const { result } = renderHook(() => {
+      const [expanded, onExpandedChange] = useState(new Set<string>());
+      return { expanded, ...usePaletteDrop(ROOT, false, outside, { onChange: () => true, move: vi.fn(), onExpandedChange, onSelect: vi.fn() }) };
+    });
+    act(() => { result.current.onDrop({ ...dragOf(flag, undefined, 'fx'), node: fx }); });
+    expect([...result.current.expanded]).toEqual(['view', 'view/fx', 'view/fx/glow']);
   });
 });

@@ -4,6 +4,7 @@ import {
   aliasNodes, assetOf, type AssetSet, copyInAsset, editAsset, freeBundleKey, isBundleAt, joinPath, type LinkRule, moveInAsset, NO_MOVES,
   parentPath, rebasePaths, removeInAsset, renameInAsset, type SchemaRoot, type SchemaTarget,
 } from '@weasel-js/prefs/edit';
+import { branchesOf } from './branchesOf';
 import { setDefaults, type DefaultEdit } from './defaults';
 import { heirAfter, removedPaths, rowsAround } from './heirAfter';
 import type { EditorSelection } from './useEditorSelection';
@@ -74,17 +75,23 @@ export function createAssetEdits(
     }
     else reveal(moved.paths);
   };
+  const openMade = (root: SchemaRoot, paths: readonly string[]) => {
+    const made = branchesOf(root, paths);
+    if (made.length > 0) setExpanded((e) => new Set([...e, ...made]));
+  };
   const copyTo = (paths: readonly string[], target: SchemaTarget, restore?: readonly string[]) => {
     const ws = current().assetSet;
     const copied = copyInAsset(ws, assetId, paths, target);
     if (copied.assetSet === ws) return;
     write(copied.assetSet);
+    openMade(assetOf(copied.assetSet, assetId)!.root, copied.paths);
     if (keepsSelection() && restore !== undefined) selection.set(restore);
     reveal(copied.paths);
   };
   const aliasTo = (paths: readonly string[], target: SchemaTarget, restore?: readonly string[]) => {
     const made = aliasNodes(current().schema, paths, target, links);
     if (!commit(made.root)) return;
+    openMade(made.root, made.paths);
     if (keepsSelection() && restore !== undefined) selection.set(restore);
     reveal(made.paths);
   };
