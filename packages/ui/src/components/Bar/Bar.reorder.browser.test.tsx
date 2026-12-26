@@ -76,6 +76,25 @@ test('a Cmd-drag along a straight bar reorders it once, and a plain click on the
   expect(presses).toEqual(['a']);
 });
 
+test('a Cmd-drag along a straight bar under a rotated ancestor reorders it along its own line', async () => {
+  // Turned a quarter, the bar's line runs down the screen: a drag down it, A past C, moves A after C.
+  render(host(<div style={{ transform: 'rotate(90deg)', transformOrigin: '0 0', position: 'absolute', left: 300, top: 40 }}>{bar()}</div>));
+  const past = mid(button('C'));
+  await modDrag(line(mid(button('A')), { x: past.x, y: past.y + 4 }));
+  expect(orders).toEqual([{ '': ['b', 'c', 'a', 'd'] }]);
+});
+
+test('a Cmd-drag across a wrapped bar under a rotated ancestor drops on the line it is across from', async () => {
+  render(host(<div style={{ transform: 'rotate(90deg)', transformOrigin: '0 0', position: 'absolute', left: 300, top: 40 }}><div style={{ inlineSize: 90 }}>{bar({ wrap: true })}</div></div>));
+  // Rotated, each wrapped line runs down the screen, and a later line lies to the left of an earlier one.
+  const b = mid(button('B'));
+  const lines = new Set(['A', 'B', 'C', 'D'].map((n) => Math.round(mid(button(n)).x)));
+  expect(lines.size).toBeGreaterThan(1);
+  const last = mid(button('D'));
+  await modDrag(line(b, { x: last.x, y: last.y + 6 }));
+  expect(orders).toEqual([{ '': ['a', 'c', 'd', 'b'] }]);
+});
+
 test('a Cmd-drag along a curved bar reorders it', async () => {
   const shape = arcShape({ center: { x: 120, y: 120 }, radius: 100, start: 290, end: 70 });
   render(host(<div className={s.box}><Along shape={shape}>{bar()}</Along></div>));

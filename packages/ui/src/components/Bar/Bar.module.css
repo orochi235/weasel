@@ -406,6 +406,18 @@
   box-shadow: 0 2px 0 var(--wzl-accent);
 }
 
+/* A reorderable bar's frame: a point at its corner whose screen matrix maps the pointer into the bar's own px. */
+.frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* The live region a reorder announces in: out of sight, still read. */
 .status {
   position: absolute;

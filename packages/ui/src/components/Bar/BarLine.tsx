@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { barLead, drawBarItem, inBarMenu, type LineItem } from './barItems';
 import { BarLane, BarOverflow } from './BarOverflow';
 import { BAR_ROOT, type KeysOf } from './barOrder';
@@ -12,7 +12,7 @@ import { DockBarContext, useReportDockLeast } from '../ToolbarDock/dockContext';
 import { RunScope } from '../Run';
 import { FitScope, useFitScope } from '../FitLabel/FitLabel';
 import { inlineDirection, useRovingTabIndex } from '../../useRovingTabIndex';
-import { wrappedPosition } from './barLines';
+import { lineFrame, wrappedPosition } from './barLines';
 import type { BarProps } from './Bar';
 import s from './Bar.module.css';
 import f from './barFrames.module.css';
@@ -52,7 +52,14 @@ export function BarLine(props: BarLineProps) {
   const rove = useRovingTabIndex<HTMLDivElement>({ orientation, itemSelector: props.rovingItems });
   const roveRef = rove.rootRef;
   const fit = useFitScope(barRef);
-  useBarReorder({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p) => (props.wrap ? wrappedPosition(el, p, vertical, inlineDirection(el) === 'rtl') : vertical ? p.clientY : p.clientX) });
+  // The pointer and every unit's middle are read in the bar's own frame, along its line, so a rotated ancestor maps back.
+  const frameRef = useRef<SVGSVGElement>(null);
+  useBarReorder({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p) => {
+    const toLine = lineFrame(frameRef.current);
+    const at = toLine(p.clientX, p.clientY);
+    if (at === null) return null;
+    return props.wrap ? wrappedPosition(el, at, toLine, vertical, inlineDirection(el) === 'rtl') : vertical ? at.y : at.x;
+  } });
   const keys = useBarReorderKeys({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, unitsOf: props.unitsOf, vertical, fold });
   const root = barRoot({ framed, label });
   const Root = root.status ? 'footer' : 'div';
@@ -60,6 +67,7 @@ export function BarLine(props: BarLineProps) {
   const content: ReactNode = (
     <RunScope orientation={orientation}>
       {props.onReorder && <span aria-live="polite" aria-atomic="true" data-bar-announce="" className={s.status}>{keys.announcement}</span>}
+      {props.onReorder && <svg ref={frameRef} className={s.frame} aria-hidden="true" focusable="false" />}
       {leading && <span {...leading.attrs} {...leadCell(s.lead)}>{leading.content}</span>}
       {line.map((item) => drawBarItem(item, vertical))}
       {rest.length > 0 && (
