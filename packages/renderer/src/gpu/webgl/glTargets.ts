@@ -1,5 +1,6 @@
 /** Render targets on a WebGL2 context: framebuffers, the resolve out of a
  *  multisampled one, and reading ids back. */
+import type { ResolveExtent } from '../resolveTarget';
 import { mipChainTexels } from '../textureSize';
 import type { GpuFilter, GpuRect, GpuTarget, GpuTargetDesc } from '../types';
 import type { GlCache } from './glCache';
@@ -136,12 +137,10 @@ function ensureResolved(gl: WebGL2RenderingContext, target: GlTarget): WebGLFram
   return fbo;
 }
 
-/** Copy the bottom-left `width × height` of `source` into `dest` at `x, y`
- *  from its bottom-left. A multisampled source's color is undefined afterwards. */
-export function resolve(
-  gl: WebGL2RenderingContext, cache: GlCache, source: GlTarget, dest: GlTarget,
-  width: number, height: number, x: number, y: number,
-): void {
+/** Copy what `extent` names (`clipResolve`, never empty) of `source` into `dest`. A multisampled source's color is
+ *  undefined afterwards. */
+export function resolve(gl: WebGL2RenderingContext, cache: GlCache, source: GlTarget, dest: GlTarget, extent: ResolveExtent): void {
+  const { sx, sy, dx, dy, width, height } = extent;
   const scissor = cache.scissorRect();
   cache.setScissor(null);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.fbo);
@@ -149,16 +148,16 @@ export function resolve(
   // ANGLE's Metal backend resolves more of a multisampled buffer than the
   // rect asked for, over a neighboring tile: only a whole-buffer resolve
   // lands straight in the surface.
-  if (source.samples > 0 && (x !== 0 || y !== 0 || width !== source.width || height !== source.height)) {
+  if (source.samples > 0 && (dx !== 0 || dy !== 0 || sx !== 0 || sy !== 0 || width !== source.width || height !== source.height)) {
     const via = ensureResolved(gl, source);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, via);
-    gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.blitFramebuffer(sx, sy, sx + width, sy + height, sx, sy, sx + width, sy + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, via);
   }
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dest.fbo);
   // A blit writes every enabled draw buffer, so an id target's ids too.
   cache.setDrawBuffers(dest.fbo, dest.ids ? 'color' : 'single');
-  gl.blitFramebuffer(0, 0, width, height, x, y, x + width, y + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.blitFramebuffer(sx, sy, sx + width, sy + height, dx, dy, dx + width, dy + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
   // Says the source is done with, as a tile-based GPU wants to hear. SwiftShader needs it: resolving one buffer again
   // and again into textures drawn before, it leaves some of them transparent.
   if (source.samples > 0) {

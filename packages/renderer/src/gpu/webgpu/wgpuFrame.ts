@@ -6,6 +6,7 @@
  */
 import type { GpuPassDesc, GpuRect } from '../types';
 import { clampScissor, scissorIsEmpty } from '../scissor';
+import { viewportIsEmpty } from '../viewport';
 import { BufferUsage } from './flags';
 import type { ResourceHost, Tracked } from './wgpuResources';
 import { CanvasTarget, topDown, type PassAttachments } from './wgpuTargets';
@@ -223,13 +224,13 @@ export class Frame implements ResourceHost {
   applyViewport(pass: OpenPass): void {
     const { width: W, height: H } = pass.target;
     const v = pass.viewport;
+    pass.skip = viewportIsEmpty(v, W, H);
+    pass.pipeline = null;
+    if (pass.skip) return;
     const x0 = Math.max(0, v.x);
     const y0 = Math.max(0, v.y);
     const x1 = Math.min(W, v.x + v.width);
     const y1 = Math.min(H, v.y + v.height);
-    pass.skip = x1 <= x0 || y1 <= y0;
-    pass.pipeline = null;
-    if (pass.skip) return;
     const cw = x1 - x0;
     const ch = y1 - y0;
     const ndc = [v.width / cw, v.height / ch, (2 * (v.x - x0) + v.width - cw) / cw, (2 * (v.y - y0) + v.height - ch) / ch];

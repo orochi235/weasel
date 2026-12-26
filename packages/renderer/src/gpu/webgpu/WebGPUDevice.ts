@@ -1,4 +1,4 @@
-import { checkResolveTarget } from '../resolveTarget';
+import { checkResolveTarget, clipResolve } from '../resolveTarget';
 /**
  * The GPU layer over a WebGPU device. Uniforms go through one ring buffer at
  * dynamic offsets (`UniformRing`); everything else a draw is drawn under
@@ -261,9 +261,12 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
     checkResolveTarget(source, dest);
+    const extent = clipResolve(source, dest, width, height, x, y);
+    // A copy of no pixel touches nothing, and so leaves the destination's mipmaps valid.
+    if (!extent) return;
     const from = source as WgpuTarget;
     const into = dest as WgpuTarget;
-    this.frame.outsidePass((encoder) => encodeResolve(this.frame, encoder, from, into, width, height, x, y));
+    this.frame.outsidePass((encoder) => encodeResolve(this.frame, encoder, from, into, extent));
     from.markUsed(this.frame.serial);
     into.markUsed(this.frame.serial);
   }
