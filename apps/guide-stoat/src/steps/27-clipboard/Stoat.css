@@ -25,7 +25,7 @@
   position: relative;
   flex-shrink: 0;
   width: 100%;
-  max-width: 560px;
+  max-width: var(--stoat-stage-max);
   height: 320px;
   overflow: clip;
 }
@@ -112,6 +112,7 @@
 /* The canvas, with the dispatch log under it, in the width the sidebar leaves, so the sidebar sits at the right edge
    and its seam moves as it widens. The log takes the height the canvas leaves, and keeps at least its own. */
 .stoat-main {
+  --stoat-stage-max: 560px;
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
@@ -123,6 +124,7 @@
 /* The log scrolls in its own box, newest record first. Contained, its grids never widen the column past the canvas. */
 .stoat-dispatches {
   contain: inline-size;
+  max-width: var(--stoat-stage-max);
   flex: 1 1 6rem;
   min-height: 6rem;
   margin: 0;
