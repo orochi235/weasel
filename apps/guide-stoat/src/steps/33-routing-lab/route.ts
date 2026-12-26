@@ -18,7 +18,8 @@ export interface RouteSettings {
    *  at the second box along the same axis, on the side that faces the first. */
   side?: Side;
   /** How far an elbow runs out of the first box before it turns. Left out, half the gap between the two sides, or
-   *  `STAND_OFF` where there is no gap. */
+   *  `STAND_OFF` where there is no gap, rounded down; but where a stub that long would run into the second box from
+   *  outside it, half the way to where it meets the box, so boxes that touch there get none. */
   stub?: number;
   /** The radius of an elbow's corners. 0 leaves them sharp; a radius longer than a leg is cut to fit it. */
   radius: number;
@@ -78,26 +79,43 @@ function anchorOf({ middle, u, v }: Drawn, side: Side): Point {
   return along(middle, n, reach || 0);
 }
 
-/** Whether the leg from `a` to `b` runs through the inside of a box. Touching its edge does not count. */
-function cuts({ middle, u, v }: Drawn, a: Point, b: Point): boolean {
+/** The part of the line through `a` and `b` inside a box shrunk by `edge`, as shares of the way from `a` to `b`, not
+ *  clamped to the leg: it starts below 0 where `a` is inside. Undefined where the line misses the box. */
+function inside({ middle, u, v }: Drawn, a: Point, b: Point, edge: number): [number, number] | undefined {
   const area = cross(u, v);
-  if (area === 0) return false;
+  if (area === 0) return undefined;
   const p = minus(a, middle);
   const d = minus(b, a);
-  const edge = 1 - 1e-6;
-  let enter = 0;
-  let leave = 1;
-  // Along `u`, then along `v`, the inside lies between -1 and 1: the part of the leg between them on both is inside.
+  let enter = -Infinity;
+  let leave = Infinity;
+  // Along `u`, then along `v`, the inside lies between -1 and 1: the part of the line between them on both is inside.
   for (const [at, step] of [[cross(p, v), cross(d, v)], [cross(u, p), cross(u, d)]]) {
     if (step === 0) {
-      if (Math.abs(at / area) >= edge) return false;
+      if (Math.abs(at / area) >= edge) return undefined;
       continue;
     }
     const ends = [(-edge * area - at) / step, (edge * area - at) / step];
     enter = Math.max(enter, Math.min(...ends));
     leave = Math.min(leave, Math.max(...ends));
   }
-  return enter < leave;
+  return enter < leave ? [enter, leave] : undefined;
+}
+
+/** A hair inside a box's edge, so a leg that only touches the edge is not inside. */
+const EDGE = 1 - 1e-6;
+
+/** Whether the leg from `a` to `b` runs through the inside of a box. Touching its edge does not count. */
+function cuts(box: Drawn, a: Point, b: Point): boolean {
+  const span = inside(box, a, b, EDGE);
+  return span !== undefined && Math.max(span[0], 0) < Math.min(span[1], 1);
+}
+
+/** How far along the leg from `a` to `b`, as a share of it, the leg meets a box it runs into from outside: undefined
+ *  where it starts inside the box or never runs into it. */
+function entering(box: Drawn, a: Point, b: Point): number | undefined {
+  const span = inside(box, a, b, EDGE);
+  if (span === undefined || span[0] < 0 || span[0] >= Math.min(span[1], 1)) return undefined;
+  return Math.max(inside(box, a, b, 1)?.[0] ?? 0, 0);
 }
 
 /** The side of `box` that faces `other`: left or right where the two are further apart across than down. */
@@ -147,10 +165,12 @@ function crossesItself(line: readonly Point[]): boolean {
   return false;
 }
 
-/** Whether a line never doubles back on itself, and comes in against `normal`, the way the side it ends on faces. */
+/** Whether a line never doubles back on itself, and comes in against `normal`, the way the side it ends on faces. A
+ *  line of one leg square to `normal` runs along that side, from a box touching it there, and comes in too. */
 function comesIn(line: readonly Point[], normal: Point): boolean {
   const legs = line.slice(1).map((p, i) => minus(p, line[i]));
-  return legs.every((leg, i) => (i === 0 || dot(leg, legs[i - 1]) >= 0) && (i < legs.length - 1 || dot(leg, normal) < 0));
+  const last = (leg: Point) => dot(leg, normal) < 0 || (legs.length === 1 && dot(leg, normal) === 0);
+  return legs.every((leg, i) => (i === 0 || dot(leg, legs[i - 1]) >= 0) && (i < legs.length - 1 || last(leg)));
 }
 
 // --8<-- [start:elbow]
@@ -189,10 +209,22 @@ function elbow(from: Drawn, to: Drawn, side: Side, arrive: Side, turn: Point): P
   const clearLines = [...(comesIn(direct, normal) ? [direct] : []), ...around].filter(clear);
   const found = clearLines.find((line) => !crossesItself(line)) ?? clearLines[0];
   if (found) return found;
-  // A pinned stub may end inside the second box, where no lane is clear. Overlapping boxes have no way around at all.
+  // None is clear where a pinned stub ends inside the second box, or the boxes overlap: the line goes around anyway,
+  // rather than back over itself, except between boxes that overlap on both axes, which keep the three legs.
   return (room > 0 || far > near ? around[0] : undefined) ?? direct;
 }
 // --8<-- [end:elbow]
+
+/** The stub a route picks: half of the gap by which the second side lies ahead of the first, rounded down, or
+ *  `STAND_OFF` where it lies level or behind. Where that leg would run into the second box from outside it, as into a
+ *  box that touches the first or a turned one whose corner stands ahead of its side, half the clear run up to where it
+ *  meets the box, rounded down, so no way around has to start inside it. */
+function autoStub(start: Point, end: Point, out: Point, to: Drawn): number {
+  const gap = dot(minus(end, start), out);
+  const stub = gap > 0 ? Math.floor(gap / 2) : STAND_OFF;
+  const meets = entering(to, start, along(start, out, stub));
+  return meets === undefined ? stub : Math.floor((meets * stub) / 2);
+}
 
 // --8<-- [start:route]
 /** The route of a link from one box to another. A pure function of its arguments: the lab tunes it, and the same
@@ -204,9 +236,7 @@ export function route(from: Rect, to: Rect, settings: RouteSettings): Route {
   const start = anchorOf(first, side);
   const end = anchorOf(second, arrive);
   const out = NORMAL[side];
-  // How far the second side lies ahead of the first, along the way the route leaves.
-  const gap = (end.x - start.x) * out.x + (end.y - start.y) * out.y;
-  const stub = settings.stub ?? (gap > 0 ? Math.floor(gap / 2) : STAND_OFF);
+  const stub = settings.stub ?? autoStub(start, end, out, second);
   if (settings.style === 'straight') {
     return { path: linePath(start, end), side, stub, frame: [], points: [] };
   }

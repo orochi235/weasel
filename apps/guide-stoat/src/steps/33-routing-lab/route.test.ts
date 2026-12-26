@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { rotatedRectContainsPoint } from '@weasel-js/core';
+import { describe, expect, it, vi } from 'vitest';
+import { measurePath, pathToD, pointAlongPath, rotatedRectContainsPoint } from '@weasel-js/core';
 import { lerp } from '@weasel-js/geom';
+import { ROUTE_LAYERS as layers34 } from '../34-lab-pages/layers';
 import { route as route34 } from '../34-lab-pages/route';
+import type { RoutingConfig } from './config';
+import { ROUTE_LAYERS as layers33 } from './layers';
 import { DEFAULTS, route as route33, type Point, type Rect, type Route, type Side } from './route';
 
 const FROM: Rect = { x: 40, y: 60, width: 110, height: 64 };
@@ -36,7 +39,7 @@ function doublesBack({ frame: [line] }: Route): boolean {
   return legs.some((leg, i) => i > 0 && leg.x * legs[i - 1].x + leg.y * legs[i - 1].y < 0);
 }
 
-describe.each([['step 33', route33], ['step 34', route34]])('%s', (_name, route) => {
+describe.each([['step 33', route33, layers33], ['step 34', route34, layers34]])('%s', (_name, route, layers) => {
   it.each([[1, 0], [10, 5], [40, 20], [400, 200]])('turns halfway across a gap of %d', (gap, stub) => {
     const r = route(FROM, boxAt(150 + gap, 80), DEFAULTS);
     expect(r.stub).toBe(stub);
@@ -76,6 +79,49 @@ describe.each([['step 33', route33], ['step 34', route34]])('%s', (_name, route)
       { x: 150, y: 92 }, { x: 420, y: 92 }, { x: 420, y: 198 }, { x: 276, y: 198 }, { x: 276, y: 142 }, { x: 300, y: 142 },
     ]);
     expect([crosses(r, FROM), crosses(r, to), doublesBack(r), runsIntoItself(r)]).toEqual([false, false, false, false]);
+  });
+
+  it('sends no stub into a box that touches the first, and draws the route of one point that leaves', () => {
+    const to = boxAt(150, 60);
+    const r = route(FROM, to, DEFAULTS);
+    expect(r.stub).toBe(0);
+    expect(r.frame).toEqual([[{ x: 150, y: 92 }]]);
+    expect(r.points).toEqual([]);
+    expect(() => pathToD(r.path)).not.toThrow();
+    expect(measurePath(r.path)?.length ?? 0).toBe(0);
+    // A path of one point may measure as none; where it measures, the marker sits on that point.
+    const marker = pointAlongPath(r.path, 0.5)?.point ?? { x: 150, y: 92 };
+    expect(marker).toEqual({ x: 150, y: 92 });
+    vi.stubGlobal('Path2D', class {});
+    try {
+      const g = new Proxy({}, { get: () => () => {}, set: () => true }) as CanvasRenderingContext2D;
+      const config = { style: 'elbow', radius: 12, tension: 0.5 } as RoutingConfig;
+      for (const layer of layers) {
+        expect(() => layer.draw(g, { state: { from: FROM, to }, config, zoom: 1, elapsed: 0, pass: 0, phase: 0.5 }))
+          .not.toThrow();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('runs along the edge two touching boxes share, between anchors apart on it', () => {
+    const to = boxAt(150, 80);
+    const r = route(FROM, to, DEFAULTS);
+    expect(r.stub).toBe(0);
+    expect(r.frame).toEqual([[{ x: 150, y: 92 }, { x: 150, y: 112 }]]);
+    expect([crosses(r, FROM), crosses(r, to)]).toEqual([false, false]);
+  });
+
+  it('turns before a turned box whose corner stands in the way of the stub it would pick', () => {
+    const from: Rect = { x: 0, y: 0, width: 20, height: 20 };
+    const size = 25 * Math.SQRT2;
+    const to: Rect = { x: 35 - size / 2, y: 33 - size / 2, width: size, height: size, rotation: Math.PI / 4 };
+    const r = route(from, to, DEFAULTS);
+    expect(r.side).toBe('right');
+    expect(r.stub).toBe(6);
+    expect(r.points[0]).toEqual({ x: 26, y: 10 });
+    expect([crosses(r, from), crosses(r, to), doublesBack(r), runsIntoItself(r)]).toEqual([false, false, false, false]);
   });
 
   it('runs its three legs between boxes that overlap', () => {

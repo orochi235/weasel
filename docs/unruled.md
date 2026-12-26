@@ -9,6 +9,16 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1981 (2026-12-26): the guide's routing lab
+
+- 2026-12-26 (the ruling's direction, scour fix 1981): an elbow's automatic stub that would run into the second box
+  from outside, as into a box touching the first or a turned box whose corner stands ahead of its side, is shortened to
+  half the clear run from the first anchor to where it meets the box, rounded down. Every other automatic stub stays as
+  scour fix 1677 recorded it, 24 between boxes that overlap included, and a pinned stub is kept as pinned. Boxes that
+  touch there get a stub of 0: coincident anchors make a route of one point and no length, and anchors apart on a
+  shared edge make the one leg along that edge, which counts as coming in by that side. Repairing the detours, which
+  all inherit the stub's first leg, was the alternative (apps.guide-stoat.src.steps.34-lab-pages D19, D22).
+
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
 - 2026-12-26 (the ruling's direction, scour fix 1950): a tween's, a spring's, a coast's or a handed-off run's `onDone`
