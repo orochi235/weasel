@@ -90,9 +90,10 @@ export function SelectionList({ scene, selection, pages }: SelectionListProps) {
         selection.applyClick(target, { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey });
       }}
       // Shift with the arrows, Home, or End selects the rows between, less those a click would decline.
-      onSelectRange={(ids) => {
+      onSelectRange={(ids, anchor) => {
         const range = reachable(ids.map(asNodeId));
-        if (range.length > 0) selection.set([...range]);
+        // The anchor goes last: the selection ranges its next Shift-click from the last id of one set this way.
+        if (range.length > 0) selection.set([...range.filter((id) => id !== anchor), ...range.filter((id) => id === anchor)]);
       }}
     />
   );

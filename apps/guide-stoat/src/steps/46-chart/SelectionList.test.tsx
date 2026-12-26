@@ -37,7 +37,7 @@ function mount() {
   let selected: readonly NodeId[] = [];
   render(<List scene={scene} onSelection={(ids) => { selected = ids; }} />);
   const row = (name: string) => screen.getByText(name).closest<HTMLElement>('[tabindex]')!;
-  // A plain click focuses its row, as a press does; a Shift-click leaves focus, and so the range's anchor, alone.
+  // A plain click focuses its row, as a press does; a Shift-click here leaves focus alone.
   const click = (name: string, shiftKey = false) => {
     if (!shiftKey) row(name).focus();
     fireEvent.click(row(name), { shiftKey });
@@ -74,12 +74,12 @@ it('declines a row outside the entered group, by click, by Shift-click, and by k
   expect(selected()).toEqual(['two']);
   click('four', true);
   expect(selected()).toEqual(['four', 'two']);
-  // A range by key runs from the row last clicked, `four`: to the end it passes only `five`, out of reach, and to the
-  // start every row before, of which only `two` is in reach.
+  // A range by key runs from the anchor the Shift-clicks kept, `two`: to the end it takes `four` and passes `five`, out
+  // of reach, and to the start it passes the rows before `two`, none of them in reach.
   shift('End');
-  expect(selected()).toEqual(['four']);
-  shift('Home');
   expect(selected()).toEqual(['four', 'two']);
+  shift('Home');
+  expect(selected()).toEqual(['two']);
   // Leaving the group gives the rows back.
   act(() => useEnteredGroup(scene).leaveAll());
   expect(disabled('one')).toBe(false);

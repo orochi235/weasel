@@ -41,7 +41,7 @@ function mount() {
     rowOf(name).focus();
     fireEvent.keyDown(rowOf(name), { key: 'Enter' });
   };
-  return { shift, click, enter, rowOf, selected: () => selected };
+  return { shift, click, enter, rowOf, selected: () => [...selected].sort() };
 }
 
 it('extends the selection with Shift and the arrows, Home, and End, leaving hidden and locked rows out', () => {
@@ -51,7 +51,7 @@ it('extends the selection with Shift and the arrows, Home, and End, leaving hidd
   expect(selected()).toEqual(['two']);
   shift('ArrowDown');
   shift('ArrowDown');
-  expect(selected()).toEqual(['two', 'five']);
+  expect(selected()).toEqual(['five', 'two']);
   shift('ArrowUp');
   shift('ArrowUp');
   shift('ArrowUp');
@@ -59,7 +59,7 @@ it('extends the selection with Shift and the arrows, Home, and End, leaving hidd
   shift('Home');
   expect(selected()).toEqual(['one', 'two']);
   shift('End');
-  expect(selected()).toEqual(['two', 'five']);
+  expect(selected()).toEqual(['five', 'two']);
 });
 
 it('leaves the selection alone when a range holds only rows the scene will not select', () => {

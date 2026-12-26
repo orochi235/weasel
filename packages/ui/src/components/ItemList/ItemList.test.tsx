@@ -396,9 +396,9 @@ describe('ItemList keyboard range selection', () => {
     act(() => { opt('B').focus(); });
     fireEvent.keyDown(opt('B'), { key: 'ArrowDown', shiftKey: true });
     expect(opt('C')).toHaveFocus();
-    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c'], 'b');
     fireEvent.keyDown(opt('C'), { key: 'ArrowDown', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c', 'd']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c', 'd'], 'b');
     expect(onAction).not.toHaveBeenCalled();
   });
 
@@ -407,9 +407,9 @@ describe('ItemList keyboard range selection', () => {
     act(() => { opt('C').focus(); });
     fireEvent.keyDown(opt('C'), { key: 'ArrowDown', shiftKey: true });
     fireEvent.keyDown(opt('D'), { key: 'ArrowUp', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['c']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c'], 'c');
     fireEvent.keyDown(opt('C'), { key: 'ArrowUp', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c'], 'c');
   });
 
   it('runs to either end with Shift+Home and Shift+End', () => {
@@ -417,9 +417,9 @@ describe('ItemList keyboard range selection', () => {
     act(() => { opt('C').focus(); });
     fireEvent.keyDown(opt('C'), { key: 'End', shiftKey: true });
     expect(opt('E')).toHaveFocus();
-    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd', 'e']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd', 'e'], 'c');
     fireEvent.keyDown(opt('E'), { key: 'Home', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['a', 'b', 'c']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['a', 'b', 'c'], 'c');
   });
 
   it('anchors on the row last activated, so Shift+click then Shift+Arrow extends from it', () => {
@@ -427,7 +427,7 @@ describe('ItemList keyboard range selection', () => {
     fireEvent.click(opt('D'), { shiftKey: true });
     act(() => { opt('D').focus(); });
     fireEvent.keyDown(opt('D'), { key: 'ArrowUp', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd'], 'd');
   });
 
   it('re-anchors on a plain move, starting the next range where focus is', () => {
@@ -436,7 +436,7 @@ describe('ItemList keyboard range selection', () => {
     fireEvent.keyDown(opt('A'), { key: 'ArrowDown', shiftKey: true });
     fireEvent.keyDown(opt('B'), { key: 'ArrowDown' });
     fireEvent.keyDown(opt('C'), { key: 'ArrowDown', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd'], 'c');
   });
 
   it('only moves focus on Shift+Arrow without onSelectRange', () => {
@@ -468,7 +468,59 @@ describe('ItemList range anchor', () => {
     fireEvent.keyDown(opt('A'), { key: 'ArrowDown', shiftKey: true });
     act(() => { opt('D').focus(); });
     fireEvent.keyDown(opt('D'), { key: 'ArrowUp', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd'], 'd');
+  });
+
+  describe('through a press', () => {
+    const rows = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id.toUpperCase() }));
+    const opt = (label: string) => screen.getByRole('option', { name: label });
+    const setup = () => {
+      const onSelectRange = vi.fn();
+      render(<ItemList rows={rows} selectionMode="multiple" onAction={vi.fn()} onSelectRange={onSelectRange} />);
+      return onSelectRange;
+    };
+    /** A press as a pointer gives it: its row takes focus before the click, with the same modifiers held. */
+    const press = (label: string, mods: { shiftKey?: boolean; metaKey?: boolean } = {}) => {
+      fireEvent.pointerDown(opt(label), mods);
+      act(() => { opt(label).focus(); });
+      fireEvent.click(opt(label), mods);
+    };
+
+    it('keeps the anchor through a Shift+click and the focus it gives, so Shift+Arrow swings from the same end', () => {
+      const onSelectRange = setup();
+      press('B');
+      press('D', { shiftKey: true });
+      fireEvent.keyDown(opt('D'), { key: 'ArrowUp', shiftKey: true });
+      expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c'], 'b');
+    });
+
+    it('keeps the anchor through Shift+Space', () => {
+      const onSelectRange = setup();
+      press('B');
+      fireEvent.keyDown(opt('B'), { key: 'ArrowDown', shiftKey: true });
+      fireEvent.keyDown(opt('C'), { key: ' ', shiftKey: true });
+      fireEvent.keyDown(opt('C'), { key: 'ArrowDown', shiftKey: true });
+      expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c', 'd'], 'b');
+    });
+
+    it('keeps the anchor of a Shift+Arrow range through a Shift+click past its other end', () => {
+      const onSelectRange = setup();
+      press('B');
+      fireEvent.keyDown(opt('B'), { key: 'ArrowDown', shiftKey: true });
+      press('A', { shiftKey: true });
+      fireEvent.keyDown(opt('A'), { key: 'ArrowDown', shiftKey: true });
+      expect(onSelectRange).toHaveBeenLastCalledWith(['b'], 'b');
+    });
+
+    for (const mods of [{}, { metaKey: true }]) {
+      it(`re-anchors on a ${mods.metaKey ? 'toggle' : 'plain'} click`, () => {
+        const onSelectRange = setup();
+        press('B');
+        press('D', mods);
+        fireEvent.keyDown(opt('D'), { key: 'ArrowUp', shiftKey: true });
+        expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd'], 'd');
+      });
+    }
   });
 });
 

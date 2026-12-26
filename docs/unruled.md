@@ -10130,6 +10130,14 @@ Calls the lanes made without a ruling:
 
 ## Audit scour fix 1992 (2026-12-26): Chapters 26, 28, and 40
 
+- 2026-12-26 (the ruling's direction, scour fix 1992): a multi-select `ItemList` keeps one range anchor, whichever
+  input extends from it. A Shift-click or Shift+Space leaves the anchor where it is while one is among the rows, and
+  so does the focus its press gives; with none, the pressed row becomes it. A plain or toggle click and a plain arrow
+  move re-anchor as before. `onSelectRange` now reports the anchor as a second argument, and the guide's Boxes lists
+  put it last in the ids they set, since `useSelection` ranges a Shift-click from the last id of a selection set
+  elsewhere. Leaving the selection's anchor to the list's consumer by a new `SelectionApi` call was the alternative
+  (apps.guide-stoat.src.steps.40-export_1 D29).
+
 - 2026-12-26 (the ruling's direction, scour fix 1992): Chapter 40's exports write what the canvas draws. Page as SVG
   and Page as PNG refuse, saying "The page is hidden", while the page in view is hidden (by its own visibility, its
   layer's, or a hidden page run); Pages as PDF writes the pages that are shown and refuses when none is, rather than

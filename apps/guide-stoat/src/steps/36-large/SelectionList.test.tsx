@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { asNodeId, type NodeId } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
@@ -15,21 +15,23 @@ function List({ scene, onSelection }: { scene: ReturnType<typeof createBlankScen
   return <SelectionList scene={scene} selection={selection} pages={[]} />;
 }
 
-/** The list over four boxes, the third locked. */
-function mount() {
-  const scene = createBlankScene(['one', 'two', 'locked', 'four'].map((id) => (
+/** The list over a box for each of `ids`, `locked` locked. */
+function mount(ids = ['one', 'two', 'locked', 'four'], locked: string | null = 'locked') {
+  const scene = createBlankScene(ids.map((id) => (
     { id: asNodeId(id), kind: 'mark', layer: 'boxes', pose, data: box }
   )));
-  scene.setLocked(asNodeId('locked'), true);
+  if (locked !== null) scene.setLocked(asNodeId(locked), true);
   let selected: readonly NodeId[] = [];
   render(<List scene={scene} onSelection={(ids) => { selected = ids; }} />);
+  const rowOf = (name: string) => screen.getByText(name).closest<HTMLElement>('[tabindex]')!;
   const shift = (key: string) => fireEvent.keyDown(document.activeElement!, { key, shiftKey: true });
-  const click = (name: string) => {
-    const row = screen.getByText(name).closest<HTMLElement>('[tabindex]')!;
-    row.focus();
-    fireEvent.click(row);
+  // A press focuses its row before it clicks, with the same modifiers held.
+  const click = (name: string, shiftKey = false) => {
+    fireEvent.pointerDown(rowOf(name), { shiftKey });
+    act(() => { rowOf(name).focus(); });
+    fireEvent.click(rowOf(name), { shiftKey });
   };
-  return { shift, click, selected: () => selected };
+  return { shift, click, rowOf, selected: () => [...selected].sort() };
 }
 
 it('extends and shrinks the selection with Shift and the arrows, leaving a locked row out', () => {
@@ -40,11 +42,30 @@ it('extends and shrinks the selection with Shift and the arrows, leaving a locke
   shift('ArrowDown');
   expect(selected()).toEqual(['one', 'two']);
   shift('ArrowDown');
-  expect(selected()).toEqual(['one', 'two', 'four']);
+  expect(selected()).toEqual(['four', 'one', 'two']);
   shift('ArrowUp');
   shift('ArrowUp');
   shift('ArrowUp');
   expect(selected()).toEqual(['one']);
+});
+
+it('keeps the range anchor from a click through a Shift-click, so Shift+Up shrinks the range toward it', () => {
+  const { click, shift, selected } = mount(['a', 'b', 'c', 'd'], null);
+  click('b');
+  click('d', true);
+  expect(selected()).toEqual(['b', 'c', 'd']);
+  shift('ArrowUp');
+  expect(selected()).toEqual(['b', 'c']);
+});
+
+it('ranges a Shift-click after Shift+Down from the same anchor', () => {
+  const { click, shift, selected } = mount(['a', 'b', 'c', 'd'], null);
+  click('b');
+  shift('ArrowDown');
+  shift('ArrowDown');
+  expect(selected()).toEqual(['b', 'c', 'd']);
+  click('a', true);
+  expect(selected()).toEqual(['a', 'b']);
 });
 
 it("leaves the selection alone when a locked box's row is clicked", () => {

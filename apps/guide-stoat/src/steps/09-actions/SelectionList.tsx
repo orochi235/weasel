@@ -44,9 +44,10 @@ export function SelectionList({ scene, selection }: { scene: StoatScene; selecti
         if (scene.selectable([target]).length === 0) return;
         selection.applyClick(target, { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey });
       }}
-      onSelectRange={(ids) => {
+      onSelectRange={(ids, anchor) => {
         const range = scene.selectable(ids.map(asNodeId));
-        if (range.length > 0) selection.set([...range]);
+        // The anchor goes last: the selection ranges its next Shift-click from the last id of one set this way.
+        if (range.length > 0) selection.set([...range.filter((id) => id !== anchor), ...range.filter((id) => id === anchor)]);
       }}
     />
   );
