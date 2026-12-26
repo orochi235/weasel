@@ -215,7 +215,8 @@ export interface GpuProgram {
   uniformType?(name: string): string | undefined;
   /** The only setter for samplers. `index` names an element of a sampler array. */
   setTexture(name: string, texture: GpuTexture | null, index?: number): void;
-  /** Whether compilation has completed and its result is known, asked without waiting. */
+  /** Whether compilation has completed and its result is known, asked without waiting: on WebGPU, that of every
+   *  pipeline made from the program too, so a draw in a new state can make it false again. */
   ready(): boolean;
   /** Throw `ShaderCompileError` for a known compilation failure. WebGL waits for compilation first. WebGPU cannot
    *  wait: before `ready()` it returns as if the program compiled, and a failure found later is logged. Await

@@ -147,3 +147,25 @@ describe('registerProgramAsync on WebGPU', () => {
     await expect(r.registerProgramAsync({ id: 'fx-missing' } as never)).rejects.toThrow(/not found/);
   });
 });
+
+describe('programsReady on WebGPU', () => {
+  beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); });
+  afterEach(() => { vi.mocked(console.error).mockRestore(); });
+
+  it.each([['accepts', false], ['refuses', true]])('waits for the pipeline a first draw makes, which the GPU then %s', async (_, refuse) => {
+    const fake = fakeGpuDevice();
+    const canvas = { width: 64, height: 64 };
+    const r = new WeaselRenderer({
+      gpu: { device: fake.device, canvas: canvas as unknown as HTMLCanvasElement, context: fake.contextOf(canvas) },
+      width: 64, height: 64, dpr: 1,
+    });
+    await settled();
+    expect(r.programsReady()).toBe(true);
+    fake.failPipelines = refuse;
+    r.render([{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 8, height: 8 }, fill: { paint: { kind: 'solid', color: '#f00' } } }]);
+    expect(r.programsReady()).toBe(false);
+    await settled();
+    expect(r.programsReady()).toBe(true);
+    r.dispose();
+  });
+});

@@ -234,11 +234,11 @@ export class WgpuProgram implements GpuProgram {
   }
 
   lookupAttributes(): void {}
-  /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it, and in
-   *  trial for the pipelines it needs too. */
+  /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it, and for
+   *  every pipeline made from it, in trial those its predecessor draws with too. */
   ready(): boolean {
-    if (!this.compiled || this.failure || !this.trial) return this.compiled;
-    return this.trial.waits().length === 0;
+    if (!this.compiled || this.failure) return this.compiled;
+    return this.trial ? this.trial.waits().length === 0 : this.unsettled.size === 0;
   }
 
   /** Throw the module's compile failure, or the refusal of a pipeline tried, once the GPU has reported one. WebGPU cannot be waited on here, so before
