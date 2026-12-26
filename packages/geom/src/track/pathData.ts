@@ -15,10 +15,15 @@ const isArc = (s: TrackShape): s is ArcTrackShape => s.kind === 'arc' && 'arc' i
 const isPath = (s: TrackShape): s is PathTrackShape => s.kind === 'path' && 'path' in s;
 const isEllipse = (s: TrackShape): s is EllipseTrackShape => s.kind === 'ellipse' && 'ellipse' in s;
 
-/** Arcs of radii `rx` by `ry` from `a` to `b` turning `turn` radians: one arc, or two halves through `m` for a whole turn. */
+/** Past this turn an arc's chord is shorter than its radius, so the rounding of its written ends swings the center SVG
+ *  recovers from them, and near a whole turn the ends round to one point and the arc vanishes. */
+const SPLIT_TURN = (5 * Math.PI) / 3;
+
+/** Arcs of radii `rx` by `ry` from `a` to `b` turning `turn` radians: one arc, or two halves through `m` past
+ *  {@link SPLIT_TURN}. */
 function arcsD(a: Point, b: Point, m: () => Point, rx: number, ry: number, turn: number, sweep: 0 | 1): string {
   const r = `${num(rx)} ${num(ry)}`;
-  if (turn >= 2 * Math.PI - 1e-9) return `M ${pt(a)} A ${r} 0 0 ${sweep} ${pt(m())} A ${r} 0 0 ${sweep} ${pt(b)}`;
+  if (turn > SPLIT_TURN) return `M ${pt(a)} A ${r} 0 0 ${sweep} ${pt(m())} A ${r} 0 0 ${sweep} ${pt(b)}`;
   return `M ${pt(a)} A ${r} 0 ${turn > Math.PI + 1e-9 ? 1 : 0} ${sweep} ${pt(b)}`;
 }
 

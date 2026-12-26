@@ -82,3 +82,19 @@ describe('trackShapeD at a pen lift', () => {
     expect(trackShapeD(two, 0.5, 0.5)).toBe('M 100 0');
   });
 });
+
+test.each([
+  ['a circle', arcShape({ center: C, radius: 10, start: 0, end: 0 })],
+  ['an ellipse', ellipseShape({ center: C, radiusX: 10, radiusY: 6, start: 0, end: 0 })],
+] as const)('nearly the whole of %s is drawn as two arcs through its middle, either way round', (_, shape) => {
+  for (const [from, to] of [[0, 0.9999999], [0.9999999, 0]] as const) {
+    const d = trackShapeD(shape, from, to);
+    expect(d.match(/A /g)).toHaveLength(2);
+    const mid = shape.at(0.5 * 0.9999999).point;
+    expect(d).toContain(` ${Number(mid.x.toFixed(4))} ${Number(mid.y.toFixed(4))}`);
+  }
+});
+
+test('a turn of 270 degrees is still one arc', () => {
+  expect(trackShapeD(arcShape({ center: C, radius: 100, start: 0, end: 270 })).match(/A /g)).toHaveLength(1);
+});
