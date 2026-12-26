@@ -45,7 +45,12 @@ function warnUnknownAxisChoice(theme: Theme, axes: AxisDefs, selection: AxisChoi
 }
 
 /** What an element holds from its last `applyTheme`, so the next one, or its release, can let go of it. */
-const holds = new WeakMap<HTMLElement, { readonly letGo: () => void; readonly axes: readonly string[] }>();
+interface Hold {
+  readonly letGo: () => void;
+  /** The axes whose attributes are this application's to take off. */
+  axes: readonly string[];
+}
+const holds = new WeakMap<HTMLElement, Hold>();
 
 /** Options for `applyTheme`. */
 export interface ApplyThemeOptions {
@@ -122,24 +127,41 @@ export function applyTheme(el: HTMLElement, theme: Theme, selection: AxisChoice 
   // Held before the last one is let go, so re-applying the same rule rewrites nothing.
   const { variant, release: releaseRule } = holdRule(styleRootOf(el), [['theme', theme.name], ...picked], body, scrollbars);
   const prior = holds.get(el);
+  // Registered before the first DOM write: a write runs custom-element reactions synchronously, and an application
+  // one of them makes is the later one, so it wins whole. Until this one's writes finish, its axes cover what the
+  // prior application stamped and this one has not yet taken off, for a nested application to clear.
+  const entry: Hold = {
+    letGo: () => {
+      if (holds.get(el) === entry) holds.delete(el);
+      releaseRule();
+    },
+    axes: [...new Set([...names, ...(prior?.axes ?? [])])],
+  };
+  holds.set(el, entry);
   prior?.letGo();
-  // An axis the last application stamped and this one has not would still match that theme's rules.
-  for (const a of prior?.axes ?? []) if (!names.includes(a)) el.removeAttribute(`data-wzl-${a}`);
+  const mine = (): boolean => holds.get(el) === entry;
+  const release = (): void => {
+    if (!mine()) return;
+    entry.letGo();
+    // A reaction to one removal may apply a theme here again; what it stamps is its own.
+    for (const a of ['theme', 'variant', ...entry.axes]) {
+      if (holds.has(el)) return;
+      el.removeAttribute(`data-wzl-${a}`);
+    }
+  };
 
-  el.setAttribute('data-wzl-theme', wzlValue(theme.name));
-  for (const [a, v] of picked) el.setAttribute(`data-wzl-${a}`, wzlValue(v));
-  if (variant === 0) el.removeAttribute('data-wzl-variant');
-  else el.setAttribute('data-wzl-variant', String(variant));
-
+  const writes: (() => void)[] = [
+    // An axis the last application stamped and this one has not would still match that theme's rules.
+    ...(prior?.axes ?? []).filter((a) => !names.includes(a)).map((a) => () => el.removeAttribute(`data-wzl-${a}`)),
+    () => el.setAttribute('data-wzl-theme', wzlValue(theme.name)),
+    ...picked.map(([a, v]) => () => el.setAttribute(`data-wzl-${a}`, wzlValue(v))),
+    () => (variant === 0 ? el.removeAttribute('data-wzl-variant') : el.setAttribute('data-wzl-variant', String(variant))),
+  ];
+  for (const write of writes) {
+    write();
+    if (!mine()) return release;
+  }
+  entry.axes = names;
   // The attributes go only through `release`: a hold replaced by the next application leaves them to it.
-  const letGo = (): void => {
-    holds.delete(el);
-    releaseRule();
-  };
-  holds.set(el, { letGo, axes: names });
-  return () => {
-    if (holds.get(el)?.letGo !== letGo) return;
-    letGo();
-    for (const a of ['theme', 'variant', ...names]) el.removeAttribute(`data-wzl-${a}`);
-  };
+  return release;
 }

@@ -134,4 +134,49 @@ describe('applyTheme: what it publishes, and for how long', () => {
     expect(textOf(other)).toContain('#555555');
     expect(textOf(document)).not.toContain('#555555');
   });
+
+  describe('an element that applies a theme to itself when its data-wzl-theme changes', () => {
+    /** Defines a custom element calling `react` with itself and the new value of its `data-wzl-theme`. */
+    function reacting(tag: string, react: (el: HTMLElement, value: string | null) => void): HTMLElement {
+      customElements.define(tag, class extends HTMLElement {
+        static observedAttributes = ['data-wzl-theme'];
+        attributeChangedCallback(_: string, __: string | null, value: string | null) { react(this, value); }
+      });
+      return document.body.appendChild(document.createElement(tag));
+    }
+
+    it('lets the application it makes inside another win whole, and leaves the sheet empty once both are released', () => {
+      const releases: (() => void)[] = [];
+      const local = defineTheme({ name: 'editor-local', extends: null, axes: { tone: { default: 'calm', values: { calm: {} } } }, pins: { 'color-accent': '#222222' } });
+      const el = reacting('wzl-nested-apply', (self, value) => {
+        if (value === 'editor') releases.push(applyTheme(self, local, { tone: 'calm' }));
+      });
+      const outer = applyTheme(el, themed('editor', '#111111'), { mode: 'dark' });
+      expect(el.getAttribute('data-wzl-theme')).toBe('editor-local');
+      expect(el.getAttribute('data-wzl-tone')).toBe('calm');
+      expect(el.hasAttribute('data-wzl-mode')).toBe(false);
+      expect(textOf(document)).not.toContain('#111111');
+      expect(textOf(document)).toContain('#222222');
+      outer();
+      expect(el.getAttribute('data-wzl-theme')).toBe('editor-local');
+      releases[0]();
+      expect(textOf(document)).toBe('');
+      expect([...el.attributes].map((a) => a.name).filter((n) => n.startsWith('data-wzl-'))).toEqual([]);
+    });
+
+    it('stops taking attributes off once a reaction to its release applies a theme again', () => {
+      const releases: (() => void)[] = [];
+      const fallback = themed('fallback', '#333333');
+      const el = reacting('wzl-release-apply', (self, value) => {
+        if (value === null && releases.length === 0) releases.push(applyTheme(self, fallback, { mode: 'light' }));
+      });
+      const release = applyTheme(el, themed('editor', '#111111'), { mode: 'dark' });
+      release();
+      expect(el.getAttribute('data-wzl-theme')).toBe('fallback');
+      expect(el.getAttribute('data-wzl-mode')).toBe('light');
+      expect(textOf(document)).not.toContain('#111111');
+      releases[0]();
+      expect(textOf(document)).toBe('');
+    });
+  });
 });
