@@ -103,3 +103,20 @@ describe('an interpolation space inherited through href', () => {
     expect(paintOf(doc('kit:interpolate="oklch"|')).interpolate).toBe('oklch');
   });
 });
+
+describe('a gradient blended in linear RGB', () => {
+  it('is written with SVG\'s own color-interpolation beside the private space', () => {
+    const svg = serializeSvg(square({ ...LINEAR_OKLCH, interpolate: 'srgb-linear' }));
+    expect(svg).toContain('color-interpolation="linearRGB"');
+    expect(svg).toContain('wzl:interpolate="srgb-linear"');
+  });
+
+  it('reads a plain SVG linearRGB gradient as srgb-linear, without a warning', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" color-interpolation="linearRGB">'
+      + '<stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>'
+      + '<rect width="10" height="10" fill="url(#g)"/></svg>';
+    const parsed = parseSvg(svg);
+    expect(paintOf(svg).interpolate).toBe('srgb-linear');
+    expect(parsed.warnings.join('\n')).not.toContain('color-interpolation');
+  });
+});

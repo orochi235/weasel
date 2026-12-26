@@ -103,7 +103,7 @@ describe('the SVG reader does what OWN says with a property that does not inheri
 /** A value, and the defaults, of every property that inherits and is not read. */
 const INHERITED_SAMPLES: Readonly<Record<keyof typeof UNREAD_INHERITED, KeySample>> = {
   'paint-order': { changes: ['stroke', 'markers stroke fill'], same: ['normal', 'fill', 'fill stroke markers', 'fill markers stroke'], given: { fill: 'red', stroke: 'blue' } },
-  'color-interpolation': word('linearRGB', 'sRGB', 'auto'), 'image-rendering': { changes: ['pixelated', 'optimizeSpeed'], same: ['auto', 'optimizeQuality'] },
+  'color-interpolation': { changes: ['oklab', 'linearRGB'], same: ['sRGB', 'auto'] }, 'image-rendering': { changes: ['pixelated', 'optimizeSpeed'], same: ['auto', 'optimizeQuality'] },
   'word-spacing': { changes: ['3px'], same: ['normal', '0', '0px'] }, 'font-stretch': word('condensed', 'normal', '100%'), 'font-size-adjust': word('0.5', 'none'),
   'font-kerning': word('none-at-all', 'auto', 'normal'), 'kerning': { changes: ['2', '0'], same: ['auto'] }, 'font-feature-settings': word('\'liga\' 0', 'normal'),
   'font-variation-settings': word('\'wght\' 300', 'normal'), 'font-variant-ligatures': word('no-common-ligatures', 'normal'), 'font-variant-numeric': word('oldstyle-nums', 'normal'),

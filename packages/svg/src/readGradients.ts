@@ -21,10 +21,12 @@ import { styleAt } from './styleAt';
 export type GradientTable = Map<string, Paint>;
 
 /** `interpolate` off a gradient element, or `undefined`, for the field's
- *  absence and for a space there is none of alike. */
+ *  absence and for a space there is none of alike. Where `wzl:interpolate` states none, SVG's own
+ *  `color-interpolation="linearRGB"` is `'srgb-linear'`. */
 function readInterpolate(el: Element, elements: ElementTable): ColorSpace | undefined {
   const raw = inheritedValue(el, elements, (e) => weaselAttr(e, 'interpolate'));
-  return isColorSpace(raw) ? raw : undefined;
+  if (raw != null) return isColorSpace(raw) ? raw : undefined;
+  return styleAt(el)['color-interpolation']?.trim().toLowerCase() === 'linearrgb' ? 'srgb-linear' : undefined;
 }
 
 /** `hue` off a gradient element, where it goes the longer way around. */

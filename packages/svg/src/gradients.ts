@@ -14,14 +14,15 @@ import { trimNumber } from './transform';
 export { WEASEL_NS, WEASEL_NS_PREFIX } from './svgTag';
 
 /**
- * The attributes of a gradient whose blend SVG cannot state: its own
- * `color-interpolation` carries `sRGB` and `linearRGB` only. Namespaced, so a
- * foreign renderer ignores them, which leaves it blending in sRGB. That is a
- * shifted midpoint rather than a lost paint, so these gradients keep their
- * native element and take no fallback color.
+ * The attributes of a gradient's blend. SVG's own `color-interpolation` carries `sRGB` and `linearRGB` only, so
+ * `'srgb-linear'` is written there too, for a renderer that reads it. Every other space SVG cannot state, and the
+ * private attributes carry each one: namespaced, so a foreign renderer ignores them, which leaves it blending in
+ * sRGB. That is a shifted midpoint rather than a lost paint, so these gradients keep their native element and take
+ * no fallback color.
  */
 function rampAttrs({ interpolate, hue }: WrittenRamp): string {
   return (nativeSvgSpace(interpolate) ? '' : ` ${WEASEL_NS_PREFIX}:interpolate="${interpolate}"`)
+    + (interpolate === 'srgb-linear' ? ' color-interpolation="linearRGB"' : '')
     + (hue === 'longer' ? ` ${WEASEL_NS_PREFIX}:hue="longer"` : '');
 }
 
