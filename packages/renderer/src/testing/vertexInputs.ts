@@ -1,6 +1,6 @@
 import { glslInteger, scanGlsl, type GlslToken } from '../shaders/glslSource';
 
-/** One input a vertex shader declares: its name, the location its layout fixes, and how many locations it spans. */
+/** One input of a vertex shader: its name, the location its layout fixes, and how many locations it spans. */
 export interface VertexInput {
   readonly name: string;
   readonly location: number | undefined;
@@ -40,8 +40,10 @@ function layoutLocation(words: readonly GlslToken[]): number | undefined | null 
 }
 
 /**
- * The inputs `source`, a vertex shader, declares, in order, or `null` where they cannot be read: `scanGlsl` cannot
- * follow the source, or a declaration's location or array size is not a constant it can work out.
+ * The active inputs of `source`, a vertex shader, in the order it declares them, or `null` where they cannot be read: `scanGlsl` cannot
+ * follow the source, or a declaration's location or array size is not a constant it can work out. An input is active
+ * when the expanded code names it anywhere past its declaration. That counts a local that shadows it and a function
+ * nothing calls, as GLSL ES lets a compiler that cannot rule an access out.
  */
 export function vertexInputs(source: string): VertexInput[] | null {
   const scan = scanGlsl(source);
@@ -83,5 +85,7 @@ export function vertexInputs(source: string): VertexInput[] | null {
       i++;
     }
   }
-  return inputs;
+  const named = new Map<string, number>();
+  for (const { text } of scan.tokens) named.set(text, (named.get(text) ?? 0) + 1);
+  return inputs.filter(({ name }) => named.get(name)! > 1);
 }

@@ -322,12 +322,28 @@ describe('a link', () => {
 
   it('puts an input where its layout says, over a bound location', () => {
     const { gl, program } = linked(
-      '#version 300 es\nlayout(location = 3) in vec2 a_position;\nin vec4 a_color;\nvoid main() {}',
+      '#version 300 es\nlayout(location = 3) in vec2 a_position;\nin vec4 a_color;\nvoid main() { gl_Position = vec4(a_position, 0, 1) + a_color; }',
       (gl, program) => gl.bindAttribLocation(program, 0, 'a_position'),
     );
     expect(gl.getAttribLocation(program, 'a_position')).toBe(3);
     expect(gl.getAttribLocation(program, 'a_color')).toBe(0);
     expect(gl.getAttribLocation(program, 'a_missing')).toBe(-1);
+  });
+
+  it('gives an input the shader never reads no location, and leaves its slots to the others', () => {
+    const { gl, program } = linked([
+      '#version 300 es',
+      '#define READ a_position',
+      'in vec2 a_uv;',
+      'in vec2 a_position;',
+      'layout(location = 1) in vec4 a_unread;',
+      'in vec4 a_color;',
+      'void main() { gl_Position = vec4(READ, 0, 1) + a_color; }',
+    ].join('\n'));
+    expect(gl.getAttribLocation(program, 'a_uv')).toBe(-1);
+    expect(gl.getAttribLocation(program, 'a_unread')).toBe(-1);
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(0);
+    expect(gl.getAttribLocation(program, 'a_color')).toBe(1);
   });
 
   it('reads layout locations through macros, and skips inputs in inactive branches and comments', () => {
@@ -341,7 +357,7 @@ describe('a link', () => {
       'layout(location = POS + 1) in highp vec2 a_position;',
       'in mat3 a_matrix;',
       'in vec2 a_uv;',
-      'void main() { vec2 a = vec2(0.0); }',
+      'void main() { vec3 p = a_matrix * vec3(a_position + a_uv, 1); }',
     ].join('\n'));
     expect(gl.getAttribLocation(program, 'a_position')).toBe(3);
     expect(gl.getAttribLocation(program, 'a_matrix')).toBe(0);
@@ -351,8 +367,8 @@ describe('a link', () => {
   });
 
   it('takes the source the shader last compiled and the bindings as they stood at the link', () => {
-    const { gl, program, shader } = linked('#version 300 es\nin vec2 a_position;\nvoid main() {}');
-    gl.shaderSource(shader, '#version 300 es\nlayout(location = 5) in vec2 a_position;\nvoid main() {}');
+    const { gl, program, shader } = linked('#version 300 es\nin vec2 a_position;\nvoid main() { vec2 p = a_position; }');
+    gl.shaderSource(shader, '#version 300 es\nlayout(location = 5) in vec2 a_position;\nvoid main() { vec2 p = a_position; }');
     expect(gl.getAttribLocation(program, 'a_position')).toBe(0);
     gl.linkProgram(program);
     expect(gl.getAttribLocation(program, 'a_position'), 'linked before the new source compiled').toBe(0);
@@ -366,17 +382,17 @@ describe('a link', () => {
   it('leaves an enabled attribute the program has no input for out of its draw', () => {
     const recorder = createGLRecorder();
     const { gl } = recorder;
-    const program = (source: string) => {
+    const program = (source: string, position: string) => {
       const p = gl.createProgram()!;
       const shader = gl.createShader(gl.VERTEX_SHADER)!;
-      gl.shaderSource(shader, `#version 300 es\n${source}\nvoid main() {}`);
+      gl.shaderSource(shader, `#version 300 es\n${source}\nvoid main() { gl_Position = ${position}; }`);
       gl.compileShader(shader);
       gl.attachShader(p, shader);
       gl.linkProgram(p);
       return p;
     };
-    const path = program('layout(location = 0) in vec2 a_position;');
-    const batch = program('layout(location = 0) in vec2 a_position;\nlayout(location = 1) in vec4 a_color;');
+    const path = program('layout(location = 0) in vec2 a_position;', 'vec4(a_position, 0, 1)');
+    const batch = program('layout(location = 0) in vec2 a_position;\nlayout(location = 1) in vec4 a_color;', 'vec4(a_position, 0, 1) + a_color');
     gl.bindVertexArray(gl.createVertexArray());
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
