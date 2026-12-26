@@ -139,10 +139,10 @@ test('sorting a column squeezed to its header keeps the header on one line', asy
     </div>,
   );
   const button = screen.getByRole('button', { name: /^Row name/ });
-  const unsorted = button.getBoundingClientRect().height;
-  // One line of its own font, not two: the header's words hold together before a sort as well.
-  expect(unsorted).toBeLessThan(2 * parseFloat(getComputedStyle(button).fontSize));
+  // Under two of its font's sizes tall is one line; the arrow's own font may stand a pixel taller than the header's.
+  const oneLine = () => button.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(button).fontSize);
+  expect(oneLine()).toBe(true);
   await userEvent.click(button);
   expect(button.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
-  expect(button.getBoundingClientRect().height).toBe(unsorted);
+  expect(oneLine()).toBe(true);
 });
