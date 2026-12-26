@@ -29,7 +29,7 @@ export interface InsertSlot {
   /** Route around the effect (`true`) or back through it. */
   bypass(on: boolean): void;
   bypassed(): boolean;
-  /** Clamped to the chain. Throws a `RangeError` on NaN. */
+  /** A fraction is truncated toward 0, then the index is clamped to the chain. Throws a `RangeError` on NaN. */
   moveTo(index: number): void;
   /** Take the effect out, then call its `dispose`. Idempotent. */
   remove(): void;
@@ -39,7 +39,7 @@ export interface InsertSlot {
 
 /** Where `InsertChain.add` puts an effect, and whether it starts bypassed. */
 export interface InsertAddOptions {
-  /** Default: the end of the chain. Clamped; throws a `RangeError` on NaN. */
+  /** Default: the end of the chain. A fraction is truncated toward 0, then clamped; throws a `RangeError` on NaN. */
   index?: number;
   /** Add it routed around, for a later `bypass(false)`. Default false. */
   bypassed?: boolean;
@@ -72,10 +72,11 @@ export interface OwnedInsertChain {
   dispose(): void;
 }
 
-/** `index` clamped to `0..max`; NaN, which `splice` would read as 0, throws. */
+/** `index` truncated toward 0, as `splice` reads it, and clamped to `0..max`; NaN, which `splice` would read as 0,
+ *  throws. Callers compare the result with a slot's place, so it is the index really used. */
 function clampIndex(index: number, max: number): number {
   if (Number.isNaN(index)) throw new RangeError('@weasel-js/audio: an insert index is a number, not NaN');
-  return Math.max(0, Math.min(index, max));
+  return Math.max(0, Math.min(Math.trunc(index), max));
 }
 
 // Across every chain: a slot's removal disposes its effect, which must not pull it out from under another chain.

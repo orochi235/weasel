@@ -639,6 +639,24 @@ describe('insert chain edits that cannot land', () => {
     expect(h.order()).toEqual(['B', 'A']);
   });
 
+  it('reads a fractional move to a slot\'s own place as no move, so the slot keeps sounding', () => {
+    const h = harness();
+    const fx = { A: h.fx('A'), B: h.fx('B'), C: h.fx('C') };
+    const a = h.chain.add(fx.A);
+    const b = h.chain.add(fx.B);
+    h.chain.add(fx.C);
+    h.settle();
+    h.chain.add(h.fx('D'));      // an insertion fade in flight, so both moves wait behind it
+    b.moveTo(0);
+    a.moveTo(1.5);               // truncated to 1, where A already is
+    expect(a.index()).toBe(1);
+    for (let i = 0; i < 20 && h.timers.size > 0; i += 1) {
+      expect(allPaths(h.input, h.fader).some((p) => p.includes(fx.A.input as never))).toBe(true);
+      h.step();
+    }
+    expect(h.order()).toEqual(['B', 'A', 'C', 'D']);
+  });
+
   it('frees the nodes it claimed at add, even when the effect object is reassigned before removal', () => {
     const h = harness();
     const na = h.ctx.createGain();
