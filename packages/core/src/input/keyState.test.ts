@@ -216,9 +216,36 @@ describe('createKeyState', () => {
       expect(keys.isDown('KeyW')).toBe(false);
     });
 
-    it('keeps held keys when focus moves to a child slotted into the target', () => {
+    it('releases at the first read after an element target is adopted, telling subscribers once the read is over', async () => {
+      const reads: Array<(keys: KeyState) => unknown> = [
+        (keys) => keys.isDown('KeyW'),
+        (keys) => keys.isKeyDown('w'),
+        (keys) => keys.take('KeyW'),
+        (keys) => keys.codes().size > 0,
+        (keys) => keys.modifiers().shift,
+      ];
+      for (const read of reads) {
+        const { win, doc } = frame();
+        const host = document.body.appendChild(document.createElement('div'));
+        const keys = attached(host);
+        fire('keydown', 'KeyW', { key: 'w', shiftKey: true }, host);
+        const seen = vi.fn();
+        keys.subscribe(seen);
+        doc.body.append(host);
+        expect(read(keys), String(read)).toBe(false);
+        expect(seen).not.toHaveBeenCalled();
+        await Promise.resolve();
+        expect(seen).toHaveBeenCalledTimes(1);
+
+        fire('keydown', 'KeyW', {}, host);
+        win.dispatchEvent(new Event('blur'));
+        expect(keys.isDown('KeyW')).toBe(false);
+      }
+    });
+
+    it.each(['open', 'closed'] as const)('keeps held keys when focus moves to a child slotted into the target in an %s root', (mode) => {
       const outer = document.body.appendChild(document.createElement('div'));
-      const root = outer.attachShadow({ mode: 'open' });
+      const root = outer.attachShadow({ mode });
       const wrapper = root.appendChild(document.createElement('div'));
       const own = wrapper.appendChild(document.createElement('button'));
       wrapper.appendChild(document.createElement('slot'));
@@ -342,6 +369,27 @@ describe('createKeyState', () => {
     expect(keys.isDown('KeyB')).toBe(false);
   });
 
+  it('holds no modifier for keys typed into an editable element, and still takes one’s release there', () => {
+    const area = document.body.appendChild(document.createElement('textarea'));
+    const keys = attached();
+    const seen = vi.fn();
+    keys.subscribe(seen);
+    fire('keydown', 'ShiftLeft', { key: 'Shift', shiftKey: true }, area);
+    fire('keydown', 'KeyA', { key: 'A', shiftKey: true }, area);
+    fire('keyup', 'KeyA', { key: 'A', shiftKey: true }, area);
+    expect(keys.modifiers().shift).toBe(false);
+    fire('keydown', 'KeyA', { key: 'A', shiftKey: true }, area);
+    fire('keyup', 'KeyA', { key: 'A', shiftKey: true });
+    expect(keys.modifiers().shift).toBe(false);
+    fire('keyup', 'ShiftLeft', { key: 'Shift' }, area);
+    expect(seen).not.toHaveBeenCalled();
+
+    fire('keydown', 'ShiftLeft', { key: 'Shift', shiftKey: true });
+    expect(keys.modifiers().shift).toBe(true);
+    fire('keyup', 'ShiftLeft', { key: 'Shift' }, area);
+    expect(keys.modifiers().shift).toBe(false);
+  });
+
   it('prevents the default of only the codes it was told to', () => {
     attached(window, { preventDefault: ['Space'] });
     expect(fire('keydown', 'Space').defaultPrevented).toBe(true);
@@ -390,6 +438,58 @@ describe('createKeyState', () => {
     });
   });
 
+  describe('a press decided when it went down', () => {
+    it('leaves a chord to the browser through its repeats, though its modifier comes up first', () => {
+      attached(window, { preventDefault: ['ArrowDown'] });
+      expect(fire('keydown', 'ArrowDown', { ctrlKey: true }).defaultPrevented).toBe(false);
+      expect(fire('keydown', 'ArrowDown', { repeat: true }).defaultPrevented).toBe(false);
+      expect(fire('keyup', 'ArrowDown').defaultPrevented).toBe(false);
+    });
+
+    it('keeps a press skipped in an editable element out of the poll once focus moves off it', () => {
+      const area = document.body.appendChild(document.createElement('textarea'));
+      const keys = attached(window, { preventDefault: ['Space'] });
+      fire('keydown', 'Space', { key: ' ', shiftKey: true }, area);
+      const repeat = fire('keydown', 'Space', { key: ' ', shiftKey: true, repeat: true });
+      expect(repeat.defaultPrevented).toBe(false);
+      expect(keys.isDown('Space')).toBe(false);
+      expect(keys.isKeyDown(' ')).toBe(false);
+      expect(keys.modifiers().shift).toBe(false);
+      fire('keyup', 'Space', { key: ' ' });
+      fire('keydown', 'Space', { key: ' ' });
+      expect(keys.isDown('Space')).toBe(true);
+    });
+
+    it('keeps a press it took through repeats that land in an editable element', () => {
+      const area = document.body.appendChild(document.createElement('textarea'));
+      const keys = attached(window, { preventDefault: ['Space'] });
+      fire('keydown', 'Space');
+      expect(fire('keydown', 'Space', { repeat: true }, area).defaultPrevented).toBe(true);
+      expect(keys.isDown('Space')).toBe(true);
+    });
+
+    it('ends with its keyup even where something under the target stops that', () => {
+      const child = document.body.appendChild(document.createElement('div'));
+      attached(window, { preventDefault: ['Space'] });
+      const stop = (e: Event) => { e.stopPropagation(); };
+      child.addEventListener('keyup', stop);
+      fire('keydown', 'Space', {}, child);
+      fire('keyup', 'Space', {}, child);
+      child.removeEventListener('keyup', stop);
+      child.addEventListener('keydown', stop);
+      fire('keydown', 'Space', { ctrlKey: true }, child);
+      expect(fire('keyup', 'Space', {}, child).defaultPrevented).toBe(false);
+    });
+
+    it('leaves alone the keyup of a press whose keydown never reached it to be prevented', () => {
+      const child = document.body.appendChild(document.createElement('div'));
+      attached(window, { preventDefault: ['Space'] });
+      child.addEventListener('keydown', (e) => { e.stopPropagation(); });
+      expect(fire('keydown', 'Space', {}, child).defaultPrevented).toBe(false);
+      expect(fire('keyup', 'Space', {}, child).defaultPrevented).toBe(false);
+    });
+  });
+
   it('prevents an owned modifier key, whose own press carries its flag', () => {
     attached(window, { preventDefault: ['AltLeft'] });
     expect(fire('keydown', 'AltLeft', { altKey: true }).defaultPrevented).toBe(true);
@@ -417,5 +517,16 @@ describe('createKeyState', () => {
     fire('keydown', 'KeyA');
     detach();
     expect(keys.isDown('KeyA')).toBe(false);
+  });
+
+  it('leaves what another attachment holds alone when one is detached again', () => {
+    const keys = createKeyState();
+    const other = document.body.appendChild(document.createElement('div'));
+    const detach = keys.attach(document.body.appendChild(document.createElement('div')));
+    detachers.push(keys.attach(other));
+    detach();
+    fire('keydown', 'KeyW', {}, other);
+    detach();
+    expect(keys.isDown('KeyW')).toBe(true);
   });
 });

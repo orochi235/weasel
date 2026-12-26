@@ -4,6 +4,7 @@ import { renderHook, act } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { useTools } from './overlayBinding';
 import { useKeybindings } from './useKeybindings';
+import { createMiddleDragPanContribution, MIDDLE_DRAG_PAN_ID } from './builtin/hand/createDragPanContribution';
 import { defineTool } from './overlayBinding';
 import { ActiveToolContextProvider, useActiveToolContext } from '@weasel-js/routing/react';
 import { ActionsProvider } from '@weasel-js/routing/react';
@@ -477,6 +478,20 @@ describe('useKeybindings', () => {
       }, { wrapper: makeWrapper('select', true) });
       act(() => press('p'));
       expect(ran).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the active tool alone when defaultTool names an ambient entry', () => {
+      const select = defineTool({ id: 'select' });
+      const pan = createMiddleDragPanContribution();
+      const { result } = renderHook(() => {
+        const tools = useTools({ active: 'select', registry: { select }, ambient: [pan] });
+        useKeybindings(tools, { defaultTool: MIDDLE_DRAG_PAN_ID });
+        return { tools, actions: useActionsRegistry() };
+      }, { wrapper: makeWrapper('select', true) });
+      expect(result.current.tools.has(MIDDLE_DRAG_PAN_ID)).toBe(true);
+      act(() => { expect(result.current.actions!.trigger('tool.resetToDefault')).toBe(false); });
+      act(() => press('Escape'));
+      expect(result.current.tools.active).toBe('select');
     });
 
     it('refuses Escape a default tool the mode bars, as it refuses that tool\'s key', () => {

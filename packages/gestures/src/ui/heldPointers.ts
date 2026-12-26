@@ -10,6 +10,9 @@ export interface HeldPointers {
   count(): number;
   /** Whether pointer `pointerId` is one of them. */
   has(pointerId: number): boolean;
+  /** Apply what `event` says about the holds, for a reader that hears it before the element's own listeners do: the
+   *  element has moved to another document, or a pointer it held is moving with no button down. */
+  settle(event: PointerEvent): void;
   /** Call `listener` whenever {@link count} changes, until the returned function is called or this reader is released. */
   subscribe(listener: () => void): () => void;
   /** Stop reading. The element's listeners go with its last reader, and with them every hold. */
@@ -21,6 +24,7 @@ interface Tracker {
   /** Pointer id to whether its press reported button state at all. */
   held: Map<number, boolean>;
   changes: Emitter;
+  settle(event: PointerEvent): void;
   detach(): void;
 }
 
@@ -78,6 +82,10 @@ function attach(element: Element): Tracker {
     readers: 0,
     held,
     changes,
+    settle(event) {
+      rehome();
+      handlers.move(event);
+    },
     detach() {
       element.removeEventListener('pointerdown', down, true);
       element.removeEventListener('pointermove', rehome, true);
@@ -106,6 +114,9 @@ export function heldPointers(element: Element): HeldPointers {
   return {
     count: () => shared.held.size,
     has: (pointerId) => shared.held.has(pointerId),
+    settle(event) {
+      if (!released) shared.settle(event);
+    },
     subscribe(listener) {
       if (released) return () => {};
       const unsubscribe = shared.changes.subscribe(listener);

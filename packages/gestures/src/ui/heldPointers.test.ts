@@ -151,6 +151,23 @@ describe('heldPointers, for an element moved to another document', () => {
   });
 });
 
+describe('heldPointers settle', () => {
+  it('drops a hold for an event the element has not heard: a buttonless move, or any once it is in another document', () => {
+    const el = mount();
+    const held = read(el);
+    send(el, 'pointerdown', { pointerId: 3, buttons: 1 });
+    held.settle(new PointerEvent('pointermove', { pointerId: 3, buttons: 1 }));
+    expect(held.has(3)).toBe(true);
+    held.settle(new PointerEvent('pointermove', { pointerId: 3, buttons: 0 }));
+    expect(held.has(3)).toBe(false);
+
+    send(el, 'pointerdown', { pointerId: 3, buttons: 1 });
+    document.body.appendChild(document.createElement('iframe')).contentDocument!.body.appendChild(el);
+    held.settle(new PointerEvent('pointermove', { pointerId: 3, buttons: 1 }));
+    expect(held.has(3)).toBe(false);
+  });
+});
+
 describe('heldPointers subscribe', () => {
   it('reports each change of count, and stops once unsubscribed or released', () => {
     const el = mount();
