@@ -8,8 +8,8 @@ import type { CanvasIdReadOptions } from './canvasExtension';
 import type { ScenePickIds } from './scenePickIds';
 import type { Rect } from '@weasel-js/geom';
 
-/** Id frames one reading of a pick draws at most. Each leaves out every node the ones
- *  before it found, so this bounds how deep a stack a pick can see. */
+/** Id frames one pick reads at most. Each read leaves out what some pixels have shown so far, so this bounds how
+ *  much of the stacks under the point a pick can see; what it leaves unordered `orderOf` places. */
 export const MAX_PIXEL_PICK_PASSES = 64;
 
 type ReadIds = (
@@ -20,12 +20,11 @@ type ReadIds = (
 /**
  * Every node painted within `radius` CSS pixels (along each axis) of the
  * screen point, back-to-front, or `null` when the canvas has no
- * painted frame to read, or cannot read one at once (WebGPU). Each pass reads the square around the point with
- * every node found so far left out, until one finds nothing new, so nodes
- * covered by others are found as well: a caller can skip the topmost ones
- * and still get what is beneath them.
+ * painted frame to read, or cannot read one at once (WebGPU). Each pixel of the square around the point is peeled
+ * on its own: a read leaves out what that pixel has shown so far, until it shows nothing more, so nodes covered by
+ * others are found as well: a caller can skip the topmost ones and still get what is beneath them.
  *
- * The order is the one the passes saw: at one pixel, a node found before another was painted over it. Where
+ * The order is the one the pixels saw: at one pixel, a node found before another was painted over it. Where
  * two pixels disagree, the one nearer the point says; `orderOf` places only nodes no pixel orders.
  */
 export function pixelPickEvery(
@@ -36,56 +35,91 @@ export function pixelPickEvery(
   orderOf: (id: string) => number,
 ): string[] | null {
   const r = Math.max(0, radius);
-  const passes = peel(readIds, { x: screen.x - r, y: screen.y - r, width: 2 * r, height: 2 * r });
-  if (passes === null) return null;
+  const stacks = peelPixels(readIds, { x: screen.x - r, y: screen.y - r, width: 2 * r, height: 2 * r });
+  if (stacks === null) return null;
   const found = new Map<number, string>();
-  for (const buf of passes) {
-    for (const pickId of buf.data) {
-      if (pickId === 0 || found.has(pickId)) continue;
+  for (const stack of stacks) {
+    for (const pickId of stack) {
+      if (found.has(pickId)) continue;
       const node = ids.idOfPickId(pickId);
       if (node !== null) found.set(pickId, node);
     }
   }
   if (found.size < 2) return [...found.values()];
-  // A pass leaves out what any earlier pixel showed, so only a read of the point alone sees its whole stack.
-  const atPoint = r > 0 ? peel(readIds, { x: screen.x, y: screen.y, width: 0, height: 0 }) ?? [] : passes;
-  const stacks = r > 0 ? [...stacksOf(atPoint, null), ...stacksOf(passes, atPoint[0] ?? null)] : stacksOf(passes, null);
-  return backToFront(found, stacks, orderOf);
+  return backToFront(found, distinctOrdering(stacks), orderOf);
 }
 
-/** The id frames of `rect`, each without every node the ones before it showed, or null with none to read. */
-function peel(readIds: ReadIds, rect: Rect): IdBuffer[] | null {
-  const exclude = new Set<number>();
-  const passes: IdBuffer[] = [];
-  while (passes.length < MAX_PIXEL_PICK_PASSES) {
-    const buf = readIds(rect, exclude.size > 0 ? { exclude } : undefined);
-    if (!buf || buf.width === 0 || buf.height === 0) return passes.length === 0 ? null : passes;
-    const before = exclude.size;
-    for (const pickId of buf.data) if (pickId !== 0) exclude.add(pickId);
-    if (exclude.size === before) break;
-    passes.push(buf);
-  }
-  return passes;
-}
-
-/** What each pixel of `passes` showed, topmost first, the pixel nearest `point` (by default their middle) first. */
-function stacksOf(passes: readonly IdBuffer[], point: { x: number; y: number } | null): number[][] {
-  const first = passes[0];
-  if (first === undefined) return [];
+/**
+ * What each pixel of `rect` showed, topmost first, the pixel nearest its middle (the point) first; null with no frame
+ * to read. Pixels that have shown the same ids share one read with those left out, and each takes its own next id
+ * from it; a pixel is finished when that read shows it nothing. The pixels nearest the point are peeled first, so the
+ * cap on reads cuts the far ones short.
+ */
+function peelPixels(readIds: ReadIds, rect: Rect): number[][] | null {
+  const first = readIds(rect);
+  if (!first || first.width === 0 || first.height === 0) return null;
   const { width, height } = first;
-  const cx = point ? point.x - first.x : (width - 1) / 2;
-  const cy = point ? point.y - first.y : (height - 1) / 2;
-  const seen = new Set<string>();
-  const out: { stack: number[]; far: number }[] = [];
-  for (let i = 0; i < width * height; i++) {
-    const stack = passes.map((buf) => buf.data[i] ?? 0).filter((pickId) => pickId !== 0);
-    if (stack.length > 1) out.push({ stack, far: ((i % width) - cx) ** 2 + (Math.floor(i / width) - cy) ** 2 });
-  }
-  out.sort((a, b) => a.far - b.far);
-  return out.map((o) => o.stack).filter((stack) => {
-    const key = stack.join();
-    return !seen.has(key) && seen.add(key);
+  const cx = (width - 1) / 2, cy = (height - 1) / 2;
+  const order = [...Array(width * height).keys()]
+    .map((i) => ({ i, far: ((i % width) - cx) ** 2 + (Math.floor(i / width) - cy) ** 2 }))
+    .sort((a, b) => a.far - b.far)
+    .map((p) => p.i);
+  const stacks: number[][] = order.map(() => []);
+  /** Each unfinished pixel's place in `order`, by the key of the ids it has shown. */
+  const open = new Map<string, number[]>();
+  order.forEach((i, at) => {
+    const id = first.data[i] ?? 0;
+    if (id === 0) return;
+    stacks[at]!.push(id);
+    const key = String(id);
+    open.set(key, [...(open.get(key) ?? []), at]);
   });
+  let reads = 1;
+  while (open.size > 0 && reads < MAX_PIXEL_PICK_PASSES) {
+    // The group holding the unfinished pixel nearest the point.
+    let key = '';
+    let nearest = Infinity;
+    for (const [k, ats] of open) if (ats[0]! < nearest) { nearest = ats[0]!; key = k; }
+    const group = open.get(key)!;
+    open.delete(key);
+    const buf = readIds(rect, { exclude: new Set(stacks[group[0]!]) });
+    reads++;
+    if (!buf || buf.width !== width || buf.height !== height) break;
+    for (const at of group) {
+      const id = buf.data[order[at]!] ?? 0;
+      const stack = stacks[at]!;
+      if (id === 0 || stack.includes(id)) continue;
+      stack.push(id);
+      const next = keyOf(stack);
+      const peers = open.get(next);
+      if (peers === undefined) open.set(next, [at]);
+      else peers.splice(sortedIndex(peers, at), 0, at);
+    }
+  }
+  return stacks;
+}
+
+const keyOf = (stack: readonly number[]): string => [...stack].sort((a, b) => a - b).join();
+
+/** Where `at` goes in the ascending `list`. */
+function sortedIndex(list: readonly number[], at: number): number {
+  let i = 0;
+  while (i < list.length && list[i]! < at) i++;
+  return i;
+}
+
+/** The stacks of two or more, each once, in the order given (nearest the point first). */
+function distinctOrdering(stacks: readonly (readonly number[])[]): number[][] {
+  const seen = new Set<string>();
+  const out: number[][] = [];
+  for (const stack of stacks) {
+    if (stack.length < 2) continue;
+    const key = stack.join();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push([...stack]);
+  }
+  return out;
 }
 
 /** `found`, each node after every one a stack showed beneath it, an earlier stack over a later, and by `orderOf` else. */
