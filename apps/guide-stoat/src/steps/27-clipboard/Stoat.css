@@ -75,15 +75,17 @@
   contain: size;
 }
 
+/* The seam is as wide as the fit budgets it, its border included, whatever a host page resets box-sizing to. */
+.stoat-body .stoat-seam {
+  box-sizing: border-box;
+  width: var(--stoat-seam);
+}
+
 /* When the frame is too narrow for the least canvas, the seam, and the narrowest sidebar, the panels go under the
    canvas, at their full height. */
 .stoat-body[data-stacked] {
   display: block;
   flex: none;
-}
-
-.stoat-body[data-stacked] .stoat-seam {
-  display: none;
 }
 
 .stoat-body[data-stacked] .stoat-side {

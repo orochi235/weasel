@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useElementSize } from '@weasel-js/routing/react';
 import { SIDE } from './prefs';
 
-/** The least canvas the panels leave beside them, and the seam's own width, in CSS pixels. */
+/** The least canvas the panels leave beside them, in CSS pixels. */
 const LEAST_STAGE = 160;
-const SEAM = 4;
+/** The seam's width in CSS pixels, its border included: the body hands it to Stoat.css as `--stoat-seam`, so the
+ *  width budgeted here and the width laid out are one number. */
+export const SEAM = 5;
 
 /** How the panels fit the body they share with the canvas. */
 export interface SideFit {
@@ -26,12 +28,18 @@ export interface SideFit {
 export function useSideFit(preferred: number, content: number): SideFit {
   const body = useRef<HTMLDivElement>(null);
   const bodyWidth = useElementSize(body).width;
+  // The sidebar, as the body holds it. A classic scrollbar taking a gutter narrows its content box with the body's
+  // width unchanged, so it is measured too.
+  const side = useMemo<RefObject<HTMLElement | null>>(
+    () => ({ get current() { return body.current?.querySelector<HTMLElement>('.stoat-side') ?? null; } }), [],
+  );
+  const sideWidth = useElementSize(side).width;
   // What the sidebar's border and scrollbar take from its width.
   const [chrome, setChrome] = useState<number | null>(null);
   useLayoutEffect(() => {
     const panels = body.current?.querySelector<HTMLElement>('.stoat-side');
     if (panels && bodyWidth > 0) setChrome(panels.offsetWidth - panels.clientWidth);
-  }, [bodyWidth]);
+  }, [bodyWidth, sideWidth]);
   const min = Math.max(SIDE.min, content + (chrome ?? 0));
   const room = bodyWidth - LEAST_STAGE - SEAM;
   // A body not measured yet, at 0, gives the full range.

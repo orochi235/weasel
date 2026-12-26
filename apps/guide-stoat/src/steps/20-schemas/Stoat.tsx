@@ -39,7 +39,7 @@ import { stoatPreset } from './preset';
 import { useRulers } from '../19-snapping/rulers';
 import { SelectionList, listedOf } from '../18-picking/SelectionList';
 import { OVERVIEW, useOverviewFit } from './overview';
-import { useSideFit } from './sideFit';
+import { SEAM, useSideFit } from './sideFit';
 import { STOAT_TOOLS } from '../18-picking/tools';
 import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
@@ -232,7 +232,10 @@ function StoatEditor() {
         </Bar.Readout>
       </Bar>
       <PrefsBar prefs={prefs} />
-      <div className="stoat-body" ref={fit.body} data-stacked={fit.stacked || undefined}>
+      <div
+        className="stoat-body" ref={fit.body} data-stacked={fit.stacked || undefined}
+        style={{ '--stoat-seam': `${SEAM}px` } as CSSProperties}
+      >
         <div className="stoat-main">
           {/* The kit's palette: a button for each tool in the set, from the tools the canvases in scope mount. */}
           <ToolPalette include={STOAT_TOOLS} orientation="horizontal" />
@@ -262,10 +265,13 @@ function StoatEditor() {
           </div>
           <DispatchLog />
         </div>
-        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle
-          className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
-        />
+        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. Stacked, there is
+            no seam, and unmounting it cancels a drag in progress, so the forced width is never stored. */}
+        {!fit.stacked && (
+          <ResizeHandle
+            className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
+          />
+        )}
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.width}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
