@@ -1426,6 +1426,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   an undo entry as `null` where its key would be. Read back from JSON, the step still runs, leaves the field off, and
   warns. Making the entry unresolvable, so a strict restore throws, was the alternative.
 
+- 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D42): open journals whose writes alternate are saved
+  in the order they wrote too. With none of the history's own writes after the first of them, the redo stack goes as a
+  push would take it, kept as a branch where the history branches, rather than being left out.
 - 2026-12-26 (the ruling's direction, scour fix 1917, `history_1` D26 D29): `Journal.cancel` restores the selection the
   journal opened under, which its committed entry would restore, rather than the selection from before the first edit
   still on its stacks; the two differ when the user reselected in between. A cancel with nothing to take back leaves the

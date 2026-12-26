@@ -49,8 +49,19 @@ function halvesOf(writes: readonly Write[]): Halves {
   return { forwardOps: runs.flatMap((r) => r.forwardOps), baseOps: runs.flatMap((r) => r.baseOps), runs };
 }
 
-/** The stacks a save starts from and the steps it records on them when a write came after an open journal's that
- *  was no open journal's, so that undoing the saved history lands on states the document was in: entries in the order their
+/** Whether putting the open journals' commits on top in the order the journals were opened keeps the order of the
+ *  writes: each journal's are one stretch, in that order, with no other write after the first. */
+function commitsInOrder(owners: readonly Owner[]): boolean {
+  let last = -1;
+  return owners.slice(owners.findIndex(isJournals)).every((o) => {
+    if (!isJournals(o) || o.journal < last) return false;
+    last = o.journal;
+    return true;
+  });
+}
+
+/** The stacks a save starts from and the steps it records on them when another write came between or after the open
+ *  journals' writes, so that undoing the saved history lands on states the document was in: entries in the order their
  *  writes were made, a journal that wrote on both sides of another write split in one entry per stretch, and an undo or
  *  redo across a journal's edits, or a canceled journal's, saved as the write it was. Undefined when no such write did,
  *  where the journals' commits go on top as they would be recorded. `log` is the history's. */
@@ -60,7 +71,7 @@ export function interleavedSave(
   const undo = new Set(stacks.undoStack);
   const all = log.filter((w) => !w.cleared);
   const allOwners = all.map((w) => ownerOf(w, pending, undo));
-  if (!allOwners.some(isJournals) || allOwners.slice(allOwners.findIndex(isJournals)).every(isJournals)) return undefined;
+  if (!allOwners.some(isJournals) || commitsInOrder(allOwners)) return undefined;
   const from = settledBefore(all, (w) => isBase(w.scope));
   const writes = all.slice(from), owners = allOwners.slice(from);
   // What the history did from there on goes in as writes, over the undo stack as it stood then.
@@ -85,6 +96,8 @@ export function interleavedSave(
   });
   // A journal with no write left in the log goes on top, as its commit would.
   pending.forEach((commit, k) => { if (!owners.some((o) => isJournals(o) && o.journal === k)) steps.push({ commit }); });
+  // With none of the history's own writes among them, its stacks are what the journals' commits would find.
+  if (!writes.some((w) => isBase(w.scope) && namedBy(w))) return { stacks, steps };
   // The redo stack, and a branch forking from an entry that moved, would step from states the saved line leaves out.
   const kept = new Set([stacks.floorId, ...below.map((e) => e.id)]);
   const forks = new Map([...stacks.forks].filter(([from]) => kept.has(from)));

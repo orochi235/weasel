@@ -170,6 +170,37 @@ describe('History.serialize saves in the order the writes were made', () => {
     expect(t.h.serialize().undoStack.map((e) => e.label)).toEqual(['j']);
   });
 
+  describe('journals that wrote by turns', () => {
+    /** Two journals on `h`, `a` writing on both sides of `b`, over a kept redo entry. */
+    function byTurns(options: CreateHistoryOptions = {}) {
+      const t = open(options);
+      t.push(1000);
+      t.push(2000);
+      t.undo();
+      const a = t.h.beginJournal({ label: 'a' });
+      t.edit(a, 1);
+      a.suspend();
+      const b = t.h.beginJournal({ label: 'b' });
+      t.edit(b, 10);
+      b.suspend();
+      t.h.resumeJournal(a);
+      t.edit(a, 100);
+      a.suspend();
+      return t;
+    }
+
+    it('are saved in the order they wrote', () => {
+      const t = byTurns();
+      expect(reloadAndWalk(t.h, t.doc)).toEqual([1111, 1011, 1001, 1000, 0, 1000, 1001, 1011, 1111]);
+    });
+
+    it('keep the redo stack as a branch of the entry they opened over', () => {
+      const saved = byTurns({ branching: true }).h.serialize();
+      expect(saved.undoStack.map((e) => e.label)).toEqual(['+1000', 'a', 'b', 'a']);
+      expect(saved.branches).toMatchObject([{ at: 1, entries: [{ label: '+2000' }] }]);
+    });
+  });
+
   it('a journal canceled over the edits of one still open', () => {
     const t = open();
     t.push(1000);

@@ -216,12 +216,13 @@ export interface History {
    *  the branches forking from an entry it kept. The rest is counted in
    *  `droppedEntries`. A `sessionOnly` op is left out and cuts nothing. A journal still open, active or suspended,
    *  is saved as the entry its commit would record, with any journal open inside it folded in, and the redo stack
-   *  goes as that commit's push would take it. Where this history wrote after an open journal did, the save instead
-   *  follows the order the writes were made, so every undo of the restored history lands on a state the document was
-   *  in: its entries keep their ids and labels, a journal that wrote on both sides of one of its writes is saved as an
-   *  entry per stretch, an undo or redo across a journal's edits is saved as the write it was, and the redo stack is
-   *  left out. The live commit still records one entry on top, so there a save differs from committing first. The
-   *  in-memory stacks aren't modified. `options.keepSessionOnly` keeps the `sessionOnly` ops too, saved as any other
+   *  goes as that commit's push would take it. Where this history wrote after an open journal did, or open journals wrote
+   *  by turns, the save instead follows the order the writes were made, so every undo of the restored history lands on
+   *  a state the document was in: this history's entries keep their ids and labels, a journal that wrote on both sides
+   *  of another write is saved as an entry per stretch, and an undo or redo across a journal's edits is saved as the
+   *  write it was. The redo stack is then left out if this history wrote after an open journal did, and goes as a push
+   *  would take it if only the journals wrote. The live commit still
+   *  records one entry on top, so there a save differs from committing first. The in-memory stacks aren't modified. `options.keepSessionOnly` keeps the `sessionOnly` ops too, saved as any other
    *  op. */
   serialize(options?: SerializeOptions): SerializedHistory;
   /** Replace the current undo + redo stacks with the deserialized contents

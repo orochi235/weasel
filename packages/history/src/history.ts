@@ -255,9 +255,9 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     subscribe: clock.subscribe,
     observe: clock.observe,
     // A journal still open has written to the adapter, so the document saved beside this holds its edits: they are
-    // saved as the entries its commit would record, and the state before them stays one undo away. Where the history
-    // wrote after a journal did, the save follows the order the writes were made instead, so every undo of it lands on
-    // a state the document was in; the live commit still records one entry on top.
+    // saved as the entries its commit would record, and the state before them stays one undo away. Where another write
+    // came between or after theirs, the save follows the order the writes were made instead, so every undo of it lands
+    // on a state the document was in; the live commit still records one entry on top.
     serialize(serializeOptions) {
       const stacks = { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() };
       const pending = journals.pending();
