@@ -141,6 +141,18 @@ describe('Scene.replay', () => {
     expect(counter.at).toBe(1);
   });
 
+  it('takes back a registered op once when a later op throws: one apply, one revert, one round of its notices', () => {
+    const b = make();
+    const heard: string[] = [];
+    b.registerOp<string>('app:tag', {
+      apply: (tag) => { heard.push(`+${tag}`); },
+      revert: (tag) => { heard.push(`-${tag}`); },
+    });
+    b.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => { throw new Error('refused'); } });
+    expect(() => b.replay([{ name: 'app:tag', args: 'x' }, { name: 'app:refuse', args: null }])).toThrow('refused');
+    expect(heard).toEqual(['+x', '-x']);
+  });
+
   it('leaves the scene as it was when a kit op names a parent or node the peer does not hold', () => {
     const b = make();
     const x = b.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' }, id: asNodeId('x') });

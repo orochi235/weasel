@@ -270,7 +270,9 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
       setActiveJournalAccessor: outer.setActiveJournalAccessor,
       setHistoryAdapter: outer.setHistoryAdapter, opRegistry: outer.opRegistry, registeredOps: ops.handlers,
       addEditPass: passes.add,
-      replay: (ops) => replayOps({ open: mode.open, rebuild: outer.rebuild, seal: history.seal, notify, replaying: (step) => replay(step, true) }, ops),
+      replay: (serialized) => replayOps({
+        open: mode.open, own: ops.rebuild, rebuild: outer.rebuild, seal: history.seal, notify, replaying: (step) => replay(step, true),
+      }, serialized),
     },
   };
 }
