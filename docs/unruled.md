@@ -15,6 +15,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   no longer reach a box a story themes explicitly with a nested `ThemeProvider`, such as Interstellar's `Page`: that
   box keeps the theme its provider publishes, so its CSS and its `useTheme` agree. The trial's own providers still
   get the chosen faces, through the `fontTheme` the frame publishes (`apps.forge` D44).
+- 2026-12-25 (the ruling's direction, scour fix 1904): forge's focus-ring sweep counts a stop ringed only where a part
+  that may draw its ring (the stop, what it holds, or an ancestor up to its portal's root, each with `::before` and
+  `::after`) is drawn differently focused, or a text-free decoration mounts on focus, and the pictures of those parts
+  differ too. Keeping 2026-12-24's call that a style change alone is never a ring, a pixel change alone is not one
+  either: selected text, an animation or a tooltip appearing on focus is none. Pictures that differ by themselves are
+  taken again with the page's animations held still, and a stop still moving is reported as not compared
+  (`apps.forge` D30, D35, D40, D42, D49).
 
 ## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
 

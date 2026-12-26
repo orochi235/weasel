@@ -19,14 +19,27 @@ export const finishing = (animations: readonly Animation[]) =>
       .map((a) => a.finished.catch(() => {})),
   );
 
+const SIDES = ['top', 'right', 'bottom', 'left'] as const;
+
+/** Every property a focus indicator can be drawn with. */
 const LOOK = [
-  'outline-style', 'outline-width', 'outline-color', 'box-shadow', 'background-color', 'color', 'stroke', 'stroke-width', 'fill',
-  'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
+  'outline-style', 'outline-width', 'outline-color', 'outline-offset', 'box-shadow', 'background-color', 'background-image',
+  'color', 'stroke', 'stroke-width', 'fill', 'opacity', 'visibility', 'display', 'content', 'transform', 'filter',
+  'text-decoration-line', 'text-decoration-style', 'text-decoration-color',
+  ...SIDES.flatMap((side) => [`border-${side}-color`, `border-${side}-width`, `border-${side}-style`]),
 ];
 
+const PSEUDOS = [null, '::before', '::after'] as const;
+
+/** An element, or one of its pseudo-elements, that may draw a ring. */
+interface Part {
+  el: Element;
+  pseudo: (typeof PSEUDOS)[number];
+}
+
 /** How `part` is drawn. */
-const lookOf = (part: Element) => {
-  const style = getComputedStyle(part);
+const lookOf = ({ el, pseudo }: Part) => {
+  const style = getComputedStyle(el, pseudo);
   return LOOK.map((p) => style.getPropertyValue(p)).join(' ');
 };
 
@@ -37,14 +50,28 @@ interface Box {
   bottom: number;
 }
 
-/** `part`'s box with a few pixels around it, and its outline where that reaches further. */
-function boxOf(part: Element): Box {
-  const { left, top, right, bottom } = part.getBoundingClientRect();
-  const style = getComputedStyle(part);
-  const outline = (Number.parseFloat(style.outlineWidth) || 0) + (Number.parseFloat(style.outlineOffset) || 0);
-  const reach = Math.max(4, outline);
+const px = (value: string) => Number.parseFloat(value) || 0;
+
+/** As far as a shadow can reach past its box: every length it names, added up, which no shadow exceeds. */
+const shadowReach = (shadow: string) => [...shadow.matchAll(/(-?[\d.]+)px/g)].reduce((sum, m) => sum + Math.abs(Number(m[1])), 0);
+
+/** The box `part` can paint in: its element's box with a few pixels, its outline and its shadow around it, and for a
+ * pseudo-element its inset and any size past the element too. Null where that cannot be told from the element: a
+ * pseudo-element placed against the viewport or another ancestor. */
+function reachOf({ el, pseudo }: Part): Box | null {
+  const style = getComputedStyle(el, pseudo);
+  const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
+  let reach = Math.max(4, px(style.outlineWidth) + Math.max(0, px(style.outlineOffset)), shadowReach(style.boxShadow));
+  if (pseudo) {
+    const placed = style.position === 'absolute' || style.position === 'fixed';
+    if (style.position === 'fixed' || (placed && getComputedStyle(el).position === 'static')) return null;
+    reach += Math.max(0, ...SIDES.map((side) => -px(style.getPropertyValue(side))));
+    reach += Math.max(0, px(style.width) - width, px(style.height) - height);
+  }
   return { left: left - reach, top: top - reach, right: right + reach, bottom: bottom + reach };
 }
+
+const VIEWPORT = (): Box => ({ left: 0, top: 0, right: innerWidth, bottom: innerHeight });
 
 const union = (boxes: readonly Box[]): Box => ({
   left: Math.min(...boxes.map((b) => b.left)),
@@ -73,83 +100,173 @@ async function shotOf(box: Box, browser: Browser): Promise<string> {
   }
 }
 
-/** Every animation that can change how `el` is drawn where a ring would be: its own, its pseudo-elements' and its
- * descendants', and its parent's. */
-const animationsOf = (el: Element) => [...el.getAnimations({ subtree: true }), ...(el.parentElement?.getAnimations() ?? [])];
-
-/** What comparing a stop focused and not found: a visible difference, none, or that one of the two could not be seen. */
+/** What comparing a stop focused and not found: a ring, none, or that one of the two could not be seen alike twice. */
 type Ring = 'ringed' | 'bare' | 'uncompared';
 
 /** Whether focus is where the comparison put it, with the stop `el` still in the page. */
 const holds = (focused: HTMLElement, el: HTMLElement) => document.activeElement === focused && el.isConnected;
 
-/** Focuses `to`, leaving the page where Tab scrolled it, and waits for the stop `el`'s ring to finish fading in or out. */
-async function moveTo(to: HTMLElement, el: HTMLElement): Promise<boolean> {
+/**
+ * The portal's root the stop `el` is drawn in: its topmost ancestor below `host`, or below the body for a stop portaled
+ * out of the host. Forge portals weasel's overlays into the host, so a menu there is a root of its own beside the
+ * story's tree, as one portaled to the body is.
+ */
+function rootOf(el: HTMLElement, host: HTMLElement): HTMLElement {
+  const container = host.contains(el) && el !== host ? host : document.body;
+  let at = el;
+  while (at.parentElement && at.parentElement !== container) at = at.parentElement;
+  return at;
+}
+
+/** Focuses `to`, leaving the page where Tab scrolled it, and waits for every ring in `root` to finish fading. */
+async function moveTo(to: HTMLElement, el: HTMLElement, root: HTMLElement): Promise<boolean> {
   to.focus({ preventScroll: true });
-  await finishing(animationsOf(el));
+  await finishing(root.getAnimations({ subtree: true }));
   return holds(to, el);
 }
 
 /** `box` pictured with `focused` focused; null where focus would not go there or, as a trap redirecting late does, left. */
-async function pictureWith(focused: HTMLElement, el: HTMLElement, box: Box, browser: Browser): Promise<string | null> {
-  if (!(await moveTo(focused, el))) return null;
+async function pictureWith(focused: HTMLElement, el: HTMLElement, root: HTMLElement, box: Box, browser: Browser): Promise<string | null> {
+  if (!(await moveTo(focused, el, root))) return null;
   const shot = await shotOf(box, browser);
   return holds(focused, el) ? shot : null;
 }
 
+/** What may draw the stop `el`'s ring: it, everything inside it, and each ancestor up to `root`, each with its
+ * pseudo-elements. */
+function partsOf(el: HTMLElement, root: HTMLElement): Part[] {
+  const ancestors: Element[] = [];
+  for (let at = el; at !== root && at.parentElement; at = at.parentElement) ancestors.push(at.parentElement);
+  return [el, ...el.querySelectorAll('*'), ...ancestors].flatMap((part) => PSEUDOS.map((pseudo) => ({ el: part, pseudo })));
+}
+
+const looksOf = (parts: readonly Part[]) => parts.map((part) => (part.el.isConnected ? lookOf(part) : null));
+
+/** Each of `present` that was not among `before`, mounted on focus, and holds no text: a ring drawn as an element of
+ * its own, as a badge's focus path is. Text appearing on focus, a tooltip or an overlay, is not a ring. */
+function decorations(present: Iterable<Element>, before: ReadonlySet<Element>): Element[] {
+  const mounted = [...present].filter((el) => !before.has(el));
+  const fresh = new Set(mounted);
+  const topOf = (el: Element) => {
+    let at = el;
+    while (at.parentElement && fresh.has(at.parentElement)) at = at.parentElement;
+    return at;
+  };
+  return mounted.filter((el) => topOf(el).textContent?.trim() === '');
+}
+
+/** Holds every running animation in the page still; the returned function lets them run again. */
+function holdStill(): () => void {
+  const held = (document.getAnimations?.() ?? []).filter((a) => a.playState === 'running');
+  for (const a of held) a.pause();
+  return () => {
+    for (const a of held) if (a.playState === 'paused') a.play();
+  };
+}
+
 /**
- * Compares pictures of the stop `el` focused and with focus on `away`, then focuses it again. A ring may be painted on
- * the stop's parent or first child, so either is in the picture when its styles change with focus. Styles alone prove
- * nothing: a transparent outline changes them.
+ * Pictures where `owners`, the parts drawn differently focused, and the decorations mounted since `unfocused` paint,
+ * with the stop `el` focused, with focus on `away`, and focused again.
+ * The two focused pictures differing means the area moves by itself: it is pictured again with the page's animations
+ * held still, and still differing, the stop could not be compared.
  */
-async function compareWith(el: HTMLElement, away: HTMLElement, browser: Browser): Promise<Ring> {
-  await finishing(animationsOf(el));
-  const parts = [el, el.parentElement, el.firstElementChild]
-    .filter((part) => part !== null)
-    .map((part) => ({ part, look: lookOf(part), box: boxOf(part) }));
-  let ring: Ring = 'uncompared';
-  if (await moveTo(away, el)) {
-    const box = union(parts.filter(({ part, look }) => part === el || lookOf(part) !== look).map((p) => p.box));
-    const focused = await pictureWith(el, el, box, browser);
-    const unfocused = focused === null ? null : await pictureWith(away, el, box, browser);
-    if (unfocused !== null) ring = focused === unfocused ? 'bare' : 'ringed';
+async function picturesDiffer(
+  el: HTMLElement, away: HTMLElement, root: HTMLElement, owners: readonly Part[], unfocused: ReadonlySet<Element>, browser: Browser,
+): Promise<Ring> {
+  for (const hold of [false, true]) {
+    const release = hold ? holdStill() : () => {};
+    try {
+      if (!(await moveTo(el, el, root))) return 'uncompared';
+      const reaches = [...owners, ...decorations(root.querySelectorAll('*'), unfocused).map((d) => ({ el: d, pseudo: null }))].map(reachOf);
+      const box = reaches.includes(null) ? VIEWPORT() : union(reaches as Box[]);
+      const focused = await pictureWith(el, el, root, box, browser);
+      const bare = focused === null ? null : await pictureWith(away, el, root, box, browser);
+      const again = bare === null ? null : await pictureWith(el, el, root, box, browser);
+      if (again === null) return 'uncompared';
+      if (again === focused) return focused === bare ? 'bare' : 'ringed';
+    } finally {
+      release();
+    }
   }
-  await moveTo(el, el);
+  return 'uncompared';
+}
+
+/**
+ * Compares the stop `el` focused and with focus on `away`, then focuses it again. A stop is ringed only where a part
+ * that may draw its ring is drawn differently focused (or a text-free decoration mounts on focus) and the pictures of
+ * those parts differ too. A style change alone proves nothing, since a transparent outline is one, and a pixel change
+ * alone proves nothing, since selected text, an animation or a tooltip is one.
+ */
+async function compareWith(el: HTMLElement, away: HTMLElement, root: HTMLElement, browser: Browser): Promise<Ring> {
+  await finishing(root.getAnimations({ subtree: true }));
+  const parts = partsOf(el, root);
+  const lit = looksOf(parts);
+  const litElements = new Set(root.querySelectorAll('*'));
+  let ring: Ring = 'uncompared';
+  if (await moveTo(away, el, root)) {
+    const unfocused = new Set(root.querySelectorAll('*'));
+    const unlit = looksOf(parts);
+    const owners = parts.filter((_, i) => lit[i] !== null && unlit[i] !== null && lit[i] !== unlit[i]);
+    const decorated = decorations(litElements, unfocused).length > 0;
+    ring = owners.length === 0 && !decorated ? 'bare' : await picturesDiffer(el, away, root, owners, unfocused, browser);
+  }
+  await moveTo(el, el, root);
   return ring;
 }
 
-/** `compareWith` a probe beside the stop, which is inside whatever keeps focus or closes when it leaves. */
-async function compareBeside(el: HTMLElement, browser: Browser): Promise<Ring> {
-  const probe = document.createElement('span');
-  probe.tabIndex = -1;
-  // Unseen, or the probe's own ring would be in the unfocused picture.
-  Object.assign(probe.style, { position: 'fixed', width: '0', height: '0', overflow: 'hidden', opacity: '0' });
-  el.after(probe);
-  try {
-    return await compareWith(el, probe, browser);
-  } finally {
-    probe.remove();
+/**
+ * `compareWith` a probe beside the stop, which is inside whatever keeps focus or closes when it leaves. Where the stop
+ * looks the same, the probe moves out past each ancestor in turn, so an ancestor drawing a ring while focus is within
+ * it loses focus; never past `root`, so a popover stays open. It stops at a ring, or where focus is refused, the nearer
+ * verdict standing.
+ */
+async function compareBeside(el: HTMLElement, root: HTMLElement, browser: Browser): Promise<Ring> {
+  let ring: Ring = 'uncompared';
+  for (let anchor = el; ; anchor = anchor.parentElement!) {
+    const probe = document.createElement('span');
+    probe.tabIndex = -1;
+    // Unseen, or the probe's own ring would be in the unfocused picture.
+    Object.assign(probe.style, { position: 'fixed', width: '0', height: '0', overflow: 'hidden', opacity: '0' });
+    anchor.after(probe);
+    let found: Ring;
+    try {
+      found = await compareWith(el, probe, root, browser);
+    } finally {
+      probe.remove();
+    }
+    if (found === 'uncompared') return ring;
+    ring = found;
+    if (ring === 'ringed' || anchor === root || anchor.parentElement === root || !anchor.parentElement) return ring;
   }
 }
 
 /** A stop in the host is compared with focus on `start`, and beside itself where a trap keeps focus from going there. A
- * stop portaled out of it is only compared beside itself, since focus leaving a popover or menu can close it. */
-async function testRing(el: HTMLElement, host: HTMLElement, start: HTMLElement, browser: Browser): Promise<Ring> {
-  const ring = host.contains(el) ? await compareWith(el, start, browser) : 'uncompared';
-  return ring === 'uncompared' && holds(el, el) ? compareBeside(el, browser) : ring;
+ * stop portaled out of it, or met before the sweep moved focus at all, is only compared beside itself, since focus
+ * leaving a popover or menu can close it. */
+async function testRing(el: HTMLElement, host: HTMLElement, start: HTMLElement, browser: Browser, besideOnly: boolean): Promise<Ring> {
+  const root = rootOf(el, host);
+  const ring = !besideOnly && host.contains(el) ? await compareWith(el, start, root, browser) : 'uncompared';
+  return ring === 'uncompared' && holds(el, el) ? compareBeside(el, root, browser) : ring;
 }
 
+/** How many times Tab is pressed on a stop that keeps focus, as an editor committing on Tab does, before the walk ends. */
+const TAB_TRIES = 3;
+
 /**
- * Tabs through `host` from just before it, as a keyboard does, and returns a line for each element Tab reached that is
- * drawn the same focused as not, a stop the story portaled outside `host` included, and one for each that could not be
- * compared. A stop that lost focus for good while it was compared ends the walk, which a line says too. Throws when Tab
- * is still finding new stops after `max` of them, since the stops past the cap would go unchecked.
+ * Tabs through `host` as a keyboard does and returns a line for each element Tab reached that draws no ring, a stop the
+ * story portaled outside `host` included, and one for each that could not be compared. Where the story left focus on
+ * one of its stops, as a play function opening a menu does, the walk starts there; then it starts again from just
+ * before the host. A stop that lost focus for good while it was compared, or kept it through `TAB_TRIES` presses, ends
+ * its walk, which a line says too. Throws when Tab is still finding new stops after `max` of them, since the stops past
+ * the cap would go unchecked.
  */
 export async function unringed(host: HTMLElement, browser: Browser, max = 40): Promise<string[]> {
+  const left = document.activeElement;
   const start = document.createElement('button');
   start.textContent = 'start';
-  // Unseen, or its own ring would be in the unfocused picture of a stop beside it.
-  start.style.opacity = '0';
+  // Unseen, or its own ring would be in the unfocused picture of a stop beside it; fixed, so the story's layout keeps
+  // the room it had.
+  Object.assign(start.style, { position: 'fixed', left: '0', top: '0', opacity: '0' });
   host.before(start);
   // A caret blinks: a field would differ between two pictures with no ring at all.
   const still = document.createElement('style');
@@ -157,23 +274,37 @@ export async function unringed(host: HTMLElement, browser: Browser, max = 40): P
   document.head.append(still);
   const out: string[] = [];
   const reached = new Set<Element>();
-  try {
-    start.focus({ preventScroll: true });
-    for (;;) {
-      await browser.userEvent.keyboard('{Tab}');
-      const el = document.activeElement as HTMLElement | null;
-      if (!el || el === document.body || el === start || reached.has(el)) break;
+  const tab = async () => {
+    await browser.userEvent.keyboard('{Tab}');
+    return document.activeElement as HTMLElement | null;
+  };
+  /** Judges `from`, then each stop Tab reaches after it, until Tab leaves the page or comes back to a stop judged. */
+  const walk = async (from: HTMLElement | null, besideOnly: boolean) => {
+    for (let el = from; el && el !== document.body && el !== start && !reached.has(el); ) {
       if (reached.size === max) throw new Error(`unringed: Tab reached more than ${max} stops; the rest go unchecked unless max is raised`);
       reached.add(el);
       const name = shown(el);
-      const ring = await testRing(el, host, start, browser);
+      const ring = await testRing(el, host, start, browser, besideOnly);
       if (ring === 'bare') out.push(name);
       if (ring === 'uncompared') out.push(`${name} could not be compared focused and not`);
       if (!holds(el, el)) {
         out.push(`the walk ended early: ${name} did not keep focus, so the stops after it went unchecked`);
-        break;
+        return;
       }
+      // A control may take a Tab for itself, committing an edit, and let the next one go.
+      let next = await tab();
+      for (let presses = 1; next === el && presses < TAB_TRIES; presses += 1) next = await tab();
+      if (next === el) {
+        out.push(`the walk ended early: ${name} kept focus through ${TAB_TRIES} presses of Tab, so the stops after it went unchecked`);
+        return;
+      }
+      el = next;
     }
+  };
+  try {
+    if (left instanceof HTMLElement && left !== document.body && left.isConnected) await walk(left, true);
+    start.focus({ preventScroll: true });
+    await walk(await tab(), false);
   } finally {
     (document.activeElement as HTMLElement | null)?.blur();
     start.remove();
