@@ -13,6 +13,7 @@ import { getOwn } from '@weasel-js/registry';
 import { paintTextures } from '../draw/paintBind';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { PaintBindContext } from '../paintKinds';
+import { watchGenerations } from './contextGenerations';
 import { recordedArg } from './recordedArg';
 import { recordVertexState } from './recordedVertices';
 import { recordAttributes, recordUniforms } from './recordedProgramState';
@@ -242,36 +243,6 @@ function recordTextures() {
   };
 }
 
-/**
- * The context's generations: a loss ends one and the restore another, since what a lost context hands out is as
- * dead as what it held. Each handle the recorder mints is of the generation it was minted in, and one of an earlier
- * generation is dead. Each of `states` is dropped as a generation ends. Listening from the recorder's creation, it
- * hears an event before any renderer does, so `isLost` is current when a renderer's handler asks.
- */
-function watchGenerations(canvas: EventTarget, states: readonly { lose(): void }[]) {
-  let current = 0;
-  let lost = false;
-  const born = new WeakMap<object, number>();
-  for (const [event, nowLost] of [['webglcontextlost', true], ['webglcontextrestored', false]] as const) {
-    canvas.addEventListener(event, () => {
-      lost = nowLost;
-      current++;
-      for (const state of states) state.lose();
-    });
-  }
-  return {
-    mint(handle: object) { born.set(handle, current); },
-    /** Whether `value` is a handle the recorder minted in an earlier generation. One it never minted, as a test may
-     *  pass, is alive. */
-    isDead(value: unknown): boolean {
-      const generation = typeof value === 'object' && value !== null ? born.get(value) : undefined;
-      return generation !== undefined && generation !== current;
-    },
-    /** What `isContextLost()` answers: true from the loss to the restore. */
-    isLost: () => lost,
-  };
-}
-
 /** What a call given a dead handle answers, as WebGL answers it: it does nothing else. */
 const DEAD_ANSWERS: Readonly<Record<string, unknown>> = {
   getUniformLocation: null, getAttribLocation: -1,
@@ -351,8 +322,12 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         result = textures.isTexture(args[0]);
         break;
       case 'deleteProgram':
-        attributes.remove(args[0]);
+        attributes.remove(args[0], vertices.currentProgram());
         uniforms.remove(args[0]);
+        generations.kill(args[0]);
+        break;
+      case 'useProgram':
+        attributes.use();
         break;
       case 'shaderSource':
         attributes.shaderSource(args[0] as object, String(args[1]));
@@ -417,7 +392,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   };
 
   const handler = (name: string) => (...args: unknown[]) => {
-    // A call given a handle from before a loss or restore changes nothing.
+    // A call given a deleted program, or a handle from before a loss or restore, changes nothing.
     const dead = args.some(generations.isDead);
     const result = dead ? getOwn(DEAD_ANSWERS, name) : apply(name, args);
     if (calls.length === 0) vertices.clearLog();

@@ -54,6 +54,13 @@ export function recordAttributes() {
   /** The source each shader held at its last compile, which is what a link uses. */
   let compiled = new WeakMap<object, string>();
   const attached = new Map<unknown, Set<object>>();
+  /** A program deleted while current: its draws still run, so what its link fixed stays until another is used. */
+  let retired: unknown = null;
+  const drop = (program: unknown) => {
+    bindings.delete(program);
+    linked.delete(program);
+    attached.delete(program);
+  };
   return {
     createShader(shader: object, type: unknown) {
       if (type === VERTEX_SHADER) vertexShaders.add(shader);
@@ -81,16 +88,22 @@ export function recordAttributes() {
       const source = vertex && compiled.get(vertex);
       linked.set(program, (source !== undefined && linkInputs(source, bound)) || { locations: bound, spanned: null });
     },
-    remove(program: unknown) {
-      bindings.delete(program);
-      linked.delete(program);
-      attached.delete(program);
+    /** `program` is deleted while `current` is in use. */
+    remove(program: unknown, current: unknown) {
+      if (program === current) retired = program;
+      else drop(program);
+    },
+    /** `useProgram` replaces the current program. */
+    use() {
+      if (retired !== null) drop(retired);
+      retired = null;
     },
     /** A lost context's programs and shaders are gone, and what was bound, attached or linked with them. */
     lose() {
       bindings.clear();
       linked.clear();
       attached.clear();
+      retired = null;
       vertexShaders = new WeakSet();
       sources = new WeakMap();
       compiled = new WeakMap();

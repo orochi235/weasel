@@ -9,6 +9,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { createGLRecorder } from './glRecorder';
+import { recordAttributes } from './recordedProgramState';
 import { recordedDraw } from './recordedVertices';
 import { WeaselRenderer } from '../WeaselRenderer';
 
@@ -305,6 +306,20 @@ it('reports the context lost from the loss to the restore, as a renderer attachi
   expect(gl.isContextLost()).toBe(false);
 });
 
+it('holds a deleted current program’s inputs until another program is used', () => {
+  const attributes = recordAttributes();
+  const [program, shader] = [{}, {}];
+  attributes.createShader(shader, 0x8B31);
+  attributes.shaderSource(shader, 'in vec2 a_position; void main() { gl_Position = vec4(a_position, 0, 1); }');
+  attributes.compileShader(shader);
+  attributes.attach(program, shader);
+  attributes.link(program);
+  attributes.remove(program, program);
+  expect(attributes.inputs(program)).toEqual(new Set([0]));
+  attributes.use();
+  expect(attributes.inputs(program)).toBeNull();
+});
+
 describe('a link', () => {
   /** A program linked from a vertex shader of `source`, after `before` ran on it. */
   function linked(source: string, before: (gl: WebGL2RenderingContext, program: WebGLProgram) => void = () => {}) {
@@ -411,5 +426,24 @@ describe('a link', () => {
       return draw ? [draw.uploads.map((u) => u.length)] : [];
     });
     expect(given).toEqual([[6], [12]]);
+  });
+
+  it('still reads only its own inputs once its program is deleted while current', () => {
+    const { recorder, gl, program } = linked('#version 300 es\nin vec2 a_position;\nvoid main() { vec2 p = a_position; }');
+    for (const [index, value] of [[0, 1], [1, 2]]) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.vertexAttribPointer(index, 2, gl.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(index);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([value, value]), gl.STREAM_DRAW);
+    }
+    gl.useProgram(program);
+    gl.deleteProgram(program);
+    expect(gl.getParameter(gl.CURRENT_PROGRAM)).toBe(program);
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(-1);
+    gl.drawArrays(gl.POINTS, 0, 1);
+    expect(recordedDraw(recorder.calls.at(-1)!)?.uploads).toEqual([new Float32Array([1, 1])]);
+    gl.useProgram(null);
+    gl.useProgram(program);
+    expect(gl.getParameter(gl.CURRENT_PROGRAM), 'a deleted program is not used again').toBeNull();
   });
 });
