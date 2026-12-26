@@ -83,3 +83,19 @@ it("lets a held finger's tap through after another finger's carry ends", () => {
   fireEvent(cell('Note'), new PointerEvent('click', { bubbles: true, cancelable: true, pointerId: 1 }));
   expect(ingest).toHaveBeenCalledTimes(1);
 });
+
+it('stops watching for the release of a canceled carry when the palette unmounts', () => {
+  const { press, move, release } = palette();
+  press('Note', 1);
+  move(1, 200);
+  fireEvent.blur(window);
+  cleanup();
+  // Were the watcher still open, this release would arm a swallow and eat the next click anywhere.
+  release(1, 10);
+  const other = document.body.appendChild(document.createElement('button'));
+  const heard = vi.fn();
+  other.addEventListener('click', heard);
+  fireEvent(other, new PointerEvent('click', { bubbles: true, cancelable: true, pointerId: 1 }));
+  expect(heard).toHaveBeenCalledTimes(1);
+  other.remove();
+});

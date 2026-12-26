@@ -3,7 +3,7 @@ import {
   DRAG_THRESHOLD_PX, isPrimaryPress, pastDragThreshold, startCarry, type Carry, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { isApplePlatform } from '@weasel-js/gestures';
-import { openPointerSession, swallowNextClick } from '@weasel-js/routing';
+import { openPointerSession, swallowNextClick, type PointerSession } from '@weasel-js/routing';
 import {
   EMPTY_TYPEAHEAD, rowKey, typeaheadSearching, typeaheadStep, type RowKeysShape,
 } from '@weasel-js/ui-input';
@@ -46,8 +46,9 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
     else next.delete(pointerId);
     return next;
   });
-  // A carry that outlived the palette would still drop its stencil, so unmounting cancels any still open.
-  const live = useRef(new Set<Carry>());
+  // A carry that outlived the palette would still drop its stencil, and a release watcher would keep the row it
+  // watches, so unmounting cancels every one still open.
+  const live = useRef(new Set<Carry | PointerSession>());
   useEffect(() => {
     const open = live.current;
     return () => {
@@ -114,10 +115,14 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
         done();
         // Both leave the pointer down, and its release over the row would still click it.
         if (reason === 'escape' || reason === 'blur') {
-          openPointerSession(
-            from, e, { onEnd: () => swallowNextClick(window, { pointerId: pointer }) },
-            { capture: false, escape: false, blur: false },
-          );
+          const watch: PointerSession = openPointerSession(from, e, {
+            onEnd: () => {
+              live.current.delete(watch);
+              swallowNextClick(window, { pointerId: pointer });
+            },
+            onCancel: () => live.current.delete(watch),
+          }, { capture: false, escape: false, blur: false });
+          live.current.add(watch);
         }
       },
     }, { slop: DRAG_THRESHOLD_PX });
