@@ -255,7 +255,7 @@ function StoatEditor() {
         <ResizeHandle
           className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
         />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.width}px` } as CSSProperties}>
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.outer}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
             <div aria-label="Overview" role="group">
