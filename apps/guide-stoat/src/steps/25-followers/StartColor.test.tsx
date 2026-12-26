@@ -120,3 +120,15 @@ it('is disabled while the box is locked', () => {
   scene.setLocked(START, true);
   expect(mount(scene).thumb().getAttribute('aria-disabled')).toBe('true');
 });
+
+it('moves the thumb, and says the swatch, with the drag, and returns to the stored swatch on Escape', () => {
+  const scene = sceneWith({ paint: { color: BOX_COLORS[0] } });
+  const slider = mount(scene);
+  slider.drag(0, 80);
+  expect(slider.thumb().getAttribute('aria-valuenow')).toBe('2');
+  expect(slider.thumb().getAttribute('aria-valuetext')).toBe(BOX_COLORS[2]);
+  expect(fillOf(scene)).toEqual({ color: BOX_COLORS[0] });
+  slider.escape();
+  expect(slider.thumb().getAttribute('aria-valuenow')).toBe('0');
+  expect(slider.thumb().getAttribute('aria-valuetext')).toBe(BOX_COLORS[0]);
+});
