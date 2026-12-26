@@ -129,10 +129,8 @@ export interface Stacks {
 
 /** What {@link History.serialize} takes. */
 export interface SerializeOptions {
-  /** Keep the `sessionOnly` ops that have a `name`, each saved as any other op is, for a history put back in the same
-   *  session beside what those ops wrote, such as a replay's put-back restoring the guides too. A nameless one is
-   *  still left out, cutting nothing. Default false, as a saved document wants: a reload has none of what they
-   *  change. */
+  /** Keep the named `sessionOnly` ops, saved as any other op, for a history put back in this session beside what they
+   *  wrote. A nameless one is still left out. Default false, as a saved document wants. */
   keepSessionOnly?: boolean;
 }
 
@@ -243,9 +241,9 @@ function opToSerial(op: Op): SerializedOp | null {
 }
 
 /** Each op of `ops` a snapshot saves in its wire form, or `null` when one can't be serialized. */
-function opsToSerial(
-  ops: readonly Op[], e: Entry, half: 'forwardOp' | 'baseOp', logger: HistoryLogger, leftOut: (op: Op) => boolean,
-): SerializedOp[] | null {
+type LeftOut = (op: Op) => boolean;
+
+function opsToSerial(ops: readonly Op[], e: Entry, half: 'forwardOp' | 'baseOp', logger: HistoryLogger, leftOut: LeftOut): SerializedOp[] | null {
   const out: SerializedOp[] = [];
   for (const op of ops) {
     if (leftOut(op)) continue;

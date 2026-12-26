@@ -26,7 +26,7 @@ function target(): RecordingTarget {
     leaveMode: () => {},
     enterMode: () => true,
     modeHoldsEdits: () => false,
-    pairHistory: () => null,
+    pairHistory: () => ({}),
     restoreHistory: () => {},
     holdSave: () => () => {},
     returnTool: () => undefined,

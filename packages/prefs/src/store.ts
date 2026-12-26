@@ -1,5 +1,6 @@
 import { createChangeBatch, createKeyedEmitter, deepEqual, getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
+import { changesBetween, holdsOver } from './hold';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
 import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
@@ -212,17 +213,11 @@ export function createPrefsStore<S extends PrefGroup>(
   };
   // While a hold reads its own copy, storage's changes reach the leaves only when it lets go.
   const stopCache = cache.subscribe((changes) => { if (cache === persistent) heard(changes); });
-  /** The hold in force: its copy of the records, and what stops hearing it. */
-  let holding: { copy: OwnedRecordCache; off: () => void } | null = null;
-  /** Read `next` in place of the records read now, telling of every leaf whose record differs between the two. */
-  const swap = (next: OwnedRecordCache): void => {
+  const holds = holdsOver(persistent, heard, (next) => {
     const was = cache;
     cache = next;
-    const names = new Set([...was.entries().map(([n]) => n), ...next.entries().map(([n]) => n)]);
-    const changes = [...names].filter((n) => !next.sameStored(was.get(n), next.get(n)))
-      .map((name): RecordChange => ({ name, value: next.get(name), origin: 'local' }));
-    heard(changes);
-  };
+    heard(changesBetween(was, next));
+  });
 
   let closed = false;
   let warned = false;
@@ -298,26 +293,15 @@ export function createPrefsStore<S extends PrefGroup>(
     },
     hold: (values) => {
       if (closed) return () => {};
-      holding?.off();
-      const copy = persistent.detached();
-      const mine = { copy, off: copy.subscribe(heard) };
-      holding = mine;
-      telling.batch(() => {
-        swap(copy);
+      return holds.hold((take) => telling.batch(() => {
+        take();
         for (const [path, value] of Object.entries(values)) if (leaves.has(path)) writes.set(path as never, value as never);
-      });
-      return () => {
-        if (holding !== mine) return;
-        mine.off();
-        holding = null;
-        if (!closed) swap(persistent);
-      };
+      }), () => closed);
     },
     close: () => {
       if (closing) return closing;
       closed = true;
-      holding?.off();
-      holding = null;
+      holds.drop();
       stopCache();
       telling.close();
       cache = persistent.detached();
