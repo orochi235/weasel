@@ -113,6 +113,17 @@ describe('IsoTile', () => {
     expect(click).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves a click on a control inside a shadow root among its children to that control', () => {
+    const click = vi.fn();
+    const g = draw({ title: 'd1', onClick: click, children: <foreignObject><div data-host="" /></foreignObject> });
+    const shadow = g.querySelector('[data-host]')!.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<button>in</button><span>plain</span>';
+    fireEvent.click(shadow.querySelector('button')!);
+    expect(click).not.toHaveBeenCalled();
+    fireEvent.click(shadow.querySelector('span')!);
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
   it('draws its children after the faces', () => {
     const g = render(<svg><IsoTile {...BOX}><circle data-testid="dot" r={1} /></IsoTile></svg>).container.querySelector('g')!;
     expect(g.lastElementChild?.tagName).toBe('circle');

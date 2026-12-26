@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
-import { isInControlWithin } from '@weasel-js/gestures';
+import { isInControlWithin, pressedElementOf } from '@weasel-js/gestures';
 import { sideFaceOf, topFaceOf } from './isoGeometry';
 import { usableText } from './usableText';
 import s from './IsoTile.module.css';
@@ -72,7 +72,8 @@ export function IsoTile({
   const { root, enter, leave, gain, lose } = useHeld(onClick !== undefined, { onPointerEnter, onPointerLeave, onFocus, onBlur });
   const className = [s.tile, tone, onClick ? s.pickable : ''].filter(Boolean).join(' ');
   const click = onClick && ((e: MouseEvent) => {
-    if (!isInControlWithin(e.target, e.currentTarget)) onClick();
+    // The element pressed, not `target`, which names the shadow host of a control inside a shadow root.
+    if (!isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) onClick();
   });
   const press = onClick && ((e: KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
