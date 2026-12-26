@@ -251,11 +251,14 @@ function livePlane(
         return p ? deriveParallaxView(camera, p) : camera;
       },
     },
-    plane: { value: map },
+    // Where the scene gives neither plane a `parallax`, a plane the view handed in already answers (an enclosing
+    // seam's, or a host's), as it did unwrapped.
+    plane: { value: (): PlaneMap | null => (parallax() ? map() : viewApi.plane?.() ?? IDENTITY) },
     planeOf: {
       value: (id: string): PlaneMap | null => {
         const edited = parallax();
         const own = parallaxOf(id);
+        if (!edited && !own) return viewApi.planeOf?.(id) ?? null;
         const camera = viewApi.get();
         return planeToPlane(edited ? planeMap(camera, edited) : null, own ? planeMap(camera, own) : null);
       },
