@@ -76,4 +76,15 @@ describe('pairRuns', () => {
     const mutual = [['a', leaf('A', { with: 'b' })], ['b', leaf('B', { with: ['a', 'c'] })], ['c', leaf('C')]] as const;
     expect(pairRuns(mutual, own)).toEqual([{ items: [...mutual], pair: { key: 'a', label: 'A' } }]);
   });
+
+  it('joins a partner neighboring the row whichever of its leaves names it, while another is still to come', () => {
+    const [a, b, c, d] = [
+      ['a', leaf('A', { with: ['b', 'c'] })], ['b', leaf('B', { with: 'd' })], ['c', leaf('C')], ['d', leaf('D')],
+    ] as const;
+    const pair = { key: 'a', label: 'A' };
+    expect(pairRuns([a, b, d, c], own)).toEqual([{ items: [a, b, d, c], pair }]);
+    const w = ['w', leaf('W')] as const;
+    expect(pairRuns([a, b, d, w, c], own)).toEqual([{ items: [a, b, d], pair }, { items: [w] }, { items: [c] }]);
+    expect(pairRuns([a, c, b, d], own).map((run) => run.items)).toEqual([[a], [c], [b, d]]);
+  });
 });
