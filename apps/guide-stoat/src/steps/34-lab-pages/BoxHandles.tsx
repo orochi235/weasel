@@ -34,9 +34,11 @@ function same(a: unknown, b: unknown): boolean {
   return [...keys].every((key) => same((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]));
 }
 
-/** Whether the trial still holds what the drags wrote, under the config their step began with. */
-const holds = ({ step }: Drags, state: RouteState, config?: RoutingConfig) =>
-  step === null || (same(state, step.wrote) && (config === undefined || same(config, step.config)));
+/** Whether the trial still holds what the drags wrote, under the config their step began with: either, where only one
+ *  is given. */
+const holds = ({ step }: Drags, state?: RouteState, config?: RoutingConfig) =>
+  step === null
+  || ((state === undefined || same(state, step.wrote)) && (config === undefined || same(config, step.config)));
 
 /** Ends every drag in progress, as something else has changed the trial under them: the next press starts clean. */
 function endAll(drags: Drags) {
@@ -108,11 +110,13 @@ function BoxHandle({ ctx, which, drags }: { ctx: Ctx; which: Which; drags: RefOb
           // Ended by another edit, the drag leaves that edit standing and writes nothing.
           if (over()) return;
           const d = drags.current;
+          // A settings write since the last render shows only in the config; each write checks the boxes itself, against
+          // the stored state, which a draft just made here is already in and the last render's is not.
+          if (!holds(d, undefined, latest.current.ctx.config)) return endAll(d);
           live.delete(which);
           if (how === 'cancel') last = start;
           else if (why === 'release' && release?.moved) draft(release.at);
           if (over() || d.step === null) return;
-          if (!holds(d, latest.current.ctx.state, latest.current.ctx.config)) return endAll(d);
           // Each move is a draft, and the last drag to end settles them all into one step. Settled where they
           // began, they record no step at all.
           const { draftState, setState } = latest.current.ctx;
