@@ -83,3 +83,9 @@ it.each<[string, Mods]>([
   expect(entries()).toEqual(before);
   expect(warn.mock.calls.flat().filter((text) => String(text).includes('exclusive claim'))).toEqual([]);
 });
+
+it('finds the connection handle up when the box it asks for is selected already', async () => {
+  const { showHandle } = await atHome();
+  await showHandle('Start', START_HANDLE);
+  await showHandle('Start', START_HANDLE);
+});
