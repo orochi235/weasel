@@ -3562,9 +3562,12 @@ Calls the lanes made without a ruling:
   Import restore both, locking after the nodes are added (2026-11-12).
 - `nodeSpecsFromSnapshot`'s new `systemLayers` builds the specs into a scene of those layers to prove they load,
   so draw and chart build one scene more at boot (2026-11-12).
-- Cmd+V of a weasel copy steps on from that canvas's last paste of the same payload, as the Paste button does,
-  remembered per paste adapter (2026-11-20, audit round 47). Copying the same unchanged nodes again keeps stepping,
-  since the handler cannot see a copy made in another canvas. Open: Cmd+V still lands at the adapter's offset where
+- Cmd+V of a weasel copy and `useClipboardOps`'s paste share one run of pastes per document (the adapter's
+  `pasteRunOwner`, a scene adapter's scene) and copy, named by its nodes' wire JSON, so each steps on from the last
+  whichever way it came in, through any canvas over the scene; a copy through `useClipboardOps` starts it over
+  (2026-12-26, the ruling's direction, scour fix 1976, replacing the 2026-11-20 per-adapter run). A copy whose
+  `produceFlavors` writes the payload with another replacer than `jsonReplacer` gets a run of its own on each path.
+  Open: Cmd+V still lands at the adapter's offset where
   the Paste button lands at the pointer by default.
 
 ## Audit round eighteen (2026-11-12): a lab's trials

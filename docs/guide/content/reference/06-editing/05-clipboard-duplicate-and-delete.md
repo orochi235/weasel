@@ -154,7 +154,9 @@ A paste builds its batch with the shared paste recipe, the same one the weasel-J
 paste from memory and one from the system clipboard are indistinguishable in history:
 
 1. The offset is one more `adapter.getPasteOffset(snapshot)` step (`{ dx: 0, dy: 0 }` without one) than the
-   last paste of this copy that made something. A paste with no point after one with a point gets that point plus
+   last paste of this copy into the document that made something, through this hook or Cmd+V. The run is held for
+   the adapter's `pasteRunOwner` (a scene adapter's is its scene), so every adapter over one scene shares it, and
+   it names the copy by its content: its nodes as the kit's wire format writes them, with `jsonReplacer`. A paste with no point after one with a point gets that point plus
    the steps since as its `dropPoint`.
 2. `adapter.commitPaste(snapshot, offset, ctx)` makes the nodes, `ctx` carrying `dropPoint` when there is one and
    `onOmit` when someone listens. An adapter with no `commitPaste`, or one that makes nothing, ends the paste.
@@ -163,7 +165,7 @@ paste from memory and one from the system clipboard are indistinguishable in his
 4. The copy is held unchanged for the next paste, and the run of steps advances. Nothing is read back from what
    the paste made, so an adapter over React state that has not flushed the insert pastes the same, and an edit
    to the pasted nodes or a node a paste left out does not change what the next paste makes. A new copy starts
-   the run over.
+   the run over, for Cmd+V's pastes of it too.
 
 ## Copy and paste over a scene
 
@@ -266,8 +268,9 @@ declines that copy's SVG flavor, so it is not pasted twice ([§5.20](../05-input
 The handler path is [§5.20](../05-input/20-content-arriving.md)'s; what it shares with this page:
 
 - **It builds the same batch** as `useClipboardOps`, labeled `'Paste'`, and makes the new nodes the operands.
-- **A run of Cmd/Ctrl+V steps on.** Per adapter, the handler remembers the last wire text it pasted and how far
-  its run of pastes has stepped; pasting the same text again pastes it one `getPasteOffset` further on. A paste
+- **A run of Cmd/Ctrl+V steps on, from the Paste command's pastes too.** It reads and advances the same run
+  `useClipboardOps` does, the document's, naming the copy by its nodes, so pasting the same copy again, plain or
+  carried in an SVG, through any canvas over the scene, pastes it one `getPasteOffset` further on. A paste
   arrives with no point, so it lands by offset; a drop lands at its point and neither reads nor moves the run, so
   a paste after it steps on from the last paste.
 - **`<SceneCanvas ingestion={{ clipboard }}>`** gives the handler its `reviver`, its `onOmitted` and `onPaste`, and
