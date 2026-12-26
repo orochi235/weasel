@@ -104,6 +104,17 @@ describe('resampleBuffer', () => {
     }
   });
 
+  it('keeps a tone at 93.75% of the lower Nyquist at its level, inside the flat 95%', () => {
+    const ctx = createFakeAudioContext();
+    ctx.sampleRate = 16000;
+    // 7.5 kHz of 16 kHz's 8 kHz Nyquist: past where the transition used to start (about 91.4%).
+    const kept = resampleBuffer(ctx as never, bufferOf(ctx, 48000, 9600, (i) => Math.sin((2 * Math.PI * 7500 * i) / 48000)) as never)
+      .getChannelData(0);
+    for (let n = 300; n < kept.length - 300; n += 29) {
+      expect(kept[n] / 3).toBeCloseTo(Math.sin((2 * Math.PI * 7500 * n) / 16000), 2);
+    }
+  });
+
   it('makes no image just above the source Nyquist when it upsamples', () => {
     const ctx = createFakeAudioContext();
     // 21.83 kHz at 44.1 kHz would image at 44.1 - 21.83 = 22.27 kHz, under 48 kHz's Nyquist.
