@@ -72,19 +72,20 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
   // Bumped by a refused `admit`, so the states read again with nothing in the registry changed.
   const [stamp, bumpStamp] = useReducer((n: number) => n + 1, 0);
 
-  // Keyed by the entry itself: two entries can share an `ActionItem.key` (see `paletteRowKey`).
-  const enabledByItem = useMemo<ReadonlyMap<ActionItem, ActionEnabledResult>>(() => {
+  // Keyed by `paletteRowKey`: two entries can share an `ActionItem.key`. A string, so an equal entry another read of
+  // the registry built finds its state too.
+  const enabledByRow = useMemo<ReadonlyMap<string, ActionEnabledResult>>(() => {
     void stamp;
-    const m = new Map<ActionItem, ActionEnabledResult>();
-    for (const item of allItems) m.set(item, enabledNow(item, registry, depReg));
+    const m = new Map<string, ActionEnabledResult>();
+    for (const item of allItems) m.set(paletteRowKey(item), enabledNow(item, registry, depReg));
     return m;
   }, [allItems, registry, depReg, stamp]);
 
   const { filtered, tags } = useMemo(() => {
-    const byTag = new Map<ActionItem, string>();
+    const byTag = new Map<string, string>();
     const kept = allItems.filter((i) => {
       const hit = matchActionItem(i, query);
-      if (hit?.by === 'tag') byTag.set(i, hit.tag);
+      if (hit?.by === 'tag') byTag.set(paletteRowKey(i), hit.tag);
       return hit !== null;
     });
     return { filtered: kept, tags: byTag };
@@ -93,13 +94,13 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
   return {
     registry,
     filtered,
-    enabledOf: (item) => enabledByItem.get(item) ?? ENABLED,
+    enabledOf: (item) => enabledByRow.get(paletteRowKey(item)) ?? ENABLED,
     admit: (item) => {
       const now = enabledNow(item, registry, depReg);
       if (!now.enabled) bumpStamp();
       return now;
     },
-    tagOf: (item) => tags.get(item),
+    tagOf: (item) => tags.get(paletteRowKey(item)),
   };
 }
 
