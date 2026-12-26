@@ -1,7 +1,7 @@
 import type { Contribution, ToolsApi } from '@weasel-js/core';
 import { useLatest } from '@weasel-js/react';
 import { getOwn } from '@weasel-js/registry';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RenderContext } from '../instrument/types';
 
 /** The two halves of the trial a scene's tool slot follows. */
@@ -23,7 +23,8 @@ export type TrialToolSlot = Pick<RenderContext['trial'], 'activeToolId' | 'setAc
  * `defaultActiveTool`, else Select when it has one), and writing those back
  * would undo what the slot says. Once settled, a move from no tool to one is a
  * pick like any other. A tool the slot names that the canvas registers later is
- * pushed to it then. The keys reported are withdrawn as the canvas unmounts.
+ * pushed to it then. The keys are reported as this canvas's own, and withdrawn as it unmounts, which leaves another
+ * canvas's report in place.
  *
  * Returns the `onToolsCreated` to hand the `<SceneCanvas>`, chained to the one
  * the caller passes.
@@ -41,7 +42,9 @@ export function useSceneToolSlot(
   // The slot's tool when the canvas last reported holding it in its registry.
   const held = useRef<string | null>(null);
   const latest = useLatest(slot);
-  useEffect(() => () => latest.current.setToolShortcuts?.(undefined), [latest]);
+  // This canvas's own report, so withdrawing it leaves another canvas's in place.
+  const [owner] = useState(() => ({}));
+  useEffect(() => () => latest.current.setToolShortcuts?.(undefined, owner), [latest, owner]);
 
   const reported = (next: ToolsApi, presetEntries: readonly Contribution[] = []): void => {
     tools.current = next;
@@ -51,6 +54,7 @@ export function useSceneToolSlot(
       Object.fromEntries(
         Object.keys(next.registry).map((id) => [id, getOwn(next.shortcuts, id) ?? []]),
       ),
+      owner,
     );
     const before = sceneSaw.current;
     // A later report is stale once the tool moved past it, and the report of the move follows. The first has no

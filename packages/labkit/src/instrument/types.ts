@@ -62,11 +62,14 @@ export interface RenderContext<TS = unknown, TC = unknown> {
      *  own input changes tool, as a weasel scene's hotkeys do. */
     setActiveTool: (id: string) => void;
     /** Reports the keys that activate each of the instrument's tools now, every tool it holds named, a keyless one
-     *  with none: the trial's rail then shows these in place of each `TrialTool.shortcut`. `TrialSceneCanvas`
-     *  reports its scene's, and withdraws them with `undefined` as it unmounts, when the rail goes back to
-     *  `TrialTool.shortcut`. */
+     *  with none: the trial's rail then shows these in place of each `TrialTool.shortcut`. `undefined` withdraws
+     *  the report. Each `owner` (compared by identity; one shared owner when omitted) holds a report of its own: the
+     *  newest owner's shows, one reporting again keeps its place, and one withdrawing uncovers the report beneath,
+     *  or `TrialTool.shortcut` with none left. `TrialSceneCanvas` reports its scene's as its own owner, and
+     *  withdraws them as it unmounts. */
     setToolShortcuts: (
       shortcuts: Readonly<Record<string, readonly ShortcutInput[]>> | undefined,
+      owner?: object,
     ) => void;
     /** The canvas layers currently shown, in declaration order. labkit skips a
      *  hidden layer's `draw`, so this is the only way to know what was

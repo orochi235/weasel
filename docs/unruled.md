@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1887 (2026-12-25): labkit's scene trials
+
+- 2026-12-25 (the ruling's direction, scour fix 1887): a trial's reported tool keys are held per owner, the newest
+  owner's showing: `setToolShortcuts` takes an optional `owner`, and each `TrialSceneCanvas` reports as its own, so
+  closing one of two canvases leaves the other's keys on the rail (`labkit.scene` D39).
+
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
 - 2026-12-25 (the ruling's direction, scour fix 1836): a drag over `PrefSchemaEditor`'s live preview that opened a page

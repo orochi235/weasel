@@ -180,8 +180,9 @@ describe('useSceneToolSlot', () => {
     const slot = { activeToolId: 'select', setActiveTool: vi.fn(), setToolShortcuts };
     const { result, unmount } = renderHook(() => useSceneToolSlot(slot));
     result.current(canvas().pick('select'));
-    expect(setToolShortcuts).toHaveBeenLastCalledWith({ select: [], pen: [] });
+    expect(setToolShortcuts).toHaveBeenLastCalledWith({ select: [], pen: [] }, expect.anything());
+    const owner = setToolShortcuts.mock.calls.at(-1)?.[1];
     unmount();
-    expect(setToolShortcuts).toHaveBeenLastCalledWith(undefined);
+    expect(setToolShortcuts).toHaveBeenLastCalledWith(undefined, owner);
   });
 });
