@@ -148,7 +148,7 @@ class Painter<K, P> {
   private draw(area: K, tile: HeldTile<K, P>, weight: number, pass: number, whole = false): number {
     const { scheme, frame, now, fadeMs } = this.in_;
     tile.drawnAt = frame;
-    const a = !whole && fadeMs > 0 && tile.bornAt > this.since ? Math.min(1, Math.max(0, (now - tile.bornAt) / fadeMs)) : 1;
+    const a = !whole && fadeMs > 0 && tile.bornAt > this.since ? tileFade(tile, now, fadeMs) : 1;
     if (a < 1) this.fading = true;
     const share = weight * a;
     if (share > 0) {
@@ -180,6 +180,24 @@ class Painter<K, P> {
       if (t !== undefined && (i < levels || cache.isFloor(t.id))) return t;
     }
   }
+}
+
+/** How far `tile` has faded in by `now`, 0 to 1, under a fade time of `fadeMs`: one changed since a frame drew it
+ *  partway carries on from the share it had reached. */
+function tileFade(tile: HeldTile<unknown, unknown>, now: number, fadeMs: number): number {
+  let f = tile.fade;
+  if (f === undefined) {
+    if (now - tile.bornAt >= fadeMs) return 1;
+    f = tile.fade = { start: tile.bornAt, ms: fadeMs };
+  } else if (f.ms !== fadeMs) {
+    const mix = clamp01((now - f.start) / f.ms);
+    f = tile.fade = { start: now - mix * fadeMs, ms: fadeMs };
+  }
+  return clamp01((now - f.start) / f.ms);
+}
+
+function clamp01(v: number): number {
+  return Math.min(1, Math.max(0, v));
 }
 
 /** Where `inner`'s extent lies in `outer`'s, as fractions of `outer`'s: `[min…, max…]`. */

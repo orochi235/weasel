@@ -20,6 +20,9 @@ export interface HeldTile<K, P> {
   bornAt: number;
   /** The last frame an edit marked it stale in. */
   dirtiedAt: number;
+  /** Its own fade, once a frame drew it partway in: begun at `start` (on the frame clock) to last `ms`. A change
+   *  of fade time moves `start` so the fade carries on from where it stood; `bornAt` stays its arrival. */
+  fade?: { readonly start: number; readonly ms: number };
 }
 
 /** How a cache sizes and frees payloads, and how far it may grow. */
@@ -99,6 +102,7 @@ export class TileCache<K, P> {
     const tile: HeldTile<K, P> = {
       key, id, payload, bytes, stale: dirtiedAt >= 0, drawnAt: frame - 1, bornAt: was ? was.bornAt : now, dirtiedAt,
     };
+    if (was?.fade) tile.fade = was.fade;
     this.held.set(id, tile);
     this.total += bytes - (was?.bytes ?? 0);
     if (was && was.payload !== payload) this.opts.release(was.payload);
