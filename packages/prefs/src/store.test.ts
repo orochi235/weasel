@@ -2,7 +2,7 @@ import { createMemoryAdapter, createRecordCache, localStorageAdapter } from '@we
 import { recordValue } from './stamp';
 import { describe, expect, it, vi } from 'vitest';
 import { type PrefGroup, type PrefLeaf, VERSION_RECORD } from '@weasel-js/prefs-schema';
-import { createPrefsStore, type PrefChange } from './store';
+import { createPrefsStore, type PrefChange, type PrefsStore } from './store';
 
 const SCHEMA = {
   name: 'Test',
@@ -187,6 +187,20 @@ describe('createPrefsStore', () => {
     expect(later).not.toHaveBeenCalled();
     unsubscribe();
     await store.close();
+  });
+
+  it('closes once when its storage closes it again while it sends', async () => {
+    const memory = createMemoryAdapter();
+    let store: PrefsStore<typeof SCHEMA> | undefined;
+    let inner: Promise<boolean> | undefined;
+    const storage = { ...memory, set: (key: string, value: unknown) => { inner = store?.close(); return memory.set(key, value); } };
+    const onClose = vi.fn();
+    store = createPrefsStore(SCHEMA, createRecordCache({ storage, prefix: 'p.' }), undefined, onClose);
+    store.set('name', 'sent');
+    const outer = store.close();
+    expect(await outer).toBe(true);
+    expect(inner).toBe(outer);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('stops hearing the cache after close', async () => {

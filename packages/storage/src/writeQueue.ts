@@ -1,6 +1,6 @@
-import { after } from '@weasel-js/registry';
 import { isStorageAbsent } from './absent';
 import { createRetryTimer } from './backoff';
+import { createSendTimer } from './sendTimer';
 import type { StorageAdapter } from './types';
 
 /** What the queue holds for a record to delete. */
@@ -20,7 +20,7 @@ export interface WriteQueueOptions {
   stopped(): boolean;
   /** Called when the last write to `name` on its way to storage has landed or failed. */
   settled?(name: string): void;
-  /** Called after a flush, or a batch, leaves nothing queued or on its way. */
+  /** Called after a flush, a batch, or a discard leaves nothing queued or on its way. */
   drained?(): void;
 }
 
@@ -77,22 +77,14 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   const stopRetrying = backoff.stop;
   const batches = createBatches(tellDrained);
   const timer = createSendTimer(debounceMs, maxWaitMs, () => sendNext());
-  let followUp: Attempt | null = null;
+  const followUp = createFollowUp(batches, (attempt) => sendNow(attempt));
   const closingSend = createHeldSend(batches);
 
   /** Send what is queued once nothing is on its way: a rejected write is back in the queue by then, so a newer write
-   *  to its record stands. Every call made while a batch is out shares the one follow-up. */
+   *  to its record stands. */
   function sendNext(): Attempt {
     timer.stop();
-    if (!batches.busy()) return sendNow();
-    if (followUp) return followUp;
-    const attempt: Attempt = { ended: false };
-    followUp = attempt;
-    batches.whenIdle(() => {
-      followUp = null;
-      sendNow(attempt);
-    });
-    return attempt;
+    return batches.busy() ? followUp() : sendNow();
   }
 
   function tellDrained(): void {
@@ -183,6 +175,7 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
       queued.clear();
       timer.stop();
       stopRetrying();
+      queueMicrotask(tellDrained);
     },
   };
 }
@@ -202,6 +195,21 @@ function createLoss(): { lose(): void; answered(answer: Promise<boolean>): Promi
       const lostBefore = lost;
       return (await answer) && !lostBefore;
     },
+  };
+}
+
+/** The one send waiting for the batch on its way to end, which every call made meanwhile shares. */
+function createFollowUp(batches: { whenIdle(start: () => void): void }, send: (attempt: Attempt) => void): () => Attempt {
+  let waiting: Attempt | null = null;
+  return () => {
+    if (waiting) return waiting;
+    const attempt: Attempt = { ended: false };
+    waiting = attempt;
+    batches.whenIdle(() => {
+      waiting = null;
+      send(attempt);
+    });
+    return attempt;
   };
 }
 
@@ -335,25 +343,6 @@ function createAnswers({ inFlight }: WriteState) {
         waiters.add(waiter);
         checkOne(waiter);
       }),
-  };
-}
-
-function createSendTimer(debounceMs: number, maxWaitMs: number, send: () => void) {
-  let cancel: (() => void) | undefined;
-  let firstQueuedAt: number | undefined;
-  return {
-    schedule: () => {
-      const now = Date.now();
-      firstQueuedAt ??= now;
-      cancel?.();
-      const wait = Math.max(0, Math.min(debounceMs, firstQueuedAt + maxWaitMs - now));
-      cancel = after(wait, send);
-    },
-    stop: () => {
-      cancel?.();
-      cancel = undefined;
-      firstQueuedAt = undefined;
-    },
   };
 }
 

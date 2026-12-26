@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { prefDecodedValue, prefLeafAt, prefValueOrDefault, type PrefAtPath, type PrefGroup, type PrefLeaf, type PrefPath, type PrefValueAt } from '@weasel-js/prefs-schema';
 import { prefIsClearable } from '@weasel-js/prefs-schema/internal';
+import { emptyMemberOf } from './leafRecord';
 import type { PrefsStore } from './store';
 
 /** The paths of `S` whose leaf holds a `V`. */
@@ -34,7 +35,8 @@ export interface PrefToggleBinding {
 }
 
 /** A choice leaf's props for a pick-one control: spread onto a `SegmentedBar`, a `RadioGroup` or a
- *  `CycleButton`. A `null` value means no selection. Deselecting clears a clearable leaf. */
+ *  `CycleButton`. A `null` value means no selection. Deselecting clears a clearable leaf, a
+ *  scoped one for the option its selectors are at alone. */
 export interface PrefChoiceBinding<V> {
   value: V;
   onChange(next: NonNullable<V>): void;
@@ -59,6 +61,10 @@ function storedFor(leaf: PrefLeaf | undefined, value: unknown): unknown {
   const encoding = (leaf as { encoding?: { write: (value: unknown, siblings: undefined) => unknown } } | undefined)?.encoding;
   return encoding ? encoding.write(value, undefined) : value;
 }
+
+/** What clears `leaf` under the selection shown: a scoped one is held empty there, since taking its value away would
+ *  show what is shared or proposed instead. */
+const clearedFor = (leaf: PrefLeaf): unknown => (leaf.scopes?.length ? emptyMemberOf(leaf) : undefined);
 
 /** Binds an on/off control to a boolean leaf of `store`, so its setting outlives a reload:
  *  `<Checkbox {...usePrefToggle(store, 'view.collapse')}>Collapse</Checkbox>`. */
@@ -87,7 +93,7 @@ export function usePrefChoice<S extends PrefGroup, P extends PrefControlPath<S, 
     (next: Value | null) => {
       const leaf = prefLeafAt(store.schema, path);
       if (next !== null) store.set(path, storedFor(leaf, next) as PrefValueAt<S, P>);
-      else if (leaf && prefIsClearable(leaf)) store.set(path, undefined as PrefValueAt<S, P>);
+      else if (leaf && prefIsClearable(leaf)) store.set(path, clearedFor(leaf) as PrefValueAt<S, P>);
     },
     [store, path],
   );

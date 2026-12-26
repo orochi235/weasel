@@ -181,6 +181,7 @@ function heldThrough(
     detached: cache.detached,
     set: (name, value) => write(() => cache.set(name, value)),
     delete: (name) => write(() => cache.delete(name)),
+    edit: (name, value, edit) => write(() => cache.edit(name, value, edit)),
     seed: (entries) => {
       if (!closed) cache.seed(entries);
     },

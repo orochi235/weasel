@@ -67,6 +67,9 @@ describe('a selector that still holds a value stored split before its scopes wer
     const weights = { mode: { light: 1 } };
     expect(store.get('style', { weights })).toBe('plain');
     expect(store.get('style', { at: {}, weights })).toBe('plain');
+    expect(store.get('pad', { weights })).toBe(1);
+    expect(store.get('pad', { weights: { ...weights, style: { plain: 1, bold: 3 } } })).toBe(1.75);
+    expect(store.get('style', { at: { style: 'bold' }, weights })).toBe('bold');
     const at = { mode: 'light' };
     store.set('pad', 9, { at });
     expect(store.get('pad', { at })).toBe(9);
@@ -100,6 +103,7 @@ describe('two selectors each split by the other', () => {
     store.set('b', { $by: 'a', $in: { light: 'dark', dark: 'light' } });
     const read = store.get('a');
     expect(store.get('a', { at: {} })).toBe(read);
+    for (const path of ['a', 'b', 'pad'] as const) expect(store.get(path, { weights: {} })).toBe(store.get(path));
     expect(store.values().a).toBe(read);
     expect(store.values({ at: {} }).a).toBe(read);
     expect(store.get('pad')).toBe(read === 'light' ? 1 : 2);

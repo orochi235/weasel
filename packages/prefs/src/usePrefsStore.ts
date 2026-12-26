@@ -94,6 +94,7 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
         undefined,
         options.migrations?.length ?? 0,
         options.blends,
+        options.migrations,
       ) as unknown as PrefsStore<PrefGroup>;
     } finally {
       // Opened by a render that may never mount, as one that throws here never does.
