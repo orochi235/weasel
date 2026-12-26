@@ -330,4 +330,24 @@ describe('hostSceneRender', () => {
     send({ type: 'sample', id: 3, point: { x: 1, y: 1 } });
     expect(seen[0]).toEqual({ dpr: 2, x: 9 });
   });
+
+  it('keeps the alphas of the scene it shows when a reset to another is refused', () => {
+    const render = vi.spyOn(WeaselRenderer.prototype, 'render');
+    const { send, frame } = host();
+    frame();
+    const plain = render.mock.calls.at(-1)![0];
+    frame({ alpha: [['a', 0.5]] });
+    const dimmed = render.mock.calls.at(-1)![0];
+    expect(dimmed).not.toEqual(plain);
+    // A nested pose the worker's composition reads as NaN: the load refuses it and keeps the scene it had.
+    const refused = {
+      version: 2, systemLayers: [{ id: 'main' }],
+      nodes: [
+        { id: 'g', kind: 'group', layer: 'main', parent: null, children: ['c'], pose: { x: 0, y: 0, width: 50, height: 50 }, data: {} },
+        { id: 'c', kind: 'mark', layer: 'main', parent: 'g', pose: { cx: 5, cy: 5, width: 2, height: 2 }, data: {} },
+      ],
+    };
+    send({ type: 'frame', id: 40, at: { time: 0 }, scene: { reset: refused as never } });
+    expect(render.mock.calls.at(-1)![0]).toEqual(dimmed);
+  });
 });

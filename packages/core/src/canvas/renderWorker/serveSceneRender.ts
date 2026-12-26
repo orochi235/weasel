@@ -112,8 +112,9 @@ function takeInputs(
   let sceneRefused = false;
   if (msg.scene) {
     const delta = msg.scene;
-    if (delta.reset) alphas.clear();
     sceneRefused = !step(() => mirror.apply(delta));
+    // Only once the reset landed: a refused one leaves the old scene showing, dimmed as it was.
+    if (delta.reset && !sceneRefused) alphas.clear();
   }
   if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!, msg.proposed));
   if (msg.scroll) step(() => mirror.setScroll(msg.scroll!));
