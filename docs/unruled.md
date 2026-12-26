@@ -9486,3 +9486,11 @@ Calls the lanes made without a ruling:
   ends, still commit. The diagram stencil dep declines the same. `createInsert3dDep` keeps its footprint and
   `minExtent`. Keeping the action's screen-space check, which refused a 3D host's valid footprints, was the
   alternative.
+- 2026-12-25 (the ruling's direction, editing.actions.insert D50): `InsertDep.layer` takes the press, in the camera's
+  world, and `inPlane` hands every `EditedLayerOf` the press (a drag's start, a click's `press` or `world`, `enabled`'s
+  `at`). Pages are found from one world: `insertSite`, `insertParent` and `takingPage` take a `planeOf` and test each
+  page where it shows seen from the point's world, its rect carried out of its layer's plane, rather than carrying the
+  point into each plane. The commit carries `InsertEnds.plane`, the camera-to-drawn-plane map, so the kit's dep finds
+  the page from the camera's world and stores a shape that lands on a layer of another plane in that plane
+  (`insertExtentInPlane`; a factory is handed the carried box). Recording the edited layer's id on the ends, which a
+  dep would have to turn into a map with a view it may not have, was the alternative.

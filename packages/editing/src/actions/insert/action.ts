@@ -9,10 +9,10 @@ import { closeInsert, commitInsert } from './commit';
 import { carryStart, nextFrame } from './frame';
 import type { InsertLiveGesture } from './live';
 import { insertParams } from './params';
-import { beginInsert } from './session';
+import { beginInsert, viewPlaneOf } from './session';
 import { insertKind, insertShape } from './shape';
 import { insertLanding } from './lands';
-import type { InsertPoint, PlaneMap } from '@weasel-js/core/engine';
+import type { InsertPoint } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
 
@@ -67,8 +67,7 @@ export const insertAction: Action = inPlane(defineAction({
       if (live) live.gesture = gesture;
       const scene = ctx.deps.scene;
       // The press's view, whose `planeOf` maps the plane the insert is drawn in into each layer's.
-      const pressView = ctx.deps.view as { planeOf?: (layer: string) => PlaneMap | null } | undefined;
-      const planeLookup = pressView?.planeOf ? (layer: string) => pressView.planeOf!(layer) : null;
+      const planeLookup = viewPlaneOf(ctx.deps.view);
 
       // The move the last frame was tried for, accepted or not, and whether one came since the press.
       let tried: InvocationCtx = ctx;
@@ -107,8 +106,9 @@ export const insertAction: Action = inPlane(defineAction({
           const parent = session.place.parent();
           // Each container makes its copies in its own plane, carried here into the one the insert is drawn in.
           const copies = scene ? copiesWithin(scene, parent, scenePaintedPoseOf(scene), planeLookup) : [];
+          const plane = session.plane();
           const lands = scene && insertLanding(
-            scene, session.dep, bounds, extras, ends, parent, poseDescriptorOf(ctx.deps.poseDescriptor),
+            scene, session.dep, bounds, extras, plane ? { ...ends, plane } : ends, parent, poseDescriptorOf(ctx.deps.poseDescriptor),
           );
           return {
             kind: 'insertPreview',

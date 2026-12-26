@@ -51,7 +51,10 @@ ops and batches [§3.12](../03-the-scene/12-changing-a-scene.md), and an image o
 All four sit in the action group `insert`, are eligible under the `shape.create` capability, and are always
 `enabled`: none needs a selection. `insert` and `place` take the snap roles (`snap.suspend`, Ctrl;
 `snap.constrain`, Shift) as modifier roles, and are wrapped with `inPlane(…, insertLayer)`, so on a layer with
-`parallax` their points are carried into the plane of the layer the `insert` dep's `layer()` names.
+`parallax` their points are carried into the plane of the layer the `insert` dep's `layer(at)` names for the press
+(in the camera's world; in a paged scene the page under it decides, each page tested where it shows from the
+camera). The commit's `ends.plane` says which plane the gesture was measured in, so a shape carried onto a page of
+another plane is stored in that page's.
 
 ## The `insert` action
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PAGE_A, pagedScene } from 'core/pages/pagedFixture';
+import { PAGE_A, PAGE_B, pagedScene } from 'core/pages/pagedFixture';
 import { createScene } from 'core/scene/scene';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
@@ -26,6 +26,15 @@ describe('insertSite', () => {
     const gone = insertSite(scene as never, { into: b, parent: a });
     expect(gone.refused).toBe(true);
     expect(insertSite(scene as never, { into: b }).refused).toBeUndefined();
+  });
+
+  it('finds the page under a point in the world its plane is seen from', () => {
+    const { scene } = pagedScene({ pasteboard: true });
+    // Pages a (0..100) and b (110..210) on a plane whose world is the camera's doubled: seen from the camera, b
+    // runs 55..105, so a camera point at 60 is over b.
+    const planeOf = () => ({ scale: { x: 2, y: 2 }, offset: { x: 0, y: 0 } });
+    expect(insertSite(scene as never, { at: { x: 60, y: 10 } }).parent).toBe(PAGE_A);
+    expect(insertSite(scene as never, { at: { x: 60, y: 10 }, planeOf }).parent).toBe(PAGE_B);
   });
 
   it('leaves it where it is with the pasteboard on', () => {

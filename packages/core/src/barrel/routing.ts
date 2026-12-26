@@ -141,6 +141,7 @@ export type {
 } from '../interactions/actions/depSchema';
 export type { RunLifecycleOptions } from '../interactions/actions/runLifecycle';
 export { insertSite, type InsertSite, type InsertSiteOptions } from '../canvas/deps/insertSite';
+export type { LayerPlaneOf } from '../canvas/deps/insertParent';
 export type { GeometryProjection, PoseChange } from '../interactions/actions/geometryProjection';
 export { PATH_GEOMETRY_PROJECTION } from '../interactions/actions/geometryProjection';
 export { refusalOf, type DropRefusal, type DropVerdict } from '../interactions/actions/dropVerdict';

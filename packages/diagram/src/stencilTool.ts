@@ -85,7 +85,8 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
   useDepSource('insert', (below): InsertDep => {
     const scene = registry.get('scene');
     const fallback = below();
-    const layer = () => optsRef.current.layer ?? fallback?.layer?.() ?? (scene ? insertLayerOf(scene) : undefined) ?? 'default';
+    const layer = (at?: { x: number; y: number }) =>
+      optsRef.current.layer ?? fallback?.layer?.(at) ?? (scene ? insertLayerOf(scene) : undefined) ?? 'default';
     const stencilOf = (kind: string): DiagramStencil | ContainerStencil | undefined => {
       const id = stencilIdOf(kind);
       if (id === null) return undefined;

@@ -5,6 +5,7 @@ import type { NodeId } from 'core/scene/types';
 import type { Op } from 'core/ops/types';
 import type { SceneBatchOptions } from 'core/scene/recorder';
 import type { CommitSelection } from './defaultCommitAdapter';
+import type { PlaneMap } from 'core/viewport/parallax';
 
 /** The style an insert is drawn with, as `extras.style` hands it to the `insert` dep. A key left out is the dep's
  *  own choice; `null` paints none of it. */
@@ -103,6 +104,10 @@ export interface InsertEnds {
    *  last-operation panel pins the one its first commit landed in. A dep that picks containers uses it in place
    *  of picking one at `site`, and declines when it is gone or no longer admits the insert. */
   parent?: string | null;
+  /** How the camera's world maps into the world the gesture was measured in, which `bounds`, the ends and `site`
+   *  are in: the plane of the layer `layer` named at the press. Absent in the camera's own world. A dep that
+   *  lands the node on a layer of another plane (a shape carried onto a page there) carries the shape into it. */
+  plane?: PlaneMap;
   /** The host's own exact reading of an end a snap put where it is
    *  (`SnapOutcome.landing`), for a host that would otherwise recover it from
    *  the point to within rounding. Absent for an end no snap placed, or one a
@@ -155,10 +160,11 @@ export interface InsertDep {
     extras: InsertExtras,
     ends?: InsertEnds,
   ): { data: unknown; pose: unknown } | null;
-  /** The scene layer `commit` puts the node on. An insert on a layer carrying
-   *  `parallax` is dragged out in that plane's world, so `bounds` arrive
-   *  there too. Omitted: the camera's world. */
-  layer?(): string;
+  /** The scene layer `commit` puts a node pressed at `at` on (the camera's
+   *  world; in a paged scene the page under it decides). An insert on a layer
+   *  carrying `parallax` is dragged out in that plane's world, so `bounds`
+   *  arrive there too. Omitted: the camera's world. */
+  layer?(at?: { x: number; y: number }): string;
 }
 
 /**

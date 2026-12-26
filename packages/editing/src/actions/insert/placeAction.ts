@@ -1,9 +1,9 @@
 import { defineAction, type Action, type ImmediateParams, type ModifierState } from '@weasel-js/routing';
 import { SNAP_ROLES, snapMods } from '@weasel-js/core/engine';
-import { inPlane, insertLayer, insertSite, minSizeOf } from '@weasel-js/core';
+import { gesturePlaneReader, inPlane, insertLayer, insertSite, minSizeOf } from '@weasel-js/core';
 import { insertKind, insertShape, placeableSize, takesMinimum } from './shape';
 import { fitRadialExtras, leastRadius, raiseRadius } from './extras';
-import { clearedSelection, restoreSelection } from './session';
+import { clearedSelection, restoreSelection, viewPlaneOf } from './session';
 import type {} from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
 
@@ -46,7 +46,7 @@ export const placeAction: Action = inPlane(defineAction({
   group: INSERT_GROUP,
   eligible: { capability: 'shape.create' },
   modifierRoles: SNAP_ROLES,
-  requires: ['insert', 'insertInto', 'canDropInto', 'operands', 'snap', 'scene'],
+  requires: ['insert', 'insertInto', 'canDropInto', 'operands', 'snap', 'scene', 'view'],
   invoker: {
     timing: 'immediate',
     run(deps, params) {
@@ -69,9 +69,10 @@ export const placeAction: Action = inPlane(defineAction({
       const prior = deps.operands ? [...deps.operands.get()] : [];
       deps.operands?.set([]);
       let committed = false;
+      const planeOf = viewPlaneOf(deps.view);
       try {
         const parent = deps.scene
-          ? insertSite(deps.scene, { at: { x, y }, into: deps.insertInto?.get(), canDropInto: deps.canDropInto }).parent
+          ? insertSite(deps.scene, { at: { x, y }, into: deps.insertInto?.get(), canDropInto: deps.canDropInto, ...(planeOf ? { planeOf } : {}) }).parent
           : null;
         const snap = deps.snap?.begin({ gesture: 'point', press: { x, y }, ...(parent === null ? {} : { parent }) });
         let out;
@@ -96,7 +97,9 @@ export const placeAction: Action = inPlane(defineAction({
         fitRadialExtras(extras, size);
         const least = min && leastRadius(extras, min);
         if (least !== null) raiseRadius(extras, least);
-        committed = dep.commit(bounds, extras, ends, clearedSelection(prior)) !== null;
+        // The click was carried into the plane of the layer under it; the dep finds where it lands from there.
+        const plane = gesturePlaneReader(deps)();
+        committed = dep.commit(bounds, extras, plane ? { ...ends, plane } : ends, clearedSelection(prior)) !== null;
       } finally {
         if (!committed) restoreSelection({ priorSelection: prior, selection: deps.operands });
       }

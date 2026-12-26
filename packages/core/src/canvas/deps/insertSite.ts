@@ -1,6 +1,6 @@
 import type { NodeId } from 'core/scene/types';
 import type { CanDropIntoDep } from 'interactions/actions/layoutDeps';
-import { insertParent } from 'canvas/deps/insertParent';
+import { insertParent, type LayerPlaneOf } from 'canvas/deps/insertParent';
 import { admitsChild } from 'interactions/actions/admitsChild';
 import { composesFrames } from 'core/scene/composeFrame';
 import { scenePoseFrame } from 'interactions/actions/poseFrame';
@@ -67,6 +67,9 @@ export interface InsertSiteOptions {
    *  one from `into` and `at`. It is still asked whether it exists and admits the insert; one that does not
    *  answers a site marked `refused`. */
   parent?: string | null;
+  /** Maps the world `at` is in into each layer's (`ViewApi.planeOf`), so a page on a parallax layer is tested
+   *  where it sits seen from there. Absent, `at` and every page share one world. */
+  planeOf?: LayerPlaneOf;
 }
 
 /**
@@ -78,12 +81,12 @@ export interface InsertSiteOptions {
  */
 export function insertSite(
   sc: AnyScene,
-  { at, into, canDropInto, descriptor = AUTO_POSE_DESCRIPTOR, parent: pinned }: InsertSiteOptions = {},
+  { at, into, canDropInto, descriptor = AUTO_POSE_DESCRIPTOR, parent: pinned, planeOf }: InsertSiteOptions = {},
 ): InsertSite {
   if (pinned != null && (sc.get(pinned as NodeId) === undefined || !admitsChild(sc, pinned as NodeId, [], canDropInto))) {
     return { ...siteIn(sc, null), refused: true };
   }
-  const site = siteIn(sc, pinned === undefined ? insertParent(sc, into, canDropInto, at) : (pinned as NodeId | null));
+  const site = siteIn(sc, pinned === undefined ? insertParent(sc, into, canDropInto, at, planeOf) : (pinned as NodeId | null));
   // The parent's page, or the page of the nearest ancestor that is one: a group on a page is on it.
   const pageId = site.parent === null || pasteboardOn(sc) ? null : pageIdOf(sc, site.parent);
   const page = pageId === null ? null : placedPage(sc, pageId);

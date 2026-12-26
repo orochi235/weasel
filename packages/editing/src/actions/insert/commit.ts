@@ -64,7 +64,9 @@ export function commitInsert(
   // The dep judges whether the shape is worth a node: a 3D host sizes its own footprint from the ends.
   const { bounds, extras, ends } = insertShape(resolved, frame, points, userRotation, session.snap.landingAt, session.place.site);
 
-  const id = session.dep.commit(bounds, extras, parent === undefined ? ends : { ...ends, parent }, clearedSelection(session.priorSelection));
+  const plane = session.plane();
+  const pinned = { ...ends, ...(plane ? { plane } : {}), ...(parent === undefined ? {} : { parent }) };
+  const id = session.dep.commit(bounds, extras, pinned, clearedSelection(session.priorSelection));
   return id !== null;
 }
 

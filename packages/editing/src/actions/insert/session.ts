@@ -1,10 +1,10 @@
 import type { BindingOptions, DragSample, InvocationCtx } from '@weasel-js/routing';
 import { operandMethods, SNAP_ANGLE_STEP, snapMods } from '@weasel-js/core/engine';
-import type { OperandsDep, InsertGestureContext, InsertBehavior, InsertPoint, InsertDep, CommitSelection } from '@weasel-js/core/engine';
+import type { OperandsDep, InsertGestureContext, InsertBehavior, InsertPoint, InsertDep, CommitSelection, PlaneMap } from '@weasel-js/core/engine';
 import { resolveParams } from '@weasel-js/routing';
 import type { InsertParams, Op, NodeId, Scene } from '@weasel-js/core';
 import { runBehaviorStart } from '@weasel-js/core';
-import { createSpanSnap, type SpanSnap, pointerStateOf, gestureReaders, type GestureReaders, insertSite } from '@weasel-js/core';
+import { createSpanSnap, type SpanSnap, pointerStateOf, gestureReaders, type GestureReaders, insertSite, type LayerPlaneOf } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
 import { insertKind } from './shape';
 
@@ -39,6 +39,8 @@ export interface InsertSession {
   readonly place: InsertPlace;
   readonly applyOps: ((ops: Op[], label: string) => void | boolean) | undefined;
   readonly selection: OperandsDep | undefined;
+  /** How the camera's world maps into the one the drag is measured in (`InsertEnds.plane`), read now. */
+  readonly plane: () => PlaneMap | null;
 }
 
 /** The point that picks an insert's container (`InsertEnds.site`), and the
@@ -129,6 +131,7 @@ export function beginInsert(
     place,
     applyOps: ctx.deps.applyOps,
     selection,
+    plane: readers.plane,
   };
   const frame: InsertFrame = {
     pointer: { x: ctx.world.x, y: ctx.world.y },
@@ -149,9 +152,11 @@ function pressStart(
 ) {
   const scene = ctx.deps.scene;
   const { insertInto, canDropInto } = ctx.deps;
+  // The press's view maps the world the drag is measured in into each layer's, so a page on another plane is found where it shows.
+  const planeOf = viewPlaneOf(ctx.deps.view);
   const place: InsertPlace = {
     site: { x: ctx.world.x, y: ctx.world.y },
-    parent: () => (scene ? insertSite(scene, { at: place.site, into: insertInto?.get(), canDropInto }).parent : null),
+    parent: () => (scene ? insertSite(scene, { at: place.site, into: insertInto?.get(), canDropInto, ...(planeOf ? { planeOf } : {}) }).parent : null),
   };
   const constrain = () => (insertKind(resolveParams(opts?.params)) === 'line' ? { step: SNAP_ANGLE_STEP } : undefined);
   const snap = createSpanSnap(ctx.deps.snap, constrain, () => {
@@ -186,4 +191,10 @@ function pressStart(
     snap.close();
     throw err;
   }
+}
+
+/** A view's `planeOf` (`ViewApi.planeOf`), bound, or null for a view with none. */
+export function viewPlaneOf(view: unknown): LayerPlaneOf | null {
+  const v = view as { planeOf?: LayerPlaneOf } | undefined;
+  return v?.planeOf ? (layer) => v.planeOf!(layer) : null;
 }

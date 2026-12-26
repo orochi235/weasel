@@ -54,3 +54,28 @@ describe('useInsertDepSource: the insertInto dep', () => {
     expect(nodeOf({ ...ends, parent: group })).toBeNull();
   });
 });
+
+describe('useInsertDepSource: an insert drawn in one parallax plane, landing on a layer of another', () => {
+  it('stores the shape in the plane of the layer it lands on', () => {
+    const scene = createScene<unknown, 'far' | 'main', RectPose>({
+      systemLayers: [{ id: 'far', parallax: { pan: 1, zoom: 0 } }, { id: 'main' }],
+    });
+    const group = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} });
+    let reg!: DepRegistry;
+    function Wire() {
+      // The camera at scale 2 sees the far plane, which does not zoom, at scale 1: its world is the camera's doubled.
+      useDepSource('view', () => ({ get: () => ({ x: 0, y: 0, scale: { x: 2, y: 2 } }) }) as never);
+      useDepSource('insertInto', () => ({ get: () => group }));
+      useInsertDepSource(scene as never, { applyOps: () => {} });
+      reg = useDepRegistry();
+      return null;
+    }
+    render(<DepRegistryProvider><Wire /></DepRegistryProvider>);
+    const dep = (reg.get as (n: string) => { build: (b: unknown, e: unknown, ends?: unknown) => { ops: Op[] } | null })('insert');
+    const plane = { scale: { x: 2, y: 2 }, offset: { x: 0, y: 0 } };
+    const built = dep.build({ x: 40, y: 40, width: 40, height: 20 }, { kind: 'rect' }, { start: { x: 40, y: 40 }, end: { x: 80, y: 60 }, plane });
+    const node = (built!.ops[0].args as { node: { parent?: string | null; pose: RectPose } }).node;
+    expect(node.parent).toBe(group);
+    expect(node.pose).toEqual({ x: 20, y: 20, width: 20, height: 10 });
+  });
+});
