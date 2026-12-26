@@ -199,8 +199,16 @@ export interface GpuProgram {
   set1i(name: string, x: number): void;
   /** `data` as `type`, all of it or `count` of its numbers from `offset`
    *  (numbers, not elements of `type`), written from the uniform's start. The range must fit in
-   *  `data` and contain whole elements, or the write throws `RangeError`. A matrix is column-major. */
+   *  `data` and contain whole elements, or the write throws `RangeError`. `type` must be the uniform's declared
+   *  element type (`uniformType`; `mat3` and `mat3x3` alike, an array or a single-member struct by its element, and a
+   *  `bool` or `bvecN` also taking the int, uint or float type of its width), or the write throws `TypeError` and
+   *  changes nothing, on both backends; where the backend cannot report the declaration, it is not checked. A
+   *  matrix is column-major. */
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void;
+  /** The element type the program declares for uniform `name`, as GLSL names it: an array's element for the array
+   *  or one of its elements, a single-member struct's member. `undefined` for a name it does not declare, or where
+   *  the backend cannot say (a WebGL stub reporting no uniforms). */
+  uniformType?(name: string): string | undefined;
   /** The only setter for samplers. `index` names an element of a sampler array. */
   setTexture(name: string, texture: GpuTexture | null, index?: number): void;
   /** Whether compilation has completed and its result is known, asked without waiting. */

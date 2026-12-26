@@ -1,4 +1,4 @@
-import { uniformWriteLength } from '../uniformTypes';
+import { checkUniformType, uniformWriteLength, type UniformDeclaration } from '../uniformTypes';
 /**
  * A linked GL program, its uniform and attribute locations cached by name. Where the context offers
  * `KHR_parallel_shader_compile` it compiles and links in the background, and the first read of a
@@ -54,6 +54,8 @@ export class GlProgram implements GpuProgram {
   private pending: Lookup[] | null = [];
   private readonly reflectUniforms: boolean;
   private linkedUniformCount = 0;
+  /** Each active uniform's declaration, by the name the link reports and an array's by its base too. */
+  private readonly declarations = new Map<string, UniformDeclaration>();
   private failure: ShaderCompileError | null = null;
 
   constructor(
@@ -277,7 +279,19 @@ export class GlProgram implements GpuProgram {
     const length = uniformWriteLength(type, data.length, offset, count);
     if (length === 0) return;
     const loc = this.at(name);
-    if (loc !== undefined) setUniformData(this.host.gl, loc, type, data, offset, length);
+    if (loc === undefined) return;
+    checkUniformType(name, type, this.declaration(name), length);
+    setUniformData(this.host.gl, loc, type, data, offset, length);
+  }
+
+  uniformType(name: string): string | undefined {
+    return this.declaration(name)?.type;
+  }
+
+  /** What the link reports for uniform `name`, or its array for an element (`u_a[2]`); none from a stub context. */
+  private declaration(name: string): UniformDeclaration | undefined {
+    this.settle();
+    return this.declarations.get(name) ?? this.declarations.get(name.replace(/\[\d+\]$/, ''));
   }
 
   /** Every 2D sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
@@ -290,11 +304,19 @@ export class GlProgram implements GpuProgram {
     if (typeof count !== 'number') return;
     this.linkedUniformCount = count;
     const types: readonly number[] = [gl.SAMPLER_2D, gl.INT_SAMPLER_2D, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_2D_SHADOW];
-    const names = this.reflectUniforms ? glUniformTypes(gl) : undefined;
+    const typeNames = glUniformTypes(gl);
+    const names = this.reflectUniforms ? typeNames : undefined;
     for (let i = 0; i < count; i++) {
       const info = gl.getActiveUniform(handle, i);
       if (!info) continue;
       if (info.name === ID_UNIFORM) this.linkedIdUniform = true;
+      const type = typeNames.get(info.type);
+      if (type !== undefined) {
+        // GL names every array, one of a single element too, by its first element.
+        const array = info.name.endsWith('[0]');
+        this.declarations.set(info.name, { type, array });
+        if (array) this.declarations.set(info.name.slice(0, -3), { type, array });
+      }
       const sampler = types.includes(info.type);
       if (!names && !sampler) continue;
       const loc = gl.getUniformLocation(handle, info.name);

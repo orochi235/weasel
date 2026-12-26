@@ -1,4 +1,5 @@
 import type { GpuUniformArray } from '../types';
+import type { UniformDeclaration } from '../uniformTypes';
 import type { WgslReflection, WgslScalar, WgslStruct, WgslType } from './wgslReflect';
 
 /** A value set by uniform name, in the shapes GLSL's `uniform*` calls take: a
@@ -19,6 +20,9 @@ export interface UniformBlock {
   /** What `name` names as the flat array `GpuProgram.array` reports, where it is an array and not one slot of
    *  one; else undefined. */
   array(name: string): GpuUniformArray | undefined;
+  /** What `name` names, as a write checks it: its element type as GLSL names it (`uniformElements`, an array's or
+   *  a single-member struct's flat element), and whether it is an array; undefined for a name not declared. */
+  declared(name: string): UniformDeclaration | undefined;
 }
 
 interface Slot {
@@ -135,6 +139,10 @@ export function createUniformBlock(reflection: WgslReflection, structName: strin
     bytes,
     size,
     has: (name) => slotOf(name) !== undefined,
+    declared(name) {
+      const t = slotOf(name)?.type;
+      return t && { type: uniformElements(t, reflection.structs).type, array: t.kind === 'array' };
+    },
     array(name) {
       const t = name.endsWith(']') ? undefined : slotOf(name)?.type;
       return t?.kind === 'array' ? uniformElements(t, reflection.structs) : undefined;

@@ -1,4 +1,4 @@
-import { uniformWriteLength } from '../uniformTypes';
+import { checkUniformType, uniformWriteLength } from '../uniformTypes';
 /**
  * A WGSL program: its module, the layout of its bind groups reflected from
  * the source, and the values set on it by name, held until set again as GL
@@ -340,14 +340,19 @@ export class WgpuProgram implements GpuProgram {
 
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void {
     const length = uniformWriteLength(type, data.length, offset, count);
-    if (length === 0) return;
-    if (offset === undefined && count === undefined) {
-      this.write(name, data);
-      return;
-    }
+    if (length === 0 || !this.lookedUpName(name)) return;
+    const at = this.resolve(name);
+    if (!at) return;
+    checkUniformType(name, type, at.slot.block.declared(at.member), length);
     const from = offset ?? 0;
-    const to = from + length;
-    this.write(name, Array.prototype.slice.call(data, from, to) as number[]);
+    const values = offset === undefined && count === undefined ? data : Array.prototype.slice.call(data, from, from + length) as number[];
+    if (at.slot.block.set(at.member, values)) at.slot.dirty = true;
+  }
+
+  /** The element type the module declares for uniform `name` (`GpuProgram.uniformType`). */
+  uniformType(name: string): string | undefined {
+    const at = this.resolve(name);
+    return at && at.slot.block.declared(at.member)?.type;
   }
 
   /** As `GlProgram.setTexture`: a bracketed name picks the element, and `index` must then be 0. A name that is no

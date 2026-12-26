@@ -4,7 +4,7 @@ import { uploadTexture } from './uploadTexture';
 import type { ShaderUniform } from '../shaders/registerProgram';
 import type { ShaderProgram, UniformArray } from '../shaders/ShaderProgram';
 import type { GpuTexture, GpuUniformType } from '../gpu/types';
-import { UNIFORM_COMPONENTS, isUniformType } from '../gpu/uniformTypes';
+import { UNIFORM_COMPONENTS, isUniformType, uniformTypeAccepts } from '../gpu/uniformTypes';
 import { quadGeometry } from './quad';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { DrawContext } from './drawContext';
@@ -42,8 +42,10 @@ function isGpuTexture(value: UniformValue): value is GpuTexture {
  *      string `.id`), uploaded first.
  *   2. Float32Array — length 9 → mat3, length 16 → mat4. Other lengths throw in dev.
  *   3. Int32Array / Uint32Array — int / ivecN or uint / uvecN by length.
- *   4. Array — vec2 / vec3 / vec4 by length.
- *   5. number — float.
+ *   4. Array — vec2 / vec3 / vec4 by length, or ivecN / uvecN where the program declares one.
+ *   5. number — float, or int / uint where the program declares one.
+ *
+ * A value whose type the program's declaration (`uniformType`) refuses throws in dev and is skipped in production.
  */
 export function setUniform(ctx: DrawContext, program: ShaderProgram, name: string, value: UniformValue): void {
   if (isGpuTexture(value)) {
@@ -68,9 +70,9 @@ export function setUniform(ctx: DrawContext, program: ShaderProgram, name: strin
 
   if (value instanceof Float32Array) {
     if (value.length === 9) {
-      program.set(name, 'mat3', value);
+      setDeclared(program, name, 'mat3', value);
     } else if (value.length === 16) {
-      program.set(name, 'mat4', value);
+      setDeclared(program, name, 'mat4', value);
     } else {
       if (isDev()) throw new TypeError(`weasel setUniform: Float32Array must be length 9 (mat3) or 16 (mat4), got ${value.length}`);
     }
@@ -79,25 +81,52 @@ export function setUniform(ctx: DrawContext, program: ShaderProgram, name: strin
 
   if (value instanceof Int32Array || value instanceof Uint32Array) {
     const type = INT_VECTORS[value instanceof Int32Array ? 'int' : 'uint'][value.length];
-    if (type) program.set(name, type, value);
+    if (type) setDeclared(program, name, type, value);
     else if (isDev()) throw new TypeError(`weasel setUniform: integer array length ${value.length} not supported`);
     return;
   }
 
   if (Array.isArray(value)) {
     const arr = value as readonly number[];
-    switch (arr.length) {
-      case 2: program.set(name, 'vec2', arr); break;
-      case 3: program.set(name, 'vec3', arr); break;
-      case 4: program.set(name, 'vec4', arr); break;
-      default: {
-        if (isDev()) throw new TypeError(`weasel setUniform: array length ${arr.length} not supported`);
-      }
-    }
+    const type = untypedType(program.uniformType?.(name), arr.length);
+    if (type) setDeclared(program, name, type, arr);
+    else if (isDev()) throw new TypeError(`weasel setUniform: array length ${arr.length} not supported`);
     return;
   }
 
-  if (typeof value === 'number') program.set1f(name, value);
+  if (typeof value === 'number') {
+    const type = untypedType(program.uniformType?.(name), 1)!;
+    if (refused(program, name, type)) return;
+    if (type === 'float') program.set1f(name, value);
+    else program.set(name, type, [value]);
+  }
+}
+
+/** The type plain numbers, `n` of them, are written as: the int or uint scalar or vector of that width where the
+ *  program declares one, which plain numbers carry no type to refuse; else float or `vecN`. */
+function untypedType(declared: string | undefined, n: number): GpuUniformType | undefined {
+  const float = n === 1 ? 'float' : FLOAT_VECTORS[n];
+  if (!float || declared === undefined) return float;
+  for (const kind of ['int', 'uint'] as const) {
+    const type = INT_VECTORS[kind][n];
+    if (type !== undefined && type === declared) return type;
+  }
+  return float;
+}
+
+const FLOAT_VECTORS: readonly (GpuUniformType | undefined)[] = [undefined, undefined, 'vec2', 'vec3', 'vec4'];
+
+/** Whether the program declares `name` as a type a write as `type` cannot go to: an error in dev, and in production
+ *  the write is skipped, as `setUniform`'s other shape errors are. */
+function refused(program: ShaderProgram, name: string, type: GpuUniformType): boolean {
+  const declared = program.uniformType?.(name);
+  if (declared === undefined || uniformTypeAccepts(declared, type)) return false;
+  if (isDev()) throw new TypeError(`weasel setUniform: "${name}" is declared ${declared}, so it cannot be written as ${type}`);
+  return true;
+}
+
+function setDeclared(program: ShaderProgram, name: string, type: GpuUniformType, value: readonly number[] | Float32Array | Int32Array | Uint32Array): void {
+  if (!refused(program, name, type)) program.set(name, type, value);
 }
 
 type ArrayValue = readonly number[] | Float32Array | Float64Array | Int32Array | Uint32Array;
