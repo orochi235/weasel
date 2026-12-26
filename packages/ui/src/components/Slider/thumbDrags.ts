@@ -101,17 +101,20 @@ function droppedAt<T extends Thumb>(
   return m !== null && m.across > DROP_OFF * m.reach && onRemoveThumb?.(locate(thumbs)) === true;
 }
 
-/** Drags every thumb together, by the same distance along the track, from a press on thumb `index`. Null while the
- *  slider takes no edit, or has no place to measure from. `latest` is the slider's props since the press: each move reads
+/** Drags every thumb together, by the same distance along the track, from a press on thumb `index`, which `hold` is told
+ *  is held, as a thumb drag tells it. Null while the slider takes no edit, or has no place to measure from. `latest` is the slider's props since the press: each move reads
  *  the list as it is now, the held thumbs where they started, so bounds changed mid-drag hold them, and under `ordered`
  *  they keep off a thumb inserted since, which the drag does not hold. */
-export function shiftAllRun<T extends Thumb>(press: ControlPress, at: SliderPress<T>, latest: () => SliderPress<T>['props'], index: number): ControlDragRun | null {
+export function shiftAllRun<T extends Thumb>(
+  press: ControlPress, at: SliderPress<T>, latest: () => SliderPress<T>['props'], index: number, hold: (thumb: HeldThumb | null) => void,
+): ControlDragRun | null {
   const { props: { thumbs, constraint }, geometry, span: { min, max }, scale: { valueToFraction, fractionToValue, snap } } = at;
   const pointer = trackPointer(geometry, press.at, valueToFraction(thumbs[index]!.value));
   const indices = thumbs.map((_, i) => i);
   const edit = pointer && at.edits.begin(thumbsPart(thumbs, indices));
   if (!edit) return null;
   const held = heldList(thumbs, indices);
+  hold({ locate: thumbLocator(thumbs, index) });
   const anchor = pointer.start.gRaw;
   const view = at.props.boundsView;
   const ordered = constraint === 'ordered';
@@ -136,5 +139,5 @@ export function shiftAllRun<T extends Thumb>(press: ControlPress, at: SliderPres
       ? (vs: readonly number[]) => keepsApart(values, moved(list, where, vs).map((t) => t.value), snap.step, min, max)
       : undefined;
     return shiftedValues(edit.from, anchor, m.gRaw, { valueToFraction, fractionToValue, min, max, ordered, snap, boundsAt, fixedBounds, keeps });
-  });
+  }, { over: () => hold(null) });
 }
