@@ -330,12 +330,31 @@ async function testRing(el: HTMLElement, host: HTMLElement, start: HTMLElement, 
 /** How many times Tab is pressed on a stop that keeps focus, as an editor committing on Tab does, before the walk ends. */
 const TAB_TRIES = 3;
 
+const TABBABLE = 'a[href], area[href], button, input, select, textarea, iframe, summary, [tabindex], [contenteditable]';
+
+/** Whether `el` is a Tab stop: focusable by Tab, not disabled, and drawn. */
+function isStop(el: Element): boolean {
+  if (!(el instanceof HTMLElement || el instanceof SVGElement) || el.tabIndex < 0) return false;
+  if ((el as HTMLButtonElement).disabled === true || el.closest('[inert]')) return false;
+  return el.checkVisibility?.() ?? true;
+}
+
+/**
+ * Whether `el` is the one Tab stop of the modal it sits in. A modal keeps Tab inside it, so there Tab coming back to
+ * the same stop is the order wrapping, not a control taking the key.
+ */
+function onlyStopOfModal(el: Element): boolean {
+  const modal = el.closest('[aria-modal="true"], dialog[open]');
+  if (!modal) return false;
+  return [...modal.querySelectorAll(TABBABLE)].filter(isStop).every((stop) => stop === el);
+}
+
 /**
  * Tabs through `host` as a keyboard does and returns a line for each element Tab reached that draws no ring, a stop the
  * story portaled outside `host` included, and one for each that could not be compared. Where the story left focus on
  * one of its stops, as a play function opening a menu does, the walk starts there; then it starts again from just
  * before the host. A stop that lost focus for good while it was compared, or kept it through `TAB_TRIES` presses, ends
- * its walk, which a line says too. Throws when Tab is still finding new stops after `max` of them, since the stops past
+ * its walk, which a line says too, unless it is the one stop of a modal, where Tab keeping it is the order wrapping. Throws when Tab is still finding new stops after `max` of them, since the stops past
  * the cap would go unchecked.
  */
 export async function unringed(host: HTMLElement, browser: Browser, max = 40): Promise<string[]> {
@@ -372,6 +391,7 @@ export async function unringed(host: HTMLElement, browser: Browser, max = 40): P
       // A control may take a Tab for itself, committing an edit, and let the next one go.
       let next = await tab();
       for (let presses = 1; next === el && presses < TAB_TRIES; presses += 1) next = await tab();
+      if (next === el && onlyStopOfModal(el)) return;
       if (next === el) {
         out.push(`the walk ended early: ${name} kept focus through ${TAB_TRIES} presses of Tab, so the stops after it went unchecked`);
         return;

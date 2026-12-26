@@ -338,6 +338,22 @@ describe('unringed where focus starts and how Tab moves it', () => {
     ]);
   });
 
+  it('reads Tab keeping the one stop of a modal as the order wrapping, and reports a stop that keeps it beside others', async () => {
+    const modal = host.appendChild(document.createElement('div'));
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    const search = modal.appendChild(button('search', true));
+    const browser = keyboard(() => [start(), search]);
+    const tab = browser.userEvent.keyboard;
+    // The modal keeps Tab inside it: with one stop, Tab lands on that stop again.
+    browser.userEvent.keyboard = async (text) => (document.activeElement === search ? undefined : tab(text));
+    expect(await unringed(host, browser)).toEqual([]);
+    modal.append(button('close', true));
+    expect(await unringed(host, browser)).toEqual([
+      'the walk ended early: <button> "search" kept focus through 3 presses of Tab, so the stops after it went unchecked',
+    ]);
+  });
+
   it('keeps its start marker out of the story layout', async () => {
     const stop = button('stop', true);
     host.append(stop);
