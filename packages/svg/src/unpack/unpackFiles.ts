@@ -69,8 +69,8 @@ function wrapRoots(drafts: readonly SvgSceneDraft[], pose: RectPose, mintId: () 
  *
  * Each file is fit-clamped to 90% of the visible viewport and centered on the
  * drop point (or the viewport center), with later files cascading by a fixed
- * offset. What it draws is what is fitted: strokes count, a live path effect counts as the scene derives it, and what it hides or clips away
- * does not, unless it hides everything. A multi-root file is wrapped in one container so it arrives as a
+ * offset. What it draws is what is fitted: strokes count, a live path effect counts as the scene derives it, and what it hides, clips away,
+ * or paints in nothing that shows does not, unless that is everything. A multi-root file is wrapped in one container so it arrives as a
  * single selectable unit. Content the file hides arrives hidden
  * (`SceneNode.hidden`) rather than being left out, and a node it wrote locked
  * arrives locked. A file that fails to parse, parses to nothing, or cannot be

@@ -69,6 +69,45 @@ describe('fitting a dropped SVG', () => {
     expect(at('seen')).toMatchObject(CENTERED);
   });
 
+  it.each([
+    ['a transparent element', '<rect x="9000" width="100" height="100" opacity="0"/>'],
+    ['a transparent group', '<g opacity="0"><rect x="9000" width="100" height="100" stroke="#000"/></g>'],
+    ['a shape with neither fill nor stroke', '<rect x="9000" width="100" height="100" fill="none"/>'],
+    ['a shape taking `none` from its group', '<g fill="none"><rect x="9000" width="100" height="100"/></g>'],
+    ['a transparent color', '<rect x="9000" width="100" height="100" fill="rgba(0,0,0,0)"/>'],
+    ['a gradient of transparent stops', '<linearGradient id="t"><stop stop-color="#fff" stop-opacity="0"/></linearGradient><rect x="9000" width="100" height="100" fill="url(#t)"/>'],
+    ['transparent text', '<text x="9000" y="50" opacity="0">far</text>'],
+    ['a transparent image', '<image x="9000" width="100" height="100" href="data:image/png;base64,AA" opacity="0"/>'],
+    ['a transparent line and its marker', '<marker id="m" markerWidth="9" markerHeight="9"><path d="M0 0L4 2L0 4Z" fill="#f00"/></marker>'
+      + '<path d="M9000 0H9100" stroke="#000" marker-end="url(#m)" opacity="0"/>'],
+    ['a transparent stroke round a fill that shows', '<rect width="100" height="100" stroke="#000" stroke-width="900" stroke-opacity="0"/>'],
+  ])('leaves out %s', async (_what, hidden) => {
+    const { at } = await drop(SQUARE + hidden);
+    expect(at('seen')).toMatchObject(CENTERED);
+  });
+
+  it('counts a marker head in its own paint on a line that has none', async () => {
+    const { at } = await drop(`${SQUARE}<marker id="m" markerWidth="9" markerHeight="9"><path d="M0 0L4 2L0 4Z" fill="#f00"/></marker>`
+      + '<path d="M200 50H300" fill="none" stroke="none" stroke-width="1" marker-end="url(#m)"/>');
+    expect(at('seen').x).toBeLessThan(300);
+  });
+
+  it('counts what a transparent mark holds, and not the mark', async () => {
+    const { at } = await drop(`<g wzs:role="mark"><rect x="9000" width="100" height="100" fill="none"/><g>${SQUARE}</g></g>`);
+    expect(at('seen')).toMatchObject(CENTERED);
+  });
+
+  it('leaves out an intersection with nothing in it, which stays as wide as its operands', async () => {
+    const box = (x: number): string => `<rect x="${x}" width="100" height="100" fill="#f00"/>`;
+    const { at } = await drop(`${SQUARE}<g fill="#f00"><g data-weasel-boolean="intersect" display="none">${box(5000)}${box(9000)}</g></g>`);
+    expect(at('seen')).toMatchObject(CENTERED);
+  });
+
+  it('fits where a file that draws nothing visible would draw', async () => {
+    const { at } = await drop(`<g opacity="0">${SQUARE}</g>`);
+    expect(at('seen')).toMatchObject(CENTERED);
+  });
+
   it('leaves out what a clip cuts away', async () => {
     const { at } = await drop('<clipPath id="c"><rect width="100" height="100"/></clipPath>'
       + `<g clip-path="url(#c)"><rect ${named('seen')} width="100" height="100"/><rect x="9000" width="10" height="10"/></g>`);

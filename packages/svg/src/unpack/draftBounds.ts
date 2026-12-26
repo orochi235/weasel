@@ -1,10 +1,12 @@
 /** What a tree of drafts draws, measured before it is in a scene. */
 import {
-  contentBoxes, derivedDepOf, IDENTITY_POSE_COMPOSITION, nodeShapesOf, pathEffectNode, paintsGroupBox, sceneContentBounds, unionAabb,
-  type DerivedDep, type NodeId, type NodeShapes, type Path, type PathEffectDerivations, type RectPose, type Scene,
+  contentBoxes, derivedDepOf, IDENTITY_POSE_COMPOSITION, INHERIT, nodeShapesOf, pathEffectNode, sceneContentBounds, unionAabb,
+  type DerivedDep, type NodeId, type NodeShapes, type Path, type PathEffectDerivations, type RectPose, type Scene, type SceneNode,
 } from '@weasel-js/core';
 import { boundsOfPath } from '@weasel-js/geom';
+import { drawsInk, strokeShows } from './draftInk';
 import type { SettledDrafts } from './draftSettle';
+import type { SvgKitLeafData } from '../export/fromKit';
 import type { SvgSceneDraft } from './unpack';
 
 /** The layer of each node that paints nothing itself: a layer that is not shown leaves out the node and not what it holds. */
@@ -28,6 +30,14 @@ interface ViewNode {
   layer: string;
 }
 
+/** `data` less a stroke or border that does not show, whose width would count as ink beside a fill that does. */
+function withShownStrokes(data: unknown): unknown {
+  const { stroke, border } = (data ?? {}) as SvgKitLeafData;
+  const hides = (s: typeof stroke): boolean => s != null && s !== INHERIT && !strokeShows(s);
+  if (!hides(stroke) && !hides(border)) return data;
+  return { ...data as object, ...(hides(stroke) ? { stroke: null } : {}), ...(hides(border) ? { border: null } : {}) };
+}
+
 function viewNodeOf(d: SvgSceneDraft<unknown>, live: boolean, pathEffects: PathEffectDerivations | null): ViewNode {
   const at = { id: d.id as NodeId, parent: d.parentId as NodeId | null, pose: d.pose, layer: LAYERS[0]!.id, ...(d.hidden ? { hidden: true as const } : {}) };
   if (live && pathEffects && d.kind === 'group' && d.effect?.sources) {
@@ -35,7 +45,7 @@ function viewNodeOf(d: SvgSceneDraft<unknown>, live: boolean, pathEffects: PathE
     return { ...at, kind, data, dependsOn, derivePath };
   }
   return {
-    ...at, kind: d.kind, data: d.data,
+    ...at, kind: d.kind, data: withShownStrokes(d.data),
     ...(d.clip ? { clip: d.clip } : {}), ...(d.kind === 'mark' && d.boolean ? { consumesChildren: true as const } : {}),
   };
 }
@@ -64,7 +74,7 @@ function draftScene({ drafts, live }: SettledDrafts<unknown>, scene: object, pat
     paths.set(n.id, path);
     if (path) n.pose = boundsOfPath(path);
   }
-  for (const n of nodes.values()) if (paintsNothing(n, view)) n.layer = UNPAINTED;
+  for (const n of nodes.values()) if (!drawsInk(n as SceneNode<unknown, string, unknown>, view)) n.layer = UNPAINTED;
   return view;
 }
 
@@ -75,14 +85,11 @@ function sourceIn(view: DraftView, scene: object, id: NodeId): DerivedDep<unknow
   return dep && Object.create(dep, { scene: { value: scene }, ...(path ? { path: { value: path } } : {}) }) as DerivedDep<unknown>;
 }
 
-const paintsNothing = (n: ViewNode, view: DraftView): boolean =>
-  (n.derivePath ? view.derivedPathOf(n.id) === null : n.kind === 'group' && !paintsGroupBox(n.data, n.pose));
-
 /** What a file's drafts cover. */
 export interface DraftBounds {
   /** The union of the roots' own poses, as any container's pose is of its children's. */
   readonly poses: RectPose;
-  /** The box of what they draw: strokes counted, and what is hidden or a clip cuts away not. {@link poses} where nothing
+  /** The box of what they draw: strokes counted, and what is hidden, transparent, or cut away by a clip not. {@link poses} where nothing
    *  is drawn. */
   readonly drawn: RectPose;
 }
