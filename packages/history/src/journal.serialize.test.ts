@@ -153,3 +153,48 @@ describe('History.serialize with a journal open', () => {
     expect(saved.floor).toBe(h.entries().undo[0]!.id);
   });
 });
+
+describe('History.restore with a journal open', () => {
+  it('refuses while a journal is suspended, so its edits cannot be recorded twice', () => {
+    const doc: Doc = { value: 0 };
+    const h = createHistory(doc, { rebuildOp });
+    const j = h.beginJournal({ label: 'session' });
+    j.applyOps([setOp(0, 1)], 'a');
+    j.suspend();
+    const saved = h.serialize();
+    expect(() => h.restore(saved)).toThrow(/still open/);
+    expect(() => h.restore(saved, { recovery: 'best-effort' })).toThrow(/still open/);
+    expect(h.serialize()).toEqual(saved);
+  });
+
+  it('refuses while a suspended journal holds another', () => {
+    const h = createHistory({ value: 0 } as Doc, { rebuildOp });
+    const outer = h.beginJournal({ label: 'outer' });
+    const inner = outer.beginJournal({ label: 'inner' });
+    inner.applyOps([setOp(0, 1)], 'a');
+    inner.suspend();
+    outer.suspend();
+    expect(() => h.restore(h.serialize())).toThrow(/still open/);
+  });
+
+  it('accepts once the journal has committed or canceled', () => {
+    const doc: Doc = { value: 0 };
+    const h = createHistory(doc, { rebuildOp });
+    const first = h.beginJournal({ label: 'kept' });
+    first.applyOps([setOp(0, 1)], 'a');
+    first.suspend();
+    const saved = h.serialize();
+    h.resumeJournal(first);
+    first.commit();
+    h.restore(saved);
+    expect(h.entries().undo.map((e) => e.label)).toEqual(['kept']);
+    const second = h.beginJournal({ label: 'dropped' });
+    second.applyOps([setOp(1, 2)], 'b');
+    second.suspend();
+    h.resumeJournal(second);
+    second.cancel();
+    h.restore(saved);
+    h.undo();
+    expect(doc.value).toBe(0);
+  });
+});

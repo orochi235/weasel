@@ -4537,9 +4537,12 @@ Calls the lanes made without a ruling:
 - 2026-11-20 (the fixer's call): `Journal.suspend()` throws while a journal opened inside it is active; suspend that
   one first. Suspending the inner journals along with it was the alternative; `resumeJournal` would then have had to
   bring them back too.
-- 2026-11-20 (the fixer's call): a raw `History`'s `apply`, `applyOps`, `recordEntry` and `restore` throw while a
+- 2026-11-20 (the fixer's call): a raw `History`'s `apply`, `applyOps` and `recordEntry` throw while a
   journal is active, as `undo`, `redo` and `goto` do; a suspended journal still lets them through. `clear`, `prune`,
   `dropRedo` and `switchBranch` still run, since none leaves an entry describing a state the document is not in.
+  Narrowed 2026-12-26 (the ruling's direction, scour fix 1917, `history_1` D33): `restore` throws while any journal
+  opened on the history is unclosed, suspended included, as `scene.loadState` does; a suspended one kept over the
+  restored stacks recorded its edits twice. Closing the journals was the alternative.
 - Open: edits interleaved between suspended sibling journals (one edits, a second opens and edits, the first resumes
   and edits again) cannot be taken back exactly by the enclosing journal's `cancel`, which unwinds one journal at a
   time, latest edit first. Doing it exactly needs one log of edits across the siblings.

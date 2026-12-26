@@ -272,7 +272,9 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     activeJournal: journals.active,
     resumeJournal: (journal) => journals.resume(history, journal),
     restore(serialized: SerializedHistory, restoreOptions: RestoreOptions = {}): HistoryRestoreReport {
-      journals.refuse();
+      // A suspended journal's edits are already in a snapshot saved while it was open; kept open over the restored
+      // stacks, its commit or the next save would record them twice.
+      if (journals.unclosed().size > 0) throw new Error('History.restore: a journal opened on this history is still open — commit or cancel it first');
       const fault = snapshotFault(serialized);
       if (fault) {
         const report = { restored: false, unresolved: [] };

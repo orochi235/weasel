@@ -223,7 +223,8 @@ export interface History {
    *  report. A snapshot of the wrong shape (one storage corrupted) is refused
    *  whole: a strict restore throws `HistoryRestoreError`, a best-effort one
    *  warns and reports `restored: false`. Bumps `version` and notifies
-   *  subscribers exactly once. Throws while a journal is active. */
+   *  subscribers exactly once. Throws while a journal opened on it is open,
+   *  suspended ones included, before reading the snapshot. */
   restore(snapshot: SerializedHistory, options?: RestoreOptions): HistoryRestoreReport;
   /** Push an entry whose ops have already been applied to the adapter.
    *  Unlike `applyOps`, does NOT call `op.apply()`, so it records changes made
