@@ -44,6 +44,19 @@ export function resolveOwnTokens(theme: Theme, selection: AxisChoice = {}): Read
 const builtIns = new Map<string, Readonly<Record<string, string>>>();
 
 /**
+ * The built-in theme's tokens at `selection`, each built-in axis it leaves out at its default, cached per selection.
+ *
+ * @internal
+ */
+export function builtInTokensAt(selection: AxisChoice): Readonly<Record<string, string>> {
+  const full = fullAxisChoice(themeAxes(weaselTheme), selection);
+  const key = axisChoiceKey(themeAxes(weaselTheme), full);
+  let tokens = builtIns.get(key);
+  if (!tokens) builtIns.set(key, (tokens = resolveOwnTokens(weaselTheme, full)));
+  return tokens;
+}
+
+/**
  * `own` with every built-in token it lacks taken from `builtIn`, which is called only when `theme` does not extend
  * the built-in theme: one that does resolves every built-in token itself.
  *
@@ -70,10 +83,5 @@ export function withBuiltInTokens(theme: Theme, own: Readonly<Record<string, str
  */
 export function resolveTheme(theme: Theme, selection: AxisChoice = {}): ResolvedTheme {
   const sel = fullAxisChoice(themeAxes(theme), selection);
-  return withBuiltInTokens(theme, resolveOwnTokens(theme, sel), () => {
-    const key = axisChoiceKey(themeAxes(weaselTheme), fullAxisChoice(themeAxes(weaselTheme), sel));
-    let tokens = builtIns.get(key);
-    if (!tokens) builtIns.set(key, (tokens = resolveOwnTokens(weaselTheme, sel)));
-    return tokens;
-  });
+  return withBuiltInTokens(theme, resolveOwnTokens(theme, sel), () => builtInTokensAt(sel));
 }

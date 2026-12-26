@@ -7,6 +7,7 @@ import { fullAxisChoice, axisChoiceKey, wzlValue, type AxisChoice } from './mode
 import { resolveTheme, themeAxes, type ResolvedTheme } from './model/resolveTheme';
 import { weaselTheme, type Theme } from './model/theme';
 import { useResolvedColorMode } from './apply/useColorMode';
+import { resolveUnder } from './apply/resolveUnder';
 
 export {
   useColorModePreference,
@@ -41,10 +42,20 @@ const NO_PALETTE: Palette = { entries: [] };
  * The record a {@link ThemeProvider} publishes for `theme` at `selection`, each axis it leaves out at the theme's
  * default. For a host that applies the theme to an element of its own and publishes this through
  * `ThemeContext.Provider`, with no wrapper element. Memoize it: a new record re-renders every reader.
+ *
+ * `outer` is the theme in force around that element, when there is one: a token `theme` leaves out is then what the
+ * element inherits from it, as its CSS does, rather than the built-in theme's.
  */
-export function themeContextValue(theme: Theme, selection?: AxisChoice, tints?: ColorList, palette: Palette = NO_PALETTE): ThemeContextValue {
+export function themeContextValue(
+  theme: Theme,
+  selection?: AxisChoice,
+  tints?: ColorList,
+  palette: Palette = NO_PALETTE,
+  outer?: Pick<ThemeContextValue, 'resolved' | 'selection'> | null,
+): ThemeContextValue {
   const full = fullAxisChoice(themeAxes(theme), selection);
-  return { theme, selection: full, resolved: resolveTheme(theme, full), tints: tints ?? themeTints(theme), palette };
+  const resolved = outer ? resolveUnder(theme, full, outer) : resolveTheme(theme, full);
+  return { theme, selection: full, resolved, tints: tints ?? themeTints(theme), palette };
 }
 
 /** Props for `<ThemeProvider>`. */
@@ -100,10 +111,12 @@ export function ThemeProvider({
   // Keyed on the selection's content: callers pass a fresh object every render.
   const key = axisChoiceKey(axes, full);
 
+  // The wrapper's CSS inherits what the theme leaves out from the provider around it, so its record does too.
+  const outer = useContext(ThemeContext);
   const value = useMemo<ThemeContextValue>(
-    () => themeContextValue(theme, full, tints, palette),
+    () => themeContextValue(theme, full, tints, palette, outer),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, key, tints, palette],
+    [theme, key, tints, palette, outer],
   );
 
   // Keyed on the selection as given too: an axis or value applyTheme sets aside changes nothing resolved, and

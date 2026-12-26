@@ -2424,6 +2424,13 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   so an axis-only element sets its text in the face and weight its tokens hold there. The cost: an axis-only element
   inside a container with a consumer's own face goes back to the kit's face, as a `data-wzl-theme` element already
   did. The file names only the built-in axes; a theme varying its font along its own axis needs the same rule.
+- 2026-12-26 (scour theme_4 D40, the ruling's direction): a nested `ThemeProvider` publishes what its wrapper's CSS
+  computes: a token its theme leaves out comes from the provider around it (custom tokens included, each `var()`
+  expanded against the outer record), except a built-in token varying along a built-in axis the wrapper stamps,
+  which `tokens.css`'s bare axis blocks declare again there at the built-in value. `themeContextValue` takes the
+  outer record as an optional last argument for a host publishing without a wrapper. `resolveTheme` keeps filling
+  from the built-in theme, for a theme with no provider around it. Filling from the built-in theme always was the
+  alternative, which leaves canvas readers disagreeing with the DOM under a partial theme.
 - 2026-11-22 (my call, audit round 67): a `Bar` along a curve draws no `framed` strip and does not `wrap`; it warns
   when given either rather than drawing a strip along the curve. A `framed="status"` bar there is still a `<footer>`.
 - 2026-11-23 (my call, audit round 79): in the theme editor, editing a token whose own pin varies by an axis the
