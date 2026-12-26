@@ -100,10 +100,14 @@ export class TileStream<K, V, P> {
       if (this.disposed || this.update_ !== n) break;
       if (!seen.has(id)) l.abort.abort();
     }
-    // An abort listener may have disposed the stream, or updated it to a newer view, which has done the rest.
-    if (this.disposed || this.update_ !== n) return;
+    // An abort listener, a load or a release may dispose the stream, or update it to a newer view, which has
+    // done the rest and said so.
+    const gone = () => this.disposed || this.update_ !== n;
+    if (gone()) return;
     this.pump();
+    if (gone()) return;
     this.trim();
+    if (gone()) return;
     this.opts.onChange?.();
   }
 
@@ -135,8 +139,9 @@ export class TileStream<K, V, P> {
     return wanted;
   }
 
-  /** Release every tile and abort every load. */
+  /** Release every tile and abort every load. Once disposed, a further call does nothing. */
   dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
     for (const l of this.loading.values()) l.abort.abort();
     this.loading.clear();
