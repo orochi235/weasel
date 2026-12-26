@@ -6,10 +6,10 @@
  */
 export {
   assignPrefValueAt, builtLeaf, declaredSelectorsOf, dropUnlisted, formOf, labeled, leafAtUnchecked, mapPrefTests,
-  mapScopeValues, ORDERINGS, partsOf, PREF_NO_MEMBER, prefConditionFieldsOf, prefIsClearable, prefLeavesHolding,
-  prefLeavesHoldingIn, prefOverrideOptions, prefOverridesLookup, prefScopeMember, prefScopeOptionValue,
-  prefStoredSelectors, repairScope, sectionLeavesUnchecked, selectionWeights, setOwnPrefValue, UNSEEN, upgradeScope,
-  weighScope, writeDeclared,
+  mapScopeValues, ORDERINGS, partsOf, PREF_NO_MEMBER, prefChainOf, prefConditionFieldsOf, prefEnumParents,
+  prefIsClearable, prefLeavesHolding, prefLeavesHoldingIn, prefOverrideOptions, prefOverridesLookup, prefScopeMember,
+  prefScopeOptionValue, prefScopeSupplier, prefStoredSelectors, repairScope, sectionLeavesUnchecked, selectionWeights,
+  setOwnPrefValue, UNSEEN, upgradeScope, weighScope, writeDeclared,
 } from '@weasel-js/prefs-kernel/internal';
 export type {
   EnumFields, Form, PinnedEnum, PrefHeld, PrefHeldEntry, PrefHeldVariant, PrefLeavesFound,

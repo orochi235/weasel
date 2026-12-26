@@ -104,6 +104,7 @@ export {
   type PrefWeighted,
   type PrefWeights,
 } from './scope';
+export type { PrefChainOf, PrefLineage, PrefLiveParents, PrefParentOf } from './lineage';
 export { prefOverridesOf, prefScopedDefault, prefScopesOf, type PrefScopeSpec } from './scopeSpec';
 export { prefDisplayBounds } from './displayBounds';
 export { pref, type PrefBuiltLeaf, type PrefLeafRest, type PrefPinnedRest, type PrefPlainRest } from './build';
@@ -150,6 +151,7 @@ export {
   type PrefCustom,
   type PrefEnum,
   type PrefEnumBase,
+  type PrefEnumGroup,
   type PrefEnumOption,
   type PrefNumberBase,
   type PrefEnumControl,
