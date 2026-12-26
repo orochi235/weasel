@@ -6,7 +6,7 @@
  */
 import { getOwn } from '@weasel-js/registry';
 import { resolve } from 'node:path';
-import type { Plugin, ResolvedConfig } from 'vite';
+import type { Environment, Plugin, ResolvedConfig } from 'vite';
 import { prefsCss, type PrefsCssOptions } from './css';
 import { createDefaultsSource } from './defaultsSource';
 import { importSchemaModule } from './schemaModule';
@@ -34,63 +34,72 @@ export interface WeaselPrefsCssOptions {
  * the sheet.
  */
 export function weaselPrefsCss(options: WeaselPrefsCssOptions): Plugin {
-  let config: ResolvedConfig;
-  let sheet: Sheet | null = null;
-  let files = new Set<string>();
-  let failed = false;
+  // By config, since one plugin may serve several at once, each with a sheet of its own.
+  const served = new WeakMap<ResolvedConfig, Served>();
+  const servedFor = (environment: Pick<Environment, 'getTopLevelConfig'>): Served => {
+    const config = environment.getTopLevelConfig();
+    let state = served.get(config);
+    if (!state) served.set(config, (state = { config, sheet: null, files: new Set(), failed: false }));
+    return state;
+  };
 
-  const start = (): Sheet => {
+  const start = (config: ResolvedConfig): Sheet => {
     const read = new Set<string>();
     return { read, css: buildSheet(config, options, read) };
   };
-  const watch = (watcher: { addWatchFile(file: string): void }, read: Set<string>): void => {
-    files = read;
-    for (const file of files) watcher.addWatchFile(file);
+  const watch = (state: Served, watcher: { addWatchFile(file: string): void }, read: Set<string>): void => {
+    state.files = read;
+    for (const file of read) watcher.addWatchFile(file);
   };
 
   return {
     name: 'weasel-prefs-css',
-    configResolved(resolved) {
-      // A plugin reused for another root must not serve the sheet it built for the last one.
-      config = resolved;
-      sheet = null;
-      files = new Set();
-      failed = false;
-    },
     resolveId(id) {
       return id === ID ? RESOLVED : undefined;
     },
     async load(id) {
       if (id !== RESOLVED) return undefined;
+      const state = servedFor(this.environment);
       for (;;) {
-        const pending = (sheet ??= start());
+        const pending = (state.sheet ??= start(state.config));
         try {
           const css = await pending.css;
           // A file it read changed while it built: build again rather than serve and keep the earlier value.
-          if (sheet !== pending) continue;
-          watch(this, pending.read);
-          failed = false;
+          if (state.sheet !== pending) continue;
+          watch(state, this, pending.read);
+          state.failed = false;
           return css;
         } catch (error) {
-          if (sheet !== pending) continue;
-          sheet = null;
+          if (state.sheet !== pending) continue;
+          state.sheet = null;
           // Watch what it read before it failed, so fixing it rebuilds the sheet.
-          watch(this, pending.read);
-          failed = true;
+          watch(state, this, pending.read);
+          state.failed = true;
           throw error;
         }
       }
     },
     watchChange(id) {
-      if (files.has(id) || sheet?.read.has(id)) sheet = null;
+      const state = servedFor(this.environment);
+      if (state.files.has(id) || state.sheet?.read.has(id)) state.sheet = null;
     },
     // Vite ties the schema's files to the sheet only once it has loaded, and a page whose import of it failed never ran:
     // without a reload, one stays in error after the fix. A file created may be the one an import did not find.
     hotUpdate({ file, type }) {
+      const { failed, files } = servedFor(this.environment);
       if (!failed || this.environment.name !== 'client') return;
       if (type === 'create' || files.has(file)) this.environment.hot.send({ type: 'full-reload' });
     },
   };
+}
+
+/** What the plugin holds for one Vite config it serves. */
+interface Served {
+  config: ResolvedConfig;
+  sheet: Sheet | null;
+  /** The files the last sheet to finish read. */
+  files: Set<string>;
+  failed: boolean;
 }
 
 /** A sheet being built: the files read so far, and its CSS once built. */
