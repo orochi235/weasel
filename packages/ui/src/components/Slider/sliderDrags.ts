@@ -50,14 +50,22 @@ function regionOf(path: readonly Element[]): number | null {
 /** A press taken and done with: what it did, it did at once. */
 const DONE: ControlDragRun = { move: () => {}, end: () => {} };
 
+/** Whether a press on the bare track does anything: with `onAddThumb` it adds a thumb, and under `trackClick:
+ *  'move-nearest'` (a lone thumb's default) it brings the nearest one there. Never while the slider refuses input, held
+ *  or with no edit callbacks. */
+export function trackTakesPress(props: Pick<PlainSliderProps<Thumb>, 'thumbs' | 'trackClick' | 'onAddThumb'>, refuses: boolean): boolean {
+  if (refuses) return false;
+  const { thumbs } = props;
+  return !!props.onAddThumb || (thumbs.length > 0 && (props.trackClick ?? (thumbs.length === 1 ? 'move-nearest' : 'none')) === 'move-nearest');
+}
+
 /** A press on the bare track: it adds a thumb, or brings the nearest one there and drags it on. */
 function trackRun<T extends Thumb>(
   press: ControlPress, at: SliderPress<T>, latest: () => SliderPress<T>['props'], hold: (thumb: HeldThumb | null) => void,
 ): ControlDragRun | null {
   const { props, geometry, edits, scale: { valueAt, valueToFraction } } = at;
   const { thumbs } = props;
-  const wantsMove = (props.trackClick ?? (thumbs.length === 1 ? 'move-nearest' : 'none')) === 'move-nearest' && thumbs.length > 0;
-  if (!props.onAddThumb && !wantsMove) return null;
+  if (!trackTakesPress(props, false)) return null;
   press.event.preventDefault();
   const m = geometry.measure(press.at.x, press.at.y);
   if (!m) return null;

@@ -71,6 +71,12 @@
   cursor: var(--_held-cursor, var(--rp-track-cursor, pointer));
 }
 
+/* A track a press does nothing on (`trackTakesPress`) shows no cursor of its own, strict or not. */
+.inertTrack > .row > .track,
+.inertTrack > .band > .bandSlop {
+  cursor: var(--_held-cursor, var(--rp-track-cursor, default));
+}
+
 /* A notched thumb draws no border, so its slop needs no 1px back. */
 .thumb.notched::before {
   inset: calc(-1 * var(--wzl-slider-thumb-slop));
