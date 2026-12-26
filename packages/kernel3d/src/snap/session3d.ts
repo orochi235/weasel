@@ -4,12 +4,13 @@ import {
   add, cross, dot, len, normalize, scale, sub, transformPoint4, type Vec3,
 } from '@weasel-js/geom/3d';
 import { cameraBasis, unitUpFor } from '../camera';
+import { groundAxes } from '../ground';
 import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../project';
-import { inDepth, projectAabbToScreen } from '../screen';
-import { dragOnLevel, heldInReach, levelAnchor, type LevelDrag } from '../screenPose';
+import { inDepth } from '../screen';
+import { dragOnLevel, heldInReach, inReach, levelAnchor, type LevelDrag } from '../screenPose';
 import { foldedIn, lodStateOf, viewportOf, type World3d } from '../world';
 import { drawnAsIn, type LodState } from '@weasel-js/core';
-import { inputFlat3d, planeBasis, tuple, vec3Of } from './plane';
+import { inputFlat3d, tuple, vec3Of } from './plane';
 import { landingOf, type Landing3d } from './landing';
 import { boxProbes, subjectOf } from './probes3d';
 import { createSnapReach3d, type Lens3d } from './reach3d';
@@ -62,7 +63,7 @@ interface Frame {
 export function createSession3d<TData, TLayer extends string>(inputs: Session3dInputs<TData, TLayer>): SnapSession {
   const { req, world, store } = inputs;
   const up = unitUpFor(world.up);
-  const basis = planeBasis(up);
+  const { u, v } = groundAxes(up).dirs;
   const frame = frameOf(req, world, up);
   const sources = snapSourcesFor(inputs.sources, req.gesture);
   const offering = offeringOf(inputs);
@@ -85,12 +86,11 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       const { screen, base, drag, pressed } = found;
       const anchor = drag.from;
       const cast = sub(drag.to, anchor);
-      const inReach = (d: Vec3) => heldInReach(vp, drag, d);
       const delta0 = frame.along ? scale(frame.along, dot(cast, frame.along)) : cast;
       const origin = req.origin ? castOntoPlane(vp, req.origin, plane.normal, plane.offset) : null;
       const input = frame.along
         ? { at: [0, 0, 0], dirs: [tuple(frame.along)] }
-        : inputFlat3d(req.constrain, mods.constrain && (pressed || req.constrain !== 'axis'), basis, delta0, origin ? sub(origin, anchor) : ZERO);
+        : inputFlat3d(req.constrain, mods.constrain && (pressed || req.constrain !== 'axis'), [u, v], delta0, origin ? sub(origin, anchor) : ZERO);
       const probes = frame.probes(anchor);
       const at = probes.map((q) => ({ id: q.id, at: tuple(q.at), role: q.role }));
       const lens = { viewProjection: viewProjectionOf(vp), rect: rectOf(vp) };
@@ -106,7 +106,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       });
       // Where the input holds the move with nothing to snap to; the resolver measures reach from there.
       const free = vec3Of(resolve([]).delta);
-      let delta = inReach(free);
+      let delta = heldInReach(vp, drag, free, input);
       let held = false;
       let met: readonly { probe: string; locus: Flat }[] = [];
       let marks: Parameters<typeof out.write>[0] = [];
@@ -114,7 +114,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
         const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, free, lens, origin, input, drag.reach === Infinity), resolve, vec3Of);
         const snapped = vec3Of(res.delta);
         // A target past what the camera draws takes nothing there.
-        if (inReach(snapped) === snapped) {
+        if (inReach(vp, drag, snapped)) {
           delta = snapped;
           held = res.members.length > 0;
           met = res.members;
@@ -202,10 +202,7 @@ function frameOf<TData, TLayer extends string>(req: SnapBegin, world: World3d<TD
   return {
     level: subject.anchor.height,
     plane: () => ({ normal: up, offset: subject.anchor.height }),
-    anchor(vp) {
-      const box = projectAabbToScreen(subject.anchor.box, viewProjectionOf(vp), rectOf(vp));
-      return box && levelAnchor(vp, box, subject.anchor.position, up);
-    },
+    anchor: (vp) => levelAnchor(vp, subject.anchor.box, subject.anchor.position, up),
     probes: () => probes,
     from,
   };

@@ -196,4 +196,43 @@ describe('projectAabbToScreen', () => {
     expect(clipped.x).toBeCloseTo(dropped.x, 9);
     expect(clipped.width).toBeCloseTo(dropped.width, 9);
   });
+
+  describe('with an infinite side', () => {
+    const INF = Infinity;
+    const floor: Aabb = { min: { x: -INF, y: -0.1, z: -INF }, max: { x: INF, y: 0, z: INF } };
+    const level = cameraAt({ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: -10 });
+
+    it('covers the pane from side to side with a floor, up to where the far plane cuts it', () => {
+      const out = projectAabbToScreen(floor, level, RECT)!;
+      expect([out.x, out.x + out.width]).toEqual([0, 400]);
+      const [, y, , w] = transformPoint4(level, { x: 0, y: 0, z: -100 });
+      expect(out.y).toBeCloseTo((1 - (y / w * 0.5 + 0.5)) * 300, 6);
+      expect(out.y + out.height).toBeGreaterThan(300);
+    });
+
+    it('runs a box infinite on one side to that edge alone', () => {
+      const vp = cameraAt({ x: 0, y: 0, z: 8 });
+      const base = projectAabbToScreen({ min: unitCube.min, max: { ...unitCube.max, y: unitCube.min.y } }, vp, RECT)!;
+      const column = projectAabbToScreen({ min: unitCube.min, max: { ...unitCube.max, y: INF } }, vp, RECT)!;
+      expect(column.y).toBe(0);
+      expect(column.y + column.height).toBeCloseTo(base.y + base.height, 9);
+      expect(column.x).toBeCloseTo(base.x, 9);
+      expect(column.width).toBeCloseTo(base.width, 9);
+    });
+
+    it('ends at the box\'s own extreme where that is past the edge it runs toward', () => {
+      const out = projectAabbToScreen({ min: { x: 50, y: 0, z: -1 }, max: { x: INF, y: 1, z: 1 } }, cameraAt({ x: 0, y: 0, z: 8 }), RECT)!;
+      expect(out.x).toBeGreaterThan(400);
+      expect(Number.isFinite(out.width)).toBe(true);
+    });
+
+    it('reports null for a floor wholly behind the camera, and for a box holding nothing', () => {
+      const up = multiply(
+        perspective(Math.PI / 4, RECT.width / RECT.height, NEAR, 100),
+        lookAt({ x: 0, y: 2, z: 0 }, { x: 0, y: 3, z: 0 }, { x: 0, y: 0, z: 1 }),
+      );
+      expect(projectAabbToScreen(floor, up, RECT)).toBeNull();
+      expect(projectAabbToScreen({ min: { x: INF, y: INF, z: INF }, max: { x: -INF, y: -INF, z: -INF } }, level, RECT)).toBeNull();
+    });
+  });
 });

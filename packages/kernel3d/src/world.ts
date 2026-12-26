@@ -2,7 +2,7 @@
  *  viewport it is seen through, and how wide each node is. */
 
 import { nodeAsShown, type Scene, type SceneNode } from '@weasel-js/core/engine';
-import { DRAWS_STAND_IN, drawnParts, partsAtRung, worldPoses, type LodState, type PoseReading } from '@weasel-js/core';
+import { DRAWS_SELF, DRAWS_STAND_IN, drawnParts, nodeGates, partsAtRung, worldPoses, type LodState, type PoseReading } from '@weasel-js/core';
 import { type NodeId } from '@weasel-js/routing';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { aabbOfPose, type Pose3 } from './pose3';
@@ -116,6 +116,15 @@ export function worldBoxes<TData, TLayer extends string>(
   if (reading !== 'shown') return (node) => boxAt(world, node, poseOf(node.id));
   const { overrides } = world.scene;
   return (node) => boxAt(world, nodeAsShown(overrides, node), poseOf(node.id));
+}
+
+/** Whether a node of `scene`, as it stands, draws itself: not hidden by its own flag, an ancestor's, or its layer, nor
+ *  consumed by an ancestor. Build one per pass. */
+export function drawsItself<TData, TLayer extends string>(
+  scene: Scene3d<TData, TLayer>,
+): (node: Node3d<TData, TLayer>) => boolean {
+  const gates = nodeGates(scene);
+  return (node) => (gates.parts(node) & DRAWS_SELF) !== 0;
 }
 
 /** `ids` and everything under them. */

@@ -311,6 +311,14 @@ describe('transformAabb of a box unbounded along an axis', () => {
     expect(transformAabb(at, slab)).toEqual({ min: { x: 3, y: -Infinity, z: -1 }, max: { x: 7, y: Infinity, z: 1 } });
   });
 
+  it('keeps its finite sides under a right-angle turn, which leaves rounding along them', () => {
+    const turned = compose({ x: 0, y: 0, z: 0 }, quatFromAxisAngle({ x: 1, y: 0, z: 0 }, Math.PI / 2), { x: 1, y: 1, z: 1 });
+    const { min, max } = transformAabb(turned, slab);
+    expect([min.z, max.z, min.x, max.x]).toEqual([-Infinity, Infinity, -1, 1]);
+    expect(min.y).toBeCloseTo(-1, 12);
+    expect(max.y).toBeCloseTo(1, 12);
+  });
+
   it('is unbounded along every axis the infinite side turns onto', () => {
     const turned = compose({ x: 0, y: 0, z: 0 }, quatFromAxisAngle({ x: 0, y: 0, z: 1 }, Math.PI / 4), { x: 1, y: 1, z: 1 });
     expect(transformAabb(turned, slab)).toEqual({ min: { x: -Infinity, y: -Infinity, z: -1 }, max: { x: Infinity, y: Infinity, z: 1 } });

@@ -71,6 +71,23 @@ const UNIT_AXES: Record<'x' | 'y' | 'z', Vec3> = {
 
 type PerAxis = Record<'x' | 'y' | 'z', number>;
 
+function boundedAlong(box: Aabb, axis: 'x' | 'y' | 'z'): boolean {
+  return Number.isFinite(box.min[axis]) && Number.isFinite(box.max[axis]);
+}
+
+/** How far `to` stands from `from` along `axis`: by an end finite in both, or 0 where neither end is. */
+function shiftAlong(from: Aabb, to: Aabb, axis: 'x' | 'y' | 'z'): number {
+  for (const end of ['min', 'max'] as const) {
+    if (Number.isFinite(from[end][axis]) && Number.isFinite(to[end][axis])) return to[end][axis] - from[end][axis];
+  }
+  return 0;
+}
+
+/** The middle of `box` along `axis`, or 0 where it is unbounded and has none. */
+function middleAlong(box: Aabb, axis: 'x' | 'y' | 'z'): number {
+  return boundedAlong(box, axis) ? box.min[axis] + (box.max[axis] - box.min[axis]) / 2 : 0;
+}
+
 /** Whether `now`, `pose`'s world box over `local`, has no extent along `axis` but the rounding a rotation leaves of its
  *  others: local axes with none lie mostly along it. A box that is only thin has one, however small. */
 function collapsedAlong(pose: Pose3, local: Aabb, now: Aabb, axis: 'x' | 'y' | 'z'): boolean {
@@ -83,8 +100,8 @@ function collapsedAlong(pose: Pose3, local: Aabb, now: Aabb, axis: 'x' | 'y' | '
   }
   if (!(flat > 0.5)) return false;
   let size = 0;
-  for (const a of AXES) size += now.max[a] - now.min[a];
-  for (const i of AXES) size += Math.abs(pose.scale[i]) * (Math.abs(local.min[i]) + Math.abs(local.max[i]));
+  for (const a of AXES) if (boundedAlong(now, a)) size += now.max[a] - now.min[a];
+  for (const i of AXES) if (boundedAlong(local, i)) size += Math.abs(pose.scale[i]) * (Math.abs(local.min[i]) + Math.abs(local.max[i]));
   return was <= 4 * Number.EPSILON * (size + Math.abs(now.min[axis]) + Math.abs(now.max[axis]));
 }
 
@@ -117,40 +134,37 @@ function scaledAlong(pose: Pose3, k: PerAxis, grow: PerAxis, local: Aabb): Vec3 
  * which a rotated box only approximates. An axis scaled to zero is scaled to
  * the extent asked of the world axes it lies along. A box that only moves, its
  * extents the same to within rounding, keeps the scale exactly.
+ *
+ * Along a world axis where either box is unbounded there is no extent to scale
+ * by: the pose keeps its scale there, and moves so that an end finite in both
+ * boxes meets `box`'s, or not at all when neither end is.
  */
 export function withAabb(pose: Pose3, box: Aabb, local: Aabb = UNIT_CUBE): Pose3 {
   const now = aabbOfPose(pose, local);
-  const flat = (axis: 'x' | 'y' | 'z') => collapsedAlong(pose, local, now, axis);
+  const bounded = (axis: 'x' | 'y' | 'z') => boundedAlong(now, axis) && boundedAlong(box, axis);
+  const flat = (axis: 'x' | 'y' | 'z') => bounded(axis) && collapsedAlong(pose, local, now, axis);
   const collapsed = { x: flat('x'), y: flat('y'), z: flat('z') };
-  const ratio = (axis: 'x' | 'y' | 'z'): number => {
-    // A box moved by adding to both corners comes back a rounding off its old extent.
-    if (collapsed[axis] || sameExtent(now, box, axis)) return 1;
-    return (box.max[axis] - box.min[axis]) / (now.max[axis] - now.min[axis]);
-  };
+  // A box moved by adding to both corners comes back a rounding off its old extent.
+  const kept = (axis: 'x' | 'y' | 'z') => !bounded(axis) || sameExtent(now, box, axis);
+  const ratio = (axis: 'x' | 'y' | 'z'): number =>
+    collapsed[axis] || kept(axis) ? 1 : (box.max[axis] - box.min[axis]) / (now.max[axis] - now.min[axis]);
   // An axis the box had no extent along has no ratio; what is asked of it is grown from nothing.
   const grown = (axis: 'x' | 'y' | 'z'): number =>
-    collapsed[axis] && !sameExtent(now, box, axis) ? box.max[axis] - box.min[axis] : 0;
+    collapsed[axis] && !kept(axis) ? box.max[axis] - box.min[axis] : 0;
   const k = { x: ratio('x'), y: ratio('y'), z: ratio('z') };
   const grow = { x: grown('x'), y: grown('y'), z: grown('z') };
-  const mid = (b: Aabb, axis: 'x' | 'y' | 'z') => b.min[axis] + (b.max[axis] - b.min[axis]) / 2;
+  const { position } = pose;
   if (k.x === 1 && k.y === 1 && k.z === 1 && grow.x === 0 && grow.y === 0 && grow.z === 0) {
-    return {
-      ...pose,
-      position: {
-        x: pose.position.x + (box.min.x - now.min.x),
-        y: pose.position.y + (box.min.y - now.min.y),
-        z: pose.position.z + (box.min.z - now.min.z),
-      },
-    };
+    const moved = (axis: 'x' | 'y' | 'z') => position[axis] + shiftAlong(now, box, axis);
+    return { ...pose, position: { x: moved('x'), y: moved('y'), z: moved('z') } };
   }
-  const scale = scaledAlong(pose, k, grow, local);
+  const scaled = { ...pose, scale: scaledAlong(pose, k, grow, local) };
   // Where the local box's center lands, relative to the position, once scaled and rotated.
   const c = quatRotate(pose.rotation, {
-    x: mid(local, 'x') * scale.x, y: mid(local, 'y') * scale.y, z: mid(local, 'z') * scale.z,
+    x: middleAlong(local, 'x') * scaled.scale.x, y: middleAlong(local, 'y') * scaled.scale.y, z: middleAlong(local, 'z') * scaled.scale.z,
   });
-  return {
-    ...pose,
-    scale,
-    position: { x: mid(box, 'x') - c.x, y: mid(box, 'y') - c.y, z: mid(box, 'z') - c.z },
-  };
+  const after = aabbOfPose(scaled, local);
+  const placed = (axis: 'x' | 'y' | 'z') =>
+    bounded(axis) ? middleAlong(box, axis) - c[axis] : position[axis] + shiftAlong(after, box, axis);
+  return { ...scaled, position: { x: placed('x'), y: placed('y'), z: placed('z') } };
 }

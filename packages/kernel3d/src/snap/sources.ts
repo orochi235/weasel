@@ -5,9 +5,9 @@
 import type { SnapCollect, SnapMark, SnapProbeAt, SnapSource, SourceCandidate } from '@weasel-js/core/engine';
 import { add, dot, len, scale, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
 import { unitUpFor } from '../camera';
+import { groundAxes } from '../ground';
 import type { World3d } from '../world';
 import { snapBoxes } from './boxIndex';
-import { planeBasis } from './plane';
 import { boxCorner } from './probes3d';
 
 type Axis = 'x' | 'y' | 'z';
@@ -241,7 +241,7 @@ export function groundGridSource(opts: GroundGridSourceOptions): SnapSource<Vec3
       if (!(opts.step > 0 && opts.step < Infinity)) return;
       // Read per query, as the camera reads it: a host may turn the world's up between gestures.
       const up = unitUpFor(opts.world.up);
-      const [u, v] = planeBasis(up);
+      const { u, v } = groundAxes(up).dirs;
       for (const p of q.probes) {
         if (Math.abs(dot(p.at, up)) > 1e-6 * Math.max(1, len(p.at))) continue;
         const a = dot(p.at, u);

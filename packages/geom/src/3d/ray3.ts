@@ -64,7 +64,8 @@ export function intersectRayPlane(ray: Ray, normal: Vec3, offset: number): numbe
  * otherwise is how a hit test starts missing its own geometry. Under a
  * projective `m` that puts the box partly behind the eye (corners' `w` not
  * all of one sign, or one at 0), the image is unbounded and the box is infinite.
- * An infinite side of `local` makes only the axes it maps onto infinite.
+ * An infinite side of `local` makes only the axes it maps onto infinite, those
+ * it reaches by a turn's rounding left out.
  */
 export function transformAabb(m: Mat4, local: Aabb): Aabb {
   const min = { x: Infinity, y: Infinity, z: Infinity };
@@ -95,10 +96,11 @@ export function transformAabb(m: Mat4, local: Aabb): Aabb {
       if (Number.isFinite((dir < 0 ? local.min : local.max)[AXES[col]])) continue;
       const w = m[col * 4 + 3] * dir * sign;
       if (w < 0) return everywhere();
+      const rounding = AXIS_ROUNDING * Math.hypot(m[col * 4], m[col * 4 + 1], m[col * 4 + 2]);
       for (let row = 0; row < 3; row++) {
         const v = m[col * 4 + row] * dir * sign;
         if (w > 0) include(AXES[row], v / w);
-        else if (v !== 0) include(AXES[row], v * Infinity);
+        else if (Math.abs(v) > rounding) include(AXES[row], v * Infinity);
       }
     }
   }
@@ -106,6 +108,9 @@ export function transformAabb(m: Mat4, local: Aabb): Aabb {
 }
 
 const AXES = ['x', 'y', 'z'] as const;
+
+/** The share of an axis's length a quarter turn may leave along the axes it is at right angles to. */
+const AXIS_ROUNDING = 1e-12;
 
 /** `end` of an axis, or where it is infinite the axis's other end, or 0 when both are. */
 const finiteEnd = (end: number, other: number): number => (Number.isFinite(end) ? end : Number.isFinite(other) ? other : 0);

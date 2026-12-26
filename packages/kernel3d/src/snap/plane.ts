@@ -1,20 +1,11 @@
 import { SNAP_AXIS_STEP, type SnapConstrain } from '@weasel-js/core/engine';
 import { stepLine, type Flat } from '@weasel-js/geom/nd';
-import { add, cross, dot, normalize, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
+import { add, dot, scale, type Vec3 } from '@weasel-js/geom/3d';
 
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 
 export const tuple = (p: Vec3): number[] => [p.x, p.y, p.z];
 export const vec3Of = (t: readonly number[]): Vec3 => ({ x: t[0]!, y: t[1]!, z: t[2]! });
-
-/** Two unit directions spanning the plane normal to `up`. For an axis `up`
- *  they are the other two world axes, so a ground grid runs along them. */
-export function planeBasis(up: Vec3): readonly [Vec3, Vec3] {
-  const n = normalize(up);
-  const e: Vec3 = Math.abs(n.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 };
-  const u = normalize(sub(e, scale(n, dot(n, e))));
-  return [u, cross(u, n)];
-}
 
 /**
  * `H` for a 3D gesture: the plane `basis` spans, through the origin of

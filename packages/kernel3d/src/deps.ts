@@ -281,10 +281,9 @@ function descriptorsOver<TData, TLayer extends string>(
         if (landed) return { ...pose, position: shiftedBy(pose.position, landed.from, landed.to) };
         if (lead) return { ...pose, position: shiftedBy(pose.position, lead.from.position, lead.to.position) };
         const vp = castable();
-        const box = vp && boundsIn(vp, pose);
         // Read per call, as the camera reads it: a host may turn the world's up between gestures.
         const up = unitUpFor(world.up);
-        return vp && box ? draggedOnLevel(vp, box, pose, { x: dx, y: dy }, up, groundAxes(up).up) : pose;
+        return vp ? draggedOnLevel(vp, worldBox(pose), pose, { x: dx, y: dy }, up, groundAxes(up).up) : pose;
       },
 
       supportsRotation() {
