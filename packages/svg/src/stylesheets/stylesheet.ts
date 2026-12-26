@@ -190,10 +190,10 @@ function readBlock(text: string, from: number, to: number, layer: string, readin
     if (keyframes) ctx.onKeyframes?.(keyframes.value, stripComments(src.slice(from, to)), layer);
   } else if (name === 'container') {
     const outer = state.containers;
-    state.containers = [...(outer ?? []), stripComments(rest).trim()];
+    state.containers = [...(outer ?? []), rest];
     parseRuleList(reading, from, to, layer);
     state.containers = outer;
-  } else if (conditionHolds(name, stripComments(rest), ctx)) {
+  } else if (conditionHolds(name, rest, ctx)) {
     parseRuleList(reading, from, to, layer);
   }
 }

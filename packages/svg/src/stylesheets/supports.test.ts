@@ -121,6 +121,14 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('selector(a >>> b)', { selector })).toBe(false);
     expect(evaluateSupports('selector(a > b)')).toBe(false);
   });
+  it('hands selector() its argument as a style rule reads it, a comment no whitespace', () => {
+    const selector = (s: string): boolean => s === 'rect.active';
+    expect(evaluateSupports('selector(rect./**/active)', { selector })).toBe(true);
+    expect(evaluateSupports('not/**/selector( rect/**/.active )', { selector })).toBe(false);
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg">'
+      + '<style>@supports selector(rect./**/active) { rect { fill: red } }</style><rect width="1" height="1"/></svg>');
+    expect(nodes[0]).toMatchObject({ fill: { kind: 'solid', color: '#ff0000' } });
+  });
   it('refuses a selector list in selector(), but not one inside a pseudo-class or a string', () => {
     const selector = (): boolean => true;
     expect(evaluateSupports('selector(rect, circle)', { selector })).toBe(false);

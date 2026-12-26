@@ -8,7 +8,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { ConditionSyntaxError, evaluateCondition } from './condition';
 import { nameOf, splitTopLevel } from './cssScan';
-import { cssTokens, tokenAt } from './cssTokens';
+import { cssTokens } from './cssTokens';
 import { evaluateFeature } from './featureTest';
 import type { SvgMediaEnvironment } from './media';
 import { INLINE_FEATURES, SIZE_FEATURES, type Feature } from './mediaFeatures';
@@ -88,12 +88,12 @@ export function containerQueryHolds(prelude: string, container: QueryContainer |
 }
 
 function oneQueryHolds(query: string, container: QueryContainer): boolean {
-  let condition = query.trim();
-  const first = tokenAt(condition, 0);
+  let condition = query;
+  const [first, second] = [...cssTokens(query)].filter((t) => t.kind !== 'space');
   if (first?.kind === 'ident' && first.value.toLowerCase() !== 'not') {
     if (!container.names.includes(first.value)) return false;
-    condition = condition.slice(first.end).trim();
-    if (condition === '') return true;
+    if (!second) return true;
+    condition = query.slice(first.end);
   }
   const features = container.type === 'size' ? SIZE_FEATURES : INLINE_FEATURES;
   // CSS looks for a container that can answer every feature the query names, and the root is the only one there is.

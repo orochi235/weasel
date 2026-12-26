@@ -129,12 +129,8 @@ function evaluateQuery(query: string, env: SvgMediaEnvironment): Tri {
  * unknown feature or value is unknown, which never matches, even under `not`.
  */
 export function evaluateMediaQuery(list: string, env: SvgMediaEnvironment): boolean {
-  // A comment is whitespace wherever it sits in the list, as in any CSS.
-  const src = stripComments(list).trim().toLowerCase();
-  if (src === '') return true;
-  return splitTopLevel(src, ',').some((raw) => {
-    const query = raw.trim();
-    if (query === '') return false;
+  if (stripComments(list).trim() === '') return true;
+  return splitTopLevel(list.toLowerCase(), ',').some((query) => {
     try {
       return evaluateQuery(query, env) === true;
     } catch (e) {

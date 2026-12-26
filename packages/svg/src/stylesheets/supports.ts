@@ -8,7 +8,7 @@ import { hasOwnKey } from '@weasel-js/registry';
 import { isAnimationLonghandRead } from '../cssAnimation/cssTiming';
 import { ConditionSyntaxError, evaluateCondition } from './condition';
 import { isContainerLonghandRead } from './container';
-import { parseDeclaration, splitTopLevel, stripComments } from './cssScan';
+import { parseDeclaration, selectorText, splitTopLevel, stripComments } from './cssScan';
 import { CSS_WIDE_KEYWORDS, isDeclarationHonored, READ_PROPERTIES } from '../properties/properties';
 import { longhandsOf } from '../cascade/shorthands';
 
@@ -25,9 +25,9 @@ export interface SupportsOptions {
  */
 export function evaluateSupports(condition: string, opts: SupportsOptions = {}): boolean {
   try {
-    return evaluateCondition(stripComments(condition), {
+    return evaluateCondition(condition, {
       paren: isHonoredDeclaration,
-      fn: (name, args) => name === 'selector' && splitTopLevel(args, ',').length === 1 && (opts.selector?.(args) ?? false),
+      fn: (name, args) => name === 'selector' && splitTopLevel(args, ',').length === 1 && (opts.selector?.(selectorText(args)) ?? false),
     }) === true;
   } catch (e) {
     if (e instanceof ConditionSyntaxError) return false;
@@ -51,7 +51,7 @@ function onlyResets(prop: string, value: string): boolean {
  */
 function isHonoredDeclaration(text: string): boolean {
   if (splitTopLevel(text, ';').length !== 1) return false;
-  const d = parseDeclaration(text);
+  const d = parseDeclaration(stripComments(text));
   if (!d) return false;
   const longhands = longhandsOf(d.prop, d.value);
   return longhands !== null && longhands.every(([prop, value]) => isDeclarationHonored(prop, value) || isAnimationLonghandRead(prop, value)
