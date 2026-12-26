@@ -190,15 +190,38 @@ export async function sampleStack(
   return colors.length < answers.length ? null : opaqueHexOfBytes(composeSamples(colors));
 }
 
-/** Every canvas of the stack composed bottom first, as the page shows it. `null` when any canvas
- *  gives no answer, as for {@link readStackIds}: an image missing one would look whole. */
+/** A copy of `canvas` as it shows now, drawn synchronously, for a snapshot composed later: `null` with no canvas or no
+ *  2D context to copy it into. A canvas with no pixels stands for itself. */
+function copyNow(canvas: HTMLCanvasElement | null): OffscreenCanvas | HTMLCanvasElement | null {
+  if (!canvas || canvas.width === 0 || canvas.height === 0) return canvas;
+  const copy = new OffscreenCanvas(canvas.width, canvas.height);
+  const c = copy.getContext('2d');
+  if (!c) return null;
+  c.drawImage(canvas, 0, 0);
+  return copy;
+}
+
+type SnapshotLayer = ImageBitmap | OffscreenCanvas | HTMLCanvasElement;
+
+/** Let go of what a snapshot layer holds: a worker's bitmap is closed, and a copy of a page canvas emptied. */
+function release(layer: SnapshotLayer | null): void {
+  if (!layer) return;
+  if ('close' in layer) layer.close();
+  else if (typeof OffscreenCanvas !== 'undefined' && layer instanceof OffscreenCanvas) layer.width = layer.height = 0;
+}
+
+/** Every canvas of the stack composed bottom first, as the page shows it at the call. `null` when any canvas
+ *  gives no answer, as for {@link readStackIds}: an image missing one would look whole. Each page canvas is copied
+ *  at the call, before any worker answers, so a page frame painted while a worker is busy stays out of the image:
+ *  the worker takes the request after the frames already posted to it, the ones the page canvases show. */
 export async function snapshotStack(
   surfaces: readonly StackSurface[], width: number, height: number,
 ): Promise<ImageBitmap | null> {
+  const pages = surfaces.map((s) => (s.by === 'page' ? copyNow(s.canvas) : null));
   // Every request settles before anything is read, so a bitmap that lands beside a failed request is still closed.
-  const settled = await Promise.allSettled(surfaces.map(async (s) =>
-    s.by === 'worker' ? ((await s.client?.snapshot()) ?? null) : s.canvas));
-  const layers = settled.map((r) => (r.status === 'fulfilled' ? r.value : null));
+  const settled = await Promise.allSettled(surfaces.map(async (s, i): Promise<SnapshotLayer | null> =>
+    s.by === 'worker' ? ((await s.client?.snapshot()) ?? null) : pages[i] ?? null));
+  const layers: (SnapshotLayer | null)[] = settled.map((r, i) => (r.status === 'fulfilled' ? r.value : pages[i] ?? null));
   try {
     const failure = settled.find((r): r is PromiseRejectedResult => r.status === 'rejected');
     if (failure) throw failure.reason;
@@ -211,6 +234,6 @@ export async function snapshotStack(
     for (const l of layers) if (l && l.width > 0) c.drawImage(l, 0, 0, out.width, out.height);
     return out.transferToImageBitmap();
   } finally {
-    for (const l of layers) if (l && 'close' in l) l.close();
+    for (const l of layers) release(l);
   }
 }

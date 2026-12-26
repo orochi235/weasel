@@ -108,6 +108,49 @@ describe('snapshotStack', () => {
   });
 });
 
+describe('snapshotStack of a page canvas repainted while a worker is busy', () => {
+  it('composes the page canvas as it was at the call, and empties its copy, answered or failed', async () => {
+    const drawn: unknown[] = [];
+    const copies: { width: number; height: number }[] = [];
+    vi.stubGlobal('OffscreenCanvas', class {
+      shows: unknown = null;
+      constructor(public width: number, public height: number) { copies.push(this); }
+      getContext() {
+        return { drawImage: (from: { shows?: unknown; frame?: unknown }) => {
+          if (this.shows === null && 'frame' in from) this.shows = from.frame;
+          else drawn.push(from.shows);
+        } };
+      }
+      transferToImageBitmap() { return 'composed'; }
+    });
+    try {
+      for (const fails of [false, true]) {
+        drawn.length = 0;
+        copies.length = 0;
+        const canvas = { width: 4, height: 4, frame: 'before the pan' };
+        let answer!: (b: ImageBitmap) => void;
+        const worker: StackSurface = {
+          by: 'worker', run: { by: 'worker', ids: ['scene'] },
+          client: { snapshot: () => (fails ? Promise.reject(new Error('lost')) : new Promise<ImageBitmap>((r) => { answer = r; })) } as unknown as AnyRenderWorker,
+        };
+        const page = { by: 'page', run: { by: 'page', ids: ['top'] }, canvas, lease: null } as unknown as StackSurface;
+        const shot = snapshotStack([worker, page], 4, 4);
+        canvas.frame = 'after the pan';
+        if (fails) {
+          await expect(shot).rejects.toThrow('lost');
+        } else {
+          answer({ width: 4, height: 4, close: () => {}, shows: 'worker' } as unknown as ImageBitmap);
+          expect(await shot).toBe('composed');
+          expect(drawn).toEqual(['worker', 'before the pan']);
+        }
+        expect(copies[0]).toMatchObject({ width: 0, height: 0 });
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('snapshotStack when a request fails', () => {
   it('closes a bitmap another worker answered with, then throws the failure', async () => {
     const close = vi.fn();
