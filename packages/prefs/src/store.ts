@@ -150,7 +150,7 @@ export interface PrefsStore<S extends PrefGroup> {
    *  It goes to one layer, as `set` does. Among several, it does nothing where the leaf read from that layer on already is
    *  as asked; true stores a mark even for a leaf that starts auto, since a layer behind may pin it, and false stores what
    *  was read from that layer on, for every option. An option that read nothing is stored as nothing only where the leaf is
-   *  clearable: where it isn't, and has no default, the option is left out and reads what lies behind. */
+   *  clearable and `null` is no value of its kind: elsewhere, with no default, it is left out and reads what lies behind. */
   setAuto(path: PrefPath<S>, next: boolean, write?: { layer?: string }): void;
   /** Every leaf's value as a nested tree. The same object until something
    *  changes, for each choice of options `at` names, and each `layer`, too: with `at`, the tree as
