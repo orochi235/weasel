@@ -6,7 +6,7 @@
 import type { Clip, ClipKey, ClipSampledTrack, ClipTrack } from '@weasel-js/animator';
 import { serializeSvg } from '../serialize';
 import type { SerializeOptions } from '../serializeOptions';
-import { smilKind } from '../smilValues';
+import { smilKind, STACKS } from '../smilValues';
 import { framedContentOf } from '../framedPath';
 import { trimCuts, withTrimsDrawn } from '../trimmedStroke';
 import { withTextMode } from '../textModes';
@@ -36,6 +36,9 @@ export interface PlannedTrack {
   still?: Frame;
   /** Its keys, held out to 0 and the duration where they stop short of them; empty where `still`. */
   frames: Frame[];
+  /** `'add'` where its values add onto what is beneath it, as SMIL's additive="sum" and CSS's
+   *  `animation-composition: add` do; such a track is never `still`, since a static value does not add. */
+  composite?: 'add';
 }
 
 /** A clip worked out once into the tracks every writer writes, with its timing. */
@@ -200,6 +203,15 @@ export function planClip(
       warn(`${target} moves ${prop}, which ${format} cannot animate on ${reach.as}; it is skipped`);
       continue;
     }
+    const adds = track.composite === 'add';
+    if (adds && (format === 'Lottie' || !STACKS.has(smilKind(prop)))) {
+      warn(`${target} adds onto the ${prop} beneath it, which ${format} cannot add for it; it is skipped`);
+      continue;
+    }
+    if (adds && !(duration > 0)) {
+      warn(`${target} adds onto the ${prop} beneath it in a clip of no duration, which no animation can carry; it is skipped`);
+      continue;
+    }
     const keys = keysWithin(track.keys, duration, (a, b, k) => lerpFor(prop, a, b, k));
     if (keys.length === 0) {
       warn(pastEndWarning(target, duration));
@@ -214,7 +226,9 @@ export function planClip(
       continue;
     }
     const frames = keys.map((k, i): Frame => ({ t: k.t, value: k.value, text: texts[i]!, easing: k.easing }));
-    if (keys.length === 1 || !(duration > 0)) tracks.push({ id, prop, still: frameAtStart(frames), frames: [] });
+    // An adding track that never moves is written as an animation holding its value, as only an animation adds.
+    if (adds) tracks.push({ id, prop, frames: heldOut(keys.length === 1 ? [frameAtStart(frames)] : frames, duration), composite: 'add' });
+    else if (keys.length === 1 || !(duration > 0)) tracks.push({ id, prop, still: frameAtStart(frames), frames: [] });
     else tracks.push({ id, prop, frames: heldOut(frames, duration) });
   }
   return { duration, passes, tracks };

@@ -245,6 +245,21 @@ describe('serializeCssAnimatedSvg', () => {
     expect(/<path id="takes"[^>]*>/.exec(out)?.[0]).not.toContain('stroke-linecap');
   });
 
+  it('writes a track that adds onto the one beneath it with animation-composition, and skips one whose kind does not add', () => {
+    const warnings: string[] = [];
+    const clip: Clip = { version: 1, tracks: [
+      { kind: 'sampled', target: 'a.opacity', keys: [{ t: 0, value: 0.2 }, { t: 1000, value: 0.4 }] },
+      { kind: 'sampled', target: 'a.opacity', composite: 'add', keys: [{ t: 0, value: 0 }, { t: 1000, value: 0.2 }] },
+      { kind: 'sampled', target: 'a.stroke-width', composite: 'add', keys: [{ t: 0, value: 3 }] },
+      { kind: 'sampled', target: 'a.fill', composite: 'add', keys: [{ t: 0, value: '#000' }, { t: 1000, value: '#fff' }] },
+    ] };
+    const out = serializeCssAnimatedSvg([path('a')], clip, { onWarn: (m) => warnings.push(m), reducedMotion: 'end' });
+    expect(out).toContain('animation: a-opacity 1000ms linear 1 both, a-opacity-2 1000ms linear 1 both, a-stroke-width 1000ms linear 1 both; animation-composition: replace, add, add');
+    expect(keyframes(out, 'a-stroke-width')).toBe(' 0% { stroke-width: 3px; animation-timing-function: linear } 100% { stroke-width: 3px }');
+    expect(warnings).toEqual(['a.fill adds onto the fill beneath it, which CSS cannot add for it; it is skipped']);
+    expect(out).toContain('@media (prefers-reduced-motion: reduce) { #a { animation-delay: -1000ms; animation-iteration-count: 1 } }');
+  });
+
   it('skips with a warning a trim on a node not written as one path', () => {
     const warnings: string[] = [];
     const group = { kind: 'group', id: 'g', children: [path('a')] } as SvgNode;

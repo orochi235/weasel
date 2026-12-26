@@ -84,6 +84,16 @@ describe('the frame of an animated document', () => {
     expect(framed([path('M80 14L100 0L80 26', { fill: none, stroke: { ...stroke, join: 'round' } })], morph).right).toBeLessThan(110);
   });
 
+  it('holds a stroke widened by a track that adds onto its width', () => {
+    const tracks = (composite?: 'add'): Clip => ({ version: 1, duration: 1000, tracks: [
+      { kind: 'sampled', target: 'a.stroke-width', ...(composite ? { composite } : {}), keys: to(0, 6) },
+    ] });
+    const frameOf = (clip: Clip) => boxOf(serializeCssAnimatedSvg([path('M0 0L10 0', LINE)], clip));
+    // Onto its own width of 2, adding 6 makes 8.
+    expect(frameOf(tracks('add'))).toEqual(box(0, -4, 10, 4));
+    expect(frameOf(tracks())).toEqual(box(0, -3, 10, 3));
+  });
+
   it('holds a hidden node only where a track shows it', () => {
     const nodes = [path(SQUARE), path('M50 50L60 50L60 60Z', { id: 'b', hidden: true })];
     expect(framed(nodes, { 'b.display': to('none', 'inline') })).toEqual(box(0, 0, 60, 60));

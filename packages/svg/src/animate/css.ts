@@ -11,7 +11,7 @@ import { cssTimingOf, exactPointsOf, numText, rounded } from './easing';
 import { lerpFor } from './lerpFor';
 import { frameAt, serializeAnimated, type ClipPlan, type Frame } from './plan';
 
-interface Rule { statics: string[]; animations: string[]; ends: string[] }
+interface Rule { statics: string[]; animations: string[]; compositions: string[]; ends: string[]; adds: boolean }
 
 /** What `serializeCssAnimatedSvg` adds to `serializeSvg`'s options. */
 export interface CssAnimatedOptions extends SerializeOptions {
@@ -93,9 +93,9 @@ function styleOf({ duration, passes, tracks }: ClipPlan, reducedMotion: 'animate
   const rules = new Map<string, Rule>();
   const frames: string[] = [];
   const names = new Set<string>();
-  for (const { id: own, prop, still, frames: keys } of tracks) {
+  for (const { id: own, prop, still, frames: keys, composite } of tracks) {
     const id = scope + own;
-    const rule = rules.get(id) ?? rules.set(id, { statics: [], animations: [], ends: [] }).get(id)!;
+    const rule = rules.get(id) ?? rules.set(id, { statics: [], animations: [], compositions: [], ends: [], adds: false }).get(id)!;
     if (still !== undefined) {
       rule.statics.push(`${prop}: ${cssValue(prop, still.text)}`);
       continue;
@@ -105,15 +105,21 @@ function styleOf({ duration, passes, tracks }: ClipPlan, reducedMotion: 'animate
     names.add(name);
     frames.push(`@keyframes ${name} { ${framesOf(prop, keys, duration)} }`);
     rule.animations.push(`${name} ${numText(duration)}ms linear ${iterations} both`);
+    rule.compositions.push(composite ?? 'replace');
+    rule.adds ||= composite === 'add';
     rule.ends.push(`${prop}: ${cssValue(prop, keys[keys.length - 1].text)}`);
   }
-  const selectors = [...rules].map(([id, { statics, animations }]) => {
+  const selectors = [...rules].map(([id, { statics, animations, compositions, adds }]) => {
     const declarations = animations.length > 0 ? [...statics, `animation: ${animations.join(', ')}`] : statics;
+    if (adds) declarations.push(`animation-composition: ${compositions.join(', ')}`);
     return `#${cssIdent(id)} { ${declarations.join('; ')} }`;
   });
-  // Later than the rules it overrides, at the same specificity, so it wins by source order alone.
+  // Later than the rules it overrides, at the same specificity, so it wins by source order alone. A value that adds
+  // is no value by itself, so a node with one is shown its end by its animations run to the end of one pass instead.
   const ends = [...rules].filter(([, rule]) => rule.ends.length > 0)
-    .map(([id, rule]) => `#${cssIdent(id)} { animation: none; ${rule.ends.join('; ')} }`);
+    .map(([id, rule]) => (rule.adds
+      ? `#${cssIdent(id)} { animation-delay: -${numText(duration)}ms; animation-iteration-count: 1 }`
+      : `#${cssIdent(id)} { animation: none; ${rule.ends.join('; ')} }`));
   const reduced = reducedMotion === 'end' && ends.length > 0 ? [`@media (prefers-reduced-motion: reduce) { ${ends.join(' ')} }`] : [];
   return [...frames, ...selectors, ...reduced].join('\n');
 }

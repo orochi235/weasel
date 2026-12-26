@@ -21,6 +21,18 @@ const trackIn = (clip: Clip | undefined, target: string) => clip?.tracks.find((t
 const at = (track: ClipSampledTrack, t: number) => sampleTrack({ kind: 'sampled', keys: track.keys } as SampledTrack<unknown>, t);
 
 describe('serializeSmilAnimatedSvg', () => {
+  it('writes a track that adds onto the one beneath it as additive="sum", after it', () => {
+    const clip: Clip = { version: 1, tracks: [
+      { kind: 'sampled', target: 'a.opacity', keys: [{ t: 0, value: 0.2 }, { t: 1000, value: 0.4 }] },
+      { kind: 'sampled', target: 'a.opacity', composite: 'add', keys: [{ t: 0, value: 0 }, { t: 1000, value: 0.2 }] },
+    ] };
+    const out = serializeSmilAnimatedSvg([path('a')], clip);
+    const animates = [...out.matchAll(/<animate [^>]*\/>/g)].map((m) => m[0]);
+    expect(animates).toHaveLength(2);
+    expect(animates[0]).not.toContain('additive');
+    expect(animates[1]).toContain('additive="sum"');
+  });
+
   it('writes the points of a linear() easing whose stops lie outside its span at key times within it', () => {
     const out = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { linear: [[0, -0.25], [1, 1]] } }] }));
     const { keyTimes, values } = animateOf(out, 'opacity')!;

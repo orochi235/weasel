@@ -23,6 +23,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1885): a paint property animated on a group does not reach a child
   that does not take its group's paint (`inherits`): that child states its own value, or SVG's initial one, as it
   does for what the group sets statically, rather than the frame widening to the cascade (svg.animate D59).
+- 2026-12-25 (the ruling's direction, scour fix 1885): a sampled track that adds (`composite: 'add'`) is written with
+  CSS's `animation-composition: add` or SMIL's additive="sum", for the kinds that sum (`STACKS`); for any other
+  property, and in Lottie, it is skipped with a warning. One that never moves is written as an animation holding its
+  value. Under reduced motion, a node with one is shown its end by running its animations to the end of one pass
+  (`animation-delay`), since an amount added is no value by itself (svg.animate D55).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
