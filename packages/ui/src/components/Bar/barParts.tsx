@@ -53,7 +53,7 @@ export interface BarAttrs {
 }
 
 /** What every {@link BarItem} takes, a rule or a cell. */
-interface BarItemBase {
+export interface BarItemBase {
   /** What the bar keys the item by: the overflow menu, a reorder, and `order` all name it so. A dotted path's last
    *  segment is its key within `in`. */
   id: string;

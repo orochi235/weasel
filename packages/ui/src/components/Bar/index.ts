@@ -7,6 +7,7 @@ export {
   BarSpacer,
   type BarAttrs,
   type BarGroupProps,
+  type BarItemBase,
   type BarItemProps,
   type BarReadoutProps,
 } from './barParts';

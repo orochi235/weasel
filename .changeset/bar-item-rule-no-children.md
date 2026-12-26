@@ -14,6 +14,6 @@
 <Bar.Item id="save"><Button>Save</Button></Bar.Item>
 ```
 
-An interface that extended `BarItemProps` extends one arm of it instead.
+An interface that extended `BarItemProps` extends one arm of it, or `BarItemBase`, the props both arms share, which is now exported.
 
 <!-- entry: breaking fix api -->
