@@ -34,11 +34,11 @@ describe('scales, shrunk', () => {
     const s = linearScale({ domain: [1.0000000000000002e-300, 0], range: [0, 1] });
     const ticks = s.ticks(1);
     expect(ticks).toEqual([1e-300, 0]);
-    expect(ticks.map(s.tickFormat(1))).toEqual(['1e-300', '0']);
+    expect(ticks.map(s.tickFormat(1))).toEqual(['1e−300', '0']);
     const log = logScale({ domain: [1e-300, 1e-200], range: [0, 1] });
     const labels = log.ticks().map(log.tickFormat());
     expect(new Set(labels).size).toBe(labels.length);
-    expect(labels[0]).toBe('1e-300');
+    expect(labels[0]).toBe('1e−300');
   });
 
   it('ticks a span among the subnormals inside it', () => {

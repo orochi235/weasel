@@ -122,7 +122,7 @@ describe('resolvePrefUnit', () => {
     const unit = resolvePrefUnit({ scale: 1, places: 2 });
     expect(unit.toDisplay(1.005)).toBe(1.01);
     expect(unit.format(1.005)).toBe('1.01');
-    for (const stored of [1.005, 2.675, -1.005, 0.125, 1.0049]) expect(unit.toDisplay(stored)).toBe(Number(unit.format(stored)));
+    for (const stored of [1.005, 2.675, -1.005, 0.125, 1.0049]) expect(unit.toDisplay(stored)).toBe(Number(unit.format(stored).replace('−', '-')));
   });
 
   it("keeps a unit class's methods, called on the instance", () => {

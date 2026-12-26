@@ -88,7 +88,7 @@ test('the same keys on either twin land on the same value', async () => {
 
 test('the lab’s readouts are what the page shows: the same values, the thumb on the arc, the straight one untilted', async () => {
   const { thumb } = await mount(configWith({}));
-  const cell = (id: string) => document.querySelector(`[data-readout="${id}"] td`)!.textContent!.trim();
+  const cell = (id: string) => document.querySelector(`[data-readout="${id}"] td`)!.textContent!.trim().replace('−', '-');
   await press(curvedAt(configWith({}), document.querySelector('[data-twin="curved"]')!, thumb('curved'), 0.8));
   expect(cell('curved-value-0')).toBe(thumb('curved').getAttribute('aria-valuenow'));
   // Linked, a press on one twin moves both.

@@ -33,7 +33,9 @@ const jsonText = (value: unknown): string =>
 
 /** `value` as text, a number's minus signs written U+2212. */
 const plainText = (value: unknown): string =>
-  typeof value === 'number' || typeof value === 'bigint' ? String(value).replaceAll('-', MINUS_SIGN) : String(value ?? '');
+  typeof value === 'number' || typeof value === 'bigint'
+    ? String(value).replaceAll('-', MINUS_SIGN)
+    : String(value ?? '');
 
 const written = (entry: unknown): string =>
   entry !== null && typeof entry === 'object' ? jsonText(entry) : plainText(entry);

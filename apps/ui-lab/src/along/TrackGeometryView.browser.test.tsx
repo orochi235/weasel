@@ -18,7 +18,7 @@ function Lab() {
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));
 const readout = (id: string) => document.querySelector(`[data-readout="${id}"] td`)!.textContent!.trim();
-const number = (id: string) => Number.parseFloat(readout(id).replace(/[^\d.-]/g, ''));
+const number = (id: string) => Number.parseFloat(readout(id).replace('−', '-').replace(/[^\d.-]/g, ''));
 
 async function mount() {
   await page.viewport(1200, 900);
