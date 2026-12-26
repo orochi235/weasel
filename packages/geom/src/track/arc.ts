@@ -14,12 +14,13 @@ export interface ArcTrackSpec {
   direction?: 'cw' | 'ccw';
 }
 
-/** A track shape that remembers the arc it was built from, so path data can be drawn as arcs. */
-export type ArcTrackShape = TrackShape & { readonly arc: ArcTrackSpec };
+/** A track shape that remembers the arc it was built from, so path data can be drawn as arcs. The spec is a frozen
+ *  copy: what is drawn and what is sampled are one arc. */
+export type ArcTrackShape = TrackShape & { readonly arc: Readonly<ArcTrackSpec> & { readonly center: Readonly<Point> } };
 
 /** An arc track; its normal points away from the center, whichever way it runs. */
 export function arcShape(input: ArcTrackSpec): ArcTrackShape {
-  const spec = { ...input, center: { ...input.center } };
+  const spec = Object.freeze({ ...input, center: Object.freeze({ ...input.center }) });
   const { center, radius, start } = spec;
   const sign = spec.direction === 'ccw' ? -1 : 1;
   const raw = wrapPositive(sign * (spec.end - start), 360);

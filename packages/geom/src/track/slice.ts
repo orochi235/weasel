@@ -4,7 +4,7 @@ import { arcShape, type ArcTrackShape } from './arc';
 import { ellipseShape, type EllipseTrackShape } from './ellipse';
 import { bendOf, withBend } from './bend';
 import { mapContinuation } from './continuation';
-import type { TrackLiftSide, TrackNearest, TrackShape } from './shape';
+import { copyStation, frozenBreaks, type TrackLift, type TrackLiftSide, type TrackNearest, type TrackShape } from './shape';
 
 /** The direction of `p` seen from `c`, in degrees clockwise from 12 o'clock on a y-down plane. */
 const seen = (c: { x: number; y: number }, p: { x: number; y: number }): number => Math.atan2(p.x - c.x, c.y - p.y) / DEG_TO_RAD;
@@ -21,8 +21,9 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
   const curved = hi > lo ? curvedSlice(shape, lo, hi) : null;
   // A stretch too short for its end directions to part rebuilds as the whole curve; it is read through instead.
   if (curved && Math.abs(curved.length - shape.length * span) < shape.length / 2) return curved;
-  const inside = <T extends { f: number }>(list: readonly T[] | undefined) =>
-    list?.filter(({ f }) => lo < f && f < hi).map((entry) => ({ ...entry, f: (entry.f - lo) / span }));
+  const inside = <T extends TrackLift>(list: readonly T[] | undefined) => list && frozenBreaks(list
+    .filter(({ f }) => lo < f && f < hi)
+    .map((entry) => ({ f: (entry.f - lo) / span, before: copyStation(entry.before), after: copyStation(entry.after) })));
   const lifts = inside(shape.lifts);
   const corners = inside(shape.corners);
   const bend = bendOf(shape);
@@ -38,7 +39,7 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
     at(f, options) {
       const g = options?.open ? f : clamp(f, 0, 1);
       const lift = lifts?.find((entry) => entry.f === g);
-      if (lift) return options?.side === 'after' ? lift.after : lift.before;
+      if (lift) return copyStation(options?.side === 'after' ? lift.after : lift.before);
       // An open read naming its side is honored at the ends too, so it reads back what an open `nearest` answered there.
       const named = options?.open === true && options.side !== undefined;
       const side = named ? options.side : g === 0 && span > 0 ? 'after' : g === 1 ? 'before' : options?.side;

@@ -1,13 +1,15 @@
 import type { Point } from '../paths/cubicMath';
 import { clamp } from '../scalar';
-import type {
-  TrackAtOptions,
-  TrackNearest,
-  TrackNearestOptions,
-  TrackLift,
-  TrackLiftSide,
-  TrackShape,
-  TrackStation,
+import {
+  copyStation,
+  frozenBreaks,
+  type TrackAtOptions,
+  type TrackNearest,
+  type TrackNearestOptions,
+  type TrackLift,
+  type TrackLiftSide,
+  type TrackShape,
+  type TrackStation,
 } from './shape';
 import { RAD_TO_DEG } from '../angle';
 import { nearestInStretch } from './slice';
@@ -103,13 +105,13 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
   const swap = (side: TrackLiftSide): TrackLiftSide => against ? (side === 'before' ? 'after' : 'before') : side;
   const closed = shape.closed && Math.abs(span) === 1;
   // Read in reading order, each break's arriving station is the shape's leaving one when the run reads against it.
-  const inReading = (list: readonly TrackLift[] | undefined, keepSeam: boolean) => list
-    ?.filter(({ f }) => (lo < f && f < hi) || (keepSeam && f === 1))
+  const inReading = (list: readonly TrackLift[] | undefined, keepSeam: boolean) => list && frozenBreaks(list
+    .filter(({ f }) => (lo < f && f < hi) || (keepSeam && f === 1))
     .map((entry) => ({
       f: entry.f === 1 && keepSeam ? 1 : toG(entry.f),
       before: place(against ? entry.after : entry.before),
       after: place(against ? entry.before : entry.after),
-    })).sort((a, b) => a.f - b.f);
+    })).sort((a, b) => a.f - b.f));
   const lifts = inReading(shape.lifts, false);
   // A whole closed run keeps the shape's seam corner, where its reading meets itself, at its own seam.
   const corners = inReading(shape.corners, closed);
@@ -122,7 +124,7 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
   const at = (g: number, options?: TrackAtOptions): TrackPlace => {
     const fraction = options?.open ? g : clamp(g, 0, 1);
     const lift = lifts?.find(({ f }) => f === fraction);
-    if (lift) return options?.side === 'after' ? lift.after : lift.before;
+    if (lift) return copyStation(options?.side === 'after' ? lift.after : lift.before);
     const f = toShape(fraction);
     // An open read naming its side is honored at the ends too, so it reads back what an open `nearest` answered there.
     const named = options?.open === true && options.side !== undefined;

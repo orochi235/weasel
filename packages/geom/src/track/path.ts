@@ -3,7 +3,7 @@ import type { PathStation } from '../paths/pathMeasure';
 import type { Point } from '../paths/cubicMath';
 import { measurePath } from '../paths/pathMeasure';
 import { clamp } from '../scalar';
-import type { TrackShape, TrackStation } from './shape';
+import { copyStation, frozenBreaks, type TrackShape, type TrackStation } from './shape';
 import { wrapPositive } from '../angle';
 import { pathBendAt, withBend } from './bend';
 
@@ -21,10 +21,11 @@ export function pathShape(path: Path, options: { flattenTolerance?: number } = {
 
   const station = ({point, tangent}: PathStation): TrackStation =>
     ({ point, tangent, normal: { x: tangent.y, y: -tangent.x } });
-  const lifts = measure.breaks.filter((entry) => entry.lift)
-    .map(({ s, before, after }) => ({ f: s / length, before: station(before), after: station(after) }));
-  const corners = length === 0 ? [] : measure.breaks.filter((entry) => !entry.lift)
-    .map(({ s, before, after }) => ({ f: s / length, before: station(before), after: station(after) }));
+  // Copied out of the measure and frozen, so nothing a caller is handed can reach what the track reads.
+  const breakOf = ({ s, before, after }: (typeof measure.breaks)[number]) =>
+    ({ f: s / length, before: copyStation(station(before)), after: copyStation(station(after)) });
+  const lifts = frozenBreaks(measure.breaks.filter((entry) => entry.lift).map(breakOf));
+  const corners = frozenBreaks(length === 0 ? [] : measure.breaks.filter((entry) => !entry.lift).map(breakOf));
 
   const shape: TrackShape = {
     kind: 'path',
@@ -36,7 +37,7 @@ export function pathShape(path: Path, options: { flattenTolerance?: number } = {
       const open = options?.open === true && (f < 0 || f > 1);
       const g = open && closed ? wrapPositive(f, 1) : clamp(f, 0, 1);
       const lift = lifts.find(({ f }) => f === g);
-      if (lift) return station(options?.side === 'after' ? lift.after : lift.before);
+      if (lift) return copyStation(options?.side === 'after' ? lift.after : lift.before);
       const { point, tangent } = measure.at(g * length, true);
       // An open path past an end carries on straight along it.
       const past = open && !closed ? (f - g) * length : 0;

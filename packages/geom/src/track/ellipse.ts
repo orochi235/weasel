@@ -18,8 +18,9 @@ export interface EllipseTrackSpec {
   direction?: 'cw' | 'ccw';
 }
 
-/** A track shape that remembers the ellipse it was built from, so path data can be drawn as elliptical arcs. */
-export type EllipseTrackShape = TrackShape & { readonly ellipse: EllipseTrackSpec };
+/** A track shape that remembers the ellipse it was built from, so path data can be drawn as elliptical arcs. The spec
+ *  is a frozen copy: what is drawn and what is sampled are one ellipse. */
+export type EllipseTrackShape = TrackShape & { readonly ellipse: Readonly<EllipseTrackSpec> & { readonly center: Readonly<Point> } };
 
 /** Pieces the sweep is cut into for the length table, and Simpson panels in each. */
 const PIECES = 128;
@@ -171,7 +172,7 @@ function footBetween(e: Param, p: Point, lo: number, hi: number, n: number, late
  * ellipse, whichever way it runs. With equal radii it is `arcShape`'s arc.
  */
 export function ellipseShape(input: EllipseTrackSpec): EllipseTrackShape {
-  const spec = { ...input, center: { ...input.center } };
+  const spec = Object.freeze({ ...input, center: Object.freeze({ ...input.center }) });
   const { center, radiusX: a, radiusY: b } = spec;
   const sign = spec.direction === 'ccw' ? -1 : 1;
   const param = (seenDeg: number) => Math.atan2(b * Math.sin(seenDeg * DEG_TO_RAD), a * Math.cos(seenDeg * DEG_TO_RAD)) / DEG_TO_RAD;

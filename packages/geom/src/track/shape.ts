@@ -135,3 +135,26 @@ export function lineShape(start: Point, end: Point): TrackShape {
     },
   };
 }
+
+/** A fresh copy of a station, whatever else it carries, so a caller may edit what it is handed. */
+export function copyStation<T extends TrackStation>(s: T): T {
+  return { ...s, point: { ...s.point }, tangent: { ...s.tangent }, normal: { ...s.normal } };
+}
+
+const freezeStation = (s: TrackStation): TrackStation => {
+  Object.freeze(s.point);
+  Object.freeze(s.tangent);
+  Object.freeze(s.normal);
+  return Object.freeze(s);
+};
+
+/** `list`, its entries and their stations frozen through: lifts and corners a built track exposes. */
+export function frozenBreaks<T extends { f: number; before: TrackStation; after: TrackStation }>(list: T[]): readonly T[] {
+  for (const entry of list) {
+    freezeStation(entry.before);
+    freezeStation(entry.after);
+    Object.freeze(entry);
+  }
+  return Object.freeze(list);
+}
+

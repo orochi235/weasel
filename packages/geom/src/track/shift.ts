@@ -1,6 +1,6 @@
 import type { Point } from '../paths/cubicMath';
 import { clamp, lerp } from '../scalar';
-import type { TrackAtOptions, TrackCorner, TrackLift, TrackNearestOptions, TrackShape, TrackStation } from './shape';
+import { copyStation, frozenBreaks, type TrackAtOptions, type TrackCorner, type TrackLift, type TrackNearestOptions, type TrackShape, type TrackStation } from './shape';
 
 import { nearestWithin } from './slice';
 import { bendOf, peakBend, reachesCenter, withBend } from './bend';
@@ -145,19 +145,19 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
   const toBase = (f: number): number => toBaseD(f * length);
   const fromBase = (g: number): number => fromBaseG(g) / length;
 
-  const lifts = [...baseBreaks.entries()].sort(([a], [b]) => a - b)
-    .map(([f, { before, after }]) => ({ f: boundedFromBase(f) / length, before: moved(before), after: moved(after) }));
+  const lifts = frozenBreaks([...baseBreaks.entries()].sort(([a], [b]) => a - b)
+    .map(([f, { before, after }]) => ({ f: boundedFromBase(f) / length, before: moved(before), after: moved(after) })));
   /** Every lift along the open track, the bounded ones first. */
   const allLifts = (): TrackLift[] => [...lifts, ...ext().lifts.map(({ d, before, after }) => ({ f: d / length, before, after }))];
 
   const at = (f: number, options?: TrackAtOptions): TrackStation => {
     const lift = lifts.find((entry) => entry.f === f);
-    if (lift) return options?.side === 'after' ? lift.after : lift.before;
+    if (lift) return copyStation(options?.side === 'after' ? lift.after : lift.before);
     if (!options?.open || (f >= 0 && f <= 1)) return moved(shape.at(boundedToBase(clamp(f, 0, 1) * length), options));
     const d = f * length;
     const e = ext();
     const far = e.lifts.find((entry) => entry.d / length === f);
-    if (far) return options.side === 'after' ? far.after : far.before;
+    if (far) return copyStation(options.side === 'after' ? far.after : far.before);
     if (!e.period) {
       // Past the reach on this side, the track holds at its end or carries on straight along it.
       const side = d > length ? e.ahead : e.behind;
@@ -166,9 +166,9 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
       if (!inside) {
         const end = side?.end ?? (d > length ? at(1) : at(0));
         const endD = side?.endD ?? (d > length ? length : 0);
-        if ((d > length ? e.beyondEnd : e.beyondStart) === 'hold') return end;
+        if ((d > length ? e.beyondEnd : e.beyondStart) === 'hold') return copyStation(end);
         const past = d - endD;
-        return { ...end, point: { x: end.point.x + past * end.tangent.x, y: end.point.y + past * end.tangent.y } };
+        return { ...copyStation(end), point: { x: end.point.x + past * end.tangent.x, y: end.point.y + past * end.tangent.y } };
       }
     }
     return moved(shape.at(toBaseD(d), { ...options, open: true }));
