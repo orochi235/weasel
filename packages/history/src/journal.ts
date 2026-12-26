@@ -76,11 +76,13 @@ export function _resumedByOwnerInternal(j: Journal, by: History): boolean {
 export function _pendingCommitInternal(j: Journal): PendingCommit | null {
   const parts = PARTS.get(j);
   if (!parts) return null;
-  const { coalesceKey, ...halves } = _journalAccessInternal(parts.inner).pendingOps();
+  const access = _journalAccessInternal(parts.inner);
+  const { coalesceKey, ...halves } = access.pendingOps();
   if (halves.forwardOps.length === 0) return null;
+  const scope = access.writes;
   return {
     halves, label: parts.label, ...(parts.selectionBefore ? { selectionBefore: parts.selectionBefore } : {}),
-    ...(coalesceKey !== undefined ? { coalesceKey } : {}),
+    ...(coalesceKey !== undefined ? { coalesceKey } : {}), ...(scope ? { scope } : {}),
   };
 }
 
@@ -91,6 +93,8 @@ export interface PendingCommit {
   selectionBefore?: readonly string[];
   /** The key every entry it holds was recorded under, which its commit continues on the parent. */
   coalesceKey?: string;
+  /** Where it logs what it writes. */
+  scope?: WriteScope;
 }
 
 /** `taken`, newest first as a take-back moved it, as `'goto'` steps: one per stretch of writes whose scope `owner`
@@ -317,7 +321,9 @@ export function createJournalInternal(
       closeScope(writes);
       // Its own entries are the parent's now; a handle kept to read the closed journal must not pin them.
       access.release();
-      _journalAccessInternal(parent).record(halves, label, { selectionBefore, coalesceKey }, applied);
+      const entry = _journalAccessInternal(parent).record(halves, label, { selectionBefore, coalesceKey }, applied);
+      // Its writes stay in the log the journals around it share, now as that entry's.
+      if (entry) writes.committedAs = entry;
       bump();
     },
     cancel(): void {

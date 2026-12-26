@@ -7,6 +7,7 @@ import { createWalk } from './walk';
 import { createVersionClock } from './versionClock';
 import { createForks, refill } from './forks';
 import { createRecorder } from './recording';
+import { inWriteOrder } from './writeOrder';
 import { projectCommits } from './projectCommits';
 import { createJournalSlot } from './journalSlot';
 import { closeScope, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
@@ -288,8 +289,12 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   };
   HELD_ENTRIES.set(history, heldEntries);
   JOURNAL_ACCESS.set(history, {
-    appliedOps: () => appliedHalves(undoStack),
-    pendingOps: () => appliedHalves([...undoStack, ...journals.pending().map((p) => p.halves)]),
+    // In the order written, which a child's edits between this journal's own can make other than the stacks' order.
+    appliedOps: () => inWriteOrder(writes, undoStack.map((entry) => ({ halves: entry, entry }))),
+    pendingOps: () => inWriteOrder(writes, [
+      ...undoStack.map((entry) => ({ halves: entry, entry })),
+      ...journals.pending().map((p) => ({ halves: p.halves, ...(p.scope ? { scope: p.scope } : {}) })),
+    ]),
     record,
     get writes() { return currentWrites(); },
     ...closing({ undoStack, redoStack, forks, clock, selection, logger, writes, stepRuns }),

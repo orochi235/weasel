@@ -10,7 +10,7 @@ import type { Entry, HistoryLogger } from './serialized';
 import { textOf } from './textOf';
 
 /** One write: `runs` stepped forward, or back. It holds only the ops that changed something. */
-interface Write {
+export interface Write {
   scope: WriteScope;
   runs: readonly Run[];
   back: boolean;
@@ -25,6 +25,8 @@ export interface WriteScope {
   readonly log: Write[];
   /** The scope of the journal it was opened inside. */
   readonly within: WriteScope | undefined;
+  /** The entry its journal's commit recorded on the history it was opened on, once it has. */
+  committedAs?: Entry;
 }
 
 export function openScope(within: WriteScope | undefined): WriteScope {
@@ -36,7 +38,7 @@ export function closeScope({ log, within }: WriteScope): void {
   if (!within) log.length = 0;
 }
 
-function isInside(scope: WriteScope, outer: WriteScope): boolean {
+export function isInside(scope: WriteScope, outer: WriteScope): boolean {
   for (let at: WriteScope | undefined = scope; at; at = at.within) if (at === outer) return true;
   return false;
 }
