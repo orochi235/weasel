@@ -36,6 +36,10 @@ describe('describeRoute wildcard args', () => {
     expect(describeRoute(parseRoute('[*:*] paste'))).toContain('pastes any content');
     expect(describeRoute(parseRoute('[*:*] drop(image/*|text/plain)'))).toContain('drops image/* or text/plain content');
     expect(describeRoute(parseRoute(String.raw`[*:*] carry(Shapes (2D\) + 3D|a\|b)`))).toContain('carries Shapes (2D) + 3D or a|b onto');
+    // The matcher reads each glob's essence, so parameters do not narrow it, and a glob another covers adds nothing.
+    expect(describeRoute(parseRoute('[*:*] paste(text/plain;charset=utf-8)'))).toContain('pastes text/plain content');
+    expect(describeRoute(parseRoute('[*:*] drop(image/png|Image/*|text/plain; a=1|TEXT/PLAIN)'))).toContain('drops Image/* or text/plain content');
+    expect(describeRoute(parseRoute('[*:*] drop(image/png|*/*)'))).toContain('drops any content');
     expect(describeRoute(parseRoute('[initial] multiTouchTap'))).toContain('taps with multiple fingers');
     expect(describeRoute(parseRoute('[initial] keyDown'))).toContain('presses any key');
   });

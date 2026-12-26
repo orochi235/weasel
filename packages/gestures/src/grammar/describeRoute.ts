@@ -5,6 +5,7 @@ import type { ParsedRoute, PhaseAtom, ParsedModifiers, ModifierKey } from './rou
 import { parseTargetSpec } from '../ui/matchTarget';
 import type { ModSpec, TargetSpec } from '../ui/spec';
 import { modRequirements, type KeyRequirements } from '../ui/match';
+import { isCatchAllGlob, mimeEssence, mimeMatchesGlob } from '../ui/ingestTypes';
 
 const MOD_NAMES: Record<ModifierKey, string> = {
   mod: 'Mod', shift: 'Shift', alt: 'Alt', ctrl: 'Ctrl', meta: 'Meta',
@@ -176,9 +177,19 @@ function targetClause(target: string | undefined, hasTarget: boolean): string {
   return ` on ${targetNoun(target)}`;
 }
 
-/** A MIME list arg as prose: its globs unescaped, one or another. */
+/** A MIME list arg as prose, naming what the matcher accepts: each glob's essence, its parameters dropped (in the
+ *  glob's own case, which the matcher ignores), one or another, leaving out a glob another one covers. A list holding a
+ *  catch-all is `undefined`, any content. */
 function mimeNoun(arg: string | undefined): string | undefined {
-  return arg === undefined ? undefined : joinOr(decodeMimeList(arg));
+  if (arg === undefined) return undefined;
+  const globs = decodeMimeList(arg);
+  if (globs.some(isCatchAllGlob)) return undefined;
+  const kept: string[] = [];
+  for (const glob of globs) {
+    const essence = glob.split(';', 1)[0]!.trim();
+    if (!kept.some((k) => mimeEssence(k) === mimeEssence(essence))) kept.push(essence);
+  }
+  return joinOr(kept.filter((g) => !kept.some((h) => h !== g && mimeMatchesGlob(g, h) && !mimeMatchesGlob(h, g))));
 }
 
 function joinOr(parts: readonly string[]): string {
