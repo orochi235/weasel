@@ -84,8 +84,10 @@ export interface HistoryStep {
   /** The redo entries a push took off the redo stack, next redo first: evicted, or kept as a branch where the
    *  history branches. Absent when it took none. */
   retired?: HistoryStep['entries'];
-  /** For a `'discard'`, what it applied, in order: applying it to a copy of the state the step started from makes the
-   *  step's change. Absent for every other kind, whose entries say what each applied. */
+  /** What the step applied for no entry, in order: applying it to a copy of the state the step started from makes the
+   *  step's change. A `'discard'` has it, and so does a canceled journal's `'goto'` that took back only edits no entry
+   *  held, such as what a push that threw had left behind; that one lists no entries. Absent otherwise, when the
+   *  entries say what each applied. */
   applied?: readonly Op[];
 }
 

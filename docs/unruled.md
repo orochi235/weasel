@@ -1434,6 +1434,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D42): open journals whose writes alternate are saved
   in the order they wrote too. With none of the history's own writes after the first of them, the redo stack goes as a
   push would take it, kept as a branch where the history branches, rather than being left out.
+- 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D55): a cancel that took back only writes no entry held
+  reports the ops on its `'goto'` step's top-level `applied`, listing no entry. Giving them an entry id no observer had
+  seen was the alternative.
 - 2026-12-26 (the ruling's direction, scour fix 1917, `history_1` D26 D29): `Journal.cancel` restores the selection the
   journal opened under, which its committed entry would restore, rather than the selection from before the first edit
   still on its stacks; the two differ when the user reselected in between. A cancel with nothing to take back leaves the

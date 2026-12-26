@@ -38,6 +38,16 @@ describe('recordHistory', () => {
     ]);
   });
 
+  it('records what a step applied for no entry', () => {
+    const t = setup();
+    const session = t.scene.history.beginSession();
+    t.add('a');
+    session.discard();
+    const discard = t.ring.since(0).entries.at(-1)!;
+    expect(discard).toMatchObject({ step: 'discard', opCount: 1, applied: { opCount: 1 } });
+    expect(discard.applied!.ops.map((o) => o.kind)).toEqual(['revert:kit:add']);
+  });
+
   it('caps the entries and ops one record carries, counting what it cut', () => {
     const t = setup();
     const id = t.add('a');

@@ -1,6 +1,6 @@
 /** A step or a push that throws and cannot be put back leaves writes behind; a journal's cancel still takes them back. */
 import { describe, expect, it } from 'vitest';
-import { createHistory } from './history';
+import { createHistory, type HistoryStep } from './history';
 import type { Op } from './op';
 
 interface Stack { values: number[] }
@@ -47,7 +47,14 @@ describe('Journal.cancel after a failed unwind', () => {
     expect(() => j.applyOps([pushOp(1), pushOp(2), pushOp(3)], 'three')).toThrow('cannot push 3');
     expect(adapter.values).toEqual([10, 1]);
     broken.clear();
+    const heard: HistoryStep[] = [];
+    j.observe((step) => heard.push(step));
+    const copy: Stack = { values: [...adapter.values] };
     j.cancel();
     expect(adapter.values).toEqual([10]);
+    // No entry was made of it, so the step itself says what the cancel applied.
+    expect(heard.map((step) => [step.kind, step.entries.length])).toEqual([['goto', 0]]);
+    for (const op of heard[0]!.applied!) op.apply(copy);
+    expect(copy.values).toEqual([10]);
   });
 });
