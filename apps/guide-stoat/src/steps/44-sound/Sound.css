@@ -51,9 +51,10 @@
 }
 
 /* The lab fills its row, and lays out and scrolls its own panes. A grid item, so the lab's own 100% height reads the
-   row's. */
+   row's; sized apart from its content, which would otherwise stretch the row to the lab's whole height. */
 .sound-lab {
   min-height: 0;
+  contain: size;
 }
 
 /* The trial's body: Play over the readout. */
