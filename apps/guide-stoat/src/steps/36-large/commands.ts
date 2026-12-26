@@ -1,5 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { HOME_VIEW, clampView, useCommand, zoomAt, type ClampBounds, type NodeId, type Scene, type View } from '@weasel-js/core';
+import {
+  HOME_VIEW, clampView, useCommand, useEnteredGroup, zoomAt, type ClampBounds, type NodeId, type Scene, type View,
+} from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from './model';
@@ -42,10 +44,12 @@ export function useCommands({
 }: CommandsOf): void {
   // What putting another document in the scene's place does, run by New, Open, and Open large document once the load
   // has happened, and by nothing that loads nothing. A load keeps the selected ids the new document has too, and every
-  // Stoat document starts from the same ones; each is another node now, so nothing stays selected. The guides were
-  // placed over the last document.
+  // Stoat document starts from the same ones; each is another node now, so nothing stays selected, and no group stays
+  // entered. The guides were placed over the last document.
+  const entered = useEnteredGroup(scene);
   const replaced = () => {
     scene.setSelection([]);
+    entered.leaveAll();
     clearGuides();
     onDocument();
   };

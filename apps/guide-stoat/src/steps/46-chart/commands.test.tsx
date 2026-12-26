@@ -2,7 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  HOME_VIEW, WeaselProvider, dynamicActionId, encodeSceneDocument, pageRunOf, useActionsRegistry, type View,
+  HOME_VIEW, WeaselProvider, dynamicActionId, encodeSceneDocument, pageRunOf, useActionsRegistry, useEnteredGroup,
+  type View,
 } from '@weasel-js/core';
 import { usePages, type DocPages } from '@weasel-js/editor';
 import { useCommands } from './commands';
@@ -45,15 +46,17 @@ function commands() {
   const scene = createFirstScene();
   const report = vi.fn();
   const onDocument = vi.fn();
+  const clearGuides = vi.fn();
   const { result } = renderHook(() => {
     useCommands({
       scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument, onView: () => {},
+      canvasSize: CANVAS, clearGuides,
     });
     return useActionsRegistry();
   }, { wrapper: WeaselProvider });
   const run = (id: string) => act(async () => { result.current!.trigger(dynamicActionId(id)); });
   const settle = (finish: () => void) => act(async () => { finish(); });
-  return { scene, report, onDocument, run, settle, boxes: () => scene.childrenOf(ID.lane).length };
+  return { scene, report, onDocument, clearGuides, run, settle, boxes: () => scene.childrenOf(ID.lane).length };
 }
 
 it.each(['read', 'fail'] as const)('keeps the file chosen last when an earlier one finishes later, by %s', async (late) => {
@@ -96,20 +99,25 @@ function paged(scene = createFirstScene(), from: View = HOME_VIEW) {
   const { result, rerender } = renderHook(() => {
     const [view, onView] = useState(from);
     const pages = usePages(scene, view, CANVAS, onView);
-    useCommands({ scene, pages, group: ID.group, report: () => {}, onDocument: () => {}, onView });
-    return { registry: useActionsRegistry()!, pages, onView };
+    useCommands({
+      scene, pages, group: ID.group, report: () => {}, onDocument: () => {}, onView, canvasSize: CANVAS,
+      clearGuides: () => {},
+    });
+    return { registry: useActionsRegistry()!, pages, onView, view };
   }, { wrapper: WeaselProvider });
   return {
     scene,
     pages: () => result.current.pages,
     look: (view: View) => act(() => result.current.onView(view)),
-    enabled: (id: string) => {
+    view: () => result.current.view,
+    enabled: (id: string, params?: Record<string, unknown>) => {
       rerender();
-      return result.current.registry.list().find((action) => action.id === id)!.enabled!({} as never);
+      const action = result.current.registry.list().find((a) => a.id === id)!;
+      return action.enabled!({} as never, undefined, undefined, params as never);
     },
-    run: (id: string) => {
+    run: (id: string, params?: Record<string, unknown>) => {
       let ran = false;
-      act(() => { ran = result.current.registry.trigger(dynamicActionId(id)); });
+      act(() => { ran = result.current.registry.trigger(dynamicActionId(id), params as never); });
       return ran;
     },
   };
@@ -149,4 +157,92 @@ it.each<[string, string, (scene: ReturnType<typeof createFirstScene>) => void]>(
   expect(run('stoat.addChart')).toBe(false);
   expect(scene.getVersion()).toBe(before);
   expect(enabled('stoat.export.svg')).toBe(true);
+});
+
+it.each<[string, string, (scene: ReturnType<typeof createFirstScene>) => void]>([
+  ['the page', 'The page is hidden', (scene) => scene.setHidden(ID.page1, true)],
+  ['the page run', 'The page is hidden', (scene) => scene.setHidden(pageRunOf(scene)!, true)],
+  ['the boxes layer', 'The boxes layer is hidden', (scene) => scene.setLayerVisible('boxes', false)],
+])('refuses to add a chart while %s is hidden, rather than add it out of sight', (_, reason, hide) => {
+  const { scene, enabled, run } = paged();
+  act(() => hide(scene));
+  const before = scene.getVersion();
+  expect(enabled('stoat.addChart')).toBe(reason);
+  expect(run('stoat.addChart')).toBe(false);
+  expect(scene.getVersion()).toBe(before);
+});
+
+/** The charts on a page, by the id of its page's node. */
+const chartsOn = (scene: ReturnType<typeof createFirstScene>, page: string) => (
+  scene.childrenOf(page as never).filter((id) => (scene.get(id)?.data as { plot?: unknown } | undefined)?.plot)
+);
+
+it('adds a chart to the page a context menu opened on, not the page the main canvas shows', () => {
+  const { scene, pages, enabled, run } = paged();
+  const second = pages().placed[1]!;
+  const on = { world: { x: second.x + 10, y: second.y + 10 } };
+  expect(pages().shown?.id).toBe('page-1');
+  expect(enabled('stoat.addChart', on)).toBe(true);
+  expect(run('stoat.addChart', on)).toBe(true);
+  expect(chartsOn(scene, ID.page2)).toHaveLength(1);
+  expect(chartsOn(scene, ID.page1)).toHaveLength(0);
+  // Off every page, the menu's point leaves the page in view.
+  expect(run('stoat.addChart', { world: { x: -5000, y: -5000 } })).toBe(true);
+  expect(chartsOn(scene, ID.page1)).toHaveLength(1);
+});
+
+it.each<[string, string, (scene: ReturnType<typeof createFirstScene>) => void]>([
+  ['locked', 'The page is locked', (scene) => scene.setLocked(ID.page2, true)],
+  ['hidden', 'The page is hidden', (scene) => scene.setHidden(ID.page2, true)],
+])('refuses a context menu on a %s page the main canvas does not show', (_, reason, change) => {
+  const { scene, pages, enabled, run } = paged();
+  const second = pages().placed[1]!;
+  const on = { world: { x: second.x + 10, y: second.y + 10 } };
+  act(() => change(scene));
+  const before = scene.getVersion();
+  expect(enabled('stoat.addChart', on)).toBe(reason);
+  expect(run('stoat.addChart', on)).toBe(false);
+  expect(scene.getVersion()).toBe(before);
+  expect(enabled('stoat.addChart')).toBe(true);
+});
+
+it('zooms in past 400% to the canvas\'s own most, and out no further than its least', () => {
+  const at = (scale: number): View => ({ ...HOME_VIEW, scale: { x: scale, y: scale } });
+  const { look, view, run } = paged();
+  look(at(5));
+  run('stoat.zoomIn');
+  expect(view().scale.x).toBeCloseTo(6.25);
+  look(at(8));
+  run('stoat.zoomIn');
+  expect(view().scale.x).toBeCloseTo(8);
+  look(at(0.02));
+  run('stoat.zoomOut');
+  expect(view().scale.x).toBeCloseTo(0.02);
+});
+
+it.each([['New', 'stoat.new'], ['Open large document', 'stoat.openLarge'], ['Open', 'stoat.open']])(
+  '%s leaves the group it entered, drops the selection, and clears the guides',
+  async (_, id) => {
+    const { scene, run, settle, clearGuides } = commands();
+    const file = id === 'stoat.open' ? queueFile('next.json', 1) : null;
+    useEnteredGroup(scene).enter(ID.group);
+    scene.setSelection([ID.start]);
+    await run(id);
+    if (file) await settle(file.read);
+    expect(useEnteredGroup(scene).get()).toBeNull();
+    expect(scene.getSelection()).toEqual([]);
+    expect(clearGuides).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('keeps the entered group, the selection, and the guides through an Open that fails', async () => {
+  const { scene, run, settle, clearGuides } = commands();
+  const file = queueFile('bad.json', 1);
+  useEnteredGroup(scene).enter(ID.group);
+  scene.setSelection([ID.start]);
+  await run('stoat.open');
+  await settle(file.fail);
+  expect(useEnteredGroup(scene).get()).toBe(ID.group);
+  expect(scene.getSelection()).toEqual([ID.start]);
+  expect(clearGuides).not.toHaveBeenCalled();
 });

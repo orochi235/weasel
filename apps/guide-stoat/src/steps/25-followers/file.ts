@@ -4,6 +4,7 @@ import {
 import { createLatest, createPart } from '@weasel-js/registry';
 import { downloadBlob, pickFile } from '@weasel-js/storage';
 import type { StoatData, StoatLayer } from './model';
+import { withDerivedLinks } from './savedLinks';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
@@ -34,7 +35,8 @@ export async function openFromFile(scene: StoatScene): Promise<string | null> {
     const text = await file.text();
     if (!isLatest()) return null;
     saved = decodeSceneDocument<StoatData, StoatLayer, RectPose>(JSON.parse(text));
-    scene.loadState(saved.scene);
+    // A link saved before this chapter is made a follower of its boxes, once the snapshot is decoded.
+    scene.loadState(withDerivedLinks(saved.scene));
   } catch (error) {
     return isLatest() ? `Could not open ${file.name}: ${messageOf(error)}` : null;
   }

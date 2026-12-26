@@ -3621,9 +3621,12 @@ Calls the lanes made without a ruling:
   Import restore both, locking after the nodes are added (2026-11-12).
 - `nodeSpecsFromSnapshot`'s new `systemLayers` builds the specs into a scene of those layers to prove they load,
   so draw and chart build one scene more at boot (2026-11-12).
-- Cmd+V of a weasel copy steps on from that canvas's last paste of the same payload, as the Paste button does,
-  remembered per paste adapter (2026-11-20, audit round 47). Copying the same unchanged nodes again keeps stepping,
-  since the handler cannot see a copy made in another canvas. Open: Cmd+V still lands at the adapter's offset where
+- Cmd+V of a weasel copy and `useClipboardOps`'s paste share one run of pastes per document (the adapter's
+  `pasteRunOwner`, a scene adapter's scene) and copy, named by its nodes' wire JSON, so each steps on from the last
+  whichever way it came in, through any canvas over the scene; a copy through `useClipboardOps` starts it over
+  (2026-12-26, the ruling's direction, scour fix 1976, replacing the 2026-11-20 per-adapter run). A copy whose
+  `produceFlavors` writes the payload with another replacer than `jsonReplacer` gets a run of its own on each path.
+  Open: Cmd+V still lands at the adapter's offset where
   the Paste button lands at the pointer by default.
 
 ## Audit round eighteen (2026-11-12): a lab's trials
@@ -10029,3 +10032,37 @@ Calls the lanes made without a ruling:
   deep 0.032 → 0.050 and 0.035 → 0.053 ms (+50%, the ancestor climb itself); 100 readers of a container 0.021 → 0.039
   ms, now reaching 40 nodes rather than 20; a 1000-child group drag 0.145 → 0.159 ms. The added ~0.02 ms a frame is
   kept: skipping it needs a cache of which sources have descendants, kept true across every structural edit.
+
+## Audit scour fix 1976 (2026-12-26): Stoat's lanes and pastes
+
+- 2026-12-26 (the ruling's direction, scour fix 1976): a lane's layout centers each box on its slot but never puts its
+  top above the lane's top plus its title row (20 units). A box taller than the room under the title (100 in the
+  default lane) is still taken, and runs past the lane's bottom edge rather than being refused or shrunk
+  (`apps.guide-stoat.src.steps.46-chart_2` D29).
+- 2026-12-26 (the ruling's direction, scour fix 1976): a lane's layout refuses any edit that brings it a child that is
+  not a box, Group as much as a drop, so grouping boxes inside a lane takes the Group back and records nothing, rather
+  than counting the boxes inside the group against its four. A file whose lane already holds a group still opens, and
+  the group can be ungrouped or moved out. Nothing tells the user why the Group did nothing; that stays with the
+  `canDropInto` entry in `docs/TODO.md` (`apps.guide-stoat.src.steps.46-chart_2` D17).
+
+## Audit scour fix 1976 (2026-12-26): Chapter 46's charts, menus, list, box insert, and Open
+
+- 2026-12-26 (the ruling's direction, scour fix 1976): Add chart refuses a hidden page and a hidden boxes layer, with
+  a reason, as it refuses a locked one, rather than adding a chart nobody can see (`apps.guide-stoat.src.steps.46-chart_1`
+  D22, D28).
+- 2026-12-26 (the ruling's direction, scour fix 1976): Add chart run from a context menu adds to the page under the
+  menu's point; from the menu bar, a keystroke, or a menu opened off every page, to the page in view, as before
+  (`apps.guide-stoat.src.steps.46-chart_1` D36, `apps.guide-stoat.src.steps.46-chart_2` D27).
+- 2026-12-26 (the ruling's direction, scour fix 1976): Stoat's box insert, in Chapters 36, 40, 46, and 47, refuses
+  an insert of any kind on a hidden boxes layer as well as a locked one; refuses a box from a drag that drew no area;
+  and, for a replay that pins a container (`ends.parent`) that is gone or refuses the box, makes nothing rather than
+  send it elsewhere, as the kit's own insert dep does (`apps.guide-stoat.src.steps.46-chart_1` D17, D23, D27).
+- 2026-12-26 (the ruling's direction, scour fix 1976): a Boxes list row outside the entered group is disabled and
+  declines a click, a Shift-click, and a range by key, by one test in `36-large/listReach.ts` (the scene's
+  `selectable` and `reachableInGroup`) that Chapters 36, 40, 46, and 47 share. The order a Shift-click range walks
+  reads it too, so a range never crosses those rows (`apps.guide-stoat.src.steps.46-chart_1` D34).
+- 2026-12-26 (scour fix 1976, a choice within the ruling's direction): an Open gives up, once its picker answers,
+  when a document asked for after the Open began has been put in the scene's place: a New, an Open large document,
+  or another Open's completed load, as the ruling has it, but counted by when that document was asked for (an Open's
+  by when its file was chosen). So an earlier Open whose file finishes loading while a later picker is up does not
+  cancel the later one, whose file was chosen last (`apps.guide-stoat.src.steps.46-chart_2` D26).

@@ -159,6 +159,22 @@ describe('slots', () => {
     expect(two.getDropTargets(container, children, dragged)).toEqual([]);
   });
 
+  it('refuses arrivals and outside drops past its capacity', () => {
+    const two = slots<P>({ arrangement: rowSlots(), capacity: 2 });
+    const children = [at('a', 75), at('b', 225)];
+    expect(two.arrive!(container, [...children, at('c', 10)], new Set(['c']))).toBeNull();
+    const dragged = dropOf({ id: 'z', originPose: at('z', 900).pose, pose: at('z', 140).pose, sourceContainerId: null });
+    expect(two.getDropTargets(container, children, dragged)).toEqual([]);
+  });
+
+  it('keeps the order of a container over its capacity when one leaves, whatever the ids', () => {
+    // Five across 300, as a row placed them before the cap: the last two ids sort opposite to their places.
+    const five = slots<P>({ arrangement: rowSlots(), capacity: 4 });
+    const placed = [at('b', 30), at('c', 90), at('d', 150), at('z', 210), at('y', 270)];
+    const got = five.depart!(container, placed.slice(1), new Set(['b']))!;
+    expect(centers(got.poses, ['c', 'd', 'z', 'y'])).toEqual([[38, 50], [113, 50], [188, 50], [263, 50]]);
+  });
+
   it('hands a slot its angle through slotToPose', () => {
     type Spun = P & { rotation: number };
     const ring = slots<Spun>({

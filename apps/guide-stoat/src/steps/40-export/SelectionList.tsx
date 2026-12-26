@@ -4,6 +4,7 @@ import {
   type SelectionApi,
 } from '@weasel-js/core';
 import { ItemList } from '@weasel-js/ui/components/ItemList';
+import { listSelectable, useEnteredGroupId } from '../36-large/listReach';
 import type { StoatData, StoatLayer } from '../36-large/model';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
@@ -55,8 +56,11 @@ interface SelectionListProps {
 
 /** Every box, lane, group, and picture, as the kit's item list, each row naming the page its node is on. A click on a
  *  row, or Enter or Space on it, goes to the selection's click policy with the modifiers that were held. Shift with an
- *  arrow, Home, or End selects a range. A row the scene would not select, such as a locked box's, is left out of each. */
+ *  arrow, Home, or End selects a range. A row the scene would not select, such as a locked box's, or one outside the
+ *  entered group, is left out of each. */
 export function SelectionList({ scene, selection, pages }: SelectionListProps) {
+  const group = useEnteredGroupId(scene);
+  const reachable = (ids: readonly NodeId[]) => listSelectable(scene, group, ids);
   return (
     <ItemList
       className="stoat-list"
@@ -73,16 +77,16 @@ export function SelectionList({ scene, selection, pages }: SelectionListProps) {
         selected: selection.contains(node.id),
         rowProps: {
           ...depthProps(depthOf(scene, node.id)),
-          'aria-disabled': scene.selectable([node.id]).length === 0 || undefined,
+          'aria-disabled': reachable([node.id]).length === 0 || undefined,
         },
       }))}
       onAction={(id, _index, mods) => {
         const target = asNodeId(id);
-        if (scene.selectable([target]).length === 0) return;
+        if (reachable([target]).length === 0) return;
         selection.applyClick(target, { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey });
       }}
       onSelectRange={(ids) => {
-        const range = scene.selectable(ids.map(asNodeId));
+        const range = reachable(ids.map(asNodeId));
         if (range.length > 0) selection.set([...range]);
       }}
     />

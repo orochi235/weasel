@@ -215,8 +215,10 @@ on, has none, and Stoat's boxes are placed by hand or by a lane's layout.
 
 ## The example
 
-Add chart is a command (Chapter 28), enabled while a page is in view and neither that page nor the boxes layer is
-locked, and a row in the Edit menu and in the menu on the empty canvas:
+Add chart is a command (Chapter 28), and a row in the Edit menu and in the menu on the empty canvas. From the menu
+bar it adds to the page in view; from a canvas's menu, to the page under the point the menu opened at, which the menu
+passes in the command's params as `world`, so the overview's menu adds to the page it was opened on. It is enabled
+while that page is neither locked nor hidden, nor the boxes layer, and `addChart` refuses the same pages itself:
 
 ```ts
 --8<-- "stoat/src/steps/46-chart/commands.ts:add-chart-command"

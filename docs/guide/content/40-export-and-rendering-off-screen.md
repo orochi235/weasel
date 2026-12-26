@@ -162,6 +162,9 @@ claims it. Stoat's export registers its painters there for the length of each ex
 
 With the canvas mounted they are registered twice, which costs nothing: a painter registered twice stays until both
 registrations are released. `STOAT_PAINTERS` is the list Stoat's preset installs, now named in `drawBox.ts`.
+It calls `exportRegions` over `pageRegionsSource` itself, rather than `exportPages`, to keep the regions the export
+last read: they come from the revision it drew, so a page renamed while the export loads names the file as it names
+the drawing.
 [Rendering off screen](reference/04-drawing/10-rendering-off-screen.md) has every argument and raster sessions.
 
 ## From Node

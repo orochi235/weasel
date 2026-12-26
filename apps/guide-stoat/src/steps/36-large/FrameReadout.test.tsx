@@ -33,3 +33,21 @@ it('counts a frame of an idle canvas each time it is turned on', () => {
     view.unmount();
   }
 });
+
+it('waits for a frame again once its canvas detaches, or is replaced by one that has not painted', () => {
+  const first = idleCanvas();
+  const view = render(<FrameReadout canvas={first.canvas} total={10} />);
+  first.frame();
+  const text = () => screen.getByLabelText('Frame readout').textContent;
+  expect(text()).toBe('Painted 3 of 10 nodes');
+  view.rerender(<FrameReadout canvas={null} total={10} />);
+  expect(text()).toBe('Waiting for a frame');
+  view.rerender(<FrameReadout canvas={first.canvas} total={10} />);
+  first.frame();
+  expect(text()).toBe('Painted 3 of 10 nodes');
+  const second = idleCanvas();
+  view.rerender(<FrameReadout canvas={second.canvas} total={10} />);
+  expect(text()).toBe('Waiting for a frame');
+  second.frame();
+  expect(text()).toBe('Painted 3 of 10 nodes');
+});

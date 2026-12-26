@@ -3,7 +3,6 @@ import {
   DRAG_THRESHOLD_PX, isPrimaryPress, pastDragThreshold, startCarry, type Carry, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { isApplePlatform } from '@weasel-js/gestures';
-import { openPointerSession, swallowNextClick } from '@weasel-js/routing';
 import {
   EMPTY_TYPEAHEAD, rowKey, typeaheadSearching, typeaheadStep, type RowKeysShape,
 } from '@weasel-js/ui-input';
@@ -35,10 +34,16 @@ interface Ghost {
 
 const NO_GHOSTS: ReadonlyMap<number, Ghost> = new Map();
 
+/** Whether a client point is inside an element's box. */
+function within(el: Element, at: { clientX: number; clientY: number }): boolean {
+  const box = el.getBoundingClientRect();
+  return at.clientX >= box.left && at.clientX <= box.right && at.clientY >= box.top && at.clientY <= box.bottom;
+}
+
 /** Stoat's stencils, as a strip of rows built by hand on the kit's headless functions: one row is in the tab order,
  *  and `rowKey` says what each key on it does. A press on a row starts a carry: the press stays captured to the row,
- *  and each canvas the pointer comes over hears the carry as a gesture. A click, Enter, or Space hands the main canvas
- *  the stencil as content instead. */
+ *  and each canvas the pointer comes over hears the carry as a gesture. A press let go on its row before it carried,
+ *  Enter, Space, or a click no pointer made hands the main canvas the stencil as content instead. */
 export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
   // By pointer, so two fingers carrying at once each move their own ghost.
   const [ghosts, setGhosts] = useState(NO_GHOSTS);
@@ -99,6 +104,8 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
       live.current.delete(carry);
       dropGhost(id);
     };
+    // The press is settled here, from its own carry, and only once: the click the browser raises after it is left
+    // alone (`onClick` below), so no press needs to swallow one, and none can swallow another pointer's.
     const carry: Carry = startCarry(from, e, { type: STENCIL_TYPE, value: stencil.id }, {
       onMove: (move) => {
         carried ||= pastDragThreshold(origin, move, DRAG_THRESHOLD_PX);
@@ -107,19 +114,12 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
       onEnd: ({ event }) => {
         carried ||= pastDragThreshold(origin, event, DRAG_THRESHOLD_PX);
         done();
-        // The release raises a click on the row the press began on, which would add a second box.
-        if (carried) swallowNextClick(window);
+        // A press that never became a carry, let go on the row it began on, is that row's click.
+        if (!carried && within(from, event)) add(stencil);
       },
-      // Escape, a lost pointer, or the window losing focus. Any canvas the carry was over has heard it leave.
-      onCancel: (reason) => {
-        done();
-        // Both leave the pointer down, and its release over the row would still click it.
-        if (reason === 'escape' || reason === 'blur') {
-          openPointerSession(
-            from, e, { onEnd: () => swallowNextClick(window) }, { capture: false, escape: false, blur: false },
-          );
-        }
-      },
+      // Escape, a lost pointer, or the window losing focus. Any canvas the carry was over has heard it leave, and the
+      // release still to come adds nothing.
+      onCancel: done,
     }, { slop: DRAG_THRESHOLD_PX });
     live.current.add(carry);
   };
@@ -136,7 +136,8 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
             onFocus={() => setAt(i)}
             onKeyDown={(e) => onKeyDown(i, e)}
             onPointerDown={(e) => press(stencil, e)}
-            onClick={() => add(stencil)}
+            // A pointer's press settles itself, above; a click no press made, as assistive tech sends, adds here.
+            onClick={(e) => { if (e.detail === 0) add(stencil); }}
           >
             <StencilFace stencil={stencil} />
             {stencil.label}

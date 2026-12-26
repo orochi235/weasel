@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
-  key, pagesBounds, useAction, useDepSource, useYoke,
+  key, pagesBounds, useAction, useDepSource, useEnteredGroup, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
 } from '@weasel-js/core';
@@ -42,11 +42,12 @@ import { useStoatPrefs, useShellPrefs } from '../46-chart/prefs';
 import { stoatPreset } from './preset';
 import { useRulers } from '../23-containers/rulers';
 import { listedOf } from './SelectionList';
+import { listSelectable } from '../36-large/listReach';
 import { DOCKS } from '../32-editor/shell';
-import { FrameReadout, READOUT_DEBUG } from '../46-chart/FrameReadout';
+import { FrameReadout, READOUT_DEBUG } from '../36-large/FrameReadout';
 import { LEAST_ZOOM, SESSION_NODE_LIMIT } from './large';
-import { useSideFit } from './sideFit';
-import { StencilPalette } from './StencilPalette';
+import { useSideFit } from '../46-chart/sideFit';
+import { StencilPalette } from '../36-large/StencilPalette';
 import { stoatTheme } from './theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
@@ -224,8 +225,12 @@ function StoatEditor() {
   const ingestion = useMemo<SceneCanvasIngestion>(() => ({
     clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
   }), [reportPaste]);
-  // The scene's own selection, which undo restores. A range walks the list's rows.
-  const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
+  // The scene's own selection, which undo restores. A range walks the list's rows a click on one would select, so
+  // none outside the entered group.
+  const entered = useEnteredGroup(scene);
+  const selection = useSelection({
+    scene, mode: 'multiple', order: () => listSelectable(scene, entered.get(), listedOf(scene).map((n) => n.id)),
+  });
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
@@ -236,7 +241,7 @@ function StoatEditor() {
   // The overview shows every page, and fits them again when the pages change. Ten large pages fit far below the 10%
   // a canvas's zoom stops at, so its zoom limits go as far out as the fit did.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  const overviewZoom = useOverviewFit(overview, run);
+  const overviewZoom = useOverviewFit(overview, run, documents);
   // The rest of Stoat's commands: New, Open, Save, and Export, zooming and fitting, recoloring, moving the group, and
   // laying out the page, each an action. New, Open, and Auto layout report what they did to the status line, and a
   // document put in the scene's place counts, so the view goes to its first page.

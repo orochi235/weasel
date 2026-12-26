@@ -26,7 +26,7 @@ import { dwarn } from '@weasel-js/core';
 import { sniffSvgText } from './svgHandler';
 import { WEASEL_CLIPBOARD_MIME, WEASEL_CLIPBOARD_MIME_WEB, sniffWeaselClipboardText, parseWeaselClipboardText, extractWeaselClipboardFromSvg } from '../clipboard';
 import { materializePaste } from '../clipboard/materializePaste';
-import type { PasteRun } from '../clipboard/pasteRun';
+import { pasteKeyOfWireText, pasteRunCell } from '../clipboard/pasteRun';
 
 /** text/plain SVG whose `<metadata>` carries a verified weasel payload —
  *  the draw→draw DOM-paste flavor (Chromium exposes only text/plain there).
@@ -36,10 +36,6 @@ const isMetadataBearingSvg = (text: string): boolean =>
   /<metadata[\s>]/i.test(text)
   && sniffSvgText(text)
   && extractWeaselClipboardFromSvg(text) !== null;
-
-/** Per paste adapter, the run of pastes of the payload it last pasted, keyed on the payload's text, so a run of
- *  Cmd+V steps on from the last paste, as `useClipboard`'s in-memory paste does. A drop neither reads nor writes it. */
-const lastPasted = new WeakMap<object, PasteRun>();
 
 /** Whether this arrival's canvas can paste a weasel copy; with no ctx, as `couldClaim` asks, it could. */
 const canPaste = (ctx: IngestCtx | undefined): boolean => ctx === undefined || !!ctx.clipboard?.adapter.commitPaste;
@@ -94,19 +90,20 @@ export const kitWeaselJsonHandler: ContentHandlerEntry = {
 };
 
 /** Paste `nodes` through `adapter`: a drop (`ctx.point` set) at its point, a paste at the next step of the run of
- *  pastes of the same payload. A drop starts no run and leaves the paste run as it was. */
+ *  pastes of the same copy into its document, which `useClipboardOps`'s pastes share. A drop starts no run and leaves
+ *  the paste run as it was. */
 function pasteNodes(adapter: InsertAdapter<{ id: string }>, { text, nodes }: { text: string; nodes: unknown[] }, ctx: IngestCtx): void {
-  const paste = ctx.point == null;
+  const cell = ctx.point == null ? pasteRunCell(adapter) : null;
   const result = materializePaste(adapter, { items: nodes }, {
     currentSelection: [...ctx.operands.get()],
     dropPoint: ctx.point,
     onOmitted: ctx.clipboard?.onOmitted,
     collectOmitted: ctx.clipboard?.onPaste !== undefined,
-    ...(paste ? { run: lastPasted.get(adapter) ?? null, key: text } : {}),
+    ...(cell ? { run: cell.run, key: pasteKeyOfWireText(text) } : {}),
   });
   if (!result) return;
   ctx.applyOps(result.ops, 'Paste');
   ctx.operands.set(result.newIds as NodeId[]);
-  if (paste) lastPasted.set(adapter, result.run);
+  if (cell) cell.run = result.run;
   ctx.clipboard?.onPaste?.(result.newIds as NodeId[], result.omitted);
 }

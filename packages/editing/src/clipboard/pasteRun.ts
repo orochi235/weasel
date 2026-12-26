@@ -2,6 +2,7 @@
  * The cascade of a run of pastes of one copy. The copy itself never changes: each paste places it again, one
  * `getPasteOffset` step further on than the last paste that made something.
  */
+import { createPart } from '@weasel-js/registry';
 import type { WorldPoint } from '@weasel-js/routing';
 
 type Offset = { dx: number; dy: number };
@@ -38,4 +39,24 @@ export function nextPaste(
     dropPoint: { x: landing.at.x + since.dx, y: landing.at.y + since.dy },
     run: { key, offset, landing: { at: landing.at, since } },
   };
+}
+
+/** Where the run of pastes into one document is held. */
+export interface PasteRunCell {
+  run: PasteRun | null;
+}
+
+const runCellOf = createPart((_owner: object): PasteRunCell => ({ run: null }));
+
+/** The run of pastes into `adapter`'s document, which every adapter answering the same `pasteRunOwner` shares, so
+ *  the Paste command and Cmd+V, or two canvases over one scene, step on from each other's pastes. Only a paste that
+ *  made something writes it; a drop neither reads nor writes it. */
+export function pasteRunCell(adapter: { readonly pasteRunOwner?: object }): PasteRunCell {
+  return runCellOf(adapter.pasteRunOwner ?? adapter);
+}
+
+/** What names a copy in a run of pastes, from its wire text (`buildWeaselClipboardText`'s): its nodes as JSON. An
+ *  in-memory copy and the same copy read back from the system clipboard, plain or carried in an SVG, get one name. */
+export function pasteKeyOfWireText(text: string): string {
+  return JSON.stringify((JSON.parse(text) as { nodes: unknown }).nodes);
 }

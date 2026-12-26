@@ -9,8 +9,8 @@ import { OVERVIEW } from '../36-large/overview';
 import { SHELL_PREFS } from '../32-editor/shell';
 
 /** How narrow and how wide the panels beside the canvas may be, in CSS pixels: the width leaf's range, and the
- *  range of the seam that drags it. It is the room inside the sidebar's border and scrollbar, so at the least the
- *  overview still fits. */
+ *  range of the seam that drags it. It is the room inside the sidebar's border and scrollbar, which the stylesheet
+ *  adds, so at the least the overview still fits. */
 export const SIDE = { min: OVERVIEW.width, max: 480 };
 
 /** Stoat's preferences: how this person likes to work, kept across reloads. What the document holds, such as the
