@@ -142,11 +142,19 @@ export class TileStream<K, V, P> {
     };
     z = coarsenUntil(z, listed.get(z)!.length, count, under);
     let wanted = listed.get(z)!;
-    while (z < level) {
-      const finer = listed.get(z + 1) ?? listAt(z + 1);
-      if (finer === null || finer.length > cap) break;
-      z++;
-      wanted = finer;
+    // Back toward the stream's level, to the finest that fits. A ring's count can rise and fall between levels, so a
+    // level that does not fit is passed over; what is on screen never falls going finer, since every tile on screen
+    // holds one, so the walk ends once that alone is past the cap, and never lists a level much past it.
+    for (let f = z + 1; f <= level; f++) {
+      const finer = listed.get(f) ?? listAt(f);
+      if (finer === null) break;
+      let shown = 0;
+      for (const w of finer) if (!w.ring) shown++;
+      if (shown > cap) break;
+      if (finer.length <= cap) {
+        z = f;
+        wanted = finer;
+      }
     }
     return wanted;
   }

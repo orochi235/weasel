@@ -30,24 +30,23 @@ export function shownOrNull<K, V>(scheme: TileScheme<K, V>, view: V, level: numb
   }
 }
 
-/** From `level`, where `count` answers `n`, the finest coarser level whose count `fits` takes: each step goes
- *  to the nearest coarser level with fewer, passing over any number with as many down to `COARSEST`, and the
- *  search stops at the last level taken once none has fewer, or one has none or more, or `count` answers null. */
+/** From `level`, where `count` answers `n`, the first level at or coarser than it whose count `fits` takes, trying each
+ *  in turn down to `COARSEST`; where none does, the one with the fewest, the finest of those on a tie. The search
+ *  ends early at a level whose count is null or zero. Counts need not fall as levels coarsen: a fractional ring can
+ *  want more tiles at a coarser level than at a finer one. */
 export function coarsenUntil(level: number, n: number, count: (z: number) => number | null, fits: (n: number) => boolean): number {
-  let z = level;
-  search: while (!fits(n)) {
-    for (let d = 1; z - d >= COARSEST; d++) {
-      const m = count(z - d);
-      if (m === null || m === 0 || m > n) break search;
-      if (m < n) {
-        z -= d;
-        n = m;
-        continue search;
-      }
+  if (fits(n)) return level;
+  let best = level, fewest = n;
+  for (let z = level - 1; z >= COARSEST; z--) {
+    const m = count(z);
+    if (m === null || m === 0) break;
+    if (fits(m)) return z;
+    if (m < fewest) {
+      best = z;
+      fewest = m;
     }
-    break;
   }
-  return z;
+  return best;
 }
 
 /** The level at or above `level` whose screen and stand-ins, two payloads a tile, fit `maxBytes` beside

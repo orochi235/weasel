@@ -326,3 +326,51 @@ describe('TileStream fling destinations near the cap', () => {
     expect(started.filter((id) => !id.startsWith('0/390/'))).toEqual(['0/0/0', '0/1/0']);
   });
 });
+
+describe('TileStream level under fractional rings', () => {
+  const plane = createPlaneScheme(256);
+  /** The level loads land at for `view` under `maxHeld`. */
+  const levelLoaded = (v: PlaneTileView, maxHeld: number): number => {
+    const started: PlaneTileKey[] = [];
+    const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme: plane, level: 0, maxConcurrent: 1000, maxHeld,
+      load: (k) => { started.push(k); return new Promise(() => {}); },
+      release: () => {},
+    });
+    stream.update(v);
+    return started[0]!.z;
+  };
+
+  it('passes a coarser level wanting more tiles to reach one that fits', () => {
+    // Level 0 wants two tiles here, level -1 four, and level -4 one.
+    const v: PlaneTileView = { box: [1561.1, 1125.9, 1562.1, 1126.9], pxPerUnit: 1, ring: 0.25 };
+    expect(plane.wanted(v, 0)).toHaveLength(2);
+    expect(plane.wanted(v, -1)).toHaveLength(4);
+    expect(levelLoaded(v, 1)).toBe(bruteForce(v, 1));
+    expect(levelLoaded(v, 1)).toBeLessThan(-1);
+  });
+
+  /** The finest level at or coarser than 0 whose wanted tiles fit `cap`. */
+  function bruteForce(v: PlaneTileView, cap: number): number {
+    for (let z = 0; z >= -64; z--) if (plane.wanted(v, z).length <= cap) return z;
+    throw new Error('no level fits');
+  }
+
+  it('picks the finest level that fits, as a search of every level does, over varied views and rings', () => {
+    let seed = 0x9e3779b9;
+    const rand = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let i = 0; i < 300; i++) {
+      // Clear of the axes, so some coarse level holds the view and its ring in a few tiles.
+      const x = 100 + rand() * 20000, y = 100 + rand() * 20000;
+      const w = 0.5 + rand() * 2000, h = 0.5 + rand() * 2000;
+      const v: PlaneTileView = { box: [x, y, x + w, y + h], pxPerUnit: 2 ** (rand() * 4 - 3), ring: Math.round(rand() * 8) / 8 };
+      const cap = 9 + Math.floor(rand() * 40);
+      expect(levelLoaded(v, cap), JSON.stringify({ v, cap })).toBe(bruteForce(v, cap));
+    }
+  });
+});
