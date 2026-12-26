@@ -5,10 +5,11 @@
  * @packageDocumentation
  */
 import { getOwn } from '@weasel-js/registry';
-import { isAbsolute, resolve } from 'node:path';
-import { defaultClientConditions, runnerImport, type Plugin, type ResolvedConfig } from 'vite';
+import { resolve } from 'node:path';
+import type { Plugin, ResolvedConfig } from 'vite';
 import { prefsCss, type PrefsCssOptions } from './css';
 import { createDefaultsSource } from './defaultsSource';
+import { importSchemaModule } from './schemaModule';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 
 const ID = 'virtual:weasel-prefs.css';
@@ -26,8 +27,11 @@ export interface WeaselPrefsCssOptions {
  * Serves `virtual:weasel-prefs.css`: every schema's `prefsCss` at its
  * defaults, in the order `schemas` lists them, through Vite's own CSS
  * pipeline. Import it once (`import 'virtual:weasel-prefs.css'`). Schemas are
- * loaded with Vite's `runnerImport`, so they may be TypeScript; in dev, saving
- * a schema module or anything it imports rewrites the sheet.
+ * loaded in Node through Vite, resolving as the app's client does, so they may
+ * be TypeScript and a package gives them the export it gives the app: its
+ * `browser` one, where it has one. One that needs a browser as it loads fails
+ * the sheet. In dev, saving a schema module or anything it imports rewrites
+ * the sheet.
  */
 export function weaselPrefsCss(options: WeaselPrefsCssOptions): Plugin {
   let config: ResolvedConfig;
@@ -85,41 +89,13 @@ interface Sheet {
   css: Promise<string>;
 }
 
-/** The conditions `config` resolves by beyond Vite's defaults: what the schemas are imported under too. */
-const customConditions = (config: ResolvedConfig): string[] =>
-  config.resolve.conditions.filter((condition) => !defaultClientConditions.includes(condition));
-
-/** What `config` substitutes in the app's modules: its `define`, and every `import.meta.env` variable. The runner reads
- *  no env files and is always a dev server, so it would work these out differently. */
-const appDefines = (config: ResolvedConfig): Record<string, unknown> => ({
-  ...Object.fromEntries(Object.entries(config.env).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)])),
-  ...config.define,
-});
-
 /** Every schema's `prefsCss`, adding each file it reads to `read` as it goes, the schema modules first. */
 async function buildSheet(config: ResolvedConfig, options: WeaselPrefsCssOptions, read: Set<string>): Promise<string> {
   const parts: string[] = [];
   const files = Object.entries(options.schemas).map(([id, name]) => [id, name, resolve(config.root, id)] as const);
   for (const [, , file] of files) read.add(file);
-  const conditions = customConditions(config);
   for (const [id, name, file] of files) {
-    const { module, dependencies } = await runnerImport<Record<string, unknown>>(file, {
-      root: config.root,
-      mode: config.mode,
-      define: appDefines(config),
-      logLevel: 'error',
-      plugins: [{
-        name: 'weasel-prefs-css-watch-imports',
-        enforce: 'pre',
-        load(id) {
-          const path = id.split('?', 1)[0]!;
-          if (isAbsolute(path)) read.add(path);
-        },
-      }],
-      resolve: { alias: config.resolve.alias },
-      environments: { inline: { resolve: { conditions, externalConditions: conditions } } },
-    });
-    for (const dependency of dependencies) read.add(dependency);
+    const module = await importSchemaModule(config, file, read);
     const schema = getOwn(module, name) as PrefGroup | undefined;
     if (!schema || typeof schema !== 'object' || !('children' in schema)) {
       throw new Error(`[weasel-prefs] ${id} exports no PrefGroup named "${name}"`);

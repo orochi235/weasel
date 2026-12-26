@@ -2,11 +2,11 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build, createServer, defaultClientConditions, type Rolldown, type ViteDevServer } from 'vite';
+import { build, createServer, defaultClientConditions, type Rolldown, type UserConfig, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { weaselPrefsCss } from './vite';
 
-const BUILD = join(import.meta.dirname, '../../prefs-schema/src/build.ts');
+const BUILD = join(import.meta.dirname, '../../prefs-kernel/src/build.ts');
 /** Under a loaded machine the watcher's first scan alone has taken seconds. */
 const FOLLOWS = { timeout: 15_000, interval: 250 };
 
@@ -124,29 +124,58 @@ describe('weaselPrefsCss', () => {
     }
   });
 
-  it('imports the schemas under the resolve conditions the app adds', async () => {
-    const pkg = join(root, 'node_modules', 'gap-source');
-    mkdirSync(pkg, { recursive: true });
-    writeFileSync(join(pkg, 'package.json'), JSON.stringify({
-      name: 'gap-source', type: 'module', exports: { '.': { product: './product.js', default: './default.js' } },
-    }));
-    writeFileSync(join(pkg, 'product.js'), 'export const GAP = 11;\n');
-    writeFileSync(join(pkg, 'default.js'), 'export const GAP = 3;\n');
-    writeFileSync(join(root, 'productPrefs.ts'), [
+  /** Installs a package called `name` under `root`, holding `files`. */
+  const install = (name: string, manifest: object, files: Record<string, string>) => {
+    const dir = join(root, 'node_modules', name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, ...manifest }));
+    for (const [file, code] of Object.entries(files)) writeFileSync(join(dir, file), code);
+  };
+
+  /** The sheet a build writes for a schema whose one pref is the `GAP` that `from` exports. */
+  const builtGap = async (from: string, resolve: UserConfig['resolve'] = {}): Promise<string> => {
+    const file = `${from}Prefs.ts`;
+    writeFileSync(join(root, file), [
       `import { pref } from ${JSON.stringify(BUILD)};`,
-      `import { GAP } from 'gap-source';`,
+      `import { GAP } from '${from}';`,
       `export const SCHEMA = pref.group('Prefs', { gap: pref.number('Gap', GAP) });`,
     ].join('\n'));
     const out = (await build({
       root,
       configFile: false,
-      plugins: [weaselPrefsCss({ schemas: { './productPrefs.ts': 'SCHEMA' } })],
-      resolve: { conditions: ['product', ...defaultClientConditions] },
+      plugins: [weaselPrefsCss({ schemas: { [`./${file}`]: 'SCHEMA' } })],
+      resolve,
       logLevel: 'silent',
       build: { write: false, rolldownOptions: { input: join(root, 'main.js') } },
     })) as Rolldown.RolldownOutput;
-    const css = out.output.find((file) => file.fileName.endsWith('.css')) as Rolldown.OutputAsset;
-    expect(String(css.source)).toContain('--gap:11');
+    return String((out.output.find((asset) => asset.fileName.endsWith('.css')) as Rolldown.OutputAsset).source);
+  };
+
+  const gap = (value: number) => `export const GAP = ${value};\n`;
+
+  it('imports the schemas under the resolve conditions the app adds', async () => {
+    install('gap-source', { type: 'module', exports: { '.': { product: './product.js', default: './default.js' } } }, { 'product.js': gap(11), 'default.js': gap(3) });
+    expect(await builtGap('gap-source', { conditions: ['product', ...defaultClientConditions] })).toContain('--gap:11');
+  });
+
+  it.each([
+    ['browser-first', { browser: './browser.js', node: './node.js', default: './node.js' }],
+    ['node-first', { node: './node.js', browser: './browser.js', default: './node.js' }],
+  ])('gives the schemas the browser export of a package they import, listed %s', async (name, entry) => {
+    install(`${name}-leaf`, { type: 'module', exports: { '.': entry } }, { 'browser.js': gap(12), 'node.js': gap(3) });
+    // Reached through a package of its own, whose imports resolve as the app's do too.
+    install(name, { type: 'module', exports: './index.js' }, { 'index.js': `export { GAP } from '${name}-leaf';\n` });
+    expect(await builtGap(name)).toContain('--gap:12');
+  });
+
+  it('loads a CommonJS package a schema imports', async () => {
+    install('common-gap', { main: './index.js' }, { 'index.js': `const { GAP } = require('./gap');\nexports.GAP = GAP;\n`, 'gap.js': 'exports.GAP = 14;\n' });
+    expect(await builtGap('common-gap')).toContain('--gap:14');
+  });
+
+  it('names the schema and the module where a browser export cannot be evaluated in Node', async () => {
+    install('window-gap', { type: 'module', exports: { browser: './browser.js', default: './node.js' } }, { 'browser.js': 'export const GAP = window.innerWidth;\n', 'node.js': gap(3) });
+    await expect(builtGap('window-gap')).rejects.toThrow(/window-gapPrefs\.ts could not be evaluated.*window-gap\/browser\.js threw "window is not defined"/);
   });
 
   it('reads the schemas under the mode, env variables, and defines the app is built with', async () => {

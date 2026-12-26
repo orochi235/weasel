@@ -29,6 +29,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 1975): `usePrefChoice` deselecting a scoped clearable pref holds it empty
   for the selectors' current option, where `set(path, undefined)` still takes that option's value away and lets the
   shared or proposed one through (`prefs.store` D104).
+- 2026-12-26 (the ruling's direction, scour fix 1975): `weaselPrefsCss` loads schemas under exactly the app's client
+  conditions, in a Vite environment of its own rather than through `runnerImport`, which always adds `node`. A schema's
+  packages are inlined and give their `browser` export, and one that cannot be evaluated in Node fails the build. Node
+  itself loads a CommonJS package, so what that package requires still resolves under Node's conditions (the fixer's
+  call: `prefs.store` D102).
 
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 

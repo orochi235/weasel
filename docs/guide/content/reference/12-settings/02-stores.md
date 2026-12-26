@@ -330,8 +330,11 @@ store has it at: what to set on the root element for the blocks to match.
 `weaselPrefsCss({ schemas, css? })` from `@weasel-js/prefs/vite` serves `virtual:weasel-prefs.css`: each schema's
 `prefsCss` at its defaults, in the order `schemas` lists them, through Vite's CSS pipeline. `schemas` maps a module
 path, from Vite's root, to the name it exports its `PrefGroup` under; a module exporting none under that name throws.
-Schemas load through Vite's `runnerImport`, so they may be TypeScript, and in dev a change to a schema module or
-anything it imports rewrites the sheet.
+Schemas load in Node through Vite, so they may be TypeScript, and in dev a change to a schema module or anything it
+imports rewrites the sheet. Their imports resolve under the app's own client conditions, so a package gives the sheet
+the export it gives the app, its `browser` one where it has one. A module that needs a browser as it loads (one that
+reads `window` at its top level) throws, naming the schema and that module. A CommonJS package loads the packages it
+requires under Node's conditions.
 
 ```ts
 // vite.config.ts
