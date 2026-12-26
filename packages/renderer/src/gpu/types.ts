@@ -330,8 +330,10 @@ export interface GpuDevice {
   /** Zero the stencil bits `mask` holds, inside the scissor. */
   clearStencilBits(mask: number): void;
   /** Draw `count` indices of `geometry` from `firstIndex`, as triangles, `instances` times
-   *  (once by default), the buffers whose `step` is `'instance'` advancing once an instance. */
-  draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex?: number, instances?: number): void;
+   *  (once by default), the buffers whose `step` is `'instance'` advancing once an instance.
+   *  Answers whether it issued the draw: false where the backend declined it (a refused
+   *  program or pipeline, a skipped pass, nothing to draw). */
+  draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex?: number, instances?: number): boolean;
 
   /** Copy the bottom-left `width × height` of `source` into single-sampled `dest` at `x, y`.
    *  Supports either a multisampled resolve or a single-sampled color copy between distinct targets.

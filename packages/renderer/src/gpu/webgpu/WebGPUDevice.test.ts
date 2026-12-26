@@ -66,10 +66,11 @@ describe('a WebGPU renderer', () => {
 });
 
 describe('a WebGPU device drawing with a program the GPU refuses', () => {
-  function drawOnce(gpu: WebGPUDevice, program: GpuProgram, geometry: GpuGeometry) {
+  function drawOnce(gpu: WebGPUDevice, program: GpuProgram, geometry: GpuGeometry): boolean {
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
-    gpu.draw({ program, blend: null, colorWrite: true, stencil: null, ids: false }, geometry, 3);
+    const issued = gpu.draw({ program, blend: null, colorWrite: true, stencil: null, ids: false }, geometry, 3);
     gpu.endPass();
+    return issued;
   }
 
   it('stops drawing with it once the refusal arrives, which would void every command beside it', async () => {
@@ -84,10 +85,11 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     });
     fake.failPipelines = true;
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    drawOnce(gpu, program, geometry);
+    expect(drawOnce(gpu, program, geometry)).toBe(true);
     await new Promise((r) => setTimeout(r, 0));
     fake.passCalls.length = 0;
-    drawOnce(gpu, program, geometry);
+    // Declined, so the frame's draw-call count leaves it out.
+    expect(drawOnce(gpu, program, geometry)).toBe(false);
     expect(fake.passCalls.filter(([m]) => m === 'drawIndexed' || m === 'setPipeline')).toEqual([]);
     expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();
@@ -111,6 +113,22 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     drawOnce(gpu, program, geometry);
     expect(fake.passCalls.filter(([m]) => m === 'drawIndexed' || m === 'setPipeline')).toEqual([]);
     error.mockRestore();
+  });
+
+  it('leaves the draws it declined out of the frame stats', async () => {
+    const { fake, r } = renderer();
+    const red = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { paint: { kind: 'solid', color: '#f00' } } } as const;
+    fake.failPipelines = true;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    r.render([red]);
+    await new Promise((res) => setTimeout(res, 0));
+    fake.passCalls.length = 0;
+    r.render([red]);
+    error.mockRestore();
+    const issued = fake.passCalls.filter(([m]) => m === 'drawIndexed').length;
+    expect(issued).toBe(0);
+    expect(r.lastFrameStats().drawCalls).toBe(issued);
+    r.dispose();
   });
 
   it('still draws with its other pipelines once one of them is refused', async () => {

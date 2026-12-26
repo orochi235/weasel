@@ -239,7 +239,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.gl.clear(this.gl.STENCIL_BUFFER_BIT);
   }
 
-  draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex = 0, instances?: number): void {
+  draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex = 0, instances?: number): boolean {
     const gl = this.gl;
     const cache = this.cache;
     const program = state.program as GlProgram;
@@ -266,6 +266,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     const offset = firstIndex * (geom.indexFormat === 'uint16' ? 2 : 4);
     if (instances === undefined) gl.drawElements(gl.TRIANGLES, count, type, offset);
     else gl.drawElementsInstanced(gl.TRIANGLES, count, type, offset, instances);
+    return true;
   }
 
   /** One more renderer draws through this device; its `dispose` is the release. */
