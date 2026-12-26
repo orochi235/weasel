@@ -1,5 +1,5 @@
 import { createExtensionChanges } from './extensionChanges';
-import { createEntryReader } from './extensionEntries';
+import { createEntryReader, createOwnReflection } from './extensionEntries';
 import { createLeans, createWatch, type Holding, type Lean, type Leans, type Watch } from './extensionLeans';
 import { createReflectable, type Reflection } from './reflectable';
 
@@ -258,7 +258,9 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
   const registry: OwnedExtensionRegistry<V> = {
     name: kind,
     parent,
-    own: store.reflection,
+    own: parent && leans
+      ? createOwnReflection({ name: kind, store, parent, leans, getVersion, subscribe, orderOf })
+      : store.reflection,
     get,
     has: (id) => get(id) !== undefined,
     entries,

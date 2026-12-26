@@ -587,3 +587,50 @@ describe('a hold through a parent released and registered again', () => {
     expect(child.entries().map((e) => e.key)).toEqual(['y', 'x']);
   });
 });
+
+describe('a child\'s own ids, read by parent listeners before and after the child\'s', () => {
+  const setup = () => {
+    const parent = make();
+    const child = make(parent);
+    const seen: unknown[][] = [];
+    const look = (who: string) => () => {
+      seen.push([who, child.get('x'), child.own.has('x'), child.own.get('x'), child.own.entries().map((e) => e.key)]);
+    };
+    const off = parent.register('x', 'v');
+    parent.subscribe(look('early'));
+    child.register('x', 'v');
+    parent.subscribe(look('late'));
+    return { parent, child, off, seen };
+  };
+
+  it('agree when the parent drops the id', () => {
+    const { off, seen } = setup();
+    off();
+    expect(seen).toEqual([['early', 'v', true, 'v', ['x']], ['late', 'v', true, 'v', ['x']]]);
+  });
+
+  it('agree when the parent drops the id and registers it again in the tick', () => {
+    const { parent, off, seen } = setup();
+    off();
+    parent.register('x', 'v');
+    expect(seen).toEqual([
+      ['early', 'v', true, 'v', ['x']], ['late', 'v', true, 'v', ['x']],
+      ['early', 'v', false, undefined, []], ['late', 'v', false, undefined, []],
+    ]);
+  });
+
+  it('agree when the parent replaces the value', () => {
+    const { parent, seen } = setup();
+    parent.register('x', 'w', { replace: true });
+    expect(seen).toEqual([['early', 'w', false, undefined, []], ['late', 'w', false, undefined, []]]);
+  });
+
+  it('are heard of with one notification when the child copies a value the parent dropped', () => {
+    const { child, off } = setup();
+    const versions: number[] = [];
+    child.own.subscribe(() => { versions.push(child.own.getVersion()); });
+    off();
+    expect(versions).toHaveLength(1);
+    expect(versions[0]).toBe(child.own.getVersion());
+  });
+});

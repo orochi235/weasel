@@ -40,3 +40,43 @@ export function createEntryReader<V>({ store, parent, leans, getVersion, refresh
     return entries;
   };
 }
+
+/**
+ * A child's own ids, answered as its other reads are: a hold through the parent is its own exactly while the hold is live
+ * and the parent resolves the id to nothing, whether or not the child has copied it yet, so a listener of the parent
+ * that runs before the child settles reads the same as one after. Every other id is the store's.
+ */
+export function createOwnReflection<V>({ name, store, parent, leans, getVersion, subscribe, orderOf }: {
+  name: string; store: Reflectable<V>; parent: Reflection<V>; leans: Leans<V>;
+  getVersion(): number; subscribe(listener: () => void): () => void; orderOf(id: string): number | undefined;
+}): Reflection<V> {
+  const get = (id: string): V | undefined => {
+    const lean = leans.get(id);
+    if (!lean) return store.get(id);
+    return leans.isLive(id, lean) && parent.get(id) === undefined ? lean.value : undefined;
+  };
+  let cached: { version: number; entries: WeakRef<readonly ReflectedEntry<V>[]> } | null = null;
+  const entries = (): readonly ReflectedEntry<V>[] => {
+    const version = getVersion();
+    const known = cached?.version === version ? cached.entries.deref() : undefined;
+    if (known) return known;
+    const holds = leans.all();
+    const stored = new Map(store.entries().map((entry) => [entry.key, entry]));
+    const all = [...stored.values()].filter((entry) => !holds.has(entry.key));
+    for (const [key, lean] of holds) {
+      if (!leans.isLive(key, lean) || parent.get(key) !== undefined) continue;
+      const copy = stored.get(key);
+      if (copy && Object.is(copy.value, lean.value)) {
+        all.push(copy);
+        continue;
+      }
+      const live = (lean.live ??= Object.freeze({ value: lean.value, source: lean.source }));
+      all.push(Object.freeze({ key, live, value: live.value, source: live.source, shadowed: NONE }));
+    }
+    all.sort((a, b) => (orderOf(a.key) ?? 0) - (orderOf(b.key) ?? 0));
+    const frozen = Object.freeze(all);
+    cached = { version, entries: new WeakRef(frozen) };
+    return frozen;
+  };
+  return { name, get, has: (id) => get(id) !== undefined, entries, subscribe, getVersion };
+}
