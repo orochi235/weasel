@@ -1,9 +1,9 @@
-import { useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { useAnimator } from '@weasel-js/animator/react';
 import {
-  BETWEEN_GESTURES, SceneCanvas, WeaselProvider, defineAction, key, placedPagesOf, useAnimatedReflow,
-  type FeaturePreset, type NodeId, type PoseTransitionSeat, type RectPose, type ReflowTransitionOptions, type Scene,
-  type SceneCanvasApi, type View,
+  BETWEEN_GESTURES, SceneCanvas, WeaselProvider, defineAction, fitViewToBounds, key, placedPagesOf, useAnimatedReflow,
+  type Bounds, type FeaturePreset, type NodeId, type PoseTransitionSeat, type RectPose, type ReflowTransitionOptions,
+  type Scene, type SceneCanvasApi, type View, type ViewportDims,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -27,8 +27,17 @@ import { useEntrance } from './entrance';
 import { PoseReadout } from './PoseReadout';
 import './SceneMotion.css';
 
-/** Where the view opens: the first page whole, at 90%. */
-export const START_VIEW: View = { x: -20, y: -20, scale: { x: 0.9, y: 0.9 } };
+/** The view before the canvas is measured, and the most the opening view zooms in: 90%. */
+const START_VIEW: View = { x: -20, y: -20, scale: { x: 0.9, y: 0.9 } };
+/** How far the opening view keeps the page in from the canvas's edges, in CSS pixels. */
+const START_INSET = 18;
+
+/** Where the view opens on a canvas of `size`: the first page whole, at 90% where there is room and smaller where
+ *  there is not. Taken once, as the canvas is first measured; a later resize leaves the reader's camera alone. */
+export function openingView(page: Bounds, size: ViewportDims): View {
+  if (!(size.width > 0 && size.height > 0)) return START_VIEW;
+  return fitViewToBounds(page, size, START_VIEW, { padding: START_INSET, maxScale: START_VIEW.scale.x }) ?? START_VIEW;
+}
 /** The canvas's height in CSS pixels. Its width is what the list leaves it. */
 const CANVAS_HEIGHT = 340;
 /** The list's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
@@ -84,6 +93,19 @@ function SceneMotionApp() {
   const [pages] = useState(() => placedPagesOf(scene));
   const paper = usePaperLayer(pages, PAPER);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
+  // The canvas's api as soon as it mounts, for the first measurement, which can come before the state above lands.
+  const api = useRef<SceneCanvasApi | null>(null);
+  const takeCanvas = useCallback((next: SceneCanvasApi | null) => {
+    api.current = next;
+    setCanvas(next);
+  }, []);
+  const opened = useRef(false);
+  // The first size the canvas reports frames the first page; none after it moves the camera.
+  const open = (size: ViewportDims) => {
+    if (opened.current || !api.current || !(size.width > 0 && size.height > 0) || !pages[0]) return;
+    opened.current = true;
+    api.current.setView(openingView(pages[0], size));
+  };
   const [dragged, setDragged] = useState(LIST.value);
   const { row, width, seam } = useSplit(LIST, dragged);
   // --8<-- [start:pick]
@@ -102,12 +124,14 @@ function SceneMotionApp() {
       </Bar>
       <div
         ref={row} className="scene-motion-body"
-        style={{ '--scene-motion-list-width': `${width}px` } as CSSProperties}
+        style={{
+          '--scene-motion-list-width': `${width}px`, '--scene-motion-canvas-height': `${CANVAS_HEIGHT}px`,
+        } as CSSProperties}
       >
         {/* Positioned: the text editor mounts its overlay here, over the label being edited. */}
         <div className="scene-motion-stage">
           <SceneCanvas
-            ref={setCanvas}
+            ref={takeCanvas}
             className="scene-motion-workspace"
             height={CANVAS_HEIGHT}
             scene={scene}
@@ -115,6 +139,7 @@ function SceneMotionApp() {
             features={features}
             layers={{ page: { layer: paper, before: 'scene' } }}
             defaultView={START_VIEW}
+            onResize={open}
             reflowTransition={reflow}
             poseTransition={seat}
             claimKeys

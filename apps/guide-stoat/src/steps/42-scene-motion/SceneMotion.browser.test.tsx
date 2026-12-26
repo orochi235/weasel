@@ -2,11 +2,12 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { viewWorldToScreen, worldPoseOf } from '@weasel-js/core';
+import { placedPagesOf, viewWorldToScreen, worldPoseOf, type View } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { lerpPoint } from '@weasel-js/geom';
+import { isApplePlatform } from '@weasel-js/gestures';
 import { ID, createFirstScene } from '../40-export/document';
-import { START_VIEW, SceneMotion } from './SceneMotion';
+import { SceneMotion, openingView } from './SceneMotion';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
@@ -25,6 +26,15 @@ function colorAt(canvas: HTMLCanvasElement, at: At): string {
   const [r, g, b] = pixelAt(canvas, Math.round(at.x * dpr), Math.round(at.y * dpr));
   return `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 }
+
+/** The first page of Stoat's first document, where it sits in the world. */
+const FIRST_PAGE = placedPagesOf(createFirstScene())[0]!;
+
+/** The view the example opened at on `canvas`: the first page fitted to its measured size. */
+const openedOn = (canvas: HTMLCanvasElement): View => {
+  const { width, height } = canvas.getBoundingClientRect();
+  return openingView(FIRST_PAGE, { width, height });
+};
 
 /** The example, with readers for what it shows. Every control is found afresh on each use, in the toolbar or the
  *  list that holds it. */
@@ -97,19 +107,21 @@ it('eases the camera to a box picked in the list', async () => {
   const middle = { x: rect.width / 2, y: rect.height / 2 };
   // As the view opens, Later is drawn well right of the canvas's middle.
   const center = { x: later.x + later.width / 2, y: later.y + later.height / 2 };
-  expect(viewWorldToScreen(START_VIEW, center).x).toBeGreaterThan(middle.x + later.width);
+  const view = openedOn(app.canvas);
+  expect(viewWorldToScreen(view, center).x).toBeGreaterThan(middle.x + later.width);
 
   app.pick('Later');
   // The camera ends centered on Later at the zoom it had. 25 world units below the middle is inside Later, clear of
   // its label.
-  const below = { x: middle.x, y: middle.y + 25 * START_VIEW.scale.y };
+  const below = { x: middle.x, y: middle.y + 25 * view.scale.y };
   await expect.poll(() => colorAt(app.canvas, below), { timeout: 5000 }).toBe(LATER);
 });
 
 it('reads as a multi-select list, and marks every box a marquee selects', async () => {
   const app = mount();
   const later = worldPoseOf(createFirstScene(), ID.later, 'document')!;
-  const at = (x: number, y: number) => viewWorldToScreen(START_VIEW, { x, y });
+  const view = openedOn(app.canvas);
+  const at = (x: number, y: number) => viewWorldToScreen(view, { x, y });
   // Later lands last. Just inside its top edge there is none of its fill until it has.
   await expect.poll(() => colorAt(app.canvas, at(later.x + 15, later.y + 4)), { timeout: 5000 }).toBe(LATER);
 
@@ -135,4 +147,50 @@ it('reads as a multi-select list, and marks every box a marquee selects', async 
 
 it('keeps the canvas and the list inside a narrow frame, wherever the seam goes', async () => {
   await expectPanesFit(<SceneMotion />, 'Resize list');
+});
+
+it('opens on the whole first page in a 320-pixel frame', async () => {
+  const app = render(<div style={{ width: 320, height: 640 }}><SceneMotion /></div>);
+  const canvas = app.container.querySelector('canvas')!;
+  await expect.poll(() => canvas.getBoundingClientRect().width).toBeGreaterThan(0);
+  const { width, height } = canvas.getBoundingClientRect();
+  const view = openingView(FIRST_PAGE, { width, height });
+  expect(view.scale.x).toBeLessThan(0.9);
+  const corners = [
+    viewWorldToScreen(view, { x: FIRST_PAGE.x, y: FIRST_PAGE.y }),
+    viewWorldToScreen(view, { x: FIRST_PAGE.x + FIRST_PAGE.width, y: FIRST_PAGE.y + FIRST_PAGE.height }),
+  ];
+  for (const corner of corners) {
+    expect(corner.x).toBeGreaterThanOrEqual(0);
+    expect(corner.x).toBeLessThanOrEqual(width);
+    expect(corner.y).toBeGreaterThanOrEqual(0);
+    expect(corner.y).toBeLessThanOrEqual(height);
+  }
+  // The page is painted where that view puts it: white just inside both of its corners, where nothing else lies.
+  const inside = (at: At, dx: number, dy: number) => colorAt(canvas, { x: at.x + dx, y: at.y + dy });
+  await expect.poll(() => inside(corners[0]!, 2, 2)).toBe('#ffffff');
+  expect(inside(corners[1]!, -2, -2)).toBe('#ffffff');
+});
+
+it('keeps the row at the canvas\'s height however many boxes the list holds, and scrolls the list', async () => {
+  const app = mount();
+  const body = app.canvas.closest<HTMLElement>('.scene-motion-body')!;
+  const list = body.querySelector<HTMLElement>('.scene-motion-list')!;
+  await expect.poll(() => app.enabled('Add box')).toBe(true);
+  const rowHeight = body.getBoundingClientRect().height;
+  // Select every box and duplicate the selection until the list's natural height is far past the canvas's.
+  const mod = isApplePlatform() ? 'metaKey' : 'ctrlKey';
+  const chord = (key: string) => fireEvent.keyDown(app.canvas, { key, code: `Key${key.toUpperCase()}`, [mod]: true });
+  for (let i = 0; i < 6 && app.rows().length < 16; i++) {
+    const before = app.rows().length;
+    chord('a');
+    chord('d');
+    await expect.poll(() => app.rows().length).toBeGreaterThan(before);
+  }
+  expect(app.rows().length).toBeGreaterThanOrEqual(16);
+  await expect.poll(() => list.scrollHeight).toBeGreaterThan(list.clientHeight);
+  expect(body.getBoundingClientRect().height).toBeCloseTo(rowHeight, 0);
+  const readout = document.querySelector<HTMLElement>('.scene-motion-readout')!;
+  // The readout sits right under the row, still inside the window.
+  expect(readout.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
 });
