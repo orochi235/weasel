@@ -1,5 +1,5 @@
 ---
-"@weasel-js/forge": patch
+"@weasel-js/forge": major
 ---
 
 The CSS Vars panel names each edit a theme save leaves in the trial and why, and a save that leaves some out no longer says everything was saved.
