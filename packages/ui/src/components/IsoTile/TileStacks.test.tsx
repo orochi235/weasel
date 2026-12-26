@@ -87,6 +87,16 @@ describe('TileStacks', () => {
     expect(ticksOf({ span: 5 })).toEqual(['1', '5']);
   });
 
+  it('labels a tick given twice once, and keeps one label per tick when they change', () => {
+    const labels = (root: HTMLElement) => [...root.querySelectorAll('text')].map((t) => t.textContent);
+    const { container, rerender } = draw({ ticks: [1, 5, 10, 5], span: 10 });
+    expect(labels(container)).toEqual(['1', '5', '10']);
+    rerender(<TileStacks aria-label="Passes" columns={COLUMNS} span={10} ticks={[1, 2, 2, 3]} />);
+    expect(labels(container)).toEqual(['1', '2', '3']);
+    rerender(<TileStacks aria-label="Passes" columns={COLUMNS} span={10} ticks={[3, 1]} />);
+    expect(labels(container)).toEqual(['3', '1']);
+  });
+
   it('traces a hovered key across every column on its own, and clears it on leave', () => {
     const onTrace = vi.fn();
     const { container } = draw({ onTrace });
