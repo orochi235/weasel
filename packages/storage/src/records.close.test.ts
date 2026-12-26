@@ -240,4 +240,14 @@ describe('a closed record cache', () => {
     expect(await cache.close()).toBe(false);
     expect(backing.size).toBe(0);
   });
+
+  it.each(['delete', 'set'] as const)('says a %s of a record it never held was lost', async (how) => {
+    const backing = new Map<string, unknown>([['p:a', 1]]);
+    const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p:' });
+    await cache.close();
+    if (how === 'delete') cache.delete('a');
+    else cache.set('a', undefined);
+    expect(await cache.flush()).toBe(false);
+    expect(await cache.close()).toBe(false);
+  });
 });

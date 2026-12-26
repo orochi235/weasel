@@ -59,7 +59,11 @@ export function createLocalWrites(o: LocalWritesOptions): LocalWrites {
 
   const remove = (name: string): void => {
     // An unread cache cannot tell what storage holds, so it queues the delete.
-    if (!o.unread() && !values.has(name)) return;
+    if (!o.unread() && !values.has(name)) {
+      // A cache that is done hears no other writer, so storage may hold a record it does not.
+      if (o.done()) lost = true;
+      return;
+    }
     values.delete(name);
     enqueue(name, DELETED);
     o.emit([{ name, value: undefined, origin: 'local' }]);
