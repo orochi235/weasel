@@ -7,6 +7,7 @@ import { pathFromD } from '../paths/pathFromD';
 import { lineShape, type TrackShape } from './shape';
 import { trackShapeD } from './pathData';
 import { trackSlice } from './slice';
+import { trackRun } from './run';
 
 const close = (p: Point, q: Point) => {
   expect(p.x).toBeCloseTo(q.x);
@@ -142,4 +143,22 @@ test('a restricted projection finds a corner the even grid steps over', () => {
   const at = slice.at(foot.f).point;
   expect(at.x).toBeCloseTo(1, 6);
   expect(at.y).toBeCloseTo(0, 6);
+});
+
+test.each([
+  ['ltr', {}],
+  ['rtl', { direction: 'rtl' }],
+  ['flipped', { side: 'flipped' }],
+] as const)('a slice of a %s line run keeps the run’s own stations, normals included', (_, options) => {
+  const run = trackRun(lineShape({ x: 0, y: 0 }, { x: 100, y: 0 }), 0, 1, options);
+  const part = trackSlice(run, 0.25, 0.75);
+  expect(part.kind).toBe('line');
+  for (const g of [0, 0.5, 1]) {
+    const want = run.at(0.25 + g * 0.5);
+    const got = part.at(g);
+    close(got.point, want.point);
+    close(got.normal, want.normal);
+    close(got.tangent, want.tangent);
+  }
+  expect(trackShapeD(part)).toMatch(/^M [\d.-]+ [\d.-]+ L [\d.-]+ [\d.-]+$/);
 });

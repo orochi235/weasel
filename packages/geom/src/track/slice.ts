@@ -4,7 +4,7 @@ import { arcShape, type ArcTrackShape } from './arc';
 import { ellipseShape, type EllipseTrackShape } from './ellipse';
 import { bendOf, withBend } from './bend';
 import { mapContinuation } from './continuation';
-import { lineShape, type TrackLiftSide, type TrackNearest, type TrackShape } from './shape';
+import type { TrackLiftSide, TrackNearest, TrackShape } from './shape';
 
 /** The direction of `p` seen from `c`, in degrees clockwise from 12 o'clock on a y-down plane. */
 const seen = (c: { x: number; y: number }, p: { x: number; y: number }): number => Math.atan2(p.x - c.x, c.y - p.y) / DEG_TO_RAD;
@@ -17,11 +17,6 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
   const lo = clamp(Math.min(from, to), 0, 1);
   const hi = clamp(Math.max(from, to), 0, 1);
   if (lo === 0 && hi === 1) return shape;
-  if (shape.kind === 'line' && hi > lo) {
-    const start = shape.at(lo).point;
-    const end = shape.at(hi).point;
-    if (start.x !== end.x || start.y !== end.y) return lineShape(start, end);
-  }
   const span = hi - lo;
   const curved = hi > lo ? curvedSlice(shape, lo, hi) : null;
   // A stretch too short for its end directions to part rebuilds as the whole curve; it is read through instead.
