@@ -1,23 +1,25 @@
-import { asNodeId, createScene } from '@weasel-js/core';
+import { asNodeId, createScene, type Fill } from '@weasel-js/core';
 import * as presets from '@weasel-js/editing/presets';
 import type { Meta, StoryObj } from '@weasel-js/forge';
+import { solid } from '@weasel-js/paint';
 import { defineInstrument, Lab } from '@weasel-js/labkit';
 import type { RenderContext } from '../instrument/types';
 import { TrialSceneCanvas } from './TrialSceneCanvas';
 import { type SceneTrialState, useTrialScene } from './useTrialScene';
 
 type Pose = { x: number; y: number; width: number; height: number };
-type State = SceneTrialState<{ kind: 'rect' }, 'main', Pose>;
+type Data = { kind: 'rect'; shape: 'rect'; fill: Fill };
+type State = SceneTrialState<Data, 'main', Pose>;
 
 const create = () =>
-  createScene<{ kind: 'rect' }, 'main', Pose>({
+  createScene<Data, 'main', Pose>({
     systemLayers: [{ id: 'main' }],
     initial: [
       {
         id: asNodeId('box'),
         kind: 'mark',
         layer: 'main',
-        data: { kind: 'rect' },
+        data: { kind: 'rect', shape: 'rect', fill: { paint: solid('#6f9fd9ff') } },
         pose: { x: 40, y: 40, width: 120, height: 80 },
       },
     ],
