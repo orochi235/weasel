@@ -3,6 +3,7 @@ export {
   createMemoryAdapter,
   decodeUrlHash,
   encodeUrlHash,
+  type IndexedDbAdapter,
   type IndexedDbAdapterOptions,
   localStorageAdapter,
   noneAdapter,

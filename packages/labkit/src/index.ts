@@ -2,6 +2,7 @@ export { undoKeyStep } from '@weasel-js/core';
 export {
   createIndexedDbAdapter,
   createMemoryAdapter,
+  type IndexedDbAdapter,
   type IndexedDbAdapterOptions,
   localStorageAdapter,
   noneAdapter,

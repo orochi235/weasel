@@ -57,6 +57,39 @@ describe('createIndexedDbAdapter — reopening', () => {
   });
 });
 
+describe('createIndexedDbAdapter — closing', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each(['open', 'still opening'])('closes a connection %s, after the write already asked for lands', async (state) => {
+    const open = vi.spyOn(indexedDB, 'open');
+    const adapter = createIndexedDbAdapter({ database: fresh() });
+    if (state === 'open') await adapter.list('');
+    const writing = adapter.set('a', 1);
+    adapter.close();
+    await writing;
+    const opens = open.mock.calls.length;
+    const db = connection(open, opens - 1);
+    expect(() => db.transaction('records')).toThrow();
+    expect(await adapter.get('a')).toBe(1);
+    expect(open.mock.calls.length).toBeGreaterThan(opens);
+    adapter.close();
+  });
+
+  it('keeps the connection it opens next when the closed one hears of a version change', async () => {
+    const open = vi.spyOn(indexedDB, 'open');
+    const adapter = createIndexedDbAdapter({ database: fresh() });
+    await adapter.set('a', 1);
+    const first = connection(open, open.mock.calls.length - 1);
+    adapter.close();
+    await adapter.get('a');
+    const opens = open.mock.calls.length;
+    first.onversionchange?.(new Event('versionchange') as IDBVersionChangeEvent);
+    await adapter.get('a');
+    expect(open).toHaveBeenCalledTimes(opens);
+    adapter.close();
+  });
+});
+
 describe('createIndexedDbAdapter — stores and versions', () => {
   it('adds a second store to a database that already has one', async () => {
     const database = fresh();

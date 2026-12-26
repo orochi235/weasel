@@ -26,6 +26,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 2039): with no window, URL fragment storage rejects every read, and
   every delete, as it has every set since 2026-12-22, so a cache opened in a server render stays unread and holds its
   writes. Reading as an empty store was the alternative (`storage` D125).
+- 2026-12-26 (the ruling's direction, scour fix 2039): `createIndexedDbAdapter` returns an `IndexedDbAdapter`, whose
+  `close()` closes its connection; whoever created the adapter calls it. A record cache does not, since caches may
+  share an adapter, and `StorageAdapter` does not name it. Using the adapter again opens a new connection. Closing one
+  left idle was the alternative, but nobody has said how long is idle (`storage` D128).
+- 2026-12-26 (the fixer's call, scour fix 2039): `downloadBlob` cuts a name past 239 bytes of UTF-8 before its
+  extension: the 255 a file system takes, less the 16 Chromium keeps free on Windows. An ending longer than 32 bytes
+  counts as part of the name. Leaving each browser to cut or refuse the name was the alternative (`storage` D117).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 
