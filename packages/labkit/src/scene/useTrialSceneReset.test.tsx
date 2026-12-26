@@ -71,7 +71,8 @@ describe('useTrialSceneReset', () => {
       requireValue(live).add({ kind: 'mark', layer: 'main', data: {}, pose: BOX });
     });
     await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
-    expect(requireValue(live).nodes.size).toBe(1);
+    const scene = live as Scene<unknown, 'main', Pose> | null;
+    expect(requireValue(scene).nodes.size).toBe(1);
     expect(requireValue(saved as State['scene']).nodes).toHaveLength(1);
   });
 
@@ -100,6 +101,7 @@ describe('useTrialSceneReset', () => {
     await renderSettled(<Lab instruments={[instrument]} />, { wrapper: withIcons });
     act(() => requireValue(live).setSelection([b]));
     await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
-    expect(requireValue(live).getSelection()).toEqual([a]);
+    const scene = live as Scene<unknown, 'main', Pose> | null;
+    expect(requireValue(scene).getSelection()).toEqual([a]);
   });
 });

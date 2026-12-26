@@ -2,8 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useTrialToolSlot } from './useTrialToolSlot';
 
-const MAIN = { select: ['v'] };
-const DETAIL = { select: ['s'], pen: ['p'] };
+const MAIN = { select: [{ key: 'v' }] };
+const DETAIL = { select: [{ key: 's' }], pen: [{ key: 'p' }] };
 
 function slot() {
   return renderHook(() => useTrialToolSlot('select', () => {}));
@@ -29,19 +29,19 @@ describe('useTrialToolSlot', () => {
     const detail = {};
     act(() => result.current.trial.setToolShortcuts(MAIN, main));
     act(() => result.current.trial.setToolShortcuts(DETAIL, detail));
-    act(() => result.current.trial.setToolShortcuts({ select: ['x'] }, main));
+    act(() => result.current.trial.setToolShortcuts({ select: [{ key: 'x' }] }, main));
     expect(result.current.chrome.toolShortcuts).toEqual(DETAIL);
     act(() => result.current.trial.setToolShortcuts(undefined, detail));
-    expect(result.current.chrome.toolShortcuts).toEqual({ select: ['x'] });
+    expect(result.current.chrome.toolShortcuts).toEqual({ select: [{ key: 'x' }] });
     act(() => result.current.trial.setToolShortcuts(undefined, main));
     expect(result.current.chrome.toolShortcuts).toBeUndefined();
   });
 
   it('keeps the chrome as it was when a report reads the same', () => {
     const { result } = slot();
-    act(() => result.current.trial.setToolShortcuts({ select: ['v'] }));
+    act(() => result.current.trial.setToolShortcuts({ select: [{ key: 'v' }] }));
     const chrome = result.current.chrome;
-    act(() => result.current.trial.setToolShortcuts({ select: ['v'] }));
+    act(() => result.current.trial.setToolShortcuts({ select: [{ key: 'v' }] }));
     expect(result.current.chrome).toBe(chrome);
   });
 });

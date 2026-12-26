@@ -33,7 +33,7 @@ export function useSceneCamera(
   // The lab's zoom reads along the axis the canvas zooms, so moving it moves the reading; a fixed canvas zooms none.
   const rangeChanges = useRangeChanges(
     () => rangeNow(api, options),
-    () => limitsOf(options.current).axis,
+    () => axisNow(options),
   );
   const camera = useMemo<CameraView>(() => {
     const get = (): View => api.current?.getView() ?? HOME;
@@ -110,6 +110,11 @@ function rangeNow(
   options: { readonly current: CameraOptions },
 ): ZoomRange {
   return rangeOf(api.current?.getView() ?? HOME, limitsOf(options.current));
+}
+
+/** The axis the lab's zoom reads along as the canvas and its `zoom` stand now. */
+function axisNow(options: { readonly current: CameraOptions }): ZoomLimits['axis'] {
+  return limitsOf(options.current).axis;
 }
 
 /** The view a canvas on `prev` takes when the lab proposes `next`: an axis the canvas does not zoom stays as it was
