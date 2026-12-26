@@ -236,7 +236,8 @@ describe('createBusGraph bus names', () => {
     const sfx = (graph.node('sfx') as never as { gain: FakeParam }).gain;
     graph.bus('sfx').mute(true);
     graph.bus('sfx').setGain(0.2, 2000);
-    expect(sfx.ramps).toEqual([]);
+    // Muted, the fader stays silent.
+    expect(sfx.ramps.map((r) => r.value)).toEqual([0]);
     ctx._advance(1000);
     graph.bus('sfx').mute(false);
     expect(sfx.holds.at(-1)).toEqual({ value: expect.closeTo(0.6, 9), at: 1 });
