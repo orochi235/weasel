@@ -21,5 +21,8 @@ export interface LayoutDep {
  * were not there. Where it answers a `DropRefusal`, a drag over the container
  * draws it refused with the reason beside the pointer, and a release there
  * moves nothing. Absent, a group takes any drop and a mark takes none.
+ *
+ * `leaving`, when given, names children of `parent` that leave it in the same edit, as the one a swap trades
+ * away: a container with a capacity counts them out, so a full one can trade one child for another.
  */
-export type CanDropIntoDep = (parent: string, ids: readonly string[]) => DropVerdict;
+export type CanDropIntoDep = (parent: string, ids: readonly string[], leaving?: readonly string[]) => DropVerdict;

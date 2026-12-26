@@ -9,6 +9,14 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1993 (2026-12-26): Stoat's followers and surfaces
+
+- 2026-12-26 (the ruling's direction, scour fix 1993): a swap between a full container and a node outside it is
+  allowed when the result keeps the container's rule. `CanDropIntoDep` takes an optional `leaving`, the ids leaving the
+  parent in the same edit, and `swappable` passes the node each side trades away; Stoat's lanes in Chapters 23, 25 and
+  46 count it out, so a full lane trades one box for another. Refusing any arrival into a full container, a swap
+  included, was the alternative (`apps.guide-stoat.src.steps.25-followers_2` D20).
+
 ## Audit scour fix 1981 (2026-12-26): the guide's routing lab
 
 - 2026-12-26 (the ruling's direction, scour fix 1981): an elbow's automatic stub that would run into the second box

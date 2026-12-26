@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt, readCanvas } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
@@ -11,6 +12,11 @@ vi.mock('@weasel-js/storage', async (original) => ({
   downloadBlob: (blob: Blob) => { disk.file = blob; },
   pickFile: async () => (disk.file ? new File([disk.file], 'stoat.json') : null),
 }));
+
+// Wide enough for the canvas at its full 560 by 320 beside the sidebar, so its CSS pixels are the points below.
+beforeEach(async () => {
+  await page.viewport(1200, 900);
+});
 
 afterEach(() => {
   cleanup();

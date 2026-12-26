@@ -47,7 +47,8 @@ export function swapLocked(scene: Scene<unknown, string, unknown>, a: string, b:
 /**
  * The one rule for whether `a` and `b` can trade places, by a drop or the `swap` command. Two different
  * nodes, neither inside the other, neither locked, neither a page or the page run, and, under two parents, each
- * one a child the other's parent takes (`childVerdict`, with the `canDropInto` dep). Then the `canSwap`
+ * one a child the other's parent takes (`childVerdict`, with the `canDropInto` dep, told that the node it trades
+ * away leaves in the same edit, so a full container can trade one child for another). Then the `canSwap`
  * dep decides when present, else they swap when they are of one `kind` and their bounds, as the
  * `poseDescriptor` dep measures them, are one size.
  */
@@ -68,8 +69,9 @@ export function swappable(
   const pa = na.parent ?? null;
   const pb = nb.parent ?? null;
   if (pa !== pb) {
-    const takes = (parent: NodeId | null, id: string) => parent === null || admitsChild(scene, parent, [id], deps.canDropInto);
-    if (!takes(pb, a) || !takes(pa, b)) return false;
+    const takes = (parent: NodeId | null, id: string, leaving: string) =>
+      parent === null || admitsChild(scene, parent, [id], deps.canDropInto, [leaving]);
+    if (!takes(pb, a, b) || !takes(pa, b, a)) return false;
   }
   if (deps.canSwap !== undefined) return deps.canSwap(a, b);
   if (na.kind !== nb.kind) return false;

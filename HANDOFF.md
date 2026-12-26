@@ -211,8 +211,10 @@ Mike, word for word, in order:
 **How:** superpowers:subagent-driven-development, one builder at a time, a fresh reviewer after each. The ledger is the state: `.superpowers/sdd/2026-12-24-prefs-lineage/progress.md` in the
 worktree (git-ignored, so never `git clean` there), with `rules.md` beside it, which every agent's brief names first, and a brief and a report per task.
 
-**State, 2026-12-26 ~05:15:** Tasks 1 to 3 (the lineage half: chain, store, origin, scoped reset, cascade) are done and reviewed clean, `9b406ed879..42871466ea`. Task 4 (a store reads
-through layers) is next and not started; no agent is running. Before each brief, read the ledger for lines marked `CARRY TO TASK N` and copy the ones for that task into it. In `rules.md`, change the scratchpad path to your own session's.
+**State, 2026-12-26 ~08:00:** Tasks 1 to 4 are done and reviewed clean: the lineage half (`9b406ed879..42871466ea`), and a store that reads through several layers (`42871466ea..cbc79c4c92`).
+Task 5 (writes to a layer, and locks), base `cbc79c4c92`, is next and not started; no agent is running. Writes to a store with several layers are wrong until it lands, and nothing opens one yet. Before each brief,
+read the ledger for lines marked `CARRY TO TASK N` and copy the ones for that task into it. In `rules.md`, change the scratchpad path and the `Claude-Session` line to your own session's.
+Where the brief is loose, the pattern that worked is a `task-N-decisions.md` beside it, which binds as the brief does.
 Not run yet: any benchmark (Task 10), and no changeset, README, or guide text is written.
 
 - **Done when** both specs' "Done when" hold: three levels resolve in the store, the four hand-rolled setups (skulkr's `repoStorage.ts`, `laneStorage.ts`, and gates, and kouhai's `syncLedgerPrefs`) are reproduced
@@ -222,6 +224,9 @@ Not run yet: any benchmark (Task 10), and no changeset, README, or guide text is
   its own; several writable layers need `writes`; a leaf edited while its store had one layer can hide a layer added behind it until reset.
 - **Also told to Mike, not answered:** clearing below an option clears its per-mode values too; a value that also covers options you didn't name stays; an option whose last own value goes follows its
   parent again, even in modes you didn't name; resetting an option drops values saved for enum choices the schema no longer has, when those are all it has left. The reasons are the `Ruling:` lines in the ledger.
+- **Told to Mike 2026-12-26 morning, not answered:** opening a store throws on no layers, two with one name, or several writable with none chosen; a read naming an unknown layer warns and ignores it; a change a nearer
+  layer hides tells subscribers an empty list; a store with one layer names no layer as a value's source; an option whose stored values are all unusable follows its parent, where the next layer would else answer.
+- Outside this work, seen failing in a stray run on 2026-12-26 and not looked into: the property tests `kernel3d/src/screen.pbt.test.ts`, `kernel3d/src/deps.pbt.test.ts`, and `diagram/src/layout.pbt.test.ts` (told to Mike).
 - Converting skulkr, kouhai, and transom is a change of its own in each, after a release.
 - kouhai: t-1470 #build-prefs-lineage and t-1514 #build-prefs-layers. Settle both when it lands.
 
