@@ -3,6 +3,7 @@ import { composedParentOf } from './domNode';
 /** A 2D linear map, `[a, b, c, d]`: x' = a·x + c·y, y' = b·x + d·y, as a `DOMMatrix` lays them out. */
 export type LinearMap = readonly [number, number, number, number];
 
+/** The map that leaves every vector where it is. */
 export const IDENTITY_LINEAR: LinearMap = [1, 0, 0, 1];
 
 /** `m` after `n`: a vector goes through `n`, then `m`. */
