@@ -67,6 +67,8 @@ export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMi
     get: (name) => upToDate().get(name),
     entries: (namePrefix) => upToDate().entries(namePrefix),
     subscribe: changed.subscribe,
+    // Its own are told as `raw`'s are.
+    notices: raw.notices,
     read: raw.read,
     whenRead: raw.whenRead,
     close: async () => {

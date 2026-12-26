@@ -104,7 +104,7 @@ export interface StoreCache extends Pick<OwnedRecordCache, 'revision' | 'writabl
 }
 
 /** One layer's cache, which a store writes to as well. */
-export interface LayerCache extends StoreCache, Pick<OwnedRecordCache, 'set' | 'delete' | 'subscribe'> {
+export interface LayerCache extends StoreCache, Pick<OwnedRecordCache, 'set' | 'delete' | 'subscribe' | 'notices'> {
   detached(): LayerCache;
 }
 

@@ -1,15 +1,15 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import type { openPrefsSync, PrefGroup, PrefsStore } from '@weasel-js/prefs';
-import { usePrefsState, usePrefsStore, type PrefsFormBinding } from '@weasel-js/prefs/react';
+import type { PrefGroup, PrefsLayersOptions, PrefsStore } from '@weasel-js/prefs';
+import { usePrefsState, usePrefsStore, type PrefsFormBinding, type UsePrefsStoreOptions } from '@weasel-js/prefs/react';
 import { PrefsDialog, type PrefsDialogProps } from '@weasel-js/ui/components/Prefs';
 
-/** What `openPrefsSync` takes besides the schema. */
-export type EditorPrefsOptions = Parameters<typeof openPrefsSync>[1];
+/** What `openPrefsSync` takes besides the schema, for a store of one layer. */
+export type EditorPrefsOptions = UsePrefsStoreOptions;
 
 /** An editor's preferences: a store already open, or what `openPrefsSync` needs to open one. A store opened from options
  *  is shared by every shell naming the same `storage`, `prefix`, and `schema`, or the same `layers` and `schema` (all but
  *  `prefix` by identity), and closed once the last of them unmounts or names others. */
-export type EditorPrefs<S extends PrefGroup = PrefGroup> = PrefsStore<S> | ({ schema: S } & EditorPrefsOptions);
+export type EditorPrefs<S extends PrefGroup = PrefGroup> = PrefsStore<S> | ({ schema: S } & (EditorPrefsOptions | PrefsLayersOptions));
 
 /** What the preferences dialog takes past the store's own binding: `layout`, `renderers` for the app's own kinds,
  *  `headerExtra`, `showHidden`, and the rest of `PrefsDialog`'s props. `layout` defaults to `'rail'`. */
@@ -37,7 +37,7 @@ export function WithPrefsStore({ prefs, children }: {
 }
 
 function OpenedPrefs({ options, children }: {
-  options: { schema: PrefGroup } & EditorPrefsOptions;
+  options: { schema: PrefGroup } & (EditorPrefsOptions | PrefsLayersOptions);
   children: (store: PrefsStore<PrefGroup>) => ReactNode;
 }) {
   return <>{children(usePrefsStore(options.schema, options))}</>;

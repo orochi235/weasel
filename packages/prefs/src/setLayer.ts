@@ -4,15 +4,16 @@
 
 import { emptyLayer, isFixedSource, type LayerCache, type LayerState, type PrefCacheLayers, type PrefLayerSource, type StoreCache } from './layers';
 import type { OpenedLayers } from './layeredSource';
-import type { Snapshots } from './snapshot';
+import type { Snapshot, Snapshots } from './snapshot';
 
 /** What replacing a store's layers is made over. */
 export interface LayerReplacingSource {
   opened: OpenedLayers;
   open: PrefCacheLayers['open'];
   snapshots: Snapshots;
-  /** Tell subscribers of leaves whose current value changed, maybe none. */
-  tell: (paths: readonly string[]) => void;
+  /** Tell subscribers of the leaves at `paths`, maybe none: what `Snapshots.replaced` answered. `before` is what the store
+   *  held until then. */
+  tell: (paths: readonly string[], before: Snapshot) => void;
   isClosed: () => boolean;
 }
 
@@ -81,7 +82,7 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
       const was = opened.layers[index]!;
       if (source ? isSameSource(was.source, source) : was.isEmpty) return;
       // Nothing may have been read yet, and what the new source changes is told by comparing with this.
-      snapshots.current();
+      const before = snapshots.current();
       const next: LayerState = source ? { ...open!(name, source), readOnly: isFixedSource(source), isEmpty: false, source } : emptyLayer();
       const putBack = opened.replace(index, next);
       let changed: string[];
@@ -95,7 +96,7 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
       leave(was);
       replaced++;
       for (const again of [...waiting]) again();
-      tell(changed);
+      tell(changed, before);
     },
     read: () => ofLayersNow(() => opened.cacheNow().read()),
     whenRead: () => ofLayersNow(() => opened.cacheNow().whenRead()),

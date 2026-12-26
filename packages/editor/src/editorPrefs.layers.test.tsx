@@ -3,9 +3,16 @@ import { pref } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { renderWithIcons as render } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, expect, it } from 'vitest';
-import { WithPrefsStore } from './editorPrefs';
+import { type EditorPrefsOptions, WithPrefsStore } from './editorPrefs';
 
 afterEach(cleanup);
+
+it('EditorPrefsOptions can still be extended, and what does is taken', () => {
+  interface Own extends EditorPrefsOptions { extra: string }
+  const own: Own = { storage: createMemoryAdapter(new Map([['p.width', 5]])), prefix: 'p.', extra: '' };
+  render(<WithPrefsStore prefs={{ schema: pref.group('Preferences', { width: pref.number('Width', 1) }), ...own }}>{(store) => <output>{String(store!.get('width'))}</output>}</WithPrefsStore>);
+  expect(screen.getByRole('status').textContent).toBe('5');
+});
 
 it('opens a store from layers, as it does from storage and a prefix, and takes an open one as it is', () => {
   const schema = pref.group('Preferences', { width: pref.number('Width', 1) });

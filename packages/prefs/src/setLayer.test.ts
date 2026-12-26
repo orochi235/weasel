@@ -8,7 +8,7 @@ import type { PrefsLayersOptions } from './openLayers';
 import { lateStorage, settle, testStorage } from './openLayers.fixture';
 import { createPrefsStore, type PrefChange, type PrefsStore } from './store';
 import { at, scoped, where } from './store.layerWrites.fixture';
-import { group, number } from './store.notices.fixture';
+import { group, MODE, number } from './store.notices.fixture';
 
 const SCHEMA = group({ n: number(), m: number(), k: number(), here: number({ layers: ['repo', 'user'] }), mine: number({ layers: ['repo'] }) });
 
@@ -134,7 +134,7 @@ describe('replacing a layer', () => {
     });
     store.set('n', 1);
     expect(store.values()).toEqual({ n: 1, m: 3, k: 6, here: 5, mine: 0 });
-    expect(heard.flat().map(({ path, value }) => `${path} ${value}`).sort()).toEqual(['here 4', 'here 5', 'k 2', 'k 6', 'm 3', 'n 1']);
+    expect(heard.flat().map(({ path, value }) => `${path} ${value}`).sort()).toEqual(['here 5', 'here 5', 'k 6', 'k 6', 'm 3', 'n 1']);
   });
 
   it('is told of where a write to the source it replaces was still to be told of', () => {
@@ -200,7 +200,60 @@ describe('writes whose notices are still to come when a layer is replaced', () =
     });
     store.set('m', 1, { layer });
     const inOrder = heard.map((changes) => [...changes].sort((a, b) => a.path.localeCompare(b.path)));
-    expect(inOrder).toEqual([told({ m: 1 }), told({ m: 0 }), told({ m: 1, n: 4 }), [], []]);
+    expect(inOrder).toEqual([told({ m: 1 }), told({ m: 1 }), told({ m: 1, n: 4 }), [], []]);
+  });
+
+  it.each([true, false])('nor is a write that comes after left out, whatever it stores, several layers: %s', (several) => {
+    const [a, b] = [testStorage(), testStorage({ n: 7 })];
+    const { store, heard } = several ? opened({ storage: a.storage }) : alone(a.storage);
+    const layer = several ? 'repo' : 'user';
+    const last = (): string[] => heard.at(-1)!.map(({ path }) => path);
+    store.setLayer(layer, { storage: b.storage });
+    expect(last()).toEqual(['n']);
+    store.set('n', 8, { layer });
+    expect(last()).toEqual(['n']);
+    store.setLayer(layer, { storage: a.storage });
+    store.setLayer(layer, { storage: b.storage });
+    // What it reads already, which a store of one layer tells of.
+    store.set('n', 8, { layer });
+    expect(last()).toEqual(several ? [] : ['n']);
+  });
+
+  it('nor of what waits behind another write it left untold', () => {
+    const { storage } = testStorage();
+    const { store, heard } = opened({ storage }, {}, {}, scopedSchema);
+    onFirst(store, () => {
+      store.set('m', 2, { layer: 'repo' });
+      store.set('n', 3, { layer: 'repo', ...at('ui') });
+      store.setLayer('repo', undefined);
+      store.setLayer('repo', { storage });
+    });
+    store.set('m', 1, { layer: 'repo' });
+    expect(heard.map((changes) => changes.map(({ path }) => path))).toEqual([['m'], ['m'], ['m'], [], ['n']]);
+  });
+
+  it('are not told of again by the second of two layers over one storage', () => {
+    const { storage } = testStorage({ m: 1 });
+    const { store, heard } = opened({ storage }, {}, { m: 9 });
+    store.setLayer('shipped', { storage, readOnly: false });
+    heard.length = 0;
+    onFirst(store, () => {
+      store.set('m', 0, { layer: 'user' });
+      store.reset('m', { layer: 'repo' });
+      store.setLayer('user', { values: {} });
+    });
+    store.set('n', 1, { layer: 'repo' });
+    expect(heard.flat().filter(({ path }) => path === 'm')).toHaveLength(1);
+  });
+
+  it.each([true, false])('a selector changing after it tells of every leaf split by it, several layers: %s', (several) => {
+    const split = { $by: 'mode', $in: { dark: 7, light: 7 } };
+    const schema = group({ mode: MODE, n: number({ scopes: [{ selector: 'mode' }] }) });
+    const { store, heard } = several ? opened({ values: {} }, {}, {}, schema) : alone(testStorage().storage, schema);
+    store.setLayer('user', { storage: testStorage({ n: split }).storage });
+    heard.length = 0;
+    for (const value of ['light', 'dark', 'light']) store.set('mode', value, { layer: 'user' });
+    expect(heard.map((changes) => changes.map(({ path }) => path))).toEqual([['mode', 'n'], ['mode', 'n'], ['mode', 'n']]);
   });
 
   it.each([true, false])('are still told of where it did not, several layers: %s', (several) => {
@@ -225,6 +278,44 @@ describe('writes whose notices are still to come when a layer is replaced', () =
     onFirst(store, () => store.setLayer('repo', undefined));
     store.set('n', 3, { layer: 'user', ...at('ui') });
     expect([store.get('n', at('ui')), pathsIn(heard)]).toEqual([3, ['n']]);
+  });
+});
+
+describe('every subscriber ends on what the store reads, where one writes on hearing', () => {
+  /** What a second subscriber hears of `n` once a first ran `then` on the first notice of `write`. */
+  const second = (store: PrefsStore<PrefGroup>, then: () => void, write: () => void): unknown[] => {
+    const stop = store.subscribe(() => {
+      stop();
+      then();
+    });
+    const heard: unknown[] = [];
+    store.subscribe((changes) => { for (const { path, value } of changes) if (path === 'n') heard.push(value); });
+    write();
+    return heard;
+  };
+
+  it.each([true, false])('a write, and the layer away and back, several layers: %s', (several) => {
+    const { storage } = testStorage();
+    const { store } = several ? opened({ values: {} }) : alone(testStorage().storage);
+    store.setLayer('user', { storage });
+    const heard = second(store, () => {
+      store.set('n', 4, { layer: 'user' });
+      store.setLayer('user', undefined);
+      store.setLayer('user', { storage });
+    }, () => store.set('n', 3, { layer: 'user' }));
+    expect([heard.at(-1), store.get('n')]).toEqual([4, 4]);
+  });
+
+  it.each([true, false])('a layer replaced, several layers: %s', (several) => {
+    const { store } = several ? opened({ values: {} }) : alone(testStorage().storage);
+    const heard = second(store, () => store.setLayer('user', { values: { n: 9 } }), () => store.set('n', 3, { layer: 'user' }));
+    expect([heard, store.get('n')]).toEqual([[3, 9], 9]);
+  });
+
+  it('a write to another layer', () => {
+    const { store } = opened({ storage: testStorage().storage });
+    const heard = second(store, () => store.set('n', 4, { layer: 'repo' }), () => store.set('n', 3, { layer: 'user' }));
+    expect([heard, store.get('n')]).toEqual([[3, 4], 4]);
   });
 });
 

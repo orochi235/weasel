@@ -65,7 +65,8 @@ it('each write to a layer is told in its own notice, with its origin, of every l
       const make = (next: Write | undefined): void => { if (next) layers[next.layer]!.write(next.name, next.value); };
       const now = (): Records[] => layers.map(({ cache }) => Object.fromEntries(cache.entries()));
       const noticed = now();
-      let notice: { layer: number; name: string; was: unknown; value: unknown } | undefined;
+      /** Each cache notice the store has still to tell of, with the records and what `n` was split by then. */
+      const raised: { layer: number; name: string; was: unknown; value: unknown; records: Records[]; noticed: Records[]; splitByMode: boolean }[] = [];
       let notices = 0;
       let tellings = 0;
       // What a store's subscriber throws is logged, never thrown on.
@@ -74,16 +75,17 @@ it('each write to a layer is told in its own notice, with its origin, of every l
       for (const { cache } of layers) cache.subscribe(() => make(fromCache.shift()));
       layers.forEach(({ cache }, layer) => cache.subscribe(([change]) => {
         const { name, value } = change!;
-        notice = { layer, name, was: noticed[layer]![name], value };
+        const was = noticed[layer]![name];
         notices++;
         noticed[layer]![name] = value;
+        raised.push({ layer, name, was, value, records: now(), noticed: noticed.map((each) => ({ ...each })), splitByMode: prefStoredSelectors(store.scope('n')).has('mode') });
       }));
       const store = storeOver(schema, layers);
       /** Each leaf as it read when last told of, or when nothing was left to tell. */
       let told = { ...look(now(), known) };
       const check = (changes: readonly PrefChange[]): void => {
-        const { layer, name, was, value } = notice!;
-        const records = now();
+        const { records, noticed: noticedThen, splitByMode, ...notice } = raised.shift()!;
+        const { layer, name, was, value } = notice;
         const withRecord = (record: unknown): Records[] => records.map((each, i) => {
           const { [name]: _, ...others } = each;
           return i !== layer ? each : record === undefined ? others : { ...others, [name]: record };
@@ -95,7 +97,7 @@ it('each write to a layer is told in its own notice, with its origin, of every l
           const part = name === LOCKS_RECORD ? 'value' : 'everywhere';
           const isChanged = !deepEqual(before[path]![part], after[path]![part]);
           if (isChanged) expect(paths, `${path} ${say}`).toContain(path);
-          const isSplit = path === 'n' && prefStoredSelectors(store.scope('n')).has('mode') && (name === 'mode' || paths.includes('mode'));
+          const isSplit = path === 'n' && splitByMode && (name === 'mode' || paths.includes('mode'));
           const wasSplit = path === 'n' && records.some((each) => prefStoredSelectors(each.n).has('mode')) && paths.includes('mode');
           const isLate = !deepEqual(told[path], reads[path]);
           if (paths.includes(path) && !isChanged && !isSplit && !wasSplit) {
@@ -107,7 +109,7 @@ it('each write to a layer is told in its own notice, with its origin, of every l
         for (const { path, value: read, origin } of changes) {
           expect([origin, read], say).toEqual([isRemote(layer) ? 'remote' : 'local', store.get(path)]);
         }
-        t.count(deepEqual(records[layer]![name], value) && deepEqual(noticed, records) ? 'alone' : 'with another still to come');
+        t.count(deepEqual(records[layer]![name], value) && deepEqual(noticedThen, records) ? 'alone' : 'with another still to come');
         if (changes.length === 0) t.count('told of nothing');
       };
       store.subscribe((changes) => {

@@ -78,6 +78,9 @@ export interface OwnedRecordCache extends RecordCache {
    *  write to the record was queued or on its way: each a name and the value
    *  the other writer set, `undefined` for a delete. */
   onOverruled(listener: (changes: [string, unknown][]) => void): () => void;
+  /** How many notices of changes the cache has raised, and how many every listener has heard: one raised while another is
+   *  being told waits, so a listener is hearing the one after the `told`th. A cache made over another may leave it out. */
+  readonly notices?: { readonly raised: number; readonly told: number };
   stopWriting(): void;
   /** A closed cache of its own, holding what this one holds now: a write to either never reaches the other, nor, from
    *  the copy, storage. Its `read` and `whenRead` answer as this one's would had it closed now: a copy of records never
@@ -128,7 +131,7 @@ function buildCache(
   const held = heldValues(values);
   if (options.initial) held.seed(options.initial);
   const changed = createEmitter<[RecordChange[]]>();
-  const emitChanges = inOrder(changed.emit);
+  const { emit: emitChanges, notices } = inOrder(changed.emit);
   const overruledEmitter = createEmitter<[[string, unknown][]]>();
   // Two reasons writing is off. A read landing clears `unread`; nothing
   // clears `stopped`, which is the opener's choice.
@@ -233,6 +236,7 @@ function buildCache(
     whenRead: firstRead.whenRead,
     close: async () => (await closing.close()) && !local.lost(),
     onOverruled: overruledEmitter.subscribe,
+    notices,
     stopWriting: () => {
       stopped = true;
       queue.discard();
@@ -245,19 +249,27 @@ function buildCache(
 
 /** `emit`, a batch raised while a pass is running delivered once that pass ends, so every listener hears changes in
  *  the order they were made and ends on the value the cache holds: a listener writing the record it is told of would
- *  otherwise have the listeners after it hear its write, then the older change. */
-function inOrder(emit: (changes: RecordChange[]) => void): (changes: RecordChange[]) => void {
+ *  otherwise have the listeners after it hear its write, then the older change. `notices` counts them. */
+function inOrder(emit: (changes: RecordChange[]) => void): { emit(changes: RecordChange[]): void; notices: { raised: number; told: number } } {
+  const notices = { raised: 0, told: 0 };
   const waiting: RecordChange[][] = [];
   let delivering = false;
-  return (changes) => {
-    waiting.push(changes);
-    if (delivering) return;
-    delivering = true;
-    try {
-      for (let next = waiting.shift(); next; next = waiting.shift()) emit(next);
-    } finally {
-      delivering = false;
-    }
+  return {
+    notices,
+    emit: (changes) => {
+      waiting.push(changes);
+      notices.raised++;
+      if (delivering) return;
+      delivering = true;
+      try {
+        for (let next = waiting.shift(); next; next = waiting.shift()) {
+          emit(next);
+          notices.told++;
+        }
+      } finally {
+        delivering = false;
+      }
+    },
   };
 }
 

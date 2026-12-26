@@ -155,8 +155,8 @@ export interface Snapshots {
   /** Read again after `chainOf` changed what it answers: the paths of the leaves whose current value that changed.
    *  With none, `current` stays the same snapshot, less the trees it read under other options. */
   reread(): string[];
-  /** Read again after the layer at `layer` was given another cache: the paths of the leaves whose current value that
-   *  changed. */
+  /** Read again after the layer at `layer` was given another cache: the paths of the leaves to tell of, those whose current
+   *  value that changed, and those with a change left untold until a notice of the old cache's, which is not awaited. */
   replaced(layer: number): string[];
 }
 

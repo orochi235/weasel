@@ -128,9 +128,7 @@ export function createLayerNotices<R extends LayersReading>({ paths, records, cu
       }
     }
     owed = new Set(paths.filter((path) => (named.has(path) || owed.has(path)) && !out.has(path) && isPending(path)));
-    // What a replacement leaves untold is still to be told of, by a notice of the same change if one comes.
-    if (isReplaced) heard = hearing((path) => (out.has(path) ? now.snapshot : last));
-    else heard = announced === now ? now.snapshot : hearing((path) => (out.has(path) || !isPending(path) ? now.snapshot : last));
+    heard = announced === now ? now.snapshot : hearing((path) => (out.has(path) || !isPending(path) ? now.snapshot : last));
     return out;
   };
 
