@@ -1,5 +1,5 @@
 import '@weasel-js/theme/tokens.css';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { placedPagesOf, viewWorldToScreen, type View } from '@weasel-js/core';
@@ -90,8 +90,8 @@ it('pans one view and leaves the other as it was', async () => {
 
 it('moves the right view when its outline is dragged in the minimap', async () => {
   const { left, right } = await mount();
-  const fit = minimapViewFor(placedPagesOf(createFirstScene()));
   const corner = minimapRectIn({ width: left.getBoundingClientRect().width, height: PANE_HEIGHT });
+  const fit = minimapViewFor(placedPagesOf(createFirstScene()), corner);
   /** A world point, where the left view's minimap draws it. */
   const inMinimap = (world: At): At => {
     const p = viewWorldToScreen(fit, world);
@@ -115,4 +115,19 @@ it('moves the right view when its outline is dragged in the minimap', async () =
 
 it('keeps both views inside a narrow frame, wherever the seam goes', async () => {
   await expectPanesFit(<Views />, 'Resize views');
+});
+
+it('keeps the minimap inside the left canvas in a narrow frame, wherever the seam goes', async () => {
+  const app = render(<div style={{ width: 375, height: 640 }}><Views /></div>);
+  const left = app.getByRole('region', { name: 'Left view' }).querySelector('canvas')!;
+  const handle = app.getByRole('separator', { name: 'Resize views' });
+  for (const key of ['End', 'Home']) {
+    fireEvent.keyDown(handle, { key });
+    await expect.poll(() => {
+      const { width, height } = left.getBoundingClientRect();
+      const rect = minimapRectIn({ width, height });
+      return rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width && rect.y + rect.height <= height
+        && rect.width > 0 && rect.height > 0;
+    }).toBe(true);
+  }
 });

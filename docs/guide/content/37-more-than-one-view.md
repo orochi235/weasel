@@ -145,9 +145,17 @@ canvas's own camera writer. A subscription repaints the marker after each frame 
 --8<-- "stoat/src/steps/37-views/minimap.ts:create-aim-source"
 ```
 
-The minimap itself is one entry on the left view. Its `fit` frames the pages, its rect follows the canvas's corner as
-the seam moves, and each outline takes its color from the theme, read as a value by `useColorHex` (Chapter 31) since a
-canvas paints plain colors:
+The minimap sits in the left canvas's bottom right corner, 8 pixels in. The seam can leave that canvas narrower than
+the minimap's 180 pixels and their insets, since a row too narrow for both views is split in half, so the rect
+narrows to keep inside the canvas rather than run past its left edge:
+
+```ts
+--8<-- "stoat/src/steps/37-views/minimap.ts:minimap-rect"
+```
+
+The minimap itself is one entry on the left view. Its rect follows the canvas's corner as the seam moves, its `fit`
+frames the pages in the rect it is handed, so a narrowed minimap still shows every page, and each outline takes its
+color from the theme, read as a value by `useColorHex` (Chapter 31) since a canvas paints plain colors:
 
 ```ts
 --8<-- "stoat/src/steps/37-views/minimap.ts:minimap"
@@ -239,5 +247,6 @@ opening camera. The first drags Work in the left view and waits for the right vi
 second pans the left view with the wheel and finds four points of the right view unchanged. The third grabs the
 right view's outline in the minimap and drags it 13 pixels left, which moves the right view by that distance over
 the minimap's scale, and waits for Start to appear where Work was. The fourth mounts the example in a frame 375
-pixels wide and sends the seam to each end: both views keep a width inside the frame. They run in a real browser
+pixels wide and sends the seam to each end: both views keep a width inside the frame. The fifth does the same and
+finds the minimap's rect inside the left canvas at each end. They run in a real browser
 because the canvases need WebGL and the dispatcher measures real pointer events against each canvas's rect.
