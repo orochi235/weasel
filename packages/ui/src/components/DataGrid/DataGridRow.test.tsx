@@ -104,6 +104,21 @@ describe('DataGridRow under pressExpands', () => {
     expect(onExpandedChange).toHaveBeenCalledTimes(4);
   });
 
+  it('describes a row a press toggles by its disclosure, so the focused row says which way Space goes', () => {
+    grid();
+    expect(rowOf('Alpha')).toHaveAccessibleDescription('Show details');
+    fireEvent.keyDown(rowOf('Alpha'), { key: ' ' });
+    expect(rowOf('Alpha')).toHaveAccessibleDescription('Hide details');
+    expect(rowOf('Beta')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('describes a row a press toggles by its hold reason and its disclosure both', () => {
+    grid({ readOnly: true, readOnlyReason: 'Locked by review' });
+    expect(rowOf('Alpha')).toHaveAccessibleDescription(/Locked by review/);
+    expect(rowOf('Alpha')).toHaveAccessibleDescription(/Show details/);
+    expect(rowOf('Alpha').getAttribute('aria-describedby')!.split(' ')).toHaveLength(2);
+  });
+
   it('gives a row with nothing to expand no focus, and leaves its keys to the page', () => {
     grid();
     expect(rowOf('Alpha')).toHaveAttribute('tabindex', '0');

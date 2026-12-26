@@ -73,6 +73,11 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
   const hasDetail = expandable && !!detail?.expanded && draws;
   const pressToggles = props.pressExpands && expandable;
   const activates = props.clickable || pressToggles;
+  // A row is no treegrid row, so `aria-expanded` is not its to carry: a row a press toggles is described by its
+  // disclosure instead, whose name says which way the press goes.
+  const toggleId = detail && `${detail.id}-toggle`;
+  const focusAttrs = activates ? hold.focus : {};
+  const describedBy = [focusAttrs['aria-describedby'], pressToggles ? toggleId : undefined].filter(Boolean).join(' ') || undefined;
   const press = hold.disabled || !activates ? undefined : () => {
     if (pressToggles) detail?.onToggle();
     onRowClick?.(row);
@@ -92,7 +97,8 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
         className={rowCls || undefined}
         data-expanded={hasDetail || undefined}
         tabIndex={activates ? (hold.access.reachable ? 0 : -1) : undefined}
-        {...(activates ? hold.focus : {})}
+        {...focusAttrs}
+        aria-describedby={describedBy}
         onClick={press ? (e) => { if (!e.defaultPrevented && !fromControl(e)) press(); } : undefined}
         onKeyDown={press ? (e) => {
           if (e.defaultPrevented || e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
@@ -113,6 +119,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
           <td className={s.detailCell}>
             {expandable && (
               <Disclosure
+                id={toggleId}
                 open={hasDetail}
                 disabled={hold.disabled}
                 onOpenChange={detail.onToggle}
