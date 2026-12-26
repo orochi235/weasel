@@ -157,11 +157,10 @@ function buildCache(
     listen: () => subscription.start(),
     unlisten: () => subscription.stop(),
     take: (records) => {
-      const changes = local.land(() => new Map(records.map(([key, value]) => [key.slice(prefix.length), value])));
+      const landed = local.land(() => new Map(records.map(([key, value]) => [key.slice(prefix.length), value])));
       // Skips every name with a write queued while unread, so those win.
       remote.apply(records);
-      const current = stillHeld(changes, values);
-      if (current.length > 0) emitChanges(current);
+      emitChanges(stillHeld(landed, values));
       if (queue.size > 0) queue.schedule();
     },
     readBack: (keys) => remote.readBack(keys),
@@ -259,6 +258,7 @@ function inOrder(emit: (changes: RecordChange[]) => void): (changes: RecordChang
   const waiting: RecordChange[][] = [];
   let delivering = false;
   return (changes) => {
+    if (changes.length === 0) return;
     waiting.push(changes);
     if (delivering) return;
     delivering = true;

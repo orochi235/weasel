@@ -4,13 +4,13 @@
 import { compositeKey, setOwn } from '@weasel-js/registry';
 import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefOverridesLookup, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
 import { dropUnlisted, mapScopeValues, writeDeclared, prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
-import { autoHeldOf, type SnapshotSource } from './snapshot';
-import { prefStartsAuto } from './autoReset';
+import { autoHeldOf, type Snapshot, type SnapshotSource } from './snapshot';
+import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { canPinEmpty, emptyMemberOf, isEmptyMember, leafRecordOf, readableScope, type LeafRecord } from './leafRecord';
 import { mapProposed, proposes } from './repairedOverrides';
 import { writtenSelectorsOf } from './selectors';
 import { migratedRecords, type PrefsMigration } from './migrate';
-import { emptyRecord, stampRecord } from './stamp';
+import { autoRecord, emptyRecord, stampRecord } from './stamp';
 
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
 const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
@@ -154,5 +154,28 @@ export function prefWrites({ source, version, migrations, selection, warnIfClose
       if (held === undefined && canPinEmpty(leaf)) cache.set(path, emptyRecord(version));
       else cache.set(path, recordOf(mapScopeValues(held, (member) => encodeMember(leaf, member))));
     },
+  };
+}
+
+/** A store's `setAuto`. */
+export function autoWrite({ source: { leaves, cache }, version, current, pin, warnIfClosed }: Pick<PrefWritesSource, 'source' | 'version' | 'warnIfClosed'> & {
+  current: () => Snapshot;
+  pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
+}): (path: string, next: boolean) => void {
+  return (path, next) => {
+    warnIfClosed(path);
+    const leaf = leaves.get(path);
+    if (!leaf || !prefCanAuto(leaf)) {
+      console.warn(`[prefs] "${path}" cannot be auto; ignoring the write`);
+      return;
+    }
+    const now = current();
+    if (now.auto.has(path) === next) return;
+    if (!next) {
+      const held = now.held.get(path);
+      pin(path, leaf, held === undefined && !canPinEmpty(leaf) ? leaf.default : held);
+    }
+    else if (prefStartsAuto(leaf)) cache.delete(path);
+    else cache.set(path, autoRecord(version));
   };
 }

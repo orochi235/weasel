@@ -3,18 +3,17 @@ import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
 import { changesBetween, holdsOver } from './hold';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
-import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
-import { prefCanAuto, prefStartsAuto } from './autoReset';
+import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
+import { prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
 import { readSelectorsOf } from './selectors';
 import { createSnapshots, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
-import { canPinEmpty } from './leafRecord';
 import { lackingLeaves } from './lackingLeaves';
 import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
 import type { PrefsMigration } from './migrate';
-import { prefWrites } from './storeWrites';
+import { autoWrite, prefWrites } from './storeWrites';
 
 /** One leaf changing, as a store subscriber hears it: the value readers now
  *  see, and whether this store or another writer made the change. */
@@ -240,22 +239,7 @@ export function createPrefsStore<S extends PrefGroup>(
     batch: telling.batch,
     auto: () => current().auto,
     isAuto: (path) => current().auto.has(path),
-    setAuto: (path, next) => {
-      warnIfClosed(path);
-      const leaf = leaves.get(path);
-      if (!leaf || !prefCanAuto(leaf)) {
-        console.warn(`[prefs] "${path}" cannot be auto; ignoring the write`);
-        return;
-      }
-      const now = current();
-      if (now.auto.has(path) === next) return;
-      if (!next) {
-        const held = now.held.get(path);
-        writes.pin(path, leaf, held === undefined && !canPinEmpty(leaf) ? leaf.default : held);
-      }
-      else if (prefStartsAuto(leaf)) cache.delete(path);
-      else cache.set(path, autoRecord(version));
-    },
+    setAuto: autoWrite({ source, version, current, pin: writes.pin, warnIfClosed }),
     get: (path, read) => readValue(source, current(), path, read) as never,
     scope: (path) => {
       const held = current().held.get(path);
