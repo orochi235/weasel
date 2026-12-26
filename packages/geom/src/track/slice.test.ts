@@ -133,3 +133,13 @@ test('an open nearest at either end of a slice reads back through an open at nam
     expect(slice.at(n.f, { open: true }).point).toEqual(inside);
   }
 });
+
+test('a restricted projection finds a corner the even grid steps over', () => {
+  const shape = pathShape(pathFromD('M0 2 V1000 H1000 V0 H1 V1000 H-1000 V0 H0'))!;
+  const slice = trackSlice(shape, 0, 5998 / shape.length);
+  const foot = slice.nearest({ x: 0, y: 0 });
+  expect(foot.distance).toBeCloseTo(1, 9);
+  const at = slice.at(foot.f).point;
+  expect(at.x).toBeCloseTo(1, 6);
+  expect(at.y).toBeCloseTo(0, 6);
+});

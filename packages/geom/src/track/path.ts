@@ -20,14 +20,17 @@ export function pathShape(path: Path, options: { flattenTolerance?: number } = {
 
   const station = ({point, tangent}: PathStation): TrackStation =>
     ({ point, tangent, normal: { x: tangent.y, y: -tangent.x } });
-  const breaks = measure.breaks.filter((entry) => entry.lift);
-  const lifts = breaks.map(({ s, before, after }) => ({ f: s / length, before: station(before), after: station(after) }));
+  const lifts = measure.breaks.filter((entry) => entry.lift)
+    .map(({ s, before, after }) => ({ f: s / length, before: station(before), after: station(after) }));
+  const corners = length === 0 ? [] : measure.breaks.filter((entry) => !entry.lift)
+    .map(({ s, before, after }) => ({ f: s / length, before: station(before), after: station(after) }));
 
   const shape: TrackShape = {
     kind: 'path',
     length,
     closed,
     ...(lifts.length ? { lifts } : {}),
+    ...(corners.length ? { corners } : {}),
     at(f, options) {
       const open = options?.open === true && (f < 0 || f > 1);
       const g = open && closed ? wrapPositive(f, 1) : clamp(f, 0, 1);

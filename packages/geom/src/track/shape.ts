@@ -19,6 +19,14 @@ export interface TrackLift {
   readonly after: TrackStation;
 }
 
+/** A corner: a point where the track's heading jumps, which takes up none of its length. `before` arrives at it and
+ *  `after` leaves it; their points are the same, their tangents are not. */
+export interface TrackCorner {
+  readonly f: number;
+  readonly before: TrackStation;
+  readonly after: TrackStation;
+}
+
 /** The nearest spot on a track to a point: its fraction along and the distance to it. */
 export interface TrackNearest {
   f: number;
@@ -60,6 +68,9 @@ export interface TrackShape {
   readonly closed: boolean;
   /** Pen lifts in ascending fraction order. */
   readonly lifts?: readonly TrackLift[];
+  /** Corners in ascending fraction order: each authored vertex where the heading jumps, a closed track's seam among
+   *  them at f = 1 when its heading jumps there. A sampler takes each as a station of its own, so it never cuts one. */
+  readonly corners?: readonly TrackCorner[];
   /** The station at fraction `f`, clamped to 0..1 unless `options.open`. */
   at(f: number, options?: TrackAtOptions): TrackStation;
   /** The spot on the track nearest `p`. */

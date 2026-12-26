@@ -1,6 +1,6 @@
 import type { Point } from '../paths/cubicMath';
 import { clamp, lerp } from '../scalar';
-import type { TrackAtOptions, TrackNearestOptions, TrackShape, TrackStation } from './shape';
+import type { TrackAtOptions, TrackCorner, TrackNearestOptions, TrackShape, TrackStation } from './shape';
 
 import { nearestWithin } from './slice';
 
@@ -57,16 +57,41 @@ export function bendSide(shape: TrackShape): -1 | 0 | 1 {
  * The track `shift` px along `shape`'s normal from it at every point — negative is against the normal — as a track
  * of its own, addressed by fraction of its own length, its tangent and normal those of `shape` at the point it came
  * from. Null when the shift reaches a center of curvature, where the track would fold back over itself: an arc shifted
- * in by its radius or more.
+ * in by its radius or more, or any shift toward the inside of a corner. A corner turning away from the shift parts the
+ * shifted track there, which takes it as a lift: no length, and no join drawn. A closed shape shifts to a closed track
+ * only where its shifted ends still meet; one whose seam is such a corner shifts to an open track, which carries on
+ * straight past its ends as an open path does.
  */
 export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null {
   if (shift === 0) return shape;
   const moved = (s: TrackStation): TrackStation => ({ ...s, point: { x: s.point.x + shift * s.normal.x, y: s.point.y + shift * s.normal.y } });
-  const baseLifts = new Map(shape.lifts?.map((lift) => [lift.f, lift]));
-  const fractions = samplesWith(0, 1, SAMPLES, baseLifts.keys());
+  // A corner turning away from the shift parts its two moved stations: a gap in the shifted track that takes up none
+  // of its length, which is a lift. One turning toward it is a center of curvature at distance 0, so the track folds.
+  const turn = (corner: WalkBreak): 'smooth' | 'apart' | 'fold' => {
+    const { before, after } = corner;
+    const gap = Math.abs(shift) * Math.hypot(after.normal.x - before.normal.x, after.normal.y - before.normal.y);
+    if (gap <= 1e-9 * Math.max(1, shape.length, Math.abs(shift))) return 'smooth';
+    const bend = dot({ x: after.tangent.x - before.tangent.x, y: after.tangent.y - before.tangent.y }, before.normal);
+    return bend * shift < 0 ? 'apart' : 'fold';
+  };
+  const parted: TrackCorner[] = [];
+  for (const corner of shape.corners ?? []) {
+    if (!(0 < corner.f && corner.f < 1)) continue;
+    const kind = turn(corner);
+    if (kind === 'fold') return null;
+    if (kind === 'apart') parted.push(corner);
+  }
+  // A closed shape's seam is a corner like any other; the shifted track is closed only if its moved ends still meet.
+  const seam = shape.closed && shape.length > 0
+    ? turn(shape.corners?.find(({ f }) => f === 1) ?? { before: shape.at(1), after: shape.at(0) })
+    : 'smooth';
+  if (seam === 'fold') return null;
+  const closed = shape.closed && seam === 'smooth';
+  const baseBreaks = new Map<number, WalkBreak>([...(shape.lifts ?? []), ...parted].map((entry) => [entry.f, entry]));
+  const fractions = samplesWith(0, 1, SAMPLES, baseBreaks.keys());
   const last = fractions.length - 1;
   const table = [0];
-  const regular = walk(shape, fractions, baseLifts, (a, b) => {
+  const regular = walk(shape, fractions, baseBreaks, (a, b) => {
     const prev = moved(a);
     const next = moved(b);
     const step = { x: next.point.x - prev.point.x, y: next.point.y - prev.point.y };
@@ -98,21 +123,28 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
     const n = Math.floor(f);
     return n + map(f - n);
   };
-  const toBase = shape.closed ? laps(toBaseOpen) : toBaseOpen;
-  const fromBase = shape.closed ? laps(fromBaseOpen) : fromBaseOpen;
+  const toBase = closed ? laps(toBaseOpen) : toBaseOpen;
+  const fromBase = closed ? laps(fromBaseOpen) : fromBaseOpen;
 
-  const lifts = shape.lifts?.map(({ f, before, after }) => ({ f: fromBase(f), before: moved(before), after: moved(after) }));
+  const lifts = [...baseBreaks.entries()].sort(([a], [b]) => a - b)
+    .map(([f, { before, after }]) => ({ f: fromBase(f), before: moved(before), after: moved(after) }));
   const at = (f: number, options?: TrackAtOptions): TrackStation => {
-    const lift = lifts?.find((entry) => entry.f === f);
+    const lift = lifts.find((entry) => entry.f === f);
     if (lift) return options?.side === 'after' ? lift.after : lift.before;
+    if (options?.open && shape.closed && !closed && (f < 0 || f > 1)) {
+      // A closed shape whose shifted ends part is an open track, and carries on straight along its own ends.
+      const end = at(f < 0 ? 0 : 1);
+      const past = (f < 0 ? f : f - 1) * length;
+      return { ...end, point: { x: end.point.x + past * end.tangent.x, y: end.point.y + past * end.tangent.y } };
+    }
     return moved(shape.at(toBase(options?.open ? f : clamp(f, 0, 1)), options));
   };
 
   const shifted: TrackShape = {
     kind: shape.kind,
     length,
-    closed: shape.closed,
-    ...(lifts?.length ? { lifts } : {}),
+    closed,
+    ...(lifts.length ? { lifts } : {}),
     at,
     nearest(p: Point, options?: TrackNearestOptions) {
       const base = shape.nearest(p);
@@ -125,7 +157,7 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
       }
       if (!options?.open) return bounded;
       const about = options.about ?? 0.5;
-      if (shape.closed && (shape.kind === 'path' || shape.kind === 'ellipse')) {
+      if (closed && (shape.kind === 'path' || shape.kind === 'ellipse')) {
         const laps = shape.kind === 'path' ? Math.round(about - bounded.f) : Math.ceil(about - bounded.f - 0.5);
         return { ...bounded, f: bounded.f + laps };
       }

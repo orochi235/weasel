@@ -261,3 +261,17 @@ test.each(['ltr', 'rtl'] as const)('an open nearest at either end of a run reads
     expect(run.at(n.f, { open: true }).point).toEqual(inside);
   }
 });
+
+test.each(['ltr', 'rtl'] as const)("a run carries its shape's corners in reading order, a whole closed run its seam too (%s)", (direction) => {
+  const square = pathShape(pathFromD('M0 0 H100 V100 H0 Z'))!;
+  const whole = trackRun(square, 0, 1, { direction, side: 'path' });
+  expect(whole.corners!.map((c) => c.f)).toEqual([0.25, 0.5, 0.75, 1]);
+  for (const c of whole.corners!) {
+    close(c.before.point, whole.at(c.f).point);
+    // Arriving, its heading is the one the run reads along just before the corner.
+    close(c.before.tangent, whole.at(c.f - 0.01).tangent);
+    close(c.after.tangent, whole.at(c.f === 1 ? 0.01 : c.f + 0.01).tangent);
+  }
+  const part = trackRun(square, 0.1, 0.6, { direction, side: 'path' });
+  expect(part.corners!.map((c) => c.f)).toEqual((direction === 'ltr' ? [0.3, 0.8] : [0.2, 0.7]).map((f) => expect.closeTo(f, 9)));
+});

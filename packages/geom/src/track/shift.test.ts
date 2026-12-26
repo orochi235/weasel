@@ -5,6 +5,7 @@ import { pathFromD } from '../paths/pathFromD';
 import { pathShape } from './path';
 import { lineShape } from './shape';
 import { bendSide, shiftTrack } from './shift';
+import { trackShapeD } from './pathData';
 
 const center = { x: 100, y: 100 };
 const top = arcShape({ center, radius: 80, start: 270, end: 90 });
@@ -126,4 +127,55 @@ test('projects onto the closest shifted stroke', () => {
   const foot = shifted.nearest({ x: 10.5, y: 4 });
   expect(foot.distance).toBeCloseTo(Math.hypot(0.5, 2));
   expect(shifted.at(foot.f, foot).point).toEqual({ x: 11, y: 6 });
+});
+
+describe('shiftTrack at corners', () => {
+  const near = (p: { x: number; y: number }, q: { x: number; y: number }) => {
+    expect(p.x).toBeCloseTo(q.x, 9);
+    expect(p.y).toBeCloseTo(q.y, 9);
+  };
+  // Clockwise on screen, so the normal (left of travel) points out.
+  const square = pathShape(pathFromD('M0 0 H100 V100 H0 Z'))!;
+
+  test('a path reports its corners, the seam of a closed one at f = 1', () => {
+    expect(square.corners!.map((c) => c.f)).toEqual([0.25, 0.5, 0.75, 1]);
+  });
+
+  test('an outward square parts at each corner: lifts that add no length, its ends apart, so it is open', () => {
+    const out = shiftTrack(square, 5)!;
+    expect(out.length).toBeCloseTo(400, 9);
+    expect(out.closed).toBe(false);
+    expect(out.lifts!.map((l) => l.f)).toEqual([0.25, 0.5, 0.75].map((f) => expect.closeTo(f, 9)));
+    const lift = out.lifts![0]!;
+    near(lift.before.point, { x: 100, y: -5 });
+    near(lift.after.point, { x: 105, y: 0 });
+    near(out.at(0).point, { x: 0, y: -5 });
+    near(out.at(1).point, { x: -5, y: 0 });
+    // Open, it carries on straight along its own ends rather than round the square.
+    const past = out.at(1 + 10 / 400, { open: true }).point;
+    expect(past.x).toBeCloseTo(-5, 9);
+    expect(past.y).toBeCloseTo(-10, 9);
+    const before = out.at(-10 / 400, { open: true }).point;
+    expect(before.x).toBeCloseTo(-10, 9);
+    expect(before.y).toBeCloseTo(-5, 9);
+    expect(out.nearest({ x: -5, y: -10 }, { open: true }).f).toBeCloseTo(1 + 10 / 400, 9);
+    // Drawn with no join across a corner.
+    expect(trackShapeD(out)).toContain('L 100 -5 M 105 0');
+  });
+
+  test('an inward square folds at its corners, and gives null', () => {
+    expect(shiftTrack(square, -5)).toBeNull();
+  });
+
+  test('an outward corner counts no diagonal as length', () => {
+    const l = shiftTrack(pathShape(pathFromD('M0 0 H50 V50'))!, 10)!;
+    expect(l.length).toBeCloseTo(100, 9);
+    near(l.at(0.25).point, { x: 25, y: -10 });
+    near(l.at(0.75).point, { x: 60, y: 25 });
+  });
+
+  test('a closed path with a smooth seam stays closed', () => {
+    const ring = shiftTrack(pathShape(pathFromD('M0 -50 A50 50 0 0 1 0 50 A50 50 0 0 1 0 -50 Z'))!, 5)!;
+    expect(ring.closed).toBe(true);
+  });
 });

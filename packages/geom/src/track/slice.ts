@@ -24,13 +24,16 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
   const curved = hi > lo ? curvedSlice(shape, lo, hi) : null;
   // A stretch too short for its end directions to part rebuilds as the whole curve; it is read through instead.
   if (curved && Math.abs(curved.length - shape.length * span) < shape.length / 2) return curved;
-  const lifts = shape.lifts?.filter(({ f }) => lo < f && f < hi)
-    .map((lift) => ({ ...lift, f: (lift.f - lo) / span }));
+  const inside = <T extends { f: number }>(list: readonly T[] | undefined) =>
+    list?.filter(({ f }) => lo < f && f < hi).map((entry) => ({ ...entry, f: (entry.f - lo) / span }));
+  const lifts = inside(shape.lifts);
+  const corners = inside(shape.corners);
   return {
     kind: shape.kind,
     length: shape.length * span,
     closed: false,
     ...(lifts?.length ? { lifts } : {}),
+    ...(corners?.length ? { corners } : {}),
     at(f, options) {
       const g = options?.open ? f : clamp(f, 0, 1);
       const lift = lifts?.find((entry) => entry.f === g);
@@ -88,35 +91,61 @@ export function nearestInStretch(shape: TrackShape, lo: number, hi: number, p: {
 export function nearestWithin(shape: TrackShape, lo: number, hi: number, p: { x: number; y: number }): TrackNearest {
   if (lo === hi) return { f: lo, distance: distanceAt(shape, lo, p) };
   const stops = [lo, ...(shape.lifts ?? []).filter(({ f }) => lo < f && f < hi).map(({ f }) => f), hi];
+  const corners = (shape.corners ?? []).map(({ f }) => f).filter((f) => lo < f && f < hi);
   let best = { f: lo, distance: Infinity } as TrackNearest;
   for (let i = 1; i < stops.length; i++) {
-    const foot = nearestContinuous(shape, stops[i - 1]!, stops[i]!, p);
+    const a = stops[i - 1]!;
+    const b = stops[i]!;
+    const foot = nearestContinuous(shape, a, b, corners.filter((f) => a < f && f < b), p);
     if (foot.distance < best.distance) best = foot;
   }
   return best;
 }
 
-function nearestContinuous(shape: TrackShape, lo: number, hi: number, p: { x: number; y: number }): TrackNearest {
-  const step = (hi - lo) / SLICE_SAMPLES;
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
+
+/**
+ * The nearest foot on the continuous span `lo..hi`: an even grid with each of `corners` a sample of its own, so the
+ * search never steps over one, then a golden-section search on either side of the best sample. A corner costs one
+ * sample, however many there are.
+ */
+function nearestContinuous(shape: TrackShape, lo: number, hi: number, corners: readonly number[], p: { x: number; y: number }): TrackNearest {
   const distance = (f: number) => distanceAt(shape, f, p, f === lo ? 'after' : 'before');
-  let best = lo;
+  const grid = Array.from({ length: SLICE_SAMPLES + 1 }, (_, i) => lerp(lo, hi, i / SLICE_SAMPLES));
+  const samples = corners.length ? [...new Set([...grid, ...corners])].sort((a, b) => a - b) : grid;
+  let at = 0;
   let bestD = distance(lo);
-  for (let i = 1; i <= SLICE_SAMPLES; i++) {
-    const f = i === SLICE_SAMPLES ? hi : lo + i * step;
-    const d = distance(f);
-    if (d < bestD) [best, bestD] = [f, d];
+  for (let i = 1; i < samples.length; i++) {
+    const d = distance(samples[i]!);
+    if (d < bestD) [at, bestD] = [i, d];
   }
-  let a = Math.max(lo, best - step);
-  let b = Math.min(hi, best + step);
-  const g = (Math.sqrt(5) - 1) / 2;
-  for (let i = 0; i < 40; i++) {
-    const c = b - g * (b - a);
-    const e = lerp(a, b, g);
-    if (distance(c) < distance(e)) b = e; else a = c;
+  const best = samples[at]!;
+  let foot = { f: best, d: bestD };
+  for (const [a0, b0] of [[samples[at - 1], best], [best, samples[at + 1]]] as const) {
+    if (a0 === undefined || b0 === undefined) continue;
+    // Golden-section search, one new distance a step: each step keeps one of the two inner points.
+    let a = a0;
+    let b = b0;
+    let c = lerp(b, a, GOLDEN);
+    let e = lerp(a, b, GOLDEN);
+    let dc = distance(c);
+    let de = distance(e);
+    for (let i = 0; i < 40; i++) {
+      if (dc < de) {
+        [b, e, de] = [e, c, dc];
+        c = lerp(b, a, GOLDEN);
+        dc = distance(c);
+      } else {
+        [a, c, dc] = [c, e, de];
+        e = lerp(a, b, GOLDEN);
+        de = distance(e);
+      }
+    }
+    const mid = (a + b) / 2;
+    const d = distance(mid);
+    if (d < foot.d) foot = { f: mid, d };
   }
-  const mid = (a + b) / 2;
-  const d = distance(mid);
-  if (d < bestD) return { f: mid, distance: d };
+  if (foot.f !== best) return { f: foot.f, distance: foot.d };
   const side = shape.lifts?.some(({ f }) => f === best) ? (best === lo ? 'after' : 'before') : undefined;
   return side ? { f: best, distance: bestD, side } : { f: best, distance: bestD };
 }

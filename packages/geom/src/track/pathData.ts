@@ -50,24 +50,29 @@ export function trackShapeD(shape: TrackShape, fromRaw = 0, toRaw = 1): string {
   return polylineD(shape, from, to);
 }
 
-/** A 64-step polyline over `from..to`, starting a new subpath at each pen lift a path shape makes on the way. */
+/** A 64-step polyline over `from..to`, through each corner on the way as a vertex of its own, and starting a new
+ *  subpath at each pen lift. */
 function polylineD(shape: TrackShape, from: number, to: number): string {
   const forward = to >= from;
-  const lifts = shape.lifts ?? [];
-  const ordered = forward ? lifts : [...lifts].reverse();
+  const inStretch = (f: number) => (forward ? from <= f && f <= to : to <= f && f <= from);
+  const breaks = [
+    ...(shape.lifts ?? []).map((l) => ({ ...l, lift: true })),
+    ...(shape.corners ?? []).filter((c) => inStretch(c.f)).map((c) => ({ ...c, lift: false })),
+  ].sort((a, b) => (forward ? a.f - b.f : b.f - a.f));
   const leave = (l: TrackLift) => (forward ? l.after : l.before).point;
-  const atStart = ordered.find((l) => l.f === from);
+  const atStart = breaks.find((l) => l.lift && l.f === from);
   let d = `M ${pt(atStart ? leave(atStart) : shape.at(from).point)}`;
   let prev = from;
   for (let i = 1; i <= SAMPLES; i++) {
     const f = from + ((to - from) * i) / SAMPLES;
-    let onLift = false;
-    for (const l of ordered) {
+    let onBreak = false;
+    for (const l of breaks) {
       if (!(forward ? prev < l.f && l.f <= f : f <= l.f && l.f < prev)) continue;
-      d += ` L ${pt((forward ? l.before : l.after).point)}${l.f === to ? '' : ` M ${pt(leave(l))}`}`;
-      onLift = l.f === f;
+      const arrive = (forward ? l.before : l.after).point;
+      d += ` L ${pt(arrive)}${l.lift && l.f !== to ? ` M ${pt(leave(l))}` : ''}`;
+      onBreak = l.f === f;
     }
-    if (!onLift) d += ` L ${pt(shape.at(f).point)}`;
+    if (!onBreak) d += ` L ${pt(shape.at(f).point)}`;
     prev = f;
   }
   return d;

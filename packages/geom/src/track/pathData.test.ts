@@ -46,3 +46,12 @@ describe('trackShapeD', () => {
     expect(back.endsWith('L 0 0')).toBe(true);
   });
 });
+
+test('a partial stretch of a path passes through its corners, wherever they fall between samples', () => {
+  // 31 right then 69 down: the corner at 0.31 lies between two of the 64 samples over 0..0.8.
+  const d = trackShapeD(pathShape(pathFromD('M0 0 H31 V69'))!, 0, 0.8);
+  expect(d).toContain('L 31 0');
+  expect(d).toMatch(/L 31 49(\s|$)/);
+  // Read the other way it still turns there.
+  expect(trackShapeD(pathShape(pathFromD('M0 0 H31 V69'))!, 0.8, 0)).toContain('L 31 0');
+});

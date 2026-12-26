@@ -4,6 +4,7 @@ import type {
   TrackAtOptions,
   TrackNearest,
   TrackNearestOptions,
+  TrackLift,
   TrackLiftSide,
   TrackShape,
   TrackStation,
@@ -98,11 +99,18 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
   };
 
   const swap = (side: TrackLiftSide): TrackLiftSide => against ? (side === 'before' ? 'after' : 'before') : side;
-  const lifts = shape.lifts?.filter(({ f }) => lo < f && f < hi).map((lift) => ({
-    f: toG(lift.f),
-    before: place(against ? lift.after : lift.before),
-    after: place(against ? lift.before : lift.after),
-  })).sort((a, b) => a.f - b.f);
+  const closed = shape.closed && Math.abs(span) === 1;
+  // Read in reading order, each break's arriving station is the shape's leaving one when the run reads against it.
+  const inReading = (list: readonly TrackLift[] | undefined, keepSeam: boolean) => list
+    ?.filter(({ f }) => (lo < f && f < hi) || (keepSeam && f === 1))
+    .map((entry) => ({
+      f: entry.f === 1 && keepSeam ? 1 : toG(entry.f),
+      before: place(against ? entry.after : entry.before),
+      after: place(against ? entry.before : entry.after),
+    })).sort((a, b) => a.f - b.f);
+  const lifts = inReading(shape.lifts, false);
+  // A whole closed run keeps the shape's seam corner, where its reading meets itself, at its own seam.
+  const corners = inReading(shape.corners, closed);
   // Each run lift's reading fraction to the shape's own, so toShape names the lift exactly rather than a rounding off it.
   const liftFractions = new Map(shape.lifts?.filter(({ f }) => lo < f && f < hi).map(({ f }) => [toG(f), f]));
   // The ends are the supplied fractions exactly: next to a pen lift, a rounding off one is the other stroke.
@@ -131,8 +139,9 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
   return {
     kind: shape.kind,
     length: shape.length * Math.abs(span),
-    closed: shape.closed && Math.abs(span) === 1,
+    closed,
     ...(lifts?.length ? { lifts } : {}),
+    ...(corners?.length ? { corners } : {}),
     shape,
     from,
     to,
