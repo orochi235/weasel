@@ -67,6 +67,17 @@
    "at": "2026-12-20T04:24:43.414Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2791144,
+   "minutes": 1.0187666666666666,
+   "at": "2026-12-24T05:38:41.253Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -333,14 +344,16 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -451,8 +464,191 @@
      4
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Changing a numeric bound in Attributes can leave the sample value outside the new range",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.tsx:81 (editLeaf)",
+   "severity": "medium",
+   "scenario": "Set an explicit number sample to 8, then lower its maximum to 5. The attribute edit preserves 8 and hands it to the surfaces even though the new schema only allows values up to 5.",
+   "size": "function",
+   "cause": "value compatibility checked by kind identity alone",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The bench's undo shortcut intercepts native text undo in editable controls",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.tsx:85 (onKey)",
+   "severity": "medium",
+   "scenario": "Type an uncommitted edit into a text field and press Mod+Z. The editor captures the event and prevents native undo before the field can handle it, stepping the bench history or doing nothing if it is empty. The schema editor's own handler checks for a field draft first.",
+   "size": "function",
+   "cause": "capture handler ignores field undo ownership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Editing a nested menu field replaces the entire sample with that field's value",
+   "where": "packages/prefs-editor/src/KindEditor/Surfaces.tsx:82 (menu draw)",
+   "severity": "medium",
+   "scenario": "Select an object sample with a numeric field and edit that field in the menu. The menu sends the field's dotted path and a number, but the adapter discards the path and stores the number in place of the object. The other fields and the object's shape should survive the edit. The read adapter likewise supplies no live value at the descendant path.",
+   "size": "function",
+   "cause": "path-aware menu connected to whole-value callbacks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Disabling the drag ghost mid-drag leaves its current drag alive",
+   "where": "packages/prefs-editor/src/KindEditor/GhostSurface.tsx:33 (GhostSurface)",
+   "severity": "low",
+   "scenario": "While carrying the ghost, toggle Disabled with the keyboard and then toggle it off before releasing the pointer. The ghost disappears and reappears on the same drag, which kept tracking the pointer and holding the handle in its dragging state. Disabling should end that drag and release the handle.",
+   "size": "line",
+   "cause": "disabled state checked only at drag start",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Inspector draft edits are recorded in the bench's committed undo history",
+   "where": "packages/prefs-editor/src/KindEditor/PanelSurface.tsx:50 (PanelSurface)",
+   "severity": "medium",
+   "scenario": "Drag a numeric control in Node properties long enough to exceed the history coalescing window, then cancel the drag. SelectionPanel writes drafts into the scene and restores them on cancel. The bench subscribes to those data changes without distinguishing drafts from commits, so undo can revisit the canceled values.",
+   "fix": [
+    "packages/prefs-editor/src/KindEditor/KindEditor.tsx",
+    "packages/ui-canvas/src/components/inspector/SelectionPanel/leafWrites.ts"
+   ],
+   "size": "design",
+   "cause": "scene notifications treated as committed edits",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": null,
- "lines": 535
+ "lines": 535,
+ "reviewAt": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
+ "fixMoves": [
+  {
+   "run": 814,
+   "after": 5,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "to": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "to": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "to": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "to": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "to": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "to": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
+   "to": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "to": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
+   "kept": 1
+  }
+ ]
 }

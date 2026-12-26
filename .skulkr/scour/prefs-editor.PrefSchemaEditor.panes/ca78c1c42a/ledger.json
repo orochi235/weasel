@@ -814,7 +814,7 @@
  ],
  "lines": 2982,
  "firstArea": "prefs-editor.PrefSchemaEditor.part1",
- "reviewAt": "20ed64debae01b2dede30e15b53096c9db86b9b2",
+ "reviewAt": "abe6aa6ae3c552829e70939c95f1b8da2e6d5b30",
  "fixMoves": [
   {
    "run": 763,
@@ -830,6 +830,17 @@
    "from": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
    "to": "20ed64debae01b2dede30e15b53096c9db86b9b2",
    "kept": 0.974
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "20ed64debae01b2dede30e15b53096c9db86b9b2",
+   "to": "abe6aa6ae3c552829e70939c95f1b8da2e6d5b30",
+   "changed": true
   }
  ]
 }
