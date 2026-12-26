@@ -29,6 +29,7 @@ export const insertRotateAction = defineAction({
       const delta = deltaY !== 0 ? deltaY : params?.deltaX ?? 0;
       if (delta === 0) return;
       gesture.userRotation += delta * ROTATION_SENSITIVITY;
+      gesture.refresh?.();
     },
   },
   requires: ['insertLive'],

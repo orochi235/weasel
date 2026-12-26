@@ -51,7 +51,10 @@ ops and batches [§3.12](../03-the-scene/12-changing-a-scene.md), and an image o
 All four sit in the action group `insert`, are eligible under the `shape.create` capability, and are always
 `enabled`: none needs a selection. `insert` and `place` take the snap roles (`snap.suspend`, Ctrl;
 `snap.constrain`, Shift) as modifier roles, and are wrapped with `inPlane(…, insertLayer)`, so on a layer with
-`parallax` their points are carried into the plane of the layer the `insert` dep's `layer()` names.
+`parallax` their points are carried into the plane of the layer the `insert` dep's `layer(at)` names for the press
+(in the camera's world; in a paged scene the page under it decides, each page tested where it shows from the
+camera). The commit's `ends.plane` says which plane the gesture was measured in, so a shape carried onto a page of
+another plane is stored in that page's.
 
 ## The `insert` action
 
@@ -93,11 +96,16 @@ thunk or a tool option changed mid-drag reaches both.
    holds is not moved by a behavior. Their `onStart` runs at the press, and may move the start unless a snap
    target holds it. `ctx.start` holds the start before the `onMove` answers on every move, and at the release the
    start the shape is drawn from, those answers included. Behaviors are [§5.8](../05-input/08-behaviors.md).
-6. **Each move is a frame.** A frame with a non-finite point is dropped. A release past the last move gets a
-   frame of its own, so the shape lands where it let go. The view auto-pans at the edge.
-7. **Release commits** if the extent is not degenerate: a pencil needs one sample, a line some length, and every
-   other kind width and height, measured on the shape the dep would make (`insertPreviewExtent`), not the drag
-   box. The dep's `commit` answering `null` is a commit of nothing.
+6. **Each move is a frame.** A frame with a non-finite point is dropped, and a move that is dropped or throws
+   leaves the drag at the last accepted frame. A release past the last move gets a frame of its own, so the shape
+   lands where it let go, and so does one after the container, the turn (`insert.rotate`, which also shapes the
+   last move again for the preview and the behaviors), or the resolved params changed with the pointer still. The
+   view auto-pans at the edge.
+7. **Release commits** through the dep, which judges whether the shape is worth a node. The kit's 2D dep declines
+   a gesture's insert with nothing to draw (`isInsertPreviewDrawn`, the rule the preview paints by): a pencil
+   needs two samples, a line some length, and every other kind width and height, measured on the shape it would
+   make (`insertPreviewExtent`), not the drag box. A 3D host's dep sizes its footprint from the ends instead, so a
+   level drag across the ground commits there. The dep's `commit` answering `null` is a commit of nothing.
 8. **With behaviors, the release is theirs first.** The first answer wins: `null` aborts, and an `Op[]` is
    committed in place of the insert, with the selection clear prepended, through the scene (or through
    `applyOps` when there is no scene). An empty `Op[]` commits nothing.
@@ -152,8 +160,11 @@ on the way (a 3D host casting it onto a plane):
 
 While the gesture is open, `overlay()` answers `{ kind: 'insertPreview', shape, bounds, extras, anchorPoint }`,
 built by the same function the commit uses, so the two cannot disagree. `anchorPoint` is the press, a dot for a
-radial shape (no vertex sits there) and for center mode. `lands` is added when the scene's quantize rule would
-store the node elsewhere than the box (the dep's `peek` is asked, and the preview is fitted to where it lands);
+radial shape (no vertex sits there) and for center mode. `lands` is added when the node would land elsewhere than
+the shape the drag made: the dep's `peek` is asked for the whole node, the scene's quantize rule run over it, its
+pose taken to world through its parent as shown, and measured by the descriptor its kind picks; the preview is
+fitted to where it lands, and each behavior is handed that box. It is asked only when something can move the node:
+a stored grid, or a page with the pasteboard off;
 `copies`, when the container it lands in draws its content again under other transforms. A kind whose
 `SHAPE_KINDS` entry has `insertPreview: false` (the pen) previews nothing; a kind outside the table previews as
 the outline of its box.
@@ -170,7 +181,9 @@ replays the drag with the new params. An insert that had behaviors does not repl
 `placeAction` makes a node at a click: a box of `params.size` centered on the press, snapped through one `point`
 session unless the click held `snap.suspend`, committed through the same `insert` dep. Its params are a
 `PlaceParams`: an insert's, plus `size`. A binding with no `size`, or a size that is not positive and finite,
-places nothing, since a click has no extent of its own. `minSize` floors `size` and goes on to the node. The
+places nothing, since a click has no extent of its own; a line may be 0 on one side (an axis-aligned line), never
+on both and never negative. The size is judged as asked, before `minSize` floors it. `minSize` floors `size` and
+goes on to the node, except for a `line` or `pencil`, which it neither floors nor stays on, as for a drag. The
 extras are the ones a center-mode drag from the press to the size's corner makes, except that a polygon or star
 is fitted inside the size, its radius half the shorter side, turned to `rotation` or 0, then grown about the
 press past `size` where its own extent is short of `minSize`. The selection is
@@ -189,8 +202,11 @@ no-ops with no insert in flight.
   and star carry a rotation, so only they turn. The polygon and star tools bind it to Shift+wheel while engaged.
 - **`insert.reposition`**, while held, carries the shape with the pointer instead of resizing it: the start
   moves by the pointer's step, unsnapped, and snaps where it lands, and the container is picked again under the
-  carried site. The end keeps its distance from the start rather than snapping on its own, so the shape keeps its
-  size. Letting go resumes resizing from there. `INSERT_REPOSITION_BINDING` binds it to Space held
+  carried site. The shape is the last accepted one carried with its start, so it keeps its size: the end does not
+  snap, Alt keeps the state it had, a behavior's `start` answer moves the whole shape (unless a target holds the
+  start), and its `current` answer is ignored. An explicit `center` param moves with it. The end's snap landing
+  stays while a carry leaves the shape where it was, and is dropped once it moves. Letting go resumes resizing from
+  the carried end: the end keeps its offset from the pointer, so a resume with no pointer motion changes nothing. `INSERT_REPOSITION_BINDING` binds it to Space held
   while engaged (id `insert.reposition.held`), so Space between drags is left to the hand tool. Every shape
   tool carries it.
 
@@ -203,7 +219,7 @@ keys, so any of them may be down at the press.
 |---|---|
 | `commit(bounds, extras, ends?, select?)` | Makes the node and applies it as one undo entry, with the selection change `select` names. Answers the new id, or `null` when it declines. `ends` is absent when no gesture made the box (a pen path, ingested content). |
 | `build?(bounds, extras, ends?)` | What `commit` would apply, unapplied: `{ id, ops, batch?, inserted? }`, for a caller with more to put in the same undo step. The caller applies the ops inside `scene.batch(label, apply, batch)` when `batch` is set, then calls `inserted`. Without it, such a caller declines. |
-| `peek?(bounds, extras, ends?)` | The `{ data, pose }` `build` would insert, minting no id and counting nothing, so a preview may ask every frame. `null` when `build` would decline or the insert makes more than one node. |
+| `peek?(bounds, extras, ends?)` | The node `build` would insert less its id (`InsertPeek`: `kind`, `parent`, `layer`, `pose`, `data`), minting no id and counting nothing. `null` when `build` would decline or the insert makes more than one node. |
 | `layer?()` | The scene layer `commit` puts the node on. |
 
 The `insertInto` dep (`InsertIntoDep`, `{ get(): string | null }`) names the container new nodes go into, read
@@ -257,7 +273,7 @@ An `InsertNodeFactory` is `(bounds, extras) => InsertedNode | null` for one kind
 
 - **A factory replaces the kit for its kind**, data and all: the dep adds no paint, fill rule, or `minSize` to
   what it answers. A factory for a new kind adds a kind the kit does not build.
-- **It is also asked on every preview frame**, through `peek`, so it must not count or mint anything.
+- **It is also asked on preview frames**, through `peek`, so it must not count or mint anything.
 - **`InsertNodeFactories`** maps kind to factory; a kit kind's entry is typed for that kind's extras
   (`KitInsertKind`: `rect`, `line`, `pencil`, and the rest of the kit's kinds), and any other kind's entry is
   typed for the extras its `InsertExtrasByKind` declaration gives it.

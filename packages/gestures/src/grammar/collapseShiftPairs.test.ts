@@ -78,4 +78,27 @@ describe('collapseShiftPairs', () => {
     expect(collapseShiftPairs(['[*:*] drop(image/*|text/plain)', '[*:*] drop(Text/Plain|image/*) +shift']))
       .toEqual(['[*:*] drop(image/*|text/plain) ?shift']);
   });
+
+  it('folds routes whose modifiers ask the same of every physical key, however they name them', () => {
+    // Ctrl and Meta already satisfy Mod on both platforms.
+    expect(collapseShiftPairs(['[*:*] click +ctrl +meta', '[*:*] click +ctrl +meta +mod +shift']))
+      .toEqual(['[*:*] click ?shift +ctrl +meta']);
+    // Mod is Meta on a Mac and Ctrl elsewhere, so `+mod` and `+meta` differ off a Mac.
+    expect(collapseShiftPairs(['[*:*] click +mod', '[*:*] click +meta +shift'])).toHaveLength(2);
+  });
+
+  it('folds MIME filters the matcher reads alike: parameters dropped, catch-alls one, a covered glob nothing', () => {
+    expect(collapseShiftPairs(['[*:*] paste(text/plain;charset=utf-8)', '[*:*] paste(text/plain) +shift']))
+      .toEqual(['[*:*] paste(text/plain;charset=utf-8) ?shift']);
+    expect(collapseShiftPairs(['[*:*] drop(*/*)', '[*:*] drop(*|image/png) +shift'])).toHaveLength(1);
+    expect(collapseShiftPairs(['[*:*] drop(image/*)', '[*:*] drop(image/png|image/*) +shift'])).toHaveLength(1);
+    expect(collapseShiftPairs(['[*:*] drop(image/*)', '[*:*] drop(image/png) +shift'])).toHaveLength(2);
+  });
+
+  it('folds phase lists that accept the same engagement states, and keeps `[*]` apart from `[*:*]`', () => {
+    expect(collapseShiftPairs(['[*:*] click', '[*:initial,*:engaged] click +shift'])).toEqual(['[*:*] click ?shift']);
+    expect(collapseShiftPairs(['[*:*] click', '[initial,engaged] click +shift'])).toHaveLength(2);
+    expect(collapseShiftPairs(['[*:*] click', '[*] click +shift'])).toHaveLength(2);
+    expect(collapseShiftPairs(['[rect:*] click', '[rect:initial,rect:engaged] click +shift'])).toHaveLength(1);
+  });
 });

@@ -6,8 +6,10 @@ import type { Cancelable } from '../cancelQuietly';
 
 /** Whether a release at `end` differs from the frame `last` sampled: by its point, or, once a move has
  *  `sampled` one, by its modifiers. Such a release gets a frame of its own, so the run lands where and as it
- *  let go. */
+ *  let go. A release the page never saw (`unseenRelease`) has no point of its own, only where the pointer came
+ *  back, so the run lands as its last frame left it. */
 export function releaseMoved(last: InvocationCtx, end: InvocationCtx, sampled: boolean): boolean {
+  if (end.unseenRelease === true) return false;
   if (end.world.x !== last.world.x || end.world.y !== last.world.y) return true;
   const a = last.modifiers;
   const b = end.modifiers;

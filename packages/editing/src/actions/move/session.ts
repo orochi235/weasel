@@ -54,7 +54,7 @@ export interface MoveSession extends DragSnap {
   readonly gestureCtx: GestureContext<unknown>;
   readonly adapter: MoveGestureAdapter<unknown>;
   readonly layout: LayoutDep | undefined;
-  readonly applyOps?: (ops: Op[], label: string) => void;
+  readonly applyOps?: (ops: Op[], label: string) => void | boolean;
   /** Finishes the committed batch with the other nodes that change with it. */
   readonly finish?: TransformFinisher;
   readonly geometryProjection?: GeometryProjection;

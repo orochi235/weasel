@@ -37,9 +37,9 @@
  *   [*] click => empty                         -- self, any phase
  *   [*:*] drag(middle)                         -- a middle-button drag, any tool, any phase
  */
-import { getGestureDescriptor, isKeyGesture, isKnownGestureName, isMimeGesture, type GestureName } from './gestures';
+import { acceptsArgValue, argValuesText, getGestureDescriptor, isKeyGesture, isKnownGestureName, isMimeGesture, type GestureName } from './gestures';
 import { keyArgRoute } from './keyRouteGrammar';
-import { decodeArg, decodeMimeList, encodeMimeList, escapeArg, escapeMimeArg, escapeTarget, readArgSlot, readTarget } from './routeEscape';
+import { decodeArg, encodeMimeList, escapeArg, escapeMimeArg, escapeTarget, readArgSlot, readTarget, splitMimeList } from './routeEscape';
 import { MOD_NAME_SET, VALID_MOD_NAMES, type ModifierKey } from './modifierNames';
 import type { RoutePhase } from '../ui/phase';
 
@@ -71,6 +71,32 @@ export const RESERVED_ID_PREFIXES: ReadonlySet<string> = new Set([
 export const RESERVED_ID_NAMES: ReadonlySet<string> = new Set([
   'initial', 'engaged',
 ]);
+
+/** Why `id` cannot be a registered id, a tool's or an action's, or undefined when it can: it is empty, starts with a
+ *  reserved sigil ({@link RESERVED_ID_PREFIXES}), or is a phase keyword ({@link RESERVED_ID_NAMES}). The text reads after
+ *  the id: `"&self" starts with reserved sigil "&" …`. */
+export function reservedIdProblem(id: string): string | undefined {
+  if (id.length === 0) return 'may not be empty';
+  if (RESERVED_ID_PREFIXES.has(id[0]!)) {
+    return `starts with reserved sigil "${id[0]}" (reserved set: ${[...RESERVED_ID_PREFIXES].join(' ')})`;
+  }
+  if (RESERVED_ID_NAMES.has(id)) {
+    return `collides with a reserved phase keyword (reserved: ${[...RESERVED_ID_NAMES].join(', ')})`;
+  }
+  return undefined;
+}
+
+/** Why `id` cannot name a channel in a route's phase slot, or undefined when it can. A channel is a tool's id, so this
+ *  is the one rule for both: {@link reservedIdProblem}, and no phase-list delimiter (`,`, `[`, `]`) or edge whitespace,
+ *  which an atom naming it could not be read back from. A `:` is fine, since an atom splits on its last one. */
+export function channelIdProblem(id: string): string | undefined {
+  const reserved = reservedIdProblem(id);
+  if (reserved !== undefined) return reserved;
+  const delimiter = /[,[\]]/.exec(id)?.[0];
+  if (delimiter !== undefined) return `holds "${delimiter}", which a route's phase slot cannot`;
+  if (id.trim() !== id) return "has leading or trailing whitespace, which a route's phase slot cannot";
+  return undefined;
+}
 
 /** v3 modifier requirement on a single modifier key. Absent from a
  *  `ParsedModifiers` map means "must not be held" (the strict default). */
@@ -119,8 +145,9 @@ export interface ParsedRoute {
  *  input on anything the grammar does not accept, including sigils reserved
  *  for later versions. */
 export function parseRoute(input: string): ParsedRoute {
-  // 1) Extract bracketed phaseSlot from the head.
-  const trimmed = input.trim();
+  // 1) Extract bracketed phaseSlot from the head. Only leading whitespace goes here: a target may end in an escaped
+  // space, which only the escape-aware readers below can tell from the route's own trailing whitespace.
+  const trimmed = input.trimStart();
   if (!trimmed.startsWith('[')) {
     throw new Error(`invalid route (phase brackets required): ${input}`);
   }
@@ -128,7 +155,7 @@ export function parseRoute(input: string): ParsedRoute {
   if (closeIdx < 0) throw new Error(`invalid route (unclosed phase bracket): ${input}`);
   const phaseListRaw = trimmed.slice(1, closeIdx).trim();
   const phases = parsePhaseList(phaseListRaw, input);
-  let rest = trimmed.slice(closeIdx + 1).trim();
+  let rest = trimmed.slice(closeIdx + 1).trimStart();
 
   // 2) Pull off the gesture name (alphanumeric).
   const gestureMatch = /^([A-Za-z]+)/.exec(rest);
@@ -149,8 +176,8 @@ export function parseRoute(input: string): ParsedRoute {
     if (!desc.arg) throw new Error(`invalid route (${gestureName} has no arg): ${input}`);
     if (slot.text === '') throw new Error(`invalid route (empty arg; omit the parens): ${input}`);
     const argRaw = argValue(slot.text, slot.literal, mime);   // no trim — whitespace significant
-    if (argRaw !== '*' && desc.arg.values !== 'free' && !desc.arg.values.includes(argRaw)) {
-      throw new Error(`invalid route ("${argRaw}" not in ${desc.arg.values.join('|')}): ${input}`);
+    if (argRaw !== '*' && !acceptsArgValue(desc.arg, argRaw)) {
+      throw new Error(`invalid route ("${argRaw}" is not ${argValuesText(desc.arg)}): ${input}`);
     }
     arg = argRaw;
     rest = rest.slice(slot.end + 1).trimStart();
@@ -217,7 +244,7 @@ export function parseRoute(input: string): ParsedRoute {
 /** An arg slot's value from its source text. A drop, carry, or paste arg is held as its MIME list rewritten in the
  *  canonical escaped form ({@link encodeMimeList}), so two spellings of one list parse alike. */
 function argValue(text: string, literal: boolean, mime: boolean): string {
-  if (mime) return encodeMimeList(literal ? text.split('|') : decodeMimeList(text));
+  if (mime) return encodeMimeList(splitMimeList(text, !literal));
   return literal ? text : decodeArg(text);
 }
 
@@ -255,14 +282,9 @@ function parsePhaseAtom(raw: string, input: string): PhaseAtom {
   if (!VALID_PHASES.has(phase)) {
     throw new Error(`invalid route (unknown phase "${phase}" in "${raw}"): ${input}`);
   }
-  if (channel !== '&' && channel !== '*') {
-    if (RESERVED_ID_NAMES.has(channel)) {
-      throw new Error(`invalid route (channel "${channel}" is a reserved phase keyword): ${input}`);
-    }
-    if (RESERVED_ID_PREFIXES.has(channel[0]!)) {
-      throw new Error(`invalid route (channel "${channel}" starts with reserved sigil "${channel[0]}"): ${input}`);
-    }
-  }
+  // A route names exactly the channels a tool can register (`defineTool` asks the same question).
+  const problem = channel === '&' || channel === '*' ? undefined : channelIdProblem(channel);
+  if (problem !== undefined) throw new Error(`invalid route (channel "${channel}" ${problem}): ${input}`);
   return { channel, phase: phase as PhaseAtom['phase'] };
 }
 
@@ -316,9 +338,11 @@ function modsSource(r: ParsedRoute): string {
   return out;
 }
 
-/** A target as a route writes it before `after`: raw where that reads back, escaped where it would not. */
+/** A target as a route writes it before `after`: raw where that reads back, escaped where it would not. A target
+ *  ending the route reads back with whitespace after it too, since that whitespace is the route's own: a final
+ *  backslash, which a following space would make an escape, is escaped. */
 function targetSource(target: string, after: string): string {
-  const back = readTarget(target + after);
+  const back = readTarget(target + (after === '' ? ' ' : after));
   return back.end === target.length && back.value === target ? target : escapeTarget(target);
 }
 

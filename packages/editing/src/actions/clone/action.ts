@@ -154,8 +154,7 @@ function commitClone(
   // False when a container refused the copies: the scene reverted them.
   const apply = (ops: Op[]): boolean => {
     if (!scratch.applyOps) return scratch.scene.applyBatch(ops, 'Clone', defaultCommitAdapter(scratch.scene, operandMethods(selection)));
-    scratch.applyOps(ops, 'Clone');
-    return true;
+    return scratch.applyOps(ops, 'Clone') !== false;
   };
   const made = new Map<Op[], Placement>();
   const answer = behaviors.end(scratch.currentDelta, (placement) => {

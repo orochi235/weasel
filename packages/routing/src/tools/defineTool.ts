@@ -1,43 +1,18 @@
 // src/tools/defineTool.ts
 import type { Tool } from './types';
 import type { ToolDef } from './routeTypes';
-import { RESERVED_ID_NAMES, RESERVED_ID_PREFIXES } from '@weasel-js/gestures';
+import { channelIdProblem } from '@weasel-js/gestures';
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { KernelOverlay } from '../index';
 import { toolOptionSteps } from './toolOptionSteps';
 import { checkToolOptionOwner } from './toolOptions';
 import { checkCapabilities } from '@weasel-js/modes';
 
-/** Validate that `id` is usable as a tool / channel id in the route
- *  grammar. Rejects ids that start with a reserved sigil (would shadow
- *  future grammar extensions), ids that collide with phase keywords
- *  (would parse as the bare-phase shorthand), and ids holding a phase
- *  list's delimiters (`,`, `[`, `]`) or edge whitespace, which a phase atom
- *  naming the channel could not be read back from. A `:` reads back, since an
- *  atom splits on its last one. */
-function validateId(id: string, kind: 'tool' | 'action'): void {
-  if (id.length === 0) {
-    throw new Error(`weasel: ${kind} id may not be empty`);
-  }
-  if (RESERVED_ID_PREFIXES.has(id[0]!)) {
-    throw new Error(
-      `weasel: ${kind} id "${id}" starts with reserved sigil "${id[0]}" ` +
-      `(reserved set: ${[...RESERVED_ID_PREFIXES].join(' ')})`,
-    );
-  }
-  if (RESERVED_ID_NAMES.has(id)) {
-    throw new Error(
-      `weasel: ${kind} id "${id}" collides with a reserved phase keyword ` +
-      `(reserved: ${[...RESERVED_ID_NAMES].join(', ')})`,
-    );
-  }
-  const delimiter = /[,[\]]/.exec(id)?.[0];
-  if (delimiter !== undefined || id.trim() !== id) {
-    throw new Error(
-      `weasel: ${kind} id "${id}" ${delimiter === undefined ? 'has leading or trailing whitespace' : `holds "${delimiter}"`}, `
-      + 'so a route naming it as a channel would not parse',
-    );
-  }
+/** Validate that `id` is usable as a tool / channel id in the route grammar, by the one rule a route's phase slot
+ *  reads channels with (`channelIdProblem`), so a route can name exactly the tools that can register. */
+function validateId(id: string): void {
+  const problem = channelIdProblem(id);
+  if (problem !== undefined) throw new Error(`weasel: tool id "${id}" ${problem}`);
 }
 
 /**
@@ -47,7 +22,7 @@ function validateId(id: string, kind: 'tool' | 'action'): void {
 export function defineTool<TOverlay = KernelOverlay>(
   def: ToolDef<TOverlay>,
 ): Tool<TOverlay> {
-  validateId(def.id, 'tool');
+  validateId(def.id);
   if (def.capabilities) checkCapabilities(def.capabilities, `tool "${def.id}"`);
   if (def.options) checkToolOptionOwner(def.id);
 

@@ -1,5 +1,5 @@
 import type { DragSample } from '@weasel-js/routing';
-import { insertPreviewExtent, type InsertPoint, type InsertEnds, type InsertExtras } from '@weasel-js/core/engine';
+import type { InsertPoint, InsertEnds, InsertExtras } from '@weasel-js/core/engine';
 import { applyUserRotation, buildExtras, leastRadius, raiseRadius } from './extras';
 import { insertRectFor, effectiveOriginMode } from './geometry';
 import type { InsertFrame } from './session';
@@ -55,6 +55,20 @@ function reachMinimum(
  *  trail is drawn where the pointer went. */
 const NO_MINIMUM = new Set(['line', 'pencil']);
 
+/** Whether a minimum size (`minSize`) applies to an insert of `kind`, floors its extent and stays on the node. */
+export function takesMinimum(kind: string): boolean {
+  return !NO_MINIMUM.has(kind);
+}
+
+/** Whether `size` is one an insert of `kind` can be placed at: finite on both sides, and positive on both, but for
+ *  a line, which has no area and may be 0 on one side (an axis-aligned line), never on both, and never negative. */
+export function placeableSize(kind: string, size: { width: number; height: number }): boolean {
+  const { width, height } = size;
+  if (!Number.isFinite(width) || !Number.isFinite(height)) return false;
+  if (kind === 'line') return width >= 0 && height >= 0 && (width > 0 || height > 0);
+  return width > 0 && height > 0;
+}
+
 export interface InsertShape {
   bounds: Rect;
   extras: InsertExtras;
@@ -68,25 +82,28 @@ export interface InsertShape {
  *  toggle and not the binding's nominal `originMode`. */
 export function insertShape(
   resolved: Readonly<Partial<InsertParams>> | undefined,
-  frame: Pick<InsertFrame, 'shaped' | 'altHeld'>,
+  /** `carried`: how far carries moved the shape, which an explicit `center` param moves by too. `landings`: the
+   *  snap's landings for the shaped ends. */
+  frame: Pick<InsertFrame, 'shaped' | 'altHeld'> & Partial<Pick<InsertFrame, 'carried' | 'landings'>>,
   points: ReadonlyArray<DragSample> | null,
   userRotation: number,
-  /** The snap's landing for an end at `p` (`SpanSnap.landingAt`). */
-  landingAt?: (p: InsertPoint) => unknown,
   /** The point that picked the container (`InsertEnds.site`). */
   site?: InsertPoint,
 ): InsertShape {
   const mode = effectiveOriginMode(resolved?.['originMode'], frame.altHeld);
   const kind = insertKind(resolved);
   const { start, current: aim } = resolveEndpoints(frame.shaped, kind, mode);
+  const center = resolved?.['center'] as InsertPoint | undefined;
+  const by = frame.carried;
+  const moved = center && by && (by.x !== 0 || by.y !== 0) ? { center: { x: center.x + by.x, y: center.y + by.y } } : {};
   // A minimum grows the extent only: a radial shape still turns the way the pointer went.
   const extras = buildExtras(
-    { ...(resolved ?? {}), originMode: mode },
+    { ...(resolved ?? {}), ...moved, originMode: mode },
     start.x, start.y, aim.x, aim.y,
     points,
   );
   applyUserRotation(extras, userRotation);
-  const min = NO_MINIMUM.has(kind) ? null : minSizeOf(resolved);
+  const min = takesMinimum(kind) ? minSizeOf(resolved) : null;
   // A radial shape is held to its minimum as drawn, so its box grows to hold the radius that takes.
   const least = min && leastRadius(extras, min);
   if (least !== null) raiseRadius(extras, least);
@@ -100,7 +117,9 @@ export function insertShape(
   if (style) (extras as { style?: InsertStyle }).style = style;
   // A from-center line's drag starts at its center, not at the end mirrored from the pointer.
   const from = frame.shaped.start;
-  const landings = landingAt && endLandings(landingAt(from), landingAt(current));
+  const got = frame.landings;
+  const sameAs = (p: InsertPoint, q: InsertPoint) => p.x === q.x && p.y === q.y;
+  const landings = got && endLandings(got.start, sameAs(current, frame.shaped.current) ? got.end : undefined);
   const drag: InsertEnds = {
     start: { x: from.x, y: from.y },
     end: { x: current.x, y: current.y },
@@ -114,23 +133,4 @@ export function insertShape(
 function endLandings(start: unknown, end: unknown): InsertEnds['landings'] | undefined {
   if (start === undefined && end === undefined) return undefined;
   return { ...(start !== undefined ? { start } : {}), ...(end !== undefined ? { end } : {}) };
-}
-
-/** Whether a drag produced enough extent to be worth committing. The test
- *  is kind-aware because "zero size" isn't one shape:
- *   - pencil: a sample trail can be meaningful even when start ≈ end
- *     (a closed loop), so only a trail with no samples is degenerate.
- *   - line: has no area by construction. An axis-aligned line has a
- *     zero-height (or zero-width) AABB and is perfectly valid — only
- *     a zero-LENGTH drag is degenerate. (Shift-constrain makes
- *     axis-aligned the common case, which is how this surfaced.)
- *   - everything else: a zero extent in either axis is degenerate, the
- *     extent being the shape the preview draws and the dep mints
- *     (`insertPreviewExtent`): a from-center polygon's is its radius, not the box. */
-export function isCommittableExtent(bounds: Rect, extras: InsertExtras): boolean {
-  const kind = extras.kind;
-  if (kind === 'pencil') return ((extras as { samples?: readonly unknown[] }).samples?.length ?? 0) > 0;
-  if (kind === 'line') return bounds.width !== 0 || bounds.height !== 0;
-  const { width, height } = insertPreviewExtent({ shape: kind, bounds, extras }).bounds;
-  return width !== 0 && height !== 0;
 }

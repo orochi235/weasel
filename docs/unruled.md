@@ -9589,3 +9589,38 @@ Calls the lanes made without a ruling:
   `load` passes to `fetchFn`; `clear` aborts it and pending loads and decodes reject at once, even when a custom
   `fetchFn` ignores the signal. A decode that cannot be canceled has its late result dropped and its late rejection
   swallowed.
+## Audit scour fix 1901 (2026-12-25): editing.actions.insert
+
+- 2026-12-25 (the ruling's direction, editing.actions.insert D56 D35 D61): `place` judges the size the binding asked
+  for before `minSize` floors it, by one per-kind rule in `shape.ts` (`placeableSize`): finite, and positive on both
+  sides, except that a line may be 0 on one side, never both and never negative. A minimum applies by the drag's rule
+  (`takesMinimum`): a line or pencil is not floored and carries no `minSize`, since a line has no area and flooring a
+  100 by 0 line would make it a diagonal. Flooring the line and keeping the minimum on it was the alternative.
+- 2026-12-25 (the ruling's direction, editing.actions.insert D51 D48): the insert and place actions no longer judge
+  a shape's extent (`isCommittableExtent` is gone). A custom `insert` dep now receives degenerate boxes, a zero-height
+  screen box from a level drag included, and decides for itself. The kit's 2D dep declines what
+  `isInsertPreviewDrawn(insertPreviewExtent(…))` calls undrawn, the preview's own rule (two samples for a pencil),
+  and only when `ends` is given, so the pen's and spiro's straight paths, which arrive with a zero-height box and no
+  ends, still commit. The diagram stencil dep declines the same. `createInsert3dDep` keeps its footprint and
+  `minExtent`. Keeping the action's screen-space check, which refused a 3D host's valid footprints, was the
+  alternative.
+- 2026-12-25 (the ruling's direction, editing.actions.insert D50): `InsertDep.layer` takes the press, in the camera's
+  world, and `inPlane` hands every `EditedLayerOf` the press (a drag's start, a click's `press` or `world`, `enabled`'s
+  `at`). Pages are found from one world: `insertSite`, `insertParent` and `takingPage` take a `planeOf` and test each
+  page where it shows seen from the point's world, its rect carried out of its layer's plane, rather than carrying the
+  point into each plane. The commit carries `InsertEnds.plane`, the camera-to-drawn-plane map, so the kit's dep finds
+  the page from the camera's world and stores a shape that lands on a layer of another plane in that plane
+  (`insertExtentInPlane`; a factory is handed the carried box). Recording the edited layer's id on the ends, which a
+  dep would have to turn into a map with a view it may not have, was the alternative.
+- 2026-12-25 (the ruling's direction, editing.actions.insert D49 D60 D42 D69 D55 D66 D33 D63 D43 D32): an insert's
+  move is a transaction. Its frame holds what a move changes (the site, the start unsnapped and snapped, the snap's
+  landings, how far carries moved the shape, the end's offset from the pointer), and a move that is refused or throws
+  puts the session's site, start and snap back at the last accepted frame (the snap's start is re-placed from the
+  frame's unsnapped start), so the next carry goes the whole distance from there. A Space carry moves the last
+  accepted shape with its start, at its size. A behavior's `start` answer during a carry is read as during a resize,
+  relative to the start the carry put down (the behavior is handed that start and the shape at its size), and with no
+  answer the start is where the carry put it: a behavior that shifted the start before the carry and stops answering
+  loses its shift, as it would in a resize frame. Translating the previous frame's shaped start, so an unanswered
+  shift stayed, was the alternative; it made a behavior that answers relative to what it is handed add its shift
+  again on every carry frame. On resume the end's offset from the pointer is the carried end as the snap left it,
+  before the behaviors, less the pointer, and it applies to every later move of the gesture.

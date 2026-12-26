@@ -1,10 +1,10 @@
 import type { BindingOptions, DragSample, InvocationCtx } from '@weasel-js/routing';
-import { operandMethods, SNAP_ANGLE_STEP, snapMods } from '@weasel-js/core/engine';
-import type { OperandsDep, InsertGestureContext, InsertBehavior, InsertPoint, InsertDep, CommitSelection } from '@weasel-js/core/engine';
+import { operandMethods, poseDescriptorOf, SNAP_ANGLE_STEP, snapMods, type PoseDescriptor } from '@weasel-js/core/engine';
+import type { OperandsDep, InsertGestureContext, InsertBehavior, InsertPoint, InsertDep, CommitSelection, PlaneMap, SnapMods } from '@weasel-js/core/engine';
 import { resolveParams } from '@weasel-js/routing';
 import type { InsertParams, Op, NodeId, Scene } from '@weasel-js/core';
 import { runBehaviorStart } from '@weasel-js/core';
-import { createSpanSnap, type SpanSnap, pointerStateOf, gestureReaders, type GestureReaders, insertSite } from '@weasel-js/core';
+import { createSpanSnap, type SpanSnap, pointerStateOf, gestureReaders, type GestureReaders, insertSite, type LayerPlaneOf } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
 import { insertKind } from './shape';
 
@@ -37,8 +37,12 @@ export interface InsertSession {
   /** Where the node lands. The one part of the session a drag changes: moving
    *  the shape mid-draw carries it. */
   readonly place: InsertPlace;
-  readonly applyOps: ((ops: Op[], label: string) => void) | undefined;
+  readonly applyOps: ((ops: Op[], label: string) => void | boolean) | undefined;
   readonly selection: OperandsDep | undefined;
+  /** How the camera's world maps into the one the drag is measured in (`InsertEnds.plane`), read now. */
+  readonly plane: () => PlaneMap | null;
+  /** What measures the node where it lands (`insertLanding`). */
+  readonly descriptor: PoseDescriptor<unknown>;
 }
 
 /** The point that picks an insert's container (`InsertEnds.site`), and the
@@ -63,7 +67,18 @@ export function restoreSelection(session: Pick<InsertSession, 'priorSelection' |
   if (session.priorSelection.length > 0) session.selection?.set([...session.priorSelection]);
 }
 
-/** What the latest pump event left. Replaced, not mutated, by the next. */
+/** What a frame was shaped with beside the pointer and the keys (`frameInputs`). */
+export interface InsertFrameInputs {
+  /** The container it lands in. */
+  readonly parent: NodeId | null;
+  readonly userRotation: number;
+  /** The resolved params, as a key; `null` when they cannot be written as one, which compares as changed. */
+  readonly params: string | null;
+}
+
+/** What the latest accepted pump event left: everything a move changes, so a
+ *  move that is refused or throws leaves the last accepted one whole. Replaced,
+ *  not mutated, by the next. */
 export interface InsertFrame {
   /** The raw (unsnapped) pointer in world space. */
   readonly pointer: InsertPoint;
@@ -76,15 +91,44 @@ export interface InsertFrame {
   readonly altHeld: boolean;
   /** The endpoints after the snap session and the behaviors. */
   readonly shaped: { start: InsertPoint; current: InsertPoint };
-  readonly reach: InsertReach;
+  /** The end as the snap placed it, before the behaviors. */
+  readonly aim: InsertPoint;
+  /** Added to the pointer before the end snaps: where a carry left the end from the pointer, so resizing resumes
+   *  from the carried end. */
+  readonly offset: InsertPoint;
+  /** The snap's landings for the shaped start and end (`InsertEnds.landings`). */
+  readonly landings: { readonly start?: unknown; readonly end?: unknown };
+  /** The point that picks the container (`InsertEnds.site`). */
+  readonly site: InsertPoint;
+  /** The start before `onMove` shaped it: snapped, with the `onStart` shift, carried. */
+  readonly origin: InsertPoint;
+  /** The start as pressed and carried, unsnapped. */
+  readonly rawStart: InsertPoint;
+  /** The keys the start last snapped under. */
+  readonly startMods: SnapMods;
+  /** How far carries have moved the shape in all, which an explicit `center` param moves by too. */
+  readonly carried: InsertPoint;
+  readonly inputs: InsertFrameInputs;
 }
 
-/** Where a frame's snapped end sat from its unshaped start, for a carry to keep. */
-export interface InsertReach {
-  /** The end the behaviors were handed. */
-  readonly proposed: InsertPoint;
-  /** The end snapped about the start they left. */
-  readonly turned: InsertPoint;
+/** What a frame was shaped with beside the pointer and the keys: the container it lands in, the user's turn, and
+ *  the params resolved. A release whose inputs differ from its last frame's is shaped again. */
+export function frameInputs(session: Pick<InsertSession, 'opts' | 'place'>, userRotation: number): InsertFrameInputs {
+  return { parent: session.place.parent(), userRotation, params: paramsKey(resolveParams(session.opts?.params)) };
+}
+
+/** Whether two frames' inputs would shape the same frame. */
+export function sameInputs(a: InsertFrameInputs, b: InsertFrameInputs): boolean {
+  return a.parent === b.parent && a.userRotation === b.userRotation && a.params !== null && a.params === b.params;
+}
+
+/** The resolved params as a key two resolutions compare by; `null` for a value JSON cannot write. */
+function paramsKey(params: unknown): string | null {
+  try {
+    return JSON.stringify(params) ?? '';
+  } catch {
+    return null;
+  }
 }
 
 /** Capture an insert at press. Null with no `insert` dep. Clears the
@@ -129,13 +173,24 @@ export function beginInsert(
     place,
     applyOps: ctx.deps.applyOps,
     selection,
+    plane: readers.plane,
+    descriptor: poseDescriptorOf(ctx.deps.poseDescriptor),
   };
+  const startLanding = snap.landingAt(startPoint);
   const frame: InsertFrame = {
     pointer: { x: ctx.world.x, y: ctx.world.y },
     points: ctx.drag?.points ?? null,
     altHeld: ctx.modifiers.alt,
     shaped: { start: startPoint, current: startPoint },
-    reach: { proposed: { x: 0, y: 0 }, turned: { x: 0, y: 0 } },
+    aim: startPoint,
+    offset: { x: 0, y: 0 },
+    landings: startLanding !== undefined ? { start: startLanding } : {},
+    site: { ...place.site },
+    origin: startPoint,
+    rawStart: { x: ctx.world.x, y: ctx.world.y },
+    startMods: snapMods(ctx),
+    carried: { x: 0, y: 0 },
+    inputs: frameInputs(session, 0),
   };
   return { session, readers, frame };
 }
@@ -149,9 +204,11 @@ function pressStart(
 ) {
   const scene = ctx.deps.scene;
   const { insertInto, canDropInto } = ctx.deps;
+  // The press's view maps the world the drag is measured in into each layer's, so a page on another plane is found where it shows.
+  const planeOf = viewPlaneOf(ctx.deps.view);
   const place: InsertPlace = {
     site: { x: ctx.world.x, y: ctx.world.y },
-    parent: () => (scene ? insertSite(scene, { at: place.site, into: insertInto?.get(), canDropInto }).parent : null),
+    parent: () => (scene ? insertSite(scene, { at: place.site, into: insertInto?.get(), canDropInto, ...(planeOf ? { planeOf } : {}) }).parent : null),
   };
   const constrain = () => (insertKind(resolveParams(opts?.params)) === 'line' ? { step: SNAP_ANGLE_STEP } : undefined);
   const snap = createSpanSnap(ctx.deps.snap, constrain, () => {
@@ -186,4 +243,10 @@ function pressStart(
     snap.close();
     throw err;
   }
+}
+
+/** A view's `planeOf` (`ViewApi.planeOf`), bound, or null for a view with none. */
+export function viewPlaneOf(view: unknown): LayerPlaneOf | null {
+  const v = view as { planeOf?: LayerPlaneOf } | undefined;
+  return v?.planeOf ? (layer) => v.planeOf!(layer) : null;
 }

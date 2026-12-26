@@ -19,21 +19,21 @@ function wire(into: () => string | null) {
     return null;
   }
   render(<DepRegistryProvider><Wire /></DepRegistryProvider>);
-  const dep = (reg.get as (n: string) => { build: (b: unknown, e: unknown) => { ops: Op[] } | null })('insert');
-  const nodeOf = () => {
-    const built = dep.build({ x: 5, y: 5, width: 10, height: 10 }, { kind: 'rect' });
-    return (built!.ops[0].args as { node: { parent?: string | null; layer: string } }).node;
+  const dep = (reg.get as (n: string) => { build: (b: unknown, e: unknown, ends?: unknown) => { ops: Op[] } | null })('insert');
+  const nodeOf = (ends?: unknown) => {
+    const built = dep.build({ x: 5, y: 5, width: 10, height: 10 }, { kind: 'rect' }, ends);
+    return built && (built.ops[0].args as { node: { parent?: string | null; layer: string } }).node;
   };
-  return { group, leaf, nodeOf };
+  return { scene, group, leaf, nodeOf };
 }
 
 describe('useInsertDepSource: the insertInto dep', () => {
   it('puts the new node in the container it names, on that container\'s layer', () => {
     let target: string | null = null;
     const { group, nodeOf } = wire(() => target);
-    expect(nodeOf().parent ?? null).toBeNull();
+    expect(nodeOf()!.parent ?? null).toBeNull();
     target = group;
-    const node = nodeOf();
+    const node = nodeOf()!;
     expect(node.parent).toBe(group);
     expect(node.layer).toBe('front');
   });
@@ -41,8 +41,41 @@ describe('useInsertDepSource: the insertInto dep', () => {
   it('inserts at the top of the tree when the id names no container', () => {
     let target: string | null = 'gone';
     const { leaf, nodeOf } = wire(() => target);
-    expect(nodeOf().parent ?? null).toBeNull();
+    expect(nodeOf()!.parent ?? null).toBeNull();
     target = leaf;
-    expect(nodeOf().parent ?? null).toBeNull();
+    expect(nodeOf()!.parent ?? null).toBeNull();
+  });
+
+  it('lands in the container the ends pin in place of the one insertInto names, and declines a gone one', () => {
+    const { scene, group, nodeOf } = wire(() => null);
+    const ends = { start: { x: 5, y: 5 }, end: { x: 15, y: 15 } };
+    expect(nodeOf({ ...ends, parent: group })!.parent).toBe(group);
+    scene.remove(group as never);
+    expect(nodeOf({ ...ends, parent: group })).toBeNull();
+  });
+});
+
+describe('useInsertDepSource: an insert drawn in one parallax plane, landing on a layer of another', () => {
+  it('stores the shape in the plane of the layer it lands on', () => {
+    const scene = createScene<unknown, 'far' | 'main', RectPose>({
+      systemLayers: [{ id: 'far', parallax: { pan: 1, zoom: 0 } }, { id: 'main' }],
+    });
+    const group = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} });
+    let reg!: DepRegistry;
+    function Wire() {
+      // The camera at scale 2 sees the far plane, which does not zoom, at scale 1: its world is the camera's doubled.
+      useDepSource('view', () => ({ get: () => ({ x: 0, y: 0, scale: { x: 2, y: 2 } }) }) as never);
+      useDepSource('insertInto', () => ({ get: () => group }));
+      useInsertDepSource(scene as never, { applyOps: () => {} });
+      reg = useDepRegistry();
+      return null;
+    }
+    render(<DepRegistryProvider><Wire /></DepRegistryProvider>);
+    const dep = (reg.get as (n: string) => { build: (b: unknown, e: unknown, ends?: unknown) => { ops: Op[] } | null })('insert');
+    const plane = { scale: { x: 2, y: 2 }, offset: { x: 0, y: 0 } };
+    const built = dep.build({ x: 40, y: 40, width: 40, height: 20 }, { kind: 'rect' }, { start: { x: 40, y: 40 }, end: { x: 80, y: 60 }, plane });
+    const node = (built!.ops[0].args as { node: { parent?: string | null; pose: RectPose } }).node;
+    expect(node.parent).toBe(group);
+    expect(node.pose).toEqual({ x: 20, y: 20, width: 20, height: 10 });
   });
 });

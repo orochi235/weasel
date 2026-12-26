@@ -1,6 +1,7 @@
 import type { NodeId } from 'core/scene/types';
 import type { CanDropIntoDep } from 'interactions/actions/layoutDeps';
-import { insertParent } from 'canvas/deps/insertParent';
+import { insertParent, type LayerPlaneOf } from 'canvas/deps/insertParent';
+import { admitsChild } from 'interactions/actions/admitsChild';
 import { composesFrames } from 'core/scene/composeFrame';
 import { scenePoseFrame } from 'interactions/actions/poseFrame';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
@@ -16,6 +17,9 @@ export interface InsertSite {
   parent: NodeId | null;
   layer: string;
   local: (world: unknown) => unknown;
+  /** Set when {@link InsertSiteOptions.parent} named a container that is gone or no longer admits the insert:
+   *  nothing should land, rather than land somewhere else. */
+  refused?: true;
 }
 
 /**
@@ -59,19 +63,30 @@ export interface InsertSiteOptions {
   canDropInto?: CanDropIntoDep;
   /** What measures the node to keep part of it on its page. Default `AUTO_POSE_DESCRIPTOR`, as `placeOnPages`'. */
   descriptor?: PoseDescriptor<unknown>;
+  /** A container already chosen (`InsertEnds.parent`, `null` for the top of the tree), used in place of picking
+   *  one from `into` and `at`. It is still asked whether it exists and admits the insert; one that does not
+   *  answers a site marked `refused`. */
+  parent?: string | null;
+  /** Maps the world `at` is in into each layer's (`ViewApi.planeOf`), so a page on a parallax layer is tested
+   *  where it sits seen from there. Absent, `at` and every page share one world. */
+  planeOf?: LayerPlaneOf;
 }
 
 /**
  * Where an insert lands ({@link siteIn}): the container `into` names, when it
  * admits the insert; else, in a paged scene, the page for `at`
  * (`insertParent`); else the top of the tree. A node landing on a page, or in
- * a container on one, with the pasteboard off is moved so part of it is on the page.
+ * a container on one, with the pasteboard off is moved so part of it is on the page. With `parent`, that
+ * container, unless it is gone or refuses the insert, which answers a site marked `refused`.
  */
 export function insertSite(
   sc: AnyScene,
-  { at, into, canDropInto, descriptor = AUTO_POSE_DESCRIPTOR }: InsertSiteOptions = {},
+  { at, into, canDropInto, descriptor = AUTO_POSE_DESCRIPTOR, parent: pinned, planeOf }: InsertSiteOptions = {},
 ): InsertSite {
-  const site = siteIn(sc, insertParent(sc, into, canDropInto, at));
+  if (pinned != null && (sc.get(pinned as NodeId) === undefined || !admitsChild(sc, pinned as NodeId, [], canDropInto))) {
+    return { ...siteIn(sc, null), refused: true };
+  }
+  const site = siteIn(sc, pinned === undefined ? insertParent(sc, into, canDropInto, at, planeOf) : (pinned as NodeId | null));
   // The parent's page, or the page of the nearest ancestor that is one: a group on a page is on it.
   const pageId = site.parent === null || pasteboardOn(sc) ? null : pageIdOf(sc, site.parent);
   const page = pageId === null ? null : placedPage(sc, pageId);

@@ -41,8 +41,8 @@ const event: fc.Arbitrary<InputEvent> = fc.tuple(modifiers, fc.integer({ min: 0,
         kind: 'hover', x: 0, y: 0, ...m, ...(from ? { from } : {}),
         ...(n & 1 ? { off: true, ...(n & 2 ? { crossed: true } : {}) } : n & 2 ? { held: true } : {}),
       };
-      case 13: return { kind: 'multitouch', fingers: 2 + n, ...(n % 3 === 0 ? {} : { end: pick(['commit', 'cancel'] as const) }), ...m };
-      case 14: return { kind: 'multitouchtap', fingers: 2 + n, ...m };
+      case 13: return { kind: 'multitouch', fingers: pick([2, 3, 5, 10, 11, 40]), ...(n % 3 === 0 ? {} : { end: pick(['commit', 'cancel'] as const) }), ...m };
+      case 14: return { kind: 'multitouchtap', fingers: pick([2, 3, 5, 10, 11, 40]), ...m };
       case 15: return { kind: 'drop', items: its, ...m };
       case 16: return { kind: 'carry', stage: pick(['enter', 'move', 'drop', 'leave'] as const), type, value: null, x: 0, y: 0, clientX: 0, clientY: 0, ...m };
       default: return { kind: 'paste', items: its, ...m };
@@ -57,7 +57,8 @@ function untargetedSpecs(e: InputEvent): GestureSpec[] {
     const args = !d.arg ? [undefined]
       : isKeyGesture(d.name) ? [keyArg]
         : d.arg.values === 'free' ? ['*']
-          : [...d.arg.values, ...('fingers' in e ? [String(e.fingers)] : [])];
+          : d.arg.values === 'count' ? ['2', ...('fingers' in e ? [String(e.fingers)] : [])]
+            : [...d.arg.values];
     for (const arg of args) {
       for (const held of d.name === 'hover' ? ['', ' ?held', ' +held'] : ['']) {
         const route = `[*:*] ${d.name}${arg === undefined ? '' : `(${arg})`} ?mod ?shift ?alt ?ctrl ?meta${held}`;

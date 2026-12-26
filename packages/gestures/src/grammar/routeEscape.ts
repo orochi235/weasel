@@ -22,10 +22,11 @@ function isTargetEscape(c: string | undefined): boolean {
   return c !== undefined && (c === '\\' || TARGET_DELIMITER.test(c));
 }
 
-/** The index of the unescaped `"` closing the quoted run that opens at `open`, or -1 when none does. */
-function quoteEnd(text: string, open: number): number {
+/** The index of the `"` closing the quoted run that opens at `open`, or -1 when none does. With `escapes` set, a
+ *  backslash before an escapable character takes it out of play; without, a backslash is itself. */
+function quoteEnd(text: string, open: number, escapes: boolean): number {
   for (let i = open + 1; i < text.length; i++) {
-    if (text[i] === '\\' && MIME_ESCAPES.has(text[i + 1]!)) { i++; continue; }
+    if (escapes && text[i] === '\\' && MIME_ESCAPES.has(text[i + 1]!)) { i++; continue; }
     if (text[i] === '"') return i;
   }
   return -1;
@@ -38,29 +39,33 @@ function quoteEnd(text: string, open: number): number {
  *  type `A (B) C`. An empty slot is never valid, so a `)` straight after the `(` closes it only when no later one could:
  *  `keyDown()?shift)` is the `)` key, optional Shift. Returns undefined when no `)` closes it. */
 export function readArgSlot(rest: string, mime: boolean): { end: number; text: string; literal: boolean } | undefined {
-  const escapes = mime ? MIME_ESCAPES : ARG_ESCAPES;
-  const closes = (i: number): boolean => /^\s*(?:[+?=]|$)/.test(rest.slice(i + 1));
+  const escaped = scanArgSlot(rest, mime, true);
+  if (escaped !== undefined) return { end: escaped, text: rest.slice(1, escaped), literal: false };
+  // No escape-aware close: read every backslash as itself, as the grammar did before it had an escape. Only the
+  // backslash changes meaning; a quoted run in a MIME arg stays opaque.
+  const literal = scanArgSlot(rest, mime, false);
+  return literal === undefined ? undefined : { end: literal, text: rest.slice(1, literal), literal: true };
+}
+
+/** The index of the `)` closing the arg slot that opens `rest`, read with or without backslash escapes, or undefined. */
+function scanArgSlot(rest: string, mime: boolean, escapes: boolean): number | undefined {
+  const escapable = mime ? MIME_ESCAPES : ARG_ESCAPES;
+  // What may follow the slot: a target's whole `=>`, a sigil, or the end. A bare `=` is the arg's own.
+  const closes = (i: number): boolean => /^\s*(?:[+?]|=>|$)/.test(rest.slice(i + 1));
   let first = -1;
   for (let i = 1; i < rest.length; i++) {
     const c = rest[i]!;
-    if (c === '\\' && escapes.has(rest[i + 1]!)) { i++; continue; }
+    if (escapes && c === '\\' && escapable.has(rest[i + 1]!)) { i++; continue; }
     if (mime && c === '"') {
-      const q = quoteEnd(rest, i);
+      const q = quoteEnd(rest, i, escapes);
       if (q > 0) { i = q; continue; }
     }
     if (c === ')' && closes(i)) {
-      if (i > 1) return { end: i, text: rest.slice(1, i), literal: false };
+      if (i > 1) return i;
       first = i;
     }
   }
-  if (first > 0) return { end: first, text: rest.slice(1, first), literal: false };
-  // No escape-aware close: read every backslash as itself, as the grammar did before it had an escape.
-  for (let i = rest.indexOf(')'); i >= 0; i = rest.indexOf(')', i + 1)) {
-    if (!closes(i)) continue;
-    if (i > 1 || first < 0) first = i;
-    if (i > 1) break;
-  }
-  return first > 0 ? { end: first, text: rest.slice(1, first), literal: true } : undefined;
+  return first > 0 ? first : undefined;
 }
 
 /** The value of a key or other non-MIME arg slot's source text: `\)` and `\\` unescaped. */
@@ -84,15 +89,23 @@ export function escapeArg(value: string): string {
  * unescaped (`\|`, `\"`, `\)`, `\\`). `text/plain; name="a|b"` is one glob.
  */
 export function decodeMimeList(arg: string): string[] {
+  return splitMimeList(arg, true);
+}
+
+/** A MIME arg's globs, split at each `|` outside a balanced double-quoted run. With `escapes` set, an escaped `|`
+ *  does not split and each glob is unescaped, as {@link decodeMimeList}; without, as an arg slot that closes only with
+ *  its backslashes read as themselves holds one, a backslash is itself. */
+export function splitMimeList(arg: string, escapes: boolean): string[] {
   const globs: string[] = [];
   let cur = '';
   for (let i = 0; i < arg.length; i++) {
     const c = arg[i]!;
-    if (c === '\\' && MIME_ESCAPES.has(arg[i + 1]!)) { cur += arg[++i]; continue; }
+    if (escapes && c === '\\' && MIME_ESCAPES.has(arg[i + 1]!)) { cur += arg[++i]; continue; }
     if (c === '"') {
-      const q = quoteEnd(arg, i);
+      const q = quoteEnd(arg, i, escapes);
       if (q > 0) {
-        cur += decodeQuoted(arg.slice(i, q + 1));
+        const run = arg.slice(i, q + 1);
+        cur += escapes ? decodeQuoted(run) : run;
         i = q;
         continue;
       }

@@ -283,7 +283,8 @@ describe('insertAction — onSettled', () => {
     draw({ onSettled: refused }, () => null);
     expect(verdicts(refused)).toEqual([false]);
     const tooSmall = vi.fn();
-    draw({ onSettled: tooSmall }, minted, 'commit', 0);
+    // The dep judges the extent: a zero-size drag reaches it, and one that declines it inserts nothing.
+    draw({ onSettled: tooSmall }, (bounds) => (bounds.width > 0 && bounds.height > 0 ? minted() : null), 'commit', 0);
     expect(verdicts(tooSmall)).toEqual([false]);
     const aborted = vi.fn();
     draw({ onEnd: () => null, onSettled: aborted }, minted);

@@ -125,4 +125,13 @@ describe('commitOps', () => {
     expect(committed).toBe(true);
     expect(scene.get(leaf)?.pose).toEqual(to);
   });
+
+  it("answers an applyOps hook's false as not committed, and anything else as committed", () => {
+    const { scene, leaf } = fixture();
+    const from = scene.get(leaf)!.pose;
+    const op = () => [createSetPoseOp({ id: leaf, from, to: { ...from, x: 50 } })];
+    expect(commitOps(declaredDeps({ scene, applyOps: () => false }), op(), 'Move')).toBe(false);
+    expect(commitOps(declaredDeps({ scene, applyOps: () => undefined }), op(), 'Move')).toBe(true);
+    expect(commitOps(declaredDeps({ scene, applyOps: () => true }), op(), 'Move')).toBe(true);
+  });
 });

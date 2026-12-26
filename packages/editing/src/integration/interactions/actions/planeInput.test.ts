@@ -143,6 +143,20 @@ describe('editing a node on a parallax plane', () => {
     expect(calls).toEqual([{ x: 20, y: 20, width: 20, height: 40 }]);
   });
 
+  it('asks the insert dep for its layer at the press, and hands the commit the plane it drew in', () => {
+    const scene = makeScene();
+    const asked: unknown[] = [];
+    const planes: unknown[] = [];
+    const insert: InsertDep = {
+      layer: (at) => { asked.push(at); return 'sky'; },
+      commit: (_b, _e, ends) => { planes.push(ends?.plane); return 'n' as NodeId; },
+    };
+    const from = cam(20, 20);
+    drag(insertAction, scene, from, cam(40, 60), { deps: { insert } }, { params: { kind: 'rect' } });
+    expect(asked[0]).toEqual(from);
+    expect(planes).toEqual([{ scale: { x: 2, y: 2 }, offset: { x: -100, y: 0 } }]);
+  });
+
   it('carries an insert preview\'s landing box and copies into the camera\'s world', () => {
     const scene = makeScene();
     const preview: OngoingOverlay = {

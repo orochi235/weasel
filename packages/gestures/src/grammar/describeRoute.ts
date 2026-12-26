@@ -5,6 +5,7 @@ import type { ParsedRoute, PhaseAtom, ParsedModifiers, ModifierKey } from './rou
 import { parseTargetSpec } from '../ui/matchTarget';
 import type { ModSpec, TargetSpec } from '../ui/spec';
 import { modRequirements, type KeyRequirements } from '../ui/match';
+import { isCatchAllGlob, mimeEssence, mimeMatchesGlob } from '../ui/ingestTypes';
 
 const MOD_NAMES: Record<ModifierKey, string> = {
   mod: 'Mod', shift: 'Shift', alt: 'Alt', ctrl: 'Ctrl', meta: 'Meta',
@@ -140,7 +141,9 @@ function hoverClause(parsed: ParsedRoute, target: string): string {
   const on = `moves the pointer${target}${moveHeldClause(parsed.held)}`;
   if (parsed.arg !== '*') return on;
   if (parsed.target === undefined || parsed.target === '*') return `${on}, or ${leftClause(parsed.target)}`;
-  return `moves the pointer onto or off ${targetNoun(parsed.target)}${leaveHeldClause(parsed.held, parsed.target)}`;
+  // A move anywhere on the target takes the move arm, not only one crossing onto it.
+  if (parsed.held === 'optional') return `moves the pointer on or off ${targetNoun(parsed.target)}${moveHeldClause(parsed.held)}`;
+  return `${on}, or off it${leaveHeldClause(parsed.held, parsed.target)}`;
 }
 
 function phaseAtomParts({ channel, phase }: PhaseAtom): RouteDescriptionPart[] {
@@ -174,9 +177,19 @@ function targetClause(target: string | undefined, hasTarget: boolean): string {
   return ` on ${targetNoun(target)}`;
 }
 
-/** A MIME list arg as prose: its globs unescaped, one or another. */
+/** A MIME list arg as prose, naming what the matcher accepts: each glob's essence, its parameters dropped (in the
+ *  glob's own case, which the matcher ignores), one or another, leaving out a glob another one covers. A list holding a
+ *  catch-all is `undefined`, any content. */
 function mimeNoun(arg: string | undefined): string | undefined {
-  return arg === undefined ? undefined : joinOr(decodeMimeList(arg));
+  if (arg === undefined) return undefined;
+  const globs = decodeMimeList(arg);
+  if (globs.some(isCatchAllGlob)) return undefined;
+  const kept: string[] = [];
+  for (const glob of globs) {
+    const essence = glob.split(';', 1)[0]!.trim();
+    if (!kept.some((k) => mimeEssence(k) === mimeEssence(essence))) kept.push(essence);
+  }
+  return joinOr(kept.filter((g) => !kept.some((h) => h !== g && mimeMatchesGlob(g, h) && !mimeMatchesGlob(h, g))));
 }
 
 function joinOr(parts: readonly string[]): string {
@@ -184,9 +197,12 @@ function joinOr(parts: readonly string[]): string {
   return `${parts.slice(0, -1).join(', ')}, or ${parts[parts.length - 1]}`;
 }
 
+/** Where a carry is taken, as `matchArrival` takes one: as it comes over, or over a target as it moves there too, and
+ *  on release if nothing took it sooner. */
 function carryOnto(target: string | undefined): string {
-  if (target === undefined || target === '*') return 'onto the canvas';
-  return `onto ${targetNoun(target)}`;
+  const release = ', or releases it there if nothing took it sooner';
+  if (target === undefined || target === '*') return `onto the canvas${release}`;
+  return `onto or over ${targetNoun(target)}${release}`;
 }
 
 /** One modifier reads as a compound verb ("Shift-clicks"); more read as a
@@ -229,9 +245,12 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
       return userDoes(required, `touches with ${arg ?? 'multiple'} fingers`);
     case 'multiTouchTap':
       return userDoes(required, `taps with ${arg ?? 'multiple'} fingers`);
-    // A right-click leads, so modifier compounds read; the gesture's other sources follow.
-    case 'contextMenu':
-      return `${userDoes(required, `right-clicks${target}`)}, presses the ContextMenu key, or long-presses where nothing else takes it`;
+    // Every source of the gesture must meet the modifiers and the target, so both attach to the one verb its sources
+    // are the means of.
+    case 'contextMenu': {
+      const lead = required.length > 0 ? `the user holds ${joinAnd(required)} and` : 'the user';
+      return `${lead} opens a context menu${target} by right-clicking, pressing the ContextMenu key, or long-pressing where nothing else takes it`;
+    }
     case 'longPress':
       return userDoes(required, `long-presses${target}`);
     case 'click':

@@ -9,6 +9,7 @@
  */
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { finiteOr } from '@weasel-js/registry';
+import { planeToPlane, rectToPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { OngoingOverlay } from '@weasel-js/routing';
 import { boundsOfPath, regularPolygonPath, starPath, transformPath, type Affine, type Path, type Point, type Rect } from '@weasel-js/geom';
 import { SHAPE_DEFAULTS, shapeCountFor } from 'domains/paths/shapeGenerator';
@@ -68,6 +69,13 @@ export function isInsertPreviewDrawn({ bounds, geometry }: InsertPreviewExtent):
   if (geometry.kind === 'pencil') return geometry.samples.length >= 2;
   if (geometry.kind === 'line') return bounds.width !== 0 || bounds.height !== 0;
   return bounds.width !== 0 && bounds.height !== 0;
+}
+
+/** `e`, measured in `from`'s world, as `to`'s world sees it (`null` being the camera's): an insert carried onto a
+ *  layer of another parallax plane than the one it was drawn in. `e` itself when they are one world. */
+export function insertExtentInPlane(e: InsertPreviewExtent, from: PlaneMap | null, to: PlaneMap | null): InsertPreviewExtent {
+  const m = planeToPlane(from, to);
+  return m === null ? e : fitted(e, rectToPlane(m, e.bounds));
 }
 
 /** `e` scaled and moved so its extent is `to`. An axis it has no extent on only moves. */

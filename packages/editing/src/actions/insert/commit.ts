@@ -1,9 +1,9 @@
 import type { DragSample } from '@weasel-js/routing';
 import { resolveParams } from '@weasel-js/routing';
 import { defaultCommitAdapter, operandMethods } from '@weasel-js/core/engine';
-import { commitRunOps, type Op, readRunLifecycle, reduceBehaviorEnd, runBehaviorSettled } from '@weasel-js/core';
+import { commitRunOps, type NodeId, type Op, readRunLifecycle, reduceBehaviorEnd, runBehaviorSettled } from '@weasel-js/core';
 import { clearedSelection, restoreSelection, type InsertFrame, type InsertSession } from './session';
-import { insertShape, isCommittableExtent } from './shape';
+import { insertShape } from './shape';
 import * as ops from '@weasel-js/core/ops';
 
 /** Close the insert: put the selection the draw cleared back unless it
@@ -24,15 +24,23 @@ export function closeInsert(
   }
 }
 
+/** How {@link commitInsert} commits, beyond the frame. */
+export interface InsertCommitOptions {
+  /** Runs as the behaviors hear `onEnd`. */
+  told?: () => void;
+  /** The container to land in, already chosen (`InsertEnds.parent`): a replay pins the one the commit landed in. */
+  parent?: NodeId | null;
+}
+
 /** Commit the insert. Returns whether it committed: a behavior's ops reached
  *  the scene, or the `insert` dep minted a node. `points` is the pointer
- *  trail as the release left it; `told` runs as the behaviors hear `onEnd`. */
+ *  trail as the release left it. */
 export function commitInsert(
   session: InsertSession,
-  frame: Pick<InsertFrame, 'shaped' | 'altHeld'>,
+  frame: Pick<InsertFrame, 'shaped' | 'altHeld'> & Partial<Pick<InsertFrame, 'carried' | 'landings' | 'site'>>,
   points: ReadonlyArray<DragSample> | null,
   userRotation: number,
-  told?: () => void,
+  { told, parent }: InsertCommitOptions = {},
 ): boolean {
   // Resolve params at commit time so thunked params (polygon
   // `sides` adjusted mid-drag, etc.) see the latest tool state.
@@ -45,14 +53,20 @@ export function commitInsert(
     const r = reduceBehaviorEnd(session.behaviors, session.gestureCtx);
     if (r === null) return false;
     // An empty claim lands nothing, so the press's selection clear is put back rather than lost unrecorded.
-    if (r !== undefined) return r.length > 0 && commitBehaviorOps(session, resolved, [...selectionOps(session), ...r]);
+    if (r !== undefined) {
+      if (r.length === 0) return false;
+      // The selection op leads the batch, so it carries the name the behavior's own ops give the entry.
+      const label = readRunLifecycle(resolved, 'Insert', session.behaviors).labelFor(r);
+      return commitBehaviorOps(session, resolved, [...selectionOps(session, label), ...r]);
+    }
   }
 
-  const { bounds, extras, ends } = insertShape(resolved, frame, points, userRotation, session.snap.landingAt, session.place.site);
-  // Sub-threshold drag — no insert.
-  if (!isCommittableExtent(bounds, extras)) return false;
+  // The dep judges whether the shape is worth a node: a 3D host sizes its own footprint from the ends.
+  const { bounds, extras, ends } = insertShape(resolved, frame, points, userRotation, frame.site ?? session.place.site);
 
-  const id = session.dep.commit(bounds, extras, ends, clearedSelection(session.priorSelection));
+  const plane = session.plane();
+  const pinned = { ...ends, ...(plane ? { plane } : {}), ...(parent === undefined ? {} : { parent }) };
+  const id = session.dep.commit(bounds, extras, pinned, clearedSelection(session.priorSelection));
   return id !== null;
 }
 
@@ -71,16 +85,13 @@ function commitBehaviorOps(session: InsertSession, resolved: Record<string, unkn
       batch,
     );
   }
-  if (session.applyOps) {
-    session.applyOps(batch, lifecycle.labelFor(batch));
-    return true;
-  }
+  if (session.applyOps) return session.applyOps(batch, lifecycle.labelFor(batch)) !== false;
   console.warn('[weasel] insert: a behavior answered the release with ops, but the canvas has neither a scene nor applyOps to take them; nothing was inserted.');
   return false;
 }
 
 /** The press's selection clear, as ops for a behavior's batch. */
-function selectionOps(session: Pick<InsertSession, 'priorSelection'>) {
+function selectionOps(session: Pick<InsertSession, 'priorSelection'>, label: string) {
   const prior = session.priorSelection;
-  return prior.length > 0 ? [ops.setSelection({ from: prior, to: [], label: 'Insert' })] : [];
+  return prior.length > 0 ? [ops.setSelection({ from: prior, to: [], label })] : [];
 }

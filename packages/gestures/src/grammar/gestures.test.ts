@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GESTURE_DESCRIPTORS, getGestureDescriptor, type GestureName } from './gestures';
+import { GESTURE_DESCRIPTORS, acceptsArgValue, getGestureDescriptor, type GestureName } from './gestures';
 
 describe('GESTURE_DESCRIPTORS', () => {
   it('declares every gesture name exactly once', () => {
@@ -42,11 +42,19 @@ describe('GESTURE_DESCRIPTORS', () => {
     expect(d.arg).toBeUndefined();
   });
 
-  it('multiTouchTap has no target and an enumerated fingers arg', () => {
-    const d = getGestureDescriptor('multiTouchTap');
-    expect(d.hasTarget).toBe(false);
-    expect(d.arg?.name).toBe('fingers');
-    expect(d.arg?.values).toEqual(['2', '3', '4', '5', '6', '7', '8', '9', '10']);
+  it('multiTouch and multiTouchTap have no target and a fingers arg of any count of 2 or more', () => {
+    for (const name of ['multiTouch', 'multiTouchTap'] as const) {
+      const d = getGestureDescriptor(name);
+      expect(d.hasTarget).toBe(false);
+      expect(d.arg?.name).toBe('fingers');
+      expect(d.arg?.values).toBe('count');
+    }
+  });
+
+  it('a count arg takes a canonical whole number of 2 or more, and nothing else', () => {
+    const arg = getGestureDescriptor('multiTouch').arg!;
+    for (const v of ['2', '10', '11', '40']) expect(acceptsArgValue(arg, v), v).toBe(true);
+    for (const v of ['0', '1', '02', '+3', '-2', '2.0', '2e1', ' 3', '3 ', '', 'two']) expect(acceptsArgValue(arg, v), v).toBe(false);
   });
 
   it('drag has a target slot and a button arg defaulting to primary', () => {

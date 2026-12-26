@@ -46,10 +46,11 @@ export type ClaimableGesture =
 export interface GestureArgSpec {
   /** Display name for the arg in inspector chips (`direction`, `key`, `fingers`). */
   name: string;
-  /** Acceptable values. `'free'` means any string (e.g. key names). */
-  values: readonly string[] | 'free';
-  /** Value an omitted arg slot takes. Must be in `values` unless
-   *  `values === 'free'`. Omit it to make an omitted slot mean the `'*'`
+  /** Acceptable values: a list, `'free'` for any string (e.g. key names), or `'count'` for a whole number of 2 or more
+   *  written in canonical decimal (`2`, `11`; no sign, leading zero, or fraction), as a finger count is. The `'*'`
+   *  wildcard is accepted whatever this says. */
+  values: readonly string[] | 'free' | 'count';
+  /** Value an omitted arg slot takes. Must be one `values` accepts. Omit it to make an omitted slot mean the `'*'`
    *  wildcard — match every value. */
   default?: string;
 }
@@ -65,8 +66,6 @@ export interface GestureDescriptor {
   arg?: GestureArgSpec;
 }
 
-/** The finger counts a multi-touch route names: two hands' worth, as many as a touch screen reports. */
-const FINGER_COUNTS: readonly string[] = ['2', '3', '4', '5', '6', '7', '8', '9', '10'];
 
 /** The gesture taxonomy: one descriptor per gesture the grammar recognizes.
  *  Adding a gesture here is what makes it parseable, matchable and
@@ -84,8 +83,8 @@ export const GESTURE_DESCRIPTORS: readonly GestureDescriptor[] = [
   { name: 'keyHeld',       hasTarget: false, arg: { name: 'key',       values: 'free' } },
   { name: 'contextMenu',   hasTarget: true  },
   { name: 'longPress',     hasTarget: true  },
-  { name: 'multiTouch',    hasTarget: false, arg: { name: 'fingers',   values: FINGER_COUNTS } },
-  { name: 'multiTouchTap', hasTarget: false, arg: { name: 'fingers',   values: FINGER_COUNTS } },
+  { name: 'multiTouch',    hasTarget: false, arg: { name: 'fingers',   values: 'count' } },
+  { name: 'multiTouchTap', hasTarget: false, arg: { name: 'fingers',   values: 'count' } },
   // The arg is the MIME-glob filter. No default: a spec with no `types`
   // matches any payload, which is what an omitted arg slot means for a
   // `'free'` arg.
@@ -104,6 +103,20 @@ export function getGestureDescriptor(name: GestureName): GestureDescriptor {
   const d = BY_NAME.get(name);
   if (!d) throw new Error(`unknown gesture: ${name}`);
   return d;
+}
+
+/** Whether `value` is one `arg` accepts in a route's arg slot, the `'*'` wildcard aside. */
+export function acceptsArgValue(arg: GestureArgSpec, value: string): boolean {
+  if (arg.values === 'free') return true;
+  if (arg.values === 'count') return /^[1-9]\d*$/.test(value) && value !== '1';
+  return arg.values.includes(value);
+}
+
+/** What a gesture's arg accepts, as an error or a chip writes it: `up|down|*`, `any string`, `a count of 2 or more`. */
+export function argValuesText(arg: GestureArgSpec): string {
+  if (arg.values === 'free') return 'any string';
+  if (arg.values === 'count') return 'a count of 2 or more';
+  return arg.values.join('|');
 }
 
 /** Whether a gesture's arg is a key route: `keyDown`, `keyUp`, or `keyHeld`. */

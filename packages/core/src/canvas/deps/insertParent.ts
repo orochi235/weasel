@@ -1,18 +1,40 @@
 import type { NodeId } from 'core/scene/types';
 import { isPaged, pageNodeOf, placedPagesOf } from 'core/pages/pageNodes';
 import { pageForPoint } from 'core/pages/pagePlacement';
-import { pageHolding } from 'core/pages/pages';
+import { pageHolding, type PlacedPage } from 'core/pages/pages';
+import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
 import { admitsChild } from '../../interactions/actions/admitsChild';
 import type { CanDropIntoDep } from '../../interactions/actions/layoutDeps';
 import type { AnyScene } from 'core/scene/anyScene';
 
+/** Maps the world a point is in into the world a layer's nodes are stored in (`ViewApi.planeOf`); null when they
+ *  are one world. */
+export type LayerPlaneOf = (layer: string) => PlaneMap | null;
+
+/** Where each page sits in the world `planeOf` maps from: a page on a parallax layer sits in its plane's world. */
+function placedIn(scene: AnyScene, planeOf: LayerPlaneOf | undefined): PlacedPage[] {
+  const placed = placedPagesOf(scene);
+  if (!planeOf) return placed;
+  return placed.map((page) => {
+    const node = pageNodeOf(scene, page.id);
+    const m = node === null ? null : planeOf(scene.get(node)?.layer ?? '');
+    if (m === null) return page;
+    const r = rectFromPlane(m, { x: page.x, y: page.y, width: page.width, height: page.height });
+    return { ...page, x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+}
+
 /** The page (its `Page.id`) new content at `at` goes on: the page for `at` (`pageForPoint`) when it admits
  *  an insert (`admitsChild`), or failing that the nearest page to `at` that does. `null` when none does,
- *  when `pageForPoint` names none, and in a scene without pages. The one rule for insert and paste. */
-export function takingPage(scene: AnyScene, at: { x: number; y: number }, canDropInto?: CanDropIntoDep): string | null {
-  const first = isPaged(scene) ? pageForPoint(scene, at) : null;
+ *  when `pageForPoint` names none, and in a scene without pages. The one rule for insert and paste. With
+ *  `planeOf`, each page is tested where it sits seen from the world `at` is in, carried out of its layer's plane. */
+export function takingPage(
+  scene: AnyScene, at: { x: number; y: number }, canDropInto?: CanDropIntoDep, planeOf?: LayerPlaneOf,
+): string | null {
+  const placed = placedIn(scene, planeOf);
+  const first = isPaged(scene) ? pageForPoint(scene, at, placed) : null;
   const point = { x: at.x, y: at.y, width: 0, height: 0 };
-  let left = placedPagesOf(scene).filter((p) => p.id !== first);
+  let left = placed.filter((p) => p.id !== first);
   for (let page: string | null | undefined = first; page != null; ) {
     const node = pageNodeOf(scene, page);
     if (node !== null && admitsChild(scene, node, [], canDropInto)) return page;
@@ -30,11 +52,12 @@ export function insertParent(
   into: string | null | undefined,
   canDropInto?: CanDropIntoDep,
   at?: { x: number; y: number },
+  planeOf?: LayerPlaneOf,
 ): NodeId | null {
   if (!scene) return null;
   if (into != null && scene.get(into as NodeId) !== undefined && admitsChild(scene, into as NodeId, [], canDropInto)) {
     return into as NodeId;
   }
-  const page = at === undefined ? null : takingPage(scene, at, canDropInto);
+  const page = at === undefined ? null : takingPage(scene, at, canDropInto, planeOf);
   return page === null ? null : pageNodeOf(scene, page);
 }
