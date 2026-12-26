@@ -8,16 +8,48 @@ const SAMPLES = 256;
 
 const dot = (a: Point, b: Point): number => a.x * b.x + a.y * b.y;
 
+/** A break the walk restarts at: it compares up to `before` and carries on from `after`. */
+interface WalkBreak {
+  readonly before: TrackStation;
+  readonly after: TrackStation;
+}
+
+/**
+ * Visits each step between consecutive `fractions` of `shape`, ascending, the stations either side of each: at a
+ * fraction in `breaks` a step ends at its `before` and the next starts from its `after`, so no step crosses one.
+ */
+function walk(
+  shape: TrackShape,
+  fractions: readonly number[],
+  breaks: ReadonlyMap<number, WalkBreak>,
+  visit: (prev: TrackStation, next: TrackStation, f: number) => boolean | void,
+): boolean {
+  const first = breaks.get(fractions[0]!);
+  let prev = first?.after ?? shape.at(fractions[0]!);
+  for (const f of fractions.slice(1)) {
+    const at = breaks.get(f);
+    const next = at?.before ?? shape.at(f);
+    if (visit(prev, next, f) === false) return false;
+    prev = at?.after ?? next;
+  }
+  return true;
+}
+
+/** `n + 1` even fractions over `lo..hi`, with each of `extra` inside it, ascending and without repeats. */
+function samplesWith(lo: number, hi: number, n: number, extra: Iterable<number>): number[] {
+  const even = Array.from({ length: n + 1 }, (_, i) => lerp(lo, hi, i / n));
+  return [...new Set([...even, ...[...extra].filter((f) => lo <= f && f <= hi)])].sort((a, b) => a - b);
+}
+
 /** Which way `shape` bends, against its own normal: 1 toward it, -1 away from it, 0 straight. A shape that bends both
- *  ways answers for the way it turns more in all. An arc and an ellipse bend away from their normal. */
+ *  ways answers for the way it turns more in all. An arc and an ellipse bend away from their normal. A corner within a
+ *  stroke is a bend; the turn across a pen lift is not. */
 export function bendSide(shape: TrackShape): -1 | 0 | 1 {
   let turn = 0;
-  let prev = shape.at(0);
-  for (let i = 1; i <= SAMPLES; i++) {
-    const next = shape.at(i / SAMPLES);
+  const lifts = new Map(shape.lifts?.map((lift) => [lift.f, lift]));
+  walk(shape, samplesWith(0, 1, SAMPLES, lifts.keys()), lifts, (prev, next) => {
     turn += dot({ x: next.tangent.x - prev.tangent.x, y: next.tangent.y - prev.tangent.y }, prev.normal);
-    prev = next;
-  }
+  });
   return Math.abs(turn) < 1e-9 ? 0 : turn > 0 ? 1 : -1;
 }
 
@@ -31,20 +63,18 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
   if (shift === 0) return shape;
   const moved = (s: TrackStation): TrackStation => ({ ...s, point: { x: s.point.x + shift * s.normal.x, y: s.point.y + shift * s.normal.y } });
   const baseLifts = new Map(shape.lifts?.map((lift) => [lift.f, lift]));
-  const fractions = [...new Set([...Array.from({ length: SAMPLES + 1 }, (_, i) => i / SAMPLES), ...baseLifts.keys()])]
-    .sort((a, b) => a - b);
+  const fractions = samplesWith(0, 1, SAMPLES, baseLifts.keys());
   const last = fractions.length - 1;
   const table = [0];
-  let prev = moved(shape.at(0));
-  for (const f of fractions.slice(1)) {
-    const lift = baseLifts.get(f);
-    const next = moved(lift?.before ?? shape.at(f));
+  const regular = walk(shape, fractions, baseLifts, (a, b) => {
+    const prev = moved(a);
+    const next = moved(b);
     const step = { x: next.point.x - prev.point.x, y: next.point.y - prev.point.y };
     const tangent = { x: prev.tangent.x + next.tangent.x, y: prev.tangent.y + next.tangent.y };
-    if (shape.length > 0 && dot(step, tangent) <= 0) return null;
+    if (shape.length > 0 && dot(step, tangent) <= 0) return false;
     table.push(table.at(-1)! + Math.hypot(step.x, step.y));
-    prev = lift ? moved(lift.after) : next;
-  }
+  });
+  if (!regular) return null;
   const length = table[last]!;
   const startRatio = table[1]! > 0 ? fractions[1]! / table[1]! : 1 / shape.length;
   const endRatio = table[last]! > table[last - 1]! ? (1 - fractions[last - 1]!) / (table[last]! - table[last - 1]!) : 1 / shape.length;

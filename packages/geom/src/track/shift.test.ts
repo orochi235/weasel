@@ -22,6 +22,15 @@ describe('bendSide', () => {
   test('a line does not bend', () => {
     expect(bendSide(lineShape({ x: 0, y: 0 }, { x: 100, y: 0 }))).toBe(0);
   });
+  test('the turn across a pen lift is no bend', () => {
+    expect(bendSide(pathShape(pathFromD('M0 0 H100 M200 0 V100'))!)).toBe(0);
+    // The shallow curve bends away from its normal; the lift to the upward stroke would outweigh it.
+    expect(bendSide(pathShape(pathFromD('M0 0 Q50 -10 100 0 M200 0 V-100'))!)).toBe(-1);
+  });
+  test('a corner within a stroke is a bend', () => {
+    // Right, then down: away from the normal, which is up the screen and then to the right.
+    expect(bendSide(pathShape(pathFromD('M0 0 H100 V100'))!)).toBe(-1);
+  });
 });
 
 describe('shiftTrack', () => {
