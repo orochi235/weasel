@@ -55,7 +55,7 @@ export function storeResets({ source, current, version, writes, batch, warnIfClo
 
   /** What a reset at `at` reaches of the leaf at each path; nothing of one that is auto. */
   const reachAt = (now: Snapshot, at: PrefSelection, cascade = false): ReachOf => {
-    const under = resolveSelection(source, now.held, at);
+    const under = resolveSelection(source, now.selectorsHeld, at);
     return (path) => {
       const reach = now.auto.has(path) ? undefined : scopeReachOf(source, leaves.get(path)!, under, at);
       return reach && { ...reach, cascade };
@@ -152,7 +152,7 @@ function snapshotWith(source: SnapshotSource, now: Snapshot, path: string, leaf:
   else unset.delete(path);
   if (left.unset && prefStartsAuto(leaf)) auto.add(path);
   else auto.delete(path);
-  return { ...now, held, unset, auto, selection: resolveSelection(source, held), underAt: new Map() };
+  return { ...now, held, selectorsHeld: held, unset, auto, selection: resolveSelection(source, held), underAt: new Map() };
 }
 
 /** The leaf paths at or under `path`; every one with no path, or the root's, `''`. */

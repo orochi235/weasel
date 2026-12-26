@@ -2,12 +2,12 @@
 // selectors name where the pref is scoped.
 
 import { setOwn } from '@weasel-js/registry';
-import type { OwnedRecordCache } from '@weasel-js/storage';
 import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
 import { dropUnlisted, mapScopeValues, PREF_NO_MEMBER, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
 import { resetScope } from './scopeReset';
 import { holdersOf, knownSelectorsOf, scopeReachOf } from './snapshot';
 import { prefStartsAuto } from './autoReset';
+import type { StoreCache } from './layers';
 import { canPinEmpty, leafRecordOf } from './leafRecord';
 import { emptyRecord, stampRecord } from './stamp';
 
@@ -53,7 +53,7 @@ const dropCleared = (held: unknown, overrides?: ReturnType<typeof prefOverridesL
 /** What the writes of a store are made over. */
 export interface PrefWritesSource {
   leaves: ReadonlyMap<string, PrefLeaf>;
-  cache: OwnedRecordCache;
+  cache: StoreCache;
   /** The options of each leaf a value may be split by. */
   selectors: ReadonlyMap<string, readonly string[]>;
   /** The options of every leaf a stored scope may be split by and still read; `selectors` where absent. */

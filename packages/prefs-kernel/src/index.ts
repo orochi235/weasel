@@ -35,6 +35,7 @@ export {
   flattenPrefValues,
   isPrefLeaf,
   isPrefSection,
+  LOCKS_RECORD,
   nestPrefValues,
   prefHoldsValue,
   prefLeafAt,

@@ -12,7 +12,7 @@
 // By name: a bundler cannot list another package's names through `export *`. `index.test.ts` holds the values to the kernel's.
 export {
   applyPrefConditions, applyPrefEntryConditions, filterPrefSubtree, flattenPrefValues, isPrefCondition,
-  isPrefCoreLeaf, isPrefKindKnown, isPrefLeaf, isPrefLinearUnit, isPrefScope, isPrefSection, mapPrefConditionPaths,
+  isPrefCoreLeaf, isPrefKindKnown, isPrefLeaf, isPrefLinearUnit, isPrefScope, isPrefSection, LOCKS_RECORD, mapPrefConditionPaths,
   nestPrefValues, paramDefault, paramDefaults, PREF_CONDITION_FIELDS, PREF_CORE_KINDS, PREF_ELSE, PREF_ENTRY,
   prefAliasedLeaf, prefAliasName, prefAliasTarget, prefBoundedNumber, prefChildrenOf, prefClampNumber,
   prefConditionHolds, prefConditionInGroup, prefConditionPaths, prefConditionReadsItem, prefDecodedValue,

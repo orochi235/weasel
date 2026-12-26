@@ -4,15 +4,16 @@
 import { compositeKey, getOwn } from '@weasel-js/registry';
 import type { PrefSelection, PrefWeights } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, selectionWeights } from '@weasel-js/prefs-schema/internal';
-import { readSelectorsOf, resolveHeld, resolveSelection, selectionAt, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { readSelectorsOf, resolveHeld, resolveSelection, selectionAt, selectorOption, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
 
 /** The option the enum selector at `path` itself reads under `at`, which resolves to `selection`: where `at` names it at
  *  a group or the shared value, which it is never set to, the one it is at under the rest of `at`. */
 function optionUnder(source: SnapshotSource, now: Snapshot, at: PrefSelection, selection: PrefSelection, path: string): string | undefined {
   const named = getOwn(at, path);
-  if (named === undefined || readSelectorsOf(source).get(path)!.includes(named)) return getOwn(selection, path);
+  if (named === undefined) return selectorOption(source, now, path, selection);
+  if (readSelectorsOf(source).get(path)!.includes(named)) return getOwn(selection, path);
   const others = Object.fromEntries(Object.entries(at).filter(([selector]) => selector !== path));
-  return getOwn(resolveSelection(source, now.held, others), path);
+  return selectorOption(source, now, path, resolveSelection(source, now.selectorsHeld, others));
 }
 
 /** The value of the leaf at `path`: its current one, or the one `read` names. */
@@ -26,7 +27,7 @@ export function readValue(
   const leaf = source.leaves.get(path);
   if (!leaf) return undefined;
   const selectors = readSelectorsOf(source);
-  const selection = read.at ? resolveSelection(source, now.held, read.at) : now.selection;
+  const selection = read.at ? resolveSelection(source, now.selectorsHeld, read.at) : now.selection;
   const option = read.at && getOwn(read.at, path);
   const options = selectors.get(path);
   if (read.at && options && (!read.weights || (option !== undefined && options.includes(option)))) {
@@ -44,7 +45,7 @@ export function valuesAt(source: SnapshotSource, now: Snapshot, at: PrefSelectio
   const key = compositeKey(named.sort(([a], [b]) => (a < b ? -1 : 1)).flat());
   const known = now.underAt.get(key);
   if (known) return known;
-  const selection = resolveSelection(source, now.held, at);
+  const selection = resolveSelection(source, now.selectorsHeld, at);
   const weights = selectionWeights(selection);
   const selectors = readSelectorsOf(source);
   const tree: Record<string, unknown> = {};

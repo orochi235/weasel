@@ -16,6 +16,7 @@ export {
   isPrefLinearUnit,
   isPrefScope,
   isPrefSection,
+  LOCKS_RECORD,
   mapPrefConditionPaths,
   nestPrefValues,
   prefPairRows,
@@ -239,6 +240,7 @@ export type { PrefsMigration } from './migrate';
 export { openPrefs, openPrefsSync, type PrefsOptions } from './open';
 export type { PrefOrigin } from './scopeQueries';
 export type { PrefChange, PrefsStore } from './store';
+export type { PrefLayerInfo } from './layers';
 export { prefLeafInUnitScopes, unitScopedPrefUnit } from './scopedUnit';
 export { pairRuns, type PairRun } from './pair';
 export { PREF_KIND_TRAITS, prefDrawsSeveral, prefIsCompound, type PrefKindTraits } from './kinds';

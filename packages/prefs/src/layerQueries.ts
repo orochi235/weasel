@@ -1,0 +1,143 @@
+// What a store answers about its layers: which one a value came from, which
+// hold one, and what each may do. For a store with one layer too.
+
+import { getOwn, setOwn } from '@weasel-js/registry';
+import { isPrefScope, PREF_ELSE, type PrefChainOf, type PrefOverridesLookup, type PrefSelection } from '@weasel-js/prefs-schema';
+import { prefScopeSupplier } from '@weasel-js/prefs-schema/internal';
+import { FOLD_NOTHING, layerStep } from './foldLayers';
+import type { LayerSnapshots } from './layeredSource';
+import { leafRecordOf } from './leafRecord';
+import { locksIn, type PrefLayerInfo, type StoreLayer } from './layers';
+import { repairedOverridesOf } from './repairedOverrides';
+import { fillOrigin, originOf, overridesBelow, type PrefOrigin, type Read, scopeGivenBy, selectionOf } from './scopeQueries';
+import type { Snapshot, Snapshots, SnapshotSource } from './snapshot';
+
+/** An option a walk ended at, of a selector it met: `PREF_ELSE` for the shared value. */
+type Met = readonly [selector: string, option: string];
+
+/** What asking each layer in turn answers. */
+interface LayersAnswer {
+  /** Which of those asked answered; -1 for the schema, or for nothing at all. */
+  index: number;
+  value: unknown;
+  /** The option each selector met was read at: see `PrefOrigin.at`. */
+  at: Record<string, string>;
+}
+
+/** Of the options several walks ended at for one selector, the one nearest the option asked for. Read there, each walk
+ *  ends where it did. */
+function nearestOf(met: readonly Met[], selection: PrefSelection, chainOf: PrefChainOf | undefined): Record<string, string> {
+  const at: Record<string, string> = {};
+  for (const [by, option] of met) {
+    const held = getOwn(at, by);
+    const chain = held !== undefined && held !== PREF_ELSE && option !== PREF_ELSE && chainOf ? chainOf(by, getOwn(selection, by)!) : undefined;
+    if (held === undefined || held === PREF_ELSE || (chain && chain.indexOf(option) < chain.indexOf(held))) setOwn(at, by, option);
+  }
+  return at;
+}
+
+/** Asks each of `held` in turn, nearest first, for the value under `selection`, and then `schema`, what the schema splits
+ *  the pref into. The plain reading that `foldLayers` makes one value of, keeping who answered. */
+function askLayers(
+  held: readonly unknown[], schema: unknown, selection: PrefSelection, overridesOf: PrefOverridesLookup, chainOf: PrefChainOf | undefined,
+): LayersAnswer {
+  const given: Met[] = [];
+  let last = schema;
+  while (isPrefScope(last)) {
+    const { option, value } = prefScopeSupplier(last, getOwn(selection, last.$by), overridesOf, chainOf);
+    given.push([last.$by, option]);
+    last = value;
+  }
+  const met: Met[] = [];
+  for (const [index, layer] of held.entries()) {
+    const walk: Met[] = [];
+    let value = layer;
+    while (isPrefScope(value)) {
+      const by = value.$by;
+      const step = layerStep(value, getOwn(selection, by), (id) => given.some(([selector, option]) => selector === by && option === id), overridesOf, chainOf);
+      walk.push([by, step.option]);
+      // The schema proposes a value there only on the way it took to come to it.
+      if (step.stoppedBy === 'schema') walk.push(...given.slice(0, given.findIndex(([selector]) => selector === by)));
+      value = step.value;
+    }
+    met.unshift(...walk);
+    if (value !== FOLD_NOTHING) return { index, value, at: nearestOf(met, selection, chainOf) };
+  }
+  return { index: -1, value: last, at: nearestOf([...given, ...met], selection, chainOf) };
+}
+
+type LayerRead = Read & { layer?: string };
+
+/** What a store answers that turns on its layers. */
+export interface LayerQueries {
+  /** The snapshot a read naming `layer` is made from. One the store lacks reads as if none were named, with a warning. */
+  from(layer: string | undefined): Snapshot;
+  origin(path: string, read?: LayerRead): PrefOrigin;
+  overrides(path: string, selector: string, read?: LayerRead): readonly string[];
+  holding(path: string, read?: Read): readonly string[];
+  layers(): readonly PrefLayerInfo[];
+}
+
+/** The {@link LayerQueries} of a store over `source`. `layersNow` answers its layers, nearest first. */
+export function layerQueries(source: SnapshotSource, snapshots: Snapshots | LayerSnapshots, layersNow: () => readonly StoreLayer[]): LayerQueries {
+  const { leaves, cache, chainOf } = source;
+  const several = 'from' in snapshots ? snapshots : undefined;
+  const names = layersNow().map(({ name }) => name);
+  const warned = new Set<string>();
+  const indexOf = (layer: string | undefined): number => {
+    const index = layer === undefined ? 0 : names.indexOf(layer);
+    if (index >= 0) return index;
+    if (!warned.has(layer!)) {
+      warned.add(layer!);
+      console.warn(`[prefs] a read names the layer "${layer}", which the store does not have (${names.join(', ')}); reading them all`);
+    }
+    return 0;
+  };
+  const from = (layer: string | undefined): Snapshot => {
+    const index = indexOf(layer);
+    return several ? several.from(index) : snapshots.current();
+  };
+
+  return {
+    from,
+    origin: (path, read) => {
+      const now = from(read?.layer);
+      const leaf = leaves.get(path);
+      if (!several || !leaf) return originOf(source, now, path, read);
+      const asked = several.asked(path, indexOf(read?.layer));
+      if (now.auto.has(path)) return { ...originOf(source, now, path, read), ...(asked[0] ? { layer: names[asked[0].index]! } : {}) };
+      const values = asked.filter(({ is }) => is === 'value');
+      const { index, value, at } = askLayers(values.map((held) => held.value), scopeGivenBy(source, leaf), selectionOf(source, now, read), repairedOverridesOf(leaf, source.validators), chainOf);
+      fillOrigin(source, path, leaf, read, at);
+      if (index >= 0) return { from: 'value', at, layer: names[values[index]!.index]! };
+      return { from: value === FOLD_NOTHING ? 'default' : 'proposed', at };
+    },
+    overrides: (path, selector, read) => {
+      const now = from(read?.layer);
+      const options = overridesBelow(source, now, path, selector, read);
+      if (!several || options.length === 0) return options;
+      const leaf = leaves.get(path)!;
+      const values = several.asked(path, indexOf(read?.layer)).filter(({ is }) => is === 'value').map(({ value }) => value);
+      const selection = selectionOf(source, now, read);
+      const answers = options.map((option) => ({ option, ...askLayers(values, scopeGivenBy(source, leaf), { ...selection, [selector]: option }, repairedOverridesOf(leaf, source.validators), chainOf) }));
+      const own = answers.filter(({ option, at }) => getOwn(at, selector) === option);
+      return [...own.filter(({ index }) => index >= 0), ...own.filter(({ index }) => index < 0)].map(({ option }) => option);
+    },
+    holding: (path, read) => {
+      const leaf = leaves.get(path);
+      if (!leaf) return [];
+      const now = snapshots.current();
+      const selection = selectionOf(source, now, read);
+      const answers = (value: unknown, schema: unknown): boolean =>
+        askLayers([value], schema, selection, repairedOverridesOf(leaf, source.validators), chainOf).index === 0;
+      if (several) {
+        return several.holdings(path).filter(({ is, value }) => is === 'auto' || (is === 'value' && answers(value, scopeGivenBy(source, leaf)))).map(({ index }) => names[index]!);
+      }
+      const { is } = leafRecordOf(cache, path, leaf);
+      // One layer's record holds what the schema proposes from its first write, so nothing else stops its walk.
+      return is === 'unset' || (is === 'value' && !answers(now.held.get(path), FOLD_NOTHING)) ? [] : [names[0]!];
+    },
+    layers: () => layersNow().map(({ name, label, cache: records, readOnly, canLock }) =>
+      ({ name, label, writable: !readOnly && records.writable, locks: canLock ? locksIn(records) : [] })),
+  };
+}

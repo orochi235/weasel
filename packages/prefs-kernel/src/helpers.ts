@@ -165,6 +165,9 @@ export function visiblePrefSubtree(node: PrefLeaf | PrefGroup, showHidden: boole
  *  Reserved: no top-level schema key may take its name. */
 export const VERSION_RECORD = '$version';
 
+/** The record holding the paths one of a store's layers locks. Reserved as {@link VERSION_RECORD} is. */
+export const LOCKS_RECORD = '$locks';
+
 /** Whether `key` is a canonical array index, which every object enumerates first, in numeric order. */
 const isArrayIndexKey = (key: string): boolean => /^(?:0|[1-9]\d{0,9})$/.test(key) && Number(key) < 2 ** 32 - 1;
 
@@ -181,8 +184,8 @@ export function prefLeaves(schema: PrefGroup): Map<string, PrefLeaf> {
       if (isArrayIndexKey(key)) {
         throw new Error(`[prefs] schema key "${key}" is an integer; object key order cannot place it among its siblings`);
       }
-      if (prefix === '' && key === VERSION_RECORD) {
-        throw new Error(`[prefs] schema key "${VERSION_RECORD}" is reserved`);
+      if (prefix === '' && (key === VERSION_RECORD || key === LOCKS_RECORD)) {
+        throw new Error(`[prefs] schema key "${key}" is reserved`);
       }
       refuseSectionMark(key);
       const path = prefix === '' ? key : `${prefix}.${key}`;

@@ -15,16 +15,20 @@ export interface PrefOrigin {
   from: 'value' | 'proposed' | 'default' | 'auto';
   /** For each selector met on the way, outermost first, the option that supplied the value, or `PREF_ELSE` for the
    *  shared one, as for each of the pref's own selectors its value is not split by. For a selector read with itself in
-   *  `at`, the option named there too. Read with this as `at`, the pref gives the same value. */
+   *  `at`, the option named there too. Read with this as `at`, the pref gives the same value; so in a store of several
+   *  layers, where a nearer layer's walk ended with nothing at an option nearer than the one that supplied the value, it
+   *  is that option. */
   at: PrefSelection;
-  /** The layer that supplied the value, for a store that reads several. */
+  /** The layer that supplied the value, or that marks the pref auto, for a store that reads several. Absent where the
+   *  schema did. */
   layer?: string;
 }
 
-type Read = { at?: PrefSelection };
+export type Read = { at?: PrefSelection };
 
-const selectionOf = (source: SnapshotSource, now: Snapshot, read: Read | undefined): PrefSelection =>
-  read?.at ? resolveSelection(source, now.held, read.at) : now.selection;
+/** The option each selector is read at. */
+export const selectionOf = (source: SnapshotSource, now: Snapshot, read: Read | undefined): PrefSelection =>
+  read?.at ? resolveSelection(source, now.selectorsHeld, read.at) : now.selection;
 
 const givenIn = createPart((source: SnapshotSource) => createPart((leaf: PrefLeaf): unknown => {
   const given = pinnedUnsetHeld(source, leaf);
@@ -37,6 +41,14 @@ export const scopeGivenBy = (source: SnapshotSource, leaf: PrefLeaf): unknown =>
 
 /** The shared value of `held` at the end of a walk that met no more selectors. */
 const sharedOf = (held: unknown): unknown => (isPrefScope(held) ? sharedOf(ownMemberOf(held, held.$by, PREF_ELSE)) : held);
+
+/** Puts in `at`, the options a value came from, what the walk to it does not meet: the shared value of the leaf's own
+ *  selectors, and the option `read` names of the leaf itself. */
+export function fillOrigin(source: SnapshotSource, path: string, leaf: PrefLeaf, read: Read | undefined, at: Record<string, string>): void {
+  for (const by of declaredSelectorsOf(leaf) ?? []) if (!Object.hasOwn(at, by)) setOwn(at, by, PREF_ELSE);
+  const itself = read?.at && getOwn(selectionAt(readSelectorsOf(source), {}, read.at, source.admitted, source.groups), path);
+  if (itself !== undefined) setOwn(at, path, itself);
+}
 
 /** Where the value the leaf at `path` reads comes from: its current one, or the one `read` names. */
 export function originOf(source: SnapshotSource, now: Snapshot, path: string, read?: Read): PrefOrigin {
@@ -56,9 +68,7 @@ export function originOf(source: SnapshotSource, now: Snapshot, path: string, re
     given = givenMemberOf(given, by, supplier.option, lists);
     held = supplier.value;
   }
-  for (const by of declaredSelectorsOf(leaf) ?? []) if (!Object.hasOwn(at, by)) setOwn(at, by, PREF_ELSE);
-  const itself = read?.at && getOwn(selectionAt(readSelectorsOf(source), {}, read.at, source.admitted, source.groups), path);
-  if (itself !== undefined) setOwn(at, path, itself);
+  fillOrigin(source, path, leaf, read, at);
   if (now.auto.has(path)) return { from: 'auto', at };
   if (held === PREF_NO_MEMBER) return { from: 'default', at };
   if (proposed || (given !== PREF_NO_MEMBER && deepEqual(held, sharedOf(given)))) return { from: 'proposed', at };
