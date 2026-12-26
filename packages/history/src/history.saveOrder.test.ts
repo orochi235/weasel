@@ -111,8 +111,8 @@ describe('History.serialize saves in the order the writes were made', () => {
     t.edit(j, 1);
     j.suspend();
     t.undo();
-    // The undone push goes with the redo stack, as a commit would retire it.
-    expectSeen(reloadAndWalk(t.h, t.doc, {}, 10), t.seen);
+    // The push stays below and its undo goes in as the write it was, so the bottom is where the document started.
+    expect(reloadAndWalk(t.h, t.doc)).toEqual([1, 11, 10, 0, 10, 11, 1]);
   });
 
   it('a parent push that coalesces', () => {
