@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1904 (2026-12-25): forge's font globals and accessibility sweep
+
+- 2026-12-25 (the ruling's direction, scour fix 1904): forge's Font globals set the story scope's own font tokens and
+  no longer reach a box a story themes explicitly with a nested `ThemeProvider`, such as Interstellar's `Page`: that
+  box keeps the theme its provider publishes, so its CSS and its `useTheme` agree. The trial's own providers still
+  get the chosen faces, through the `fontTheme` the frame publishes (`apps.forge` D44).
+
 ## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
 
 - 2026-12-25 (the ruling's direction, scour fix 1866): an outline face applies `GSUB`'s required variation feature,
