@@ -100,6 +100,47 @@ function rowAt(root: readonly MenuEntry[], stack: MenuStack, level: number): Men
   return at == null ? undefined : entriesAt(root, stack, level)[at];
 }
 
+/** A redraw moved `before` to `after`. A row child hangs from its level's highlighted row as that row's kind draws it
+ *  (a color row's picker): it goes with a row that is gone, and with one redrawn as another kind. */
+function pruneRowChildren(
+  rowChildren: Map<number, MenuRect>,
+  before: { root: readonly MenuEntry[]; stack: MenuStack }, after: { root: readonly MenuEntry[]; stack: MenuStack },
+): void {
+  for (const level of [...rowChildren.keys()]) {
+    const was = rowAt(before.root, before.stack, level), now = rowAt(after.root, after.stack, level);
+    if (!was || !now || was.kind !== now.kind) rowChildren.delete(level);
+  }
+}
+
+/** Choosing row `index` of `level`: an enabled item runs, closing the menu first unless it keeps it open. */
+function createChoose(menu: {
+  stack(): MenuStack; root(): readonly MenuEntry[]; set(next: MenuStack): void; notify(): void; finish(): void;
+  /** Neither closed nor closing. */
+  open(): boolean;
+}): (level: number, index: number) => void {
+  return (level, index) => {
+    const stack = menu.stack();
+    let e = entriesAt(menu.root(), stack, level)[index];
+    if (e?.kind !== 'item' || e.disabled) return;
+    if (e.keepOpen && (stack[level] !== index || stack.length !== level + 1)) {
+      // Highlighted, so a pointer press leaves the keyboard on the row it ran. A subscriber hearing that may close,
+      // disable or redraw the menu: the row runs only if the menu is open and its level still highlights it, by key
+      // as a redraw matches rows, as an enabled item, and it is the entry drawn now whose action runs.
+      menu.set([...stack.slice(0, level), index]);
+      const now = menu.open() ? rowAt(menu.root(), menu.stack(), level) : undefined;
+      if (now?.kind !== 'item' || now.key !== e.key || now.disabled) return;
+      e = now;
+    }
+    if (e.keepOpen) {
+      e.run();
+      menu.notify();
+      return;
+    }
+    menu.finish();
+    e.run();
+  };
+}
+
 /** Carry out what a key asks beyond moving the highlight. */
 function applyKeyEffect(effect: KeyEffect, opts: MenuControllerOptions, on: {
   choose(level: number, index: number): void; finish(): void;
@@ -154,26 +195,9 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     try { opts.beforeClose?.(); } finally { closing = false; }
     closed = true; cancel(); onClose();
   };
-  const choose = (level: number, index: number) => {
-    let e = entryAt(level, index);
-    if (e?.kind !== 'item' || e.disabled) return;
-    if (e.keepOpen && (stack[level] !== index || stack.length !== level + 1)) {
-      // Highlighted, so a pointer press leaves the keyboard on the row it ran. A subscriber hearing that may close,
-      // disable or redraw the menu: the row runs only if the menu is open and its level still highlights it, by key
-      // as a redraw matches rows, as an enabled item, and it is the entry drawn now whose action runs.
-      set([...stack.slice(0, level), index]);
-      const now = closed || closing ? undefined : rowAt(root, stack, level);
-      if (now?.kind !== 'item' || now.key !== e.key || now.disabled) return;
-      e = now;
-    }
-    if (e.keepOpen) {
-      e.run();
-      notify();
-      return;
-    }
-    finish();
-    e.run();
-  };
+  const choose = createChoose({
+    stack: () => stack, root: () => root, set, notify, finish, open: () => !closed && !closing,
+  });
 
   const openAt = (level: number, index: number) => {
     const e = entryAt(level, index);
@@ -239,12 +263,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       // Carried rows are the rows they were, so their panels stand until the renderer places them again.
       move(next, next.length);
       if (lost) typed = EMPTY_TYPEAHEAD;
-      // A row child hangs from its level's highlighted row as that row's kind draws it (a color row's picker): it goes
-      // with a row that is gone, and with one redrawn as another kind.
-      for (const level of [...rowChildren.keys()]) {
-        const before = rowAt(was.root, was.stack, level), after = rowAt(root, next, level);
-        if (!before || !after || before.kind !== after.kind) rowChildren.delete(level);
-      }
+      pruneRowChildren(rowChildren, was, { root, stack: next });
       pointer.carry(moved);
       opts.onCarry?.(moved);
       notify();
