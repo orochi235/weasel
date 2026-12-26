@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { parseLevel, TILE } from '../platformer/level';
 import { BODY_H, BODY_W, createBodyState, type Body } from '../platformer/physics';
 import {
-  ENEMY_H, ENEMY_W, createCoins, createEnemies, resolveContacts, stepEnemy, type Enemy,
+  ENEMY_H, ENEMY_W, createCoins, createEnemies, resolveContacts, stepEnemy, type Enemy, type StepStart,
 } from '../platformer/entities';
 
 /** A geometry fixture: no spawn or goal needed. */
@@ -119,19 +119,21 @@ describe('resolveContacts', () => {
   const at = (x: number, y: number) => createBodyState({ x, y }).body;
   const bottom = (b: Body) => b.y + b.height / 2;
   const enemyAt = (x: number, y: number): Enemy => ({ x, y, vx: 40, alive: true, phase: 0 });
+  /** A step that began with the body's bottom at `bottom` and nothing moving sideways. */
+  const from = (body: Body, bottom: number, enemies: Enemy[] = []): StepStart => ({ x: body.x, bottom, enemyX: enemies.map((e) => e.x) });
 
   it('reports a coin the player overlaps, once', () => {
     const coins = createCoins([{ x: 100, y: 100 }]);
-    const hits = resolveContacts(at(100, 100), 111, [], coins, 0);
+    const hits = resolveContacts(at(100, 100), from(at(100, 100), 111), [], coins, 0);
     expect(hits).toEqual([{ kind: 'coin', index: 0 }]);
     coins[0].taken = true;
-    expect(resolveContacts(at(100, 100), 111, [], coins, 0)).toEqual([]);
+    expect(resolveContacts(at(100, 100), from(at(100, 100), 111), [], coins, 0)).toEqual([]);
   });
 
   it('takes a coin by its circle, not the square around it', () => {
     const corner = { x: 100 + BODY_W / 2, y: 100 + BODY_H / 2 };
     const takes = (dx: number, dy: number) =>
-      resolveContacts(at(100, 100), 111, [], createCoins([{ x: corner.x + dx, y: corner.y + dy }]), 0).length === 1;
+      resolveContacts(at(100, 100), from(at(100, 100), 111), [], createCoins([{ x: corner.x + dx, y: corner.y + dy }]), 0).length === 1;
     expect(takes(5, 5)).toBe(false);
     expect(takes(4, 4)).toBe(true);
     expect(takes(5, -5)).toBe(true);
@@ -142,7 +144,7 @@ describe('resolveContacts', () => {
     const top = 100 - ENEMY_H / 2;
     for (const depth of [0.5, 5, 7.5]) {
       const body = { ...at(100, top + depth - BODY_H / 2), vy: 900 };
-      expect(resolveContacts(body, top + depth - 7.5, enemies, [], 0), `${depth} deep`).toEqual([{ kind: 'stomp', index: 0 }]);
+      expect(resolveContacts(body, from(body, top + depth - 7.5, enemies), enemies, [], 0), `${depth} deep`).toEqual([{ kind: 'stomp', index: 0 }]);
     }
   });
 
@@ -150,26 +152,59 @@ describe('resolveContacts', () => {
     const enemies = [enemyAt(100, 100)];
     const top = 100 - ENEMY_H / 2;
     const body = { ...at(100 - (ENEMY_W + BODY_W) / 2 + 1, top + 4 - BODY_H / 2), vy: 300 };
-    expect(resolveContacts(body, top + 1.5, enemies, [], 0)).toEqual([{ kind: 'hurt', index: 0 }]);
-    expect(resolveContacts(body, top - 1, enemies, [], 0)).toEqual([{ kind: 'stomp', index: 0 }]);
+    expect(resolveContacts(body, from(body, top + 1.5, enemies), enemies, [], 0)).toEqual([{ kind: 'hurt', index: 0 }]);
+    expect(resolveContacts(body, from(body, top - 1, enemies), enemies, [], 0)).toEqual([{ kind: 'stomp', index: 0 }]);
+  });
+
+  describe('reads which came first, the feet crossing the top or the boxes meeting across', () => {
+    const top = 100 - ENEMY_H / 2;
+    const reach = (ENEMY_W + BODY_W) / 2;
+    // The body ends the step 2 units below the top and 1 unit inside the walker's side, from 2 units above it, so
+    // its feet reach the top halfway through.
+    const end = { ...at(100 - reach + 1, top + 2 - BODY_H / 2), vy: 300 };
+    const startBottom = top - 2;
+    const kind = (start: StepStart) => resolveContacts(end, start, [enemyAt(100, 100)], [], 0)[0]?.kind;
+
+    it('a player moving sideways into a walker: in from the side when the feet cross first', () => {
+      // Starts 6 units further out: halfway, it is still 2 outside.
+      expect(kind({ x: end.x - 6, bottom: startBottom, enemyX: [100] })).toBe('hurt');
+    });
+
+    it('a player moving sideways into a walker: a stomp when the boxes already met', () => {
+      expect(kind({ x: end.x + 0.5, bottom: startBottom, enemyX: [100] })).toBe('stomp');
+    });
+
+    it('a walker moving into a falling player: in from the side when the feet cross first', () => {
+      expect(kind({ x: end.x, bottom: startBottom, enemyX: [106] })).toBe('hurt');
+    });
+
+    it('a walker moving into a falling player: a stomp when the boxes already met', () => {
+      expect(kind({ x: end.x, bottom: startBottom, enemyX: [99.5] })).toBe('stomp');
+    });
+
+    it('a stomp at an exact corner tie', () => {
+      // Starting 4 further out, it is 1 outside halfway; starting 2 out, it touches exactly as the feet reach the top.
+      expect(kind({ x: end.x - 4, bottom: startBottom, enemyX: [100] })).toBe('hurt');
+      expect(kind({ x: end.x - 2, bottom: startBottom, enemyX: [100] })).toBe('stomp');
+    });
   });
 
   it('reads a side collision as a hurt', () => {
     const enemies = [enemyAt(100, 100)];
     const body = { ...at(100 - ENEMY_W / 2 - 2, enemies[0].y), vy: 0 };
-    expect(resolveContacts(body, bottom(body), enemies, [], 0)).toEqual([{ kind: 'hurt', index: 0 }]);
+    expect(resolveContacts(body, from(body, bottom(body), enemies), enemies, [], 0)).toEqual([{ kind: 'hurt', index: 0 }]);
   });
 
   it('suppresses hurt while the player is invulnerable but still takes coins', () => {
     const enemies = [enemyAt(100, 100)];
     const coins = createCoins([{ x: 100, y: 100 }]);
     const body = { ...at(100 - ENEMY_W / 2 - 2, 100), vy: 0 };
-    expect(resolveContacts(body, bottom(body), enemies, coins, 0.5)).toEqual([{ kind: 'coin', index: 0 }]);
+    expect(resolveContacts(body, from(body, bottom(body), enemies), enemies, coins, 0.5)).toEqual([{ kind: 'coin', index: 0 }]);
   });
 
   it('ignores a dead enemy', () => {
     const enemies = [enemyAt(100, 100)];
     enemies[0].alive = false;
-    expect(resolveContacts({ ...at(100, 100), vy: 0 }, 111, enemies, [], 0)).toEqual([]);
+    expect(resolveContacts({ ...at(100, 100), vy: 0 }, from(at(100, 100), 111, enemies), enemies, [], 0)).toEqual([]);
   });
 });
