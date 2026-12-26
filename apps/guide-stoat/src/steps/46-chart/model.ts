@@ -1,15 +1,17 @@
-import type { Fill, ImageNodeData, Stroke } from '@weasel-js/core';
+import type { Fill, ImageNodeData, MinSize, Stroke } from '@weasel-js/core';
 import type { ChartData } from './chart';
 import type { LabelData } from '../26-text/label';
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
 
-/** A box: the paint it is drawn in. Its label is a child node of its own, a text node (`label.ts`). */
+/** A box: the paint it is drawn in, and the minimum size it was drawn to, which a resize holds it to. Its label is a
+ *  child node of its own, a text node (`label.ts`). */
 export interface BoxData {
   role: 'box';
   fill: Fill;
   stroke: Stroke;
+  minSize?: MinSize;
 }
 
 /** The backdrop: a plain filled rect, which the default painter draws. */
